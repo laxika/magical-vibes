@@ -8,11 +8,14 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.ManaExpiry;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPayment;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaRider;
+import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.ManaUnit;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -99,6 +102,108 @@ class ManaSpendRulesTest {
             pool.add(ManaColor.WHITE, 2);
 
             assertThat(rules.acceptedForSpell(gd, playerId, spell)).isEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("Restricted mana a payment accepts")
+    class PaymentAcceptance {
+
+        private final ManaPaidFor activatedAbility =
+                new ManaPaidFor.Ability(new Card(), null, ManaPaidFor.AbilityKind.ACTIVATED);
+
+        @Test
+        @DisplayName("Spell-only mana pays a spell and nothing else")
+        void spellOnlyManaPaysOnlySpells() {
+            ManaRestriction spells = new ManaRestriction.Spells();
+
+            assertThat(rules.accepts(gd, playerId, spells, new ManaPaidFor.Spell(spell))).isTrue();
+            assertThat(rules.accepts(gd, playerId, spells, activatedAbility)).isFalse();
+            assertThat(rules.accepts(gd, playerId, spells, new ManaPaidFor.SpecialAction())).isFalse();
+            assertThat(rules.accepts(gd, playerId, spells, new ManaPaidFor.ResolutionCost())).isFalse();
+        }
+
+        @Test
+        @DisplayName("Ability-only mana pays any activated ability but not a spell or special action")
+        void abilityOnlyManaPaysAbilities() {
+            ManaRestriction abilities = new ManaRestriction.Abilities();
+
+            assertThat(rules.accepts(gd, playerId, abilities, activatedAbility)).isTrue();
+            assertThat(rules.accepts(gd, playerId, abilities, new ManaPaidFor.Ability(new Card(), null,
+                    ManaPaidFor.AbilityKind.POWER_UP))).isTrue();
+            assertThat(rules.accepts(gd, playerId, abilities, new ManaPaidFor.Spell(spell))).isFalse();
+            assertThat(rules.accepts(gd, playerId, abilities, new ManaPaidFor.SpecialAction())).isFalse();
+        }
+
+        @Test
+        @DisplayName("Mana that can't be spent on spells pays abilities, special actions and resolution costs")
+        void spellProhibitedManaPaysEverythingButSpells() {
+            ManaRestriction notSpells = new ManaRestriction.SpellsProhibited();
+
+            assertThat(rules.accepts(gd, playerId, notSpells, activatedAbility)).isTrue();
+            assertThat(rules.accepts(gd, playerId, notSpells, new ManaPaidFor.SpecialAction())).isTrue();
+            assertThat(rules.accepts(gd, playerId, notSpells, new ManaPaidFor.ResolutionCost())).isTrue();
+            assertThat(rules.accepts(gd, playerId, notSpells, new ManaPaidFor.Spell(spell))).isFalse();
+        }
+
+        @Test
+        @DisplayName("Power-up mana pays only a power-up ability")
+        void powerUpManaPaysOnlyPowerUp() {
+            ManaRestriction powerUp = new ManaRestriction.PowerUpAbilities();
+
+            assertThat(rules.accepts(gd, playerId, powerUp, new ManaPaidFor.Ability(new Card(), null,
+                    ManaPaidFor.AbilityKind.POWER_UP))).isTrue();
+            assertThat(rules.accepts(gd, playerId, powerUp, activatedAbility)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Land-ability mana pays only an ability whose source is a land")
+        void landAbilityManaPaysOnlyLandAbilities() {
+            ManaRestriction landAbilities = new ManaRestriction.LandAbilities();
+            Permanent land = new Permanent(new Card());
+            Permanent artifact = new Permanent(new Card());
+            when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(land), any())).thenReturn(true);
+            when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(artifact), any())).thenReturn(false);
+
+            assertThat(rules.accepts(gd, playerId, landAbilities, ManaPaidFor.ability(land, false))).isTrue();
+            assertThat(rules.accepts(gd, playerId, landAbilities, ManaPaidFor.ability(artifact, false))).isFalse();
+            assertThat(rules.accepts(gd, playerId, landAbilities, activatedAbility)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Commander-only mana pays only for casting its player's own commander")
+        void commanderManaPaysOnlyOwnCommander() {
+            ManaRestriction commander = new ManaRestriction.CommanderSpells();
+            gd.playerCommanders.put(playerId, List.of(spell));
+
+            assertThat(rules.accepts(gd, playerId, commander, new ManaPaidFor.Spell(spell))).isTrue();
+            assertThat(rules.accepts(gd, playerId, commander, new ManaPaidFor.Spell(new Card()))).isFalse();
+            assertThat(rules.accepts(gd, playerId, commander, activatedAbility)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Opening a payment lets the pool spend exactly the restricted mana that payment accepts")
+        void openPaymentSetsAcceptance() {
+            new ManaRestriction.Spells().applyTo(pool, ManaColor.RED, 1);
+            new ManaRestriction.Abilities().applyTo(pool, ManaColor.BLUE, 1);
+            Set<ManaRestriction> previous = Set.of(new ManaRestriction.CommanderSpells());
+            pool.setPaymentAcceptance(previous);
+
+            assertThat(rules.openPayment(gd, playerId, pool, activatedAbility)).isEqualTo(previous);
+            assertThat(pool.getPaymentAcceptance()).containsExactly(new ManaRestriction.Abilities());
+        }
+
+        @Test
+        @DisplayName("A resolution-cost context accepts only the restricted mana resolution costs may spend")
+        void resolutionCostContext() {
+            new ManaRestriction.Spells().applyTo(pool, ManaColor.RED, 1);
+            new ManaRestriction.SpellsProhibited().applyTo(pool, ManaColor.COLORLESS, 1);
+
+            ManaSpendContext context = rules.contextFor(gd, playerId, new ManaPaidFor.ResolutionCost());
+
+            assertThat(context.purpose()).isEqualTo(ManaSpendContext.Purpose.RESOLUTION_COST);
+            assertThat(context.accepts(new ManaRestriction.SpellsProhibited())).isTrue();
+            assertThat(context.accepts(new ManaRestriction.Spells())).isFalse();
         }
     }
 

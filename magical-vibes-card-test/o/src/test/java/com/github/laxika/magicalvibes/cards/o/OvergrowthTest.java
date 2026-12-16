@@ -169,7 +169,7 @@ class OvergrowthTest extends BaseCardTest {
 
         harness.tapForeignLandForMana(player1, opponentsForest.getId());
 
-        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getSpellOnlyMana(ManaColor.GREEN)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.GREEN)).isEqualTo(2);
     }
 

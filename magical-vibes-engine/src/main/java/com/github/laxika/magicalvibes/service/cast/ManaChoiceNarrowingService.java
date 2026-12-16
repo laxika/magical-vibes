@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.cast;
 
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -52,6 +53,7 @@ public class ManaChoiceNarrowingService {
     private final GameQueryService gameQueryService;
     private final PotentialManaService potentialManaService;
     private final GameActionAvailabilityService gameActionAvailabilityService;
+    private final ManaSpendRules manaSpendRules;
 
     /**
      * Refines the active colour prompt in place when it is an unrestricted mana-colour choice
@@ -132,19 +134,14 @@ public class ManaChoiceNarrowingService {
         if (source == null) {
             return null;
         }
-        pool.promoteAbilityOnlyMana();
-        if (gameQueryService.isLand(gameData, source)) {
-            pool.promoteLandAbilityOnlyMana();
-        }
+        pool.promoteArtifactSpellOrAbilityOnlyMana();
         List<ActivatedAbility> abilities = source.getCard().getActivatedAbilities(Zone.BATTLEFIELD);
         int index = intent.abilityIndex();
         if (index < 0 || index >= abilities.size()) {
             return null;
         }
         ActivatedAbility ability = abilities.get(index);
-        if (ability.isPowerUpAbility()) {
-            pool.promotePowerUpAbilityOnlyMana();
-        }
+        manaSpendRules.openPayment(gameData, playerId, pool, ManaPaidFor.ability(source, ability.isPowerUpAbility()));
         String abilityCost = ability.getManaCost();
         if (abilityCost == null) {
             return null;

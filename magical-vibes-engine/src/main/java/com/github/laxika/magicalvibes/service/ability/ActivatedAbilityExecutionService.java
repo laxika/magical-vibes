@@ -1389,6 +1389,16 @@ public class ActivatedAbilityExecutionService {
         return snapshotEffects;
     }
 
+    /** What restricted mana carried as mana units records about the source that produced it. */
+    private static ManaProvenance restrictedManaProvenance(boolean snowSource, boolean caveSource,
+                                                           boolean desertSource, boolean creatureSource) {
+        return ManaProvenance.NONE
+                .withIf(snowSource, ManaSourceTrait.SNOW)
+                .withIf(caveSource, ManaSourceTrait.CAVE)
+                .withIf(desertSource, ManaSourceTrait.DESERT)
+                .withIf(creatureSource, ManaSourceTrait.CREATURE);
+    }
+
     /**
      * Freezes conditions that ask how many times this particular ability had been activated when
      * the activation was announced. Each activation keeps its own result even when several copies
@@ -1630,8 +1640,8 @@ public class ActivatedAbilityExecutionService {
                 if (picks > 0 && restrictedOfColors.colors().size() == 1) {
                     ManaColor manaColor = ManaProductionSupport.effectiveColor(gameData, playerId,
                             restrictedOfColors.colors().getFirst());
-                    restrictedOfColors.restriction().applyTo(
-                            gameData.playerManaPools.get(playerId), manaColor, picks);
+                    restrictedOfColors.restriction().applyTo(gameData.playerManaPools.get(playerId), manaColor,
+                            picks, restrictedManaProvenance(snowSource, caveSource, desertSource, isCreatureSource));
                 } else if (picks > 0) {
                     ChoiceContext.RestrictedManaColorChoice choiceContext =
                             new ChoiceContext.RestrictedManaColorChoice(
@@ -1694,8 +1704,10 @@ public class ActivatedAbilityExecutionService {
                 if (amount > 0) {
                     ManaPool pool = gameData.playerManaPools.get(playerId);
                     int unrestrictedBefore = pool.get(arm.color());
-                    arm.restriction().applyTo(pool, arm.color(), amount, permanent.getChosenSubtype());
-                    // Only mana the restriction put among the pool's units can carry its source.
+                    arm.restriction().applyTo(pool, arm.color(), amount,
+                            restrictedManaProvenance(snowSource, caveSource, desertSource, isCreatureSource),
+                            permanent.getChosenSubtype());
+                    // Mana a restriction adds as unrestricted units takes its source here; restricted units have it.
                     int addedUnits = Math.max(0, pool.get(arm.color()) - unrestrictedBefore);
                     if (caveSource) {
                         pool.addCaveManaTag(arm.color(), addedUnits);

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.input;
 
+import com.github.laxika.magicalvibes.model.ManaExpiry;
+import com.github.laxika.magicalvibes.model.ManaUnit;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.effect.ProtectionFromColorsEffect;
@@ -1516,8 +1518,7 @@ public class ChoiceHandlerService {
         UUID manaRecipientId = ctx.recipientPlayerId() != null ? ctx.recipientPlayerId() : ctx.playerId();
         ManaPool manaPool = gameData.playerManaPools.get(manaRecipientId);
         if (ctx.anyColorCombination()) {
-            manaPool.add(manaColor, 1);
-            manaPool.addSpellOnlyMana(manaColor, 1);
+            new ManaRestriction.Spells().applyTo(manaPool, manaColor, 1);
 
             int remaining = ctx.amount() - 1;
             if (remaining > 0) {
@@ -1533,8 +1534,7 @@ public class ChoiceHandlerService {
                 return;
             }
         } else {
-            manaPool.add(manaColor, ctx.amount());
-            manaPool.addSpellOnlyMana(manaColor, ctx.amount());
+            new ManaRestriction.Spells().applyTo(manaPool, manaColor, ctx.amount());
         }
 
         gameLogService.append(gameData, GameLog.text(player.getUsername() + " adds "
@@ -2117,7 +2117,7 @@ public class ChoiceHandlerService {
         } else if (ctx.instantSorceryOnly()) {
             manaPool.addInstantSorceryOnlyColored(manaColor, amount);
         } else if (ctx.abilityOnly()) {
-            manaPool.addAbilityOnlyMana(manaColor, amount);
+            new ManaRestriction.Abilities().applyTo(manaPool, manaColor, amount);
 
             String logEntry = player.getUsername() + " adds " + (amount == 1 ? "one" : String.valueOf(amount))
                     + " " + colorName.toLowerCase() + " mana (activated abilities only).";
@@ -2400,7 +2400,8 @@ public class ChoiceHandlerService {
         gameData.pendingRevertableManaActivation = null;
 
         UUID manaRecipientId = ctx.recipientPlayerId() != null ? ctx.recipientPlayerId() : ctx.playerId();
-        gameData.playerManaPools.get(manaRecipientId).addCommanderOnlyMana(manaColor, ctx.amount());
+        new ManaRestriction.CommanderSpells().applyTo(gameData.playerManaPools.get(manaRecipientId), manaColor,
+                ctx.amount());
 
         if (parkedActivation != null && parkedActivation.playerId().equals(ctx.playerId())) {
             completeParkedManaActivation(gameData, parkedActivation, ctx.playerId(), ctx.amount());
@@ -4594,8 +4595,8 @@ public class ChoiceHandlerService {
         gameData.interaction.clearAwaitingInput();
         ManaPool manaPool = gameData.playerManaPools.get(ctx.playerId());
         if (ctx.anyColorCombination()) {
-            manaPool.addPersistentMana(manaColor, 1);
-            manaPool.addSpellOnlyMana(manaColor, 1);
+            manaPool.add(new ManaUnit(manaColor, new ManaRestriction.Spells(), Set.of(), ManaProvenance.NONE,
+                    ManaExpiry.END_OF_TURN), 1);
 
             int remaining = ctx.amount() - 1;
             if (remaining > 0) {
@@ -4610,8 +4611,8 @@ public class ChoiceHandlerService {
                 return;
             }
         } else {
-            manaPool.addPersistentMana(manaColor, ctx.amount());
-            manaPool.addSpellOnlyMana(manaColor, ctx.amount());
+            manaPool.add(new ManaUnit(manaColor, new ManaRestriction.Spells(), Set.of(), ManaProvenance.NONE,
+                    ManaExpiry.END_OF_TURN), ctx.amount());
         }
 
         String manaWord = ctx.amount() == 1 ? "one" : String.valueOf(ctx.amount());

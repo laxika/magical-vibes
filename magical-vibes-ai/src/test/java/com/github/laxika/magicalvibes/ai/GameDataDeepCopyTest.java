@@ -1315,6 +1315,27 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps ability-restricted mana and the open payment's acceptance, independently")
+    void deepCopyKeepsAbilityRestrictedManaAndPaymentAcceptance() {
+        ManaPool pool = gd.playerManaPools.get(player1.getId());
+        new ManaRestriction.LandAbilities().applyTo(pool, ManaColor.GREEN, 2);
+        new ManaRestriction.Spells().applyTo(pool, ManaColor.RED, 1);
+        pool.setPaymentAcceptance(Set.of(new ManaRestriction.LandAbilities()));
+
+        GameData copy = gd.simulationCopy();
+        ManaPool copiedPool = copy.playerManaPools.get(player1.getId());
+
+        assertThat(copiedPool.getLandAbilityOnlyMana(ManaColor.GREEN)).isEqualTo(2);
+        assertThat(copiedPool.getSpellOnlyMana(ManaColor.RED)).isEqualTo(1);
+        assertThat(copiedPool.getPaymentAcceptance()).containsExactly(new ManaRestriction.LandAbilities());
+        copiedPool.setPaymentAcceptance(null);
+        copiedPool.clear();
+
+        assertThat(pool.getPaymentAcceptance()).containsExactly(new ManaRestriction.LandAbilities());
+        assertThat(pool.getLandAbilityOnlyMana(ManaColor.GREEN)).isEqualTo(2);
+    }
+
+    @Test
     @DisplayName("Deep copy preserves life totals independently")
     void deepCopyIndependentLifeTotals() {
         gd.playerLifeTotals.put(player1.getId(), 12);

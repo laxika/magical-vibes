@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaExpiry;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
+import com.github.laxika.magicalvibes.model.ManaPaymentPredicate;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaRider;
@@ -14,13 +16,14 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSupertypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
 import java.util.List;
 import java.util.Set;
 
 /**
  * Spending restriction attached to mana produced by {@link AwardRestrictedManaEffect} (CR 106.6). A
- * {@link SpellRestriction} is carried by the mana units it restricts; every other case routes the produced
+ * {@link UnitRestriction} is carried by the mana units it restricts; every other case routes the produced
  * mana into the matching {@link ManaPool} bucket, which the spend side keys on.
  */
 public sealed interface ManaRestriction {
@@ -40,17 +43,27 @@ public sealed interface ManaRestriction {
         applyTo(pool, color, amount);
     }
 
+    /**
+     * Adds {@code amount} mana of {@code color} produced by a source with {@code provenance} whose chosen
+     * creature type is {@code sourceChosenSubtype} ({@code null} when it has none). Only mana units keep the
+     * provenance; a bucket doesn't.
+     */
+    default void applyTo(ManaPool pool, ManaColor color, int amount, ManaProvenance provenance,
+                         CardSubtype sourceChosenSubtype) {
+        applyTo(pool, color, amount, sourceChosenSubtype);
+    }
+
     /** Short human-readable description of the restriction, used in game log lines. */
     String description();
 
     /**
-     * A restriction carried by the mana units it restricts: the mana can be spent only to cast a spell matching
-     * {@link #spellPredicate()}. The engine decides whether a spell matches; the pool only stores the units.
+     * A restriction carried by the mana units it restricts: the mana can be spent only on the payments
+     * {@link #payments()} accepts. The engine decides whether a payment is accepted; the pool only stores the units.
      */
-    sealed interface SpellRestriction extends ManaRestriction {
+    sealed interface UnitRestriction extends ManaRestriction {
 
-        /** The spells this mana can be spent to cast. */
-        CardPredicate spellPredicate();
+        /** The payments this mana can be spent on. */
+        ManaPaymentPredicate payments();
 
         /** The riders every unit of this mana carries. */
         default Set<ManaRider> riders() {
@@ -58,7 +71,7 @@ public sealed interface ManaRestriction {
         }
 
         /** The restriction the units carry; restrictions that differ only in their riders share it. */
-        default SpellRestriction unitRestriction() {
+        default UnitRestriction unitRestriction() {
             return this;
         }
 
@@ -70,6 +83,60 @@ public sealed interface ManaRestriction {
         @Override
         default void applyTo(ManaPool pool, ManaColor color, int amount, ManaProvenance provenance) {
             pool.add(new ManaUnit(color, unitRestriction(), riders(), provenance, ManaExpiry.STEP), amount);
+        }
+
+        @Override
+        default void applyTo(ManaPool pool, ManaColor color, int amount, CardSubtype sourceChosenSubtype) {
+            applyTo(pool, color, amount, ManaProvenance.NONE);
+        }
+
+        @Override
+        default void applyTo(ManaPool pool, ManaColor color, int amount, ManaProvenance provenance,
+                             CardSubtype sourceChosenSubtype) {
+            applyTo(pool, color, amount, provenance);
+        }
+    }
+
+    /** A {@link UnitRestriction} whose mana can be spent only to cast a spell matching {@link #spellPredicate()}. */
+    sealed interface SpellRestriction extends UnitRestriction {
+
+        /** The spells this mana can be spent to cast. */
+        CardPredicate spellPredicate();
+
+        @Override
+        default ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.Spells(spellPredicate());
+        }
+
+        @Override
+        default SpellRestriction unitRestriction() {
+            return this;
+        }
+    }
+
+    /** "Spend this mana only to cast spells" (Leyline Immersion, lands tapped through Piracy). */
+    record Spells() implements UnitRestriction {
+        @Override
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.Spells(null);
+        }
+
+        @Override
+        public String description() {
+            return "spells only";
+        }
+    }
+
+    /** "Spend this mana only to cast your commander" (Jeweled Lotus). */
+    record CommanderSpells() implements UnitRestriction {
+        @Override
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.CommanderSpells();
+        }
+
+        @Override
+        public String description() {
+            return "your commander only";
         }
     }
 
@@ -434,10 +501,10 @@ public sealed interface ManaRestriction {
     }
 
     /** "Spend this mana only to activate abilities" (Cryptic Trilobite). */
-    record Abilities() implements ManaRestriction {
+    record Abilities() implements UnitRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addAbilityOnlyMana(color, amount);
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.Abilities(null, null);
         }
 
         @Override
@@ -450,10 +517,10 @@ public sealed interface ManaRestriction {
      * "This mana can't be spent to cast spells" (Thran Turbine). Broader than {@link Abilities}:
      * besides abilities, it can pay special actions such as foretelling a card.
      */
-    record SpellsProhibited() implements ManaRestriction {
+    record SpellsProhibited() implements UnitRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addSpellProhibitedMana(color, amount);
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.Not(new ManaPaymentPredicate.Spells(null));
         }
 
         @Override
@@ -463,10 +530,10 @@ public sealed interface ManaRestriction {
     }
 
     /** Mana spendable only to activate Power-up abilities (Quinjet Technician). */
-    record PowerUpAbilities() implements ManaRestriction {
+    record PowerUpAbilities() implements UnitRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addPowerUpAbilityOnlyMana(color, amount);
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.Abilities(ManaPaidFor.AbilityKind.POWER_UP, null);
         }
 
         @Override
@@ -476,10 +543,10 @@ public sealed interface ManaRestriction {
     }
 
     /** Mana spendable only to activate abilities of land sources (Sunken Citadel). */
-    record LandAbilities() implements ManaRestriction {
+    record LandAbilities() implements UnitRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addLandAbilityOnlyMana(color, amount);
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.Abilities(null, new PermanentIsLandPredicate());
         }
 
         @Override

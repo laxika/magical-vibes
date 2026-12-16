@@ -11,15 +11,20 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaUnit;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -65,6 +70,20 @@ class SunkenCitadelTest extends BaseCardTest {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.GREEN)).isZero();
         assertThat(pool.getLandAbilityOnlyMana(ManaColor.GREEN)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("The restricted mana remembers it came from a Cave")
+    void restrictedManaIsCaveMana() {
+        addReadyCitadel(CardColor.GREEN);
+
+        harness.activateAbility(player1, 0, 1, null, null);
+
+        Map<ManaUnit, Integer> landAbilityUnits = gd.playerManaPools.get(player1.getId()).getUnits().entrySet()
+                .stream().filter(entry -> entry.getKey().restriction() instanceof ManaRestriction.LandAbilities)
+                .collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
+        assertThat(landAbilityUnits.values().stream().mapToInt(Integer::intValue).sum()).isEqualTo(2);
+        assertThat(landAbilityUnits.keySet()).allMatch(unit -> unit.has(ManaSourceTrait.CAVE));
     }
 
     @Test

@@ -93,7 +93,7 @@ class LeylineImmersionTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.getSpellOnlyManaTotal()).isEqualTo(5);
-        assertThat(pool.getTotal()).isEqualTo(5);
+        assertThat(pool.getTotalAllMana()).isEqualTo(5);
         assertThat(pool.getAbilityOnlyManaTotal()).isZero();
     }
 

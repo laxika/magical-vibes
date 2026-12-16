@@ -129,3 +129,15 @@ before/after diffs), with the rules behaviour unchanged unless a bug is found (t
   colorless (CR 106.6a). Rider mana that can't fire is spent last. Follow-ups: non-copy riders apply only on
   `payManaCostFromPool`/`paySpellManaCostFromNonHandZone` (other paths, e.g. MayCastHandlerService, lose them as
   before); `GameActionAvailabilityService` still on legacy overloads (step 13).
+- **Step 5.** `ManaPaidFor` (Spell, Ability(source, permanent, ACTIVATED|POWER_UP), SpecialAction, ResolutionCost,
+  Other) and `ManaPaymentPredicate` (Spells(CardPredicate), CommanderSpells, Abilities(kind, PermanentPredicate),
+  SpecialActions, ResolutionCosts, AnyOf, Not); `ManaRestriction.UnitRestriction` (payments, riders, applyTo).
+  `ManaSpendRules.accepts/acceptedFor/contextFor/openPayment` (a payment acceptance opened on the pool for one
+  payment). Migrated: spell-only, commander-only, ability-only, spell-prohibited, power-up, land-ability (+ promoted
+  twins). Spell-only mana is a restricted unit, no longer in `get()`/`getTotal()`. Fixes: spell-only mana paid
+  special actions and resolution costs; the resolution "can still pay" check and ability availability counted
+  spell-only mana; Sunken Citadel's Cave provenance is back. Follow-ups: `OTHER` payments (combat taxes such as
+  Propaganda in CombatAttackService) are judged as spells, so spell-only mana still pays them (pre-existing; the
+  call sites must say what they pay for); AwardRestrictedManaEffectHandler, AwardManaToActivePlayerEffectHandler,
+  AddRestrictedManaWhenLandTapped add restricted mana without provenance; `getPersistentMana` counts only
+  unrestricted units.

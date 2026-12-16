@@ -67,7 +67,7 @@ class VernalBloomTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.tapForeignLandForMana(player1, forest.getId());
 
-        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getSpellOnlyMana(ManaColor.GREEN)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.GREEN)).isEqualTo(1);
     }
 

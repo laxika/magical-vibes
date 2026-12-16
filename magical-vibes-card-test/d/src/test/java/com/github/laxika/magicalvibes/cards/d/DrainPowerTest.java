@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -82,7 +83,7 @@ class DrainPowerTest extends BaseCardTest {
     @DisplayName("Preserves spending restrictions on transferred mana")
     void preservesManaRestrictions() {
         ManaPool targetPool = gd.playerManaPools.get(player2.getId());
-        targetPool.addAbilityOnlyMana(ManaColor.COLORLESS, 2);
+        new ManaRestriction.Abilities().applyTo(targetPool, ManaColor.COLORLESS, 2);
 
         cast();
 
@@ -141,16 +142,16 @@ class DrainPowerTest extends BaseCardTest {
     @Test
     @DisplayName("Spell-only mana retains its restriction when added to a nonempty pool")
     void preservesSpellRestrictionWhenControllerAlreadyHasMana() {
-        harness.addMana(player2, ManaColor.RED, 2);
-        gd.playerManaPools.get(player2.getId()).addSpellOnlyMana(ManaColor.RED, 2);
+        new ManaRestriction.Spells().applyTo(gd.playerManaPools.get(player2.getId()), ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         cast();
 
         ManaPool controllerPool = gd.playerManaPools.get(player1.getId());
         assertThat(controllerPool.getSpellOnlyMana(ManaColor.RED)).isEqualTo(2);
-        assertThat(controllerPool.get(ManaColor.RED)).isEqualTo(2);
+        assertThat(controllerPool.get(ManaColor.RED)).isZero();
         assertThat(controllerPool.get(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(controllerPool.getTotalAllMana()).isEqualTo(3);
         assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
     }
 

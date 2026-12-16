@@ -334,8 +334,8 @@ class CagedSunTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
         harness.handleListChoice(player1, "RED");
 
-        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getSpellOnlyMana(ManaColor.RED)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(1);
     }
 
     @Test
@@ -350,7 +350,9 @@ class CagedSunTest extends BaseCardTest {
         harness.tapForeignLandForMana(player1, taiga.getId());
         harness.handleListChoice(player1, "GREEN");
 
-        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(2);
+        // The land's mana is spell-only (Piracy); Caged Sun's extra mana isn't.
+        assertThat(gd.playerManaPools.get(player1.getId()).getSpellOnlyMana(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
     }
 
     @Test
@@ -365,7 +367,9 @@ class CagedSunTest extends BaseCardTest {
         harness.tapForeignLandForMana(player1, city.getId());
         harness.handleListChoice(player1, "GREEN");
 
-        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(2);
+        // The land's mana is spell-only (Piracy); Caged Sun's extra mana isn't.
+        assertThat(gd.playerManaPools.get(player1.getId()).getSpellOnlyMana(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
     }
 
     @Test

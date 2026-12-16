@@ -31,6 +31,8 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPayment;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
@@ -317,6 +319,8 @@ public class AbilityActivationService {
     private final RemoveTimeCounterFromExiledCardEffectHandler removeTimeCounterFromExiledCardEffectHandler;
 
     private final LandManaReplacementService landManaReplacementService;
+
+    private final ManaSpendRules manaSpendRules;
 
     /** The mana types a land's basic land types make it produce before any replacement applies. */
     private static Set<ManaColor> baseLandManaColors(List<ManaColor> overriddenManaColors,
@@ -828,8 +832,8 @@ public class AbilityActivationService {
 
     /**
      * Taps a land the player does not control for mana (Piracy). Legal only while the player is marked in
-     * floating {@link MayTapLandsYouDontControlForSpellsUntilEndOfTurnEffect}. The produced mana is routed into the player's
-     * spell-only bucket so it can be spent only to cast spells.
+     * floating {@link MayTapLandsYouDontControlForSpellsUntilEndOfTurnEffect}. The produced mana carries the
+     * {@link ManaRestriction.Spells} restriction, so it can be spent only to cast spells.
      *
      * @param gameData     the current game state
      * @param player       the player tapping the foreign land
@@ -883,7 +887,7 @@ public class AbilityActivationService {
                 ActivatedAbility manaAbility = abilities.get(i);
                 if (!manaAbility.isRequiresTap() || !isManaAbility(manaAbility)) continue;
                 ManaPool pool = gameData.playerManaPools.get(playerId);
-                var before = snapshotPoolColors(pool);
+                Map<ManaUnit, Integer> before = new HashMap<>(pool.getUnits());
                 activateAbilityInternal(gameData, player, -1, i, null, null, null,
                         null, null, null, null, permanent, null);
                 if (gameData.interaction.activeInteraction() instanceof PendingInteraction.ColorChoice pending
@@ -897,10 +901,7 @@ public class AbilityActivationService {
                                     colorChoice.fromCreature(), colorChoice.amount(), false),
                             pending.keys(), "Choose a color of mana to add (spells only)."));
                 }
-                for (ManaColor color : ManaColor.values()) {
-                    int added = pool.get(color) - before.getOrDefault(color, 0);
-                    if (added > 0) pool.addSpellOnlyMana(color, added);
-                }
+                pool.restrictAddedSince(before, new ManaRestriction.Spells());
                 mutationCoordinator.invalidateAllPlayerViews(gameData);
                 return;
             }
@@ -968,12 +969,11 @@ public class AbilityActivationService {
         if (amount <= 0) {
             return;
         }
-        manaPool.add(color, amount, ManaProvenance.NONE
+        new ManaRestriction.Spells().applyTo(manaPool, color, amount, ManaProvenance.NONE
                 .withIf(snowSource, ManaSourceTrait.SNOW)
                 .withIf(basicLandSource, ManaSourceTrait.BASIC_LAND)
                 .withIf(caveSource, ManaSourceTrait.CAVE)
                 .withIf(desertSource, ManaSourceTrait.DESERT));
-        manaPool.addSpellOnlyMana(color, amount);
     }
 
     /**
@@ -1425,7 +1425,6 @@ public class AbilityActivationService {
             GameData gameData, Player player, int graveyardCardIndex, Integer abilityIndex,
             Integer xValue, UUID targetId, List<UUID> graveyardTargetIds,
             List<UUID> exileGraveyardCardIds) {
-        // Spell-only mana (Piracy) can't pay ability costs — hide it for the duration of this activation.
         ManaPool pool = gameData.playerManaPools.get(player.getId());
         if (pool != null) {
             pool.setWhiteSpendableAsRed(gameQueryService.canSpendWhiteManaAsRed(gameData, player.getId()));
@@ -1434,18 +1433,21 @@ public class AbilityActivationService {
                     gameQueryService.canSpendWhiteManaAsAnyColorWithoutRestriction(gameData, player.getId()));
             pool.setAllManaSpendableAsAnyColor(gameQueryService.canSpendManaAsAnyColor(gameData, player.getId()));
         }
-        Map<ManaUnit, Integer> withheldSpellOnlyMana = pool != null ? pool.withdrawSpellOnlyMana() : Map.of();
-        boolean promotedAbilityOnlyMana = pool != null && pool.promoteAbilityOnlyMana() > 0;
+        // The activation's payments may spend the restricted mana an ability of this card accepts, and no other.
+        Set<ManaRestriction> previousAcceptance = pool == null ? null : manaSpendRules.openPayment(gameData,
+                player.getId(), pool, new ManaPaidFor.Ability(graveyardCard(gameData, player.getId(),
+                        graveyardCardIndex), null, ManaPaidFor.AbilityKind.ACTIVATED));
+        boolean promotedArtifactSpellOrAbilityMana = pool != null && pool.promoteArtifactSpellOrAbilityOnlyMana() > 0;
         try {
             undoingCostSacrificeChoicesOnFailure(gameData, () -> activateGraveyardAbilityImpl(gameData, player,
                     graveyardCardIndex, abilityIndex, xValue != null ? xValue : 0, targetId, graveyardTargetIds,
                     exileGraveyardCardIds));
         } finally {
-            if (pool != null && !withheldSpellOnlyMana.isEmpty()) {
-                pool.restoreSpellOnlyMana(withheldSpellOnlyMana);
+            if (pool != null) {
+                pool.setPaymentAcceptance(previousAcceptance);
             }
-            if (pool != null && promotedAbilityOnlyMana) {
-                pool.restorePromotedAbilityOnlyMana();
+            if (promotedArtifactSpellOrAbilityMana) {
+                pool.restorePromotedArtifactSpellOrAbilityOnlyMana();
             }
         }
     }
@@ -3915,10 +3917,9 @@ public class AbilityActivationService {
                                          UUID exileInstantOrSorcerySpellCardId, boolean opponentTargetAlreadyChosen,
                                          List<UUID> revealedHandCardIds, UUID putExiledCardIntoGraveyardCardId,
                                          List<UUID> putBottomLibraryCardIds) {
-        // Spell-only mana (e.g. tapped via Piracy) can't pay ability costs — hide it for the duration of
-        // this activation (including the affordability check) so it is neither counted nor spent, then
-        // restore it afterward. Re-entrant callbacks (discard/exile cost) call this method afresh, so each
-        // pass withdraws and restores symmetrically.
+        // The activation's payments (its affordability check included) may spend only the restricted mana this
+        // ability accepts, which activateAbilityInternalImpl opens once it knows the ability. Re-entrant callbacks
+        // (discard/exile cost) call this method afresh, so each pass opens and closes the payment symmetrically.
         ManaPool pool = gameData.playerManaPools.get(player.getId());
         boolean previousBlueSpendPermission = pool != null
                 && pool.isBlueSpendableAsAnyColorForActivatedAbilities();
@@ -3933,17 +3934,15 @@ public class AbilityActivationService {
                     gameQueryService.canSpendWhiteManaAsAnyColorWithoutRestriction(gameData, player.getId()));
             pool.setAllManaSpendableAsAnyColor(gameQueryService.canSpendManaAsAnyColor(gameData, player.getId()));
         }
-        Map<ManaUnit, Integer> withheldSpellOnlyMana = pool != null ? pool.withdrawSpellOnlyMana() : Map.of();
+        Set<ManaRestriction> previousAcceptance = pool == null ? null : pool.getPaymentAcceptance();
         // A special action isn't an activated ability (CR 116.2), so mana spendable only on abilities
         // stays out of its payment; the special-action payment adds Powerstone-style mana instead.
         boolean abilityManaApplies = pool != null
                 && !isSpecialActionAbility(gameData, player.getId(), permanentIndex, abilityIndex, preResolvedSource);
         ManaPool.NonHandSpellOnlyManaState nonHandAbilityMana = abilityManaApplies
                 ? pool.promoteNonHandSpellOnlyManaForAbility() : null;
-        boolean promotedAbilityOnlyMana = abilityManaApplies && pool.promoteAbilityOnlyMana() > 0;
-        boolean promotedLandAbilityOnlyMana = abilityManaApplies
-                && isLandAbilitySource(gameData, player.getId(), permanentIndex, preResolvedSource)
-                && pool.promoteLandAbilityOnlyMana() > 0;
+        boolean promotedArtifactSpellOrAbilityMana = abilityManaApplies
+                && pool.promoteArtifactSpellOrAbilityOnlyMana() > 0;
         int pendingCostSacrificesBefore = gameData.pendingActivationCostSacrificeIds.size();
         try {
             activateAbilityInternalImpl(gameData, player, permanentIndex, abilityIndex, xValue, targetId, targetZone,
@@ -3963,18 +3962,10 @@ public class AbilityActivationService {
                 pool.setBlueSpendableAsAnyColorForActivatedAbilities(previousBlueSpendPermission);
                 pool.setAllManaSpendableAsAnyColorForActivatedAbilities(previousAllManaSpendPermission);
                 pool.setFiringRiders(Set.of());
+                pool.setPaymentAcceptance(previousAcceptance);
             }
-            if (pool != null && !withheldSpellOnlyMana.isEmpty()) {
-                pool.restoreSpellOnlyMana(withheldSpellOnlyMana);
-            }
-            if (pool != null && promotedAbilityOnlyMana) {
-                pool.restorePromotedAbilityOnlyMana();
-            }
-            if (pool != null) {
-                pool.restorePromotedPowerUpAbilityOnlyMana();
-            }
-            if (pool != null && promotedLandAbilityOnlyMana) {
-                pool.restorePromotedLandAbilityOnlyMana();
+            if (promotedArtifactSpellOrAbilityMana) {
+                pool.restorePromotedArtifactSpellOrAbilityOnlyMana();
             }
             if (pool != null && nonHandAbilityMana != null) {
                 pool.restorePromotedNonHandSpellOnlyMana(nonHandAbilityMana);
@@ -3994,14 +3985,10 @@ public class AbilityActivationService {
         }
     }
 
-    private boolean isLandAbilitySource(GameData gameData, UUID playerId, int permanentIndex,
-                                        Permanent preResolvedSource) {
-        if (preResolvedSource != null) {
-            return gameQueryService.isLand(gameData, preResolvedSource);
-        }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        return battlefield != null && permanentIndex >= 0 && permanentIndex < battlefield.size()
-                && gameQueryService.isLand(gameData, battlefield.get(permanentIndex));
+    /** The card at {@code index} in {@code playerId}'s graveyard, or {@code null} when there is none. */
+    private static Card graveyardCard(GameData gameData, UUID playerId, int index) {
+        List<Card> graveyard = gameData.playerGraveyards.get(playerId);
+        return graveyard != null && index >= 0 && index < graveyard.size() ? graveyard.get(index) : null;
     }
 
     /** What an activation that has paid or logged nothing yet leaves unchanged: its log, mana pool, life and stack. */
@@ -4109,6 +4096,8 @@ public class AbilityActivationService {
             // Mana whose rider fires for this ability is spent first, mana whose riders can't fire last.
             activationPool.setFiringRiders(ManaSpendRules.firingForAbility(activationPool,
                     isManaAbility(ability, ability.getEffects())));
+            manaSpendRules.openPayment(gameData, playerId, activationPool,
+                    ManaPaidFor.ability(permanent, ability.isPowerUpAbility()));
         }
         if (ability.getRequiredXSourceCounterType() != null
                 && effectiveXValue != permanent.getCounterCount(ability.getRequiredXSourceCounterType())) {
@@ -4138,9 +4127,6 @@ public class AbilityActivationService {
             recordAbilityActivationUse(gameData, permanent, effectiveIndex, ability, effectiveXValue);
             activatedAbilityExecutionService.performSpecialAction(gameData, player, permanent, ability);
             return;
-        }
-        if (activationPool != null && ability.isPowerUpAbility()) {
-            activationPool.promotePowerUpAbilityOnlyMana();
         }
         String abilityCost = effectiveAbilityManaCost(gameData, permanent, ability);
         if (castingCostService.paysZeroRatherThanAbilityCost(gameData, playerId, ability)) {

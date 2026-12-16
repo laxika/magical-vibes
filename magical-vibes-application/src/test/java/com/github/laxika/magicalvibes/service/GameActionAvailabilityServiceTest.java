@@ -24,6 +24,7 @@ import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.ForetellCostReductionEffect;
 import com.github.laxika.magicalvibes.model.effect.IncreaseSpellCostEffect;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.effect.ModifyCostForTargetingEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayLandsFromTopOfLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.ReduceCastCostForMatchingSpellsEffect;
@@ -1004,7 +1005,7 @@ class GameActionAvailabilityServiceTest {
                             "{1}: End this effect."));
             gd.playerBattlefields.get(player1Id).add(source);
             ManaPool pool = gd.playerManaPools.get(player1Id);
-            pool.addAbilityOnlyMana(com.github.laxika.magicalvibes.model.ManaColor.COLORLESS, 1);
+            new ManaRestriction.Abilities().applyTo(pool, com.github.laxika.magicalvibes.model.ManaColor.COLORLESS, 1);
             pool.addArtifactSpellOrAbilityOnlyMana(com.github.laxika.magicalvibes.model.ManaColor.GREEN, 1);
 
             assertThat(svc.getPotentialPayableAbilityIndices(gd, player1Id)).isEmpty();

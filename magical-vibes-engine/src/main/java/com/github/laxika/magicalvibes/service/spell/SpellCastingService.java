@@ -59,6 +59,7 @@ import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPayment;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
@@ -13923,10 +13924,9 @@ public class SpellCastingService {
         final Zone effectiveSourceZone = playerId.equals(gameData.commandCastPlayerId) ? Zone.COMMAND : sourceZone;
         ManaPool.InstantSorceryOrSubtypeSpellManaState seanceBoardMana = isSeanceBoardSpell(gameData, playerId, card)
                 ? pool.promoteInstantSorceryOrSubtypeSpellOnlyMana(SEANCE_BOARD_SUBTYPES) : null;
-        ManaPool.CommanderOnlyManaState commanderMana = gameData.playerCommanders
-                .getOrDefault(playerId, List.of()).stream()
-                .anyMatch(commander -> commander.getId().equals(card.getId()))
-                ? pool.promoteCommanderOnlyMana() : null;
+        // Every payment made for this spell may spend the restricted mana units it meets.
+        Set<ManaRestriction> previousAcceptance = manaSpendRules.openPayment(gameData, playerId, pool,
+                new ManaPaidFor.Spell(card));
         ManaPool.NonHandSpellOnlyManaState nonHandMana = effectiveSourceZone != null && effectiveSourceZone != Zone.HAND
                 ? pool.promoteNonHandSpellOnlyMana() : null;
         ManaPool.NonOwnedSpellOnlyManaState nonOwnedMana = card.getOwnerId() != null
@@ -14105,9 +14105,7 @@ public class SpellCastingService {
             if (monocoloredMana != null) {
                 pool.restorePromotedMonocoloredSpellOnlyMana(monocoloredMana);
             }
-            if (commanderMana != null) {
-                pool.restorePromotedCommanderOnlyMana(commanderMana);
-            }
+            pool.setPaymentAcceptance(previousAcceptance);
             if (seanceBoardMana != null) {
                 pool.restorePromotedInstantSorceryOrSubtypeSpellOnlyMana(seanceBoardMana);
             }

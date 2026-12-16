@@ -622,18 +622,19 @@ class ManaPoolTest {
         }
 
         @Test
-        @DisplayName("Withheld spell-only mana comes back as the same units")
-        void spellOnlyManaComesBackUnchanged() {
+        @DisplayName("Restricting the mana added since a snapshot keeps each unit's source")
+        void restrictingAddedManaKeepsItsSource() {
             ManaPool pool = new ManaPool();
-            pool.add(ManaColor.RED, 1, ManaProvenance.of(ManaSourceTrait.BASIC_LAND));
-            pool.addSpellOnlyMana(ManaColor.RED, 1);
+            pool.add(ManaColor.RED, 1);
             Map<ManaUnit, Integer> before = Map.copyOf(pool.getUnits());
+            pool.add(ManaColor.RED, 2, ManaProvenance.of(ManaSourceTrait.BASIC_LAND));
 
-            Map<ManaUnit, Integer> withheld = pool.withdrawSpellOnlyMana();
-            assertThat(pool.getTotal()).isZero();
-            pool.restoreSpellOnlyMana(withheld);
+            pool.restrictAddedSince(before, new ManaRestriction.Spells());
 
-            assertThat(pool.getUnits()).isEqualTo(before);
+            assertThat(pool.get(ManaColor.RED)).isEqualTo(1);
+            assertThat(pool.getSpellOnlyMana(ManaColor.RED)).isEqualTo(2);
+            assertThat(pool.getUnits()).containsEntry(new ManaUnit(ManaColor.RED, new ManaRestriction.Spells(),
+                    Set.of(), ManaProvenance.of(ManaSourceTrait.BASIC_LAND), ManaExpiry.STEP), 2);
         }
 
         @Test
@@ -730,6 +731,94 @@ class ManaPoolTest {
             assertThat(payment.count(ManaSourceTrait.TREASURE)).isEqualTo(1);
             assertThat(pool.get(ManaColor.GREEN)).isEqualTo(2);
             assertThat(pool.getTreasureManaTotal()).isZero();
+        }
+    }
+
+    @Nested
+    @DisplayName("Restricted mana a payment may spend")
+    class PaymentAcceptance {
+
+        @Test
+        @DisplayName("Spell-only and ability-only mana count only toward all the pool's mana")
+        void restrictedManaLeftOutOfPlainTotals() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.RED, 1);
+            new ManaRestriction.Spells().applyTo(pool, ManaColor.RED, 2);
+            new ManaRestriction.Abilities().applyTo(pool, ManaColor.RED, 3);
+
+            assertThat(pool.get(ManaColor.RED)).isEqualTo(1);
+            assertThat(pool.getSpellOnlyMana(ManaColor.RED)).isEqualTo(2);
+            assertThat(pool.getAbilityOnlyMana(ManaColor.RED)).isEqualTo(3);
+            assertThat(pool.getTotalAllMana()).isEqualTo(6);
+        }
+
+        @Test
+        @DisplayName("With no payment open, restricted mana pays every payment of a kind it accepts")
+        void acceptsByPurposeWithoutOpenPayment() {
+            ManaPool pool = new ManaPool();
+
+            assertThat(pool.accepts(ManaSpendContext.of(ManaSpendContext.Purpose.SPELL),
+                    new ManaRestriction.Spells())).isTrue();
+            assertThat(pool.accepts(ManaSpendContext.of(ManaSpendContext.Purpose.OTHER),
+                    new ManaRestriction.Spells())).isTrue();
+            assertThat(pool.accepts(ManaSpendContext.of(ManaSpendContext.Purpose.ABILITY),
+                    new ManaRestriction.Spells())).isFalse();
+            assertThat(pool.accepts(ManaSpendContext.of(ManaSpendContext.Purpose.ABILITY),
+                    new ManaRestriction.LandAbilities())).isFalse();
+            assertThat(pool.accepts(ManaSpendContext.of(ManaSpendContext.Purpose.SPECIAL_ACTION),
+                    new ManaRestriction.SpellsProhibited())).isTrue();
+        }
+
+        @Test
+        @DisplayName("An open payment decides alone, unless the payment's context accepts the restriction")
+        void openPaymentDecides() {
+            ManaPool pool = new ManaPool();
+            pool.setPaymentAcceptance(Set.of(new ManaRestriction.LandAbilities()));
+            ManaSpendContext ability = ManaSpendContext.of(ManaSpendContext.Purpose.ABILITY);
+
+            assertThat(pool.accepts(ability, new ManaRestriction.LandAbilities())).isTrue();
+            assertThat(pool.accepts(ability, new ManaRestriction.Abilities())).isFalse();
+            assertThat(pool.accepts(ability.acceptingRestrictions(Set.of(new ManaRestriction.Abilities())),
+                    new ManaRestriction.Abilities())).isTrue();
+        }
+
+        @Test
+        @DisplayName("Lists the restrictions in the pool that accept every payment of a kind")
+        void acceptedByEveryPurpose() {
+            ManaPool pool = new ManaPool();
+            new ManaRestriction.Spells().applyTo(pool, ManaColor.RED, 1);
+            new ManaRestriction.Abilities().applyTo(pool, ManaColor.RED, 1);
+            new ManaRestriction.PowerUpAbilities().applyTo(pool, ManaColor.RED, 1);
+
+            assertThat(pool.acceptedByEvery(ManaSpendContext.Purpose.ABILITY))
+                    .containsExactly(new ManaRestriction.Abilities());
+            assertThat(pool.acceptedByEvery(ManaSpendContext.Purpose.SPELL))
+                    .containsExactly(new ManaRestriction.Spells());
+        }
+
+        @Test
+        @DisplayName("Spell-only mana can't pay a special action, while mana barred from spells can")
+        void specialActionSpendsOnlyManaItAccepts() {
+            ManaPool pool = new ManaPool();
+            new ManaRestriction.Spells().applyTo(pool, ManaColor.RED, 1);
+
+            assertThat(new ManaCost("{1}").canPayForSpecialAction(pool)).isFalse();
+
+            new ManaRestriction.SpellsProhibited().applyTo(pool, ManaColor.COLORLESS, 1);
+            new ManaCost("{1}").payForSpecialAction(pool);
+
+            assertThat(pool.getSpellOnlyMana(ManaColor.RED)).isEqualTo(1);
+            assertThat(pool.getSpellProhibitedMana(ManaColor.COLORLESS)).isZero();
+            assertThat(pool.getPaymentAcceptance()).isNull();
+        }
+
+        @Test
+        @DisplayName("Spell-only mana can't pay a cost paid while a spell or ability resolves")
+        void resolutionCostRejectsSpellOnlyMana() {
+            ManaPool pool = new ManaPool();
+            new ManaRestriction.Spells().applyTo(pool, ManaColor.RED, 1);
+
+            assertThat(new ManaCost("{1}").canPayResolutionCost(pool)).isFalse();
         }
     }
 }

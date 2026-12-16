@@ -127,9 +127,9 @@ class ManaCostTest {
             pool.addArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE, 1);
             pool.addNonartifactSpellProhibitedMana(ManaColor.BLUE, 1);
 
-            pool.promoteAbilityOnlyMana();
+            pool.promoteArtifactSpellOrAbilityOnlyMana();
             new ManaCost("{1}").pay(pool);
-            pool.restorePromotedAbilityOnlyMana();
+            pool.restorePromotedArtifactSpellOrAbilityOnlyMana();
 
             assertThat(pool.getArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE)).isEqualTo(1);
             assertThat(pool.getNonartifactSpellProhibitedMana(ManaColor.BLUE)).isEqualTo(1);
@@ -145,7 +145,7 @@ class ManaCostTest {
         void powerstoneAndSpellProhibitedManaPay() {
             ManaPool pool = new ManaPool();
             pool.addPowerstoneOnlyColorless(1, true);
-            pool.addSpellProhibitedMana(ManaColor.COLORLESS, 2);
+            new ManaRestriction.SpellsProhibited().applyTo(pool, ManaColor.COLORLESS, 2);
             ManaCost cost = new ManaCost("{3}");
 
             assertThat(cost.canPay(pool)).isFalse();
@@ -161,7 +161,7 @@ class ManaCostTest {
         @DisplayName("Spend-only-on-abilities mana can't pay a resolution-time cost")
         void abilityOnlyManaCannotPay() {
             ManaPool pool = new ManaPool();
-            pool.addAbilityOnlyMana(ManaColor.COLORLESS, 1);
+            new ManaRestriction.Abilities().applyTo(pool, ManaColor.COLORLESS, 1);
 
             assertThat(new ManaCost("{1}").canPayResolutionCost(pool)).isFalse();
             assertThat(new ManaCost("{X}").calculateMaxXForResolutionCost(pool)).isZero();
@@ -173,7 +173,7 @@ class ManaCostTest {
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.COLORLESS, 1);
             pool.addPowerstoneOnlyColorless(2);
-            pool.addAbilityOnlyMana(ManaColor.COLORLESS, 1);
+            new ManaRestriction.Abilities().applyTo(pool, ManaColor.COLORLESS, 1);
             ManaCost cost = new ManaCost("{X}");
 
             assertThat(cost.calculateMaxXForResolutionCost(pool)).isEqualTo(3);
@@ -195,7 +195,7 @@ class ManaCostTest {
         void spellProhibitedManaPaysSpecialAction() {
             ManaPool pool = new ManaPool();
             pool.addNonartifactSpellProhibitedMana(ManaColor.BLUE, 1);
-            pool.addSpellProhibitedMana(ManaColor.COLORLESS, 1);
+            new ManaRestriction.SpellsProhibited().applyTo(pool, ManaColor.COLORLESS, 1);
             pool.addPowerstoneOnlyColorless(1);
             ManaCost cost = new ManaCost("{3}");
 
@@ -211,7 +211,7 @@ class ManaCostTest {
         @DisplayName("Spend-only-on-abilities and artifact-spell-or-ability mana can't pay a special action")
         void narrowerRestrictedManaCannotPaySpecialAction() {
             ManaPool pool = new ManaPool();
-            pool.addAbilityOnlyMana(ManaColor.COLORLESS, 1);
+            new ManaRestriction.Abilities().applyTo(pool, ManaColor.COLORLESS, 1);
             pool.addArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE, 1);
 
             assertThat(new ManaCost("{1}").canPayForSpecialAction(pool)).isFalse();
@@ -223,8 +223,8 @@ class ManaCostTest {
         void restrictedManaSpentFirst() {
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.COLORLESS, 1);
-            pool.addAbilityOnlyMana(ManaColor.COLORLESS, 1);
-            pool.addSpellProhibitedMana(ManaColor.COLORLESS, 2);
+            new ManaRestriction.Abilities().applyTo(pool, ManaColor.COLORLESS, 1);
+            new ManaRestriction.SpellsProhibited().applyTo(pool, ManaColor.COLORLESS, 2);
 
             new ManaCost("{1}").payForSpecialAction(pool);
 
@@ -250,12 +250,12 @@ class ManaCostTest {
         @DisplayName("An ability payment keeps the mana that could also pay a special action")
         void abilityPaymentKeepsSpellProhibitedMana() {
             ManaPool pool = new ManaPool();
-            pool.addAbilityOnlyMana(ManaColor.COLORLESS, 1);
-            pool.addSpellProhibitedMana(ManaColor.COLORLESS, 1);
+            new ManaRestriction.Abilities().applyTo(pool, ManaColor.COLORLESS, 1);
+            new ManaRestriction.SpellsProhibited().applyTo(pool, ManaColor.COLORLESS, 1);
 
-            pool.promoteAbilityOnlyMana();
+            pool.setPaymentAcceptance(pool.acceptedByEvery(ManaSpendContext.Purpose.ABILITY));
             new ManaCost("{1}").pay(pool);
-            pool.restorePromotedAbilityOnlyMana();
+            pool.setPaymentAcceptance(null);
 
             assertThat(pool.getAbilityOnlyMana(ManaColor.COLORLESS)).isEqualTo(1);
             assertThat(pool.getSpellProhibitedMana(ManaColor.COLORLESS)).isEqualTo(1);

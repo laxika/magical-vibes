@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.service.effect.replacement.mana;
 
+import java.util.Map;
+import java.util.HashMap;
+import com.github.laxika.magicalvibes.model.ManaUnit;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -250,10 +253,17 @@ public class LandManaReplacementService {
         ManaColor color = event.colors().iterator().next();
         int amount = event.amount();
         ManaPool pool = gameData.playerManaPools.get(event.playerId());
+        ManaProvenance provenance = ManaProvenance.NONE
+                .withIf(production.fromSnowSource(), ManaSourceTrait.SNOW)
+                .withIf(production.fromCaveSource(), ManaSourceTrait.CAVE)
+                .withIf(production.fromDesertSource(), ManaSourceTrait.DESERT)
+                .withIf(production.fromBasicLandSource(), ManaSourceTrait.BASIC_LAND)
+                .withIf(production.fromCreature(), ManaSourceTrait.CREATURE);
         if (event.restriction() != null) {
-            event.restriction().applyTo(pool, color, amount);
+            event.restriction().applyTo(pool, color, amount, provenance);
             return;
         }
+        Map<ManaUnit, Integer> before = event.spellOnly() ? new HashMap<>(pool.getUnits()) : Map.of();
         if (production.creatureSpellOnly()) {
             if (production.fromCreature()) {
                 pool.addCreatureSourceCreatureSpellOnlyMana(color, amount);
@@ -261,17 +271,12 @@ public class LandManaReplacementService {
                 pool.addCreatureSpellOnlyMana(color, amount);
             }
         } else {
-            pool.add(color, amount, ManaProvenance.NONE
-                    .withIf(production.fromSnowSource(), ManaSourceTrait.SNOW)
-                    .withIf(production.fromCaveSource(), ManaSourceTrait.CAVE)
-                    .withIf(production.fromDesertSource(), ManaSourceTrait.DESERT)
-                    .withIf(production.fromBasicLandSource(), ManaSourceTrait.BASIC_LAND)
-                    .withIf(production.fromCreature(), ManaSourceTrait.CREATURE));
-        }
-        if (event.spellOnly()) {
-            pool.addSpellOnlyMana(color, amount);
+            pool.add(color, amount, provenance);
         }
         tagSpendRiders(pool, event, color);
+        if (event.spellOnly()) {
+            pool.restrictAddedSince(before, new ManaRestriction.Spells());
+        }
     }
 
     /** CR 106.6a: the mana ability's "if that mana is spent on ..." riders go on all the mana the replacements made. */

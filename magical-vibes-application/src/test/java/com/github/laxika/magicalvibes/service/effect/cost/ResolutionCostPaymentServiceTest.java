@@ -60,6 +60,7 @@ import com.github.laxika.magicalvibes.model.effect.DiscardRandomCardCost;
 import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
@@ -157,6 +158,25 @@ class ResolutionCostPaymentServiceTest {
 
         assertThat(service.canPay(gd, payerId, new PayManaCost("{2}"), null)).isTrue();
         assertThat(service.canPay(gd, payerId, new PayManaCost("{3}"), null)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Spell-only mana can't pay a cost while a spell or ability resolves, mana barred from spells can (CR 106.6)")
+    void onlyManaAResolutionCostAcceptsPays() {
+        ReflectionTestUtils.setField(service, "manaSpendRules",
+                new com.github.laxika.magicalvibes.service.cast.ManaSpendRules(gameQueryService, null));
+        ManaPool pool = gd.playerManaPools.get(payerId);
+        new ManaRestriction.Spells().applyTo(pool, ManaColor.RED, 2);
+
+        assertThat(service.canPay(gd, payerId, new PayManaCost("{2}"), null)).isFalse();
+        assertThat(service.payManaFromPool(gd, payerId, new ManaCost("{2}"), UUID.randomUUID())).isFalse();
+
+        new ManaRestriction.SpellsProhibited().applyTo(pool, ManaColor.COLORLESS, 2);
+
+        assertThat(service.canPay(gd, payerId, new PayManaCost("{2}"), null)).isTrue();
+        assertThat(service.payManaFromPool(gd, payerId, new ManaCost("{2}"), UUID.randomUUID())).isTrue();
+        assertThat(pool.getSpellOnlyMana(ManaColor.RED)).isEqualTo(2);
+        assertThat(pool.getSpellProhibitedMana(ManaColor.COLORLESS)).isZero();
     }
 
     @Test

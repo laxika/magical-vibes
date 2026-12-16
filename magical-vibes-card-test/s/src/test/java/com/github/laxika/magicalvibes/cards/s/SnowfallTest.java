@@ -102,7 +102,7 @@ class SnowfallTest extends BaseCardTest {
         harness.tapForeignLandForMana(player1, island.getId());
         answerSnowfall(player2, true);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getSpellOnlyMana(ManaColor.BLUE)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getCumulativeUpkeepOnlyColored(ManaColor.BLUE))
                 .isZero();
         assertThat(gd.playerManaPools.get(player2.getId()).getCumulativeUpkeepOnlyColored(ManaColor.BLUE))

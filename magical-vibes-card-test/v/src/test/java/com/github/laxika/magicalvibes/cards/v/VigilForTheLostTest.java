@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -131,7 +132,7 @@ class VigilForTheLostTest extends BaseCardTest {
         harness.castSorcery(player2, 0, player1.getId());
 
         gd.playerManaPools.get(player1.getId()).addPowerstoneOnlyColorless(2);
-        gd.playerManaPools.get(player1.getId()).addSpellProhibitedMana(ManaColor.COLORLESS, 1);
+        new ManaRestriction.SpellsProhibited().applyTo(gd.playerManaPools.get(player1.getId()), ManaColor.COLORLESS, 1);
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 
         harness.passBothPriorities();

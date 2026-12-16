@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.cards.t.TerramorphicExpanse;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.cards.t.TurnToFrog;
@@ -46,7 +47,7 @@ class LeoninArbiterTest extends BaseCardTest {
     @DisplayName("Mana spendable only on abilities can't pay the search tax")
     void abilityOnlyManaCannotPaySearchTax() {
         harness.addToBattlefield(player1, new LeoninArbiter());
-        gd.playerManaPools.get(player2.getId()).addAbilityOnlyMana(ManaColor.COLORLESS, 2);
+        new ManaRestriction.Abilities().applyTo(gd.playerManaPools.get(player2.getId()), ManaColor.COLORLESS, 2);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

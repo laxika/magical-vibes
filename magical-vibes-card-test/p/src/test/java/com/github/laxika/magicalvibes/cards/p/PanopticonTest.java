@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.p;
 
 import com.github.laxika.magicalvibes.model.*;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.planar.*;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
@@ -184,7 +185,7 @@ class PanopticonTest extends BaseCardTest {
         when(die.roll()).thenReturn(PlanarDieResult.BLANK);
         harness.inMutationScope(() -> planar.rollSpecialAction(gd, player1.getId()));
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addAbilityOnlyMana(ManaColor.RED, 1);
+        new ManaRestriction.Abilities().applyTo(pool, ManaColor.RED, 1);
         pool.addCreatureSpellOnlyMana(ManaColor.GREEN, 1);
         assertThatThrownBy(() -> planar.rollSpecialAction(gd, player1.getId()))
                 .isInstanceOf(IllegalStateException.class);

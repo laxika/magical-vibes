@@ -29,6 +29,11 @@ public class ManaPool {
      */
     private Set<ManaRider> firingRiders = Set.of();
     /**
+     * The restrictions of the mana units the payment in progress may spend, as the engine judged them for what is
+     * being paid for (CR 106.6), or {@code null} outside such a payment; see {@link #accepts}.
+     */
+    private Set<ManaRestriction> paymentAcceptance;
+    /**
      * How many units carrying each copy rider were spent since the spell or ability they paid for last claimed them
      * ({@link #takeSpentCopyGrantingMana}). Each unit is its own delayed trigger (CR 106.6a).
      */
@@ -38,32 +43,6 @@ public class ManaPool {
     /** The spend logs open on this pool, innermost last; every spent unit is recorded in each. */
     private final List<SpendLog> openSpendLogs = new ArrayList<>();
     private boolean snowManaSpendableAsAnyColor;
-    /**
-     * Mana that may only be spent to cast spells (e.g. mana from lands tapped via Piracy). Tracked as a
-     * tag on a subset of the regular mana units: spell casting draws from them as usual, while ability
-     * activation temporarily withdraws this mana so it can't pay ability costs.
-     */
-    private final EnumMap<ManaColor, Integer> spellOnlyMana = new EnumMap<>(ManaColor.class);
-    /** Mana spendable only to cast the activating player's commander (Jeweled Lotus). */
-    private final EnumMap<ManaColor, Integer> commanderOnlyMana = new EnumMap<>(ManaColor.class);
-    /** Mana that may only be spent to pay ability costs, not to cast spells (e.g. Cryptic Trilobite). */
-    private final EnumMap<ManaColor, Integer> abilityOnlyMana = new EnumMap<>(ManaColor.class);
-    /** Ability-only mana temporarily promoted into the regular pool during ability payment. */
-    private final EnumMap<ManaColor, Integer> promotedAbilityOnlyMana = new EnumMap<>(ManaColor.class);
-    /**
-     * Tag on the subset of {@link #abilityOnlyMana} that is only barred from casting spells (Thran
-     * Turbine), so it can also pay special actions. May transiently exceed the bucket while the bucket
-     * is promoted; reads clamp it.
-     */
-    private final EnumMap<ManaColor, Integer> spellProhibitedMana = new EnumMap<>(ManaColor.class);
-    /** Mana that may only be spent to activate Power-up abilities. */
-    private final EnumMap<ManaColor, Integer> powerUpAbilityOnlyMana = new EnumMap<>(ManaColor.class);
-    /** Power-up-only mana temporarily promoted during Power-up ability payment. */
-    private final EnumMap<ManaColor, Integer> promotedPowerUpAbilityOnlyMana = new EnumMap<>(ManaColor.class);
-    /** Mana that may only be spent to activate abilities of land sources (e.g. Sunken Citadel). */
-    private final EnumMap<ManaColor, Integer> landAbilityOnlyMana = new EnumMap<>(ManaColor.class);
-    /** Land-ability-only mana temporarily promoted during a land-source ability payment. */
-    private final EnumMap<ManaColor, Integer> promotedLandAbilityOnlyMana = new EnumMap<>(ManaColor.class);
     /** Mana spendable only to cast artifact spells or activate any ability (Guidelight Optimizer). */
     private final EnumMap<ManaColor, Integer> artifactSpellOrAbilityOnlyMana = new EnumMap<>(ManaColor.class);
     /** Guidelight Optimizer mana temporarily promoted into the regular pool during ability payment. */
@@ -269,15 +248,6 @@ public class ManaPool {
     public ManaPool() {
         units = new ManaUnitStore();
         for (ManaColor color : ManaColor.values()) {
-            spellOnlyMana.put(color, 0);
-            commanderOnlyMana.put(color, 0);
-            abilityOnlyMana.put(color, 0);
-            spellProhibitedMana.put(color, 0);
-            promotedAbilityOnlyMana.put(color, 0);
-            powerUpAbilityOnlyMana.put(color, 0);
-            promotedPowerUpAbilityOnlyMana.put(color, 0);
-            landAbilityOnlyMana.put(color, 0);
-            promotedLandAbilityOnlyMana.put(color, 0);
             artifactSpellOrAbilityOnlyMana.put(color, 0);
             promotedArtifactSpellOrAbilityOnlyMana.put(color, 0);
             nonartifactSpellProhibitedMana.put(color, 0);
@@ -328,15 +298,6 @@ public class ManaPool {
         if (source == this) return;
         units.addAll(source.units);
         mergeMana(creatureSpellManaValueAtLeastFourOrXOnlyMana, source.creatureSpellManaValueAtLeastFourOrXOnlyMana);
-        mergeMana(spellOnlyMana, source.spellOnlyMana);
-        mergeMana(commanderOnlyMana, source.commanderOnlyMana);
-        mergeMana(abilityOnlyMana, source.abilityOnlyMana);
-        mergeMana(spellProhibitedMana, source.spellProhibitedMana);
-        mergeMana(promotedAbilityOnlyMana, source.promotedAbilityOnlyMana);
-        mergeMana(powerUpAbilityOnlyMana, source.powerUpAbilityOnlyMana);
-        mergeMana(promotedPowerUpAbilityOnlyMana, source.promotedPowerUpAbilityOnlyMana);
-        mergeMana(landAbilityOnlyMana, source.landAbilityOnlyMana);
-        mergeMana(promotedLandAbilityOnlyMana, source.promotedLandAbilityOnlyMana);
         mergeMana(artifactSpellOrAbilityOnlyMana, source.artifactSpellOrAbilityOnlyMana);
         mergeMana(promotedArtifactSpellOrAbilityOnlyMana, source.promotedArtifactSpellOrAbilityOnlyMana);
         mergeMana(nonartifactSpellProhibitedMana, source.nonartifactSpellProhibitedMana);
@@ -433,16 +394,8 @@ public class ManaPool {
         units = new ManaUnitStore(source.units);
         keptTraits.addAll(source.keptTraits);
         firingRiders = source.firingRiders;
+        paymentAcceptance = source.paymentAcceptance;
         spentCopyRiderMana.putAll(source.spentCopyRiderMana);
-        spellOnlyMana.putAll(source.spellOnlyMana);
-        commanderOnlyMana.putAll(source.commanderOnlyMana);
-        abilityOnlyMana.putAll(source.abilityOnlyMana);
-        spellProhibitedMana.putAll(source.spellProhibitedMana);
-        promotedAbilityOnlyMana.putAll(source.promotedAbilityOnlyMana);
-        powerUpAbilityOnlyMana.putAll(source.powerUpAbilityOnlyMana);
-        promotedPowerUpAbilityOnlyMana.putAll(source.promotedPowerUpAbilityOnlyMana);
-        landAbilityOnlyMana.putAll(source.landAbilityOnlyMana);
-        promotedLandAbilityOnlyMana.putAll(source.promotedLandAbilityOnlyMana);
         artifactSpellOrAbilityOnlyMana.putAll(source.artifactSpellOrAbilityOnlyMana);
         promotedArtifactSpellOrAbilityOnlyMana.putAll(source.promotedArtifactSpellOrAbilityOnlyMana);
         nonartifactSpellProhibitedMana.putAll(source.nonartifactSpellProhibitedMana);
@@ -965,15 +918,6 @@ public class ManaPool {
         units.clear();
         spentCopyRiderMana.clear();
         for (ManaColor color : ManaColor.values()) {
-            spellOnlyMana.put(color, 0);
-            commanderOnlyMana.put(color, 0);
-            abilityOnlyMana.put(color, 0);
-            spellProhibitedMana.put(color, 0);
-            promotedAbilityOnlyMana.put(color, 0);
-            powerUpAbilityOnlyMana.put(color, 0);
-            promotedPowerUpAbilityOnlyMana.put(color, 0);
-            landAbilityOnlyMana.put(color, 0);
-            promotedLandAbilityOnlyMana.put(color, 0);
             artifactSpellOrAbilityOnlyMana.put(color, 0);
             promotedArtifactSpellOrAbilityOnlyMana.put(color, 0);
             nonartifactSpellProhibitedMana.put(color, 0);
@@ -1125,10 +1069,6 @@ public class ManaPool {
      */
     public int getTotalAllMana() {
         int total = units.totalAll();
-        total += getCommanderOnlyManaTotal();
-        total += getAbilityOnlyManaTotal();
-        total += getPowerUpAbilityOnlyManaTotal();
-        total += getLandAbilityOnlyManaTotal();
         total += getArtifactSpellOrAbilityOnlyManaTotal();
         total += artifactOnlyColorless;
         total += getArtifactOnlyManaTotal();
@@ -1409,328 +1349,128 @@ public class ManaPool {
      */
     void removeMatching(ManaColor color, Predicate<ManaUnit> filter) {
         spendMatching(unit -> unit.color() == color && unit.isUnrestricted() && filter.test(unit), 1);
-        int promotedLandAbilityOnly = promotedLandAbilityOnlyMana.getOrDefault(color, 0);
-        if (promotedLandAbilityOnly > 0) {
-            promotedLandAbilityOnlyMana.put(color, promotedLandAbilityOnly - 1);
-        } else {
-            int promotedAbilityOnly = promotedAbilityOnlyMana.getOrDefault(color, 0);
-            if (promotedAbilityOnly > 0) {
-                promotedAbilityOnlyMana.put(color, promotedAbilityOnly - 1);
-            } else {
-                int promotedPowerUpAbilityOnly = promotedPowerUpAbilityOnlyMana.getOrDefault(color, 0);
-                if (promotedPowerUpAbilityOnly > 0) {
-                    promotedPowerUpAbilityOnlyMana.put(color, promotedPowerUpAbilityOnly - 1);
-                } else {
-                    int promotedGraveyardOnly = promotedGraveyardOnlyMana.getOrDefault(color, 0);
-                    if (promotedGraveyardOnly > 0) {
-                        promotedGraveyardOnlyMana.put(color, promotedGraveyardOnly - 1);
-                    } else {
-                        int promotedNonOwnedSpellOnly = promotedNonOwnedSpellOnlyMana.getOrDefault(color, 0);
-                        if (promotedNonOwnedSpellOnly > 0) {
-                            promotedNonOwnedSpellOnlyMana.put(color, promotedNonOwnedSpellOnly - 1);
-                        } else {
-                            int promotedOutsideStartingDeckSpellOnly =
-                                    promotedOutsideStartingDeckSpellOnlyMana.getOrDefault(color, 0);
-                            if (promotedOutsideStartingDeckSpellOnly > 0) {
-                                promotedOutsideStartingDeckSpellOnlyMana.put(
-                                        color, promotedOutsideStartingDeckSpellOnly - 1);
-                            } else {
-                                int promotedNonHandSpellOnly = promotedNonHandSpellOnlyMana.getOrDefault(color, 0);
-                                if (promotedNonHandSpellOnly > 0) {
-                                    promotedNonHandSpellOnlyMana.put(color, promotedNonHandSpellOnly - 1);
-                                } else {
-                                    int promotedArtifactSpellOrAbilityOnly = promotedArtifactSpellOrAbilityOnlyMana.getOrDefault(color, 0);
-                                    if (promotedArtifactSpellOrAbilityOnly > 0) {
-                                        promotedArtifactSpellOrAbilityOnlyMana.put(color, promotedArtifactSpellOrAbilityOnly - 1);
-                                    } else {
-                                        int promotedNonartifactSpellProhibited =
-                                                promotedNonartifactSpellProhibitedMana.getOrDefault(color, 0);
-                                        if (promotedNonartifactSpellProhibited > 0) {
-                                            promotedNonartifactSpellProhibitedMana.put(
-                                                    color, promotedNonartifactSpellProhibited - 1);
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+        int promotedGraveyardOnly = promotedGraveyardOnlyMana.getOrDefault(color, 0);
+        if (promotedGraveyardOnly > 0) {
+            promotedGraveyardOnlyMana.put(color, promotedGraveyardOnly - 1);
+            return;
         }
-        int total = units.count(color);
-        int spellOnly = spellOnlyMana.getOrDefault(color, 0);
-        if (spellOnly > total) {
-            spellOnlyMana.put(color, total);
+        int promotedNonOwnedSpellOnly = promotedNonOwnedSpellOnlyMana.getOrDefault(color, 0);
+        if (promotedNonOwnedSpellOnly > 0) {
+            promotedNonOwnedSpellOnlyMana.put(color, promotedNonOwnedSpellOnly - 1);
+            return;
+        }
+        int promotedOutsideStartingDeckSpellOnly = promotedOutsideStartingDeckSpellOnlyMana.getOrDefault(color, 0);
+        if (promotedOutsideStartingDeckSpellOnly > 0) {
+            promotedOutsideStartingDeckSpellOnlyMana.put(color, promotedOutsideStartingDeckSpellOnly - 1);
+            return;
+        }
+        int promotedNonHandSpellOnly = promotedNonHandSpellOnlyMana.getOrDefault(color, 0);
+        if (promotedNonHandSpellOnly > 0) {
+            promotedNonHandSpellOnlyMana.put(color, promotedNonHandSpellOnly - 1);
+            return;
+        }
+        int promotedArtifactSpellOrAbilityOnly = promotedArtifactSpellOrAbilityOnlyMana.getOrDefault(color, 0);
+        if (promotedArtifactSpellOrAbilityOnly > 0) {
+            promotedArtifactSpellOrAbilityOnlyMana.put(color, promotedArtifactSpellOrAbilityOnly - 1);
+            return;
+        }
+        int promotedNonartifactSpellProhibited = promotedNonartifactSpellProhibitedMana.getOrDefault(color, 0);
+        if (promotedNonartifactSpellProhibited > 0) {
+            promotedNonartifactSpellProhibitedMana.put(color, promotedNonartifactSpellProhibited - 1);
         }
     }
 
 
 
-    /**
-     * Adds spell-only mana (Piracy). The caller must also add the same amount to the regular pool via
-     * {@link #add(ManaColor, int)}; this only records the spell-only tag on that subset.
-     */
-    public void addSpellOnlyMana(ManaColor color, int amount) {
-        spellOnlyMana.merge(color, amount, Integer::sum);
-    }
-
+    /** Mana of {@code color} spendable only to cast spells (Leyline Immersion, lands tapped through Piracy). */
     public int getSpellOnlyMana(ManaColor color) {
-        return spellOnlyMana.getOrDefault(color, 0);
+        return getRestrictedMana(ManaRestriction.Spells.class::isInstance, color);
     }
 
+    /** Mana spendable only to cast spells. */
     public int getSpellOnlyManaTotal() {
-        int total = 0;
-        for (int value : spellOnlyMana.values()) {
-            total += value;
-        }
-        return total;
+        return getRestrictedManaTotal(ManaRestriction.Spells.class::isInstance);
+    }
+
+    /** Mana of {@code color} spendable only to cast the owner's commander (Jeweled Lotus). */
+    public int getCommanderOnlyMana(ManaColor color) {
+        return getRestrictedMana(ManaRestriction.CommanderSpells.class::isInstance, color);
+    }
+
+    /** Mana spendable only to cast the owner's commander. */
+    public int getCommanderOnlyManaTotal() {
+        return getRestrictedManaTotal(ManaRestriction.CommanderSpells.class::isInstance);
     }
 
     /**
-     * Temporarily removes all spell-only mana from the pool (both the regular-pool subset and the tag),
-     * returning the withdrawn amounts per color. Used to hide spell-only mana while paying an activated
-     * ability's cost, since that mana may only be spent to cast spells. Restore with
-     * {@link #restoreSpellOnlyMana(Map)}.
+     * Mana of {@code color} that can pay for abilities but can't be spent to cast spells: mana spendable only to
+     * activate abilities (Cryptic Trilobite) and mana that only can't be spent to cast spells (Thran Turbine).
      */
-    public Map<ManaUnit, Integer> withdrawSpellOnlyMana() {
-        Map<ManaUnit, Integer> withdrawn = new LinkedHashMap<>();
-        for (ManaColor color : ManaColor.values()) {
-            int amount = spellOnlyMana.getOrDefault(color, 0);
-            if (amount > 0) {
-                units.withdraw(color, amount).forEach((unit, n) -> withdrawn.merge(unit, n, Integer::sum));
-                spellOnlyMana.put(color, 0);
-            }
-        }
-        return withdrawn;
-    }
-
-    /** Re-adds the units previously removed by {@link #withdrawSpellOnlyMana()}. */
-    public void restoreSpellOnlyMana(Map<ManaUnit, Integer> withdrawn) {
-        withdrawn.forEach((unit, amount) -> {
-            units.add(unit, amount);
-            spellOnlyMana.merge(unit.color(), amount, Integer::sum);
-        });
-    }
-
-    public void addCommanderOnlyMana(ManaColor color, int amount) {
-        commanderOnlyMana.merge(color, amount, Integer::sum);
-    }
-
-    public int getCommanderOnlyMana(ManaColor color) {
-        return commanderOnlyMana.getOrDefault(color, 0);
-    }
-
-    public int getCommanderOnlyManaTotal() {
-        return commanderOnlyMana.values().stream().mapToInt(Integer::intValue).sum();
-    }
-
-    /** Temporarily exposes commander-only mana to the ordinary spell-payment algorithm. */
-    public CommanderOnlyManaState promoteCommanderOnlyMana() {
-        EnumMap<ManaColor, Integer> regularBefore = new EnumMap<>(ManaColor.class);
-        EnumMap<ManaColor, Integer> promoted = new EnumMap<>(ManaColor.class);
-        for (ManaColor color : ManaColor.values()) {
-            regularBefore.put(color, get(color));
-            int amount = getCommanderOnlyMana(color);
-            promoted.put(color, amount);
-            if (amount > 0) {
-                units.adjust(color, amount);
-                commanderOnlyMana.put(color, 0);
-            }
-        }
-        return new CommanderOnlyManaState(regularBefore, promoted);
-    }
-
-    /** Restores unspent commander-only mana after a spell payment. */
-    public void restorePromotedCommanderOnlyMana(CommanderOnlyManaState state) {
-        for (ManaColor color : ManaColor.values()) {
-            int promoted = state.promoted().getOrDefault(color, 0);
-            int spent = Math.max(0, state.regularBefore().getOrDefault(color, 0)
-                    + promoted - get(color));
-            int remaining = Math.max(0, promoted - spent);
-            if (remaining > 0) {
-                units.adjust(color, -remaining);
-                commanderOnlyMana.merge(color, remaining, Integer::sum);
-            }
-        }
-    }
-
-    public record CommanderOnlyManaState(Map<ManaColor, Integer> regularBefore,
-                                         Map<ManaColor, Integer> promoted) {
-    }
-
     public int getAbilityOnlyMana(ManaColor color) {
-        return abilityOnlyMana.getOrDefault(color, 0);
+        return getRestrictedMana(ManaPool::isAbilityOnly, color);
     }
 
+    /** Mana that can pay for abilities but can't be spent to cast spells; see {@link #getAbilityOnlyMana}. */
     public int getAbilityOnlyManaTotal() {
-        int total = 0;
-        for (int value : abilityOnlyMana.values()) {
-            total += value;
-        }
-        return total;
+        return getRestrictedManaTotal(ManaPool::isAbilityOnly);
     }
 
-    public int getLandAbilityOnlyMana(ManaColor color) {
-        return landAbilityOnlyMana.getOrDefault(color, 0);
+    private static boolean isAbilityOnly(ManaRestriction restriction) {
+        return restriction instanceof ManaRestriction.Abilities
+                || restriction instanceof ManaRestriction.SpellsProhibited;
     }
-
-    public int getLandAbilityOnlyManaTotal() {
-        int total = 0;
-        for (int value : landAbilityOnlyMana.values()) {
-            total += value;
-        }
-        return total;
-    }
-
-    /** Adds mana that can only be spent to activate an ability of a land source. */
-    public void addLandAbilityOnlyMana(ManaColor color, int amount) {
-        landAbilityOnlyMana.merge(color, amount, Integer::sum);
-    }
-
-
-
-    /** Temporarily makes land-ability-only mana visible to the ordinary payment code. */
-    public int promoteLandAbilityOnlyMana() {
-        int promoted = 0;
-        for (ManaColor color : ManaColor.values()) {
-            int amount = landAbilityOnlyMana.getOrDefault(color, 0);
-            if (amount > 0) {
-                units.adjust(color, amount);
-                landAbilityOnlyMana.put(color, 0);
-                promotedLandAbilityOnlyMana.merge(color, amount, Integer::sum);
-                promoted += amount;
-            }
-        }
-        return promoted;
-    }
-
-    /** Returns unused promoted land-ability-only mana to its restricted bucket. */
-    public void restorePromotedLandAbilityOnlyMana() {
-        for (ManaColor color : ManaColor.values()) {
-            int amount = promotedLandAbilityOnlyMana.getOrDefault(color, 0);
-            if (amount > 0) {
-                int returned = Math.min(amount, units.count(color));
-                units.adjust(color, -returned);
-                landAbilityOnlyMana.merge(color, returned, Integer::sum);
-            }
-            promotedLandAbilityOnlyMana.put(color, 0);
-        }
-    }
-
-    /** Adds mana that can only be spent to pay an ability cost. */
-    public void addAbilityOnlyMana(ManaColor color, int amount) {
-        abilityOnlyMana.merge(color, amount, Integer::sum);
-    }
-
-
 
     /** Mana of {@code color} that only can't be spent to cast spells (Thran Turbine). */
     public int getSpellProhibitedMana(ManaColor color) {
-        return Math.min(spellProhibitedMana.getOrDefault(color, 0), abilityOnlyMana.getOrDefault(color, 0));
+        return getRestrictedMana(ManaRestriction.SpellsProhibited.class::isInstance, color);
     }
 
-    /**
-     * Adds mana that can't be spent to cast spells. It lives in the ability-only bucket, which already
-     * covers abilities, and is tagged so a special action can also spend it.
-     */
-    public void addSpellProhibitedMana(ManaColor color, int amount) {
-        abilityOnlyMana.merge(color, amount, Integer::sum);
-        spellProhibitedMana.merge(color, amount, Integer::sum);
+    /** Mana of {@code color} spendable only to activate abilities of land sources (Sunken Citadel). */
+    public int getLandAbilityOnlyMana(ManaColor color) {
+        return getRestrictedMana(ManaRestriction.LandAbilities.class::isInstance, color);
     }
 
-    private void clampSpellProhibitedMana(ManaColor color) {
-        spellProhibitedMana.put(color, getSpellProhibitedMana(color));
+    /** Mana spendable only to activate abilities of land sources. */
+    public int getLandAbilityOnlyManaTotal() {
+        return getRestrictedManaTotal(ManaRestriction.LandAbilities.class::isInstance);
     }
 
-    /** Temporarily makes ability-only mana visible to the ordinary mana payment code. */
-    public int promoteAbilityOnlyMana() {
+    /** Mana of {@code color} spendable only to activate power-up abilities (Quinjet Technician). */
+    public int getPowerUpAbilityOnlyMana(ManaColor color) {
+        return getRestrictedMana(ManaRestriction.PowerUpAbilities.class::isInstance, color);
+    }
+
+    /** Mana spendable only to activate power-up abilities. */
+    public int getPowerUpAbilityOnlyManaTotal() {
+        return getRestrictedManaTotal(ManaRestriction.PowerUpAbilities.class::isInstance);
+    }
+
+    /** Temporarily makes artifact-spell-or-ability mana visible to the ordinary payment code, for an ability. */
+    public int promoteArtifactSpellOrAbilityOnlyMana() {
         int promoted = 0;
         for (ManaColor color : ManaColor.values()) {
-            int amount = abilityOnlyMana.getOrDefault(color, 0);
+            int amount = artifactSpellOrAbilityOnlyMana.getOrDefault(color, 0);
             if (amount > 0) {
                 units.adjust(color, amount);
-                abilityOnlyMana.put(color, 0);
-                promotedAbilityOnlyMana.merge(color, amount, Integer::sum);
-                promoted += amount;
-            }
-            int artifactSpellOrAbilityAmount = artifactSpellOrAbilityOnlyMana.getOrDefault(color, 0);
-            if (artifactSpellOrAbilityAmount > 0) {
-                units.adjust(color, artifactSpellOrAbilityAmount);
                 artifactSpellOrAbilityOnlyMana.put(color, 0);
-                promotedArtifactSpellOrAbilityOnlyMana.merge(color, artifactSpellOrAbilityAmount, Integer::sum);
-                promoted += artifactSpellOrAbilityAmount;
+                promotedArtifactSpellOrAbilityOnlyMana.merge(color, amount, Integer::sum);
+                promoted += amount;
             }
         }
         return promoted;
     }
 
-    /** Returns unused promoted ability-only mana to its restricted bucket. */
-    public void restorePromotedAbilityOnlyMana() {
+    /** Returns unused promoted artifact-spell-or-ability mana to its restricted bucket. */
+    public void restorePromotedArtifactSpellOrAbilityOnlyMana() {
         for (ManaColor color : ManaColor.values()) {
-            int amount = promotedAbilityOnlyMana.getOrDefault(color, 0);
+            int amount = promotedArtifactSpellOrAbilityOnlyMana.getOrDefault(color, 0);
             if (amount > 0) {
                 int returned = Math.min(amount, units.count(color));
-                units.adjust(color, -returned);
-                abilityOnlyMana.merge(color, returned, Integer::sum);
-            }
-            promotedAbilityOnlyMana.put(color, 0);
-            clampSpellProhibitedMana(color);
-
-            int artifactSpellOrAbilityAmount = promotedArtifactSpellOrAbilityOnlyMana.getOrDefault(color, 0);
-            if (artifactSpellOrAbilityAmount > 0) {
-                int returned = Math.min(artifactSpellOrAbilityAmount, units.count(color));
                 units.adjust(color, -returned);
                 artifactSpellOrAbilityOnlyMana.merge(color, returned, Integer::sum);
             }
             promotedArtifactSpellOrAbilityOnlyMana.put(color, 0);
             clampNonartifactSpellProhibitedMana(color);
-        }
-    }
-
-    public int getPowerUpAbilityOnlyMana(ManaColor color) {
-        return powerUpAbilityOnlyMana.getOrDefault(color, 0);
-    }
-
-    public int getPowerUpAbilityOnlyManaTotal() {
-        int total = 0;
-        for (int value : powerUpAbilityOnlyMana.values()) {
-            total += value;
-        }
-        return total;
-    }
-
-    /** Adds mana that can only be spent to activate a Power-up ability. */
-    public void addPowerUpAbilityOnlyMana(ManaColor color, int amount) {
-        powerUpAbilityOnlyMana.merge(color, amount, Integer::sum);
-    }
-
-
-
-    /** Temporarily makes Power-up-only mana visible to the ordinary payment code. */
-    public int promotePowerUpAbilityOnlyMana() {
-        int promoted = 0;
-        for (ManaColor color : ManaColor.values()) {
-            int amount = powerUpAbilityOnlyMana.getOrDefault(color, 0);
-            if (amount > 0) {
-                units.adjust(color, amount);
-                powerUpAbilityOnlyMana.put(color, 0);
-                promotedPowerUpAbilityOnlyMana.merge(color, amount, Integer::sum);
-                promoted += amount;
-            }
-        }
-        return promoted;
-    }
-
-    /** Returns unused promoted Power-up-only mana to its restricted bucket. */
-    public void restorePromotedPowerUpAbilityOnlyMana() {
-        for (ManaColor color : ManaColor.values()) {
-            int amount = promotedPowerUpAbilityOnlyMana.getOrDefault(color, 0);
-            if (amount > 0) {
-                int returned = Math.min(amount, units.count(color));
-                units.adjust(color, -returned);
-                powerUpAbilityOnlyMana.merge(color, returned, Integer::sum);
-            }
-            promotedPowerUpAbilityOnlyMana.put(color, 0);
         }
     }
 
@@ -1782,15 +1522,22 @@ public class ManaPool {
     }
 
     /**
-     * Temporarily makes mana that is only barred from casting spells visible to the ordinary payment
-     * code, for a special action (CR 116.2), which isn't a spell: Hydraulic Helper's and Thran
-     * Turbine's tagged mana and Powerstone mana. Restore it with
-     * {@link #restorePromotedSpecialActionMana}, which counts this mana as spent before regular mana.
+     * Opens a special action's payment (CR 116.2), which isn't a spell: Hydraulic Helper's tagged mana and Powerstone
+     * mana become visible to the ordinary payment code, and mana units whose restriction accepts every special action
+     * (Thran Turbine's) become spendable. Restore it with {@link #restorePromotedSpecialActionMana}, which counts the
+     * promoted mana as spent before regular mana.
      */
     public SpecialActionManaState promoteSpecialActionMana() {
+        return promoteSpecialActionMana(ManaSpendContext.Purpose.SPECIAL_ACTION);
+    }
+
+    /**
+     * As {@link #promoteSpecialActionMana()}, for a payment of kind {@code purpose} that isn't a spell either, such as
+     * a cost paid while a spell or ability resolves.
+     */
+    public SpecialActionManaState promoteSpecialActionMana(ManaSpendContext.Purpose purpose) {
         EnumMap<ManaColor, Integer> regularBefore = new EnumMap<>(ManaColor.class);
         EnumMap<ManaColor, Integer> nonartifactSpellProhibited = new EnumMap<>(ManaColor.class);
-        EnumMap<ManaColor, Integer> spellProhibited = new EnumMap<>(ManaColor.class);
         for (ManaColor color : ManaColor.values()) {
             regularBefore.put(color, units.count(color));
             int nonartifact = getNonartifactSpellProhibitedMana(color);
@@ -1800,16 +1547,10 @@ public class ManaPool {
                 artifactSpellOrAbilityOnlyMana.merge(color, -nonartifact, Integer::sum);
                 nonartifactSpellProhibitedMana.merge(color, -nonartifact, Integer::sum);
             }
-            int anySpell = getSpellProhibitedMana(color);
-            spellProhibited.put(color, anySpell);
-            if (anySpell > 0) {
-                units.adjust(color, anySpell);
-                abilityOnlyMana.merge(color, -anySpell, Integer::sum);
-                spellProhibitedMana.merge(color, -anySpell, Integer::sum);
-            }
         }
         SpecialActionManaState state = new SpecialActionManaState(regularBefore, nonartifactSpellProhibited,
-                spellProhibited, powerstoneOnlyColorless, persistentPowerstoneOnlyColorless);
+                powerstoneOnlyColorless, persistentPowerstoneOnlyColorless,
+                setPaymentAcceptance(acceptedByEvery(purpose)));
         units.adjust(ManaColor.COLORLESS, powerstoneOnlyColorless);
         powerstoneOnlyColorless = 0;
         persistentPowerstoneOnlyColorless = 0;
@@ -1817,17 +1558,15 @@ public class ManaPool {
     }
 
     /**
-     * Returns the unspent part of {@link #promoteSpecialActionMana}'s mana to its buckets. Thran
-     * Turbine's mana, which pays the fewest costs, counts as spent first and persistent Powerstone
-     * mana last.
+     * Returns the unspent part of {@link #promoteSpecialActionMana}'s mana to its buckets, persistent Powerstone
+     * mana counting as spent last, and closes the payment it opened.
      */
     public void restorePromotedSpecialActionMana(SpecialActionManaState state) {
         for (ManaColor color : ManaColor.values()) {
             int powerstone = color == ManaColor.COLORLESS ? state.powerstone() : 0;
             int persistentPowerstone = color == ManaColor.COLORLESS ? state.persistentPowerstone() : 0;
             int nonartifact = state.nonartifactSpellProhibited().getOrDefault(color, 0);
-            int anySpell = state.spellProhibited().getOrDefault(color, 0);
-            int promoted = powerstone + nonartifact + anySpell;
+            int promoted = powerstone + nonartifact;
             int spent = Math.max(0, state.regularBefore().getOrDefault(color, 0)
                     + promoted - units.count(color));
             int remaining = Math.max(0, promoted - spent);
@@ -1838,24 +1577,25 @@ public class ManaPool {
             int keptNonartifact = Math.min(remaining, nonartifact);
             remaining -= keptNonartifact;
             int keptOtherPowerstone = Math.min(remaining, powerstone - persistentPowerstone);
-            remaining -= keptOtherPowerstone;
-            int keptAnySpell = Math.min(remaining, anySpell);
 
             if (keptNonartifact > 0) {
                 addNonartifactSpellProhibitedMana(color, keptNonartifact);
             }
-            if (keptAnySpell > 0) {
-                addSpellProhibitedMana(color, keptAnySpell);
-            }
             powerstoneOnlyColorless += keptPersistentPowerstone + keptOtherPowerstone;
             persistentPowerstoneOnlyColorless += keptPersistentPowerstone;
         }
+        setPaymentAcceptance(state.previousAcceptance());
     }
 
+    /**
+     * What {@link #promoteSpecialActionMana} changed, for {@link #restorePromotedSpecialActionMana} to undo.
+     *
+     * @param previousAcceptance the payment acceptance before it, {@code null} when none was set
+     */
     public record SpecialActionManaState(Map<ManaColor, Integer> regularBefore,
                                          Map<ManaColor, Integer> nonartifactSpellProhibited,
-                                         Map<ManaColor, Integer> spellProhibited,
-                                         int powerstone, int persistentPowerstone) {
+                                         int powerstone, int persistentPowerstone,
+                                         Set<ManaRestriction> previousAcceptance) {
     }
 
     /** Records a creature source on mana already in this pool (see {@link #tag}). */
@@ -4453,6 +4193,70 @@ public class ManaPool {
         return restrictions;
     }
 
+    /** The restrictions the payment in progress may spend; see {@link #setPaymentAcceptance}. */
+    public Set<ManaRestriction> getPaymentAcceptance() {
+        return paymentAcceptance;
+    }
+
+    /**
+     * Opens a payment that may spend the mana units carrying one of {@code accepted}, as the engine judged them for
+     * what is being paid for, or closes it when {@code accepted} is {@code null}. Returns the previous acceptance so
+     * the caller can restore it. While it is open, it alone (with what each payment's {@link ManaSpendContext}
+     * accepts) decides which restricted units the pool's payments may spend; see {@link #accepts}.
+     */
+    public Set<ManaRestriction> setPaymentAcceptance(Set<ManaRestriction> accepted) {
+        Set<ManaRestriction> previous = paymentAcceptance;
+        paymentAcceptance = accepted == null ? null : Set.copyOf(accepted);
+        return previous;
+    }
+
+    /**
+     * Whether a payment described by {@code context} may spend mana units carrying {@code restriction}: when the
+     * context accepts it, when the open payment ({@link #setPaymentAcceptance}) does, or, with no payment open, when
+     * the restriction accepts every payment of the context's kind (see {@link ManaPaymentPredicate#acceptsEvery}).
+     */
+    public boolean accepts(ManaSpendContext context, ManaRestriction restriction) {
+        if (context.accepts(restriction)) {
+            return true;
+        }
+        if (paymentAcceptance != null) {
+            return paymentAcceptance.contains(restriction);
+        }
+        return restriction instanceof ManaRestriction.UnitRestriction unit
+                && unit.payments().acceptsEvery(context.purpose());
+    }
+
+    /** The restrictions of the units in this pool that accept every payment of kind {@code purpose}. */
+    public Set<ManaRestriction> acceptedByEvery(ManaSpendContext.Purpose purpose) {
+        Set<ManaRestriction> accepted = new HashSet<>();
+        for (ManaRestriction restriction : getUnitRestrictions()) {
+            if (restriction instanceof ManaRestriction.UnitRestriction unit
+                    && unit.payments().acceptsEvery(purpose)) {
+                accepted.add(restriction);
+            }
+        }
+        return accepted;
+    }
+
+    /**
+     * Puts {@code restriction} on the unrestricted units added to this pool since {@code before}, a copy of
+     * {@link #getUnits()} taken then, keeping every other property: for producers whose mana arrives through another
+     * ability and is restricted afterwards (a land tapped through Piracy).
+     */
+    public void restrictAddedSince(Map<ManaUnit, Integer> before, ManaRestriction restriction) {
+        Map<ManaUnit, Integer> added = new LinkedHashMap<>();
+        units.asMap().forEach((unit, amount) -> {
+            int increase = amount - before.getOrDefault(unit, 0);
+            if (increase > 0 && unit.isUnrestricted()) {
+                added.put(unit, increase);
+            }
+        });
+        added.forEach((unit, amount) -> {
+            units.take(unit, amount);
+            units.add(unit.withRestriction(restriction), amount);
+        });
+    }
+
     /** Units of {@code color} mana in this pool that carry a restriction matching {@code restriction}. */
     public int getRestrictedMana(Predicate<ManaRestriction> restriction, ManaColor color) {
         return units.count(unit -> unit.color() == color && !unit.isUnrestricted()
@@ -4537,17 +4341,12 @@ public class ManaPool {
                 continue;
             }
 
-            moveTaggedManaToColorless(spellOnlyMana, color, amount);
-            moveTaggedManaToColorless(promotedAbilityOnlyMana, color, amount);
-            moveTaggedManaToColorless(powerUpAbilityOnlyMana, color, amount);
-            moveTaggedManaToColorless(promotedPowerUpAbilityOnlyMana, color, amount);
             moveTaggedManaToColorless(promotedGraveyardOnlyMana, color, amount);
             moveTaggedManaToColorless(promotedNonHandSpellOnlyMana, color, amount);
             moveTaggedManaToColorless(promotedNonOwnedSpellOnlyMana, color, amount);
             moveTaggedManaToColorless(promotedOutsideStartingDeckSpellOnlyMana, color, amount);
         }
 
-        moveColoredManaToColorless(commanderOnlyMana);
 
         artifactOnlyColorless += moveColoredManaToColorless(artifactOnlyMana);
         artifactSpellOnlyColorless += moveColoredManaToColorless(artifactSpellOnlyMana);
@@ -4572,9 +4371,6 @@ public class ManaPool {
         moveColoredManaToColorless(abilityProhibitedNonHandSpellOnlyMana);
         moveColoredManaToColorless(nonOwnedSpellOnlyMana);
         moveColoredManaToColorless(outsideStartingDeckSpellOnlyMana);
-        moveColoredManaToColorless(abilityOnlyMana);
-        moveColoredManaToColorless(spellProhibitedMana);
-        moveColoredManaToColorless(landAbilityOnlyMana);
         moveColoredManaToColorlessBuckets(subtypeOrLegendaryCreatureMana);
         moveColoredManaToColorlessBuckets(subtypeSpellOrAbilityMana);
         moveColoredManaToColorlessBuckets(subtypeSetSpellOrAbilityMana);
@@ -4621,17 +4417,12 @@ public class ManaPool {
             if (amount == 0) {
                 continue;
             }
-            moveTaggedMana(spellOnlyMana, color, replacementColor, amount);
-            moveTaggedMana(promotedAbilityOnlyMana, color, replacementColor, amount);
-            moveTaggedMana(powerUpAbilityOnlyMana, color, replacementColor, amount);
-            moveTaggedMana(promotedPowerUpAbilityOnlyMana, color, replacementColor, amount);
             moveTaggedMana(promotedGraveyardOnlyMana, color, replacementColor, amount);
             moveTaggedMana(promotedNonHandSpellOnlyMana, color, replacementColor, amount);
             moveTaggedMana(promotedNonOwnedSpellOnlyMana, color, replacementColor, amount);
             moveTaggedMana(promotedOutsideStartingDeckSpellOnlyMana, color, replacementColor, amount);
         }
 
-        moveManaTo(replacementColor, commanderOnlyMana);
         moveManaToPool(replacementColor, artifactOnlyColorless);
         artifactOnlyColorless = 0;
         moveManaToPool(replacementColor, artifactSpellOnlyColorless);
@@ -4692,8 +4483,6 @@ public class ManaPool {
         moveManaTo(replacementColor, nonHandSpellOnlyMana);
         moveManaTo(replacementColor, nonOwnedSpellOnlyMana);
         moveManaTo(replacementColor, outsideStartingDeckSpellOnlyMana);
-        moveManaTo(replacementColor, abilityOnlyMana);
-        moveManaTo(replacementColor, spellProhibitedMana);
         moveManaToBuckets(replacementColor, subtypeOrLegendaryCreatureMana);
         moveManaToBuckets(replacementColor, subtypeSpellOrAbilityMana);
         moveManaToBuckets(replacementColor, subtypeSetSpellOrAbilityMana);
@@ -4832,15 +4621,6 @@ public class ManaPool {
             }
         }
 
-        clampColorTag(spellOnlyMana, protectedColors);
-        drainColorBucket(commanderOnlyMana, protectedColors);
-        drainColorBucket(abilityOnlyMana, protectedColors);
-        drainColorBucket(spellProhibitedMana, protectedColors);
-        drainColorBucket(promotedAbilityOnlyMana, protectedColors);
-        drainColorBucket(powerUpAbilityOnlyMana, protectedColors);
-        drainColorBucket(promotedPowerUpAbilityOnlyMana, protectedColors);
-        drainColorBucket(landAbilityOnlyMana, protectedColors);
-        drainColorBucket(promotedLandAbilityOnlyMana, protectedColors);
         drainColorBucket(kickedOrInstantSorceryOnlyColored, protectedColors);
         drainColorBucket(instantSorceryOnlyColored, protectedColors);
         drainColorBucket(instantSorceryOrClassLevelOnlyColored, protectedColors);
@@ -5019,10 +4799,6 @@ public class ManaPool {
             amount += nonHandSpellOnlyMana.getOrDefault(color, 0);
             amount += nonOwnedSpellOnlyMana.getOrDefault(color, 0);
             amount += outsideStartingDeckSpellOnlyMana.getOrDefault(color, 0);
-            amount += abilityOnlyMana.getOrDefault(color, 0);
-            amount += powerUpAbilityOnlyMana.getOrDefault(color, 0);
-            amount += landAbilityOnlyMana.getOrDefault(color, 0);
-            amount += commanderOnlyMana.getOrDefault(color, 0);
             for (EnumMap<ManaColor, Integer> colorMap : subtypeOrLegendaryCreatureMana.values()) {
                 amount += colorMap.getOrDefault(color, 0);
             }
@@ -5093,10 +4869,6 @@ public class ManaPool {
             amount += nonHandSpellOnlyMana.getOrDefault(color, 0);
             amount += nonOwnedSpellOnlyMana.getOrDefault(color, 0);
             amount += outsideStartingDeckSpellOnlyMana.getOrDefault(color, 0);
-            amount += abilityOnlyMana.getOrDefault(color, 0);
-            amount += powerUpAbilityOnlyMana.getOrDefault(color, 0);
-            amount += landAbilityOnlyMana.getOrDefault(color, 0);
-            amount += commanderOnlyMana.getOrDefault(color, 0);
             if (color == ManaColor.RED) {
                 amount += restrictedRed;
             }

@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
+import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.effect.HandCastCardCharacteristicsService;
@@ -52,6 +53,7 @@ public class GameActionAvailabilityService {
      * cycle {@link PotentialManaService} breaks: {@code AbilityActivationService} reaches back here.
      */
     private final AbilityActivationService abilityActivationService;
+    private final ManaSpendRules manaSpendRules;
 
     @Autowired
     public GameActionAvailabilityService(GameQueryService gameQueryService,
@@ -61,7 +63,8 @@ public class GameActionAvailabilityService {
                                          PotentialManaService potentialManaService,
                                          AdditionalSpellCostService additionalSpellCostService,
                                          PredicateEvaluationService predicateEvaluationService,
-                                         @Lazy AbilityActivationService abilityActivationService) {
+                                         @Lazy AbilityActivationService abilityActivationService,
+                                         ManaSpendRules manaSpendRules) {
         this.gameQueryService = gameQueryService;
         this.validTargetService = validTargetService;
         this.castingCostService = castingCostService;
@@ -70,6 +73,7 @@ public class GameActionAvailabilityService {
         this.additionalSpellCostService = additionalSpellCostService;
         this.predicateEvaluationService = predicateEvaluationService;
         this.abilityActivationService = abilityActivationService;
+        this.manaSpendRules = manaSpendRules;
     }
 
     /** Compatibility constructor for focused service tests that predate additional-cost queries. */
@@ -82,7 +86,8 @@ public class GameActionAvailabilityService {
                                          AbilityActivationService abilityActivationService) {
         this(gameQueryService, validTargetService, castingCostService, castingPermissionService,
                 potentialManaService, new AdditionalSpellCostService(gameQueryService, predicateEvaluationService),
-                predicateEvaluationService, abilityActivationService);
+                predicateEvaluationService, abilityActivationService,
+                new ManaSpendRules(gameQueryService, predicateEvaluationService));
     }
 
     /**
@@ -202,8 +207,8 @@ public class GameActionAvailabilityService {
     public int getPotentialManaTotal(GameData gameData, UUID playerId) {
         int potential = potentialManaService.buildVirtualManaPool(gameData, playerId).getTotal();
         ManaPool current = gameData.playerManaPools.get(playerId);
-        return potential + (current == null ? 0
-                : current.getAbilityOnlyManaTotal() + current.getLandAbilityOnlyManaTotal());
+        return potential + (current == null ? 0 : current.getSpellOnlyManaTotal()
+                + current.getAbilityOnlyManaTotal() + current.getLandAbilityOnlyManaTotal());
     }
 
     /**
@@ -241,7 +246,7 @@ public class GameActionAvailabilityService {
         }
         PotentialManaService.SourceChecks sourceChecks = new PotentialManaService.SourceChecks();
         VirtualManaPool fullPool = potentialManaService.buildVirtualManaPool(gameData, playerId, null, sourceChecks);
-        fullPool.promoteAbilityOnlyMana();
+        fullPool.promoteArtifactSpellOrAbilityOnlyMana();
         if (gameQueryService.canSpendManaAsAnyColor(gameData, playerId)) {
             fullPool = new VirtualManaPool(fullPool);
             fullPool.setAllManaSpendableAsAnyColor(true);
@@ -293,27 +298,21 @@ public class GameActionAvailabilityService {
                     continue;
                 }
                 VirtualManaPool pool = fullPool;
-                if (gameQueryService.isLand(gameData, perm)) {
-                    pool = new VirtualManaPool(fullPool);
-                    pool.promoteLandAbilityOnlyMana();
-                }
                 if (ability.isRequiresTap()) {
                     if (poolWithoutSource == null) {
                         poolWithoutSource = potentialManaService.buildVirtualManaPool(gameData, playerId, perm.getId(),
                                 sourceChecks);
-                        poolWithoutSource.promoteAbilityOnlyMana();
-                        if (gameQueryService.isLand(gameData, perm)) {
-                            poolWithoutSource.promoteLandAbilityOnlyMana();
-                        }
+                        poolWithoutSource.promoteArtifactSpellOrAbilityOnlyMana();
                         if (gameQueryService.canSpendManaAsAnyColor(gameData, playerId)) {
                             poolWithoutSource.setAllManaSpendableAsAnyColor(true);
                         }
                     }
                     pool = poolWithoutSource;
                 }
-                if (ability.isPowerUpAbility()) {
+                if (!pool.getUnitRestrictions().isEmpty()) {
                     pool = new VirtualManaPool(pool);
-                    pool.promotePowerUpAbilityOnlyMana();
+                    manaSpendRules.openPayment(gameData, playerId, pool,
+                            ManaPaidFor.ability(perm, ability.isPowerUpAbility()));
                 }
                 ManaCost manaCost = new ManaCost(abilityManaCost);
                 if (gameQueryService.canPayBlackManaWithLife(gameData, playerId)) {
@@ -659,7 +658,7 @@ public class GameActionAvailabilityService {
         if (gameData.playerCommanders.getOrDefault(playerId, List.of()).stream()
                 .anyMatch(commander -> commander.getId().equals(card.getId()))) {
             pool = pool instanceof VirtualManaPool virtual ? new VirtualManaPool(virtual) : new ManaPool(pool);
-            pool.promoteCommanderOnlyMana();
+            manaSpendRules.openPayment(gameData, playerId, pool, new ManaPaidFor.Spell(card));
         }
         // Sunglasses of Urza: reflect the "spend white as red" permission for affordability without
         // mutating the caller's pool. Only copy when the player actually has the permission (rare).

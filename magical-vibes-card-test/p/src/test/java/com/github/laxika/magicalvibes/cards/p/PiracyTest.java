@@ -54,7 +54,7 @@ class PiracyTest extends BaseCardTest {
 
         var pool = gd.playerManaPools.get(player1.getId());
         assertThat(forest.isTapped()).isTrue();
-        assertThat(pool.get(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(pool.get(ManaColor.GREEN)).isZero();
         assertThat(pool.getSpellOnlyMana(ManaColor.GREEN)).isEqualTo(1);
     }
 
@@ -70,7 +70,7 @@ class PiracyTest extends BaseCardTest {
 
         // Infernal Darkness makes it {B}; Mana Reflection doubles the mana its controller taps for.
         var pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.get(ManaColor.BLACK)).isEqualTo(2);
+        assertThat(pool.get(ManaColor.BLACK)).isZero();
         assertThat(pool.getSpellOnlyMana(ManaColor.BLACK)).isEqualTo(2);
         assertThat(pool.get(ManaColor.GREEN)).isZero();
     }
@@ -93,7 +93,7 @@ class PiracyTest extends BaseCardTest {
 
         // Infernal Darkness first, then Reality Twist turns the Plains' mana into {R}.
         var pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.get(ManaColor.RED)).isEqualTo(1);
+        assertThat(pool.get(ManaColor.RED)).isZero();
         assertThat(pool.getSpellOnlyMana(ManaColor.RED)).isEqualTo(1);
         assertThat(pool.get(ManaColor.BLACK)).isZero();
     }
@@ -109,7 +109,7 @@ class PiracyTest extends BaseCardTest {
 
         var pool = gd.playerManaPools.get(player1.getId());
         assertThat(ancientTomb.isTapped()).isTrue();
-        assertThat(pool.get(ManaColor.COLORLESS)).isEqualTo(2);
+        assertThat(pool.get(ManaColor.COLORLESS)).isZero();
         assertThat(pool.getSpellOnlyMana(ManaColor.COLORLESS)).isEqualTo(2);
         assertThat(gd.getLife(player1.getId())).isEqualTo(18);
     }
@@ -211,7 +211,7 @@ class PiracyTest extends BaseCardTest {
         int trollIndex = gd.playerBattlefields.get(player1.getId()).indexOf(troll);
         assertThatThrownBy(() -> harness.activateAbility(player1, trollIndex, null, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).getSpellOnlyMana(ManaColor.GREEN)).isEqualTo(1);
     }
 
@@ -236,6 +236,6 @@ class PiracyTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.tapForeignLandForMana(player1, forest.getId()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getSpellOnlyMana(ManaColor.GREEN)).isEqualTo(1);
     }
 }

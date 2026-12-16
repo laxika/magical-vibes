@@ -30,7 +30,9 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaSpendContext;
+import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -297,6 +299,9 @@ public class ResolutionCostPaymentService {
     @Autowired
     @Lazy
     private WaterbendPaymentService waterbendPaymentService;
+    @Autowired
+    @Lazy
+    private ManaSpendRules manaSpendRules;
     @Autowired
     @Lazy
     private PermanentCounterSupport permanentCounterSupport;
@@ -1877,9 +1882,9 @@ public class ResolutionCostPaymentService {
      * for mana included (they may activate any mana ability while asked, CR 605.3a).
      */
     public boolean canPayMana(GameData gameData, UUID payerId, ManaCost cost) {
-        return cost.canPayResolutionCost(gameData.playerManaPools.get(payerId), RESOLUTION_COST)
-                || potentialManaService != null
-                && cost.canPay(potentialManaService.buildManaWindowPool(gameData, payerId));
+        return cost.canPayResolutionCost(gameData.playerManaPools.get(payerId), resolutionCost(gameData, payerId))
+                || potentialManaService != null && cost.canPayResolutionCost(
+                potentialManaService.buildManaWindowPool(gameData, payerId), resolutionCost(gameData, payerId));
     }
 
     /**
@@ -1888,11 +1893,12 @@ public class ResolutionCostPaymentService {
      */
     public boolean payManaFromPool(GameData gameData, UUID payerId, ManaCost cost, UUID taxingPlayerId) {
         ManaPool pool = gameData.playerManaPools.get(payerId);
-        if (pool == null || !cost.canPayResolutionCost(pool, RESOLUTION_COST)) {
+        ManaSpendContext context = resolutionCost(gameData, payerId);
+        if (pool == null || !cost.canPayResolutionCost(pool, context)) {
             return false;
         }
         int before = pool.getTotalAllMana();
-        cost.payResolutionCost(pool, RESOLUTION_COST, 0);
+        cost.payResolutionCost(pool, context, 0);
         ActionEvents.taxPaid(gameData, payerId, taxingPlayerId, before - pool.getTotalAllMana());
         return true;
     }
@@ -1907,7 +1913,7 @@ public class ResolutionCostPaymentService {
             return false;
         }
         int before = pool.getTotalAllMana();
-        cost.payResolutionCost(pool, RESOLUTION_COST, xValue);
+        cost.payResolutionCost(pool, resolutionCost(gameData, payerId), xValue);
         ActionEvents.taxPaid(gameData, payerId, taxingPlayerId, before - pool.getTotalAllMana());
         return true;
     }
@@ -1997,9 +2003,14 @@ public class ResolutionCostPaymentService {
         return canPayLife(gameData, payerId, life) ? life : -1;
     }
 
-    /** What a mana payment made while a spell or ability resolves is for. */
-    private static final ManaSpendContext RESOLUTION_COST =
-            ManaSpendContext.of(ManaSpendContext.Purpose.RESOLUTION_COST);
+    /**
+     * A mana payment {@code payerId} makes while a spell or ability resolves, which may spend the restricted mana units
+     * of their pool that such a payment meets (CR 106.6).
+     */
+    private ManaSpendContext resolutionCost(GameData gameData, UUID payerId) {
+        return manaSpendRules == null ? ManaSpendContext.of(ManaSpendContext.Purpose.RESOLUTION_COST)
+                : manaSpendRules.contextFor(gameData, payerId, new ManaPaidFor.ResolutionCost());
+    }
 
     /** {@link #phyrexianPayment}'s answer for mana that can't be paid. */
     private static final ManaCost UNPAYABLE = new ManaCost("{0}");
@@ -2026,7 +2037,7 @@ public class ResolutionCostPaymentService {
 
     private boolean canPayManaNow(GameData gameData, UUID payerId, ManaCost cost, boolean potential) {
         return potential ? canPayMana(gameData, payerId, cost)
-                : cost.canPayResolutionCost(gameData.playerManaPools.get(payerId), RESOLUTION_COST);
+                : cost.canPayResolutionCost(gameData.playerManaPools.get(payerId), resolutionCost(gameData, payerId));
     }
 
     private Outcome payMana(GameData gameData, Player payer, PayManaCost mana, Payment payment) {
@@ -2044,7 +2055,7 @@ public class ResolutionCostPaymentService {
                 if (toPay.hasPhyrexianMana()) {
                     toPay.payPhyrexianManaAuto(pool, 0);
                 }
-                toPay.payResolutionCost(pool);
+                toPay.payResolutionCost(pool, resolutionCost(gameData, payerId), 0);
                 ActionEvents.taxPaid(gameData, payerId, payment.sourceControllerId(), before - pool.getTotalAllMana());
                 recordManaPaid(payment.entry(), payerId, typesBefore, pool.getAllManaTotals());
             }

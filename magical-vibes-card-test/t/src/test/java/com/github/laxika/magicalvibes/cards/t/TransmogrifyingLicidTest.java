@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.cards.s.Spellbook;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -196,7 +197,7 @@ class TransmogrifyingLicidTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, host.getId());
         harness.passBothPriorities();
-        gd.playerManaPools.get(player1.getId()).addAbilityOnlyMana(ManaColor.COLORLESS, 2);
+        new ManaRestriction.Abilities().applyTo(gd.playerManaPools.get(player1.getId()), ManaColor.COLORLESS, 2);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)

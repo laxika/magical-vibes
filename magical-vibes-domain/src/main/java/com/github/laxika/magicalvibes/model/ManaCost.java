@@ -683,7 +683,7 @@ public class ManaCost {
     /** {@link #canPayResolutionCost(ManaPool)} for the payment {@code context} describes. */
     public boolean canPayResolutionCost(ManaPool pool, ManaSpendContext context) {
         ManaPool paymentPool = copyManaPool(pool);
-        paymentPool.promoteSpecialActionMana();
+        paymentPool.promoteSpecialActionMana(ManaSpendContext.Purpose.RESOLUTION_COST);
         return payable(paymentPool, context, 0);
     }
 
@@ -703,7 +703,7 @@ public class ManaCost {
      */
     public int calculateMaxXForResolutionCost(ManaPool pool) {
         ManaPool paymentPool = copyManaPool(pool);
-        paymentPool.promoteSpecialActionMana();
+        paymentPool.promoteSpecialActionMana(ManaSpendContext.Purpose.RESOLUTION_COST);
         return calculateMaxX(paymentPool);
     }
 
@@ -719,7 +719,7 @@ public class ManaCost {
      * @return the mana units spent
      */
     public ManaPayment payResolutionCost(ManaPool pool, ManaSpendContext context, int xValue) {
-        ManaPool.SpecialActionManaState state = pool.promoteSpecialActionMana();
+        ManaPool.SpecialActionManaState state = pool.promoteSpecialActionMana(ManaSpendContext.Purpose.RESOLUTION_COST);
         try {
             return spend(pool, context, asGeneric(xValue));
         } finally {
@@ -1593,7 +1593,7 @@ public class ManaCost {
         for (Map.Entry<ManaUnit, Integer> entry : pool.getUnits().entrySet()) {
             ManaUnit unit = entry.getKey();
             if (!unit.isUnrestricted()) {
-                if (source == PlainSource.ALL && request.context().accepts(unit.restriction())) {
+                if (source == PlainSource.ALL && pool.accepts(request.context(), unit.restriction())) {
                     addRestrictedUnit(pool, unit, entry.getValue(), firing, restrictedUnits);
                 }
                 continue;
@@ -1650,11 +1650,23 @@ public class ManaCost {
     /** Spend rank of unrestricted mana: after every restricted mana the payment accepts. */
     private static final int PLAIN_RANK = 40;
 
-    /** Spend rank of restricted mana units that only legendary spells can spend. */
-    private static final int LEGENDARY_SPELL_RANK = 12;
-
-    /** Spend rank of restricted mana units that only creature spells of one subtype can spend. */
-    private static final int SUBTYPE_CREATURE_SPELL_RANK = 4;
+    /**
+     * Spend rank of a restricted mana unit: narrower restrictions first, so mana that pays more kinds of costs stays
+     * in the pool. Every rank is below {@link #PLAIN_RANK}.
+     */
+    private static int restrictionRank(ManaRestriction restriction) {
+        return switch (restriction) {
+            case ManaRestriction.SubtypeCreatureSpells ignored -> 4;
+            case ManaRestriction.CommanderSpells ignored -> 5;
+            case ManaRestriction.LegendarySpells ignored -> 12;
+            case ManaRestriction.PowerUpAbilities ignored -> 13;
+            case ManaRestriction.LandAbilities ignored -> 14;
+            case ManaRestriction.Abilities ignored -> 30;
+            case ManaRestriction.SpellsProhibited ignored -> 33;
+            case ManaRestriction.Spells ignored -> 36;
+            default -> 12;
+        };
+    }
 
     /** How many rider tiers {@link ManaUnitStore#riderTier} tells apart. */
     private static final int RIDER_TIERS = 3;
@@ -1676,9 +1688,7 @@ public class ManaCost {
     /** Adds one kind of restricted mana unit the payment accepts, spent exactly as that unit. */
     private static void addRestrictedUnit(ManaPool pool, ManaUnit unit, int amount, Set<ManaRider> firing,
                                           List<ManaPaymentSolver.Supply> list) {
-        int restrictionRank = unit.restriction() instanceof ManaRestriction.SubtypeCreatureSpells
-                ? SUBTYPE_CREATURE_SPELL_RANK : LEGENDARY_SPELL_RANK;
-        int rank = ManaUnitStore.riderTier(unit, firing) * RIDER_TIER_RANK + restrictionRank;
+        int rank = ManaUnitStore.riderTier(unit, firing) * RIDER_TIER_RANK + restrictionRank(unit.restriction());
         list.add(new ManaPaymentSolver.Supply(unit.color(), amount, false, unit.has(ManaSourceTrait.SNOW),
                 unit.has(ManaSourceTrait.LEGENDARY), ManaPaymentSolver.Scope.ANY, rank, null,
                 n -> pool.spend(unit, n)));

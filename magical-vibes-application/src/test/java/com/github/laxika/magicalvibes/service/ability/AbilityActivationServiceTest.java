@@ -178,6 +178,10 @@ class AbilityActivationServiceTest {
         // StateBasedActionService is a lazy field-injected collaborator, which @InjectMocks skips.
         org.springframework.test.util.ReflectionTestUtils.setField(service, "stateBasedActionService",
                 stateBasedActionService);
+        // The real spend rules judge which restricted mana an activation may spend.
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "manaSpendRules",
+                new com.github.laxika.magicalvibes.service.cast.ManaSpendRules(gameQueryService,
+                        predicateEvaluationService));
         // No land-mana replacements unless a test says otherwise.
         lenient().when(landManaReplacementService.produce(eq(gameData), any(), any(), any(), anyInt(), any()))
                 .thenReturn(new LandManaReplacementService.Resolution.Unchanged());

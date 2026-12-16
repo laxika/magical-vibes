@@ -152,7 +152,7 @@ class HarvestMageTest extends BaseCardTest {
         harness.handleListChoice(player1, "RED");
 
         var pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.get(ManaColor.RED)).isEqualTo(1);
+        assertThat(pool.get(ManaColor.RED)).isZero();
         assertThat(pool.getSpellOnlyMana(ManaColor.RED)).isEqualTo(1);
         assertThat(pool.get(ManaColor.GREEN)).isZero();
     }

@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.service.planar;
 
+import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestriction;
 import com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect;
 import com.github.laxika.magicalvibes.model.*;
@@ -41,6 +44,9 @@ public class PlanarAbilityService {
     @Autowired
     @Lazy
     private GameMutationCoordinator mutationCoordinator;
+    @Autowired
+    @Lazy
+    private ManaSpendRules manaSpendRules;
 
     public PlanarAbilityService(@Lazy GameQueryService query, @Lazy TargetLegalityService targeting,
                                 @Lazy EffectResolutionService resolution,
@@ -129,18 +135,19 @@ public class PlanarAbilityService {
                 zone, source.getCard(), x);
         ManaCost cost = new ManaCost(ability.getManaCost() == null ? "{0}" : ability.getManaCost());
         ManaPool pool = game.playerManaPools.get(playerId);
-        ManaPool available = new ManaPool(pool);
-        available.promoteAbilityOnlyMana();
-        if (!cost.canPay(available, x, false, false, false, false, false,
-                null, null, false, false, false, false, null, true)) {
-            throw new IllegalStateException("Not enough mana");
-        }
-        pool.promoteAbilityOnlyMana();
+        Set<ManaRestriction> previousAcceptance = manaSpendRules.openPayment(game, playerId, pool,
+                new ManaPaidFor.Ability(source.getCard(), null, ManaPaidFor.AbilityKind.ACTIVATED));
+        pool.promoteArtifactSpellOrAbilityOnlyMana();
         try {
+            if (!cost.canPay(new ManaPool(pool), x, false, false, false, false, false,
+                    null, null, false, false, false, false, null, true)) {
+                throw new IllegalStateException("Not enough mana");
+            }
             cost.pay(pool, x, false, false, false, false, false,
                     null, null, false, false, false, false, null, true);
         } finally {
-            pool.restorePromotedAbilityOnlyMana();
+            pool.restorePromotedArtifactSpellOrAbilityOnlyMana();
+            pool.setPaymentAcceptance(previousAcceptance);
         }
         List<HandCardCost> handCosts = handCardCosts(ability);
         if (!handCosts.isEmpty()) {

@@ -220,7 +220,7 @@ public final class AnyColorManaChoiceSupport {
             } else if (effect.restriction() == ManaSpendRestriction.KICKED_SPELLS) {
                 manaPool.addKickedOnlyMana(effectiveColor, amount);
             } else if (effect.restriction() == ManaSpendRestriction.COMMANDER_ONLY) {
-                manaPool.addCommanderOnlyMana(effectiveColor, amount);
+                new ManaRestriction.CommanderSpells().applyTo(manaPool, effectiveColor, amount);
             } else if (effect.restriction() == ManaSpendRestriction.COMMANDER_COLOR_IDENTITY_WITH_ENTRY_COUNTERS) {
                 manaPool.add(effectiveColor, amount,
                         ManaProvenance.NONE.withIf(fromTreasureSource, ManaSourceTrait.TREASURE));

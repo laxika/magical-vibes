@@ -5,14 +5,17 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaExpiry;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -37,9 +40,17 @@ class KlauthUnrivaledAncientTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.getSpellOnlyManaTotal()).isEqualTo(6);
-        assertThat(pool.getTotal()).isEqualTo(6);
-        assertThat(pool.getPersistentMana(ManaColor.RED)).isEqualTo(2);
-        assertThat(pool.getPersistentMana(ManaColor.WHITE)).isEqualTo(1);
+        assertThat(pool.getTotalAllMana()).isEqualTo(6);
+        assertThat(persistentSpellOnlyMana(pool, ManaColor.RED)).isEqualTo(2);
+        assertThat(persistentSpellOnlyMana(pool, ManaColor.WHITE)).isEqualTo(1);
+    }
+
+    private static int persistentSpellOnlyMana(ManaPool pool, ManaColor color) {
+        return pool.getUnits().entrySet().stream()
+                .filter(entry -> entry.getKey().color() == color
+                        && entry.getKey().expiry() == ManaExpiry.END_OF_TURN
+                        && entry.getKey().restriction() instanceof ManaRestriction.Spells)
+                .mapToInt(Map.Entry::getValue).sum();
     }
 
     @Test
@@ -112,9 +123,9 @@ class KlauthUnrivaledAncientTest extends BaseCardTest {
         harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
         assertThat(gd.playerManaPools.get(player1.getId()).getSpellOnlyManaTotal()).isEqualTo(4);
         harness.passUntil(player1, TurnStep.END_STEP);
-        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(4);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(4);
         harness.passUntil(player2, TurnStep.UPKEEP);
-        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
     }
 
     private void chooseAllManaRed() {

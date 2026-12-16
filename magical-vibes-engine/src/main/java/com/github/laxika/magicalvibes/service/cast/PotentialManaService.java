@@ -287,15 +287,10 @@ public class PotentialManaService {
         if (current != null) {
             if (specialAction) virtual.addPowerstoneOnlyColorless(current.getPowerstoneOnlyColorless());
             current.getUnits().forEach(virtual::add);
-            for (ManaColor color : ManaColor.values()) {
-                int spellProhibited = current.getSpellProhibitedMana(color);
-                virtual.addAbilityOnlyMana(color, current.getAbilityOnlyMana(color) - spellProhibited);
-                virtual.addSpellProhibitedMana(color, spellProhibited);
-                if (specialAction) {
+            if (specialAction) {
+                for (ManaColor color : ManaColor.values()) {
                     virtual.addNonartifactSpellProhibitedMana(color, current.getNonartifactSpellProhibitedMana(color));
                 }
-                virtual.addLandAbilityOnlyMana(color, current.getLandAbilityOnlyMana(color));
-                virtual.addPowerUpAbilityOnlyMana(color, current.getPowerUpAbilityOnlyMana(color));
             }
         }
 
