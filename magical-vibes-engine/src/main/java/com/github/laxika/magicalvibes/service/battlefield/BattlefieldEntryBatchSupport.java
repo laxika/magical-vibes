@@ -29,6 +29,7 @@ import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseAttackTargetsForCreatedTokensEffectHandler;
+import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
@@ -85,6 +86,9 @@ public class BattlefieldEntryBatchSupport {
     @Autowired
     @Lazy
     private ChooseAttackTargetsForCreatedTokensEffectHandler attackTargetChooser;
+    @Autowired
+    @Lazy
+    private GraveyardReturnSupport graveyardReturnSupport;
 
     public void begin(GameData gameData, List<BattlefieldEntryCard> cards) {
         begin(gameData, cards, List.of());
@@ -288,6 +292,11 @@ public class BattlefieldEntryBatchSupport {
             permanent.setProtectorPlayerId(candidate.protectorPlayerId());
             if (candidate.origin() == Zone.EXILE) permanent.setEnteredFromExile(true);
             BattlefieldEntryCard prepared = candidate.withPreparedPermanent(permanent, candidate.afterEntryTriggers());
+            if (prepared.returnRiders() != null && !prepared.returnRiders().prepared()) {
+                // What the return gives it as it enters applies before its own choices are asked (no abilities).
+                prepared = prepared.withReturnRiders(
+                        graveyardReturnSupport.prepareReturnedEntry(gameData, prepared, permanent));
+            }
             if (candidate.entering() != null && permanent.isFaceDown()) {
                 // Turned face down before it enters, so its card's as-enters choices have no effect (CR 708.3).
                 gameData.pendingBattlefieldEntryRequests.remove(candidate.card().getId());
@@ -336,6 +345,7 @@ public class BattlefieldEntryBatchSupport {
     private void placeCards(GameData gameData, List<BattlefieldEntryCard> cards) {
         var enterTappedTypes = battlefieldEntryService.snapshotEnterTappedTypes(gameData);
         List<Permanent> entered = new ArrayList<>();
+        List<GraveyardReturnSupport.ReturnedEntry> returned = new ArrayList<>();
         Map<UUID, AttackTargetRestriction.Side> attackSides = new HashMap<>();
         graveyardService.beginGraveyardLeaveBatch(gameData);
         try {
@@ -362,7 +372,11 @@ public class BattlefieldEntryBatchSupport {
                     battlefieldPlacementService.place(gameData,
                             request.withBatchState(permanent, enterTappedTypes, List.copyOf(entered)));
                 }
-                if (gameQueryService.findPermanentController(gameData, permanent.getId()) != null) {
+                boolean onBattlefield = gameQueryService.findPermanentController(gameData, permanent.getId()) != null;
+                if (candidate.returnRiders() != null) {
+                    returned.add(new GraveyardReturnSupport.ReturnedEntry(candidate, onBattlefield ? permanent : null));
+                }
+                if (onBattlefield) {
                     entered.add(permanent);
                     if (candidate.entering() != null && candidate.entering().attackSide() != null) {
                         attackSides.put(permanent.getId(), candidate.entering().attackSide());
@@ -383,6 +397,9 @@ public class BattlefieldEntryBatchSupport {
             }
         } finally {
             graveyardService.endGraveyardLeaveBatch(gameData);
+        }
+        if (!returned.isEmpty()) {
+            graveyardReturnSupport.finishReturnedEntries(gameData, returned);
         }
         for (Permanent permanent : entered) {
             if (!permanent.getCard().isAura() && permanent.getAttachedTo() != null

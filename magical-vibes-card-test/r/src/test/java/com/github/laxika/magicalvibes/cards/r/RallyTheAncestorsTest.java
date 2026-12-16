@@ -2,9 +2,11 @@ package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
+import com.github.laxika.magicalvibes.cards.f.FanaticOfXenagos;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -19,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({RallyTheAncestors.class, RagingGoblin.class, GrizzlyBears.class,
-        AirElemental.class, Island.class})
+        AirElemental.class, Island.class, FanaticOfXenagos.class})
 class RallyTheAncestorsTest extends BaseCardTest {
 
     private StepTriggerService stepTriggerService() {
@@ -144,5 +146,33 @@ class RallyTheAncestorsTest extends BaseCardTest {
         harness.assertInGraveyard(player2, "Raging Goblin");
         harness.assertNotOnBattlefield(player1, "Raging Goblin");
         harness.assertNotOnBattlefield(player2, "Raging Goblin");
+    }
+
+    @Test
+    @DisplayName("Two returned tribute creatures are each asked about before either enters, and both enter")
+    void twoTributeCreaturesAreBothAskedAndBothEnter() {
+        harness.setGraveyard(player1, List.of(new FanaticOfXenagos(), new FanaticOfXenagos()));
+        harness.setHand(player1, List.of(new RallyTheAncestors()));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.castInstant(player1, 0, 3, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, true);
+
+        assertThat(findPermanents(player1, "Fanatic of Xenagos")).isEmpty();
+        assertThat(gd.pendingMayAbilities).isNotEmpty();
+
+        harness.handleMayAbilityChosen(player2, false);
+
+        assertThat(findPermanents(player1, "Fanatic of Xenagos")).hasSize(2)
+                .extracting(fanatic -> fanatic.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .containsExactlyInAnyOrder(1, 0);
+        assertThat(gd.playerGraveyards.get(player1.getId())).extracting(Card::getName)
+                .doesNotContain("Fanatic of Xenagos");
+        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).singleElement()
+                .satisfies(delayed -> assertThat(delayed.referents().permanentIds()).hasSize(2));
     }
 }

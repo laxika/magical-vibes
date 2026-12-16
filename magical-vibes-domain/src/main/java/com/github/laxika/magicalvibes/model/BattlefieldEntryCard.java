@@ -11,12 +11,23 @@ import java.util.List;
  *                    {@link StepKind#RETURN} for a put step (also "returned this resolution"),
  *                    {@link StepKind#CONJURE} for a conjure onto the battlefield (also "created this resolution"),
  *                    {@code null} for none
+ * @param returnRiders what the graveyard return putting it there gives it as and after it enters, {@code null} for
+ *                     none
  */
 public record BattlefieldEntryCard(UUID controllerId, UUID zoneOwnerId, Card card, Zone origin,
                                    UUID attachmentId, UUID protectorPlayerId, Permanent preparedPermanent,
                                    List<StackEntry> afterEntryTriggers, boolean tapped,
                                    PutCardsOntoBattlefieldEffect.EnteringAs entering, List<UUID> hosts,
-                                   StepKind recordsStep) {
+                                   StepKind recordsStep, GraveyardReturnRiders returnRiders) {
+    public BattlefieldEntryCard(UUID controllerId, UUID zoneOwnerId, Card card, Zone origin,
+                                UUID attachmentId, UUID protectorPlayerId, Permanent preparedPermanent,
+                                List<StackEntry> afterEntryTriggers, boolean tapped,
+                                PutCardsOntoBattlefieldEffect.EnteringAs entering, List<UUID> hosts,
+                                StepKind recordsStep) {
+        this(controllerId, zoneOwnerId, card, origin, attachmentId, protectorPlayerId, preparedPermanent,
+                afterEntryTriggers, tapped, entering, hosts, recordsStep, null);
+    }
+
     public BattlefieldEntryCard(UUID controllerId, UUID zoneOwnerId, Card card, Zone origin,
                                 UUID attachmentId, UUID protectorPlayerId, Permanent preparedPermanent,
                                 List<StackEntry> afterEntryTriggers, boolean tapped) {
@@ -45,34 +56,35 @@ public record BattlefieldEntryCard(UUID controllerId, UUID zoneOwnerId, Card car
 
     public BattlefieldEntryCard withAttachment(UUID id) {
         return new BattlefieldEntryCard(controllerId, zoneOwnerId, card, origin, id, protectorPlayerId,
-                preparedPermanent, afterEntryTriggers, tapped, entering, hosts, recordsStep);
+                preparedPermanent, afterEntryTriggers, tapped, entering, hosts, recordsStep, returnRiders);
     }
 
     public BattlefieldEntryCard withProtector(UUID id) {
         return new BattlefieldEntryCard(controllerId, zoneOwnerId, card, origin, attachmentId, id,
-                preparedPermanent, afterEntryTriggers, tapped, entering, hosts, recordsStep);
+                preparedPermanent, afterEntryTriggers, tapped, entering, hosts, recordsStep, returnRiders);
     }
 
     public BattlefieldEntryCard withPreparedPermanent(Permanent permanent, List<StackEntry> triggers) {
         return new BattlefieldEntryCard(controllerId, zoneOwnerId, card, origin, attachmentId, protectorPlayerId,
-                permanent, triggers, tapped, entering, hosts, recordsStep);
+                permanent, triggers, tapped, entering, hosts, recordsStep, returnRiders);
     }
 
     public BattlefieldEntryCard withTapped(boolean value) {
         return new BattlefieldEntryCard(controllerId, zoneOwnerId, card, origin, attachmentId, protectorPlayerId,
-                preparedPermanent, afterEntryTriggers, value, entering, hosts, recordsStep);
+                preparedPermanent, afterEntryTriggers, value, entering, hosts, recordsStep, returnRiders);
     }
 
     /** This card entering as that says, beyond what the card itself is. */
     public BattlefieldEntryCard withEntering(PutCardsOntoBattlefieldEffect.EnteringAs value) {
         return new BattlefieldEntryCard(controllerId, zoneOwnerId, card, origin, attachmentId, protectorPlayerId,
-                preparedPermanent, afterEntryTriggers, tapped, value, hosts, recordsStep);
+                preparedPermanent, afterEntryTriggers, tapped, value, hosts, recordsStep, returnRiders);
     }
 
     /** This card, an Aura, entering attached to one of these permanents or players (what the effect names). */
     public BattlefieldEntryCard withHosts(List<UUID> value) {
         return new BattlefieldEntryCard(controllerId, zoneOwnerId, card, origin, attachmentId, protectorPlayerId,
-                preparedPermanent, afterEntryTriggers, tapped, entering, List.copyOf(value), recordsStep);
+                preparedPermanent, afterEntryTriggers, tapped, entering, List.copyOf(value), recordsStep,
+                returnRiders);
     }
 
     /** This card entering as part of a step that records what it put onto the battlefield ({@code StepKind.RETURN}). */
@@ -87,7 +99,13 @@ public record BattlefieldEntryCard(UUID controllerId, UUID zoneOwnerId, Card car
 
     private BattlefieldEntryCard recording(StepKind kind) {
         return new BattlefieldEntryCard(controllerId, zoneOwnerId, card, origin, attachmentId, protectorPlayerId,
-                preparedPermanent, afterEntryTriggers, tapped, entering, hosts, kind);
+                preparedPermanent, afterEntryTriggers, tapped, entering, hosts, kind, returnRiders);
+    }
+
+    /** This card entering with what a graveyard return gives it ({@link GraveyardReturnRiders}). */
+    public BattlefieldEntryCard withReturnRiders(GraveyardReturnRiders value) {
+        return new BattlefieldEntryCard(controllerId, zoneOwnerId, card, origin, attachmentId, protectorPlayerId,
+                preparedPermanent, afterEntryTriggers, tapped, entering, hosts, recordsStep, value);
     }
 
     public Card enteringCard() {
@@ -97,6 +115,7 @@ public record BattlefieldEntryCard(UUID controllerId, UUID zoneOwnerId, Card car
     public BattlefieldEntryCard deepCopy() {
         return new BattlefieldEntryCard(controllerId, zoneOwnerId, card, origin, attachmentId, protectorPlayerId,
                 preparedPermanent == null ? null : new Permanent(preparedPermanent),
-                afterEntryTriggers.stream().map(StackEntry::new).toList(), tapped, entering, hosts, recordsStep);
+                afterEntryTriggers.stream().map(StackEntry::new).toList(), tapped, entering, hosts, recordsStep,
+                returnRiders);
     }
 }

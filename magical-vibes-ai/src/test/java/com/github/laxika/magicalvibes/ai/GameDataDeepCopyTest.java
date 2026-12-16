@@ -88,6 +88,9 @@ import com.github.laxika.magicalvibes.model.SpellExileReplacement;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.GraveyardReturnRiders;
+import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
+import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.TriggeringSpellExile;
 import com.github.laxika.magicalvibes.model.StepKind;
@@ -1912,6 +1915,28 @@ class GameDataDeepCopyTest {
         assertThat(copy.simultaneousDyingGrantedZoneChangeAbilities.get(permanentId)).containsExactly(ability);
         copy.simultaneousDyingGrantedZoneChangeAbilities.clear();
         assertThat(gd.simultaneousDyingGrantedZoneChangeAbilities).containsKey(permanentId);
+    }
+
+    @Test
+    @DisplayName("Deep copy keeps a paused entry batch's graveyard return riders, on copied permanents")
+    void deepCopyKeepsAPausedEntryBatchsReturnRiders() {
+        UUID playerId = UUID.randomUUID();
+        Card card = new GrizzlyBears();
+        Permanent prepared = new Permanent(card);
+        GraveyardReturnRiders riders = GraveyardReturnRiders.of(ReturnCardFromGraveyardEffect.builder()
+                .destination(GraveyardChoiceDestination.BATTLEFIELD).returnAll(true).grantHaste(true).build())
+                .preparedWith(true);
+        gd.pendingBattlefieldEntryBatch = new PermanentChoiceContext.AuraEntryBatchChoice(List.of(
+                new BattlefieldEntryCard(playerId, playerId, card, Zone.GRAVEYARD, null)
+                        .withPreparedPermanent(prepared, List.of())
+                        .withReturnRiders(riders)), List.of(), false);
+
+        GameData copy = gd.simulationCopy();
+
+        BattlefieldEntryCard copied = copy.pendingBattlefieldEntryBatch.remaining().getFirst();
+        assertThat(copied.returnRiders()).isEqualTo(riders);
+        assertThat(copied.preparedPermanent()).isNotSameAs(prepared);
+        assertThat(copied.preparedPermanent().getId()).isEqualTo(prepared.getId());
     }
 
     @Test

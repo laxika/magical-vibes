@@ -15,9 +15,14 @@ Owner: `BattlefieldPlacementService.restoreHiddenBattlefields`.
 Why: list order is the timestamp tiebreak, the trigger order and the wire index.
 
 ### Choose everything, then move everything (CR 603.6a, 303.4f)
-Multi-card puts collect every pick and every as-enters choice before any card leaves its zone, then enter as one batch; an answered choice resumes the batch, never one member. A plain "return all [cards] to the battlefield" takes this path too; a return-all with other riders still places its cards one by one, so a second paused pre-entry choice there would replace the first (refactors-to-do entry 59). Auras choose among objects already on the battlefield.
+Multi-card puts collect every pick and every as-enters choice before any card leaves its zone, then enter as one batch; an answered choice resumes the batch, never one member. Every "return all [cards] to the battlefield" takes this path, its riders carried on each member (next entry). Auras choose among objects already on the battlefield.
 Owner: `BattlefieldEntryBatchSupport`; `GameData.pendingAnyNumberHandPutCardIds`.
 Why: each entrant's triggers see the others, and zone indices stay stable while choosing.
+
+### A graveyard return's riders travel with its batch members (CR 611.2e)
+Each member carries `BattlefieldEntryCard.returnRiders`: what the return gives it as it enters is applied before its own pre-entry choices, the rest once the batch is on the battlefield, so a paused member still gets them.
+Owner: `GraveyardReturnSupport` (`prepareReturnedEntry`, `finishReturnedEntries`), called by `BattlefieldEntryBatchSupport`.
+Why: a per-card loop let a second paused choice replace the first, and that card never entered.
 
 ### Batch members ask their as-enters choices in turn (CR 614.12)
 Once a batch is on the battlefield, each member's as-enters choices ("choose a color") are asked one member after another; the rest wait in `GameData.pendingEntryBatchAsEntersIds`, resumed by the input epilogue, and the batch's "one or more enter" event stays open until all are done. A mass graveyard return that places its cards itself hands them to `askAsEntersChoicesInTurn`.
