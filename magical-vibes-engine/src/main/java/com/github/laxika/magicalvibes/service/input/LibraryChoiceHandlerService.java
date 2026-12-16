@@ -105,7 +105,7 @@ import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
+import com.github.laxika.magicalvibes.service.spell.SpellCastFinalizer;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -163,7 +163,7 @@ public class LibraryChoiceHandlerService
 
     private final com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry interactionHandlerRegistry;
 
-    private final SpellEvents spellEvents;
+    private final SpellCastFinalizer spellCastFinalizer;
     private final AttachmentTriggers attachmentTriggers;
 
     private final com.github.laxika.magicalvibes.service.effect.normalfx.LibrarySearchSupport librarySearchSupport;
@@ -5289,15 +5289,9 @@ public class LibraryChoiceHandlerService
             return;
         }
         gameData.stack.add(modalSpell);
-        gameData.recordSpellCast(ctx.controllerId(), card);
-        gameData.priorityPassedBy.clear();
-
-        gameLogService.append(gameData, GameLog.textCardText(
-                player.getUsername() + " casts ", card, castCostText(freeCast) + "."));
-        log.info("Game {} - {} casts {} without paying mana after choosing mode",
-                gameData.id, player.getUsername(), card.getName());
-
-        spellEvents.cast(gameData, card, ctx.controllerId(), ctx.sourceZone());
+        spellCastFinalizer.becomesCast(gameData, SpellCastFinalizer.BecomesCast.of(modalSpell, ctx.sourceZone())
+                .logged(GameLog.textCardText(player.getUsername() + " casts ", card,
+                        castCostText(freeCast) + ".")));
         checkDiscoverTriggers(gameData, ctx.controllerId(), ctx.discoverValue());
         finishSearchAndResume(gameData);
     }
@@ -5621,16 +5615,8 @@ public class LibraryChoiceHandlerService
         }
         if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, freeSpell)) return;
         gameData.stack.add(freeSpell);
-
-        gameData.recordSpellCast(playerId, castCard);
-        gameData.priorityPassedBy.clear();
-
-        gameLogService.append(gameData, GameLog.textCardText(
-                playerName + " casts ", castCard, castCostText(origin) + "."));
-        log.info("Game {} - {} casts {} (Sunbird's Invocation) without paying mana",
-                gameData.id, playerName, castCard.getName());
-
-        spellEvents.cast(gameData, castCard, playerId, sourceZone);
+        spellCastFinalizer.becomesCast(gameData, SpellCastFinalizer.BecomesCast.of(freeSpell, sourceZone)
+                .logged(GameLog.textCardText(playerName + " casts ", castCard, castCostText(origin) + ".")));
         checkDiscoverTriggers(gameData, playerId, discoverValue);
         // The free spell now sits on the stack, but the ability that cast it is still parked
         // mid-resolution. Only the shared tail drains that park; a bare view invalidation leaves it

@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.k.KariZevsExpertise;
+import com.github.laxika.magicalvibes.cards.l.LightningAxe;
 import com.github.laxika.magicalvibes.cards.l.LoxodonWarhammer;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.Stomp;
@@ -339,5 +341,32 @@ class BonecrusherGiantTest extends BaseCardTest {
         return PlayCardRequest.forCard(0).targetId(player2.getId()).convokeCreatureIds(convokeCreatureIds)
                 .adventure(adventure ? true : null).alternateCost(alternateCost ? true : null)
                 .pay(CostPayment.graveyardCards(CostKey.additional(0), delvedCardIndices)).build();
+    }
+
+    @Test
+    @CardUsed({KariZevsExpertise.class, LightningAxe.class})
+    @DisplayName("A spell cast for free during a resolution, which waited for its discard cost, triggers it as it targets it")
+    void freeCastThatPausedForItsDiscardCostTriggersIt() {
+        Permanent giant = harness.addToBattlefieldAndReturn(player2, new BonecrusherGiant());
+        Permanent stolen = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        LightningAxe axe = new LightningAxe();
+        GrizzlyBears discarded = new GrizzlyBears();
+        harness.setHand(player1, List.of(new KariZevsExpertise(), axe, discarded));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castSorcery(player1, 0, stolen.getId());
+        harness.passBothPriorities();
+
+        // Kari Zev's Expertise offers Lightning Axe; with no mana left it pays its "discard a card or pay {5}" cost
+        // by discarding.
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, giant.getId());
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(discarded);
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == axe);
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 18);
     }
 }

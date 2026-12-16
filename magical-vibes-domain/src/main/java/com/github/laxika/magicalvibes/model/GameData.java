@@ -2466,10 +2466,9 @@ public class GameData {
     /**
      * A prepared free cast paused before it paid life for its "discard a card or pay life" cost, so that the Lich's
      * Duel Mastery that payment would sacrifice could have its death replacement chosen first (CR 601.2h, CR 616.1):
-     * the prepared spell, which its completion changes as it pays the cost, and whether the completion checks
-     * "becomes the target of a spell" triggers, as the paused path did.
+     * the prepared spell, which its completion changes as it pays the cost.
      */
-    public record FreeCastLifeCostReplay(StackEntry entry, boolean checksTargetTriggers)
+    public record FreeCastLifeCostReplay(StackEntry entry)
             implements DeathReplacementChoiceReplay {
     }
 
@@ -2684,8 +2683,7 @@ public class GameData {
      */
     private static DeathReplacementChoiceReplay copyDeathReplacementChoiceReplay(DeathReplacementChoiceReplay replay) {
         if (replay instanceof FreeCastLifeCostReplay lifeCostReplay) {
-            return new FreeCastLifeCostReplay(new StackEntry(lifeCostReplay.entry()),
-                    lifeCostReplay.checksTargetTriggers());
+            return new FreeCastLifeCostReplay(new StackEntry(lifeCostReplay.entry()));
         }
         if (replay instanceof PermanentChoiceReplay choiceReplay
                 && choiceReplay.choice().context() instanceof PermanentChoiceContext.FreeCastSacrificeCost cost) {

@@ -41,8 +41,7 @@ import com.github.laxika.magicalvibes.service.input.MayCastHandlerService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
+import com.github.laxika.magicalvibes.service.spell.SpellCastFinalizer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -78,8 +77,7 @@ public class SplitCardCastSupport {
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
-    private final SpellEvents spellEvents;
-    private final TargetTriggers targetTriggers;
+    private final SpellCastFinalizer spellCastFinalizer;
     private final ExileCastTargetSupport exileCastTargetSupport;
     private final DealDividedDamageSupport dealDividedDamageSupport;
     private final InputCompletionService inputCompletionService;
@@ -110,7 +108,7 @@ public class SplitCardCastSupport {
     public SplitCardCastSupport(GameLogService gameLogService,
                                 PlayerInputService playerInputService,
                                 InteractionHandlerRegistry interactionHandlerRegistry,
-                                SpellEvents spellEvents, TargetTriggers targetTriggers,
+                                SpellCastFinalizer spellCastFinalizer,
                                 ExileCastTargetSupport exileCastTargetSupport,
                                 DealDividedDamageSupport dealDividedDamageSupport,
                                 @Lazy InputCompletionService inputCompletionService,
@@ -128,8 +126,7 @@ public class SplitCardCastSupport {
         this.gameLogService = gameLogService;
         this.playerInputService = playerInputService;
         this.interactionHandlerRegistry = interactionHandlerRegistry;
-        this.spellEvents = spellEvents;
-        this.targetTriggers = targetTriggers;
+        this.spellCastFinalizer = spellCastFinalizer;
         this.exileCastTargetSupport = exileCastTargetSupport;
         this.dealDividedDamageSupport = dealDividedDamageSupport;
         this.inputCompletionService = inputCompletionService;
@@ -775,22 +772,13 @@ public class SplitCardCastSupport {
         if (cast.sourceZone() == Zone.GRAVEYARD) {
             copySupport.copyGraveyardCastSpell(gameData, entry, card, controllerId, cast.copyCount());
         }
-        gameData.recordSpellCast(controllerId, card);
-        gameData.priorityPassedBy.clear();
-
         String playerName = gameData.playerIdToName.get(controllerId);
         String costPhrase = cast.payManaCost() ? ""
                 : cast.baseGenericCost() > 0 ? " by paying {" + cast.baseGenericCost() + "}"
                 : " without paying its mana cost";
-        gameLogService.append(gameData, GameLog.textCardText(playerName + " casts ", card, costPhrase + "."));
-        log.info("Game {} - {} casts {} from {}{}", gameData.id, playerName, card.getName(),
-                cast.sourceZone(), costPhrase);
-
-        spellEvents.cast(gameData, card, controllerId, cast.sourceZone(),
-                exileCast == null || exileCast.copy() ? null : exiledEntry);
-        if (!targets.isEmpty()) {
-            targetTriggers.checkBecomesTargetOfSpellTriggers(gameData);
-        }
+        spellCastFinalizer.becomesCast(gameData, SpellCastFinalizer.BecomesCast.of(entry, cast.sourceZone())
+                .exiledFrom(exileCast == null || exileCast.copy() ? null : exiledEntry)
+                .logged(GameLog.textCardText(playerName + " casts ", card, costPhrase + ".")));
         exileCastTargetSupport.resolveAfterSuccessfulCast(gameData, card, controllerId,
                 cast.sourcePermanentId(), cast.afterSuccessfulCastEffect());
         if (exileCast != null && exileCast.lifeLossOnCast() > 0) {

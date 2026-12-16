@@ -116,7 +116,7 @@ class ExileFreeCastQueueSupportTest {
 
         @BeforeEach
         void setUp() {
-            support = new ExileFreeCastQueueSupport(mock(GameLogService.class), null, null, null, null,
+            support = new ExileFreeCastQueueSupport(mock(GameLogService.class), null, null, null,
                     inputCompletionService, graveyardService, mock(CopySupport.class), null, spellCastingService,
                     null, null);
             ReflectionTestUtils.setField(support, "freeCastCostIncreaseSupport", freeCastCostIncreaseSupport);

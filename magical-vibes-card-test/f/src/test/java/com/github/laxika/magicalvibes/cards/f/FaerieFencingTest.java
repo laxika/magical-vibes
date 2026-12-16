@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.cards.f;
 
 import com.github.laxika.magicalvibes.cards.f.FutureSight;
+import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HamletGlutton;
 import com.github.laxika.magicalvibes.cards.l.LuminousRebuke;
@@ -139,5 +141,25 @@ class FaerieFencingTest extends BaseCardTest {
         harness.castAndResolveFromLibraryTop(player1, bear.getId());
 
         harness.assertInGraveyard(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @CardUsed(BloodbraidElf.class)
+    @DisplayName("Cast by cascade while you control a Faerie, the creature gets the extra -3/-3")
+    void cascadeCastWhileControllingFaerieAppliesBonus() {
+        harness.addToBattlefield(player1, new FaerieDreamthief());
+        Permanent bear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setLibrary(player1, List.of(new FaerieFencing()));
+
+        harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+        harness.passBothPriorities();
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
+        harness.handlePermanentChosen(player1, bear.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(bear);
+        assertThat(gd.playerGraveyards.get(player2.getId())).contains(bear.getCard());
     }
 }

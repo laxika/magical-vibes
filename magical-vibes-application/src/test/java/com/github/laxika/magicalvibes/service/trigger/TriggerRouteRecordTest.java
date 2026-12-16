@@ -1118,7 +1118,7 @@ class TriggerRouteRecordTest extends BaseCardTest {
                                 test.gd.beginTurnRecords();
                                 test.gd.stack.add(new StackEntry(card, test.player1.getId()));
                                 test.collect(collection ->
-                                        collection.cast(test.gd, card, test.player1.getId()));
+                                        collection.cast(test.gd, card, test.player1.getId(), Zone.HAND, null, false));
                                 test.answerAll();
                             }
                         }),

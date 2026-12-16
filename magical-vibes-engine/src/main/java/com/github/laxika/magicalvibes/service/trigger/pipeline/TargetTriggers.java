@@ -1511,6 +1511,14 @@ public class TargetTriggers {
             }
         }
         if (spellEntry == null) return;
+        checkCastSpellTargetTriggers(gameData, spellEntry);
+    }
+
+    /**
+     * The spell {@code spellEntry} was just cast with its targets (CR 601.2c, 601.2i): a target chosen at random is
+     * chosen, its targets become its targets, and its controller chose them.
+     */
+    public void checkCastSpellTargetTriggers(GameData gameData, StackEntry spellEntry) {
         chooseTargetAtRandomIfRequired(gameData, spellEntry);
         checkBecomesTargetOfSpellTriggers(gameData, spellEntry);
         checkTargetChoiceTriggers(gameData, spellEntry);

@@ -20,7 +20,7 @@ import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.input.LibraryChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
+import com.github.laxika.magicalvibes.service.spell.SpellCastFinalizer;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -48,7 +48,7 @@ public class CastCardWithoutPayingManaCostIfAbleEffectHandler implements NormalE
     private final ExileCastTargetSupport exileCastTargetSupport;
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
-    private final SpellEvents spellEvents;
+    private final SpellCastFinalizer spellCastFinalizer;
     @Autowired
     @Lazy
     private FreeCastCostIncreaseSupport freeCastCostIncreaseSupport;
@@ -218,10 +218,8 @@ public class CastCardWithoutPayingManaCostIfAbleEffectHandler implements NormalE
             return;
         }
         gameData.stack.add(spell);
-        gameData.recordSpellCast(casterId, card);
-        gameData.priorityPassedBy.clear();
-        gameLogService.append(gameData, GameLog.builder().text(playerName + " casts ").card(card)
-                .text(" without paying its mana cost.").build());
-        spellEvents.cast(gameData, card, casterId, Zone.HAND);
+        spellCastFinalizer.becomesCast(gameData, SpellCastFinalizer.BecomesCast.of(spell, Zone.HAND)
+                .logged(GameLog.builder().text(playerName + " casts ").card(card)
+                        .text(" without paying its mana cost.").build()));
     }
 }

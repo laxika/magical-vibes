@@ -20,7 +20,7 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueue
 import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
+import com.github.laxika.magicalvibes.service.spell.SpellCastFinalizer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -42,7 +42,7 @@ public class ParadigmCastSupport {
 
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
-    private final SpellEvents spellEvents;
+    private final SpellCastFinalizer spellCastFinalizer;
     private final InputCompletionService inputCompletionService;
     private final ExileCastTargetSupport exileCastTargetSupport;
     private final CastingPermissionService castingPermissionService;
@@ -58,14 +58,14 @@ public class ParadigmCastSupport {
     // StepTriggerService → ParadigmService → ParadigmCastSupport.
     public ParadigmCastSupport(GameLogService gameLogService,
                                PlayerInputService playerInputService,
-                               @Lazy SpellEvents spellEvents,
+                               @Lazy SpellCastFinalizer spellCastFinalizer,
                                @Lazy InputCompletionService inputCompletionService,
                                ExileCastTargetSupport exileCastTargetSupport,
                                @Lazy CastingPermissionService castingPermissionService,
                                GameQueryService gameQueryService) {
         this.gameLogService = gameLogService;
         this.playerInputService = playerInputService;
-        this.spellEvents = spellEvents;
+        this.spellCastFinalizer = spellCastFinalizer;
         this.inputCompletionService = inputCompletionService;
         this.exileCastTargetSupport = exileCastTargetSupport;
         this.castingPermissionService = castingPermissionService;
@@ -142,14 +142,9 @@ public class ParadigmCastSupport {
             return;
         }
         gameData.stack.add(copyEntry);
-
-        gameData.recordSpellCast(playerId, card);
-        gameData.priorityPassedBy.clear();
-
-        gameLogService.append(gameData, GameLog.textCardText(playerName + " casts " , card, " without paying its mana cost."));
-        log.info("Game {} - {} casts {} paradigm copy without paying mana", gameData.id, playerName, card.getName());
-
-        spellEvents.cast(gameData, card, playerId, false);
+        // The copy is created in exile, where the Paradigm card is, and cast from there (CR 707.12).
+        spellCastFinalizer.becomesCast(gameData, SpellCastFinalizer.BecomesCast.of(copyEntry, Zone.EXILE)
+                .logged(GameLog.textCardText(playerName + " casts ", card, " without paying its mana cost.")));
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 }

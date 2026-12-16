@@ -67,6 +67,8 @@ final class PlayerInteractionHandlerTestSupport {
             deps.put(PlayerInputService.class, playerInputService);
             deps.put(com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents.class,
                     org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents.class));
+            deps.put(com.github.laxika.magicalvibes.service.spell.SpellCastFinalizer.class,
+                    org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.spell.SpellCastFinalizer.class));
             deps.put(BattlefieldEntryService.class, battlefieldEntryService);
             deps.put(PermanentRemovalService.class, permanentRemovalService);
             deps.put(GraveyardService.class, graveyardService);

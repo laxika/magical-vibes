@@ -440,6 +440,8 @@ class SpellCastingServiceTest {
                 additionalSpellCostService, new CastCosts(castingPermissionService, additionalSpellCostService, castingCostService),
                 waterbendPaymentService,
                 mutationCoordinator, stateBasedActionService, lifeSupport,
+                new SpellCastFinalizer(gameQueryService, predicateEvaluationService, conditionEvaluationService,
+                        gameLogService, cardRevealService, spellEvents, targetTriggers),
                 playerInputService);
         org.springframework.test.util.ReflectionTestUtils.setField(svc, "departureService",
                 new com.github.laxika.magicalvibes.service.battlefield.DepartureService(gameQueryService,
@@ -1138,8 +1140,7 @@ class SpellCastingServiceTest {
             // Land-play special action fires "when you play a land" triggers, not spell-cast ones
             assertThat(rulesEvents(gd)).anySatisfy(event -> assertThat(event)
                     .isEqualTo(new SpellEvent.LandPlayed(player1Id, land, Zone.HAND, null)));
-            verify(spellEvents, never()).cast(any(), any(), any());
-            verify(spellEvents, never()).cast(any(), any(), any(), anyBoolean());
+            verify(spellEvents, never()).cast(any(), any(), any(), any(), any(), anyBoolean());
         }
 
         @Test
@@ -1180,7 +1181,7 @@ class SpellCastingServiceTest {
             verify(gameLogService).append(eq(gd), any(GameLogEntry.class));
             verify(mutationCoordinator).invalidateAllPlayerViews(gd);
             verify(spellEvents).cast(eq(gd), eq(creature), eq(player1Id), eq(Zone.HAND), isNull(), anyBoolean());
-            verify(targetTriggers).checkBecomesTargetOfSpellTriggers(gd);
+            verify(targetTriggers).checkCastSpellTargetTriggers(gd, gd.stack.getFirst());
             verify(turnProgressionService).resolveAutoPass(gd);
         }
 
@@ -1996,8 +1997,7 @@ class SpellCastingServiceTest {
         void incrementsSpellCount() {
             Card dummy = createCreature("Dummy", "{G}");
 
-            svc.finishSpellCast(gd, player1Id, player1,
-                    gd.playerHands.get(player1Id), dummy);
+            svc.finishSpellCast(gd, player1Id, dummy);
 
             verify(gameLogService).append(eq(gd), any(GameLogEntry.class));
             verify(mutationCoordinator).invalidateAllPlayerViews(gd);
@@ -2013,8 +2013,7 @@ class SpellCastingServiceTest {
             gd.priorityPassedBy.add(player1Id);
             gd.priorityPassedBy.add(player2Id);
 
-            svc.finishSpellCast(gd, player1Id, player1,
-                    gd.playerHands.get(player1Id), createCreature("Dummy", "{G}"));
+            svc.finishSpellCast(gd, player1Id, createCreature("Dummy", "{G}"));
 
             assertThat(gd.priorityPassedBy).isEmpty();
         }
@@ -2027,8 +2026,7 @@ class SpellCastingServiceTest {
             gd.pendingManaAbilityTriggers.add(pendingTrigger);
 
             Card dummy = createCreature("Dummy", "{G}");
-            svc.finishSpellCast(gd, player1Id, player1,
-                    gd.playerHands.get(player1Id), dummy);
+            svc.finishSpellCast(gd, player1Id, dummy);
 
             // The spell is on the stack, plus the flushed trigger on top
             assertThat(gd.stack).hasSize(1);
@@ -2042,8 +2040,7 @@ class SpellCastingServiceTest {
             assertThat(gd.pendingManaAbilityTriggers).isEmpty();
 
             Card dummy = createCreature("Dummy", "{G}");
-            svc.finishSpellCast(gd, player1Id, player1,
-                    gd.playerHands.get(player1Id), dummy);
+            svc.finishSpellCast(gd, player1Id, dummy);
 
             // Only verify the method completes normally without errors
             assertThat(gd.pendingManaAbilityTriggers).isEmpty();
@@ -2127,8 +2124,7 @@ class SpellCastingServiceTest {
             // Land-play special action from exile fires land-play triggers, not spell-cast ones
             assertThat(rulesEvents(gd)).anySatisfy(event -> assertThat(event)
                     .isEqualTo(new SpellEvent.LandPlayed(player1Id, land, Zone.EXILE, null)));
-            verify(spellEvents, never()).cast(any(), any(), any());
-            verify(spellEvents, never()).cast(any(), any(), any(), anyBoolean());
+            verify(spellEvents, never()).cast(any(), any(), any(), any(), any(), anyBoolean());
         }
 
         @Test
@@ -2174,7 +2170,7 @@ class SpellCastingServiceTest {
             verify(mutationCoordinator).invalidateAllPlayerViews(gd);
             verify(spellEvents).cast(eq(gd), eq(creature), eq(player1Id), eq(Zone.EXILE),
                     argThat(exiled -> exiled.card() == creature && player1Id.equals(exiled.ownerId())), eq(false));
-            verify(targetTriggers).checkBecomesTargetOfSpellTriggers(gd);
+            verify(targetTriggers).checkCastSpellTargetTriggers(gd, gd.stack.getFirst());
             verify(turnProgressionService).resolveAutoPass(gd);
         }
 

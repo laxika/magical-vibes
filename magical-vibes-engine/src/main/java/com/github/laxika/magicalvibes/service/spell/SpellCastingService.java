@@ -118,7 +118,6 @@ import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ForageCost;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
-import com.github.laxika.magicalvibes.model.effect.GrantKeywordsToKickedSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSourceActivatedAbilitiesUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.IncreaseOwnCastCostUnlessRevealSubtypeEffect;
 import com.github.laxika.magicalvibes.model.effect.IndependentlyTargetedGraveyardCardsEffect;
@@ -172,7 +171,6 @@ import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetF
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsModifiedPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsUnblockedAttackingPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
@@ -333,6 +331,8 @@ public class SpellCastingService {
     private final StateBasedActionService stateBasedActionService;
 
     private final LifeSupport lifeSupport;
+
+    private final SpellCastFinalizer spellCastFinalizer;
 
     @Lazy private final PlayerInputService playerInputService;
 
@@ -2671,7 +2671,7 @@ public class SpellCastingService {
         entry.setCastWithAdventure(adventure);
         entry.setSourceZone(gameData.castingSourceZone(playerId));
         gameData.stack.add(entry);
-        finishSpellCast(gameData, playerId, player, hand, physicalCard);
+        finishSpellCast(gameData, playerId, physicalCard);
     }
 
     /**
@@ -2766,7 +2766,7 @@ public class SpellCastingService {
         entry.setAlternateCost(true);
         entry.setSourceZone(Zone.HAND);
         gameData.stack.add(entry);
-        finishSpellCast(gameData, playerId, player, hand, card);
+        finishSpellCast(gameData, playerId, card);
     }
 
     /** Validates the permanent choices for a morph face-up return cost before any cost is paid. */
@@ -5968,7 +5968,7 @@ public class SpellCastingService {
                     .filter(stackEntry -> stackEntry.isIdentifiedBy(card.getId()))
                     .findFirst()
                     .ifPresent(stackEntry -> stackEntry.setGiftPromised(giftPromised));
-            finishSpellCast(gameData, playerId, player, hand, card);
+            finishSpellCast(gameData, playerId, card);
         } else if (castCharacteristics.hasType(CardType.SORCERY)
                 || castCharacteristics.hasType(CardType.INSTANT)
                 || castCharacteristics.hasType(CardType.EMBLEM)) {
@@ -6694,7 +6694,7 @@ public class SpellCastingService {
                 gameData.graveyardTargetOperation.handCastCompletion = null;
                 stampHandCast(gameData, gameData.stack.getLast(), handCast);
             }
-            finishSpellCast(gameData, playerId, player, hand, card, true, castModalBackFace);
+            finishSpellCast(gameData, playerId, card, castModalBackFace);
         }
     }
 
@@ -6938,19 +6938,6 @@ public class SpellCastingService {
     private boolean isRevealCardFromHandCostPaid(AdditionalSpellCostService.ExtractedCosts costs,
                                                  AdditionalSpellCostService.CostSelection selection) {
         return costs.revealCardCost() != null && selection.discardHandCardIndex() != null;
-    }
-
-    private boolean controlsDragonAsCast(GameData gameData, UUID playerId) {
-        return gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                .anyMatch(permanent -> gameQueryService.effectiveCreatureSubtypes(gameData, permanent)
-                        .contains(CardSubtype.DRAGON));
-    }
-
-    private boolean controlsModifiedCreatureAsCast(GameData gameData, UUID playerId) {
-        return gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                .anyMatch(permanent -> gameQueryService.isCreature(gameData, permanent)
-                        && predicateEvaluationService.matchesPermanentPredicate(
-                        gameData, permanent, new PermanentIsModifiedPredicate()));
     }
 
     private boolean isWaterbendCostPaid(AdditionalSpellCostService.ExtractedCosts costs,
@@ -8153,9 +8140,7 @@ public class SpellCastingService {
      */
     private void completeHandCastAfterGraveyardTargets(GameData gameData, StackEntry spell, HandCastStamps cast) {
         stampHandCast(gameData, spell, cast);
-        spellBecomesCast(gameData, cast.playerId(), cast.player(),
-                gameData.playerHands.getOrDefault(cast.playerId(), List.of()), cast.card(), true,
-                cast.castModalBackFace());
+        spellBecomesCast(gameData, cast.playerId(), cast.card(), cast.castModalBackFace());
     }
 
     private void stampChosenObject(StackEntry entry,
@@ -13131,21 +13116,12 @@ public class SpellCastingService {
         );
         stackEntry.setSourceZone(Zone.LIBRARY);
         stackEntry.setAlternateCost(alternateCost != null);
-        stampCastDuringMainPhase(gameData, stackEntry, playerId);
         gameData.stack.add(stackEntry);
-        recordSpellCastPreservingEntryCounters(gameData, playerId, castCard);
-        gameData.priorityPassedBy.clear();
-
-        gameLogService.append(gameData, GameLog.textCardText(
-                player.getUsername() + " casts ", castCard,
-                alternateCost == null
-                        ? " from their library while searching."
-                        : " from their library for its alternate cost (" + alternateCost + ")."));
-        log.info("Game {} - {} casts {} from their library while searching",
-                gameData.id, player.getUsername(), castCard.getName());
-
-        spellEvents.cast(gameData, castCard, playerId, Zone.LIBRARY);
-        targetTriggers.checkBecomesTargetOfSpellTriggers(gameData);
+        spellCastFinalizer.becomesCast(gameData, SpellCastFinalizer.BecomesCast.of(stackEntry, Zone.LIBRARY)
+                .logged(GameLog.textCardText(player.getUsername() + " casts ", castCard,
+                        alternateCost == null
+                                ? " from their library while searching."
+                                : " from their library for its alternate cost (" + alternateCost + ").")));
         mutationCoordinator.invalidateAllPlayerViews(gameData);
     }
 
@@ -15150,18 +15126,6 @@ public class SpellCastingService {
         }
     }
 
-    /**
-     * Keeps this cast's payment and permission grants when recording the cast consumes other entry grants. A stale
-     * grant of an earlier cast was already dropped as this cast started ({@link GameData#clearSpellEntryGrants}).
-     */
-    private void recordSpellCastPreservingEntryCounters(GameData gameData, UUID playerId, Card card) {
-        Integer entryCounters = gameData.spellAdditionalEnterCounters.remove(card.getId());
-        gameData.recordSpellCast(playerId, card);
-        if (entryCounters != null) {
-            gameData.spellAdditionalEnterCounters.merge(card.getId(), entryCounters, Integer::sum);
-        }
-    }
-
     private void addCreatureSpellAdditionalCounters(GameData gameData, Card card,
                                                     List<String> repeatedAdditionalCosts,
                                                     boolean applies) {
@@ -16679,21 +16643,16 @@ public class SpellCastingService {
         return inExile ? Zone.EXILE : null;
     }
 
-    public void finishSpellCast(GameData gameData, UUID playerId, Player player, List<Card> hand, Card card) {
-        finishSpellCast(gameData, playerId, player, hand, card, true);
-    }
-
-    public void finishSpellCast(GameData gameData, UUID playerId, Player player, List<Card> hand, Card card, boolean castFromHand) {
-        finishSpellCast(gameData, playerId, player, hand, card, castFromHand, false);
+    public void finishSpellCast(GameData gameData, UUID playerId, Card card) {
+        finishSpellCast(gameData, playerId, card, false);
     }
 
     /**
      * @param castModalBackFace the spell was cast as the back face of a modal double-faced card, so
      *                          its spell-cast triggers see the back face's characteristics
      */
-    private void finishSpellCast(GameData gameData, UUID playerId, Player player, List<Card> hand, Card card,
-                                 boolean castFromHand, boolean castModalBackFace) {
-        spellBecomesCast(gameData, playerId, player, hand, card, castFromHand, castModalBackFace);
+    private void finishSpellCast(GameData gameData, UUID playerId, Card card, boolean castModalBackFace) {
+        spellBecomesCast(gameData, playerId, card, castModalBackFace);
         stateBasedActionService.performStateBasedActions(gameData);
         mutationCoordinator.invalidateAllPlayerViews(gameData);
         // No player receives priority after a spell cast while something resolves (CR 608.2g).
@@ -16709,17 +16668,14 @@ public class SpellCastingService {
      * chose them.
      */
     public void spellFromHandBecomesCast(GameData gameData, UUID playerId, Card card) {
-        spellBecomesCast(gameData, playerId, new Player(playerId, gameData.playerIdToName.get(playerId)),
-                gameData.playerHands.getOrDefault(playerId, List.of()), card, true, false);
+        spellBecomesCast(gameData, playerId, card, false);
     }
 
     /**
-     * CR 601.2i: the spell just put on the stack as {@code card} becomes cast: what it is cast as is recorded, spell
-     * cast and becomes-the-target abilities trigger, and the triggers its costs and its mana abilities held go on the
-     * stack above it.
+     * CR 601.2i: the spell just put on the stack as {@code card} becomes cast ({@link SpellCastFinalizer}): its entry
+     * is the spell on top of the stack, cast from the zone the entry names, else from the hand.
      */
-    private void spellBecomesCast(GameData gameData, UUID playerId, Player player, List<Card> hand, Card card,
-                                  boolean castFromHand, boolean castModalBackFace) {
+    private void spellBecomesCast(GameData gameData, UUID playerId, Card card, boolean castModalBackFace) {
         StackEntry castEntry = null;
         if (!gameData.stack.isEmpty()) {
             StackEntry latestEntry = gameData.stack.getLast();
@@ -16727,173 +16683,9 @@ public class SpellCastingService {
                 castEntry = latestEntry;
             }
         }
-        Card castCharacteristics = castEntry != null ? castEntry.getCard() : card;
-        if (castEntry != null && castEntry.getPhysicalCard() == null) {
-            castEntry.setPhysicalCard(hand.stream().filter(physical -> physical.getId().equals(card.getId()))
-                    .findFirst().orElse(card));
-        }
-        if (castEntry != null && castEntry.isCastFaceDown()) {
-            Card faceDown = new Card();
-            faceDown.setName("");
-            faceDown.setType(CardType.CREATURE);
-            faceDown.setPower(2);
-            faceDown.setToughness(2);
-            castCharacteristics = card.createRuntimeCopyWithFace(faceDown);
-            // The printing would name the card wherever these characteristics are shown (CR 708.5).
-            castCharacteristics.setSetCode(null);
-            castCharacteristics.setCollectorNumber(null);
-            castCharacteristics.freeze();
-        } else if (castEntry != null && card.getBackFaceCard() != null
-                && (castEntry.isCastWithAdventure() || castEntry.isCastWithOmen()
-                || castEntry.isCastWithDisturb() || castEntry.isCastTransformed() || castModalBackFace)) {
-            castCharacteristics = card.createRuntimeCopyWithFace(card.getBackFaceCard());
-            castCharacteristics.freeze();
-            // A modal double-faced instant or sorcery is put on the stack as the whole card; while it is
-            // there it has only the characteristics of the face it was cast as (CR 712.6e), so a copy of it is built from
-            // them (CR 707.2) and copy triggers see an instant or sorcery rather than the front creature.
-            if (castModalBackFace && (castEntry.getEntryType() == StackEntryType.INSTANT_SPELL
-                    || castEntry.getEntryType() == StackEntryType.SORCERY_SPELL)) {
-                castEntry.setCastCard(castCharacteristics);
-            }
-        }
-
-        if (castEntry != null) {
-            castEntry.getGrantedKeywordsWhileOnStack()
-                    .addAll(gameData.getSpellCastSplicedKeywords(card.getId()));
-        }
-        gameData.clearSpellCastSplicedKeywords(card.getId());
-
-        if (castEntry != null && castEntry.wasKicked()) {
-            for (CardEffect staticEffect : card.getStaticEffects()) {
-                if (staticEffect instanceof GrantKeywordsToKickedSpellEffect marker) {
-                    castEntry.getGrantedKeywordsWhileOnStack().addAll(marker.keywords());
-                }
-            }
-        }
-        if (castEntry != null && gameQueryService.hasArtifactManaSplitSecond(gameData, playerId, card.getId())) {
-            castEntry.setArtifactManaSplitSecond(true);
-        }
-        if (castEntry != null && gameQueryService.hasSpellCastingAbilityGrant(
-                gameData, playerId, card, Keyword.SPLIT_SECOND, castEntry.getSourceZone())) {
-            castEntry.getGrantedKeywordsWhileOnStack().add(Keyword.SPLIT_SECOND);
-        }
-
-        UUID commanderId = gameData.pendingCommandCasts.remove(card.getId());
-        if (commanderId == null && playerId.equals(gameData.commandCastPlayerId)) commanderId = gameData.commandCastCardId;
-        boolean commandCast = commanderId != null;
-        if (commandCast) {
-            if (castEntry != null) castEntry.setSourceZone(Zone.COMMAND);
-            gameData.commanderTaxByCardId.merge(commanderId, 2, Integer::sum);
-        }
-        stampLatestCastDuringMainPhase(gameData, playerId, card);
-        recordSpellCastPreservingEntryCounters(gameData, playerId, castCharacteristics);
-        gameData.priorityPassedBy.clear();
-        if (castEntry != null && gameData.wordOfCommandCardId != null
-                && gameData.wordOfCommandCardId.equals(card.getId())) {
-            gameData.wordOfCommandCastingCard = false;
-            gameData.wordOfCommandAwaitingCardResolution = true;
-            // Word of Command finishes resolving once the card is cast, which ends the control; the
-            // controller regains it while the cast spell itself resolves (StackResolutionService).
-            if (gameData.wordOfCommandControllerPlayerId != null && gameData.wordOfCommandControlledPlayerId != null) {
-                gameData.endPlayerControl(gameData.wordOfCommandControllerPlayerId,
-                        gameData.wordOfCommandControlledPlayerId);
-            }
-        }
-
-        for (CardEffect staticEffect : castCharacteristics.getStaticEffects()) {
-            CardEffect unwrappedStatic = staticEffect instanceof ConditionalEffect conditional
-                    && conditionEvaluationService.isMet(gameData, conditional.condition(),
-                    com.github.laxika.magicalvibes.service.effect.ConditionContext.forCasting(playerId))
-                    ? conditional.wrapped() : staticEffect;
-            if (unwrappedStatic instanceof IncreaseOwnCastCostUnlessRevealSubtypeEffect revealCost) {
-                Card revealed = revealCost.explicitSelection()
-                        ? gameData.beholdCostRevealedCard
-                        : gameData.playerHands.getOrDefault(playerId, List.of()).stream()
-                        .filter(candidate -> !candidate.getId().equals(card.getId()))
-                        .filter(candidate -> gameQueryService.cardHasSubtype(
-                                candidate, revealCost.subtype(), gameData, playerId))
-                        .findFirst().orElse(null);
-                if (revealed != null) {
-                    gameLogService.append(gameData, GameLog.builder()
-                            .text(player.getUsername() + " reveals ")
-                            .card(revealed)
-                            .text(" from their hand to cast ")
-                            .card(castCharacteristics)
-                            .text(".").build());
-                    cardRevealService.revealToAllPlayers(gameData, playerId,
-                            GameEventFact.RevealZone.HAND, List.of(revealed));
-                }
-            }
-        }
-
-        // The hand's cast pipeline casts from the top of a library and from exile too (CastSource), the spell
-        // stamped with the zone it was cast from.
-        Zone castZone = !castFromHand ? Zone.GRAVEYARD
-                : castEntry != null && castEntry.getSourceZone() != null ? castEntry.getSourceZone() : Zone.HAND;
-        gameLogService.append(gameData, GameLog.builder()
-                .text(player.getUsername() + " casts ")
-                .card(castCharacteristics)
-                .text(switch (castZone) {
-                    case LIBRARY -> " from the top of their library.";
-                    case EXILE -> " from exile.";
-                    case BATTLEFIELD -> " from the battlefield.";
-                    case OUTSIDE_GAME -> " from outside the game.";
-                    default -> ".";
-                })
-                .build());
-
-        log.info("Game {} - {} casts {}", gameData.id, player.getUsername(), castCharacteristics.getName());
-
-        if (castEntry != null) {
-            castEntry.setManaSpentToCast(gameData.getSpellCastManaSpent(card.getId()));
-            castEntry.setColorsSpentToCast(gameData.getSpellCastColorsSpent(card.getId()));
-            boolean controlledMount = gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                    .anyMatch(permanent -> gameQueryService.effectiveCreatureSubtypes(gameData, permanent)
-                            .contains(CardSubtype.MOUNT));
-            castEntry.setControlledMountAsCast(controlledMount);
-            castEntry.setControlledDragonAsCast(controlsDragonAsCast(gameData, playerId));
-            castEntry.setControlledModifiedCreatureAsCast(controlsModifiedCreatureAsCast(gameData, playerId));
-            boolean controlledFaerie = gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                    .anyMatch(permanent -> gameQueryService.effectiveCreatureSubtypes(gameData, permanent)
-                            .contains(CardSubtype.FAERIE));
-            castEntry.setControlledFaerieAsCast(controlledFaerie);
-        }
-        if (commandCast) {
-            spellEvents.cast(
-                    gameData, castCharacteristics, playerId, Zone.COMMAND, null, false);
-        } else {
-            spellEvents.cast(
-                    gameData, castCharacteristics, playerId, castZone,
-                    gameData.castFromExileEntries.remove(castEntry != null && castEntry.getPhysicalCard() != null
-                            ? castEntry.getPhysicalCard().getId() : card.getId()),
-                    castEntry != null && castEntry.isCastFaceDown());
-        }
-        targetTriggers.checkBecomesTargetOfSpellTriggers(gameData);
-        gameData.putSpellCastCostTriggersOnStack();
-        // CR 603.3: Flush triggers deferred from mana abilities activated to pay for this spell.
-        // They go on top of the spell (and spell-cast triggers) so they resolve first.
-        // A held one chooses its target now, as it goes there (CR 603.3d), through the auto-pass below.
-        if (!gameData.pendingManaAbilityTriggers.isEmpty()) {
-            List<StackEntry> deferred = List.copyOf(gameData.pendingManaAbilityTriggers);
-            gameData.pendingManaAbilityTriggers.clear();
-            gameData.putManaAbilityTriggersOnStack(deferred);
-        }
-    }
-
-    private void stampCastDuringMainPhase(GameData gameData, StackEntry entry, UUID playerId) {
-        entry.setCastDuringMainPhase(playerId.equals(gameData.activePlayerId)
-                && (gameData.currentStep == TurnStep.PRECOMBAT_MAIN
-                || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN));
-    }
-
-    private void stampLatestCastDuringMainPhase(GameData gameData, UUID playerId, Card card) {
-        for (int i = gameData.stack.size() - 1; i >= 0; i--) {
-            StackEntry entry = gameData.stack.get(i);
-            if (entry.getCard() != null && entry.getCard().getId().equals(card.getId())) {
-                stampCastDuringMainPhase(gameData, entry, playerId);
-                return;
-            }
-        }
+        Zone castZone = castEntry != null && castEntry.getSourceZone() != null ? castEntry.getSourceZone() : Zone.HAND;
+        spellCastFinalizer.becomesCast(gameData, new SpellCastFinalizer.BecomesCast(
+                playerId, card, castEntry, castZone, castModalBackFace, null, null));
     }
 
     private void validateBuybackSacrificeCost(GameData gameData, Player player, Card card,

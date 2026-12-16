@@ -412,7 +412,7 @@ Fells declares its groups with `CONTROLLED_BY_FIRST_TARGET`).
   another player's hand under Sen Triplets is "from anywhere other than your hand" and isn't counted among hand casts), `.kicked()` / `.eachKick()` (kick count as event value),
   `.countingEveryPlayersSpells()`, `paidWithTreasureMana`. A cast ability's event condition is checked only at the cast
   (CR 603.2).
-- `SpellEvents.cast` (CR 601.2i) records the cast for the turn, moves what the payment leaves (conspire and casualty
+- `SpellEvents.cast` (CR 601.2i, called only by `SpellCastFinalizer`) records the cast for the turn, moves what the payment leaves (conspire and casualty
   paid, spell-copying mana, the game's first spell) into the `Cast` event, emits it and clears the payment records;
   `SpellEvents.activated` likewise (`Activated.manaLinkedCopies`).
 - A cast puts, in order: the matched abilities, then the copies the payment made (Primal Wellspring, Pyromancer's

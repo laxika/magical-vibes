@@ -52,52 +52,17 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 72. Only the main cast route makes a spell "become cast"; the other routes miss its stamps
-
-**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (casting)
-
-**Problem.** `SpellCastingService.spellBecomesCast` stamps what CR 601.2i says happens as the spell becomes cast:
-controlled Dragon, Faerie, Mount and modified creature "as cast", cast during a main phase, spliced and kicked keyword
-grants, a granted split second, commander tax, the reveal log, cast-cost triggers, deferred mana-ability triggers and the
-becomes-target check. About 23 other sites build a spell `StackEntry` themselves and only call `recordSpellCast` +
-`SpellEvents.cast`. They are in `MayCastHandlerService` (8), `PermanentChoiceSpellHandlerService` (5),
-`LibraryChoiceHandlerService.castCardWithoutPaying` (the cascade route), `ExileFreeCastQueueSupport` (3),
-`ExileFreeCastSupport`, `SplitCardCastSupport`, `CastCardWithoutPayingManaCostIfAbleEffectHandler`, `ParadigmCastSupport`
-and `SpellCastingService.castCardFromLibraryWhileSearching`. `setControlledDragonAsCast` is written only at
-`SpellCastingService:16854`. None of those routes calls `checkBecomesTargetOfSpellTriggers`.
-
-**Why it matters.** A spell cast by cascade never records that you controlled a Dragon as you cast it. Cascading into
-Scaleguard Sentinels, Orator of Ojutai, Silumgar's Scorn or Foul-Tongue Invocation while you control a Dragon loses the
-bonus. Faerie and Mount "as cast" conditions, cast-during-main-phase conditions and "becomes the target of a spell"
-triggers are missed on every free-cast route for the same reason. Each new 601.2i stamp has to be copied into ~23 tails.
-
-**Proposed direction.** Make one public finalizer, `SpellCastFinalizer.becomesCast(gameData, entry, caster, zone)`, hold
-the body of `spellBecomesCast`, and have every route call it. Make it the only code allowed to call `recordSpellCast` and
-push a spell onto the stack, with an architecture test. This is the cheap first step of entry 73.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 72: give every cast route one "spell becomes cast" step (CR 601.2i). Read AGENTS.md and
-agent-docs/ARCHITECTURE.md, then agent-docs/architecture/casting-stack.md. List every main-source site that builds a spell
-StackEntry and calls recordSpellCast / SpellEvents.cast / pushes a spell onto the stack outside SpellCastingService's main
-pipeline, and diff what each tail does against spellBecomesCast. Move spellBecomesCast's body into one public finalizer,
-route every site through it, and add an architecture test that only the finalizer records a cast and stacks a spell.
-First write failing tests: cascade into Scaleguard Sentinels while controlling a Dragon gets its counter; a free-cast
-spell targeting a creature with a "becomes the target of a spell" trigger fires it. Run only the touched test classes by
-FQCN. Don't commit.
-```
-
----
-
 ## 73. The legacy "cast during resolution" routes re-implement casting beside the main pipeline
 
 **Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (casting)
 
 **Problem.** Player-initiated casts from every zone already share one pipeline (`castFromSource` → `playCardInternal`,
 with a sealed `SourceCastUse` per zone), and it can do resolution casts (`CastSource.ResolutionCast`,
-`playCardFromExileAsResolutionCast`). Only 12 call sites in 6 files use it. The routes listed in entry 72 still cast by
-themselves. On the way they re-implement CR 601.2's steps:
+`playCardFromExileAsResolutionCast`). Only 12 call sites in 6 files use it. The other resolution casts still cast by
+themselves (`MayCastHandlerService`, `PermanentChoiceSpellHandlerService`, `LibraryChoiceHandlerService`,
+`ExileFreeCastQueueSupport`, `ExileFreeCastSupport`, `SplitCardCastSupport`,
+`CastCardWithoutPayingManaCostIfAbleEffectHandler`, `ParadigmCastSupport`); only their last step, the spell becoming
+cast, is shared (`SpellCastFinalizer`). On the way they re-implement CR 601.2's steps:
 - Mode choice, three more times: `MayCastHandlerService.nextModes/legalNextModes`,
   `LibraryChoiceHandlerService.legalModalOptions/legalNextModes`, `ExileFreeCastQueueSupport.legalNextModeIndices`.
 - Targets: `FreeCastTargetSupport`, `ExileCastTargetSupport`.
@@ -109,7 +74,9 @@ The files involved total about 12.6k lines.
 
 **Why it matters.** A resolution cast can do less than a normal cast.
 - `ExileFreeCastQueueSupport.preparedCostPayable` whitelists 11 cost types; any other cost reaches
-  `skipCardWithUnsupportedCost` and the card is reported uncastable.
+  `skipCardWithUnsupportedCost` and the card is reported uncastable. Cascading into Scaleguard Sentinels (or Orator of
+  Ojutai, Silumgar's Scorn, Foul-Tongue Invocation) puts it on the bottom: its optional "reveal a Dragon card" cost is
+  "an additional cast cost that can't be paid", so it is never cast.
 - `castCardFromLibraryWhileSearching` throws "additional cast cost is not supported" and stacks the spell with no
   targets.
 - Each route checks a different set of cast prohibitions: `resolutionCastProhibited`, `freeCastRefusal`,
@@ -118,17 +85,17 @@ The files involved total about 12.6k lines.
 **Proposed direction.** Each handler describes its cast as a `CastSource` with a `ResolutionCast` follow-up (free or
 alternative cost) and calls `castFromSourceSlot`; pauses go through the existing `SpellCastReplay`. Migrate one handler
 family at a time, cascade and library casts first. Then delete the free-cast support classes, the duplicated
-mode/target/cost code and the `freeCast*` fields. Do entry 72 first. Estimated net deletion is 6–9k lines; the offer
-prompts in `MayCastHandlerService` and `LibraryChoiceHandlerService` stay.
+mode/target/cost code and the `freeCast*` fields. Estimated net deletion is 6–9k lines; the offer prompts in
+`MayCastHandlerService` and `LibraryChoiceHandlerService` stay.
 
 **Prompt to start it:**
 
 ```
-Do refactors-to-do.md entry 73: move the legacy cast-during-resolution routes onto castFromSource. Entry 72 must have
-landed. Read AGENTS.md, agent-docs/ARCHITECTURE.md and agent-docs/architecture/casting-stack.md and resolution.md. Inventory
-every route that casts a spell during a resolution without castFromSource / CastSource.ResolutionCast, group them by
-handler family, and for each list what it re-implements (modes, targets, announcements, cost increases, additional costs,
-prohibitions) and which GameData freeCast* fields it uses. Show me the inventory and the migration order before changing
+Do refactors-to-do.md entry 73: move the legacy cast-during-resolution routes onto castFromSource. Read AGENTS.md,
+agent-docs/ARCHITECTURE.md and agent-docs/architecture/casting-stack.md and resolution.md. Inventory every route
+that casts a spell during a resolution without castFromSource / CastSource.ResolutionCast, group them by handler family,
+and for each list what it re-implements (modes, targets, announcements, cost increases, additional costs, prohibitions)
+and which GameData freeCast* fields it uses. Show me the inventory and the migration order before changing
 code. Then migrate one family per run (cascade/library first), deleting the support code and fields it alone used, with a
 test for each cost or mode shape the old route refused. Run only the touched test classes by FQCN. Don't commit.
 ```

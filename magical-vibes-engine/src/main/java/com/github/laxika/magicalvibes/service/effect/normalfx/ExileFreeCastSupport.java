@@ -32,7 +32,7 @@ import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
+import com.github.laxika.magicalvibes.service.spell.SpellCastFinalizer;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import java.util.ArrayList;
@@ -59,7 +59,7 @@ public class ExileFreeCastSupport {
     private final GameLogService gameLogService;
     private final AdditionalSpellCostService additionalSpellCostService;
     private final PlayerInputService playerInputService;
-    private final SpellEvents spellEvents;
+    private final SpellCastFinalizer spellCastFinalizer;
     private final InputCompletionService inputCompletionService;
     private final ExileCastTargetSupport exileCastTargetSupport;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
@@ -82,7 +82,7 @@ public class ExileFreeCastSupport {
     // @Lazy mirrors ParadigmCastSupport: breaks cycles through InputCompletionService/PlayerInputService.
     public ExileFreeCastSupport(GameLogService gameLogService,
                                 @Lazy PlayerInputService playerInputService,
-                                @Lazy SpellEvents spellEvents,
+                                @Lazy SpellCastFinalizer spellCastFinalizer,
                                 @Lazy InputCompletionService inputCompletionService,
                                 ExileCastTargetSupport exileCastTargetSupport,
                                 AdditionalSpellCostService additionalSpellCostService,
@@ -90,7 +90,7 @@ public class ExileFreeCastSupport {
         this.gameLogService = gameLogService;
         this.additionalSpellCostService = additionalSpellCostService;
         this.playerInputService = playerInputService;
-        this.spellEvents = spellEvents;
+        this.spellCastFinalizer = spellCastFinalizer;
         this.inputCompletionService = inputCompletionService;
         this.exileCastTargetSupport = exileCastTargetSupport;
         this.interactionHandlerRegistry = interactionHandlerRegistry;
@@ -576,16 +576,9 @@ public class ExileFreeCastSupport {
         if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, stackEntry)) return;
         CastOfferRounds.cast(gameData, stackEntry);
         gameData.stack.add(stackEntry);
-
-        gameData.recordSpellCast(playerId, card);
-        gameData.priorityPassedBy.clear();
-
-        gameLogService.append(gameData,
-                GameLog.playerPlays(playerName, card, costPhrase(baseGenericCost) + "."));
-        log.info("Game {} - {} plays {} from exile without paying mana", gameData.id, playerName, card.getName());
-
-        spellEvents.cast(
-                gameData, card, playerId, Zone.EXILE, exiledEntry);
+        spellCastFinalizer.becomesCast(gameData, SpellCastFinalizer.BecomesCast.of(stackEntry, Zone.EXILE)
+                .exiledFrom(exiledEntry)
+                .logged(GameLog.playerPlays(playerName, card, costPhrase(baseGenericCost) + ".")));
         if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 

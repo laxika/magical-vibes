@@ -77,30 +77,6 @@ public class SpellEvents {
         this.manaSpendRules = manaSpendRules;
     }
 
-    /** {@code spellCard} became cast by {@code castingPlayerId} from their hand. */
-    public void cast(GameData gameData, Card spellCard, UUID castingPlayerId) {
-        cast(gameData, spellCard, castingPlayerId, Zone.HAND);
-    }
-
-    /** {@code spellCard} became cast from its caster's hand, or else from a graveyard. */
-    public void cast(GameData gameData, Card spellCard, UUID castingPlayerId, boolean castFromHand) {
-        cast(gameData, spellCard, castingPlayerId, castFromHand ? Zone.HAND : Zone.GRAVEYARD);
-    }
-
-    /** {@code spellCard} became cast from {@code castZone}. */
-    public void cast(GameData gameData, Card spellCard, UUID castingPlayerId, Zone castZone) {
-        cast(gameData, spellCard, castingPlayerId, castZone, null);
-    }
-
-    /**
-     * {@code spellCard} became cast from {@code castZone}, from among the cards exiled with a permanent: {@code
-     * exiledFrom} is its exile entry as it left exile, or {@code null}.
-     */
-    public void cast(GameData gameData, Card spellCard, UUID castingPlayerId, Zone castZone,
-                     ExiledCardEntry exiledFrom) {
-        cast(gameData, spellCard, castingPlayerId, castZone, exiledFrom, false);
-    }
-
     /**
      * A spell cast while a spell or ability resolves, or while its resolution waits on a choice, is cast during that
      * resolution (CR 608.2g): it adds to the resolving entry's {@link StepKind#CAST} outcome, which a

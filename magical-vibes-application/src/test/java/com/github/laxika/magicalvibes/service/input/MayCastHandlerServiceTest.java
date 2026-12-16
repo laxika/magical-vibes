@@ -38,7 +38,7 @@ import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
+import com.github.laxika.magicalvibes.service.spell.SpellCastFinalizer;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
@@ -90,7 +90,7 @@ class MayCastHandlerServiceTest {
     @Mock private GameLogService gameLogService;
     @Mock private PlayerInputService playerInputService;
     @Mock private PermanentRemovalService permanentRemovalService;
-    @Mock private SpellEvents spellEvents;
+    @Mock private SpellCastFinalizer spellCastFinalizer;
     @Mock private LifeSupport lifeSupport;
     @Mock private BattlefieldEntryService battlefieldEntryService;
     @Mock private ExileService exileService;
@@ -543,7 +543,7 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("Non-targeted sorcery is put on stack")
+        @DisplayName("Non-targeted sorcery is put on the stack and becomes cast from the library")
         void nonTargetedSorceryPutOnStack() {
             Card card = createSorcery("Divination");
             card.addSpellEffect(new DrawCardEffect(2));
@@ -554,7 +554,9 @@ class MayCastHandlerServiceTest {
 
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.SORCERY_SPELL);
-            verify(spellEvents).cast(gd, card, PLAYER1_ID, false);
+            StackEntry spell = gd.stack.getFirst();
+            verify(spellCastFinalizer).becomesCast(eq(gd), argThat((SpellCastFinalizer.BecomesCast cast) ->
+                    cast.entry() == spell && cast.castZone() == Zone.LIBRARY));
         }
 
         @Test
@@ -582,20 +584,6 @@ class MayCastHandlerServiceTest {
 
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.CREATURE_SPELL);
-        }
-
-        @Test
-        @DisplayName("Non-targeted spell clears priorityPassedBy")
-        void nonTargetedSpellClearsPriorityPassedBy() {
-            Card card = createSorcery("Divination");
-            card.addSpellEffect(new DrawCardEffect(2));
-            gd.playerDecks.get(PLAYER1_ID).add(card);
-            gd.priorityPassedBy.add(PLAYER1_ID);
-            PendingMayAbility ability = abilityFor(card);
-
-            svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, ability);
-
-            assertThat(gd.priorityPassedBy).isEmpty();
         }
 
         @Test
@@ -830,7 +818,7 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("Non-targeted spell is removed from graveyard and put on stack")
+        @DisplayName("Non-targeted spell is removed from graveyard, put on the stack and becomes cast from the graveyard")
         void nonTargetedSpellPutOnStack() {
             allowGraveyardCasting();
             Card card = createSorcery("Divination");
@@ -845,7 +833,9 @@ class MayCastHandlerServiceTest {
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.SORCERY_SPELL);
             assertThat(gd.stack.getFirst().getCard()).isEqualTo(card);
-            verify(spellEvents).cast(gd, card, PLAYER1_ID, false);
+            StackEntry spell = gd.stack.getFirst();
+            verify(spellCastFinalizer).becomesCast(eq(gd), argThat((SpellCastFinalizer.BecomesCast cast) ->
+                    cast.entry() == spell && cast.castZone() == Zone.GRAVEYARD));
             verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
         }
 
@@ -1078,22 +1068,6 @@ class MayCastHandlerServiceTest {
             gd.pendingEffectResolutionEntry = resolving;
             gd.pendingEffectResolutionIndex = 0;
             return resolving;
-        }
-
-        @Test
-        @DisplayName("Non-targeted spell clears priorityPassedBy")
-        void nonTargetedSpellClearsPriorityPassedBy() {
-            allowGraveyardCasting();
-            Card card = createSorcery("Divination");
-            card.addSpellEffect(new DrawCardEffect(2));
-            PendingMayAbility ability = abilityFor(card);
-            when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
-            when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
-            gd.priorityPassedBy.add(PLAYER1_ID);
-
-            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, allGraveyardsFree());
-
-            assertThat(gd.priorityPassedBy).isEmpty();
         }
 
         @Test

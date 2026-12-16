@@ -34,6 +34,11 @@ A casting path asks `isSpellCastingAllowed` (suspend: `isPlayerPreventedFromCast
 Owner: `CastingPermissionService`.
 Why: resolution casts skipped Rule of Law, Grand Abolisher and Teferi, Time Raveler; each flow refused alone ends as its decline does.
 
+### A spell becomes cast in one place (CR 601.2i)
+Every cast route, the hand's pipeline and each effect that casts while it resolves, puts its spell on the stack and hands it to `SpellCastFinalizer.becomesCast` with the zone it was cast from: the "as cast" stamps (face, keyword grants, mana spent, main phase, Dragon / Faerie / Mount / modified creature controlled), commander tax, the cast record and log, the cast event and the becomes-the-target event. Nothing else records a cast or emits the cast event.
+Owner: `SpellCastFinalizer`, `SpellCastFinalizerArchTest`.
+Why: each free-cast route copied part of the stamps, so a spell cast by cascade lost "cast during your main phase" and "controlled a Faerie as you cast it".
+
 ### A library-top permission covers only the libraries it names
 Each permission opens the libraries its `libraryOwners` names (your own by default; `fromLibrariesOf(owners)` otherwise, judged per
 grant in `matchesTopLibraryPermission`), and its riders (additional costs, life instead of mana, any-colour spending) apply only to

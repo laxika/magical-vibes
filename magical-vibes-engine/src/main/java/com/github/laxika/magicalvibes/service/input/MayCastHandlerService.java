@@ -53,7 +53,7 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.CastOfferRounds;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileCastTargetSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CopySupport;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
+import com.github.laxika.magicalvibes.service.spell.SpellCastFinalizer;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
@@ -99,8 +99,6 @@ public class MayCastHandlerService {
     @org.springframework.context.annotation.Lazy
     private SplitCardCastSupport splitCardCastSupport;
     @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.CardRevealService cardRevealService;
-    @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.battlefield.GraveyardTargetingService graveyardTargetingService;
     @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
     private FreeCastCostAnnouncementSupport freeCastCostAnnouncementSupport;
@@ -131,7 +129,7 @@ public class MayCastHandlerService {
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
     private final PermanentRemovalService permanentRemovalService;
-    private final SpellEvents spellEvents;
+    private final SpellCastFinalizer spellCastFinalizer;
     @Autowired
     @Lazy
     private ManaSpendRules manaSpendRules;
@@ -402,12 +400,8 @@ public class MayCastHandlerService {
             return;
         }
         gameData.stack.add(freeCast);
-        gameData.recordSpellCast(player.getId(), card);
-        gameData.priorityPassedBy.clear();
-        gameLogService.append(gameData, GameLog.textCardText(playerName + " casts ", card,
-                " without paying its mana cost."));
-        log.info("Game {} - {} casts {} from library without paying mana", gameData.id, playerName, card.getName());
-        spellEvents.cast(gameData, card, player.getId(), false);
+        spellCastFinalizer.becomesCast(gameData, SpellCastFinalizer.BecomesCast.of(freeCast, Zone.LIBRARY)
+                .logged(GameLog.textCardText(playerName + " casts ", card, " without paying its mana cost.")));
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
@@ -727,14 +721,9 @@ public class MayCastHandlerService {
                     return;
                 }
                 gameData.stack.add(freeCast);
-
-                gameData.recordSpellCast(player.getId(), cardToPlay);
-                gameData.priorityPassedBy.clear();
-
-                gameLogService.append(gameData, GameLog.textCardText(playerName + " casts " , cardToPlay, " without paying its mana cost."));
-                log.info("Game {} - {} casts {} from library without paying mana", gameData.id, playerName, cardToPlay.getName());
-
-                spellEvents.cast(gameData, cardToPlay, player.getId(), false);
+                spellCastFinalizer.becomesCast(gameData, SpellCastFinalizer.BecomesCast.of(freeCast, Zone.LIBRARY)
+                        .logged(GameLog.textCardText(playerName + " casts ", cardToPlay,
+                                " without paying its mana cost.")));
             }
         }
 
@@ -963,15 +952,10 @@ public class MayCastHandlerService {
                 return;
             }
             gameData.stack.add(revealedEntry);
-
-            gameData.recordSpellCast(player.getId(), card);
-            gameData.priorityPassedBy.clear();
-
-            gameLogService.append(gameData, GameLog.textCardText(playerName + " casts ", card,
-                    " without paying its mana cost."));
-            log.info("Game {} - {} casts revealed {} without paying mana", gameData.id, playerName, card.getName());
-
-            spellEvents.cast(gameData, card, player.getId(), false);
+            // The revealed cards are held outside every zone, but they were revealed from the library and are cast
+            // from there.
+            spellCastFinalizer.becomesCast(gameData, SpellCastFinalizer.BecomesCast.of(revealedEntry, Zone.LIBRARY)
+                    .logged(GameLog.textCardText(playerName + " casts ", card, " without paying its mana cost.")));
             if (cardsToBottom != null) {
                 beginBottomReorder(gameData, ownerId, cardsToBottom);
             }
@@ -1666,15 +1650,12 @@ public class MayCastHandlerService {
         if (castAsAdventure) {
             castCharacteristics.freeze();
         }
-        gameData.recordSpellCast(player.getId(), castCharacteristics);
-        gameData.priorityPassedBy.clear();
-
         String castLabel = baseGenericCost > 0
                 ? " from the graveyard by paying {" + baseGenericCost + "}."
                 : " from the graveyard without paying its mana cost.";
-        gameLogService.append(gameData, GameLog.builder().text(playerName + " casts ")
-                .card(castCharacteristics).text(castLabel).build());
-        spellEvents.cast(gameData, castCharacteristics, player.getId(), false);
+        spellCastFinalizer.becomesCast(gameData, SpellCastFinalizer.BecomesCast.of(stackEntry, Zone.GRAVEYARD)
+                .logged(GameLog.builder().text(playerName + " casts ").card(castCharacteristics)
+                        .text(castLabel).build()));
         finishGraveyardCast(gameData);
     }
 
@@ -2043,19 +2024,14 @@ public class MayCastHandlerService {
         stackEntry.setExileInsteadOfGraveyard(exileInsteadOfGraveyard);
         stackEntry.setOwnerIdOverride(graveyardOwnerId);
         stackEntry.setSourceZone(Zone.GRAVEYARD);
-        gameLogService.append(gameData, GameLog.playerPlays(playerName, cardToPlay,
-                " from their graveyard without paying its mana cost."));
         if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, stackEntry)) {
             return;
         }
         CastOfferRounds.cast(gameData, cardToPlay.getId());
         gameData.stack.add(stackEntry);
-        gameData.recordSpellCast(player.getId(), cardToPlay);
-        gameData.priorityPassedBy.clear();
-
-        log.info("Game {} - {} casts {} from graveyard without paying mana", gameData.id, playerName, cardToPlay.getName());
-
-        spellEvents.cast(gameData, cardToPlay, player.getId(), false);
+        spellCastFinalizer.becomesCast(gameData, SpellCastFinalizer.BecomesCast.of(stackEntry, Zone.GRAVEYARD)
+                .logged(GameLog.playerPlays(playerName, cardToPlay,
+                        " from their graveyard without paying its mana cost.")));
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
@@ -2788,36 +2764,26 @@ public class MayCastHandlerService {
         stackEntry.setOwnerIdOverride(sideboardOwnerId);
         stackEntry.setSourceZone(Zone.OUTSIDE_GAME);
         gameData.stack.add(stackEntry);
-        gameData.recordSpellCast(player.getId(), cardToCast);
-        gameData.priorityPassedBy.clear();
-        gameLogService.append(gameData, GameLog.textCardText(
-                playerName + " casts ", cardToCast, " without paying its mana cost."));
-        spellEvents.cast(gameData, cardToCast, player.getId(), false);
+        spellCastFinalizer.becomesCast(gameData, SpellCastFinalizer.BecomesCast.of(stackEntry, Zone.OUTSIDE_GAME)
+                .logged(GameLog.textCardText(playerName + " casts ", cardToCast, " without paying its mana cost.")));
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
-    /** Checks or pays the cost increases and reveal-or-pay costs of a free cast from outside the game (CR 601.2f). */
+    /**
+     * Checks or pays the cost increases of a free cast from outside the game (CR 601.2f). A reveal-or-pay cost costs
+     * nothing more while its caster holds a card to reveal, which is revealed as the spell becomes cast
+     * ({@link SpellCastFinalizer}).
+     */
     public boolean paySideboardRevealOrManaCosts(GameData gameData, UUID playerId, Card card, boolean pay) {
-        List<Card> reveals = new ArrayList<>();
         int genericCost = Math.max(0, castingCostService.getCastCostModifier(
                 gameData, playerId, card, 0, Zone.OUTSIDE_GAME));
-        for (CardEffect effect : card.getStaticEffects()) {
-            if (effect instanceof com.github.laxika.magicalvibes.model.effect.IncreaseOwnCastCostUnlessRevealSubtypeEffect cost) {
-                Card reveal = gameData.playerHands.getOrDefault(playerId, List.of()).stream()
-                        .filter(candidate -> !candidate.getId().equals(card.getId()))
-                        .filter(candidate -> gameQueryService.cardHasSubtype(candidate, cost.subtype(), gameData, playerId))
-                        .findFirst().orElse(null);
-                if (reveal != null && !reveals.contains(reveal)) reveals.add(reveal);
-            }
-        }
         ManaCost cost = new ManaCost("{" + genericCost + "}");
         ManaPool pool = gameData.playerManaPools.get(playerId);
         ManaSpendContext context = ManaSpendRules.contextFor(manaSpendRules, gameData, playerId, pool,
                 FreeCastCostIncreaseSupport.freeCast(gameData, playerId, card, false, 0, Zone.OUTSIDE_GAME));
         if (genericCost > 0 && !cost.canPay(pool, context, 0)) return false;
-        if (pay) {
-            if (genericCost > 0) cost.pay(pool, context, 0);
-            if (!reveals.isEmpty()) cardRevealService.revealMatchingHandCardsToAllPlayers(gameData, playerId, reveals);
+        if (pay && genericCost > 0) {
+            cost.pay(pool, context, 0);
         }
         return true;
     }
@@ -3070,13 +3036,9 @@ public class MayCastHandlerService {
         stackEntry.setSourceZone(Zone.GRAVEYARD);
         stackEntry.setOwnerIdOverride(graveyardOwnerId);
         gameData.stack.add(stackEntry);
-        gameData.recordSpellCast(player.getId(), graveyardCard);
-        gameData.priorityPassedBy.clear();
-
-        gameLogService.append(gameData, GameLog.textCardText(
-                player.getUsername() + " casts ", graveyardCard,
-                " from the graveyard by paying " + gameData.manaValueOf(graveyardCard) + " life."));
-        spellEvents.cast(gameData, graveyardCard, player.getId(), false);
+        spellCastFinalizer.becomesCast(gameData, SpellCastFinalizer.BecomesCast.of(stackEntry, Zone.GRAVEYARD)
+                .logged(GameLog.textCardText(player.getUsername() + " casts ", graveyardCard,
+                        " from the graveyard by paying " + gameData.manaValueOf(graveyardCard) + " life.")));
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
@@ -3773,24 +3735,10 @@ public class MayCastHandlerService {
         if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, entry)) return;
         CastOfferRounds.cast(gameData, entry);
         gameData.stack.add(entry);
-
-        gameData.recordSpellCast(playerId, card);
-        if (sourceZone == Zone.COMMAND) {
-            gameData.commanderTaxByCardId.merge(card.getId(), 2, Integer::sum);
-        }
-        gameData.priorityPassedBy.clear();
-
-        gameLogService.append(gameData,
-                GameLog.textCardText(playerName + " casts ", card, costPhrase + "."));
-        log.info("Game {} - {} casts {} from {}{}", gameData.id, playerName, card.getName(),
-                sourceZone == Zone.COMMAND ? "command zone" : "hand", costPhrase);
-
-        if (sourceZone == Zone.COMMAND) {
-            spellEvents.cast(gameData, card, playerId, Zone.COMMAND);
-        } else {
-            spellEvents.cast(gameData, card, playerId,
-                    "madness".equals(costLabel) ? Zone.EXILE : Zone.HAND);
-        }
+        Zone castZone = sourceZone == Zone.COMMAND ? Zone.COMMAND
+                : "madness".equals(costLabel) ? Zone.EXILE : Zone.HAND;
+        spellCastFinalizer.becomesCast(gameData, SpellCastFinalizer.BecomesCast.of(entry, castZone)
+                .logged(GameLog.textCardText(playerName + " casts ", card, costPhrase + ".")));
         exileCastTargetSupport.resolveAfterSuccessfulCast(gameData, card, playerId,
                 afterCastSourcePermanentId, afterSuccessfulCastEffect);
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);

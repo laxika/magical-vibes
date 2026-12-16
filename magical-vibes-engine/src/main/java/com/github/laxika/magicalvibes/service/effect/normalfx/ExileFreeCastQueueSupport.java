@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
@@ -47,8 +48,7 @@ import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
+import com.github.laxika.magicalvibes.service.spell.SpellCastFinalizer;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -83,8 +83,7 @@ public class ExileFreeCastQueueSupport {
     @Lazy
     private FreeCastCostAnnouncementSupport freeCastCostAnnouncementSupport;
     private final PlayerInputService playerInputService;
-    private final SpellEvents spellEvents;
-    private final TargetTriggers targetTriggers;
+    private final SpellCastFinalizer spellCastFinalizer;
     private final ExileCastTargetSupport exileCastTargetSupport;
     private final InputCompletionService inputCompletionService;
     private final GraveyardService graveyardService;
@@ -126,8 +125,7 @@ public class ExileFreeCastQueueSupport {
     // @Lazy mirrors ExileFreeCastSupport: breaks the cycle back through the input services.
     public ExileFreeCastQueueSupport(GameLogService gameLogService,
                                             PlayerInputService playerInputService,
-                                            SpellEvents spellEvents,
-                                            TargetTriggers targetTriggers,
+                                            SpellCastFinalizer spellCastFinalizer,
                                             ExileCastTargetSupport exileCastTargetSupport,
                                             @Lazy InputCompletionService inputCompletionService,
                                             GraveyardService graveyardService,
@@ -138,8 +136,7 @@ public class ExileFreeCastQueueSupport {
                                             @Lazy OutsideGameNormalCostCastSupport outsideGameNormalCostCastSupport) {
         this.gameLogService = gameLogService;
         this.playerInputService = playerInputService;
-        this.spellEvents = spellEvents;
-        this.targetTriggers = targetTriggers;
+        this.spellCastFinalizer = spellCastFinalizer;
         this.exileCastTargetSupport = exileCastTargetSupport;
         this.inputCompletionService = inputCompletionService;
         this.graveyardService = graveyardService;
@@ -954,11 +951,9 @@ public class ExileFreeCastQueueSupport {
         gameData.removeFromExile(physicalCard.getId());
         CastOfferRounds.cast(gameData, entry);
         gameData.stack.add(entry);
-        gameData.recordSpellCast(playerId, entry.getCard());
-        gameData.priorityPassedBy.clear();
-        gameLogService.append(gameData, GameLog.textCardText(gameData.playerIdToName.get(playerId) + " casts ",
-                physicalCard, " without paying its mana cost."));
-        spellEvents.cast(gameData, entry.getCard(), playerId, Zone.EXILE);
+        spellCastFinalizer.becomesCast(gameData, SpellCastFinalizer.BecomesCast.of(entry, Zone.EXILE)
+                .logged(GameLog.textCardText(gameData.playerIdToName.get(playerId) + " casts ",
+                        physicalCard, " without paying its mana cost.")));
         gameData.freeCastCopyRiders.computeIfPresent(physicalCard.getId(), (id, rider) -> rider.casted());
         castNextFromQueue(gameData, playerId);
     }
@@ -1337,7 +1332,7 @@ public class ExileFreeCastQueueSupport {
                     gameData, controllerId, entry.getCard(), anyOf);
             if (ways.isEmpty()) throw new IllegalStateException("Nothing can pay the additional cost");
             if (ways.size() == 1) {
-                return payFreeCastAlternative(gameData, entry, anyOf, ways.getFirst(), true);
+                return payFreeCastAlternative(gameData, entry, anyOf, ways.getFirst());
             }
             askHowToPay(gameData, entry, ways);
             return true;
@@ -1376,7 +1371,7 @@ public class ExileFreeCastQueueSupport {
             return true;
         }
         if (costs.size() == 1 && costs.getFirst() instanceof PayLifeCost lifeCost) {
-            if (askFreeCastLifeCostFirst(gameData, entry, lifeCost.fixedAmount(), true)) {
+            if (askFreeCastLifeCostFirst(gameData, entry, lifeCost.fixedAmount())) {
                 return true;
             }
             spellCastingService.payAdditionalCostsForFreeCast(gameData, entry,
@@ -1803,7 +1798,7 @@ public class ExileFreeCastQueueSupport {
      * @return whether the cast paused for a choice or a death replacement question
      */
     private boolean payFreeCastAlternative(GameData gameData, StackEntry entry, AnyOfCost anyOf,
-                                           FreeCastCostAnnouncementSupport.CostWay way, boolean checksTargetTriggers) {
+                                           FreeCastCostAnnouncementSupport.CostWay way) {
         CostEffect chosen = way.alternative();
         entry.replaceEffectsToResolve(entry.getEffectsToResolve().stream()
                 .map(effect -> effect == anyOf ? chosen : effect).toList());
@@ -1811,7 +1806,7 @@ public class ExileFreeCastQueueSupport {
             gameData.freeCastAnnouncedCostWays.put(entry.getCard().getId(), way.label());
         }
         if (chosen instanceof PayLifeCost lifeCost) {
-            if (askFreeCastLifeCostFirst(gameData, entry, lifeCost.fixedAmount(), checksTargetTriggers)) {
+            if (askFreeCastLifeCostFirst(gameData, entry, lifeCost.fixedAmount())) {
                 return true;
             }
             spellCastingService.payAdditionalCostsForFreeCast(gameData, entry,
@@ -1848,7 +1843,7 @@ public class ExileFreeCastQueueSupport {
                 .payableWays(gameData, controllerId, entry.getCard(), anyOf).stream()
                 .filter(way -> way.label().equals(choice)).findFirst()
                 .orElseThrow(() -> new IllegalStateException("Not a way to pay the additional cost: " + choice));
-        if (!payFreeCastAlternative(gameData, entry, anyOf, chosen, false)) {
+        if (!payFreeCastAlternative(gameData, entry, anyOf, chosen)) {
             completeCastAfterDiscard(gameData, entry);
         }
     }
@@ -1889,7 +1884,6 @@ public class ExileFreeCastQueueSupport {
         spellCastingService.payAdditionalCostsForFreeCast(gameData, entry,
                 new AdditionalSpellCostService.CostSelection(null, indices, null, -1));
         completeCastAfterDiscard(gameData, entry);
-        targetTriggers.checkBecomesTargetOfSpellTriggers(gameData);
     }
 
     /**
@@ -1902,8 +1896,7 @@ public class ExileFreeCastQueueSupport {
      *
      * @return whether the cast paused to ask
      */
-    private boolean askFreeCastLifeCostFirst(GameData gameData, StackEntry entry, int lifeCost,
-                                             boolean checksTargetTriggers) {
+    private boolean askFreeCastLifeCostFirst(GameData gameData, StackEntry entry, int lifeCost) {
         if (gameData.deathReplacementsCanRerunEffect || lifeCost <= 0) {
             return false;
         }
@@ -1923,7 +1916,7 @@ public class ExileFreeCastQueueSupport {
         }
         if (asked) {
             gameData.pendingDeathReplacementChoiceReplay =
-                    new GameData.FreeCastLifeCostReplay(entry, checksTargetTriggers);
+                    new GameData.FreeCastLifeCostReplay(entry);
         }
         return asked;
     }
@@ -1938,9 +1931,6 @@ public class ExileFreeCastQueueSupport {
         // The life payment was asked its Mastery's death replacements first (CR 616.1); nothing after it is redone.
         gameData.deathReplacementsCanRerunEffect = false;
         completeCastAfterDiscard(gameData, replay.entry());
-        if (replay.checksTargetTriggers()) {
-            targetTriggers.checkBecomesTargetOfSpellTriggers(gameData);
-        }
     }
 
     public void completeSacrificeCost(GameData gameData, UUID permanentId,
@@ -1949,7 +1939,6 @@ public class ExileFreeCastQueueSupport {
         // The sacrifice was asked its death replacements first (CR 616.1); nothing after it is redone.
         gameData.deathReplacementsCanRerunEffect = false;
         completeCastAfterDiscard(gameData, context.entry());
-        targetTriggers.checkBecomesTargetOfSpellTriggers(gameData);
     }
 
     public void completeTapCost(GameData gameData, List<UUID> permanentIds,
@@ -1961,14 +1950,12 @@ public class ExileFreeCastQueueSupport {
         // An escalate sacrifice was asked its death replacements first (CR 616.1); nothing after it is redone.
         gameData.deathReplacementsCanRerunEffect = false;
         completeCastAfterDiscard(gameData, context.entry());
-        targetTriggers.checkBecomesTargetOfSpellTriggers(gameData);
     }
 
     public void completeBeholdCost(GameData gameData, UUID objectId,
                                   PermanentChoiceContext.FreeCastBeholdCost context) {
         spellCastingService.payBeholdCostForPreparedCast(gameData, context.entry(), objectId);
         completeCastAfterDiscard(gameData, context.entry());
-        targetTriggers.checkBecomesTargetOfSpellTriggers(gameData);
     }
 
     /** Adds a spell to the stack only after its queued discard cost has been paid. */
@@ -2001,11 +1988,10 @@ public class ExileFreeCastQueueSupport {
         gameData.removeFromExile(entry.getCard().getId());
         CastOfferRounds.cast(gameData, entry);
         gameData.stack.add(entry);
-        gameData.recordSpellCast(playerId, entry.getCard());
-        gameData.priorityPassedBy.clear();
-        spellEvents.cast(gameData, entry.getCard(), playerId,
-                entry.getSourceZone() != null ? entry.getSourceZone() : Zone.HAND, null);
-        gameData.putSpellCastCostTriggersOnStack();
+        spellCastFinalizer.becomesCast(gameData, SpellCastFinalizer.BecomesCast.of(entry,
+                        entry.getSourceZone() != null ? entry.getSourceZone() : Zone.HAND)
+                .logged(GameLog.textCardText(gameData.playerIdToName.get(playerId) + " casts ",
+                        entry.getCard(), ".")));
         GameData.RevealedCardsToBottom revealed = gameData.freeCastRevealedCardsToBottom.remove(entry.getCard().getId());
         if (revealed != null) {
             rippleFreeCastSupport.beginBottomReorder(gameData, revealed.ownerId(), revealed.cards());
@@ -2041,27 +2027,23 @@ public class ExileFreeCastQueueSupport {
         if (gct.castWithAdventure()) {
             castCharacteristics.freeze();
         }
-        gameData.recordSpellCast(gct.controllerId(), castCharacteristics);
         if (gct.restrictAdditionalSpellsThisTurn()) {
             gameData.preventAdditionalSpellCastsThisTurn(gct.cardToCast().getName(), gct.controllerId());
         }
-        gameData.priorityPassedBy.clear();
-
+        GameLogEntry castLog;
         if (targetName == null) {
             String castLabel = !gct.withoutPayingManaCost() ? " from the graveyard."
                     : gct.baseGenericCost() > 0 ? " from the graveyard by paying {" + gct.baseGenericCost() + "}."
                     : " from the graveyard without paying its mana cost.";
-            gameLogService.append(gameData, GameLog.builder()
+            castLog = GameLog.builder()
                     .text(gameData.playerIdToName.get(gct.controllerId()) + " casts ").card(castCharacteristics)
-                    .text(castLabel).build());
+                    .text(castLabel).build();
         } else {
-            gameLogService.append(gameData, GameLog.builder().card(castCharacteristics).text(" targets ")
-                    .text(targetName).text(".").build());
+            castLog = GameLog.builder().card(castCharacteristics).text(" targets ").text(targetName).text(".")
+                    .build();
         }
-        log.info("Game {} - {} cast-from-graveyard targets {}", gameData.id, spellCard.getName(), targetName);
-
-        spellEvents.cast(gameData, castCharacteristics, gct.controllerId(), false);
-        targetTriggers.checkBecomesTargetOfSpellTriggers(gameData);
+        spellCastFinalizer.becomesCast(gameData, SpellCastFinalizer.BecomesCast.of(entry, Zone.GRAVEYARD)
+                .logged(castLog));
     }
 
     /**

@@ -26,7 +26,7 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueue
 import com.github.laxika.magicalvibes.service.effect.normalfx.CopySupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PsychicBattleSupport;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
+import com.github.laxika.magicalvibes.service.spell.SpellCastFinalizer;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -65,7 +65,7 @@ public class PermanentChoiceSpellHandlerService {
     private final GameQueryService gameQueryService;
     private final GraveyardService graveyardService;
     private final GameLogService gameLogService;
-    private final SpellEvents spellEvents;
+    private final SpellCastFinalizer spellCastFinalizer;
     private final TargetTriggers targetTriggers;
     private final PlayerInputService playerInputService;
     // @Lazy breaks the cycle: PermanentChoiceSpellHandlerService → ExileFreeCastQueueSupport →
@@ -96,7 +96,7 @@ public class PermanentChoiceSpellHandlerService {
     public PermanentChoiceSpellHandlerService(GameQueryService gameQueryService,
                                               GraveyardService graveyardService,
                                               GameLogService gameLogService,
-                                              SpellEvents spellEvents,
+                                              SpellCastFinalizer spellCastFinalizer,
                                               TargetTriggers targetTriggers,
                                               PlayerInputService playerInputService,
                                               @Lazy ExileFreeCastQueueSupport exileFreeCastQueueSupport,
@@ -113,7 +113,7 @@ public class PermanentChoiceSpellHandlerService {
         this.gameQueryService = gameQueryService;
         this.graveyardService = graveyardService;
         this.gameLogService = gameLogService;
-        this.spellEvents = spellEvents;
+        this.spellCastFinalizer = spellCastFinalizer;
         this.targetTriggers = targetTriggers;
         this.playerInputService = playerInputService;
         this.exileFreeCastQueueSupport = exileFreeCastQueueSupport;
@@ -372,22 +372,15 @@ public class PermanentChoiceSpellHandlerService {
             }
             gameData.stack.add(entry);
 
-            gameData.recordSpellCast(lct.controllerId(), lct.cardToCast());
-            gameData.priorityPassedBy.clear();
-
             GameText targetName = multiTarget ? targetNames(gameData, targets.chosenTargets())
                     : isPlayerTarget
                     ? GameText.plain(gameData.playerIdToName.get(permanentId))
                     : isSpellTarget || target == null ? getTargetDisplayName(gameData, permanentId)
                     : GameText.of(FaceDownVisibility.ref(gameData, target));
-            
-            gameLogService.append(gameData, GameLog.builder().card(lct.cardToCast()).text(" targets ").text(targetName)
-                    .text(".").build());
-            log.info("Game {} - {} cast-from-library targets {}", gameData.id, lct.cardToCast().getName(), targetName);
-
-            spellEvents.cast(gameData, lct.cardToCast(), lct.controllerId(),
-                    lct.ownerIdOverride() != null ? Zone.OUTSIDE_GAME : lct.sourceZone());
-            targetTriggers.checkBecomesTargetOfSpellTriggers(gameData);
+            spellCastFinalizer.becomesCast(gameData, SpellCastFinalizer.BecomesCast.of(entry,
+                            lct.ownerIdOverride() != null ? Zone.OUTSIDE_GAME : lct.sourceZone())
+                    .logged(GameLog.builder().card(lct.cardToCast()).text(" targets ").text(targetName)
+                            .text(".").build()));
             if (lct.cardsToBottom() != null) {
                 beginBottomReorder(gameData, lct.controllerId(), lct.cardsToBottom());
                 if (gameData.interaction.isAwaitingInput()) {
@@ -578,17 +571,11 @@ public class PermanentChoiceSpellHandlerService {
             CastOfferRounds.cast(gameData, entry);
             gameData.stack.add(entry);
 
-            gameData.recordSpellCast(ect.controllerId(), ect.cardToCast());
-            gameData.priorityPassedBy.clear();
-
             GameText targetName = getTargetDisplayName(gameData, permanentId);
-            gameLogService.append(gameData, GameLog.builder().card(ect.cardToCast()).text(" targets ").text(targetName)
-                    .text(" (Knowledge Pool).").build());
-            log.info("Game {} - {} cast-from-exile targets {}", gameData.id, ect.cardToCast().getName(), targetName);
-
-            spellEvents.cast(
-                    gameData, ect.cardToCast(), ect.controllerId(), Zone.EXILE, exiledFrom(exiledEntry, ect));
-            targetTriggers.checkBecomesTargetOfSpellTriggers(gameData);
+            spellCastFinalizer.becomesCast(gameData, SpellCastFinalizer.BecomesCast.of(entry, Zone.EXILE)
+                    .exiledFrom(exiledFrom(exiledEntry, ect))
+                    .logged(GameLog.builder().card(ect.cardToCast()).text(" targets ").text(targetName)
+                            .text(" (Knowledge Pool).").build()));
             markCopyRiderCast(gameData, entry);
         } else {
             gameData.spellsGrantedHasteOnEntry.remove(ect.cardToCast().getId());
@@ -881,22 +868,14 @@ public class PermanentChoiceSpellHandlerService {
         CastOfferRounds.cast(gameData, entry);
         gameData.stack.add(entry);
 
-        gameData.recordSpellCast(ect.controllerId(), card);
-        gameData.priorityPassedBy.clear();
-
         GameText.Builder targets = GameText.builder();
         for (int i = 0; i < chosen.size(); i++) {
             targets.text(i == 0 ? "" : ", ").append(getTargetDisplayName(gameData, chosen.get(i)));
         }
         GameText targetNames = targets.build();
-
-        gameLogService.append(gameData, GameLog.builder().card(card).text(" targets ").text(targetNames).text(".")
-                .build());
-        log.info("Game {} - {} multi-target cast-from-exile targets {}", gameData.id, card.getName(), targetNames);
-
-        spellEvents.cast(
-                gameData, card, ect.controllerId(), Zone.EXILE, exiledFrom(exiledEntry, ect));
-        targetTriggers.checkBecomesTargetOfSpellTriggers(gameData);
+        spellCastFinalizer.becomesCast(gameData, SpellCastFinalizer.BecomesCast.of(entry, Zone.EXILE)
+                .exiledFrom(exiledFrom(exiledEntry, ect))
+                .logged(GameLog.builder().card(card).text(" targets ").text(targetNames).text(".").build()));
         markCopyRiderCast(gameData, entry);
 
         resumeAfterExileCast(gameData, ect.controllerId());
@@ -1166,30 +1145,17 @@ public class PermanentChoiceSpellHandlerService {
             CastOfferRounds.cast(gameData, entry);
             gameData.stack.add(entry);
 
-            gameData.recordSpellCast(hct.controllerId(), hct.cardToCast());
-            if (hct.sourceZone() == Zone.COMMAND) {
-                gameData.commanderTaxByCardId.merge(hct.cardToCast().getId(), 2, Integer::sum);
-            }
-            gameData.priorityPassedBy.clear();
-
             GameText targetName = multiTarget ? targetNames(gameData, targets.chosenTargets())
                     : isPlayerTarget
                     ? GameText.plain(gameData.playerIdToName.get(permanentId))
                     : isGraveyardTarget ? GameText.plain(graveyardTarget.getName())
                     : isSpellTarget || target == null ? getTargetDisplayName(gameData, permanentId)
                     : GameText.of(FaceDownVisibility.ref(gameData, target));
-            gameLogService.append(gameData, GameLog.builder().card(hct.cardToCast()).text(" targets ").text(targetName)
-                    .text(".").build());
-            log.info("Game {} - {} cast-from-hand targets {}", gameData.id, hct.cardToCast().getName(), targetName);
-
-            if (hct.sourceZone() == Zone.COMMAND) {
-                spellEvents.cast(gameData, hct.cardToCast(), hct.controllerId(),
-                        Zone.COMMAND);
-            } else {
-                spellEvents.cast(gameData, hct.cardToCast(), hct.controllerId(),
-                        hct.castForMadnessCost() ? Zone.EXILE : Zone.HAND);
-            }
-            targetTriggers.checkBecomesTargetOfSpellTriggers(gameData);
+            Zone castZone = hct.sourceZone() == Zone.COMMAND ? Zone.COMMAND
+                    : hct.castForMadnessCost() ? Zone.EXILE : Zone.HAND;
+            spellCastFinalizer.becomesCast(gameData, SpellCastFinalizer.BecomesCast.of(entry, castZone)
+                    .logged(GameLog.builder().card(hct.cardToCast()).text(" targets ").text(targetName)
+                            .text(".").build()));
             exileCastTargetSupport.resolveAfterSuccessfulCast(gameData, hct.cardToCast(), hct.controllerId(),
                     hct.sourcePermanentId(), hct.afterSuccessfulCastEffect());
         } else {
@@ -1320,14 +1286,7 @@ public class PermanentChoiceSpellHandlerService {
         if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, entry)) return;
         CastOfferRounds.cast(gameData, entry);
         gameData.stack.add(entry);
-        gameData.recordSpellCast(context.controllerId(), context.cardToCast());
-        if (context.sourceZone() == Zone.COMMAND) {
-            gameData.commanderTaxByCardId.merge(context.cardToCast().getId(), 2, Integer::sum);
-        }
-        gameData.priorityPassedBy.clear();
-        spellEvents.cast(gameData, context.cardToCast(), context.controllerId(),
-                context.castForMadnessCost() ? Zone.EXILE : context.sourceZone());
-        targetTriggers.checkBecomesTargetOfSpellTriggers(gameData);
+        spellCastFinalizer.becomesCast(gameData, entry, context.castForMadnessCost() ? Zone.EXILE : context.sourceZone());
         exileCastTargetSupport.resolveAfterSuccessfulCast(gameData, context.cardToCast(), context.controllerId(),
                 context.sourcePermanentId(), context.afterSuccessfulCastEffect());
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
