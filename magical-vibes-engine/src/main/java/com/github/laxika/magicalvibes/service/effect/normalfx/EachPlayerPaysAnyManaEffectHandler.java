@@ -89,7 +89,7 @@ public class EachPlayerPaysAnyManaEffectHandler implements NormalEffectHandlerBe
             return;
         }
         if (amount > 0) {
-            payNow(gameData, playerId, amount, pay.resource(), cardName);
+            payNow(gameData, playerId, entry.getControllerId(), amount, pay.resource(), cardName);
             state.manaPaid.merge(playerId, amount, Integer::sum);
         }
         gameData.chosenXValue = null;
@@ -188,11 +188,16 @@ public class EachPlayerPaysAnyManaEffectHandler implements NormalEffectHandlerBe
         return low;
     }
 
-    /** Pays {@code amount}; no payment of this effect is a tax (Tax Taker), so none names a taxing player. */
-    private void payNow(GameData gameData, UUID playerId, int amount, Resource resource, String cardName) {
+    /**
+     * Pays {@code amount}. Mana an opponent of the effect's controller pays (a join forces contribution, Mana-Charged
+     * Dragon) is a tax paid to that controller for Tax Taker, as Reflect's optional payment is; the controller's own
+     * payment is none.
+     */
+    private void payNow(GameData gameData, UUID playerId, UUID controllerId, int amount, Resource resource,
+                        String cardName) {
         switch (resource) {
-            case MANA -> costPayment.payManaFromPool(gameData, playerId, new ManaCost("{" + amount + "}"), playerId);
-            case X_MANA -> costPayment.payManaFromPool(gameData, playerId, X_COST, amount, playerId);
+            case MANA -> costPayment.payManaFromPool(gameData, playerId, new ManaCost("{" + amount + "}"), controllerId);
+            case X_MANA -> costPayment.payManaFromPool(gameData, playerId, X_COST, amount, controllerId);
             case ENERGY -> gameData.removePlayerEnergyCounters(playerId, amount);
             case LIFE -> lifeSupport.applyLifePayment(gameData, playerId, amount, cardName);
         }

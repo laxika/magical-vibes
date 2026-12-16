@@ -84,35 +84,6 @@ FQCN. Don't commit.
 
 ---
 
-## 58. Mana an opponent pays into join forces or Mana-Charged Dragon is not a tax for Tax Taker
-
-**Status:** open · **Found:** 2026-11-28, rules-fixes entry 18 line O60; the owner decided 2026-12-13 (entry 17's open question)
-
-**Problem.** `EachPlayerPaysAnyManaEffectHandler` ("each player may pay any amount of mana": Minds Aglow, Shared Trauma,
-Collective Voyage, Alliance of Arms, Mana-Charged Dragon) raises no `ActionEvents.taxPaid` for mana an opponent pays, so Tax Taker
-("Whenever an opponent pays a tax from a spell or permanent you control ... This happens each time a spell you control or an
-ability of a permanent you control causes an opponent to pay extra mana") doesn't see it.
-
-**Why it matters.** Reflect's optional payment (Mirrored Lotus) already counts as a tax (rules-fixes run PY-1), and a join forces
-contribution is the same kind of voluntary payment an opponent's spell or permanent causes; the owner decided both count. Tax
-Taker is a playtest card with no rulings, and the Comprehensive Rules define no "tax" beyond the commander tax (CR 903.8).
-
-**Proposed direction.** `EachPlayerPaysAnyManaEffectHandler` raises `ActionEvents.taxPaid(gameData, payer, controller, amount)`
-for each opponent of the effect's controller who pays more than 0, as `ResolutionCostPaymentService` does for other payments.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 58: mana an opponent pays to EachPlayerPaysAnyManaEffectHandler (join forces, Mana-Charged Dragon)
-is a tax paid to the effect's controller (owner's decision, consistent with Reflect from rules-fixes PY-1). Read AGENTS.md and
-agent-docs/ARCHITECTURE.md first, then how ResolutionCostPaymentService raises ActionEvents.taxPaid. Raise it once per paying
-opponent with the amount they paid; the controller's own payment is no tax. Add tests to TaxTakerTest: an opponent pays 2 into
-the Tax Taker controller's Minds Aglow and the controller creates two Treasures; paying 0 creates none; the controller's own
-payment creates none. Run only the touched test classes by FQCN. Don't commit.
-```
-
----
-
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

@@ -54,6 +54,7 @@ import com.github.laxika.magicalvibes.cards.f.FadeAway;
 import com.github.laxika.magicalvibes.cards.f.FarrelitePriest;
 import com.github.laxika.magicalvibes.cards.h.Heroism;
 import com.github.laxika.magicalvibes.cards.m.MagneticMountain;
+import com.github.laxika.magicalvibes.cards.m.MindsAglow;
 import com.github.laxika.magicalvibes.cards.m.MerfolkOfThePearlTrident;
 import com.github.laxika.magicalvibes.cards.p.PowerLeak;
 import com.github.laxika.magicalvibes.cards.r.RagingGoblin;
@@ -617,6 +618,59 @@ class TaxTakerTest extends BaseCardTest {
 
             assertThat(merfolk.isTapped()).isFalse();
             assertThat(countPermanents(player1, "Treasure")).isEqualTo(4);
+        }
+    }
+
+    @Nested
+    @CardUsed(MindsAglow.class)
+    @DisplayName("Mana a player pays into your join forces spell")
+    class JoinForcesPayments {
+
+        @Test
+        @DisplayName("An opponent paying {2} into Minds Aglow makes two Treasures")
+        void opponentPaysTwo() {
+            harness.addToBattlefield(player1, new TaxTaker());
+            harness.setHand(player1, List.of(new MindsAglow()));
+            harness.addMana(player1, ManaColor.BLUE, 1);
+            harness.addMana(player2, ManaColor.COLORLESS, 2);
+
+            harness.castAndResolveSorcery(player1, 0, 0);
+            harness.handleXValueChosen(player2, 2);
+            resolveAllTriggers();
+
+            assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
+            assertThat(countPermanents(player1, "Treasure")).isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("An opponent paying nothing into Minds Aglow makes no Treasure")
+        void opponentPaysNothing() {
+            harness.addToBattlefield(player1, new TaxTaker());
+            harness.setHand(player1, List.of(new MindsAglow()));
+            harness.addMana(player1, ManaColor.BLUE, 1);
+            harness.addMana(player2, ManaColor.COLORLESS, 2);
+
+            harness.castAndResolveSorcery(player1, 0, 0);
+            harness.handleXValueChosen(player2, 0);
+            resolveAllTriggers();
+
+            assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isEqualTo(2);
+            assertThat(countPermanents(player1, "Treasure")).isZero();
+        }
+
+        @Test
+        @DisplayName("The controller's own payment into Minds Aglow makes no Treasure")
+        void controllerPaysOwnMindsAglow() {
+            harness.addToBattlefield(player1, new TaxTaker());
+            harness.setHand(player1, List.of(new MindsAglow()));
+            harness.addMana(player1, ManaColor.BLUE, 3);
+
+            harness.castAndResolveSorcery(player1, 0, 0);
+            harness.handleXValueChosen(player1, 2);
+            resolveAllTriggers();
+
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+            assertThat(countPermanents(player1, "Treasure")).isZero();
         }
     }
 
