@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.e;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.ChooseCreatureTypeAtResolutionEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleGraveyardIntoLibraryEffect;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasTypeChosenThisResolutionPredicate;
@@ -17,7 +17,7 @@ import java.util.List;
 public class ElvishSoultiller extends Card {
 
     public ElvishSoultiller() {
-        addTrigger(Triggers.dies(ObjectRelation.THIS), new ChooseCreatureTypeAtResolutionEffect(),
+        addTrigger(Triggers.dies(ObjectRelation.THIS), ChooseSubtypeAtResolutionEffect.creatureType(),
                 new ShuffleGraveyardIntoLibraryEffect(false, new CardAllOfPredicate(List.of(
                         new CardTypePredicate(CardType.CREATURE), new CardHasTypeChosenThisResolutionPredicate()))));
     }

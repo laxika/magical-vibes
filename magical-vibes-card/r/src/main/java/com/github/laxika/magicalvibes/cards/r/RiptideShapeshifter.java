@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.ChooseCreatureTypeAtResolutionEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromTopUntilEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
@@ -24,7 +24,7 @@ public class RiptideShapeshifter extends Card {
         addActivatedAbility(new ActivatedAbility(
                 false,
                 "{2}{U}{U}",
-                List.of(new SacrificeSelfCost(), new ChooseCreatureTypeAtResolutionEffect(),
+                List.of(new SacrificeSelfCost(), ChooseSubtypeAtResolutionEffect.creatureType(),
                         new RevealCardsFromTopUntilEffect(creatureOfChosenType),
                         new PutCardsOntoBattlefieldEffect(Subjects.revealedThisWay(creatureOfChosenType)),
                         new ShuffleLibraryEffect(false)),

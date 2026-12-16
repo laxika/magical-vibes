@@ -1480,7 +1480,7 @@ public class GraveyardChoiceHandlerService {
             }
             spellEntry.setTargetCardIdsByEffect(effectCardTargets);
             spellEntry.setTargetCardGroupSizes(pendingTargetCardGroupSizes);
-            spellEntry.setChosenCreatureType(pendingChosenCreatureType);
+            spellEntry.setChosenSubtype(pendingChosenCreatureType);
             spellEntry.setGiftPromised(pendingGiftPromised);
             if (pendingPhysicalCard != null) {
                 spellEntry.setPhysicalCard(pendingPhysicalCard);

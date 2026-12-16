@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.w;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseCreatureTypeAtResolutionEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasTypeChosenThisResolutionPredicate;
 
 @CardRegistration(set = "ELD", collectorNumber = "111")
@@ -11,7 +11,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasTypeChosenThisRes
 public class WitchsVengeance extends Card {
 
     public WitchsVengeance() {
-        addSpellEffect(new ChooseCreatureTypeAtResolutionEffect());
+        addSpellEffect(ChooseSubtypeAtResolutionEffect.creatureType());
         addSpellEffect(BoostEffect.allCreatures(-3, -3, new PermanentHasTypeChosenThisResolutionPredicate()));
     }
 }

@@ -49,12 +49,12 @@ public class ChooseColorAtResolutionEffectHandler implements NormalEffectHandler
         if (!gameData.rerunCurrentEffectAfterInteraction) {
             entry.getChosenColors().clear();
         } else if (gameData.chosenSpellColor != null) {
-            ChooseCreatureTypeAtResolutionEffectHandler.nextChooser(choosers, entry.getChosenColors())
+            ChooseSubtypeAtResolutionEffectHandler.nextChooser(choosers, entry.getChosenColors())
                     .ifPresent(chooser -> entry.getChosenColors().put(chooser, gameData.chosenSpellColor));
         }
         // Each answer is its chooser's, not the resolution's one color.
         gameData.chosenSpellColor = null;
-        var next = ChooseCreatureTypeAtResolutionEffectHandler.nextChooser(choosers, entry.getChosenColors());
+        var next = ChooseSubtypeAtResolutionEffectHandler.nextChooser(choosers, entry.getChosenColors());
         gameData.rerunCurrentEffectAfterInteraction = next.isPresent();
         next.ifPresent(chooser -> playerInputService.beginSpellColorChoice(gameData, chooser));
     }

@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.effect.ChooseCreatureTypeAtResolutionEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealCardsFromTopUntilEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
@@ -27,7 +27,7 @@ public class KindredSummons extends Card {
     public KindredSummons() {
         var creatureOfChosenType = new CardAllOfPredicate(List.of(
                 new CardTypePredicate(CardType.CREATURE), new CardHasTypeChosenThisResolutionPredicate()));
-        addSpellEffect(new ChooseCreatureTypeAtResolutionEffect());
+        addSpellEffect(ChooseSubtypeAtResolutionEffect.creatureType());
         addSpellEffect(new RevealCardsFromTopUntilEffect(Subjects.you(), creatureOfChosenType, new PermanentCount(new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(), new PermanentHasTypeChosenThisResolutionPredicate())),
                         CountScope.CONTROLLER)));

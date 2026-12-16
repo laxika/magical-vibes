@@ -4449,7 +4449,7 @@ public class TargetLegalityService {
                             .map(ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect.class::cast)
                             .toList();
             if (!chosenTypeEffects.isEmpty()) {
-                CardSubtype chosenCreatureType = entry.getChosenCreatureType();
+                CardSubtype chosenCreatureType = entry.getChosenSubtype();
                 UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
                 return chosenCreatureType != null
                         && entry.getControllerId().equals(graveyardOwnerId)

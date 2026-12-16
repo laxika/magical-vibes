@@ -185,12 +185,12 @@ public class ReturnToHandEffectHandler implements NormalEffectHandlerBean {
         PermanentPredicate chosenTypeFilter = null;
         FilterContext filterContext = null;
         if (e.ofChosenCreatureType()) {
-            if (entry.getChosenCreatureType() == null) {
+            if (entry.getChosenSubtype() == null) {
                 return;
             }
             chosenTypeFilter = new PermanentAllOfPredicate(List.of(
                     new PermanentIsCreaturePredicate(),
-                    new PermanentHasSubtypePredicate(entry.getChosenCreatureType())));
+                    new PermanentHasSubtypePredicate(entry.getChosenSubtype())));
             filterContext = FilterContext.of(gameData)
                     .withSourceCardId(entry.getCard().getId())
                     .withSourceControllerId(entry.getControllerId())

@@ -192,7 +192,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   An amount per player ("a third of the cards in their hand, round up", "their excess over the fewest") is the verb's per-player
   amount: `DiscardEffect.eachEvaluatedFor`, `SacrificePermanentsEffect`'s `countPerSacrificingPlayer`, with `Divided.roundedUp` /
   `LeastAmongPlayers.aboveLeast` over a `CountScope.CONTROLLER` count, every amount read before anyone chooses. "Each player
-  chooses a creature type / a color" is `ChooseCreatureTypeAtResolutionEffect.each(players)` / `ChooseColorAtResolutionEffect.each(players)`
+  chooses a creature type / a color" is `ChooseSubtypeAtResolutionEffect.each(players)` / `ChooseColorAtResolutionEffect.each(players)`
   (answers kept on the entry by chooser), then the verb filtered by "a type chosen this way" (`PermanentHasTypeChosenThisResolutionPredicate`,
   `CardHasTypeChosenThisResolutionPredicate`) or by the chooser's own answer (`PermanentHasChosenSpellColorPredicate.chosenByItsController()`). "Each opponent chooses money, friends, or secrets" / "fame
   or fortune", "each player creates their choice of [token] or [token]" is `ChooseOptionEffect.each(players, options...)`
@@ -298,7 +298,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   unless `.evaluatedForEach()` (CR 608.2h), which after `placedByEachController()` / `placedByEachChooser()` also works it out for
   the player putting the counters, on any non-target subject ("on the token they created equal to the power of the second creature
   they chose": `NthChosenPower(2)`, Human-Time Lord Meta-Crisis); one resolution's placements one batch: one Hero / loyalty event (CR 603.2c), across an order prompt.
-  "Choose a creature type. Put a counter on each creature you control of that type" is `ChooseCreatureTypeAtResolutionEffect` +
+  "Choose a creature type. Put a counter on each creature you control of that type" is `ChooseSubtypeAtResolutionEffect` +
   `onEachYouControl` filtered by `PermanentHasTypeChosenThisResolutionPredicate` (Littjara, entry 16 P10).
 - `RemoveCountersEffect` (run Remove counters): `fromSelf(kind, int | DynamicAmount)`, `fromSelfCountingTargetPlayer(kind, amount)`,
   `fromTarget()` (any one kind), `fromTarget(kind, int | DynamicAmount[, targetPredicate])`, `fromTarget(kind, targetPredicate)`,
@@ -428,7 +428,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   "For as long as this remains tapped" is the `WHILE_SOURCE_REMAINS_TAPPED` duration on `target` / `allCreatures` (a keyword it "has"
   is `GrantKeywordEffect` with the same duration); it does nothing if the source untapped before it resolved (`DurationClock.begins`,
   CR 611.2b). "All creatures get -X/-X" (toughness lowered, every player's creatures) is a board wipe for the AI (`sweepsBoard`).
-  "Creatures of the creature type of your choice get" is `ChooseCreatureTypeAtResolutionEffect` + the set form filtered by
+  "Creatures of the creature type of your choice get" is `ChooseSubtypeAtResolutionEffect` + the set form filtered by
   `PermanentHasTypeChosenThisResolutionPredicate` (entry 16 P9). `perBoosted(subject, p, t[, keywords])`
   (`AmountsRead.EACH_BOOSTED`, entry 16 C84) boosts each creature a non-target subject names (a set or an `allOf`),
   the amounts read once for each with it as their source (CR 608.2h): Haunted One's "it and other creatures you control
@@ -997,7 +997,8 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `GoadEquippedCreatureEffect` (`()`, `matching(filter)`, CR 701.15b).
 - Types, colours, names: `SetCardTypesEffect`, `LoseAllLandTypesEffect`, `GrantSubtypeEffect.chosenSubtype` (CR 305.7),
   `GrantBasicLandTypeToTargetEffect.of` (CR 611.2c; "choose a land type and a basic land type, each land of the first chosen type
-  becomes the second" is `ChooseCreatureTypeAtResolutionEffect.landType()`, any land type, nonbasic too (CR 205.3i), then `.of` over
+  becomes the second" is `ChooseSubtypeAtResolutionEffect.landType()`, any land type, nonbasic too (CR 205.3i; `.nonbasicLandType()`
+  offers only the nonbasic ones), then `.of` over
   `narrowed(allLands(), new PermanentHasTypeChosenThisResolutionPredicate())` with the type chosen and replacing, CR 305.7: Vision Charm,
   entry 54), `LosesAllAbilitiesEffect.exceptManaAbilities`, `AnimateNoncreatureArtifactsEffect`
   (CR 613.6; a count threshold is a `ConditionalEffect(ControlsPermanentCount(...), ...)` around it, judged in layer 4), `SetBasePowerToughnessEffect` / `SetBasePowerToughnessToAmountEffect` (keep negative toughness: `SourceToughness(true)`,

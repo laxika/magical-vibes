@@ -6,7 +6,7 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ForetellCast;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.condition.CastForForetellCost;
-import com.github.laxika.magicalvibes.model.effect.ChooseCreatureTypeAtResolutionEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardsFromControllerGraveyardToBattlefieldEffect;
@@ -25,7 +25,7 @@ public class HauntingVoyage extends Card {
         CardPredicate creatureOfThatType = new CardAllOfPredicate(List.of(
                 new CardTypePredicate(CardType.CREATURE),
                 new CardHasTypeChosenThisResolutionPredicate()));
-        addSpellEffect(new ChooseCreatureTypeAtResolutionEffect());
+        addSpellEffect(ChooseSubtypeAtResolutionEffect.creatureType());
         addSpellEffect(new ConditionalReplacementEffect(
                 new CastForForetellCost(),
                 new ReturnCardsFromControllerGraveyardToBattlefieldEffect(creatureOfThatType, 2),

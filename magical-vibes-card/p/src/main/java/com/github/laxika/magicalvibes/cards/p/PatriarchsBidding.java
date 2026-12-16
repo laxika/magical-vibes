@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.p;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.ChooseCreatureTypeAtResolutionEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
@@ -17,7 +17,7 @@ import java.util.List;
 public class PatriarchsBidding extends Card {
 
     public PatriarchsBidding() {
-        addSpellEffect(ChooseCreatureTypeAtResolutionEffect.each(Subjects.eachPlayer()));
+        addSpellEffect(ChooseSubtypeAtResolutionEffect.each(Subjects.eachPlayer()));
         addSpellEffect(new PutCardsOntoBattlefieldEffect(Subjects.cardsInGraveyards(Subjects.eachPlayer(),
                 new CardAllOfPredicate(List.of(new CardTypePredicate(CardType.CREATURE),
                         new CardHasTypeChosenThisResolutionPredicate()))), false, null, null));

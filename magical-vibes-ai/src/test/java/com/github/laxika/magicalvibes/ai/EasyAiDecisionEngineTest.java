@@ -840,7 +840,7 @@ class EasyAiDecisionEngineTest {
             assertThat(testGd.stack.getFirst().getCard()).isSameAs(snare);
             assertThat(testGd.stack.getFirst().getTargetId()).isNull();
             assertThat(testGd.stack.getFirst().getTargetIds()).containsExactly(target.getId());
-            assertThat(testGd.stack.getFirst().getChosenCreatureType()).isEqualTo(CardSubtype.BEAR);
+            assertThat(testGd.stack.getFirst().getChosenSubtype()).isEqualTo(CardSubtype.BEAR);
 
             testHarness.passBothPriorities();
 

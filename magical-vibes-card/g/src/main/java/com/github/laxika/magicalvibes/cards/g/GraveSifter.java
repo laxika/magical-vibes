@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.ChooseCardEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseCreatureTypeAtResolutionEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.RepeatEffect;
 import com.github.laxika.magicalvibes.model.effect.SequenceEffect;
@@ -21,7 +21,7 @@ public class GraveSifter extends Card {
         // Each player chooses their type and then their cards before the next player chooses; all return at once.
         addTrigger(Triggers.enters(ObjectRelation.THIS),
                 RepeatEffect.forEachPlayer(Subjects.eachPlayer(), SequenceEffect.of(
-                        ChooseCreatureTypeAtResolutionEffect.each(Subjects.triggeringPlayer()),
+                        ChooseSubtypeAtResolutionEffect.each(Subjects.triggeringPlayer()),
                         ChooseCardEffect.upTo(Subjects.cardsInGraveyards(Subjects.triggeringPlayer(),
                                         new CardHasTypeChosenThisResolutionPredicate()), Integer.MAX_VALUE,
                                         "cards of the chosen type")

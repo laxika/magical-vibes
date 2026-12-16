@@ -519,7 +519,11 @@ public class StackEntry {
     @Setter private Card beheldCard;
     @Setter private UUID beheldCardOwnerId;
     @Setter private CardSubtype beholdChosenSubtype;
-    @Setter private CardSubtype chosenCreatureType;
+    /**
+     * The subtype chosen for this object: a creature type chosen as it was cast, or the subtype a
+     * {@code ChooseSubtypeAtResolutionEffect} chose while it resolved, for the steps after the choice.
+     */
+    @Setter private CardSubtype chosenSubtype;
     /** The card name chosen while this resolved, for the steps after the choice. */
     @Setter private String chosenCardName;
     /** "Odd or even" as it was chosen while this resolved, for the steps after the choice. */
@@ -527,10 +531,10 @@ public class StackEntry {
     /** The card type chosen while this resolved ("choose a card type"), for the steps after the choice. */
     @Setter private CardType chosenCardType;
     /**
-     * The creature type each player chose while this resolved ("each player chooses a creature type"), by chooser,
-     * for the steps after the choice.
+     * The subtype each player chose while this resolved ("each player chooses a creature type"), by chooser, for the
+     * steps after the choice.
      */
-    private final Map<UUID, CardSubtype> chosenCreatureTypes = new HashMap<>();
+    private final Map<UUID, CardSubtype> chosenSubtypes = new HashMap<>();
     /** The color each player chose while this resolved ("each player chooses a color"), by chooser. */
     private final Map<UUID, CardColor> chosenColors = new HashMap<>();
     @Setter private Card damageSourceCard;
@@ -1755,11 +1759,11 @@ public class StackEntry {
         this.beheldCard = source.beheldCard;
         this.beheldCardOwnerId = source.beheldCardOwnerId;
         this.beholdChosenSubtype = source.beholdChosenSubtype;
-        this.chosenCreatureType = source.chosenCreatureType;
+        this.chosenSubtype = source.chosenSubtype;
         this.chosenCardName = source.chosenCardName;
         this.chosenParity = source.chosenParity;
         this.chosenCardType = source.chosenCardType;
-        this.chosenCreatureTypes.putAll(source.chosenCreatureTypes);
+        this.chosenSubtypes.putAll(source.chosenSubtypes);
         this.chosenColors.putAll(source.chosenColors);
         this.damageSourceCard = source.damageSourceCard;
         this.damageSourceControllerId = source.damageSourceControllerId;
@@ -2447,7 +2451,7 @@ public class StackEntry {
         this.beheldCard = null;
         this.beheldCardOwnerId = null;
         this.beholdChosenSubtype = null;
-        this.chosenCreatureType = null;
+        this.chosenSubtype = null;
         this.chosenCardName = null;
         this.damageSourceCard = null;
         this.damageSourceControllerId = null;

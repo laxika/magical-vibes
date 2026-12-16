@@ -3914,7 +3914,7 @@ class SubjectResolutionServiceTest extends BaseCardTest {
             Permanent bears = addCreatureReady(player2, new GrizzlyBears());
             Permanent giant = addCreatureReady(player2, new HillGiant());
             StackEntry entry = entry(player1, null, null);
-            entry.setChosenCreatureType(CardSubtype.BEAR);
+            entry.setChosenSubtype(CardSubtype.BEAR);
 
             PermanentPredicate bound = subjects.bindChosenValues(gd, entry, EFFECT,
                     new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate(),
@@ -3947,8 +3947,8 @@ class SubjectResolutionServiceTest extends BaseCardTest {
             Permanent giant = addCreatureReady(player2, new HillGiant());
             Permanent elf = addCreatureReady(player1, new LlanowarElves());
             StackEntry entry = entry(player1, null, null);
-            entry.getChosenCreatureTypes().put(player1.getId(), CardSubtype.BEAR);
-            entry.getChosenCreatureTypes().put(player2.getId(), CardSubtype.GIANT);
+            entry.getChosenSubtypes().put(player1.getId(), CardSubtype.BEAR);
+            entry.getChosenSubtypes().put(player2.getId(), CardSubtype.GIANT);
 
             PermanentPredicate bound = subjects.bindChosenValues(gd, entry, EFFECT,
                     new PermanentHasTypeChosenThisResolutionPredicate());

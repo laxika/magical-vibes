@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.effect.ChooseCreatureTypeAtResolutionEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -26,12 +26,12 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class ChooseCreatureTypeAtResolutionEffectHandlerTest {
+class ChooseSubtypeAtResolutionEffectHandlerTest {
 
     @Mock private PlayerInputService playerInputService;
     @Mock private SubjectResolutionService subjectResolutionService;
 
-    private ChooseCreatureTypeAtResolutionEffectHandler handler;
+    private ChooseSubtypeAtResolutionEffectHandler handler;
     private GameData gd;
     private UUID activeId;
     private UUID otherId;
@@ -39,7 +39,7 @@ class ChooseCreatureTypeAtResolutionEffectHandlerTest {
 
     @BeforeEach
     void setUp() {
-        handler = new ChooseCreatureTypeAtResolutionEffectHandler(playerInputService, subjectResolutionService);
+        handler = new ChooseSubtypeAtResolutionEffectHandler(playerInputService, subjectResolutionService);
         activeId = UUID.randomUUID();
         otherId = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", activeId, "Player1");
@@ -50,7 +50,7 @@ class ChooseCreatureTypeAtResolutionEffectHandlerTest {
     @DisplayName("The controller's choice")
     class ControllersChoice {
 
-        private final ChooseCreatureTypeAtResolutionEffect choose = new ChooseCreatureTypeAtResolutionEffect();
+        private final ChooseSubtypeAtResolutionEffect choose = ChooseSubtypeAtResolutionEffect.creatureType();
 
         @Test
         @DisplayName("Asks the controller, then keeps the answer on the entry")
@@ -63,7 +63,7 @@ class ChooseCreatureTypeAtResolutionEffectHandlerTest {
             gd.chosenSpellSubtype = CardSubtype.ELF;
             handler.resolve(gd, entry, choose);
 
-            assertThat(entry.getChosenCreatureType()).isEqualTo(CardSubtype.ELF);
+            assertThat(entry.getChosenSubtype()).isEqualTo(CardSubtype.ELF);
             assertThat(gd.chosenSpellSubtype).isNull();
             assertThat(gd.rerunCurrentEffectAfterInteraction).isFalse();
         }
@@ -73,7 +73,7 @@ class ChooseCreatureTypeAtResolutionEffectHandlerTest {
     @DisplayName("The controller's choice of a land type")
     class LandTypeChoice {
 
-        private final ChooseCreatureTypeAtResolutionEffect choose = ChooseCreatureTypeAtResolutionEffect.landType();
+        private final ChooseSubtypeAtResolutionEffect choose = ChooseSubtypeAtResolutionEffect.landType();
 
         @Test
         @DisplayName("Asks the controller for a land type, then keeps the answer on the entry")
@@ -87,7 +87,31 @@ class ChooseCreatureTypeAtResolutionEffectHandlerTest {
             gd.chosenSpellSubtype = CardSubtype.DESERT;
             handler.resolve(gd, entry, choose);
 
-            assertThat(entry.getChosenCreatureType()).isEqualTo(CardSubtype.DESERT);
+            assertThat(entry.getChosenSubtype()).isEqualTo(CardSubtype.DESERT);
+            assertThat(gd.chosenSpellSubtype).isNull();
+            assertThat(gd.rerunCurrentEffectAfterInteraction).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("The controller's choice of a nonbasic land type")
+    class NonbasicLandTypeChoice {
+
+        private final ChooseSubtypeAtResolutionEffect choose = ChooseSubtypeAtResolutionEffect.nonbasicLandType();
+
+        @Test
+        @DisplayName("Asks the controller for a nonbasic land type, then keeps the answer on the entry")
+        void asksForANonbasicLandTypeThenKeepsTheAnswer() {
+            handler.resolve(gd, entry, choose);
+
+            verify(playerInputService).beginSpellNonbasicLandTypeChoice(gd, otherId);
+            verify(playerInputService, never()).beginSpellLandTypeChoice(gd, otherId);
+            assertThat(gd.rerunCurrentEffectAfterInteraction).isTrue();
+
+            gd.chosenSpellSubtype = CardSubtype.DESERT;
+            handler.resolve(gd, entry, choose);
+
+            assertThat(entry.getChosenSubtype()).isEqualTo(CardSubtype.DESERT);
             assertThat(gd.chosenSpellSubtype).isNull();
             assertThat(gd.rerunCurrentEffectAfterInteraction).isFalse();
         }
@@ -97,8 +121,8 @@ class ChooseCreatureTypeAtResolutionEffectHandlerTest {
     @DisplayName("Each player's choice")
     class EachChooses {
 
-        private final ChooseCreatureTypeAtResolutionEffect choose =
-                ChooseCreatureTypeAtResolutionEffect.each(Subjects.eachPlayer());
+        private final ChooseSubtypeAtResolutionEffect choose =
+                ChooseSubtypeAtResolutionEffect.each(Subjects.eachPlayer());
 
         @BeforeEach
         void players() {
@@ -120,10 +144,10 @@ class ChooseCreatureTypeAtResolutionEffectHandlerTest {
             gd.chosenSpellSubtype = CardSubtype.GOBLIN;
             handler.resolve(gd, entry, choose);
 
-            assertThat(entry.getChosenCreatureTypes())
+            assertThat(entry.getChosenSubtypes())
                     .containsEntry(activeId, CardSubtype.ELF)
                     .containsEntry(otherId, CardSubtype.GOBLIN);
-            assertThat(entry.getChosenCreatureType()).isNull();
+            assertThat(entry.getChosenSubtype()).isNull();
             assertThat(gd.chosenSpellSubtype).isNull();
             assertThat(gd.rerunCurrentEffectAfterInteraction).isFalse();
         }
@@ -131,12 +155,12 @@ class ChooseCreatureTypeAtResolutionEffectHandlerTest {
         @Test
         @DisplayName("A fresh step forgets earlier answers and a leftover type instead of taking them as the first answer")
         void freshStepStartsOver() {
-            entry.getChosenCreatureTypes().put(activeId, CardSubtype.BEAR);
+            entry.getChosenSubtypes().put(activeId, CardSubtype.BEAR);
             gd.chosenSpellSubtype = CardSubtype.BEAR;
 
             handler.resolve(gd, entry, choose);
 
-            assertThat(entry.getChosenCreatureTypes()).isEmpty();
+            assertThat(entry.getChosenSubtypes()).isEmpty();
             assertThat(gd.chosenSpellSubtype).isNull();
             verify(playerInputService).beginSpellCreatureTypeChoice(gd, activeId);
         }

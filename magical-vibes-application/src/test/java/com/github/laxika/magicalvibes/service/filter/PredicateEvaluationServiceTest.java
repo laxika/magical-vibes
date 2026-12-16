@@ -959,8 +959,8 @@ class PredicateEvaluationServiceTest {
         void cardHasTypeChosenThisResolutionReadsEachPlayersAnswer() {
             StackEntry resolving = new StackEntry(StackEntryType.SORCERY_SPELL, new Card(), player1Id, "Source",
                     List.of());
-            resolving.getChosenCreatureTypes().put(player1Id, CardSubtype.ELF);
-            resolving.getChosenCreatureTypes().put(player2Id, CardSubtype.GOBLIN);
+            resolving.getChosenSubtypes().put(player1Id, CardSubtype.ELF);
+            resolving.getChosenSubtypes().put(player2Id, CardSubtype.GOBLIN);
             gd.pendingEffectResolutionEntry = resolving;
             Card goblin = createCreatureWithSubtypes("Goblin", 1, 1, CardColor.RED, List.of(CardSubtype.GOBLIN));
             Card bear = createCreatureWithSubtypes("Bear", 2, 2, CardColor.GREEN, List.of(CardSubtype.BEAR));

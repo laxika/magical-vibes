@@ -4,7 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.effect.ChooseCreatureTypeAtResolutionEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.PutExiledCardsIntoOwnersGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardOfLibraryEffect;
@@ -24,7 +24,7 @@ public class BloodlineShaman extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(new ChooseCreatureTypeAtResolutionEffect(),
+                List.of(ChooseSubtypeAtResolutionEffect.creatureType(),
                         new RevealTopCardOfLibraryEffect(Subjects.you()),
                         new PutCardsIntoHandEffect(Subjects.revealedThisWay(creatureOfChosenType)),
                         new PutExiledCardsIntoOwnersGraveyardEffect(Subjects.revealedThisWay(new CardNotPredicate(creatureOfChosenType)))),

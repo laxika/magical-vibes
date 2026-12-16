@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.s;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.effect.ChooseCreatureTypeAtResolutionEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasTypeChosenThisResolutionPredicate;
@@ -20,7 +20,7 @@ public class SelflessSafewright extends Card {
 
     public SelflessSafewright() {
         addTrigger(Triggers.enters(ObjectRelation.THIS),
-                new ChooseCreatureTypeAtResolutionEffect(),
+                ChooseSubtypeAtResolutionEffect.creatureType(),
                 new GrantKeywordEffect(Set.of(Keyword.HEXPROOF, Keyword.INDESTRUCTIBLE),
                         Subjects.otherPermanentsYouControl(), new PermanentHasTypeChosenThisResolutionPredicate()));
     }

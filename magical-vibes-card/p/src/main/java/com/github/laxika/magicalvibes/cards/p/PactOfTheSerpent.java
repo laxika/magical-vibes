@@ -5,7 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.amount.AmountThisWay;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.PermanentCount;
-import com.github.laxika.magicalvibes.model.effect.ChooseCreatureTypeAtResolutionEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.NoteAmountEffect;
@@ -24,7 +24,7 @@ import java.util.List;
 public class PactOfTheSerpent extends Card {
 
     public PactOfTheSerpent() {
-        addSpellEffect(new ChooseCreatureTypeAtResolutionEffect());
+        addSpellEffect(ChooseSubtypeAtResolutionEffect.creatureType());
         addSpellEffect(new NoteAmountEffect(new PermanentCount(new PermanentAllOfPredicate(List.of(
                 new PermanentIsCreaturePredicate(), new PermanentHasTypeChosenThisResolutionPredicate())),
                 CountScope.TARGET_PLAYER)));

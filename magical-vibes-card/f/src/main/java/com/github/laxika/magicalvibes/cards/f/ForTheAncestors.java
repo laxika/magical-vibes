@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.FlashbackCast;
-import com.github.laxika.magicalvibes.model.effect.ChooseCreatureTypeAtResolutionEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.LookAtTopCardsEffect;
 import com.github.laxika.magicalvibes.model.filter.CardHasTypeChosenThisResolutionPredicate;
 
@@ -12,7 +12,7 @@ import com.github.laxika.magicalvibes.model.filter.CardHasTypeChosenThisResoluti
 public class ForTheAncestors extends Card {
 
     public ForTheAncestors() {
-        addSpellEffect(new ChooseCreatureTypeAtResolutionEffect());
+        addSpellEffect(ChooseSubtypeAtResolutionEffect.creatureType());
         addSpellEffect(LookAtTopCardsEffect.mayRevealUpToToHandRestOnBottomRandom(
                 6, new CardHasTypeChosenThisResolutionPredicate(), Integer.MAX_VALUE));
         addCastingOption(new FlashbackCast("{3}{G}"));

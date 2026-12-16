@@ -31,7 +31,7 @@ public class ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffectHandler
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         var chosenTypeEffect = (ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect) effect;
-        CardSubtype chosenCreatureType = entry.getChosenCreatureType();
+        CardSubtype chosenCreatureType = entry.getChosenSubtype();
         List<UUID> legalTargetIds = chosenCreatureType == null
                 ? List.of()
                 : entry.getTargetCardIdsForEffect(effect).stream()

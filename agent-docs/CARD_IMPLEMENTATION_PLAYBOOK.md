@@ -277,7 +277,7 @@ Oracle wording and the steps it becomes:
   (`TemporaryGlobalTriggeredAbility.keepingNotedAmount`).
 - "Choose N target permanents, [verb] one of them at random" → `ChoosePermanentsEffect.atRandom(1, Subjects.allTargets(), label)` + the
   verb over `thisWay(CHOOSE)`; "the other" → the verb over `except(allTargets(), thisWay(CHOOSE))`.
-- "Choose a creature type, [verb] for each permanent of it you control" → `ChooseCreatureTypeAtResolutionEffect` + the verb over
+- "Choose a creature type, [verb] for each permanent of it you control" → `ChooseSubtypeAtResolutionEffect` + the verb over
   `PermanentCount(PermanentHasTypeChosenThisResolutionPredicate, CONTROLLER)`; a chosen card type is `ChooseCardTypeAtResolutionEffect` +
   `CardHasCardTypeChosenThisResolutionPredicate`; "choose a number" is `ChooseNumberAtResolutionEffect` (sets X).
 - "Put counters on a [permanent] you control. It becomes …" → `ChoosePermanentsEffect.exactly(1, controlledBy(you(), filter), label)` +

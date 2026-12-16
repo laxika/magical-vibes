@@ -845,10 +845,10 @@ public class PredicateEvaluationService {
      */
     public static List<CardSubtype> typesChosenThisResolution(StackEntry entry) {
         Set<CardSubtype> chosen = new LinkedHashSet<>();
-        if (entry.getChosenCreatureType() != null) {
-            chosen.add(entry.getChosenCreatureType());
+        if (entry.getChosenSubtype() != null) {
+            chosen.add(entry.getChosenSubtype());
         }
-        chosen.addAll(entry.getChosenCreatureTypes().values());
+        chosen.addAll(entry.getChosenSubtypes().values());
         return List.copyOf(chosen);
     }
 

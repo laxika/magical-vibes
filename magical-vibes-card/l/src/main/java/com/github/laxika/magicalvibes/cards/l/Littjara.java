@@ -7,7 +7,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseCreatureTypeAtResolutionEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasTypeChosenThisResolutionPredicate;
@@ -26,7 +26,7 @@ public class Littjara extends Card {
                 List.of(CardSubtype.SHAPESHIFTER), Set.of(Keyword.CHANGELING), Set.of());
         addTrigger(Triggers.planeswalkToThis(), shapeshifter);
         addTrigger(Triggers.upkeep(ActivePlayer.YOU), shapeshifter);
-        addTrigger(Triggers.chaosEnsues(), new ChooseCreatureTypeAtResolutionEffect(),
+        addTrigger(Triggers.chaosEnsues(), ChooseSubtypeAtResolutionEffect.creatureType(),
                 PutCountersEffect.onEachYouControl(CounterType.PLUS_ONE_PLUS_ONE, 1, new PermanentAllOfPredicate(List.of(
                         new PermanentIsCreaturePredicate(), new PermanentHasTypeChosenThisResolutionPredicate()))));
     }

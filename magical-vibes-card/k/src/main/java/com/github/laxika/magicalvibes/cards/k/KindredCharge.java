@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.cards.k;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.ChooseCreatureTypeAtResolutionEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeAtResolutionEffect;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
@@ -15,7 +15,7 @@ import java.util.List;
 public class KindredCharge extends Card {
 
     public KindredCharge() {
-        addSpellEffect(new ChooseCreatureTypeAtResolutionEffect());
+        addSpellEffect(ChooseSubtypeAtResolutionEffect.creatureType());
         addSpellEffect(new CreateTokenCopyOfTargetPermanentEffect(true, true).withSubject(Subjects.controlledBy(
                 Subjects.you(), new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate(),
                         new PermanentHasTypeChosenThisResolutionPredicate())))));

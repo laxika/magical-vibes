@@ -215,32 +215,6 @@ cost, cast for Jodah's {W}{U}{B}{R}{G}. Run only the touched test classes by FQC
 
 ---
 
-## 62. `ChooseCreatureTypeAtResolutionEffect` also chooses land types under a creature-type name
-
-**Status:** open · **Found:** 2026-12-14, refactors entry 54 run 1b (Vision Charm)
-
-**Problem.** Run 1b gave `ChooseCreatureTypeAtResolutionEffect` an `Offered` option (`CREATURE_TYPES`, `LAND_TYPES`;
-`.landType()` is Vision Charm's "choose a land type"), and the pick is kept in `StackEntry.chosenCreatureType`, read by
-`PermanentHasTypeChosenThisResolutionPredicate`. The record and the field still say "creature type". Separately,
-`SpellNonbasicLandTypeChoice` (used by `EachControlledLandOfChosenNonbasicType…EffectHandler`) is a third subtype choice of its own.
-
-**Why it matters.** Names in rules terms are how card authors find a step; a land-type step hidden under a creature-type name
-gets re-invented.
-
-**Proposed direction.** Rename the record to `ChooseSubtypeAtResolutionEffect` (and its handler, the field to a chosen-subtype
-name; ~41 files), and make the nonbasic-land-type choice an `Offered` value if its handler folds onto the step.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 62: rename ChooseCreatureTypeAtResolutionEffect (+ handler, StackEntry.chosenCreatureType and its
-accessors) to subtype names, and check whether SpellNonbasicLandTypeChoice's handler can use an Offered.NONBASIC_LAND_TYPES
-option. Read AGENTS.md and agent-docs/ARCHITECTURE.md first. Update agent-docs and the ledger. Run the tests from
-python3 -I scripts/effect-inventory.py --tests-for ChooseCreatureTypeAtResolutionEffect plus the architecture tests. Don't commit.
-```
-
----
-
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

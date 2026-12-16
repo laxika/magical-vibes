@@ -5864,7 +5864,7 @@ public class SpellCastingService {
             }
             stampChosenObject(entry, chosenObject);
             entry.setBeholdChosenSubtype(beholdChosenSubtype);
-            entry.setChosenCreatureType(chosenCreatureType);
+            entry.setChosenSubtype(chosenCreatureType);
             entry.setConvokeCreatureIds(convokeCreatureIds);
             rememberConvokeCreatureCards(gameData, entry, convokeCreatureIds);
             entry.setGiftPromised(giftPromised);
@@ -8035,7 +8035,7 @@ public class SpellCastingService {
             spell.setOverloaded(true);
         }
         spell.setBeholdChosenSubtype(cast.beholdChosenSubtype());
-        spell.setChosenCreatureType(cast.chosenCreatureType());
+        spell.setChosenSubtype(cast.chosenCreatureType());
         stampChosenObject(spell, cast.chosenObject());
         spell.setSourceZone(cast.castSourceZone());
         if (cast.castSourceZone() == Zone.HAND && !spell.isReturnToHandAfterResolving()

@@ -1368,12 +1368,16 @@ public sealed interface ChoiceContext {
      */
     record SpellCreatureTypeChoice(UUID controllerId) implements ChoiceContext {}
 
-    /** Choosing a nonbasic land type at resolution for a spell with no permanent to store it on. */
+    /**
+     * Choosing a nonbasic land type as a spell or ability resolves
+     * ({@code ChooseSubtypeAtResolutionEffect.nonbasicLandType()}). The answer is stored on
+     * {@code GameData.chosenSpellSubtype} and effect resolution resumes.
+     */
     record SpellNonbasicLandTypeChoice(UUID controllerId) implements ChoiceContext {}
 
     /**
      * Choosing any land type, basic or nonbasic, as a spell or ability resolves
-     * ({@code ChooseCreatureTypeAtResolutionEffect.landType()}). The answer is stored on
+     * ({@code ChooseSubtypeAtResolutionEffect.landType()}). The answer is stored on
      * {@code GameData.chosenSpellSubtype} and effect resolution resumes.
      */
     record SpellLandTypeChoice(UUID controllerId) implements ChoiceContext {}

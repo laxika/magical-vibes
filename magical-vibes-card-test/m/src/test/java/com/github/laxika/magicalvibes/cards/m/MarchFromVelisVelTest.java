@@ -5,9 +5,11 @@ import com.github.laxika.magicalvibes.cards.d.Desert;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.Humility;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -24,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class MarchFromVelisVelTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Each land you control of the chosen type becomes a hasty copy; other lands and an opponent's lands are left alone")
     void copiesControlledDesertsWithHasteAndLeavesOtherLandsAndOpponentsLandsAlone() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent desert = harness.addToBattlefieldAndReturn(player1, new Desert());
@@ -41,6 +44,7 @@ class MarchFromVelisVelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The copies and their haste end at end of turn")
     void copiesRevertAtCleanup() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent desert = harness.addToBattlefieldAndReturn(player1, new Desert());
@@ -71,6 +75,7 @@ class MarchFromVelisVelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Flashback copies the chosen lands and exiles the spell")
     void flashbackCopiesTheChosenLandsAndExilesTheSpell() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent desert = harness.addToBattlefieldAndReturn(player1, new Desert());
@@ -88,6 +93,7 @@ class MarchFromVelisVelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't target a creature an opponent controls")
     void cannotTargetAnOpponentCreature() {
         harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setHand(player1, List.of(new MarchFromVelisVel()));
@@ -100,6 +106,7 @@ class MarchFromVelisVelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The granted haste is no copiable value, so a later copy of a copied land doesn't have it (CR 707.2)")
     void laterCopiesDoNotInheritTheSeparatelyGrantedHaste() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent desert = harness.addToBattlefieldAndReturn(player1, new Desert());
@@ -119,6 +126,7 @@ class MarchFromVelisVelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A copied land keeps its counters and tapped status and gets none of the target's counters")
     void copyingPreservesLandCountersAndTappedStatusWithoutCopyingTargetCounters() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         target.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 3);
@@ -135,6 +143,7 @@ class MarchFromVelisVelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Choosing a type no land you control has changes nothing")
     void choosingATypeWithoutMatchingLandsDoesNothing() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
@@ -147,6 +156,7 @@ class MarchFromVelisVelTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With its only target gone, no land becomes a copy")
     void losingTheOnlyTargetPreventsAnyLandFromBecomingACopy() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent desert = harness.addToBattlefieldAndReturn(player1, new Desert());
@@ -160,6 +170,41 @@ class MarchFromVelisVelTest extends BaseCardTest {
 
         assertThat(desert.getCard().getName()).isEqualTo("Desert");
         harness.assertInGraveyard(player1, "March from Velis Vel");
+    }
+
+    @Test
+    @DisplayName("Offers only nonbasic land types")
+    void offersOnlyNonbasicLandTypes() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new MarchFromVelisVel()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.castAndResolveSorcery(player1, 0, target.getId());
+
+        var choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice.context()).isInstanceOf(ChoiceContext.SpellNonbasicLandTypeChoice.class);
+        assertThat(choice.options()).contains("DESERT", "GATE", "LAIR")
+                .doesNotContain("PLAINS", "ISLAND", "SWAMP", "MOUNTAIN", "FOREST");
+    }
+
+    @Test
+    @DisplayName("The lands copy what a copying target copied (its copiable values)")
+    void landsCopyWhatACopyingTargetCopied() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent desert = harness.addToBattlefieldAndReturn(player1, new Desert());
+        harness.castFromHand(player1, new Clone(), "{3}{U}");
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, bears.getId());
+        Permanent clone = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(permanent -> permanent.getOriginalCard().getName().equals("Clone"))
+                .findFirst().orElseThrow();
+
+        castAndChooseDesert(clone);
+
+        assertThat(desert.getCard().getName()).isEqualTo("Grizzly Bears");
+        assertThat(gqs.hasKeyword(gd, desert, Keyword.HASTE)).isTrue();
     }
 
     private void castAndChooseDesert(Permanent target) {

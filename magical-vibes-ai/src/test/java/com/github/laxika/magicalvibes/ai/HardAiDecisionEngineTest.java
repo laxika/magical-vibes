@@ -662,7 +662,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         assertThat(gd.stack.getFirst().getCard()).isSameAs(snare);
         assertThat(gd.stack.getFirst().getTargetId()).isNull();
         assertThat(gd.stack.getFirst().getTargetIds()).containsExactly(target.getId());
-        assertThat(gd.stack.getFirst().getChosenCreatureType()).isEqualTo(CardSubtype.BEAR);
+        assertThat(gd.stack.getFirst().getChosenSubtype()).isEqualTo(CardSubtype.BEAR);
 
         harness.passBothPriorities();
 
