@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.c.CopperMyr;
 import com.github.laxika.magicalvibes.cards.c.Cystbearer;
@@ -126,7 +127,7 @@ class GrandArchitectTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
 
         // Mana ability resolves immediately
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyColorless()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
 
         Permanent architect = gd.playerBattlefields.get(player1.getId()).get(0);
         assertThat(architect.isTapped()).isTrue();
@@ -141,14 +142,14 @@ class GrandArchitectTest extends BaseCardTest {
 
         // Tap Grand Architect for {C}{C}
         harness.activateAbility(player1, 0, 1, null, null);
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyColorless()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
 
         // Copper Myr costs {2} — castable with artifact-only mana
         harness.setHand(player1, List.of(new CopperMyr()));
         harness.castCreature(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyColorless()).isEqualTo(0);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(0);
     }
 
     @Test
@@ -160,7 +161,7 @@ class GrandArchitectTest extends BaseCardTest {
 
         // Tap Grand Architect for {C}{C}
         harness.activateAbility(player1, 0, 1, null, null);
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyColorless()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
 
         // Pay the colored requirement to isolate the restriction on generic mana.
         harness.addMana(player1, ManaColor.GREEN, 1);
@@ -168,7 +169,7 @@ class GrandArchitectTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not playable");
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyColorless()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -180,7 +181,7 @@ class GrandArchitectTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, null);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyColorless()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
     }
 
     @Test
@@ -205,7 +206,7 @@ class GrandArchitectTest extends BaseCardTest {
         // Choose Copper Myr to tap
         harness.handlePermanentChosen(player1, myrId);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyColorless()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
         assertThat(myr.isTapped()).isTrue();
     }
 
@@ -270,7 +271,7 @@ class GrandArchitectTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         assertThat(gd.stack).isEmpty();
         harness.activateAbility(player1, 1, 0, null, architect.getId());
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyColorless()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
         harness.passBothPriorities();
 
         assertThat(equipment.getAttachedTo()).isEqualTo(architect.getId());
@@ -288,7 +289,7 @@ class GrandArchitectTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough untapped permanents to tap");
         assertThat(opponent.isTapped()).isFalse();
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     @Test
@@ -302,6 +303,6 @@ class GrandArchitectTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough untapped permanents to tap");
         assertThat(creature.isTapped()).isFalse();
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 }

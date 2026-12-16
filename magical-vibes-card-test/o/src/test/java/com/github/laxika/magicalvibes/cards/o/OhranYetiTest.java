@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.cards.b.BorealDruid;
 import com.github.laxika.magicalvibes.cards.g.GoblinFurrier;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredMountain;
@@ -29,7 +31,7 @@ class OhranYetiTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, snowCreature, Keyword.FIRST_STRIKE)).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
     }
 
@@ -147,6 +149,6 @@ class OhranYetiTest extends BaseCardTest {
 
     private void addAbilityMana() {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
     }
 }

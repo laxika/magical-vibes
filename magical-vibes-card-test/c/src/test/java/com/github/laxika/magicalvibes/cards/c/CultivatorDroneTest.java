@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.b.BalothPup;
 import com.github.laxika.magicalvibes.cards.b.BearerOfSilence;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
@@ -26,7 +27,7 @@ class CultivatorDroneTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getColorlessSpellOrPermanentAbilityMana()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ColorlessSpellsOrPermanentAbilities.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
     }
 
@@ -45,7 +46,7 @@ class CultivatorDroneTest extends BaseCardTest {
         harness.castArtifact(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getColorlessSpellOrPermanentAbilityMana()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ColorlessSpellsOrPermanentAbilities.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     @Test
@@ -58,7 +59,7 @@ class CultivatorDroneTest extends BaseCardTest {
         harness.activateAbility(player1, 1, null, null);
         harness.passBothPriorities();
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getColorlessSpellOrPermanentAbilityMana()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ColorlessSpellsOrPermanentAbilities.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     @Test
@@ -91,7 +92,7 @@ class CultivatorDroneTest extends BaseCardTest {
         harness.castCreature(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getColorlessSpellOrPermanentAbilityMana()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ColorlessSpellsOrPermanentAbilities.class::isInstance, ManaColor.COLORLESS)).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isZero();
     }
 
@@ -109,7 +110,7 @@ class CultivatorDroneTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not playable");
-        assertThat(gd.playerManaPools.get(player1.getId()).getColorlessSpellOrPermanentAbilityMana()).isEqualTo(3);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ColorlessSpellsOrPermanentAbilities.class::isInstance, ManaColor.COLORLESS)).isEqualTo(3);
     }
 
     @Test
@@ -131,7 +132,7 @@ class CultivatorDroneTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         harness.assertInGraveyard(player2, "Baloth Pup");
-        assertThat(gd.playerManaPools.get(player1.getId()).getColorlessSpellOrPermanentAbilityMana()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ColorlessSpellsOrPermanentAbilities.class::isInstance, ManaColor.COLORLESS)).isZero();
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Bearer of Silence");
     }
@@ -143,6 +144,6 @@ class CultivatorDroneTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getColorlessSpellOrPermanentAbilityMana()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ColorlessSpellsOrPermanentAbilities.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 }

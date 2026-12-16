@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.ManaExpiry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -31,7 +32,7 @@ class SuChiCaveGuardTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.COLORLESS)).isEqualTo(8);
-        assertThat(pool.getPersistentMana(ManaColor.COLORLESS)).isEqualTo(8);
+        assertThat(pool.get(ManaColor.COLORLESS, ManaExpiry.END_OF_TURN)).isEqualTo(8);
 
         pool.add(ManaColor.RED, 2);
         harness.forceActivePlayer(player1);

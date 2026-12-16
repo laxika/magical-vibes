@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -44,17 +46,14 @@ public class AwardManaOfChosenColorEffectHandler implements NormalEffectHandlerB
         ManaColor manaColor = ManaColor.valueOf(chosenColor.name());
         manaColor = ManaProductionSupport.effectiveColor(gameData, entry.getControllerId(), manaColor);
         ManaPool pool = gameData.playerManaPools.get(entry.getControllerId());
-        pool.add(manaColor);
-
         Permanent source = entry.getSourcePermanentId() == null
                 ? entry.getSourcePermanentSnapshot()
                 : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         if (source == null) {
             source = entry.getSourcePermanentSnapshot();
         }
-        if (source != null && gameQueryService.isCreature(gameData, source)) {
-            pool.addCreatureMana(manaColor, 1);
-        }
+        pool.add(manaColor, 1, source != null && gameQueryService.isCreature(gameData, source)
+                ? ManaProvenance.of(ManaSourceTrait.CREATURE) : ManaProvenance.NONE);
         if (source != null && entry.getSourcePermanentId() != null
                 && gameQueryService.isLand(gameData, source)) {
             gameData.rulesEvents.occur(new TapEvent.LandTappedForMana(entry.getControllerId(),

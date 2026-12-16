@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IcyManipulator;
@@ -169,7 +170,7 @@ class OvergrowthTest extends BaseCardTest {
 
         harness.tapForeignLandForMana(player1, opponentsForest.getId());
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getSpellOnlyMana(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.Spells.class::isInstance, ManaColor.GREEN)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.GREEN)).isEqualTo(2);
     }
 

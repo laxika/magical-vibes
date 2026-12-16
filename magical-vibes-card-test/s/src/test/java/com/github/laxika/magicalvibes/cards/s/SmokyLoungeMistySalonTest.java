@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.c.CharredFoyerWarpedSpace;
 import com.github.laxika.magicalvibes.cards.g.GetOut;
 import com.github.laxika.magicalvibes.cards.l.LeylineOfResonance;
@@ -27,7 +28,7 @@ class SmokyLoungeMistySalonTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getRoomSpellsOrUnlocksMana(ManaColor.RED)).isEqualTo(2);
+                .getRestrictedMana(ManaRestriction.RoomSpellsOrUnlocks.class::isInstance, ManaColor.RED)).isEqualTo(2);
     }
 
     @Test
@@ -92,7 +93,7 @@ class SmokyLoungeMistySalonTest extends BaseCardTest {
         advanceToPrecombatMain(player1);
         resolveAllTriggers();
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getRoomSpellsOrUnlocksManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.RoomSpellsOrUnlocks.class::isInstance)).isZero();
     }
 
     @Test
@@ -101,8 +102,8 @@ class SmokyLoungeMistySalonTest extends BaseCardTest {
         advanceToPrecombatMain(player2);
         resolveAllTriggers();
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getRoomSpellsOrUnlocksManaTotal()).isZero();
-        assertThat(gd.playerManaPools.get(player2.getId()).getRoomSpellsOrUnlocksManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.RoomSpellsOrUnlocks.class::isInstance)).isZero();
+        assertThat(gd.playerManaPools.get(player2.getId()).getRestrictedManaTotal(ManaRestriction.RoomSpellsOrUnlocks.class::isInstance)).isZero();
     }
 
     @Test
@@ -116,7 +117,7 @@ class SmokyLoungeMistySalonTest extends BaseCardTest {
         harness.unlockRoomDoor(player1, 0, 1);
         resolveAllTriggers();
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getRoomSpellsOrUnlocksManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.RoomSpellsOrUnlocks.class::isInstance)).isZero();
         Permanent spirit = findPermanent(player1, "Spirit");
         assertThat(spirit.getCard().getPower()).isEqualTo(2);
         assertThat(spirit.getCard().getToughness()).isEqualTo(2);
@@ -155,7 +156,7 @@ class SmokyLoungeMistySalonTest extends BaseCardTest {
         Permanent spirit = findPermanent(player1, "Spirit");
         assertThat(spirit.getCard().getPower()).isEqualTo(1);
         assertThat(spirit.getCard().getToughness()).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getRoomSpellsOrUnlocksManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.RoomSpellsOrUnlocks.class::isInstance)).isZero();
     }
 
     @Test
@@ -170,7 +171,7 @@ class SmokyLoungeMistySalonTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(room);
-        assertThat(gd.playerManaPools.get(player1.getId()).getRoomSpellsOrUnlocksMana(ManaColor.RED)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.RoomSpellsOrUnlocks.class::isInstance, ManaColor.RED)).isEqualTo(2);
     }
 
     @Test

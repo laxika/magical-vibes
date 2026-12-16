@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.a.AirbendingLesson;
 import com.github.laxika.magicalvibes.cards.c.CrescentIslandTemple;
 import com.github.laxika.magicalvibes.cards.b.BadgermoleCub;
@@ -39,8 +40,7 @@ class WhiteLotusHideoutTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.BLUE)).isZero();
-        assertThat(pool.getSubtypeSpellOnlyManaForColor(
-                Set.of(CardSubtype.LESSON, CardSubtype.SHRINE), ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().stream().anyMatch(Set.of(CardSubtype.LESSON, CardSubtype.SHRINE)::contains), ManaColor.BLUE)).isEqualTo(1);
         assertThat(hideout.isTapped()).isTrue();
     }
 
@@ -71,7 +71,7 @@ class WhiteLotusHideoutTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOnlyManaTotal(Set.of(CardSubtype.LESSON, CardSubtype.SHRINE))).isZero();
+                .getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().stream().anyMatch(Set.of(CardSubtype.LESSON, CardSubtype.SHRINE)::contains))).isZero();
     }
 
     @Test
@@ -86,7 +86,7 @@ class WhiteLotusHideoutTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOnlyManaTotal(Set.of(CardSubtype.LESSON, CardSubtype.SHRINE))).isZero();
+                .getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().stream().anyMatch(Set.of(CardSubtype.LESSON, CardSubtype.SHRINE)::contains))).isZero();
     }
 
     @Test
@@ -100,7 +100,7 @@ class WhiteLotusHideoutTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOnlyManaTotal(Set.of(CardSubtype.LESSON, CardSubtype.SHRINE))).isEqualTo(1);
+                .getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().stream().anyMatch(Set.of(CardSubtype.LESSON, CardSubtype.SHRINE)::contains))).isEqualTo(1);
     }
 
     @Test
@@ -117,7 +117,7 @@ class WhiteLotusHideoutTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOnlyManaTotal(Set.of(CardSubtype.LESSON, CardSubtype.SHRINE))).isZero();
+                .getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().stream().anyMatch(Set.of(CardSubtype.LESSON, CardSubtype.SHRINE)::contains))).isZero();
     }
 
     @Test
@@ -132,7 +132,7 @@ class WhiteLotusHideoutTest extends BaseCardTest {
 
         assertThat(secondHideout.isTapped()).isFalse();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOnlyManaTotal(Set.of(CardSubtype.LESSON, CardSubtype.SHRINE))).isEqualTo(1);
+                .getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().stream().anyMatch(Set.of(CardSubtype.LESSON, CardSubtype.SHRINE)::contains))).isEqualTo(1);
     }
 
     @Test

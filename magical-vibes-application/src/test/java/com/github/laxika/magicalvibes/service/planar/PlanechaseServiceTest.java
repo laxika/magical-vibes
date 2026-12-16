@@ -435,7 +435,7 @@ class PlanechaseServiceTest extends BaseCardTest {
         assertThat(views.create(gd, player1.getId()).canPayRoll()).isTrue();
         gs.rollPlanarDie(gd, player1);
         assertThat(gd.planechase.rollSequence).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     @Test

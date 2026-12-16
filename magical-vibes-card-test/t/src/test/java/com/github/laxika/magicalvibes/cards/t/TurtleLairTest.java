@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.b.Bitterblossom;
 import com.github.laxika.magicalvibes.cards.m.Metalhead;
 import com.github.laxika.magicalvibes.cards.m.MouserMarkIII;
@@ -48,33 +49,32 @@ class TurtleLairTest extends BaseCardTest {
 
         assertThat(lair.isTapped()).isTrue();
         assertThat(pool().get(ManaColor.BLUE)).isZero();
-        assertThat(pool().getSubtypeSpellOnlyManaForColor(
-                Set.of(CardSubtype.NINJA, CardSubtype.TURTLE), ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool().getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().stream().anyMatch(Set.of(CardSubtype.NINJA, CardSubtype.TURTLE)::contains), ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
     @DisplayName("Ninja or Turtle spell-only mana can cast a matching spell")
     void restrictedManaCanCastMatchingSpell() {
-        pool().addSubtypeSpellOnlyMana(Set.of(CardSubtype.NINJA, CardSubtype.TURTLE), ManaColor.BLUE, 1);
+        new ManaRestriction.SubtypeSpellOnly(Set.of(CardSubtype.NINJA, CardSubtype.TURTLE)).applyTo(pool(), ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
         harness.setHand(player1, List.of(new Metalhead()));
 
         harness.castCreature(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(pool().getSubtypeSpellOnlyManaTotal(Set.of(CardSubtype.NINJA, CardSubtype.TURTLE))).isZero();
+        assertThat(pool().getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().stream().anyMatch(Set.of(CardSubtype.NINJA, CardSubtype.TURTLE)::contains))).isZero();
     }
 
     @Test
     @DisplayName("Ninja or Turtle spell-only mana cannot cast another spell")
     void restrictedManaCannotCastOtherSpell() {
-        pool().addSubtypeSpellOnlyMana(Set.of(CardSubtype.NINJA, CardSubtype.TURTLE), ManaColor.BLUE, 1);
+        new ManaRestriction.SubtypeSpellOnly(Set.of(CardSubtype.NINJA, CardSubtype.TURTLE)).applyTo(pool(), ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.setHand(player1, List.of(new MouserMarkIII()));
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(pool().getSubtypeSpellOnlyManaTotal(Set.of(CardSubtype.NINJA, CardSubtype.TURTLE))).isEqualTo(1);
+        assertThat(pool().getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().stream().anyMatch(Set.of(CardSubtype.NINJA, CardSubtype.TURTLE)::contains))).isEqualTo(1);
     }
 
     @Test
@@ -131,7 +131,7 @@ class TurtleLairTest extends BaseCardTest {
         harness.castCreature(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(pool().getSubtypeSpellOnlyManaTotal(Set.of(CardSubtype.NINJA, CardSubtype.TURTLE))).isZero();
+        assertThat(pool().getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().stream().anyMatch(Set.of(CardSubtype.NINJA, CardSubtype.TURTLE)::contains))).isZero();
     }
 
     @Test
@@ -145,7 +145,7 @@ class TurtleLairTest extends BaseCardTest {
         harness.castCreature(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(pool().getSubtypeSpellOnlyManaTotal(Set.of(CardSubtype.NINJA, CardSubtype.TURTLE))).isZero();
+        assertThat(pool().getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().stream().anyMatch(Set.of(CardSubtype.NINJA, CardSubtype.TURTLE)::contains))).isZero();
         assertThat(pool().get(ManaColor.COLORLESS)).isZero();
     }
 
@@ -161,7 +161,7 @@ class TurtleLairTest extends BaseCardTest {
         harness.castCreature(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(pool().getSubtypeSpellOnlyManaTotal(Set.of(CardSubtype.NINJA, CardSubtype.TURTLE))).isZero();
+        assertThat(pool().getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().stream().anyMatch(Set.of(CardSubtype.NINJA, CardSubtype.TURTLE)::contains))).isZero();
         assertThat(pool().get(ManaColor.BLUE)).isZero();
         assertThat(pool().get(ManaColor.COLORLESS)).isZero();
     }
@@ -180,7 +180,7 @@ class TurtleLairTest extends BaseCardTest {
 
         assertThat(pet.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
-        assertThat(pool().getSubtypeSpellOnlyManaTotal(Set.of(CardSubtype.NINJA, CardSubtype.TURTLE))).isEqualTo(1);
+        assertThat(pool().getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().stream().anyMatch(Set.of(CardSubtype.NINJA, CardSubtype.TURTLE)::contains))).isEqualTo(1);
     }
 
     @Test

@@ -5,8 +5,8 @@ import com.github.laxika.magicalvibes.model.effect.EquipEffect;
 
 /**
  * What a mana payment pays for, as a restriction on the mana judges it (CR 106.6): a spell being cast, an
- * activated ability, a special action (CR 116.2), a cost paid while a spell or ability resolves, a cost to attack or
- * block, or a payment whose caller doesn't say.
+ * activated ability, a special action (CR 116.2), a cost paid while a spell or ability resolves, or a cost to attack
+ * or block.
  */
 public sealed interface ManaPaidFor {
 

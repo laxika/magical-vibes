@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.b.BearerOfSilence;
 import com.github.laxika.magicalvibes.cards.b.BalothPup;
 import com.github.laxika.magicalvibes.cards.e.EldraziMimic;
@@ -49,7 +50,7 @@ class CorruptedCrossroadsTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.handleListChoice(player1, color.name());
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getDevoidSpellOnlyMana(color)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.DevoidSpells.class::isInstance, color)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(color)).isZero();
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(lifeBefore - 1);
         assertThat(crossroads.isTapped()).isTrue();
@@ -66,7 +67,7 @@ class CorruptedCrossroadsTest extends BaseCardTest {
 
         harness.setHand(player1, List.of(new BearerOfSilence()));
         harness.castCreature(player1, 0, player2.getId());
-        assertThat(gd.playerManaPools.get(player1.getId()).getDevoidSpellOnlyMana(ManaColor.BLACK)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.DevoidSpells.class::isInstance, ManaColor.BLACK)).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 
@@ -82,7 +83,7 @@ class CorruptedCrossroadsTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not playable");
-        assertThat(gd.playerManaPools.get(player1.getId()).getDevoidSpellOnlyMana(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.DevoidSpells.class::isInstance, ManaColor.GREEN)).isEqualTo(1);
     }
 
     @Test
@@ -97,7 +98,7 @@ class CorruptedCrossroadsTest extends BaseCardTest {
         harness.castSorcery(player1, 0);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(gd.playerManaPools.get(player1.getId()).getDevoidSpellOnlyMana(ManaColor.GREEN)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.DevoidSpells.class::isInstance, ManaColor.GREEN)).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 
@@ -113,7 +114,7 @@ class CorruptedCrossroadsTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not playable");
-        assertThat(gd.playerManaPools.get(player1.getId()).getDevoidSpellOnlyMana(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.DevoidSpells.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
     }
 
@@ -128,7 +129,7 @@ class CorruptedCrossroadsTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getDevoidSpellOnlyMana(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.DevoidSpells.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
         assertThat(gd.playerBattlefields.get(player1.getId()).get(1).isTapped()).isFalse();
     }
@@ -143,7 +144,7 @@ class CorruptedCrossroadsTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(lifeBefore);
-        assertThat(gd.playerManaPools.get(player1.getId()).getDevoidSpellOnlyManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.DevoidSpells.class::isInstance)).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
     }
 

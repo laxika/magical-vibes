@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -61,7 +63,7 @@ class FrostpeakYetiTest extends BaseCardTest {
         Permanent yeti = addYeti();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSnowMana(ManaColor.RED, 1);
+        pool.add(ManaColor.RED, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, 0, null, null);
         assertThat(gqs.hasCantBeBlocked(gd, yeti)).isFalse();
@@ -75,7 +77,7 @@ class FrostpeakYetiTest extends BaseCardTest {
     @DisplayName("One snow mana cannot also pay the generic part of the ability cost")
     void requiresSeparateManaForGenericCost() {
         Permanent yeti = addYeti();
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.BLUE, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.BLUE, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -121,6 +123,6 @@ class FrostpeakYetiTest extends BaseCardTest {
     private void addAbilityMana() {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         pool.add(ManaColor.BLUE, 2);
-        pool.addSnowMana(ManaColor.BLUE, 1);
+        pool.add(ManaColor.BLUE, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
     }
 }

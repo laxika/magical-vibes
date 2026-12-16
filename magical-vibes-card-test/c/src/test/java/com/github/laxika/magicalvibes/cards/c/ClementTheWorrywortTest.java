@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SunshowerDruid;
@@ -97,13 +98,13 @@ class ClementTheWorrywortTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.GREEN)).isZero();
-        assertThat(pool.getCreatureSpellOnlyMana(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.CreatureSpells.class::isInstance, ManaColor.GREEN)).isEqualTo(1);
 
         clement.untap();
         harness.activateAbility(player1, 0, 1, null, null);
 
         assertThat(pool.get(ManaColor.BLUE)).isZero();
-        assertThat(pool.getCreatureSpellOnlyMana(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.CreatureSpells.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
@@ -167,7 +168,7 @@ class ClementTheWorrywortTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getCreatureSpellOnlyMana(ManaColor.GREEN)).isZero();
+                .getRestrictedMana(ManaRestriction.CreatureSpells.class::isInstance, ManaColor.GREEN)).isZero();
     }
 
     @Test
@@ -179,7 +180,7 @@ class ClementTheWorrywortTest extends BaseCardTest {
 
         assertThat(druid.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getCreatureSpellOnlyMana(ManaColor.GREEN)).isEqualTo(1);
+                .getRestrictedMana(ManaRestriction.CreatureSpells.class::isInstance, ManaColor.GREEN)).isEqualTo(1);
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.s.Spellbook;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -40,7 +41,7 @@ class CastleDoomTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.handleListChoice(player1, ManaColor.RED.name());
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactSpellOnlyMana(ManaColor.RED)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpellsOnly.class::isInstance, ManaColor.RED)).isEqualTo(1);
 
         harness.setHand(player1, List.of(new ChromaticStar()));
         harness.castArtifact(player1, 0);

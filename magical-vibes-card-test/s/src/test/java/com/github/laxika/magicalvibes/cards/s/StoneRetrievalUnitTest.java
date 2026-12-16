@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -59,7 +60,7 @@ class StoneRetrievalUnitTest extends BaseCardTest {
         int tokenIndex = gd.playerBattlefields.get(player1.getId()).indexOf(powerstone);
         harness.activateAbility(player1, tokenIndex, null, null);
         assertThat(powerstone.isTapped()).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
 
         harness.setHand(player1, List.of(new StoneRetrievalUnit()));
@@ -69,6 +70,6 @@ class StoneRetrievalUnitTest extends BaseCardTest {
 
         assertThat(findPermanents(player1, "Stone Retrieval Unit")).hasSize(2);
         assertThat(findPermanents(player1, "Powerstone")).hasSize(2);
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 }

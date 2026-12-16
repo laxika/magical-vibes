@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -54,7 +55,7 @@ class TheMysticalArchiveTest extends BaseCardTest {
         harness.handleListChoice(player1, ManaColor.GREEN.name());
 
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getOutsideStartingDeckSpellOnlyMana(ManaColor.GREEN)).isEqualTo(2);
+                .getRestrictedMana(ManaRestriction.NonStartingDeckSpells.class::isInstance, ManaColor.GREEN)).isEqualTo(2);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(2);
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
@@ -133,9 +134,9 @@ class TheMysticalArchiveTest extends BaseCardTest {
         assertThat(archive.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getOutsideStartingDeckSpellOnlyMana(ManaColor.GREEN)).isEqualTo(1);
+                .getRestrictedMana(ManaRestriction.NonStartingDeckSpells.class::isInstance, ManaColor.GREEN)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getOutsideStartingDeckSpellOnlyMana(ManaColor.RED)).isEqualTo(1);
+                .getRestrictedMana(ManaRestriction.NonStartingDeckSpells.class::isInstance, ManaColor.RED)).isEqualTo(1);
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, 2, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }

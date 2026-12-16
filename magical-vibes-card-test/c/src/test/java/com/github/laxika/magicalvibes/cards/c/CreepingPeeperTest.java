@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.a.AquamorphEntity;
 import com.github.laxika.magicalvibes.cards.b.BottomlessPoolLockerRoom;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -24,14 +25,14 @@ class CreepingPeeperTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getEnchantmentOrRoomUnlockOrTurnFaceUpMana(ManaColor.BLUE)).isEqualTo(1);
+                .getRestrictedMana(ManaRestriction.EnchantmentOrRoomUnlockOrTurnFaceUp.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
 
         harness.castModalSorcery(player1, 0, 1, List.of());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Bottomless Pool // Locker Room");
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getEnchantmentOrRoomUnlockOrTurnFaceUpMana(ManaColor.BLUE)).isZero();
+                .getRestrictedMana(ManaRestriction.EnchantmentOrRoomUnlockOrTurnFaceUp.class::isInstance, ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -44,7 +45,7 @@ class CreepingPeeperTest extends BaseCardTest {
 
         assertThat(room.isRoomDoorUnlocked(0)).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getEnchantmentOrRoomUnlockOrTurnFaceUpMana(ManaColor.BLUE)).isZero();
+                .getRestrictedMana(ManaRestriction.EnchantmentOrRoomUnlockOrTurnFaceUp.class::isInstance, ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -64,7 +65,7 @@ class CreepingPeeperTest extends BaseCardTest {
 
         assertThat(entity.isFaceDown()).isFalse();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getEnchantmentOrRoomUnlockOrTurnFaceUpMana(ManaColor.BLUE)).isZero();
+                .getRestrictedMana(ManaRestriction.EnchantmentOrRoomUnlockOrTurnFaceUp.class::isInstance, ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -77,7 +78,7 @@ class CreepingPeeperTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getEnchantmentOrRoomUnlockOrTurnFaceUpMana(ManaColor.BLUE)).isEqualTo(1);
+                .getRestrictedMana(ManaRestriction.EnchantmentOrRoomUnlockOrTurnFaceUp.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
@@ -89,11 +90,11 @@ class CreepingPeeperTest extends BaseCardTest {
         assertThat(peeper.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getEnchantmentOrRoomUnlockOrTurnFaceUpMana(ManaColor.BLUE)).isEqualTo(1);
+                .getRestrictedMana(ManaRestriction.EnchantmentOrRoomUnlockOrTurnFaceUp.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
         assertThatThrownBy(this::activatePeeperMana)
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getEnchantmentOrRoomUnlockOrTurnFaceUpMana(ManaColor.BLUE)).isEqualTo(1);
+                .getRestrictedMana(ManaRestriction.EnchantmentOrRoomUnlockOrTurnFaceUp.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
@@ -105,7 +106,7 @@ class CreepingPeeperTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(peeper.isTapped()).isFalse();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getEnchantmentOrRoomUnlockOrTurnFaceUpMana(ManaColor.BLUE)).isZero();
+                .getRestrictedMana(ManaRestriction.EnchantmentOrRoomUnlockOrTurnFaceUp.class::isInstance, ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -120,7 +121,7 @@ class CreepingPeeperTest extends BaseCardTest {
 
         assertThat(room.isRoomDoorUnlocked(1)).isFalse();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getEnchantmentOrRoomUnlockOrTurnFaceUpMana(ManaColor.BLUE)).isEqualTo(1);
+                .getRestrictedMana(ManaRestriction.EnchantmentOrRoomUnlockOrTurnFaceUp.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
         harness.setHand(player1, List.of(new CreepingPeeper()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
@@ -137,7 +138,7 @@ class CreepingPeeperTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreatureWithMorph(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getEnchantmentOrRoomUnlockOrTurnFaceUpMana(ManaColor.BLUE)).isEqualTo(1);
+                .getRestrictedMana(ManaRestriction.EnchantmentOrRoomUnlockOrTurnFaceUp.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
     }
 
     private Permanent addReadyPeeper() {

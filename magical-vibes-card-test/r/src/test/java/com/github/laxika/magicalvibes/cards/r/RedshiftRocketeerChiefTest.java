@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.b.BrightfieldGlider;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -35,7 +36,7 @@ class RedshiftRocketeerChiefTest extends BaseCardTest {
         harness.handleListChoice(player1, "BLUE");
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isZero();
-        assertThat(gd.playerManaPools.get(player1.getId()).getAbilityOnlyMana(ManaColor.BLUE)).isEqualTo(3);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.Abilities.class::isInstance, ManaColor.BLUE)).isEqualTo(3);
     }
 
     @Test
@@ -50,7 +51,7 @@ class RedshiftRocketeerChiefTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getAbilityOnlyMana(ManaColor.GREEN)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.Abilities.class::isInstance, ManaColor.GREEN)).isEqualTo(2);
     }
 
     @Test
@@ -141,7 +142,7 @@ class RedshiftRocketeerChiefTest extends BaseCardTest {
         harness.handleCardChosen(player1, 0);
 
         harness.assertOnBattlefield(player1, "Forest");
-        assertThat(gd.playerManaPools.get(player1.getId()).getAbilityOnlyMana(ManaColor.GREEN)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.Abilities.class::isInstance, ManaColor.GREEN)).isZero();
     }
 
     @Test

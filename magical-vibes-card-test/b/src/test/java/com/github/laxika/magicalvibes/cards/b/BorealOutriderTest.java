@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.k.KnightOfWundagore;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -63,7 +65,7 @@ class BorealOutriderTest extends BaseCardTest {
     void nonMatchingColorSnowManaDoesNotGrantCounter() {
         addBorealOutrider();
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSnowMana(ManaColor.BLUE, 1);
+        pool.add(ManaColor.BLUE, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
         pool.add(ManaColor.GREEN);
 
         castGrizzlyBears();
@@ -162,7 +164,7 @@ class BorealOutriderTest extends BaseCardTest {
 
     private void addSnowMana(ManaColor color, int amount) {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSnowMana(color, amount);
+        pool.add(color, amount, ManaProvenance.of(ManaSourceTrait.SNOW));
     }
 
     private void castGrizzlyBears() {

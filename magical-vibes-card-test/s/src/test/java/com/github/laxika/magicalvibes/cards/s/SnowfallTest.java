@@ -44,7 +44,7 @@ class SnowfallTest extends BaseCardTest {
         answerSnowfall(player1, true);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getCumulativeUpkeepOnlyColored(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.BLUE))
                 .isEqualTo(1);
     }
 
@@ -58,7 +58,7 @@ class SnowfallTest extends BaseCardTest {
         answerSnowfall(player1, true);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getCumulativeUpkeepOnlyColored(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.BLUE))
                 .isEqualTo(2);
     }
 
@@ -72,7 +72,7 @@ class SnowfallTest extends BaseCardTest {
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getCumulativeUpkeepOnlyColored(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.BLUE))
                 .isZero();
     }
 
@@ -86,9 +86,9 @@ class SnowfallTest extends BaseCardTest {
         answerSnowfall(player2, true);
 
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.BLUE)).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player2.getId()).getCumulativeUpkeepOnlyColored(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player2.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.BLUE))
                 .isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getCumulativeUpkeepOnlyColored(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.BLUE))
                 .isZero();
     }
 
@@ -103,10 +103,10 @@ class SnowfallTest extends BaseCardTest {
         harness.tapForeignLandForMana(player1, island.getId());
         answerSnowfall(player2, true);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getSpellOnlyMana(ManaColor.BLUE)).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getCumulativeUpkeepOnlyColored(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.Spells.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.BLUE))
                 .isZero();
-        assertThat(gd.playerManaPools.get(player2.getId()).getCumulativeUpkeepOnlyColored(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player2.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.BLUE))
                 .isEqualTo(1);
     }
 
@@ -125,7 +125,7 @@ class SnowfallTest extends BaseCardTest {
 
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.BLUE)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.RED)).isZero();
-        assertThat(gd.playerManaPools.get(player2.getId()).getCumulativeUpkeepOnlyColored(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player2.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.BLUE))
                 .isEqualTo(1);
     }
 
@@ -151,7 +151,7 @@ class SnowfallTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getCumulativeUpkeepOnlyColored(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.BLUE))
                 .isEqualTo(1);
     }
 
@@ -172,7 +172,7 @@ class SnowfallTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(snowfall);
-        assertThat(gd.playerManaPools.get(player1.getId()).getCumulativeUpkeepOnlyColored(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.BLUE))
                 .isZero();
     }
 
@@ -198,7 +198,7 @@ class SnowfallTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(snowfall);
-        assertThat(pool.getCumulativeUpkeepOnlyColored(ManaColor.BLUE)).isZero();
+        assertThat(pool.getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -220,7 +220,7 @@ class SnowfallTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(snowfall);
-        assertThat(gd.playerManaPools.get(player1.getId()).getCumulativeUpkeepOnlyColored(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.BLUE))
                 .isZero();
     }
 
@@ -260,7 +260,7 @@ class SnowfallTest extends BaseCardTest {
         answerSnowfall(player2, false);
 
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.BLUE)).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player2.getId()).getCumulativeUpkeepOnlyColored(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player2.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.BLUE))
                 .isZero();
     }
 
@@ -277,7 +277,7 @@ class SnowfallTest extends BaseCardTest {
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getCumulativeUpkeepOnlyColored(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.BLUE))
                 .isEqualTo(4);
         assertThat(gd.stack).isEmpty();
     }
@@ -314,7 +314,7 @@ class SnowfallTest extends BaseCardTest {
         answerSnowfall(player1, true);
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.playerManaPools.get(player1.getId()).getCumulativeUpkeepOnlyColored(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.BLUE))
                 .isEqualTo(2);
     }
 
@@ -338,7 +338,7 @@ class SnowfallTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isEqualTo(payment);
         assertThat(gd.interaction.activeDecisionId()).isEqualTo(paymentDecisionId);
         var pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getCumulativeUpkeepOnlyColored(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
 
         // Leave only Snowfall's mana, so the payment can be made only with it.
         while (pool.get(ManaColor.BLUE) > 0) {
@@ -347,7 +347,7 @@ class SnowfallTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(snowfall);
-        assertThat(pool.getCumulativeUpkeepOnlyColored(ManaColor.BLUE)).isZero();
+        assertThat(pool.getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.BLUE)).isZero();
     }
 
     /** Answers Snowfall's "may add an additional {U}" question, which must be the open prompt, asked of {@code player}. */

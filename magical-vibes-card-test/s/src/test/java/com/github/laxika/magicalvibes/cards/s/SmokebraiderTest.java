@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.h.HellsparkElemental;
 import com.github.laxika.magicalvibes.cards.a.AmoeboidChangeling;
@@ -68,8 +69,8 @@ class SmokebraiderTest extends BaseCardTest {
         // Nothing lands in the regular pool
         assertThat(pool.get(ManaColor.RED)).isEqualTo(0);
         assertThat(pool.get(ManaColor.BLUE)).isEqualTo(0);
-        assertThat(pool.getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.ELEMENTAL), ManaColor.RED)).isEqualTo(1);
-        assertThat(pool.getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.ELEMENTAL), ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.ELEMENTAL), ManaColor.RED)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.ELEMENTAL), ManaColor.BLUE)).isEqualTo(1);
     }
 
     // ===== Casting Elemental spells =====
@@ -78,8 +79,8 @@ class SmokebraiderTest extends BaseCardTest {
     @DisplayName("Smokebraider mana can cast an Elemental spell")
     void manaCanCastElementalSpell() {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSubtypeSpellOrAbilityMana(CardSubtype.ELEMENTAL, ManaColor.RED, 1);
-        pool.addSubtypeSpellOrAbilityMana(CardSubtype.ELEMENTAL, ManaColor.COLORLESS, 2);
+        new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.ELEMENTAL).applyTo(pool, ManaColor.RED, 1);
+        new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.ELEMENTAL).applyTo(pool, ManaColor.COLORLESS, 2);
 
         Card elemental = createCreature("Test Elemental", "{2}{R}", CardColor.RED, CardSubtype.ELEMENTAL);
         harness.setHand(player1, List.of(elemental));
@@ -94,7 +95,7 @@ class SmokebraiderTest extends BaseCardTest {
     @DisplayName("Smokebraider mana cannot cast a non-Elemental spell")
     void manaCannotCastNonElementalSpell() {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSubtypeSpellOrAbilityMana(CardSubtype.ELEMENTAL, ManaColor.GREEN, 1);
+        new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.ELEMENTAL).applyTo(pool, ManaColor.GREEN, 1);
 
         Card elf = createCreature("Test Elf", "{G}", CardColor.GREEN, CardSubtype.ELF);
         harness.setHand(player1, List.of(elf));
@@ -108,7 +109,7 @@ class SmokebraiderTest extends BaseCardTest {
     void restrictedManaSupplementsRegularMana() {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         pool.add(ManaColor.RED, 1);
-        pool.addSubtypeSpellOrAbilityMana(CardSubtype.ELEMENTAL, ManaColor.COLORLESS, 1);
+        new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.ELEMENTAL).applyTo(pool, ManaColor.COLORLESS, 1);
 
         Card elemental = createCreature("Test Elemental", "{1}{R}", CardColor.RED, CardSubtype.ELEMENTAL);
         harness.setHand(player1, List.of(elemental));
@@ -123,15 +124,15 @@ class SmokebraiderTest extends BaseCardTest {
     @DisplayName("Smokebraider mana can cast a real Elemental card")
     void manaCanCastRealElementalCard() {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSubtypeSpellOrAbilityMana(CardSubtype.ELEMENTAL, ManaColor.RED, 1);
-        pool.addSubtypeSpellOrAbilityMana(CardSubtype.ELEMENTAL, ManaColor.COLORLESS, 1);
+        new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.ELEMENTAL).applyTo(pool, ManaColor.RED, 1);
+        new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.ELEMENTAL).applyTo(pool, ManaColor.COLORLESS, 1);
         harness.setHand(player1, List.of(new HellsparkElemental()));
 
         harness.castCreature(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(pool.getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.ELEMENTAL), ManaColor.RED)).isZero();
-        assertThat(pool.getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.ELEMENTAL), ManaColor.COLORLESS)).isZero();
+        assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.ELEMENTAL), ManaColor.RED)).isZero();
+        assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.ELEMENTAL), ManaColor.COLORLESS)).isZero();
     }
 
     // ===== Activating abilities of Elementals =====
@@ -143,7 +144,7 @@ class SmokebraiderTest extends BaseCardTest {
         harness.addToBattlefield(player1, elemental);
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSubtypeSpellOrAbilityMana(CardSubtype.ELEMENTAL, ManaColor.RED, 1);
+        new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.ELEMENTAL).applyTo(pool, ManaColor.RED, 1);
 
         int lifeBefore = gd.getLife(player1.getId());
         harness.activateAbility(player1, 0, null, null);
@@ -151,7 +152,7 @@ class SmokebraiderTest extends BaseCardTest {
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore + 3);
         // The restricted mana was consumed
-        assertThat(pool.getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.ELEMENTAL), ManaColor.RED)).isEqualTo(0);
+        assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.ELEMENTAL), ManaColor.RED)).isEqualTo(0);
     }
 
     @Test
@@ -161,7 +162,7 @@ class SmokebraiderTest extends BaseCardTest {
         harness.addToBattlefield(player1, goblin);
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSubtypeSpellOrAbilityMana(CardSubtype.ELEMENTAL, ManaColor.RED, 1);
+        new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.ELEMENTAL).applyTo(pool, ManaColor.RED, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -173,13 +174,13 @@ class SmokebraiderTest extends BaseCardTest {
     @DisplayName("Smokebraider mana drains at step/phase transitions")
     void restrictedManaDrains() {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSubtypeSpellOrAbilityMana(CardSubtype.ELEMENTAL, ManaColor.RED, 2);
+        new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.ELEMENTAL).applyTo(pool, ManaColor.RED, 2);
 
-        assertThat(pool.getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.ELEMENTAL), ManaColor.RED)).isEqualTo(2);
+        assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.ELEMENTAL), ManaColor.RED)).isEqualTo(2);
 
         pool.drainNonPersistent();
 
-        assertThat(pool.getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.ELEMENTAL), ManaColor.RED)).isEqualTo(0);
+        assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.ELEMENTAL), ManaColor.RED)).isEqualTo(0);
     }
 
     @Test
@@ -206,7 +207,7 @@ class SmokebraiderTest extends BaseCardTest {
 
         assertThat(PermanentGrants.powerBoostOf(gd, brawler)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.ELEMENTAL), ManaColor.RED))
+                .getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.ELEMENTAL), ManaColor.RED))
                 .isEqualTo(1);
     }
 
@@ -224,8 +225,8 @@ class SmokebraiderTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard() instanceof AmoeboidChangeling);
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.ELEMENTAL), ManaColor.BLUE)).isZero();
-        assertThat(pool.getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.ELEMENTAL), ManaColor.RED)).isZero();
+        assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.ELEMENTAL), ManaColor.BLUE)).isZero();
+        assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.ELEMENTAL), ManaColor.RED)).isZero();
     }
 
     @Test

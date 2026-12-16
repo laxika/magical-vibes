@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.cards.b.BeholdTheMultiverse;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredIsland;
 import com.github.laxika.magicalvibes.model.Card;
@@ -117,12 +119,12 @@ class FrostAugurTest extends BaseCardTest {
         addReadyAugur();
         harness.setLibrary(player1, List.of(new BeholdTheMultiverse()));
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSnowMana(ManaColor.GREEN, 1);
+        pool.add(ManaColor.GREEN, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, null, null);
 
         assertThat(gd.playerBattlefields.get(player1.getId()).getFirst().isTapped()).isTrue();
-        assertThat(pool.getSnowManaTotal()).isZero();
+        assertThat(pool.getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
         assertThat(pool.get(ManaColor.GREEN)).isZero();
         harness.passBothPriorities();
     }
@@ -153,7 +155,7 @@ class FrostAugurTest extends BaseCardTest {
 
     private void addSnowMana() {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSnowMana(ManaColor.BLUE, 1);
+        pool.add(ManaColor.BLUE, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
     }
 
     private void activateAbility() {

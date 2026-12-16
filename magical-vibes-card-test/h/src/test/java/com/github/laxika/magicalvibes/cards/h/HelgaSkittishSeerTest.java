@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.c.ChamberSentry;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FountainportBell;
@@ -40,7 +41,7 @@ class HelgaSkittishSeerTest extends BaseCardTest {
         assertThat(helga.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(21);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getCreatureSpellManaValueAtLeastFourOrXOnlyMana(ManaColor.RED)).isZero();
+                .getRestrictedMana(ManaRestriction.CreatureSpellsManaValueAtLeastFourOrX.class::isInstance, ManaColor.RED)).isZero();
         assertThat(gd.playerHands.get(player1.getId())).singleElement()
                 .isInstanceOf(Forest.class);
     }
@@ -71,7 +72,7 @@ class HelgaSkittishSeerTest extends BaseCardTest {
         harness.handleListChoice(player1, "RED");
 
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getCreatureSpellManaValueAtLeastFourOrXOnlyMana(ManaColor.RED)).isEqualTo(2);
+                .getRestrictedMana(ManaRestriction.CreatureSpellsManaValueAtLeastFourOrX.class::isInstance, ManaColor.RED)).isEqualTo(2);
     }
 
     @Test
@@ -88,7 +89,7 @@ class HelgaSkittishSeerTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard() instanceof ChamberSentry);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getCreatureSpellManaValueAtLeastFourOrXOnlyMana(ManaColor.RED)).isZero();
+                .getRestrictedMana(ManaRestriction.CreatureSpellsManaValueAtLeastFourOrX.class::isInstance, ManaColor.RED)).isZero();
     }
 
     @Test
@@ -103,7 +104,7 @@ class HelgaSkittishSeerTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getCreatureSpellManaValueAtLeastFourOrXOnlyMana(ManaColor.RED)).isEqualTo(1);
+                .getRestrictedMana(ManaRestriction.CreatureSpellsManaValueAtLeastFourOrX.class::isInstance, ManaColor.RED)).isEqualTo(1);
     }
 
     @Test
@@ -176,7 +177,7 @@ class HelgaSkittishSeerTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castArtifact(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getCreatureSpellManaValueAtLeastFourOrXOnlyMana(ManaColor.BLUE)).isEqualTo(1);
+                .getRestrictedMana(ManaRestriction.CreatureSpellsManaValueAtLeastFourOrX.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
@@ -190,7 +191,7 @@ class HelgaSkittishSeerTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getCreatureSpellManaValueAtLeastFourOrXOnlyMana(ManaColor.BLUE)).isEqualTo(1);
+                .getRestrictedMana(ManaRestriction.CreatureSpellsManaValueAtLeastFourOrX.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
@@ -227,8 +228,8 @@ class HelgaSkittishSeerTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(helga.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getCreatureSpellManaValueAtLeastFourOrXOnlyMana(ManaColor.WHITE)).isEqualTo(3);
+                .getRestrictedMana(ManaRestriction.CreatureSpellsManaValueAtLeastFourOrX.class::isInstance, ManaColor.WHITE)).isEqualTo(3);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getCreatureSpellManaValueAtLeastFourOrXOnlyManaTotal()).isEqualTo(3);
+                .getRestrictedManaTotal(ManaRestriction.CreatureSpellsManaValueAtLeastFourOrX.class::isInstance)).isEqualTo(3);
     }
 }

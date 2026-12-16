@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.effect.CantBlockEffect;
 
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredMountain;
@@ -49,14 +51,14 @@ class GoblinRimerunnerTest extends BaseCardTest {
     @DisplayName("Snow ability grants haste until end of turn")
     void snowAbilityGrantsHaste() {
         Permanent rimerunner = addCreatureReady(player1, new GoblinRimerunner());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, rimerunner, Keyword.HASTE)).isTrue();
         assertThat(rimerunner.isTapped()).isFalse();
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
 
         gd.rulesEvents.occur(new TurnEvent.Cleanup(gd.activePlayerId));
         rimerunner.resetModifiers();
@@ -68,7 +70,7 @@ class GoblinRimerunnerTest extends BaseCardTest {
     void hasteAllowsImmediateTapAbility() {
         Permanent rimerunner = harness.addToBattlefieldAndReturn(player1, new GoblinRimerunner());
         Permanent target = addCreatureReady(player2, new GoblinRimerunner());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.passBothPriorities();
@@ -123,7 +125,7 @@ class GoblinRimerunnerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
 
         assertThat(gqs.hasKeyword(gd, rimerunner, Keyword.HASTE)).isFalse();
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
 
         harness.passBothPriorities();
 

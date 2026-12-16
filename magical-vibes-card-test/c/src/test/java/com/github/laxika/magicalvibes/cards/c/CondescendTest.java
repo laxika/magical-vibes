@@ -242,7 +242,7 @@ class CondescendTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getXCostOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.XCosts.class::isInstance, ManaColor.COLORLESS)).isZero();
         harness.assertNotInGraveyard(player1, "Auriok Champion");
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Auriok Champion"));
     }

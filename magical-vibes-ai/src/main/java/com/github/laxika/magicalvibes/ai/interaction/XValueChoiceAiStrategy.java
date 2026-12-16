@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.ai.interaction;
 
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -54,8 +57,11 @@ class XValueChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction
                         ctx.gameActions().manaSpendContext(ctx.gameData(), pool, new ManaPaidFor.ResolutionCost()),
                         0));
             } else {
-                int payable = pool.getTotal() + pool.getArtifactOnlyColorless()
-                        + pool.getMyrOnlyColorless() + pool.getXCostOnlyColorless();
+                int payable = pool.getTotal() + pool.getRestrictedMana(restriction ->
+                        restriction instanceof ManaRestriction.ArtifactSpells
+                                || restriction instanceof ManaRestriction.XCosts
+                                || restriction.equals(new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.MYR)),
+                        ManaColor.COLORLESS);
                 chosenValue = Math.min(chosenValue, payable);
             }
         }

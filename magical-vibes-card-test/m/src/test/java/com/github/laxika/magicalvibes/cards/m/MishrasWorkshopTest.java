@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.a.ArgivianArchaeologist;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -23,7 +24,7 @@ class MishrasWorkshopTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 0, null, null);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactSpellOnlyColorless()).isEqualTo(3);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpellsOnly.class::isInstance, ManaColor.COLORLESS)).isEqualTo(3);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
     }
 
@@ -39,7 +40,7 @@ class MishrasWorkshopTest extends BaseCardTest {
         harness.castArtifact(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactSpellOnlyColorless()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpellsOnly.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
     }
 
     @Test
@@ -66,14 +67,14 @@ class MishrasWorkshopTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactSpellOnlyColorless()).isEqualTo(3);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpellsOnly.class::isInstance, ManaColor.COLORLESS)).isEqualTo(3);
         assertThat(gd.playerBattlefields.get(player1.getId()).get(1).isTapped()).isFalse();
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1, 1, 0, null, player2.getId());
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactSpellOnlyColorless()).isEqualTo(3);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpellsOnly.class::isInstance, ManaColor.COLORLESS)).isEqualTo(3);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
     }
 
@@ -87,6 +88,6 @@ class MishrasWorkshopTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()).getFirst().isTapped()).isTrue();
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactSpellOnlyColorless()).isEqualTo(3);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpellsOnly.class::isInstance, ManaColor.COLORLESS)).isEqualTo(3);
     }
 }

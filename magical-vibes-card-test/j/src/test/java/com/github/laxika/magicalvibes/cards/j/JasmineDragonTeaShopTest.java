@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.j;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.s.SokkaLateralStrategist;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -48,7 +49,7 @@ class JasmineDragonTeaShopTest extends BaseCardTest {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(shop.isTapped()).isTrue();
         assertThat(pool.get(ManaColor.BLUE)).isZero();
-        assertThat(pool.getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.ALLY), ManaColor.BLUE))
+        assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.ALLY), ManaColor.BLUE))
                 .isEqualTo(1);
     }
 
@@ -56,13 +57,13 @@ class JasmineDragonTeaShopTest extends BaseCardTest {
     @DisplayName("Restricted mana can cast an Ally but not a non-Ally spell")
     void restrictedManaCanCastOnlyAllySpells() {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSubtypeSpellOrAbilityMana(CardSubtype.ALLY, ManaColor.WHITE, 1);
+        new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.ALLY).applyTo(pool, ManaColor.WHITE, 1);
 
         harness.setHand(player1, List.of(createCreature("Test Elf", "{W}", CardColor.WHITE, CardSubtype.ELF)));
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 
-        pool.addSubtypeSpellOrAbilityMana(CardSubtype.ALLY, ManaColor.WHITE, 1);
+        new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.ALLY).applyTo(pool, ManaColor.WHITE, 1);
         harness.setHand(player1, List.of(createCreature("Test Ally", "{W}", CardColor.WHITE, CardSubtype.ALLY)));
         harness.castCreature(player1, 0);
 
@@ -78,14 +79,14 @@ class JasmineDragonTeaShopTest extends BaseCardTest {
         harness.addToBattlefield(player1, elf);
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSubtypeSpellOrAbilityMana(CardSubtype.ALLY, ManaColor.WHITE, 1);
+        new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.ALLY).applyTo(pool, ManaColor.WHITE, 1);
 
         int lifeBefore = gd.getLife(player1.getId());
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore + 1);
-        pool.addSubtypeSpellOrAbilityMana(CardSubtype.ALLY, ManaColor.WHITE, 1);
+        new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.ALLY).applyTo(pool, ManaColor.WHITE, 1);
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -123,7 +124,7 @@ class JasmineDragonTeaShopTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Sokka, Lateral Strategist");
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.ALLY), ManaColor.BLUE)).isZero();
+                .getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.ALLY), ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -131,8 +132,7 @@ class JasmineDragonTeaShopTest extends BaseCardTest {
     void restrictedManaCannotPayTokenAbility() {
         Permanent shop = addReadyShop();
         harness.addMana(player1, ManaColor.COLORLESS, 4);
-        gd.playerManaPools.get(player1.getId())
-                .addSubtypeSpellOrAbilityMana(CardSubtype.ALLY, ManaColor.WHITE, 1);
+        new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.ALLY).applyTo(gd.playerManaPools.get(player1.getId()), ManaColor.WHITE, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 2, null, null))
                 .isInstanceOf(IllegalStateException.class);

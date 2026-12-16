@@ -1251,7 +1251,7 @@ public class ActivatedAbilityExecutionService {
         }
         for (ManaColor color : ManaColor.values()) {
             int produced = Math.max(0, pool.get(color) - before.getOrDefault(color, 0));
-            pool.addLegendarySourceManaTag(color, produced);
+            pool.recordSource(color, produced, ManaSourceTrait.LEGENDARY);
         }
     }
 
@@ -1480,7 +1480,7 @@ public class ActivatedAbilityExecutionService {
         Map<ManaColor, Integer> artifactManaBefore = nonTreasureArtifactSource
                 ? regularManaTotals(manaPool) : null;
         Map<ManaColor, Integer> artifactSourceTagsBefore = nonTreasureArtifactSource
-                ? manaPool.getArtifactSourceManaTotals() : null;
+                ? manaPool.getSourceManaByColor(ManaSourceTrait.ARTIFACT) : null;
 
         // Mana-production replacement effects ("if you tap a permanent for mana") apply only to a
         // mana ability whose cost includes {T}.
@@ -1710,10 +1710,10 @@ public class ActivatedAbilityExecutionService {
                     // Mana a restriction adds as unrestricted units takes its source here; restricted units have it.
                     int addedUnits = Math.max(0, pool.get(arm.color()) - unrestrictedBefore);
                     if (caveSource) {
-                        pool.addCaveManaTag(arm.color(), addedUnits);
+                        pool.recordSource(arm.color(), addedUnits, ManaSourceTrait.CAVE);
                     }
                     if (desertSource) {
-                        pool.addDesertManaTag(arm.color(), addedUnits);
+                        pool.recordSource(arm.color(), addedUnits, ManaSourceTrait.DESERT);
                     }
                 }
             } else if (effect instanceof AwardHasteGrantingManaEffect ahg) {
@@ -1915,13 +1915,13 @@ public class ActivatedAbilityExecutionService {
                                              Map<ManaColor, Integer> manaBefore,
                                              Map<ManaColor, Integer> artifactSourceTagsBefore) {
         Map<ManaColor, Integer> manaAfter = regularManaTotals(manaPool);
-        Map<ManaColor, Integer> artifactSourceTagsAfter = manaPool.getArtifactSourceManaTotals();
+        Map<ManaColor, Integer> artifactSourceTagsAfter = manaPool.getSourceManaByColor(ManaSourceTrait.ARTIFACT);
         for (ManaColor color : ManaColor.values()) {
             int produced = Math.max(0, manaAfter.getOrDefault(color, 0)
                     - manaBefore.getOrDefault(color, 0));
             int alreadyTagged = Math.max(0, artifactSourceTagsAfter.getOrDefault(color, 0)
                     - artifactSourceTagsBefore.getOrDefault(color, 0));
-            manaPool.addArtifactSourceManaTag(color, Math.max(0, produced - alreadyTagged));
+            manaPool.recordSource(color, Math.max(0, produced - alreadyTagged), ManaSourceTrait.ARTIFACT);
         }
     }
 

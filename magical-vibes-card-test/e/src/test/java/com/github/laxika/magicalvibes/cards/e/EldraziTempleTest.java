@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.a.AllIsDust;
 import com.github.laxika.magicalvibes.cards.n.NestInvader;
 import com.github.laxika.magicalvibes.cards.p.PropheticPrism;
@@ -43,7 +44,7 @@ class EldraziTempleTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getColorlessSubtypeSpellOrAbilityMana(CardSubtype.ELDRAZI)).isEqualTo(2);
+                .getRestrictedMana(new ManaRestriction.ColorlessSubtypeSpellsOrAbilities(CardSubtype.ELDRAZI)::equals, ManaColor.COLORLESS)).isEqualTo(2);
     }
 
     @Test
@@ -58,7 +59,7 @@ class EldraziTempleTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getColorlessSubtypeSpellOrAbilityMana(CardSubtype.ELDRAZI)).isZero();
+                .getRestrictedMana(new ManaRestriction.ColorlessSubtypeSpellsOrAbilities(CardSubtype.ELDRAZI)::equals, ManaColor.COLORLESS)).isZero();
     }
 
     @Test
@@ -74,7 +75,7 @@ class EldraziTempleTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not playable");
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getColorlessSubtypeSpellOrAbilityMana(CardSubtype.ELDRAZI)).isEqualTo(2);
+                .getRestrictedMana(new ManaRestriction.ColorlessSubtypeSpellsOrAbilities(CardSubtype.ELDRAZI)::equals, ManaColor.COLORLESS)).isEqualTo(2);
     }
 
     @Test
@@ -90,7 +91,7 @@ class EldraziTempleTest extends BaseCardTest {
         harness.activateAbility(player1, 1, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getColorlessSubtypeSpellOrAbilityMana(CardSubtype.ELDRAZI)).isEqualTo(1);
+                .getRestrictedMana(new ManaRestriction.ColorlessSubtypeSpellsOrAbilities(CardSubtype.ELDRAZI)::equals, ManaColor.COLORLESS)).isEqualTo(1);
     }
 
     private void addReadyTemple() {
@@ -109,7 +110,7 @@ class EldraziTempleTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getColorlessSubtypeSpellOrAbilityMana(CardSubtype.ELDRAZI)).isZero();
+                .getRestrictedMana(new ManaRestriction.ColorlessSubtypeSpellsOrAbilities(CardSubtype.ELDRAZI)::equals, ManaColor.COLORLESS)).isZero();
     }
 
     @Test
@@ -124,7 +125,7 @@ class EldraziTempleTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getColorlessSubtypeSpellOrAbilityMana(CardSubtype.ELDRAZI)).isZero();
+                .getRestrictedMana(new ManaRestriction.ColorlessSubtypeSpellsOrAbilities(CardSubtype.ELDRAZI)::equals, ManaColor.COLORLESS)).isZero();
     }
 
     @Test
@@ -139,7 +140,7 @@ class EldraziTempleTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getColorlessSubtypeSpellOrAbilityMana(CardSubtype.ELDRAZI)).isEqualTo(2);
+                .getRestrictedMana(new ManaRestriction.ColorlessSubtypeSpellsOrAbilities(CardSubtype.ELDRAZI)::equals, ManaColor.COLORLESS)).isEqualTo(2);
     }
 
     @Test
@@ -165,7 +166,7 @@ class EldraziTempleTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getColorlessSubtypeSpellOrAbilityMana(CardSubtype.ELDRAZI)).isEqualTo(2);
+                .getRestrictedMana(new ManaRestriction.ColorlessSubtypeSpellsOrAbilities(CardSubtype.ELDRAZI)::equals, ManaColor.COLORLESS)).isEqualTo(2);
     }
 
     @Test
@@ -179,7 +180,7 @@ class EldraziTempleTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getColorlessSubtypeSpellOrAbilityMana(CardSubtype.ELDRAZI)).isEqualTo(2);
+                .getRestrictedMana(new ManaRestriction.ColorlessSubtypeSpellsOrAbilities(CardSubtype.ELDRAZI)::equals, ManaColor.COLORLESS)).isEqualTo(2);
     }
 
     @Test
@@ -193,7 +194,7 @@ class EldraziTempleTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getColorlessSubtypeSpellOrAbilityMana(CardSubtype.ELDRAZI)).isEqualTo(2);
+                .getRestrictedMana(new ManaRestriction.ColorlessSubtypeSpellsOrAbilities(CardSubtype.ELDRAZI)::equals, ManaColor.COLORLESS)).isEqualTo(2);
     }
 
     @Test
@@ -209,7 +210,7 @@ class EldraziTempleTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(p -> p.getCard().isToken()).hasSize(2);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getColorlessSubtypeSpellOrAbilityMana(CardSubtype.ELDRAZI)).isZero();
+                .getRestrictedMana(new ManaRestriction.ColorlessSubtypeSpellsOrAbilities(CardSubtype.ELDRAZI)::equals, ManaColor.COLORLESS)).isZero();
     }
 
     private static Card colorlessEldrazi(String name, String manaCost) {

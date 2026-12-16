@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.a.AlmightyBrushwagg;
 import com.github.laxika.magicalvibes.cards.o.OfOneMind;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -40,7 +41,7 @@ class HumbleNaturalistTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.GREEN)).isZero();
-        assertThat(pool.getCreatureSpellOnlyMana(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.CreatureSpells.class::isInstance, ManaColor.GREEN)).isEqualTo(1);
     }
 
     @ParameterizedTest
@@ -53,7 +54,7 @@ class HumbleNaturalistTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(color)).isZero();
-        assertThat(pool.getCreatureSpellOnlyMana(color)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.CreatureSpells.class::isInstance, color)).isEqualTo(1);
         assertThat(pool.getTotalAllMana()).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
     }
@@ -68,7 +69,7 @@ class HumbleNaturalistTest extends BaseCardTest {
         harness.castCreature(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureSpellOnlyManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.CreatureSpells.class::isInstance)).isZero();
     }
 
     @Test
@@ -110,7 +111,7 @@ class HumbleNaturalistTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureSpellOnlyManaTotal()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.CreatureSpells.class::isInstance)).isEqualTo(1);
     }
 
     @Test
@@ -132,7 +133,7 @@ class HumbleNaturalistTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureSpellOnlyManaTotal()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.CreatureSpells.class::isInstance)).isEqualTo(1);
     }
 
     private Permanent addReadyNaturalist() {

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -59,14 +60,14 @@ class AlpineMeadowTest extends BaseCardTest {
     void redManaCanPaySnowCosts() {
         tapFor(ManaColor.RED);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowMana(ManaColor.RED)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceMana(ManaSourceTrait.SNOW, ManaColor.RED)).isEqualTo(1);
     }
 
     @Test
     void whiteManaCanPaySnowCosts() {
         tapFor(ManaColor.WHITE);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowMana(ManaColor.WHITE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceMana(ManaSourceTrait.SNOW, ManaColor.WHITE)).isEqualTo(1);
     }
 
     private void tapFor(ManaColor color) {

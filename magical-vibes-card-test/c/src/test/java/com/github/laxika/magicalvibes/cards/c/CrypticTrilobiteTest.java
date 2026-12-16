@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -40,7 +41,7 @@ class CrypticTrilobiteTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(trilobite.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-        assertThat(pool.getAbilityOnlyMana(ManaColor.COLORLESS)).isEqualTo(2);
+        assertThat(pool.getRestrictedMana(ManaRestriction.Abilities.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
         assertThat(pool.get(ManaColor.COLORLESS)).isZero();
     }
 
@@ -66,7 +67,7 @@ class CrypticTrilobiteTest extends BaseCardTest {
 
         assertThat(trilobite.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(trilobite.isTapped()).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getAbilityOnlyManaTotal()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.Abilities.class::isInstance)).isEqualTo(1);
     }
 
     @Test
@@ -114,7 +115,7 @@ class CrypticTrilobiteTest extends BaseCardTest {
         assertThat(trilobite.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(trilobite.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.playerManaPools.get(player1.getId()).getAbilityOnlyManaTotal()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.Abilities.class::isInstance)).isEqualTo(2);
     }
 
     @Test
@@ -126,7 +127,7 @@ class CrypticTrilobiteTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Cryptic Trilobite");
         harness.assertInGraveyard(player1, "Cryptic Trilobite");
-        assertThat(gd.playerManaPools.get(player1.getId()).getAbilityOnlyManaTotal()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.Abilities.class::isInstance)).isEqualTo(2);
     }
 
     @Test
@@ -173,7 +174,7 @@ class CrypticTrilobiteTest extends BaseCardTest {
 
         assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
-        assertThat(gd.playerManaPools.get(player1.getId()).getAbilityOnlyManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.Abilities.class::isInstance)).isZero();
     }
 
     private Permanent addReadyTrilobite(Player player, int counters) {

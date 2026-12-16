@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.c.CopperMyr;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.h.HeartPiercerBow;
@@ -33,7 +34,7 @@ class RenownedWeaponsmithTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyColorless()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
         assertThat(gd.stack).isEmpty();
         assertThat(findPermanent(player1, "Renowned Weaponsmith").isTapped()).isTrue();
     }
@@ -49,7 +50,7 @@ class RenownedWeaponsmithTest extends BaseCardTest {
         harness.castCreature(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     @Test
@@ -123,7 +124,7 @@ class RenownedWeaponsmithTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.activateAbility(player1, 1, null,
                 harness.getPermanentId(player1, "Renowned Weaponsmith"));
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.COLORLESS)).isZero();
         harness.assertInGraveyard(player1, "Vial of Dragonfire");
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Renowned Weaponsmith");

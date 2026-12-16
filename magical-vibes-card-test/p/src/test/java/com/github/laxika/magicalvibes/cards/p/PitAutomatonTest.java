@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.l.LootThePathfinder;
 import com.github.laxika.magicalvibes.model.Card;
@@ -27,13 +28,13 @@ class PitAutomatonTest extends BaseCardTest {
 
         assertThat(source.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.playerManaPools.get(player1.getId()).getAbilityOnlyMana(ManaColor.COLORLESS)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.Abilities.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
 
         harness.activateAbility(player1, 1, 1, null, null);
         harness.passBothPriorities();
 
         assertThat(recipient.isTapped()).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getAbilityOnlyMana(ManaColor.COLORLESS)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.Abilities.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     @Test

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.cards.f.FrostRaptor;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -212,7 +214,7 @@ class SurgingAetherTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castInstant(player1, 0, targetId);
-        gd.playerManaPools.get(player2.getId()).addSnowMana(ManaColor.BLUE, 2);
+        gd.playerManaPools.get(player2.getId()).add(ManaColor.BLUE, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
         harness.activateAbility(player2, 0, 0, null, null);
         harness.passBothPriorities();
         harness.passBothPriorities();

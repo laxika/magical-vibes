@@ -89,7 +89,7 @@ class ManaCostTest {
             cost.payResolutionCost(pool);
 
             assertThat(pool.getTotalAllMana()).isZero();
-            assertThat(pool.getNonartifactSpellProhibitedMana(ManaColor.BLUE)).isZero();
+            assertThat(pool.getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.BLUE)).isZero();
         }
 
         @Test
@@ -101,7 +101,7 @@ class ManaCostTest {
             new ManaCost("{1}").payResolutionCost(pool);
 
             assertThat(pool.get(ManaColor.BLUE)).isZero();
-            assertThat(pool.getNonartifactSpellProhibitedMana(ManaColor.BLUE)).isEqualTo(1);
+            assertThat(pool.getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
             assertThat(new ManaCost("{1}").canPay(pool)).isFalse();
         }
 
@@ -125,8 +125,8 @@ class ManaCostTest {
                     new ManaRestriction.ArtifactSpellsOrAbilities(), new ManaRestriction.NonartifactSpellsProhibited())),
                     0);
 
-            assertThat(pool.getArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE)).isZero();
-            assertThat(pool.getNonartifactSpellProhibitedMana(ManaColor.BLUE)).isEqualTo(1);
+            assertThat(pool.getRestrictedMana(ManaRestriction.ArtifactSpellsOrAbilities.class::isInstance, ManaColor.BLUE)).isZero();
+            assertThat(pool.getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
         }
 
         @Test
@@ -138,8 +138,8 @@ class ManaCostTest {
 
             new ManaCost("{1}").pay(pool, ManaSpendContext.of(ManaSpendContext.Purpose.ABILITY), 0);
 
-            assertThat(pool.getArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE)).isZero();
-            assertThat(pool.getNonartifactSpellProhibitedMana(ManaColor.BLUE)).isEqualTo(1);
+            assertThat(pool.getRestrictedMana(ManaRestriction.ArtifactSpellsOrAbilities.class::isInstance, ManaColor.BLUE)).isZero();
+            assertThat(pool.getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
         }
     }
 
@@ -161,7 +161,7 @@ class ManaCostTest {
             cost.payResolutionCost(pool);
 
             assertThat(pool.getTotalAllMana()).isZero();
-            assertThat(pool.getPersistentPowerstoneOnlyColorless()).isZero();
+            assertThat(pool.count(unit -> unit.color() == ManaColor.COLORLESS && unit.expiry() == ManaExpiry.END_OF_TURN && unit.restriction() instanceof ManaRestriction.NonartifactSpellsProhibited)).isZero();
         }
 
         @Test
@@ -188,8 +188,8 @@ class ManaCostTest {
             cost.payResolutionCost(pool, 2);
 
             assertThat(pool.get(ManaColor.COLORLESS)).isEqualTo(1);
-            assertThat(pool.getPowerstoneOnlyColorless()).isZero();
-            assertThat(pool.getAbilityOnlyMana(ManaColor.COLORLESS)).isEqualTo(1);
+            assertThat(pool.getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isZero();
+            assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.Abilities || r instanceof ManaRestriction.SpellsProhibited, ManaColor.COLORLESS)).isEqualTo(1);
         }
     }
 
@@ -235,8 +235,8 @@ class ManaCostTest {
             new ManaCost("{1}").payForSpecialAction(pool);
 
             assertThat(pool.get(ManaColor.COLORLESS)).isEqualTo(1);
-            assertThat(pool.getAbilityOnlyMana(ManaColor.COLORLESS)).isEqualTo(2);
-            assertThat(pool.getSpellProhibitedMana(ManaColor.COLORLESS)).isEqualTo(1);
+            assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.Abilities || r instanceof ManaRestriction.SpellsProhibited, ManaColor.COLORLESS)).isEqualTo(2);
+            assertThat(pool.getRestrictedMana(ManaRestriction.SpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
         }
 
         @Test
@@ -248,8 +248,8 @@ class ManaCostTest {
 
             new ManaCost("{1}").payForSpecialAction(pool);
 
-            assertThat(pool.getPowerstoneOnlyColorless()).isEqualTo(1);
-            assertThat(pool.getPersistentPowerstoneOnlyColorless()).isEqualTo(1);
+            assertThat(pool.getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
+            assertThat(pool.count(unit -> unit.color() == ManaColor.COLORLESS && unit.expiry() == ManaExpiry.END_OF_TURN && unit.restriction() instanceof ManaRestriction.NonartifactSpellsProhibited)).isEqualTo(1);
         }
 
         @Test
@@ -261,8 +261,8 @@ class ManaCostTest {
 
             new ManaCost("{1}").pay(pool, ManaSpendContext.of(ManaSpendContext.Purpose.ABILITY), 0);
 
-            assertThat(pool.getAbilityOnlyMana(ManaColor.COLORLESS)).isEqualTo(1);
-            assertThat(pool.getSpellProhibitedMana(ManaColor.COLORLESS)).isEqualTo(1);
+            assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.Abilities || r instanceof ManaRestriction.SpellsProhibited, ManaColor.COLORLESS)).isEqualTo(1);
+            assertThat(pool.getRestrictedMana(ManaRestriction.SpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
         }
     }
 
@@ -273,7 +273,7 @@ class ManaCostTest {
         @Test
         void snowColorlessManaCanPayAColoredAndGenericCostWhenPermitted() {
             ManaPool pool = new ManaPool();
-            pool.addSnowMana(ManaColor.COLORLESS, 2);
+            pool.add(ManaColor.COLORLESS, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
             ManaSpendContext snowAsAnyColor = ManaSpendContext.NONE
                     .withPermissions(ManaSpendPermissions.snowManaAsAnyColor());
             ManaCost cost = new ManaCost("{1}{G}");
@@ -294,7 +294,7 @@ class ManaCostTest {
         @DisplayName("An {S} symbol spends snow mana and the rest of the cost spends other mana first")
         void snowSymbolKeepsSnowManaForTheRest() {
             ManaPool pool = new ManaPool();
-            pool.addSnowMana(ManaColor.GREEN, 2);
+            pool.add(ManaColor.GREEN, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
             pool.add(ManaColor.GREEN, 1);
 
             pool.beginSpendLog();
@@ -302,7 +302,7 @@ class ManaCostTest {
             ManaPayment spent = pool.endSpendLog();
 
             assertThat(spent.count(ManaSourceTrait.SNOW)).isEqualTo(1);
-            assertThat(pool.getSnowMana(ManaColor.GREEN)).isEqualTo(1);
+            assertThat(pool.getSourceMana(ManaSourceTrait.SNOW, ManaColor.GREEN)).isEqualTo(1);
             assertThat(pool.get(ManaColor.GREEN)).isEqualTo(1);
         }
 
@@ -328,7 +328,7 @@ class ManaCostTest {
             cost.payBasicLandOnly(pool, ManaSpendContext.NONE, 0, 0);
             ManaPayment spent = pool.endSpendLog();
 
-            assertThat(pool.getBasicLandManaTotal()).isZero();
+            assertThat(pool.getSourceManaTotal(ManaSourceTrait.BASIC_LAND)).isZero();
             assertThat(pool.get(ManaColor.RED)).isEqualTo(2);
             assertThat(spent.count(ManaSourceTrait.SNOW)).isEqualTo(2);
             assertThat(cost.canPayBasicLandOnly(pool)).isFalse();
@@ -346,7 +346,7 @@ class ManaCostTest {
             assertThat(cost.canPayCreatureOnly(pool)).isTrue();
             cost.payCreatureOnly(pool, ManaSpendContext.NONE, 0);
 
-            assertThat(pool.getCreatureManaTotal()).isZero();
+            assertThat(pool.getSourceManaTotal(ManaSourceTrait.CREATURE)).isZero();
             assertThat(pool.get(ManaColor.GREEN)).isEqualTo(2);
             assertThat(pool.get(ManaColor.WHITE)).isZero();
         }
@@ -665,7 +665,7 @@ class ManaCostTest {
 
             assertThat(cost.canPay(pool, flashback, 2)).isTrue();
             cost.pay(pool, flashback, 2);
-            assertThat(pool.getFlashbackOnlyManaTotal()).isEqualTo(1);
+            assertThat(pool.getRestrictedManaTotal(ManaRestriction.FlashbackSpellsFromGraveyard.class::isInstance)).isEqualTo(1);
         }
 
         @Test
@@ -1074,8 +1074,8 @@ class ManaCostTest {
         @DisplayName("{S} is paid with snow mana of a color the colored symbols don't need")
         void snowSymbolLeavesTheSnowManaAColoredSymbolNeeds() {
             ManaPool pool = new ManaPool();
-            pool.addSnowMana(ManaColor.WHITE, 1);
-            pool.addSnowMana(ManaColor.GREEN, 1);
+            pool.add(ManaColor.WHITE, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
+            pool.add(ManaColor.GREEN, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
             ManaCost cost = new ManaCost("{S}{W}");
 
             assertThat(cost.canPay(pool)).isTrue();
@@ -1150,14 +1150,14 @@ class ManaCostTest {
         void canPayDoesNotChangeThePool() {
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.WHITE, 1);
-            pool.addSnowMana(ManaColor.BLUE, 2);
+            pool.add(ManaColor.BLUE, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
             new ManaRestriction.ArtifactSpells().applyTo(pool, ManaColor.COLORLESS, 1);
 
             new ManaCost("{S}{W/U}{2}").canPay(pool);
 
             assertThat(pool.get(ManaColor.WHITE)).isEqualTo(1);
-            assertThat(pool.getSnowMana(ManaColor.BLUE)).isEqualTo(2);
-            assertThat(pool.getArtifactOnlyColorless()).isEqualTo(1);
+            assertThat(pool.getSourceMana(ManaSourceTrait.SNOW, ManaColor.BLUE)).isEqualTo(2);
+            assertThat(pool.getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
         }
     }
 
@@ -1176,7 +1176,7 @@ class ManaCostTest {
 
             new ManaCost("{1}").pay(pool, artifact, 0, 0);
 
-            assertThat(pool.getArtifactOnlyColorless()).isZero();
+            assertThat(pool.getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.COLORLESS)).isZero();
             assertThat(pool.get(ManaColor.COLORLESS)).isEqualTo(1);
         }
 
@@ -1269,7 +1269,7 @@ class ManaCostTest {
             ManaPayment payment = new ManaCost("{W}").pay(pool,
                     ManaSpendContext.NONE.acceptingRestrictions(Set.of(LEGENDARY)), 0, 0);
 
-            assertThat(pool.getLegendarySpellOnlyMana(ManaColor.WHITE)).isZero();
+            assertThat(pool.getRestrictedMana(ManaRestriction.LegendarySpells.class::isInstance, ManaColor.WHITE)).isZero();
             assertThat(pool.get(ManaColor.WHITE)).isEqualTo(1);
             assertThat(payment.units()).containsOnlyKeys(new ManaUnit(ManaColor.WHITE, LEGENDARY, Set.of(),
                     ManaProvenance.NONE, ManaExpiry.STEP));
@@ -1280,14 +1280,14 @@ class ManaCostTest {
         void narrowerRestrictionIsSpentFirst() {
             ManaPool pool = new ManaPool();
             LEGENDARY.applyTo(pool, ManaColor.GREEN, 1);
-            pool.addSubtypeCreatureMana(CardSubtype.ELF, ManaColor.GREEN, 1);
+            new ManaRestriction.SubtypeCreatureSpells(CardSubtype.ELF).applyTo(pool, ManaColor.GREEN, 1);
             ManaSpendContext context = ManaSpendContext.NONE.acceptingRestrictions(
                     Set.of(LEGENDARY, new ManaRestriction.SubtypeCreatureSpells(CardSubtype.ELF)));
 
             new ManaCost("{G}").pay(pool, context, 0, 0);
 
-            assertThat(pool.getSubtypeCreatureManaForColor(Set.of(CardSubtype.ELF), ManaColor.GREEN)).isZero();
-            assertThat(pool.getLegendarySpellOnlyMana(ManaColor.GREEN)).isEqualTo(1);
+            assertThat(pool.getRestrictedMana(new ManaRestriction.SubtypeCreatureSpells(CardSubtype.ELF)::equals, ManaColor.GREEN)).isZero();
+            assertThat(pool.getRestrictedMana(ManaRestriction.LegendarySpells.class::isInstance, ManaColor.GREEN)).isEqualTo(1);
         }
 
         @Test
@@ -1299,7 +1299,7 @@ class ManaCostTest {
             assertThat(pool.get(ManaColor.COLORLESS)).isZero();
             assertThat(pool.getTotal()).isZero();
             assertThat(pool.getTotalAllMana()).isEqualTo(2);
-            assertThat(pool.getLegendarySpellOnlyColorless()).isEqualTo(2);
+            assertThat(pool.getRestrictedMana(ManaRestriction.LegendarySpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
             assertThat(pool.toMap()).containsEntry("C", 2);
         }
 
@@ -1430,7 +1430,7 @@ class ManaCostTest {
         @DisplayName("Snow mana spendable as any color pays colored symbols but other mana doesn't")
         void snowAsAnyColor() {
             ManaPool pool = new ManaPool();
-            pool.addSnowMana(ManaColor.GREEN, 1);
+            pool.add(ManaColor.GREEN, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
             pool.add(ManaColor.RED, 1);
             ManaSpendContext snowAsAnyColor = ManaSpendContext.NONE
                     .withPermissions(ManaSpendPermissions.snowManaAsAnyColor());
@@ -1484,7 +1484,7 @@ class ManaCostTest {
         void paymentPermissionsCombine() {
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.WHITE, 1);
-            pool.addSnowMana(ManaColor.GREEN, 1);
+            pool.add(ManaColor.GREEN, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
             ManaSpendContext snowAsAnyColor = ManaSpendContext.NONE
                     .withPermissions(ManaSpendPermissions.snowManaAsAnyColor());
 
@@ -1594,7 +1594,7 @@ class ManaCostTest {
                     pool.add(COLORS[c], plain[c]);
                 }
                 if (snow[c] > 0) {
-                    pool.addSnowMana(COLORS[c], snow[c]);
+                    pool.add(COLORS[c], snow[c], ManaProvenance.of(ManaSourceTrait.SNOW));
                 }
             }
             return pool;
@@ -1723,7 +1723,7 @@ class ManaCostTest {
 
             new ManaCost("{X}{1}").pay(pool, 1);
 
-            assertThat(pool.getXCostOnlyColorless()).isEqualTo(1);
+            assertThat(pool.getRestrictedMana(ManaRestriction.XCosts.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
         }
 
         @Test
@@ -1760,7 +1760,7 @@ class ManaCostTest {
             new ManaCost("{G}").pay(pool,
                     ManaSpendContext.NONE.acceptingRestrictions(Set.of(new ManaRestriction.CreatureSpells())), 0);
 
-            assertThat(pool.getCreatureSpellOnlyMana(ManaColor.GREEN)).isZero();
+            assertThat(pool.getRestrictedMana(ManaRestriction.CreatureSpells.class::isInstance, ManaColor.GREEN)).isZero();
             assertThat(pool.get(ManaColor.GREEN)).isEqualTo(1);
         }
     }

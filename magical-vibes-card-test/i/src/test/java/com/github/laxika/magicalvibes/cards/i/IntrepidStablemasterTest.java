@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.cards.l.LuxuriousLocomotive;
@@ -111,7 +112,7 @@ class IntrepidStablemasterTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(2);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOnlyManaForColor(Set.of(CardSubtype.MOUNT), color)).isEqualTo(2);
+                .getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().contains(CardSubtype.MOUNT), color)).isEqualTo(2);
         harness.setHand(player1, List.of(new LuxuriousLocomotive()));
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.castArtifact(player1, 0);

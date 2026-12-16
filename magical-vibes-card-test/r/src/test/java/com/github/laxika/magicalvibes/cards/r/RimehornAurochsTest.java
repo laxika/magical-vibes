@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.b.BorealCentaur;
 import com.github.laxika.magicalvibes.cards.b.BullAurochs;
@@ -53,7 +55,7 @@ class RimehornAurochsTest extends BaseCardTest {
         addCreatureReady(player1, new RimehornAurochs());
         Permanent attacker = addCreatureReady(player1, new BorealCentaur());
         Permanent blocker = addCreatureReady(player2, new BorealCentaur());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbilityWithMultiTargets(player1, 0, 0, List.of(blocker.getId(), attacker.getId()));
@@ -76,7 +78,7 @@ class RimehornAurochsTest extends BaseCardTest {
         Permanent attacker = addCreatureReady(player1, new BorealCentaur());
         Permanent blocker = addCreatureReady(player2, new BorealCentaur());
         blocker.tap();
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbilityWithMultiTargets(player1, 0, 0, List.of(blocker.getId(), attacker.getId()));
@@ -92,7 +94,7 @@ class RimehornAurochsTest extends BaseCardTest {
     @DisplayName("The same creature can be chosen for both target positions")
     void allowsSameCreatureForBothTargets() {
         Permanent rimehorn = addCreatureReady(player1, new RimehornAurochs());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbilityWithMultiTargets(player1, 0, 0, List.of(rimehorn.getId(), rimehorn.getId()));
@@ -122,7 +124,7 @@ class RimehornAurochsTest extends BaseCardTest {
         addCreatureReady(player1, new RimehornAurochs());
         Permanent attacker = addCreatureReady(player1, new BorealCentaur());
         Permanent blocker = addCreatureReady(player2, new BorealCentaur());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateAbilityWithMultiTargets(player1, 0, 0, List.of(blocker.getId(), attacker.getId()));

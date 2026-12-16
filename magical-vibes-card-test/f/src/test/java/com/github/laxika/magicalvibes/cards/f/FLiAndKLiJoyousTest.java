@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.d.DNedainBlade;
 import com.github.laxika.magicalvibes.cards.d.DwarvenWarriors;
 import com.github.laxika.magicalvibes.cards.g.Guttersnipe;
@@ -35,7 +36,7 @@ class FLiAndKLiJoyousTest extends BaseCardTest {
         harness.handleListChoice(player1, "RED");
 
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOnlyManaForColor(ALLOWED_SUBTYPES, ManaColor.RED)).isEqualTo(2);
+                .getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().stream().anyMatch(ALLOWED_SUBTYPES::contains), ManaColor.RED)).isEqualTo(2);
     }
 
     @Test
@@ -99,7 +100,7 @@ class FLiAndKLiJoyousTest extends BaseCardTest {
         assertThat(source.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOnlyManaForColor(ALLOWED_SUBTYPES, ManaColor.RED)).isEqualTo(2);
+                .getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().stream().anyMatch(ALLOWED_SUBTYPES::contains), ManaColor.RED)).isEqualTo(2);
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -115,7 +116,7 @@ class FLiAndKLiJoyousTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Dwarven Warriors");
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOnlyManaForColor(ALLOWED_SUBTYPES, ManaColor.RED)).isZero();
+                .getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().stream().anyMatch(ALLOWED_SUBTYPES::contains), ManaColor.RED)).isZero();
     }
 
     @Test
@@ -132,7 +133,7 @@ class FLiAndKLiJoyousTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOnlyManaForColor(ALLOWED_SUBTYPES, ManaColor.RED)).isEqualTo(1);
+                .getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().stream().anyMatch(ALLOWED_SUBTYPES::contains), ManaColor.RED)).isEqualTo(1);
     }
 
     @Test
@@ -146,7 +147,7 @@ class FLiAndKLiJoyousTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(blade.getAttachedTo()).isNull();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOnlyManaForColor(ALLOWED_SUBTYPES, ManaColor.RED)).isEqualTo(2);
+                .getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().stream().anyMatch(ALLOWED_SUBTYPES::contains), ManaColor.RED)).isEqualTo(2);
     }
 
     @Test
@@ -159,7 +160,7 @@ class FLiAndKLiJoyousTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not playable");
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOnlyManaForColor(ALLOWED_SUBTYPES, ManaColor.RED)).isEqualTo(2);
+                .getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().stream().anyMatch(ALLOWED_SUBTYPES::contains), ManaColor.RED)).isEqualTo(2);
     }
 
     private void addRestrictedMana() {

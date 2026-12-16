@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
@@ -233,10 +235,9 @@ public class AiManaManager {
                 : new ManaPool(currentPool);
         for (ManaSourceOptions source : sources) {
             for (ManaOption option : source.options()) {
-                option.output().forEach(maximumPool::add);
-                if (source.creature()) {
-                    option.output().forEach(maximumPool::addCreatureMana);
-                }
+                ManaProvenance provenance = source.creature()
+                        ? ManaProvenance.of(ManaSourceTrait.CREATURE) : ManaProvenance.NONE;
+                option.output().forEach((color, amount) -> maximumPool.add(color, amount, provenance));
             }
         }
         if (!requirement.isSatisfied(maximumPool, Set.of())) {
@@ -707,10 +708,9 @@ public class AiManaManager {
         ManaSourceOptions source = sources.get(sourceIndex);
         for (ManaOption option : source.options()) {
             ManaPool nextPool = new ManaPool(pool);
-            option.output().forEach(nextPool::add);
-            if (source.creature()) {
-                option.output().forEach(nextPool::addCreatureMana);
-            }
+            ManaProvenance provenance = source.creature()
+                    ? ManaProvenance.of(ManaSourceTrait.CREATURE) : ManaProvenance.NONE;
+            option.output().forEach((color, amount) -> nextPool.add(color, amount, provenance));
             activations.add(option.activation());
             activatedPermanentIds.add(option.activation().permanentId());
             searchPaymentPlans(sources, sourceIndex + 1, requirement, nextPool, activations,
@@ -741,10 +741,9 @@ public class AiManaManager {
         ManaSourceOptions source = sources.get(sourceIndex);
         for (ManaOption option : source.options()) {
             ManaPool nextPool = new ManaPool(pool);
-            option.output().forEach(nextPool::add);
-            if (source.creature()) {
-                option.output().forEach(nextPool::addCreatureMana);
-            }
+            ManaProvenance provenance = source.creature()
+                    ? ManaProvenance.of(ManaSourceTrait.CREATURE) : ManaProvenance.NONE;
+            option.output().forEach((color, amount) -> nextPool.add(color, amount, provenance));
             activations.add(option.activation());
             activatedPermanentIds.add(option.activation().permanentId());
             if (hasPaymentPlan(sources, sourceIndex + 1, requirement, nextPool,
@@ -964,8 +963,8 @@ public class AiManaManager {
      * The mana-output options one activation offers, priced for the payment search. Only mana that
      * lands in the plain pool is modelled: a spend-restricted any-color producer (Cavern of Souls,
      * Ancient Ziggurat, Somberwald Sage) is worth nothing here, because the search adds its output
-     * to a plain {@link ManaPool} and asks {@link ManaCost#canPay} — which cannot spend from the
-     * restricted bucket the engine actually pays it into. Counting it built plans that tapped every
+     * to a plain {@link ManaPool} and asks {@link ManaCost#canPay} — which cannot spend the
+     * restricted units the engine actually adds. Counting it built plans that tapped every
      * source and still left the cost unpaid, and the AI then sent a cast the engine had to refuse.
      */
     private List<ManaOption> manaOptionsForEffects(UUID permanentId, Integer abilityIndex,
@@ -1278,7 +1277,7 @@ public class AiManaManager {
             for (ManaColor color : ManaColor.values()) {
                 int added = pool.get(color) - before.get(color);
                 if (added > 0) {
-                    pool.addBasicLandManaTag(color, added);
+                    pool.recordSource(color, added, ManaSourceTrait.BASIC_LAND);
                 }
             }
         }

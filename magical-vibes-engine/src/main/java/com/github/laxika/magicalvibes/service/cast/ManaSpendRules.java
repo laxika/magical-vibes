@@ -36,8 +36,9 @@ import java.util.UUID;
  * (CR 106.6): which restricted units a payment may spend, judged against what it pays for ({@link ManaPaidFor}),
  * which riders fire for a spell or an ability (a payment spends mana whose rider fires first and mana whose riders
  * can't fire last), and what the riders of the units a spell's payment spent do to that spell, one effect per unit.
- * It builds each payment's {@link ManaSpendContext}. It also works out the permissions to spend mana as though it were mana of another color or type that
- * apply to a payment (CR 609.4b), which are the payer's and the payment's, not the mana's.
+ * It works out the permissions to spend mana as though it were mana of another color or type that apply to a
+ * payment (CR 609.4b), which are the payer's and the payment's, not the mana's, and builds each payment's
+ * {@link ManaSpendContext} ({@link #contextFor}).
  */
 @Service
 @RequiredArgsConstructor

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.cards.c.CaptainAmericasShield;
 import com.github.laxika.magicalvibes.cards.h.HawkeyeYoungAvenger;
@@ -42,7 +43,7 @@ class AvengersTowerTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.RED)).isZero();
-        assertThat(pool.getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.HERO), ManaColor.RED))
+        assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.HERO), ManaColor.RED))
                 .isEqualTo(1);
     }
 

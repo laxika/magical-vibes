@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.b.BoggartPrankster;
 import com.github.laxika.magicalvibes.cards.f.FormidableSpeaker;
 import com.github.laxika.magicalvibes.cards.g.GhostlyChangeling;
@@ -62,7 +63,7 @@ class EclipsedRealmsTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.BLUE)).isZero();
-        assertThat(pool.getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.FAERIE), ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.FAERIE), ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
@@ -128,7 +129,7 @@ class EclipsedRealmsTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.handleListChoice(player1, "GREEN");
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.TREEFOLK), ManaColor.GREEN))
+                .getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.TREEFOLK), ManaColor.GREEN))
                 .isEqualTo(1);
     }
 
@@ -172,7 +173,7 @@ class EclipsedRealmsTest extends BaseCardTest {
 
         assertThat(land.isTapped()).isFalse();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.ELF), ManaColor.BLUE)).isZero();
+                .getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.ELF), ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -215,7 +216,7 @@ class EclipsedRealmsTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, changeling)).isEqualTo(powerBefore + 1);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.ELF), ManaColor.BLACK)).isZero();
+                .getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.ELF), ManaColor.BLACK)).isZero();
     }
 
     @Test
@@ -232,7 +233,7 @@ class EclipsedRealmsTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, speaker)).isEqualTo(powerBefore + 3);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.TREEFOLK), ManaColor.BLACK)).isZero();
+                .getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.TREEFOLK), ManaColor.BLACK)).isZero();
     }
 
     @Test
@@ -267,7 +268,7 @@ class EclipsedRealmsTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(elf);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.ELF), ManaColor.RED)).isZero();
+                .getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.ELF), ManaColor.RED)).isZero();
     }
 
     private Permanent addLand(CardSubtype chosenSubtype) {

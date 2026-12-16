@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -51,7 +52,7 @@ class EchoingCavernTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.BLUE)).isZero();
-        assertThat(pool.getSubtypeSpellOnlyManaForColor(Set.of(CardSubtype.MERFOLK), ManaColor.BLUE))
+        assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().contains(CardSubtype.MERFOLK), ManaColor.BLUE))
                 .isEqualTo(1);
     }
 

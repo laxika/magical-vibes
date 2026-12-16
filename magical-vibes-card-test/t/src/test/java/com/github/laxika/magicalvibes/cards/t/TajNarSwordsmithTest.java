@@ -147,7 +147,7 @@ class TajNarSwordsmithTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class)).isNull();
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyColorless()).isEqualTo(3);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(3);
     }
 
     @Test
@@ -161,7 +161,7 @@ class TajNarSwordsmithTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class)).isNull();
-        assertThat(gd.playerManaPools.get(player1.getId()).getMyrOnlyColorless()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.MYR)::equals, ManaColor.COLORLESS)).isEqualTo(2);
     }
     private void castSwordsmithWithMana(int mana) {
         harness.setHand(player1, List.of(new TajNarSwordsmith()));

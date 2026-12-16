@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.c.CoilingOracle;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -52,7 +53,7 @@ class ObsidianObeliskTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.BLUE)).isZero();
-        assertThat(pool.getMulticoloredSpellOnlyMana(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.MulticoloredSpells.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
@@ -91,7 +92,7 @@ class ObsidianObeliskTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.handleListChoice(player1, color.name());
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getMulticoloredSpellOnlyMana(color)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.MulticoloredSpells.class::isInstance, color)).isEqualTo(1);
         assertThat(gd.playerBattlefields.get(player1.getId()).getFirst().isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
     }
@@ -107,7 +108,7 @@ class ObsidianObeliskTest extends BaseCardTest {
         harness.castCreature(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getMulticoloredSpellOnlyMana(ManaColor.BLUE)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.MulticoloredSpells.class::isInstance, ManaColor.BLUE)).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
     }
 
@@ -121,7 +122,7 @@ class ObsidianObeliskTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castArtifact(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getMulticoloredSpellOnlyMana(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.MulticoloredSpells.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test

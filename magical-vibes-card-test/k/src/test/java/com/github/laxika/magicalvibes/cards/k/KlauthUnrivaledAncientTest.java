@@ -39,7 +39,7 @@ class KlauthUnrivaledAncientTest extends BaseCardTest {
         harness.handleListChoice(player1, "RED");
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getSpellOnlyManaTotal()).isEqualTo(6);
+        assertThat(pool.getRestrictedManaTotal(ManaRestriction.Spells.class::isInstance)).isEqualTo(6);
         assertThat(pool.getTotalAllMana()).isEqualTo(6);
         assertThat(persistentSpellOnlyMana(pool, ManaColor.RED)).isEqualTo(2);
         assertThat(persistentSpellOnlyMana(pool, ManaColor.WHITE)).isEqualTo(1);
@@ -72,7 +72,7 @@ class KlauthUnrivaledAncientTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(12);
-        assertThat(gd.playerManaPools.get(player1.getId()).getSpellOnlyManaTotal()).isEqualTo(5);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.Spells.class::isInstance)).isEqualTo(5);
         assertThatThrownBy(() -> harness.activateAbility(player1, 2, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -90,7 +90,7 @@ class KlauthUnrivaledAncientTest extends BaseCardTest {
         resolveAllTriggers();
         chooseAllManaRed();
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getSpellOnlyManaTotal()).isEqualTo(9);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.Spells.class::isInstance)).isEqualTo(9);
     }
 
     @Test
@@ -107,7 +107,7 @@ class KlauthUnrivaledAncientTest extends BaseCardTest {
         chooseAllManaRed();
 
         harness.assertInGraveyard(player1, "Grizzly Bears");
-        assertThat(gd.playerManaPools.get(player1.getId()).getSpellOnlyManaTotal()).isEqualTo(4);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.Spells.class::isInstance)).isEqualTo(4);
     }
 
     @Test
@@ -121,7 +121,7 @@ class KlauthUnrivaledAncientTest extends BaseCardTest {
         chooseAllManaRed();
 
         harness.passUntil(player1, TurnStep.POSTCOMBAT_MAIN);
-        assertThat(gd.playerManaPools.get(player1.getId()).getSpellOnlyManaTotal()).isEqualTo(4);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.Spells.class::isInstance)).isEqualTo(4);
         harness.passUntil(player1, TurnStep.END_STEP);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(4);
         harness.passUntil(player2, TurnStep.UPKEEP);

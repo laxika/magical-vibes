@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.h.HoodedHydra;
 import com.github.laxika.magicalvibes.cards.n.NaturalAffinity;
 import com.github.laxika.magicalvibes.cards.o.Opalescence;
@@ -34,7 +35,7 @@ class FoodChainTest extends BaseCardTest {
         harness.handleListChoice(player1, "GREEN");
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getCreatureSpellOnlyMana(ManaColor.GREEN)).isEqualTo(3);
+        assertThat(pool.getRestrictedMana(ManaRestriction.CreatureSpells.class::isInstance, ManaColor.GREEN)).isEqualTo(3);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(fodder);
         assertThat(gd.exiledCards).extracting(entry -> entry.card().getName()).contains("Rushwood Dryad");
     }
@@ -80,7 +81,7 @@ class FoodChainTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Rushwood Dryad");
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureSpellOnlyMana(ManaColor.GREEN))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CreatureSpells.class::isInstance, ManaColor.GREEN))
                 .isEqualTo(1);
     }
 
@@ -110,7 +111,7 @@ class FoodChainTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(chain);
         assertThat(gd.exiledCards).extracting(entry -> entry.card().getId()).contains(chain.getCard().getId());
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureSpellOnlyMana(ManaColor.WHITE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CreatureSpells.class::isInstance, ManaColor.WHITE))
                 .isEqualTo(4);
         assertThat(gd.stack).isEmpty();
     }
@@ -127,7 +128,7 @@ class FoodChainTest extends BaseCardTest {
         harness.handleListChoice(player1, "BLACK");
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(land);
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureSpellOnlyMana(ManaColor.BLACK))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CreatureSpells.class::isInstance, ManaColor.BLACK))
                 .isEqualTo(1);
     }
 
@@ -143,7 +144,7 @@ class FoodChainTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
         harness.handleListChoice(player1, "RED");
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureSpellOnlyMana(ManaColor.RED))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CreatureSpells.class::isInstance, ManaColor.RED))
                 .isEqualTo(1);
     }
 
@@ -164,7 +165,7 @@ class FoodChainTest extends BaseCardTest {
         harness.handleListChoice(player1, "BLUE");
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(other).doesNotContain(faceDown);
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureSpellOnlyMana(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CreatureSpells.class::isInstance, ManaColor.BLUE))
                 .isEqualTo(1);
     }
 
@@ -180,7 +181,7 @@ class FoodChainTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureSpellOnlyMana(ManaColor.GREEN))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CreatureSpells.class::isInstance, ManaColor.GREEN))
                 .isEqualTo(3);
         assertThat(gd.stack).isEmpty();
     }
@@ -200,8 +201,8 @@ class FoodChainTest extends BaseCardTest {
         harness.handleListChoice(player1, "BLUE");
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getCreatureSpellOnlyMana(ManaColor.GREEN)).isEqualTo(3);
-        assertThat(pool.getCreatureSpellOnlyMana(ManaColor.BLUE)).isEqualTo(3);
+        assertThat(pool.getRestrictedMana(ManaRestriction.CreatureSpells.class::isInstance, ManaColor.GREEN)).isEqualTo(3);
+        assertThat(pool.getRestrictedMana(ManaRestriction.CreatureSpells.class::isInstance, ManaColor.BLUE)).isEqualTo(3);
         assertThat(gd.exiledCards).hasSize(2);
         assertThat(gd.stack).isEmpty();
     }

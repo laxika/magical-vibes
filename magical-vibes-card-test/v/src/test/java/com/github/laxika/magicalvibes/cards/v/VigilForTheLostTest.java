@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.cards.c.CruelEdict;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MyrReservoir;
@@ -229,7 +230,7 @@ class VigilForTheLostTest extends BaseCardTest {
         harness.handleXValueChosen(player1, 4);
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(lifeBefore + 4);
-        assertThat(gd.playerManaPools.get(player1.getId()).getXCostOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.XCosts.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     // ===== Resolving with no mana =====
@@ -420,7 +421,7 @@ class VigilForTheLostTest extends BaseCardTest {
         assertThat(choice.maxValue()).isEqualTo(1);
         harness.handleXValueChosen(player1, 1);
         harness.assertLife(player1, lifeBefore + 1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getMyrOnlyColorless()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.MYR)::equals, ManaColor.COLORLESS)).isEqualTo(2);
     }
 
     @Test
@@ -445,6 +446,6 @@ class VigilForTheLostTest extends BaseCardTest {
         gs.activateAbility(gd, player1, 0, 0, null, null, null);
         harness.handleXValueChosen(player1, 4);
         harness.assertLife(player1, lifeBefore + 4);
-        assertThat(gd.playerManaPools.get(player1.getId()).getXCostOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.XCosts.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 }

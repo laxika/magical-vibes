@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.d.DragonWhelp;
 import com.github.laxika.magicalvibes.cards.l.LightningStrike;
 import com.github.laxika.magicalvibes.cards.e.ElectrostaticInfantry;
@@ -34,9 +35,9 @@ class RivazOfTheClawTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(rivaz.isTapped()).isTrue();
-        assertThat(pool.getSubtypeCreatureManaForColor(Set.of(CardSubtype.DRAGON), ManaColor.RED))
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SubtypeCreatureSpells(CardSubtype.DRAGON)::equals, ManaColor.RED))
                 .isEqualTo(1);
-        assertThat(pool.getSubtypeCreatureManaForColor(Set.of(CardSubtype.DRAGON), ManaColor.BLUE))
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SubtypeCreatureSpells(CardSubtype.DRAGON)::equals, ManaColor.BLUE))
                 .isEqualTo(1);
     }
 

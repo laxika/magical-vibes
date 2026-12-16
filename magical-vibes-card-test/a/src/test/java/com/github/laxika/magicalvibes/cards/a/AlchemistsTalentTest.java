@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.cards.c.Counterspell;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
@@ -59,7 +60,7 @@ class AlchemistsTalentTest extends BaseCardTest {
         harness.activateAbility(player1, 1, 1, null, null);
         harness.handleListChoice(player1, "RED");
         assertThat(talent.getClassLevel()).isEqualTo(3);
-        assertThat(gd.playerManaPools.get(player1.getId()).getTreasureManaTotal()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.TREASURE)).isEqualTo(2);
         harness.castInstant(player1, 0, player2.getId());
         resolveAllTriggers();
 

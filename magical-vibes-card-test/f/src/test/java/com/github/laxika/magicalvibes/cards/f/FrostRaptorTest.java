@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.cards.r.Resize;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -24,7 +26,7 @@ class FrostRaptorTest extends BaseCardTest {
         Permanent raptor = harness.addToBattlefieldAndReturn(player1, new FrostRaptor());
         raptor.setSummoningSick(true);
         raptor.tap();
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.BLUE, 2);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.BLUE, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -40,8 +42,8 @@ class FrostRaptorTest extends BaseCardTest {
         harness.setHand(player2, List.of(new Resize()));
         harness.addMana(player2, ManaColor.GREEN, 2);
         harness.castInstant(player2, 0, raptor.getId());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.BLUE, 1);
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.WHITE, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.BLUE, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.WHITE, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -57,7 +59,7 @@ class FrostRaptorTest extends BaseCardTest {
     @DisplayName("Shroud does not prevent activating the ability again")
     void canActivateWhileShrouded() {
         Permanent raptor = addCreatureReady(player1, new FrostRaptor());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.BLUE, 4);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.BLUE, 4, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -65,14 +67,14 @@ class FrostRaptorTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, raptor, Keyword.SHROUD)).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
     }
 
     @Test
     @DisplayName("One snow mana plus regular mana cannot pay the activation cost")
     void mixedSnowAndRegularManaCannotPayCost() {
         addCreatureReady(player1, new FrostRaptor());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.BLUE, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.BLUE, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
         harness.addMana(player1, ManaColor.BLUE, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
@@ -84,7 +86,7 @@ class FrostRaptorTest extends BaseCardTest {
     @DisplayName("Two snow mana grants shroud until end of turn")
     void snowManaGrantsShroud() {
         Permanent raptor = addCreatureReady(player1, new FrostRaptor());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 2);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -96,7 +98,7 @@ class FrostRaptorTest extends BaseCardTest {
     @DisplayName("One snow mana cannot pay the two-snow activation cost")
     void oneSnowManaCannotPayActivationCost() {
         addCreatureReady(player1, new FrostRaptor());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -118,7 +120,7 @@ class FrostRaptorTest extends BaseCardTest {
     @DisplayName("Shroud wears off at end of turn")
     void shroudWearsOffAtEndOfTurn() {
         Permanent raptor = addCreatureReady(player1, new FrostRaptor());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.WHITE, 2);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.WHITE, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -135,7 +137,7 @@ class FrostRaptorTest extends BaseCardTest {
     @DisplayName("Granted shroud prevents spells from targeting the raptor")
     void grantedShroudPreventsSpellTargeting() {
         Permanent raptor = addCreatureReady(player1, new FrostRaptor());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 2);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();

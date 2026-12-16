@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import java.util.Set;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.cards.d.DecorumDissertation;
 import com.github.laxika.magicalvibes.cards.e.EchocastingSymposium;
 import com.github.laxika.magicalvibes.cards.f.FalseDawn;
@@ -56,8 +59,8 @@ class ParadigmShifterTest extends BaseCardTest {
         harness.handleListChoice(player1, ManaColor.RED.name());
 
         var manaPool = gd.playerManaPools.get(player1.getId());
-        assertThat(manaPool.getInstantSorceryOnlyColored(ManaColor.BLUE)).isEqualTo(1);
-        assertThat(manaPool.getInstantSorceryOnlyColored(ManaColor.RED)).isEqualTo(1);
+        assertThat(manaPool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.BLUE)).isEqualTo(1);
+        assertThat(manaPool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.RED)).isEqualTo(1);
 
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.setHand(player1, List.of(new ParadigmShifter()));
@@ -72,8 +75,8 @@ class ParadigmShifterTest extends BaseCardTest {
 
         harness.setHand(player1, List.of(new Opt()));
         harness.castInstant(player1, 0);
-        assertThat(manaPool.getInstantSorceryOnlyColored(ManaColor.BLUE)).isZero();
-        assertThat(manaPool.getInstantSorceryOnlyColored(ManaColor.RED)).isEqualTo(1);
+        assertThat(manaPool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.BLUE)).isZero();
+        assertThat(manaPool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.RED)).isEqualTo(1);
     }
 
     @Test
@@ -89,14 +92,14 @@ class ParadigmShifterTest extends BaseCardTest {
         assertThat(shifter.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getInstantSorceryOnlyColored(ManaColor.GREEN)).isEqualTo(2);
+                .getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.GREEN)).isEqualTo(2);
 
         harness.castSorcery(player1, 0);
         harness.passBothPriorities();
 
         assertThat(shifter.getPlusOnePlusOneCounters()).isEqualTo(2);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getInstantSorceryOnlyColored(ManaColor.GREEN)).isZero();
+                .getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.GREEN)).isZero();
     }
 
     @Test
@@ -123,9 +126,9 @@ class ParadigmShifterTest extends BaseCardTest {
         harness.handleListChoice(player1, ManaColor.RED.name());
 
         var manaPool = gd.playerManaPools.get(player1.getId());
-        assertThat(manaPool.getInstantSorceryOnlyColored(ManaColor.WHITE)).isEqualTo(2);
-        assertThat(manaPool.getInstantSorceryOnlyColored(ManaColor.GREEN)).isZero();
-        assertThat(manaPool.getInstantSorceryOnlyColored(ManaColor.RED)).isZero();
+        assertThat(manaPool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.WHITE)).isEqualTo(2);
+        assertThat(manaPool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.GREEN)).isZero();
+        assertThat(manaPool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.RED)).isZero();
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.c.CopperMyr;
 import com.github.laxika.magicalvibes.cards.v.VulshokReplica;
 import com.github.laxika.magicalvibes.cards.w.WingsOfVelisVel;
@@ -30,7 +31,7 @@ class MyrReservoirTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
 
         // Mana ability resolves immediately
-        assertThat(gd.playerManaPools.get(player1.getId()).getMyrOnlyColorless()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.MYR)::equals, ManaColor.COLORLESS)).isEqualTo(2);
     }
 
     @Test
@@ -42,14 +43,14 @@ class MyrReservoirTest extends BaseCardTest {
 
         // Tap for {C}{C}
         harness.activateAbility(player1, 0, 0, null, null);
-        assertThat(gd.playerManaPools.get(player1.getId()).getMyrOnlyColorless()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.MYR)::equals, ManaColor.COLORLESS)).isEqualTo(2);
 
         // Copper Myr costs {2} — castable with Myr-only mana
         harness.setHand(player1, List.of(new CopperMyr()));
         harness.castCreature(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getMyrOnlyColorless()).isEqualTo(0);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.MYR)::equals, ManaColor.COLORLESS)).isEqualTo(0);
     }
 
     @Test
@@ -61,7 +62,7 @@ class MyrReservoirTest extends BaseCardTest {
 
         // Tap for {C}{C}
         harness.activateAbility(player1, 0, 0, null, null);
-        assertThat(gd.playerManaPools.get(player1.getId()).getMyrOnlyColorless()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.MYR)::equals, ManaColor.COLORLESS)).isEqualTo(2);
 
         // Vulshok Replica costs {3} — it's an artifact but NOT a Myr, so Myr-only mana can't pay for it
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -111,14 +112,14 @@ class MyrReservoirTest extends BaseCardTest {
 
         // Tap Reservoir for {C}{C}
         harness.activateAbility(player1, 0, 0, null, null);
-        assertThat(gd.playerManaPools.get(player1.getId()).getMyrOnlyColorless()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.MYR)::equals, ManaColor.COLORLESS)).isEqualTo(2);
 
         // Activate Myr Galvanizer's ability ({1}, {T}) — Myr subtype, so Myr-only mana works
         harness.activateAbility(player1, 1, null, null);
         harness.passBothPriorities();
 
         // 2 Myr-only mana - 1 used = 1 remaining
-        assertThat(gd.playerManaPools.get(player1.getId()).getMyrOnlyColorless()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.MYR)::equals, ManaColor.COLORLESS)).isEqualTo(1);
     }
 
     @Test
@@ -145,11 +146,11 @@ class MyrReservoirTest extends BaseCardTest {
         addCreatureReady(player1, new MyrReservoir());
 
         harness.activateAbility(player1, 0, 0, null, null);
-        assertThat(gd.playerManaPools.get(player1.getId()).getMyrOnlyColorless()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.MYR)::equals, ManaColor.COLORLESS)).isEqualTo(2);
 
         // Clear mana pool (simulates end of phase)
         gd.playerManaPools.get(player1.getId()).clear();
-        assertThat(gd.playerManaPools.get(player1.getId()).getMyrOnlyColorless()).isEqualTo(0);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.MYR)::equals, ManaColor.COLORLESS)).isEqualTo(0);
     }
 
     @Test
@@ -203,7 +204,7 @@ class MyrReservoirTest extends BaseCardTest {
 
         harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getMyrOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.MYR)::equals, ManaColor.COLORLESS)).isZero();
     }
 
     @Test
@@ -222,7 +223,7 @@ class MyrReservoirTest extends BaseCardTest {
 
         harness.assertLife(player2, 17);
         harness.assertInGraveyard(player1, "Vulshok Replica");
-        assertThat(gd.playerManaPools.get(player1.getId()).getMyrOnlyColorless()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.MYR)::equals, ManaColor.COLORLESS)).isEqualTo(1);
     }
 
     @Test

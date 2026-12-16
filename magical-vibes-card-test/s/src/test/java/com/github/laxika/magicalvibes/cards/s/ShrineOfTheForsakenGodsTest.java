@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.c.CanopyVista;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -45,7 +46,7 @@ class ShrineOfTheForsakenGodsTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, null);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getColorlessSpellOnlyMana()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ColorlessSpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
     }
 
     @Test
@@ -60,7 +61,7 @@ class ShrineOfTheForsakenGodsTest extends BaseCardTest {
         harness.castArtifact(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getColorlessSpellOnlyMana()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ColorlessSpells.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     @Test
@@ -76,13 +77,13 @@ class ShrineOfTheForsakenGodsTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not playable");
-        assertThat(gd.playerManaPools.get(player1.getId()).getColorlessSpellOnlyMana()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ColorlessSpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castCreature(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getColorlessSpellOnlyMana()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ColorlessSpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
     }
 
     private void addReadyShrine() {
@@ -124,7 +125,7 @@ class ShrineOfTheForsakenGodsTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 7, 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getColorlessSpellOnlyMana()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ColorlessSpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
         harness.assertOnBattlefield(player1, "Mind Stone");
     }
 
@@ -138,7 +139,7 @@ class ShrineOfTheForsakenGodsTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(findPermanent(player1, "Shrine of the Forsaken Gods").isTapped()).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getColorlessSpellOnlyMana()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ColorlessSpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }

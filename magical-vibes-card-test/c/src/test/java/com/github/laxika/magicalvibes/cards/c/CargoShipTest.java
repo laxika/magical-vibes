@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.i.ItemShopkeep;
 import com.github.laxika.magicalvibes.cards.p.PhoenixDown;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
@@ -26,7 +27,7 @@ class CargoShipTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 0, null, null);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyColorless()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
         assertThat(ship.isTapped()).isTrue();
     }
 
@@ -40,7 +41,7 @@ class CargoShipTest extends BaseCardTest {
         harness.castArtifact(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     @Test
@@ -81,7 +82,7 @@ class CargoShipTest extends BaseCardTest {
         harness.activateAbility(player1, 1, 0, 0, creature.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.COLORLESS)).isZero();
         assertThat(findPermanent(player1, "Item Shopkeep").isTapped()).isTrue();
         harness.assertNotOnBattlefield(player1, "Phoenix Down");
     }
@@ -94,7 +95,7 @@ class CargoShipTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
 
         assertThat(ship.isTapped()).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyColorless()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -115,7 +116,7 @@ class CargoShipTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("summoning sickness");
         assertThat(ship.isTapped()).isFalse();
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     @Test

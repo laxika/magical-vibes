@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -19,21 +21,21 @@ class ChillingShadeTest extends BaseCardTest {
     @DisplayName("Snow mana gives Chilling Shade +1/+1 until end of turn")
     void snowManaBoostsSelf() {
         Permanent shade = addCreatureReady(player1, new ChillingShade());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, shade)).isEqualTo(1);
         assertThat(PermanentGrants.toughnessBoostOf(gd, shade)).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
     }
 
     @Test
     @DisplayName("Chilling Shade can activate its snow boost multiple times in one turn")
     void snowBoostCanBeActivatedMultipleTimes() {
         Permanent shade = addCreatureReady(player1, new ChillingShade());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 2);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -42,7 +44,7 @@ class ChillingShadeTest extends BaseCardTest {
 
         assertThat(PermanentGrants.powerBoostOf(gd, shade)).isEqualTo(2);
         assertThat(PermanentGrants.toughnessBoostOf(gd, shade)).isEqualTo(2);
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
     }
 
     @Test
@@ -60,7 +62,7 @@ class ChillingShadeTest extends BaseCardTest {
     @DisplayName("The boost wears off at end of turn")
     void boostWearsOffAtEndOfTurn() {
         Permanent shade = addCreatureReady(player1, new ChillingShade());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -77,14 +79,14 @@ class ChillingShadeTest extends BaseCardTest {
     @DisplayName("Colored snow mana can pay the snow activation cost")
     void coloredSnowManaPaysForBoost() {
         Permanent shade = addCreatureReady(player1, new ChillingShade());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.WHITE, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.WHITE, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
 
         assertThat(PermanentGrants.powerBoostOf(gd, shade)).isEqualTo(1);
         assertThat(PermanentGrants.toughnessBoostOf(gd, shade)).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
     }
 
     @Test
@@ -93,7 +95,7 @@ class ChillingShadeTest extends BaseCardTest {
         Permanent shade = addCreatureReady(player1, new ChillingShade());
         shade.setSummoningSick(true);
         shade.tap();
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();

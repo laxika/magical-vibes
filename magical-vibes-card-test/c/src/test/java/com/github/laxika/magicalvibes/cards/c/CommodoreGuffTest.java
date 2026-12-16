@@ -82,9 +82,9 @@ class CommodoreGuffTest extends BaseCardTest {
         harness.activateAbility(player1, tokenIndex, 0, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeOrPlaneswalkerSpellManaTotal(Set.of(
+                .getRestrictedManaTotal(Set.of(
                         new ManaRestriction.SubtypeOrPlaneswalkerSpells()
-                ))).isEqualTo(1);
+                )::contains)).isEqualTo(1);
     }
 
     @Test

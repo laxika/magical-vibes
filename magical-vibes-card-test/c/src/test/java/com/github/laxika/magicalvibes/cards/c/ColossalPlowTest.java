@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.ManaExpiry;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
@@ -53,7 +54,7 @@ class ColossalPlowTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.WHITE)).isEqualTo(3);
-        assertThat(pool.getPersistentMana(ManaColor.WHITE)).isEqualTo(3);
+        assertThat(pool.get(ManaColor.WHITE, ManaExpiry.END_OF_TURN)).isEqualTo(3);
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(13);
 
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);

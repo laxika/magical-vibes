@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.j;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.a.AlmightyBrushwagg;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
@@ -29,11 +30,11 @@ class JeganthaTheWellspringTest extends BaseCardTest {
         activateManaAbility();
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getColoredCostOnlyMana(ManaColor.WHITE)).isEqualTo(1);
-        assertThat(pool.getColoredCostOnlyMana(ManaColor.BLUE)).isEqualTo(1);
-        assertThat(pool.getColoredCostOnlyMana(ManaColor.BLACK)).isEqualTo(1);
-        assertThat(pool.getColoredCostOnlyMana(ManaColor.RED)).isEqualTo(1);
-        assertThat(pool.getColoredCostOnlyMana(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.ColoredCosts.class::isInstance, ManaColor.WHITE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.ColoredCosts.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.ColoredCosts.class::isInstance, ManaColor.BLACK)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.ColoredCosts.class::isInstance, ManaColor.RED)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.ColoredCosts.class::isInstance, ManaColor.GREEN)).isEqualTo(1);
         assertThat(pool.getTotal()).isZero();
     }
 
@@ -47,7 +48,7 @@ class JeganthaTheWellspringTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Llanowar Elves");
-        assertThat(pool().getColoredCostOnlyMana(ManaColor.GREEN)).isZero();
+        assertThat(pool().getRestrictedMana(ManaRestriction.ColoredCosts.class::isInstance, ManaColor.GREEN)).isZero();
     }
 
     @Test
@@ -59,7 +60,7 @@ class JeganthaTheWellspringTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 
-        assertThat(pool().getColoredCostOnlyManaTotal()).isEqualTo(5);
+        assertThat(pool().getRestrictedManaTotal(ManaRestriction.ColoredCosts.class::isInstance)).isEqualTo(5);
     }
 
     @Test
@@ -107,7 +108,7 @@ class JeganthaTheWellspringTest extends BaseCardTest {
         assertThat(findPermanent(player1, "Jegantha, the Wellspring").isTapped()).isTrue();
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(pool().getColoredCostOnlyManaTotal()).isEqualTo(5);
+        assertThat(pool().getRestrictedManaTotal(ManaRestriction.ColoredCosts.class::isInstance)).isEqualTo(5);
     }
 
     @Test
@@ -122,7 +123,7 @@ class JeganthaTheWellspringTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(jegantha.isTapped()).isFalse();
-        assertThat(pool().getColoredCostOnlyManaTotal()).isZero();
+        assertThat(pool().getRestrictedManaTotal(ManaRestriction.ColoredCosts.class::isInstance)).isZero();
     }
 
     @Test
@@ -133,13 +134,13 @@ class JeganthaTheWellspringTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(pool().getColoredCostOnlyManaTotal()).isEqualTo(5);
+        assertThat(pool().getRestrictedManaTotal(ManaRestriction.ColoredCosts.class::isInstance)).isEqualTo(5);
 
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.activateAbility(player1, 1, null, null);
 
-        assertThat(pool().getColoredCostOnlyMana(ManaColor.GREEN)).isZero();
-        assertThat(pool().getColoredCostOnlyManaTotal()).isEqualTo(4);
+        assertThat(pool().getRestrictedMana(ManaRestriction.ColoredCosts.class::isInstance, ManaColor.GREEN)).isZero();
+        assertThat(pool().getRestrictedManaTotal(ManaRestriction.ColoredCosts.class::isInstance)).isEqualTo(4);
         assertThat(pool().get(ManaColor.COLORLESS)).isZero();
         harness.passBothPriorities();
     }

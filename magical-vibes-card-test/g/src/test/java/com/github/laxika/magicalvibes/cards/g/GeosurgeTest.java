@@ -41,7 +41,7 @@ class GeosurgeTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getRestrictedRed()).isEqualTo(7);
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.CREATURE, CardType.ARTIFACT))::equals, ManaColor.RED)).isEqualTo(7);
     }
 
     @Test
@@ -56,7 +56,7 @@ class GeosurgeTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getRestrictedRed()).isEqualTo(7);
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.CREATURE, CardType.ARTIFACT))::equals, ManaColor.RED)).isEqualTo(7);
 
         // Air Elemental costs {3}{U}{U} — we need 2 blue + 3 from restricted red
         harness.setHand(player1, List.of(new AirElemental()));
@@ -65,7 +65,7 @@ class GeosurgeTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         // 3 restricted red used for generic, 4 remaining
-        assertThat(pool.getRestrictedRed()).isEqualTo(4);
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.CREATURE, CardType.ARTIFACT))::equals, ManaColor.RED)).isEqualTo(4);
     }
 
     @Test
@@ -80,14 +80,14 @@ class GeosurgeTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getRestrictedRed()).isEqualTo(7);
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.CREATURE, CardType.ARTIFACT))::equals, ManaColor.RED)).isEqualTo(7);
 
         // Copper Myr costs {2} — castable with restricted red for generic
         harness.setHand(player1, List.of(new CopperMyr()));
         harness.castCreature(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(pool.getRestrictedRed()).isEqualTo(5);
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.CREATURE, CardType.ARTIFACT))::equals, ManaColor.RED)).isEqualTo(5);
     }
 
     @Test
@@ -102,7 +102,7 @@ class GeosurgeTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getRestrictedRed()).isEqualTo(7);
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.CREATURE, CardType.ARTIFACT))::equals, ManaColor.RED)).isEqualTo(7);
 
         // Shock costs {R} — it's an instant, not a creature or artifact
         harness.setHand(player1, List.of(new Shock()));
@@ -128,7 +128,7 @@ class GeosurgeTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         // {1}{R} = 1 generic + 1 red colored, both from restricted pool
-        assertThat(pool.getRestrictedRed()).isEqualTo(5);
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.CREATURE, CardType.ARTIFACT))::equals, ManaColor.RED)).isEqualTo(5);
     }
 
     @Test
@@ -139,7 +139,7 @@ class GeosurgeTest extends BaseCardTest {
 
         pool.clear();
 
-        assertThat(pool.getRestrictedRed()).isEqualTo(0);
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.CREATURE, CardType.ARTIFACT))::equals, ManaColor.RED)).isEqualTo(0);
     }
 
     @Test
@@ -151,7 +151,7 @@ class GeosurgeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Shrine of Burning Rage");
-        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedRed()).isEqualTo(5);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.CREATURE, CardType.ARTIFACT))::equals, ManaColor.RED)).isEqualTo(5);
     }
 
     @Test
@@ -163,7 +163,7 @@ class GeosurgeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Flameborn Viron");
-        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedRed()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.CREATURE, CardType.ARTIFACT))::equals, ManaColor.RED)).isEqualTo(1);
     }
 
     @Test
@@ -175,7 +175,7 @@ class GeosurgeTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertOnBattlefield(player1, "Shrine of Burning Rage");
-        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedRed()).isEqualTo(7);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.CREATURE, CardType.ARTIFACT))::equals, ManaColor.RED)).isEqualTo(7);
     }
 
     @Test
@@ -185,7 +185,7 @@ class GeosurgeTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, 0))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedRed()).isEqualTo(7);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.CREATURE, CardType.ARTIFACT))::equals, ManaColor.RED)).isEqualTo(7);
     }
 
     private void resolveGeosurge() {
@@ -208,7 +208,7 @@ class GeosurgeTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Slash Panther");
         harness.assertLife(player1, lifeBefore);
-        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedRed()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.CREATURE, CardType.ARTIFACT))::equals, ManaColor.RED)).isEqualTo(2);
     }
 
     @Test
@@ -221,7 +221,7 @@ class GeosurgeTest extends BaseCardTest {
         assertThatThrownBy(() -> gs.playCard(gd, player1, CastRequest.forCard(0).targetId(player2.getId())
                 .phyrexianLifeCount(0).build()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedRed()).isEqualTo(7);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.CREATURE, CardType.ARTIFACT))::equals, ManaColor.RED)).isEqualTo(7);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
         harness.assertInHand(player1, "Gut Shot");
     }

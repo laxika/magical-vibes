@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -54,7 +55,7 @@ class PlazaOfHeroesTest extends BaseCardTest {
         harness.handleListChoice(player1, "GREEN");
 
         assertThat(pool().get(ManaColor.GREEN)).isZero();
-        assertThat(pool().getLegendarySpellOnlyMana(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(pool().getRestrictedMana(ManaRestriction.LegendarySpells.class::isInstance, ManaColor.GREEN)).isEqualTo(1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -65,7 +66,7 @@ class PlazaOfHeroesTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Grizzly Bears")).isNotNull();
-        assertThat(pool().getLegendarySpellOnlyMana(ManaColor.GREEN)).isZero();
+        assertThat(pool().getRestrictedMana(ManaRestriction.LegendarySpells.class::isInstance, ManaColor.GREEN)).isZero();
     }
 
     @Test
@@ -80,7 +81,7 @@ class PlazaOfHeroesTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(pool().getLegendarySpellOnlyMana(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(pool().getRestrictedMana(ManaRestriction.LegendarySpells.class::isInstance, ManaColor.GREEN)).isEqualTo(1);
     }
 
     @Test

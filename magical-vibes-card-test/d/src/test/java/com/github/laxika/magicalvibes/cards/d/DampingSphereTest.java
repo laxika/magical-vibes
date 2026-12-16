@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import java.util.Set;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.cards.c.CabalStronghold;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -275,7 +278,7 @@ class DampingSphereTest extends BaseCardTest {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.COLORLESS)).isEqualTo(1);
         for (ManaColor color : ManaColor.COLORS) {
-            assertThat(pool.getInstantSorceryOnlyColored(color)).isZero();
+            assertThat(pool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, color)).isZero();
         }
     }
 

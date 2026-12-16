@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -62,7 +63,7 @@ class ColdsteelHeartTest extends BaseCardTest {
 
         ManaColor manaColor = ManaColor.valueOf(color.name());
         assertThat(gd.playerManaPools.get(player1.getId()).get(manaColor)).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowMana(manaColor)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceMana(ManaSourceTrait.SNOW, manaColor)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
         assertThat(findPermanent(player1, "Coldsteel Heart").isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player2.getId()).get(manaColor)).isZero();

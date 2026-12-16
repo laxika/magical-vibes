@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SqueeTheImmortal;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -54,13 +55,13 @@ class LordOfTheForsakenTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(19);
-        assertThat(gd.playerManaPools.get(player1.getId()).getGraveyardOnlyMana(ManaColor.COLORLESS)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.GraveyardSpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
 
         harness.castFromGraveyard(player1, 0);
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Squee, the Immortal");
-        assertThat(gd.playerManaPools.get(player1.getId()).getGraveyardOnlyMana(ManaColor.COLORLESS)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.GraveyardSpells.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     @Test
@@ -121,7 +122,7 @@ class LordOfTheForsakenTest extends BaseCardTest {
 
         harness.assertLife(player1, 18);
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.playerManaPools.get(player1.getId()).getGraveyardOnlyMana(ManaColor.COLORLESS))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.GraveyardSpells.class::isInstance, ManaColor.COLORLESS))
                 .isEqualTo(2);
         assertThat(lord.isTapped()).isTrue();
     }

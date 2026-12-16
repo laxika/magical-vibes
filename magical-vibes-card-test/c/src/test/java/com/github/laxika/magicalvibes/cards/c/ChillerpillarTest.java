@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -87,7 +89,7 @@ class ChillerpillarTest extends BaseCardTest {
     void requiresTwoSnowMana() {
         addReadyChillerpillar(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.BLUE, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.BLUE, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -113,6 +115,6 @@ class ChillerpillarTest extends BaseCardTest {
 
     private void addMonstrosityMana(Player player) {
         harness.addMana(player, ManaColor.COLORLESS, 4);
-        gd.playerManaPools.get(player.getId()).addSnowMana(ManaColor.BLUE, 2);
+        gd.playerManaPools.get(player.getId()).add(ManaColor.BLUE, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
     }
 }

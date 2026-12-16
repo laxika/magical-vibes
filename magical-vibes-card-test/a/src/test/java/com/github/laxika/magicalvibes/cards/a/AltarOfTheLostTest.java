@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -47,7 +48,7 @@ class AltarOfTheLostTest extends BaseCardTest {
         harness.handleListChoice(player1, "BLUE");  // first mana
         harness.handleListChoice(player1, "BLUE");  // second mana
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getFlashbackOnlyMana(ManaColor.BLUE)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.FlashbackSpellsFromGraveyard.class::isInstance, ManaColor.BLUE)).isEqualTo(2);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(0);
     }
 
@@ -61,8 +62,8 @@ class AltarOfTheLostTest extends BaseCardTest {
         harness.handleListChoice(player1, "WHITE");  // first mana
         harness.handleListChoice(player1, "BLACK");  // second mana
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getFlashbackOnlyMana(ManaColor.WHITE)).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getFlashbackOnlyMana(ManaColor.BLACK)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.FlashbackSpellsFromGraveyard.class::isInstance, ManaColor.WHITE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.FlashbackSpellsFromGraveyard.class::isInstance, ManaColor.BLACK)).isEqualTo(1);
     }
 
     // ===== Flashback spending =====
@@ -93,7 +94,7 @@ class AltarOfTheLostTest extends BaseCardTest {
         // Think Twice draws a card
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore + 1);
         // Flashback-only mana should be spent
-        assertThat(gd.playerManaPools.get(player1.getId()).getFlashbackOnlyMana(ManaColor.BLUE)).isEqualTo(0);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.FlashbackSpellsFromGraveyard.class::isInstance, ManaColor.BLUE)).isEqualTo(0);
     }
 
     @Test
@@ -146,7 +147,7 @@ class AltarOfTheLostTest extends BaseCardTest {
         // Grizzly Bears enters using regular green mana
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
         // Flashback-only green should be untouched
-        assertThat(gd.playerManaPools.get(player1.getId()).getFlashbackOnlyMana(ManaColor.GREEN)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.FlashbackSpellsFromGraveyard.class::isInstance, ManaColor.GREEN)).isEqualTo(2);
     }
 
     @Test
@@ -182,12 +183,12 @@ class AltarOfTheLostTest extends BaseCardTest {
         harness.handleListChoice(player1, "BLUE");
         harness.handleListChoice(player1, "BLUE");
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getFlashbackOnlyMana(ManaColor.BLUE)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.FlashbackSpellsFromGraveyard.class::isInstance, ManaColor.BLUE)).isEqualTo(2);
 
         // Drain non-persistent mana (simulating phase transition)
         gd.playerManaPools.get(player1.getId()).drainNonPersistent();
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getFlashbackOnlyMana(ManaColor.BLUE)).isEqualTo(0);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.FlashbackSpellsFromGraveyard.class::isInstance, ManaColor.BLUE)).isEqualTo(0);
     }
 
     @Test
@@ -198,7 +199,7 @@ class AltarOfTheLostTest extends BaseCardTest {
         assertThat(altar.isTapped()).isTrue();
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getFlashbackOnlyManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.FlashbackSpellsFromGraveyard.class::isInstance)).isZero();
     }
 
     @Test
@@ -212,10 +213,10 @@ class AltarOfTheLostTest extends BaseCardTest {
 
         assertThat(altar.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.playerManaPools.get(player1.getId()).getFlashbackOnlyManaTotal()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.FlashbackSpellsFromGraveyard.class::isInstance)).isEqualTo(2);
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getFlashbackOnlyManaTotal()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.FlashbackSpellsFromGraveyard.class::isInstance)).isEqualTo(2);
     }
 
     @Test
@@ -232,7 +233,7 @@ class AltarOfTheLostTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getFlashbackOnlyMana(ManaColor.BLUE)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.FlashbackSpellsFromGraveyard.class::isInstance, ManaColor.BLUE)).isEqualTo(2);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.stack).isEmpty();
     }
@@ -247,10 +248,10 @@ class AltarOfTheLostTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
         harness.handleListChoice(player1, "WHITE");
         harness.handleListChoice(player1, "BLACK");
-        assertThat(gd.playerManaPools.get(player1.getId()).getFlashbackOnlyManaTotal()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.FlashbackSpellsFromGraveyard.class::isInstance)).isEqualTo(2);
 
         harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getFlashbackOnlyManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.FlashbackSpellsFromGraveyard.class::isInstance)).isZero();
     }
 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.a.AdagiaWindsweptBastion;
 import com.github.laxika.magicalvibes.cards.b.BlastZone;
 import com.github.laxika.magicalvibes.cards.c.CascadingCataracts;
@@ -112,7 +113,7 @@ class EumidianLifeseedTest extends BaseCardTest {
         harness.handleListChoice(player1, ManaColor.RED.name());
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
-        assertThat(gd.playerManaPools.get(player1.getId()).getLandAbilityOnlyMana(ManaColor.RED)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.LandAbilities.class::isInstance, ManaColor.RED)).isEqualTo(1);
         assertThat(lifeseed.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
     }
@@ -129,7 +130,7 @@ class EumidianLifeseedTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, mutavault)).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getLandAbilityOnlyMana(ManaColor.RED)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.LandAbilities.class::isInstance, ManaColor.RED)).isZero();
         assertThat(mutavault.isTapped()).isFalse();
     }
 
@@ -144,7 +145,7 @@ class EumidianLifeseedTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castArtifact(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getLandAbilityOnlyMana(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.LandAbilities.class::isInstance, ManaColor.GREEN)).isEqualTo(1);
         harness.assertInHand(player1, "Eumidian Lifeseed");
     }
 

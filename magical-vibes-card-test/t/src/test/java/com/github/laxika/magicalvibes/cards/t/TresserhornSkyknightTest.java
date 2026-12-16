@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.cards.b.BorealGriffin;
 import com.github.laxika.magicalvibes.cards.k.KarplusanWolverine;
 import com.github.laxika.magicalvibes.cards.k.KrovikanScoundrel;
@@ -28,7 +30,7 @@ class TresserhornSkyknightTest extends BaseCardTest {
         skyknight.addBlockingTarget(0);
 
         Permanent attacker = addCreatureReady(player1, new BorealGriffin());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
         attacker.setAttacking(true);
@@ -64,7 +66,7 @@ class TresserhornSkyknightTest extends BaseCardTest {
         wolverine.setAttacking(true);
 
         harness.addMana(player1, ManaColor.COLORLESS, 2);
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
         int yetiIndex = gd.playerBattlefields.get(player1.getId()).indexOf(yeti);
         harness.activateAbility(player1, yetiIndex, 0, wolverine.getId());
         harness.passBothPriorities();

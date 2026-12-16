@@ -237,45 +237,6 @@ python3 -I scripts/effect-inventory.py --tests-for ChooseCreatureTypeAtResolutio
 
 ---
 
-## 67. The mana pool as mana units with a spend restriction and riders, not a bucket per restriction
-
-**Status:** open · **Found:** 2026-12-14, a code-size survey
-
-**Problem.** `ManaPool` is 5.9k lines with 474 public methods. Each spending restriction is its own field or per-colour
-map: `artifactOnlyColorless`, `myrOnlyColorless`, `powerstoneOnlyColorless`, `kickedOnlyGreen`,
-`legendarySpellOnlyColorless`, `xSpellOnlyColorless`, `spellOnlyMana`, `abilityOnlyMana`, `landAbilityOnlyMana`,
-`commanderOnlyMana` and about 25 more. Several have a `promoted…` twin they are moved into the regular pool through while
-an ability is being paid for, and a tag (`spellProhibitedMana`, `nonartifactSpellProhibitedMana`) that "may transiently
-exceed the bucket while the bucket is promoted; reads clamp it". Each rider is its own tag map: `hasteGrantingMana`,
-`permanentHasteGrantingMana`, `subtypeHasteGrantingMana`, `uncounterableGrantingMana`, four kinds of counter-granting mana,
-`riotGrantingMana`, `copyGrantingMana`. Duration is kept the same way (`persistentMana`, `combatMana`).
-
-**Why it matters.** Every new restricted-mana card adds a bucket, its promote and restore paths, its drain rule, its copy
-and the payment code that knows about it. The promote/clamp dance is fragile, and a unit that is both restricted and has
-a rider has no single place to live.
-
-**Proposed direction.** CR 106.6 models restriction and riders as properties of the mana itself. Hold the pool as mana
-units `(colour, spend restriction, riders, expiry)`. The restriction is a predicate over what is being paid for (spell or
-ability, the spell's or source's characteristics, kicked, X, commander), parameterized like `PermanentPredicate` rather
-than one class per card. A payment spends the units whose restriction accepts it, unrestricted and rider-less last where a
-rider can't fire. The restriction carries over when mana is doubled or copied (CR 106.6's Doubling Cube example). The
-promoted buckets go away. Keep `ManaPool`'s public read API (`get`, `getTotal`) during the migration so callers move in
-steps.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 67: re-model ManaPool as mana units (colour, spend restriction predicate, riders, expiry) per
-CR 106.6 (verify with get_rule), replacing the per-restriction buckets, their promoted twins and the per-rider tag maps.
-Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then the casting-stack topic file. First inventory every bucket, tag
-and promote path, every caller outside ManaPool (CastingCostService, PotentialManaService, AI, card handlers) and the cards
-behind each bucket. Propose the unit type, the restriction-predicate set and the payment's choice of units, and show me
-before changing code. Then migrate one restriction family per step behind the existing public API, deleting the buckets as
-they empty. Run only the touched test classes by FQCN plus the card tests of each migrated family. Don't commit.
-```
-
----
-
 ## 68. Close the turn history's remaining gaps
 
 **Status:** open · **Found:** 2026-12-15, entry 66 (the TurnHistory migration)
@@ -324,6 +285,43 @@ with a test under sequential phases, then each missing event in the entry (one p
 trigger or history test each). For creatureTapCountsThisTurn, check the rulings of Tale of Katara and Toph and Captain
 America and show me the answer before changing anything. Run only the touched test classes by FQCN plus the card tests
 of the cards involved. Don't commit.
+```
+
+---
+
+## 69. Mana payments and producers that still say too little about their mana
+
+**Status:** open · **Found:** 2026-12-16, finishing the mana-unit pool
+
+**Problem.** A few payments build a plain or purpose-only `ManaSpendContext` instead of one from what they pay for
+(`ManaSpendRules.contextFor` with a full `ManaPaidFor`): `HardAi`'s may-ability affordability, `SpellEvaluator`'s
+estimated X, the planechase roll, and the free-cast kicker and cost-increase checks
+(`FreeCastCostAnnouncementSupport`, `FreeCastCostIncreaseSupport`: `new ManaPaidFor.Spell(null)`). Several producers
+still add mana first and record its source afterwards by diffing the pool (`ManaPool.recordSource` in
+`AbilityActivationService`, `ActivatedAbilityExecutionService`, `PotentialManaService`, `AiManaManager`) rather than
+adding it with its `ManaProvenance`. `ChoiceContext.ManaColorChoice` is a 32-component record with many positional
+constructors and `with...` copies, several components of which no reader uses any more.
+
+**Why it matters.** A plain context accepts no restricted mana and applies none of the payer's spending permissions,
+so the AI and these checks can judge a payable cost unpayable (or the reverse). A diff-based source tag marks the
+newest units of a color, which is wrong when a payment or a replacement changed the pool in between. The wide record
+makes every new mana choice flag a change to dozens of call sites.
+
+**Proposed direction.** Pass the spell (card, kicked, X, cast facts) or ability to each of those contexts. Make the
+producers build a `ManaProvenance` for what they add and delete `recordSource`. Give `ManaColorChoice` a builder,
+then drop the components nothing reads.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 69. Read AGENTS.md, agent-docs/ARCHITECTURE.md and the mana entries of
+agent-docs/architecture/casting-stack.md. 1) Replace the plain or purpose-only ManaSpendContexts in HardAi
+(may-ability affordability), SpellEvaluator (estimated X), the planechase roll and FreeCastCostAnnouncementSupport /
+FreeCastCostIncreaseSupport (ManaPaidFor.Spell(null)) with ManaSpendRules.contextFor for what they really pay for, with
+tests showing restricted mana and spending permissions are honoured. 2) Make every ManaPool.recordSource caller add
+its mana with its ManaProvenance and delete recordSource. 3) Give ChoiceContext.ManaColorChoice a builder, move its
+callers to it and delete the components no reader uses. Run only the touched test classes by FQCN plus the card tests
+of the producers changed. Don't commit.
 ```
 
 ---

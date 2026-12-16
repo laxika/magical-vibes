@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.cards.k.KjeldoranOutrider;
 import com.github.laxika.magicalvibes.cards.l.LightningStorm;
 import com.github.laxika.magicalvibes.cards.p.PanglacialWurm;
@@ -79,7 +81,7 @@ class CoverOfWinterTest extends BaseCardTest {
     @DisplayName("The snow activation adds an age counter")
     void snowActivationAddsAgeCounter() {
         Permanent cover = harness.addToBattlefieldAndReturn(player1, new CoverOfWinter());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -99,12 +101,12 @@ class CoverOfWinterTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         assertThat(cover.getCounterCount(CounterType.AGE)).isEqualTo(1);
 
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(cover);
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
     }
 
     @Test
@@ -169,12 +171,12 @@ class CoverOfWinterTest extends BaseCardTest {
 
         advanceToUpkeep(player1);
         harness.passBothPriorities();
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.WHITE, 2);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.WHITE, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(cover.getCounterCount(CounterType.AGE)).isEqualTo(2);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(cover);
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
     }
 
     @Test

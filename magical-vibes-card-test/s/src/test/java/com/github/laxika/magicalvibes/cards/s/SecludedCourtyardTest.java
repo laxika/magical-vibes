@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.r.ReassemblingSkeleton;
 import com.github.laxika.magicalvibes.cards.v.VampireNeonate;
@@ -63,8 +64,7 @@ class SecludedCourtyardTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.BLUE)).isZero();
-        assertThat(pool.getSubtypeCreatureSourceSpellOrAbilityManaForColor(
-                Set.of(CardSubtype.MERFOLK), ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SubtypeCreatureSourceSpellsOrAbilities(CardSubtype.MERFOLK)::equals, ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
@@ -142,7 +142,7 @@ class SecludedCourtyardTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Llanowar Elves");
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeCreatureSourceSpellOrAbilityManaTotal(Set.of(CardSubtype.ELF))).isZero();
+                .getRestrictedManaTotal(new ManaRestriction.SubtypeCreatureSourceSpellsOrAbilities(CardSubtype.ELF)::equals)).isZero();
     }
 
     @Test
@@ -203,7 +203,7 @@ class SecludedCourtyardTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeCreatureSourceSpellOrAbilityManaTotal(Set.of(CardSubtype.VAMPIRE))).isZero();
+                .getRestrictedManaTotal(new ManaRestriction.SubtypeCreatureSourceSpellsOrAbilities(CardSubtype.VAMPIRE)::equals)).isZero();
     }
 
     @Test

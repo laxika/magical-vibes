@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.d.DarksteelBrute;
 import com.github.laxika.magicalvibes.cards.d.DarksteelIngot;
 import com.github.laxika.magicalvibes.cards.e.EchoingTruth;
@@ -41,7 +42,7 @@ class VedalkenEngineerTest extends BaseCardTest {
         activateForBlue();
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isZero();
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyMana(ManaColor.BLUE)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.BLUE)).isEqualTo(2);
     }
 
     @ParameterizedTest
@@ -57,7 +58,7 @@ class VedalkenEngineerTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         for (ManaColor color : ManaColor.values()) {
             assertThat(gd.playerManaPools.get(player1.getId()).get(color)).isZero();
-            assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyMana(color))
+            assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, color))
                     .isEqualTo(color == chosenColor ? 2 : 0);
         }
     }
@@ -73,7 +74,7 @@ class VedalkenEngineerTest extends BaseCardTest {
 
         assertThat(engineer.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.ArtifactSpells.class::isInstance)).isZero();
     }
 
     @Test
@@ -85,7 +86,7 @@ class VedalkenEngineerTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyMana(ManaColor.BLUE)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.BLUE)).isEqualTo(2);
     }
 
     @Test
@@ -100,7 +101,7 @@ class VedalkenEngineerTest extends BaseCardTest {
         harness.castArtifact(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyMana(ManaColor.BLUE)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -117,7 +118,7 @@ class VedalkenEngineerTest extends BaseCardTest {
         assertThat(gqs.isCreature(gd, brute)).isTrue();
         assertThat(gqs.getEffectivePower(gd, brute)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, brute)).isEqualTo(2);
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyMana(ManaColor.BLUE)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -135,7 +136,7 @@ class VedalkenEngineerTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyMana(ManaColor.BLUE)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.BLUE)).isEqualTo(2);
     }
 
     @Test
@@ -150,7 +151,7 @@ class VedalkenEngineerTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, 0, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyMana(ManaColor.BLUE)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.BLUE)).isEqualTo(2);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
         harness.assertOnBattlefield(player1, "Viridian Zealot");
     }

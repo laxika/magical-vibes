@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.f.Fireball;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -56,7 +57,7 @@ class AshlingRekindledTest extends BaseCardTest {
         harness.handleListChoice(player1, "RED");
 
         assertThat(ashling.isTransformed()).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getManaValueAtLeastFourOnlyMana(ManaColor.RED))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ManaValueAtLeastFourSpells.class::isInstance, ManaColor.RED))
                 .isEqualTo(2);
     }
 
@@ -125,7 +126,7 @@ class AshlingRekindledTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player2, 17);
-        assertThat(gd.playerManaPools.get(player1.getId()).getManaValueAtLeastFourOnlyManaTotal())
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.ManaValueAtLeastFourSpells.class::isInstance))
                 .isZero();
     }
 

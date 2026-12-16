@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.w.WitnessProtection;
 import com.github.laxika.magicalvibes.model.Card;
@@ -70,7 +71,7 @@ class GiadaFontOfHopeTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.WHITE)).isZero();
-        assertThat(pool.getSubtypeCreatureManaForColor(Set.of(CardSubtype.ANGEL), ManaColor.WHITE))
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SubtypeCreatureSpells(CardSubtype.ANGEL)::equals, ManaColor.WHITE))
                 .isEqualTo(1);
         assertThat(giada.isTapped()).isTrue();
 

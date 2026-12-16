@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -43,14 +45,14 @@ class PhyrexianSnowcrusherTest extends BaseCardTest {
     void snowManaActivatesPowerBoost() {
         Permanent snowcrusher = addReadySnowcrusher(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
         int originalPower = gqs.getEffectivePower(gd, snowcrusher);
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, snowcrusher)).isEqualTo(originalPower + 1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
     }
 
     @Test
@@ -58,7 +60,7 @@ class PhyrexianSnowcrusherTest extends BaseCardTest {
     void powerBoostWearsOffAtEndOfTurn() {
         Permanent snowcrusher = addReadySnowcrusher(player1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
         int originalPower = gqs.getEffectivePower(gd, snowcrusher);
 
         harness.activateAbility(player1, 0, 0, null, null);
@@ -102,7 +104,7 @@ class PhyrexianSnowcrusherTest extends BaseCardTest {
     @DisplayName("Colored snow mana can pay both activation symbols")
     void coloredSnowManaCanPayEntireActivation() {
         Permanent snowcrusher = addReadySnowcrusher(player1);
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.BLUE, 2);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.BLUE, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
         int originalPower = gqs.getEffectivePower(gd, snowcrusher);
         int originalToughness = gqs.getEffectiveToughness(gd, snowcrusher);
 
@@ -118,7 +120,7 @@ class PhyrexianSnowcrusherTest extends BaseCardTest {
     @DisplayName("One snow mana cannot pay both the generic and snow symbols")
     void oneSnowManaIsInsufficient() {
         addReadySnowcrusher(player1);
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.BLUE, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.BLUE, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -136,7 +138,7 @@ class PhyrexianSnowcrusherTest extends BaseCardTest {
 
         for (int i = 0; i < 2; i++) {
             harness.addMana(player1, ManaColor.COLORLESS, 1);
-            gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.RED, 1);
+            gd.playerManaPools.get(player1.getId()).add(ManaColor.RED, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
             harness.activateAbility(player1, 0, 0, null, null);
             harness.passBothPriorities();
         }

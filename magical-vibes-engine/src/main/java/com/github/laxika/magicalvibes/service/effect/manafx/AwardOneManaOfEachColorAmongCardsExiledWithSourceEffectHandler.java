@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.manafx;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -40,10 +42,8 @@ public class AwardOneManaOfEachColorAmongCardsExiledWithSourceEffectHandler
         for (CardColor color : colors) {
             ManaColor manaColor = ManaProductionSupport.effectiveColor(
                     gameData, playerId, ManaColor.valueOf(color.name()));
-            pool.add(manaColor, manaMultiplier);
-            if (creatureSource) {
-                pool.addCreatureMana(manaColor, manaMultiplier);
-            }
+            pool.add(manaColor, manaMultiplier,
+                    creatureSource ? ManaProvenance.of(ManaSourceTrait.CREATURE) : ManaProvenance.NONE);
         }
     }
 }

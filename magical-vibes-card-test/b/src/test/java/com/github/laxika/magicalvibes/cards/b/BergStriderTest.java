@@ -60,13 +60,13 @@ class BergStriderTest extends BaseCardTest {
         harness.setHand(player1, List.of(new BergStrider()));
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         pool.add(ManaColor.BLUE, 1, ManaProvenance.of(ManaSourceTrait.TREASURE));
-        pool.addSnowMana(ManaColor.BLUE, 1);
+        pool.add(ManaColor.BLUE, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
         harness.castCreature(player1, 0, 0, creature.getId());
 
-        assertThat(pool.getSnowMana(ManaColor.BLUE)).isEqualTo(1);
-        assertThat(pool.getTreasureManaTotal()).isZero();
+        assertThat(pool.getSourceMana(ManaSourceTrait.SNOW, ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getSourceManaTotal(ManaSourceTrait.TREASURE)).isZero();
         harness.passBothPriorities();
         harness.passBothPriorities();
         assertThat(creature.isTapped()).isTrue();

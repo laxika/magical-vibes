@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.m.MaskwoodNexus;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -30,7 +32,7 @@ class AscendantSpiritTest extends BaseCardTest {
 
     private void addSnowMana(int amount) {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSnowMana(ManaColor.BLUE, amount);
+        pool.add(ManaColor.BLUE, amount, ManaProvenance.of(ManaSourceTrait.SNOW));
     }
 
     private void resetPriority() {

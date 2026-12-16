@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastRequest;
@@ -33,7 +34,7 @@ class ElfhameDruidTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getKickedOnlyMana(ManaColor.GREEN)).isEqualTo(0);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.KickedCosts.class::isInstance, ManaColor.GREEN)).isEqualTo(0);
     }
 
     @Test
@@ -45,7 +46,7 @@ class ElfhameDruidTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(0);
-        assertThat(gd.playerManaPools.get(player1.getId()).getKickedOnlyMana(ManaColor.GREEN)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.KickedCosts.class::isInstance, ManaColor.GREEN)).isEqualTo(2);
     }
 
     @Test
@@ -73,7 +74,7 @@ class ElfhameDruidTest extends BaseCardTest {
 
         // Academy Drake resolves and enters the battlefield
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
-        assertThat(gd.playerManaPools.get(player1.getId()).getKickedOnlyMana(ManaColor.GREEN)).isEqualTo(0);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.KickedCosts.class::isInstance, ManaColor.GREEN)).isEqualTo(0);
     }
 
     @Test
@@ -98,7 +99,7 @@ class ElfhameDruidTest extends BaseCardTest {
         // The second Elfhame Druid enters the battlefield using regular green mana
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
         // Kicked-only green should be untouched
-        assertThat(gd.playerManaPools.get(player1.getId()).getKickedOnlyMana(ManaColor.GREEN)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.KickedCosts.class::isInstance, ManaColor.GREEN)).isEqualTo(2);
     }
 
     @Test
@@ -127,7 +128,7 @@ class ElfhameDruidTest extends BaseCardTest {
 
         // Should resolve — kicked-only green helped cover total generic cost
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
-        assertThat(gd.playerManaPools.get(player1.getId()).getKickedOnlyMana(ManaColor.GREEN)).isEqualTo(0);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.KickedCosts.class::isInstance, ManaColor.GREEN)).isEqualTo(0);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(0);
     }
 
@@ -146,7 +147,7 @@ class ElfhameDruidTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Baloth Gorger");
-        assertThat(gd.playerManaPools.get(player1.getId()).getKickedOnlyMana(ManaColor.GREEN)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.KickedCosts.class::isInstance, ManaColor.GREEN)).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
     }
 
@@ -166,7 +167,7 @@ class ElfhameDruidTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getKickedOnlyMana(ManaColor.GREEN)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.KickedCosts.class::isInstance, ManaColor.GREEN)).isEqualTo(2);
     }
 
     @Test
@@ -185,7 +186,7 @@ class ElfhameDruidTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getKickedOnlyMana(ManaColor.GREEN)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.KickedCosts.class::isInstance, ManaColor.GREEN)).isEqualTo(2);
     }
 
     @ParameterizedTest
@@ -201,7 +202,7 @@ class ElfhameDruidTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN))
                 .isEqualTo(abilityIndex == 0 ? 1 : 0);
-        assertThat(gd.playerManaPools.get(player1.getId()).getKickedOnlyMana(ManaColor.GREEN))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.KickedCosts.class::isInstance, ManaColor.GREEN))
                 .isEqualTo(abilityIndex == 1 ? 2 : 0);
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1 - abilityIndex, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -220,7 +221,7 @@ class ElfhameDruidTest extends BaseCardTest {
         assertThat(druid.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
-        assertThat(gd.playerManaPools.get(player1.getId()).getKickedOnlyMana(ManaColor.GREEN)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.KickedCosts.class::isInstance, ManaColor.GREEN)).isZero();
     }
 
     @Test
@@ -246,6 +247,6 @@ class ElfhameDruidTest extends BaseCardTest {
         Permanent drake = findPermanent(player1, "Academy Drake");
         assertThat(drake.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
-        assertThat(gd.playerManaPools.get(player1.getId()).getKickedOnlyMana(ManaColor.GREEN)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.KickedCosts.class::isInstance, ManaColor.GREEN)).isZero();
     }
 }

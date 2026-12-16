@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.s.SkyclaveSentinel;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -47,7 +48,7 @@ class ThroneOfMakindiTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
         harness.handleListChoice(player1, ManaColor.RED.name());
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getKickedOnlyMana(ManaColor.RED)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.KickedCosts.class::isInstance, ManaColor.RED)).isEqualTo(2);
         assertThat(throne.getCounterCount(CounterType.CHARGE)).isZero();
     }
 
@@ -67,7 +68,7 @@ class ThroneOfMakindiTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Skyclave Sentinel");
-        assertThat(gd.playerManaPools.get(player1.getId()).getKickedOnlyMana(ManaColor.RED)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.KickedCosts.class::isInstance, ManaColor.RED)).isZero();
     }
 
     @Test
@@ -78,7 +79,7 @@ class ThroneOfMakindiTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(throne.isTapped()).isFalse();
-        assertThat(gd.playerManaPools.get(player1.getId()).getKickedOnlyManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.KickedCosts.class::isInstance)).isZero();
     }
 
     @Test
@@ -119,7 +120,7 @@ class ThroneOfMakindiTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Tazeem Roilmage");
-        assertThat(gd.playerManaPools.get(player1.getId()).getKickedOnlyMana(ManaColor.BLUE)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.KickedCosts.class::isInstance, ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -135,7 +136,7 @@ class ThroneOfMakindiTest extends BaseCardTest {
 
         assertThat(otherThrone.isTapped()).isFalse();
         assertThat(otherThrone.getCounterCount(CounterType.CHARGE)).isZero();
-        assertThat(gd.playerManaPools.get(player1.getId()).getKickedOnlyMana(ManaColor.GREEN)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.KickedCosts.class::isInstance, ManaColor.GREEN)).isEqualTo(2);
     }
 
     private Permanent readyThrone() {

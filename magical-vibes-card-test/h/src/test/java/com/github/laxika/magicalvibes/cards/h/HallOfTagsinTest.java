@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.a.ArgothianOpportunist;
 import com.github.laxika.magicalvibes.cards.e.EnergyRefractor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -140,7 +141,7 @@ class HallOfTagsinTest extends BaseCardTest {
         harness.activateAbility(player1, 1, 0, null, null);
 
         assertThat(findPermanent(player1, "Powerstone").isTapped()).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -154,7 +155,7 @@ class HallOfTagsinTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.handleListChoice(player1, "BLUE");
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
         assertThat(findPermanent(player1, "Hall of Tagsin").isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
@@ -189,7 +190,7 @@ class HallOfTagsinTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Energy Refractor");
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     private void createPowerstone() {

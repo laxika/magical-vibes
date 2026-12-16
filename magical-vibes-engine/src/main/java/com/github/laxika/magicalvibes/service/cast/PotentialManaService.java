@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.service.cast;
 
+import com.github.laxika.magicalvibes.model.ManaProvenance;
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -245,7 +248,7 @@ public class PotentialManaService {
             for (Map.Entry<ManaColor, Integer> e : option.entrySet()) {
                 addManaToVirtualPool(virtual, gameData, permanent, e.getKey(), e.getValue());
                 if (isCreature) {
-                    virtual.addCreatureMana(e.getKey(), e.getValue());
+                    virtual.recordSource(e.getKey(), e.getValue(), ManaSourceTrait.CREATURE);
                 }
                 totalByColor.merge(e.getKey(), e.getValue(), Integer::sum);
                 maxByColor.merge(e.getKey(), e.getValue(), Integer::max);
@@ -313,7 +316,7 @@ public class PotentialManaService {
                 } else if (overriddenColor != null) {
                     addManaToVirtualPool(virtual, gameData, perm, overriddenColor, 1);
                     if (isCreature) {
-                        virtual.addCreatureMana(overriddenColor, 1);
+                        virtual.recordSource(overriddenColor, 1, ManaSourceTrait.CREATURE);
                     }
                 } else if (!gameQueryService.intrinsicBasicLandManaColors(gameData, perm).isEmpty()) {
                     addIntrinsicBasicLandManaToVirtualPool(virtual, gameData, perm, isCreature);
@@ -506,7 +509,7 @@ public class PotentialManaService {
             ManaColor color = colors.iterator().next();
             addManaToVirtualPool(virtual, gameData, land, color, preview.amount());
             if (isCreature) {
-                virtual.addCreatureMana(color, preview.amount());
+                virtual.recordSource(color, preview.amount(), ManaSourceTrait.CREATURE);
             }
         } else if (colors.containsAll(ManaColor.COLORS)) {
             addAnyColorManaToVirtualPool(virtual, preview.amount(), isCreature, isBasicLandSource(gameData, land));
@@ -580,7 +583,7 @@ public class PotentialManaService {
                 } else if (overriddenColor != null) {
                     addManaToVirtualPool(virtual, gameData, perm, overriddenColor, 1);
                     if (isCreature) {
-                        virtual.addCreatureMana(overriddenColor, 1);
+                        virtual.recordSource(overriddenColor, 1, ManaSourceTrait.CREATURE);
                     }
                 } else if (overriddenColors.size() > 1) {
                     // Multi-type land override prompts for a color — skip in the safe pool.
@@ -637,7 +640,7 @@ public class PotentialManaService {
                     int amount = e.getValue();
                     addManaToVirtualPool(virtual, gameData, permanent, color, amount);
                     if (isCreature) {
-                        virtual.addCreatureMana(color, amount);
+                        virtual.recordSource(color, amount, ManaSourceTrait.CREATURE);
                     }
                     totalByColor.merge(color, amount, Integer::sum);
                     maxPerAbilityByColor.merge(color, amount, Integer::max);
@@ -810,10 +813,10 @@ public class PotentialManaService {
         for (ManaColor color : ManaColor.COLORS) {
             virtual.add(color, amount);
             if (basicLandSource) {
-                virtual.addBasicLandManaTag(color, amount);
+                virtual.recordSource(color, amount, ManaSourceTrait.BASIC_LAND);
             }
             if (isCreature) {
-                virtual.addCreatureMana(color, amount);
+                virtual.recordSource(color, amount, ManaSourceTrait.CREATURE);
             }
         }
         if (virtual instanceof VirtualManaPool vmp) {
@@ -829,12 +832,12 @@ public class PotentialManaService {
                                       ManaColor color, int amount) {
         color = ManaProductionSupport.effectiveColor(gameData, null, source, color);
         if (source != null && gameQueryService.hasEffectiveSupertype(gameData, source, CardSupertype.SNOW)) {
-            virtual.addSnowMana(color, amount);
+            virtual.add(color, amount, ManaProvenance.of(ManaSourceTrait.SNOW));
         } else {
             virtual.add(color, amount);
         }
         if (source != null && gameQueryService.hasEffectiveSupertype(gameData, source, CardSupertype.BASIC)) {
-            virtual.addBasicLandManaTag(color, amount);
+            virtual.recordSource(color, amount, ManaSourceTrait.BASIC_LAND);
         }
     }
 
@@ -1091,20 +1094,20 @@ public class PotentialManaService {
             ManaColor color = twisted.iterator().next();
             virtual.add(color, amount);
             if (basicLandSource) {
-                virtual.addBasicLandManaTag(color, amount);
+                virtual.recordSource(color, amount, ManaSourceTrait.BASIC_LAND);
             }
             if (isCreature) {
-                virtual.addCreatureMana(color, amount);
+                virtual.recordSource(color, amount, ManaSourceTrait.CREATURE);
             }
             return;
         }
         for (ManaColor color : twisted) {
             virtual.add(color, amount);
             if (basicLandSource) {
-                virtual.addBasicLandManaTag(color, amount);
+                virtual.recordSource(color, amount, ManaSourceTrait.BASIC_LAND);
             }
             if (isCreature) {
-                virtual.addCreatureMana(color, amount);
+                virtual.recordSource(color, amount, ManaSourceTrait.CREATURE);
             }
         }
         if (virtual instanceof VirtualManaPool vmp && twisted.size() > 1) {
@@ -1129,7 +1132,7 @@ public class PotentialManaService {
         for (ManaColor color : gameQueryService.intrinsicBasicLandManaColors(gameData, permanent)) {
             addManaToVirtualPool(virtual, gameData, permanent, color, 1);
             if (isCreature) {
-                virtual.addCreatureMana(color, 1);
+                virtual.recordSource(color, 1, ManaSourceTrait.CREATURE);
             }
         }
     }

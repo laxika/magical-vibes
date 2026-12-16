@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.c.CopperMyr;
 import com.github.laxika.magicalvibes.cards.e.EncroachingMycosynth;
 import com.github.laxika.magicalvibes.cards.m.MyrBattlesphere;
@@ -32,7 +33,7 @@ class SlobadIronGoblinTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
 
         harness.assertNotOnBattlefield(player1, "Myr Battlesphere");
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyMana(ManaColor.RED)).isEqualTo(7);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.RED)).isEqualTo(7);
     }
 
     @Test
@@ -48,7 +49,7 @@ class SlobadIronGoblinTest extends BaseCardTest {
         harness.castCreature(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyMana(ManaColor.RED)).isEqualTo(5);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.RED)).isEqualTo(5);
     }
 
     @Test
@@ -64,7 +65,7 @@ class SlobadIronGoblinTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyMana(ManaColor.RED)).isEqualTo(7);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.RED)).isEqualTo(7);
     }
 
     @Test
@@ -78,7 +79,7 @@ class SlobadIronGoblinTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Copper Myr");
         harness.assertOnBattlefield(player1, "Myr Battlesphere");
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyMana(ManaColor.RED)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.RED)).isEqualTo(2);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -92,7 +93,7 @@ class SlobadIronGoblinTest extends BaseCardTest {
         assertThat(slobad.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
         harness.assertInGraveyard(player1, "Copper Myr");
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyMana(ManaColor.RED)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.RED)).isEqualTo(2);
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -105,7 +106,7 @@ class SlobadIronGoblinTest extends BaseCardTest {
         harness.addToBattlefield(player1, new VulshokReplica());
 
         harness.activateAbility(player1, 1, 0, null, player2.getId());
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyMana(ManaColor.RED)).isEqualTo(5);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.RED)).isEqualTo(5);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Vulshok Replica");
@@ -121,7 +122,7 @@ class SlobadIronGoblinTest extends BaseCardTest {
         harness.addToBattlefield(player1, new EncroachingMycosynth());
 
         harness.activateAbility(player1, 1, 0, null, player2.getId());
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyMana(ManaColor.RED)).isEqualTo(4);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.RED)).isEqualTo(4);
         harness.passBothPriorities();
 
         harness.assertLife(player2, 19);
@@ -137,7 +138,7 @@ class SlobadIronGoblinTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyMana(ManaColor.RED)).isEqualTo(7);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.RED)).isEqualTo(7);
         assertThat(gd.stack).isEmpty();
         harness.assertLife(player2, 20);
     }
@@ -151,7 +152,7 @@ class SlobadIronGoblinTest extends BaseCardTest {
 
         assertThat(slobad.isTapped()).isTrue();
         harness.assertInGraveyard(player1, "Memnite");
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyMana(ManaColor.RED)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.RED)).isZero();
         assertThat(gd.stack).isEmpty();
     }
 
@@ -164,7 +165,7 @@ class SlobadIronGoblinTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertOnBattlefield(player1, "Copper Myr");
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyMana(ManaColor.RED)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.RED)).isZero();
     }
 
     @Test
@@ -177,6 +178,6 @@ class SlobadIronGoblinTest extends BaseCardTest {
 
         assertThat(slobad.isTapped()).isFalse();
         harness.assertOnBattlefield(player2, "Copper Myr");
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyMana(ManaColor.RED)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.RED)).isZero();
     }
 }

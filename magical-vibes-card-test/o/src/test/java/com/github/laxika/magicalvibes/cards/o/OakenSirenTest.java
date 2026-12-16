@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.c.CaptivatingCave;
 import com.github.laxika.magicalvibes.cards.c.CopperMyr;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -37,7 +38,7 @@ class OakenSirenTest extends BaseCardTest {
         activateForBlue();
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isZero();
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyMana(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
@@ -53,7 +54,7 @@ class OakenSirenTest extends BaseCardTest {
         harness.castCreature(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyMana(ManaColor.BLUE)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -69,7 +70,7 @@ class OakenSirenTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(bears.isTapped()).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyMana(ManaColor.BLUE)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -85,7 +86,7 @@ class OakenSirenTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyMana(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
@@ -102,7 +103,7 @@ class OakenSirenTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(countPermanents(player1, "Oaken Siren")).isEqualTo(2);
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyMana(ManaColor.BLUE)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -116,7 +117,7 @@ class OakenSirenTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(cave.isTapped()).isFalse();
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyMana(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
@@ -129,7 +130,7 @@ class OakenSirenTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(findPermanent(player1, "Oaken Siren").isTapped()).isTrue();
         assertThatThrownBy(this::activateForBlue).isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyMana(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
@@ -140,7 +141,7 @@ class OakenSirenTest extends BaseCardTest {
 
         assertThatThrownBy(this::activateForBlue).isInstanceOf(IllegalStateException.class);
         assertThat(siren.isTapped()).isFalse();
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyMana(ManaColor.BLUE)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -154,7 +155,7 @@ class OakenSirenTest extends BaseCardTest {
         activateForBlue();
         assertThat(siren.isTapped()).isTrue();
         assertThat(siren.isAttacking()).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyMana(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test

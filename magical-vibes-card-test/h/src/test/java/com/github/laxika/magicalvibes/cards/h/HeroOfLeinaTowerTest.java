@@ -151,7 +151,7 @@ class HeroOfLeinaTowerTest extends BaseCardTest {
 
         assertThat(findPermanent(player1, "Hero of Leina Tower")
                 .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyColorless()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
         assertThat(choice.maxValue()).isEqualTo(1);
     }
 
@@ -169,6 +169,6 @@ class HeroOfLeinaTowerTest extends BaseCardTest {
 
         assertThat(findPermanent(player1, "Hero of Leina Tower")
                 .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 }

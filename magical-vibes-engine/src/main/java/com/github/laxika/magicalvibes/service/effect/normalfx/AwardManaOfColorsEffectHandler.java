@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -67,12 +69,10 @@ public class AwardManaOfColorsEffectHandler implements NormalEffectHandlerBean {
             ManaColor manaColor = e.colors().get(0);
             manaColor = ManaProductionSupport.effectiveColor(gameData, controllerId, manaColor);
             ManaPool pool = gameData.playerManaPools.get(controllerId);
-            pool.add(manaColor, picks);
+            pool.add(manaColor, picks,
+                    fromCreature ? ManaProvenance.of(ManaSourceTrait.CREATURE) : ManaProvenance.NONE);
             if (e.grantsRiot()) {
                 pool.addRider(manaColor, picks, new ManaRider.Riot());
-            }
-            if (fromCreature) {
-                pool.addCreatureMana(manaColor, picks);
             }
             String playerName = gameData.playerIdToName.get(controllerId);
             String logEntry = playerName + " adds " + picks + " " + manaColor.getCode() + ".";

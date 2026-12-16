@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
+import com.github.laxika.magicalvibes.model.ManaExpiry;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
 import com.github.laxika.magicalvibes.cards.w.WurmcoilEngine;
@@ -40,15 +42,15 @@ class KarnLegacyReforgedTest extends BaseCardTest {
         resolveAllTriggers();
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getPowerstoneOnlyColorless()).isEqualTo(2);
-        assertThat(pool.getPersistentPowerstoneOnlyColorless()).isEqualTo(2);
+        assertThat(pool.getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
+        assertThat(pool.count(unit -> unit.color() == ManaColor.COLORLESS && unit.expiry() == ManaExpiry.END_OF_TURN && unit.restriction() instanceof ManaRestriction.NonartifactSpellsProhibited)).isEqualTo(2);
 
         pool.drainNonPersistent();
-        assertThat(pool.getPowerstoneOnlyColorless()).isEqualTo(2);
+        assertThat(pool.getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
 
         pool.clearPersistentMana();
         pool.drainNonPersistent();
-        assertThat(pool.getPowerstoneOnlyColorless()).isZero();
+        assertThat(pool.getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     @Test
@@ -98,8 +100,8 @@ class KarnLegacyReforgedTest extends BaseCardTest {
         advanceToUpkeep(player1);
         resolveAllTriggers();
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player2.getId()).getPowerstoneOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player2.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     @Test
@@ -110,7 +112,7 @@ class KarnLegacyReforgedTest extends BaseCardTest {
         advanceToUpkeep(player1);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isZero();
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 1, 1, null, null);
@@ -118,7 +120,7 @@ class KarnLegacyReforgedTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Mind Stone");
         harness.assertInHand(player1, "Grizzly Bears");
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
     }
 
     @Test
@@ -134,7 +136,7 @@ class KarnLegacyReforgedTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Mind Stone");
         harness.assertInHand(player1, "Grizzly Bears");
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
     }
 
     @Test
@@ -144,13 +146,13 @@ class KarnLegacyReforgedTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
 
         harness.passUntilWithNoAttackers(player1, TurnStep.END_STEP);
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
 
         harness.passUntil(player2, TurnStep.UPKEEP);
         resolveAllTriggers();
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 }

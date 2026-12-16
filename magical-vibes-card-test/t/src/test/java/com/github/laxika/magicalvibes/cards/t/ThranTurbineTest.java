@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.a.AbzanGuide;
 import com.github.laxika.magicalvibes.cards.a.AlbinoTroll;
 import com.github.laxika.magicalvibes.cards.a.AuguryRaven;
@@ -37,13 +38,13 @@ class ThranTurbineTest extends BaseCardTest {
             assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
             harness.handleMayAbilityChosen(player1, true);
 
-            assertThat(gd.playerManaPools.get(player1.getId()).getAbilityOnlyMana(ManaColor.COLORLESS)).isEqualTo(2);
+            assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.SpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
 
             harness.setHand(player1, List.of(new Disenchant()));
             harness.addMana(player1, ManaColor.WHITE, 1);
             assertThatThrownBy(() -> harness.castInstant(player1, 0, turbine.getId()))
                     .isInstanceOf(IllegalStateException.class);
-            assertThat(gd.playerManaPools.get(player1.getId()).getAbilityOnlyMana(ManaColor.COLORLESS)).isEqualTo(2);
+            assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.SpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
         });
     }
 
@@ -57,7 +58,7 @@ class ThranTurbineTest extends BaseCardTest {
             harness.passBothPriorities();
             harness.handleMayAbilityChosen(player1, false);
 
-            assertThat(gd.playerManaPools.get(player1.getId()).getAbilityOnlyManaTotal()).isZero();
+            assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.SpellsProhibited.class::isInstance)).isZero();
         });
     }
 
@@ -77,7 +78,7 @@ class ThranTurbineTest extends BaseCardTest {
 
             assertThat(gqs.getEffectivePower(gd, staff)).isEqualTo(2);
             assertThat(gqs.getEffectiveToughness(gd, staff)).isEqualTo(2);
-            assertThat(gd.playerManaPools.get(player1.getId()).getAbilityOnlyManaTotal()).isZero();
+            assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.SpellsProhibited.class::isInstance)).isZero();
         });
     }
 
@@ -91,7 +92,7 @@ class ThranTurbineTest extends BaseCardTest {
             harness.passBothPriorities();
 
             assertThat(gd.interaction.activeInteraction()).isNull();
-            assertThat(gd.playerManaPools.get(player1.getId()).getAbilityOnlyManaTotal()).isZero();
+            assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.SpellsProhibited.class::isInstance)).isZero();
         });
     }
 
@@ -104,13 +105,13 @@ class ThranTurbineTest extends BaseCardTest {
             advanceToUpkeep(player1);
             harness.passBothPriorities();
             harness.handleMayAbilityChosen(player1, true);
-            assertThat(gd.playerManaPools.get(player1.getId()).getAbilityOnlyManaTotal()).isEqualTo(2);
+            assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.SpellsProhibited.class::isInstance)).isEqualTo(2);
         });
         // The starting player skips the draw step of the first turn (CR 103.8a), so the next step that
         // exists after upkeep is the precombat main phase.
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getAbilityOnlyManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.SpellsProhibited.class::isInstance)).isZero();
     }
 
     @Test
@@ -171,7 +172,7 @@ class ThranTurbineTest extends BaseCardTest {
             advanceToUpkeep(player1);
             harness.passBothPriorities();
             harness.handleMayAbilityChosen(player1, true);
-            assertThat(gd.playerManaPools.get(player1.getId()).getAbilityOnlyManaTotal()).isEqualTo(2);
+            assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.SpellsProhibited.class::isInstance)).isEqualTo(2);
 
             harness.passBothPriorities();
             assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
@@ -179,7 +180,7 @@ class ThranTurbineTest extends BaseCardTest {
             harness.handleMayAbilityChosen(player1, true);
 
             harness.assertOnBattlefield(player1, "Albino Troll");
-            assertThat(gd.playerManaPools.get(player1.getId()).getAbilityOnlyManaTotal()).isEqualTo(1);
+            assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.SpellsProhibited.class::isInstance)).isEqualTo(1);
         });
     }
 
@@ -235,7 +236,7 @@ class ThranTurbineTest extends BaseCardTest {
 
             harness.assertInGraveyard(player1, "Shock");
             harness.assertLife(player2, 20);
-            assertThat(gd.playerManaPools.get(player1.getId()).getAbilityOnlyMana(ManaColor.COLORLESS)).isEqualTo(2);
+            assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.SpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
         });
     }
 
@@ -243,6 +244,6 @@ class ThranTurbineTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.playerManaPools.get(player1.getId()).getAbilityOnlyMana(ManaColor.COLORLESS)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.SpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
     }
 }

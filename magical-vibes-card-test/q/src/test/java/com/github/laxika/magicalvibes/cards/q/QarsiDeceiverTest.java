@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.q;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.a.AinokSurvivalist;
 import com.github.laxika.magicalvibes.cards.e.ExitSpecialist;
 import com.github.laxika.magicalvibes.cards.r.RattleclawMystic;
@@ -138,7 +139,7 @@ class QarsiDeceiverTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.turnFaceUp(player1, 1))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(cloaked.isFaceDown()).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getFaceDownSpellsOrTurnFaceUpMana(ManaColor.COLORLESS))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.FaceDownSpellsOrTurnFaceUp.class::isInstance, ManaColor.COLORLESS))
                 .isEqualTo(1);
     }
 }

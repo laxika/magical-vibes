@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.d.DreamstoneHedron;
 import com.github.laxika.magicalvibes.cards.g.GingerbreadHunter;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -33,8 +34,8 @@ class TroyanGutsyExplorerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
 
         ManaPool manaPool = gd.playerManaPools.get(player1.getId());
-        assertThat(manaPool.getManaValueAtLeastFiveOrXOnlyMana(ManaColor.GREEN)).isEqualTo(1);
-        assertThat(manaPool.getManaValueAtLeastFiveOrXOnlyMana(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(manaPool.getRestrictedMana(ManaRestriction.ManaValueAtLeastFiveOrXCosts.class::isInstance, ManaColor.GREEN)).isEqualTo(1);
+        assertThat(manaPool.getRestrictedMana(ManaRestriction.ManaValueAtLeastFiveOrXCosts.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
         assertThat(manaPool.get(ManaColor.GREEN)).isZero();
         assertThat(manaPool.get(ManaColor.BLUE)).isZero();
     }

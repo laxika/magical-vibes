@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.o.ObliteratingBolt;
 import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -126,7 +127,7 @@ class HornedStoneseekerTest extends BaseCardTest {
 
         assertThat(powerstone.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
         harness.setHand(player1, List.of(new HornedStoneseeker()));
         harness.addMana(player1, ManaColor.RED, 1);
         assertThatThrownBy(() -> harness.castCreature(player1, 0))

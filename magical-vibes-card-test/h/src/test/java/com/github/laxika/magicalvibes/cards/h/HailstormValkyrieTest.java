@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -76,12 +78,12 @@ class HailstormValkyrieTest extends BaseCardTest {
     void paysWithMixedColorSnowMana() {
         Permanent valkyrie = addReadyValkyrie(player1);
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSnowMana(ManaColor.BLUE, 1);
-        pool.addSnowMana(ManaColor.RED, 1);
+        pool.add(ManaColor.BLUE, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
+        pool.add(ManaColor.RED, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, null, null);
 
-        assertThat(pool.getSnowManaTotal()).isZero();
+        assertThat(pool.getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
         assertThat(pool.get(ManaColor.BLUE)).isZero();
         assertThat(pool.get(ManaColor.RED)).isZero();
         assertThat(gqs.getEffectivePower(gd, valkyrie)).isEqualTo(2);
@@ -121,6 +123,6 @@ class HailstormValkyrieTest extends BaseCardTest {
 
     private void addSnowMana(int amount) {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSnowMana(ManaColor.BLACK, amount);
+        pool.add(ManaColor.BLACK, amount, ManaProvenance.of(ManaSourceTrait.SNOW));
     }
 }

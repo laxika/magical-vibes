@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.Frogify;
@@ -66,7 +68,7 @@ class DraugrNecromancerTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         gd.playerManaPools.get(player1.getId()).clear();
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 2);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.castFromExile(player1, bearId);
         harness.passBothPriorities();

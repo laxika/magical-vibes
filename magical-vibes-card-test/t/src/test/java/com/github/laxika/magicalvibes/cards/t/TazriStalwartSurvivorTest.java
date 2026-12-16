@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.d.DrudgeSkeletons;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
@@ -33,7 +34,7 @@ class TazriStalwartSurvivorTest extends BaseCardTest {
 
         assertThat(elves.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getCreatureAbilityOnlyMana(ManaColor.GREEN)).isEqualTo(1);
+                .getRestrictedMana(ManaRestriction.CreatureAbilities.class::isInstance, ManaColor.GREEN)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -46,7 +47,7 @@ class TazriStalwartSurvivorTest extends BaseCardTest {
 
         assertThat(wraith.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getCreatureAbilityOnlyMana(ManaColor.BLACK)).isEqualTo(1);
+                .getRestrictedMana(ManaRestriction.CreatureAbilities.class::isInstance, ManaColor.BLACK)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -86,7 +87,7 @@ class TazriStalwartSurvivorTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getCreatureAbilityOnlyMana(ManaColor.WHITE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.CreatureAbilities.class::isInstance, ManaColor.WHITE)).isEqualTo(1);
 
         harness.activateAbility(player1, 2, 0, null, null);
         harness.passBothPriorities();

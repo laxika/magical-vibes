@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.v.VexyrIchTekiksHeir;
 import com.github.laxika.magicalvibes.cards.f.FlaringPain;
@@ -45,9 +46,9 @@ class ArchaeomancersSpadeTest extends BaseCardTest {
         harness.addToBattlefield(player1, new ArchaeomancersSpade());
         harness.activateAbility(player1, 0, 0, null, null);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonHandSpellOnlyMana(ManaColor.RED))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonHandSpells.class::isInstance, ManaColor.RED))
                 .isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonHandSpellOnlyMana(ManaColor.WHITE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonHandSpells.class::isInstance, ManaColor.WHITE))
                 .isEqualTo(1);
     }
 
@@ -66,9 +67,9 @@ class ArchaeomancersSpadeTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(flaringPain));
         harness.castAndResolveFlashback(player1, 0, null);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonHandSpellOnlyMana(ManaColor.RED))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonHandSpells.class::isInstance, ManaColor.RED))
                 .isZero();
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonHandSpellOnlyMana(ManaColor.WHITE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonHandSpells.class::isInstance, ManaColor.WHITE))
                 .isEqualTo(1);
     }
 
@@ -120,7 +121,7 @@ class ArchaeomancersSpadeTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gqs.getEffectivePower(gd, dragon)).isEqualTo(6);
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonHandSpellOnlyMana(ManaColor.RED))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonHandSpells.class::isInstance, ManaColor.RED))
                 .isZero();
     }
 
@@ -134,9 +135,9 @@ class ArchaeomancersSpadeTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonHandSpellOnlyMana(ManaColor.RED))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonHandSpells.class::isInstance, ManaColor.RED))
                 .isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonHandSpellOnlyMana(ManaColor.WHITE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonHandSpells.class::isInstance, ManaColor.WHITE))
                 .isEqualTo(1);
     }
 

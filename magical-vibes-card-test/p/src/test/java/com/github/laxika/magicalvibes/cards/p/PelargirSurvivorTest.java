@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import java.util.Set;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -22,7 +25,7 @@ class PelargirSurvivorTest extends BaseCardTest {
         harness.handleListChoice(player1, ManaColor.BLUE.name());
 
         var manaPool = gd.playerManaPools.get(player1.getId());
-        assertThat(manaPool.getInstantSorceryOnlyColored(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(manaPool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.BLUE)).isEqualTo(1);
         assertThat(manaPool.getTotalAllMana()).isEqualTo(1);
     }
 

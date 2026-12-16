@@ -64,7 +64,7 @@ class DoublingCubeTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
 
-        assertThat(pool.getArtifactOnlyMana(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
         assertThat(pool.get(ManaColor.BLUE)).isEqualTo(1);
         assertThat(pool.get(ManaColor.COLORLESS)).isEqualTo(6);
     }

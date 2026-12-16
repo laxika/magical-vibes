@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.b.BloodlineNecromancer;
 import com.github.laxika.magicalvibes.cards.d.DireFleetRavager;
 import com.github.laxika.magicalvibes.cards.i.IndulgentAristocrat;
@@ -36,8 +37,7 @@ class MasterOfDarkRitesTest extends BaseCardTest {
         assertThat(master.isTapped()).isTrue();
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(1);
         assertThat(pool.get(ManaColor.BLACK)).isZero();
-        assertThat(pool.getSubtypeSpellOnlyManaForColor(
-                Set.of(CardSubtype.VAMPIRE, CardSubtype.CLERIC, CardSubtype.DEMON), ManaColor.BLACK))
+        assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().stream().anyMatch(Set.of(CardSubtype.VAMPIRE, CardSubtype.CLERIC, CardSubtype.DEMON)::contains), ManaColor.BLACK))
                 .isEqualTo(3);
     }
 

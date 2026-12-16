@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.d.DragonEgg;
 import com.github.laxika.magicalvibes.cards.g.GreenwoodSentinel;
 import com.github.laxika.magicalvibes.model.Card;
@@ -74,11 +75,9 @@ class SarkhanFirebloodTest extends BaseCardTest {
         harness.handleListChoice(player1, "BLUE");
 
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOnlyManaForColor(Set.of(CardSubtype.DRAGON),
-                        ManaColor.RED)).isEqualTo(1);
+                .getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().contains(CardSubtype.DRAGON), ManaColor.RED)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOnlyManaForColor(Set.of(CardSubtype.DRAGON),
-                        ManaColor.BLUE)).isEqualTo(1);
+                .getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().contains(CardSubtype.DRAGON), ManaColor.BLUE)).isEqualTo(1);
         assertThat(sarkhan.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
     }
 
@@ -177,7 +176,7 @@ class SarkhanFirebloodTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         assertThat(sarkhan.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOnlyManaTotal(Set.of(CardSubtype.DRAGON))).isZero();
+                .getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().contains(CardSubtype.DRAGON))).isZero();
         harness.passBothPriorities();
         harness.handleListChoice(player1, "RED");
         harness.handleListChoice(player1, "RED");

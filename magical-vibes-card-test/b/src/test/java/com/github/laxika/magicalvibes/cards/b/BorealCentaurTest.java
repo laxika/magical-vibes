@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -18,21 +20,21 @@ class BorealCentaurTest extends BaseCardTest {
     @DisplayName("Snow activation gives Boreal Centaur +1/+1 until end of turn")
     void snowActivationBoostsSelf() {
         Permanent centaur = addCreatureReady(player1, new BorealCentaur());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, centaur)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, centaur)).isEqualTo(3);
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
     }
 
     @Test
     @DisplayName("Boreal Centaur can activate only once each turn and the boost wears off at cleanup")
     void onceEachTurnAndTemporary() {
         Permanent centaur = addCreatureReady(player1, new BorealCentaur());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 2);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -53,7 +55,7 @@ class BorealCentaurTest extends BaseCardTest {
     @DisplayName("Boreal Centaur's activation limit resets on a new turn")
     void activationLimitResetsOnNewTurn() {
         addCreatureReady(player1, new BorealCentaur());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 2);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -61,7 +63,7 @@ class BorealCentaurTest extends BaseCardTest {
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, null, null);
 
@@ -73,7 +75,7 @@ class BorealCentaurTest extends BaseCardTest {
     void activationDoesNotRequireTapping() {
         Permanent centaur = addCreatureReady(player1, new BorealCentaur());
         centaur.tap();
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -98,7 +100,7 @@ class BorealCentaurTest extends BaseCardTest {
     @DisplayName("The activation limit applies before the first activation resolves")
     void cannotActivateAgainInResponse() {
         Permanent centaur = addCreatureReady(player1, new BorealCentaur());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.GREEN, 2);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.GREEN, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, null, null);
 
@@ -107,7 +109,7 @@ class BorealCentaurTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("only once each turn");
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isEqualTo(1);
 
         harness.passBothPriorities();
 
@@ -120,7 +122,7 @@ class BorealCentaurTest extends BaseCardTest {
     void separateCopiesHaveSeparateLimits() {
         Permanent first = addCreatureReady(player1, new BorealCentaur());
         Permanent second = addCreatureReady(player1, new BorealCentaur());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.BLUE, 2);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.BLUE, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -137,7 +139,7 @@ class BorealCentaurTest extends BaseCardTest {
         assertThat(gqs.getEffectiveToughness(gd, first)).isEqualTo(3);
         assertThat(gqs.getEffectivePower(gd, second)).isEqualTo(3);
         assertThat(gqs.getEffectiveToughness(gd, second)).isEqualTo(3);
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
     }
 
     @Test
@@ -146,7 +148,7 @@ class BorealCentaurTest extends BaseCardTest {
         Permanent centaur = harness.addToBattlefieldAndReturn(player1, new BorealCentaur());
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.RED, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.RED, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         assertThat(centaur.isSummoningSick()).isTrue();
         harness.activateAbility(player1, 0, null, null);

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.BendingType;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -61,7 +63,7 @@ public class AwardManaUntilEndOfCombatEffectHandler implements NormalEffectHandl
                 manaEffect.color());
         pool.addManaUntilEndOfCombat(effectiveColor, amount);
         if (source != null && gameQueryService.isCreature(gameData, source)) {
-            pool.addCreatureMana(effectiveColor, amount);
+            pool.recordSource(effectiveColor, amount, ManaSourceTrait.CREATURE);
         }
 
         String playerName = gameData.playerIdToName.get(controllerId);

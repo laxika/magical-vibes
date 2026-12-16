@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.ManaExpiry;
 import com.github.laxika.magicalvibes.cards.b.BeastWithin;
 import com.github.laxika.magicalvibes.cards.e.EnchantedEvening;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -29,7 +30,7 @@ class TanukiTransplanterTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.GREEN)).isEqualTo(2);
-        assertThat(pool.getPersistentMana(ManaColor.GREEN)).isEqualTo(2);
+        assertThat(pool.get(ManaColor.GREEN, ManaExpiry.END_OF_TURN)).isEqualTo(2);
     }
 
     @Test
@@ -42,7 +43,7 @@ class TanukiTransplanterTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.GREEN)).isEqualTo(3);
-        assertThat(pool.getPersistentMana(ManaColor.GREEN)).isEqualTo(3);
+        assertThat(pool.get(ManaColor.GREEN, ManaExpiry.END_OF_TURN)).isEqualTo(3);
     }
 
     @Test
@@ -157,7 +158,7 @@ class TanukiTransplanterTest extends BaseCardTest {
         harness.passUntil(player2, TurnStep.UPKEEP);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
-        assertThat(gd.playerManaPools.get(player1.getId()).getPersistentMana(ManaColor.GREEN)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN, ManaExpiry.END_OF_TURN)).isZero();
     }
 
     @Test

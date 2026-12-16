@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredPlains;
 import com.github.laxika.magicalvibes.cards.b.BorealGriffin;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -67,7 +69,7 @@ class AdarkarWindformTest extends BaseCardTest {
         windform.setSummoningSick(true);
         windform.tap();
         harness.addMana(player1, ManaColor.WHITE, 1);
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.WHITE, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.WHITE, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, 0, null, windform.getId());
         harness.passBothPriorities();
@@ -81,7 +83,7 @@ class AdarkarWindformTest extends BaseCardTest {
     @DisplayName("One snow mana cannot pay both the generic and snow symbols")
     void requiresTwoManaIncludingOneSnowMana() {
         Permanent windform = addWindformReady(player1);
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.WHITE, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.WHITE, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, windform.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -128,6 +130,6 @@ class AdarkarWindformTest extends BaseCardTest {
 
     private void payAbilityCost(Player player) {
         harness.addMana(player, ManaColor.COLORLESS, 1);
-        gd.playerManaPools.get(player.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
     }
 }

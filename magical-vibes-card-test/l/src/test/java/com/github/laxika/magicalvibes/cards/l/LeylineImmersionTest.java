@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IsamaruHoundOfKonda;
@@ -92,9 +93,9 @@ class LeylineImmersionTest extends BaseCardTest {
         harness.handleListChoice(player1, "GREEN");
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getSpellOnlyManaTotal()).isEqualTo(5);
+        assertThat(pool.getRestrictedManaTotal(ManaRestriction.Spells.class::isInstance)).isEqualTo(5);
         assertThat(pool.getTotalAllMana()).isEqualTo(5);
-        assertThat(pool.getAbilityOnlyManaTotal()).isZero();
+        assertThat(pool.getRestrictedManaTotal(r -> r instanceof ManaRestriction.Abilities || r instanceof ManaRestriction.SpellsProhibited)).isZero();
     }
 
     @Test
@@ -118,7 +119,7 @@ class LeylineImmersionTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
-        assertThat(gd.playerManaPools.get(player1.getId()).getSpellOnlyManaTotal()).isEqualTo(4);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.Spells.class::isInstance)).isEqualTo(4);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 2, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -169,7 +170,7 @@ class LeylineImmersionTest extends BaseCardTest {
 
         assertThat(isamaru.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.playerManaPools.get(player2.getId()).getSpellOnlyManaTotal()).isEqualTo(5);
+        assertThat(gd.playerManaPools.get(player2.getId()).getRestrictedManaTotal(ManaRestriction.Spells.class::isInstance)).isEqualTo(5);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
         assertThatThrownBy(() -> harness.activateAbility(player2, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)

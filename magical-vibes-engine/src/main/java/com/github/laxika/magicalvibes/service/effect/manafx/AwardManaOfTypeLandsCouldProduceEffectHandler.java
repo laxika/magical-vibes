@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.manafx;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -134,9 +136,6 @@ public class AwardManaOfTypeLandsCouldProduceEffectHandler implements ManaAbilit
     }
 
     private static void addMana(ManaPool pool, ManaColor color, int amount, boolean creatureSource) {
-        pool.add(color, amount);
-        if (creatureSource) {
-            pool.addCreatureMana(color, amount);
-        }
+        pool.add(color, amount, creatureSource ? ManaProvenance.of(ManaSourceTrait.CREATURE) : ManaProvenance.NONE);
     }
 }

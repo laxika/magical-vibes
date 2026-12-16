@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.b.BindTheMonster;
 import com.github.laxika.magicalvibes.cards.f.FearlessPup;
 import com.github.laxika.magicalvibes.cards.f.FrostBite;
@@ -54,9 +55,9 @@ class OpenTheOmenpathsTest extends BaseCardTest {
         harness.handleListChoice(player1, "RED");
         harness.handleListChoice(player1, "BLUE");
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureOrEnchantmentSpellOnlyMana(ManaColor.RED))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CreatureOrEnchantmentSpells.class::isInstance, ManaColor.RED))
                 .isEqualTo(2);
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureOrEnchantmentSpellOnlyMana(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CreatureOrEnchantmentSpells.class::isInstance, ManaColor.BLUE))
                 .isEqualTo(2);
 
         Card creature = simpleSpell("Restricted creature", CardType.CREATURE, "{R}");
@@ -89,7 +90,7 @@ class OpenTheOmenpathsTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, original)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, original)).isEqualTo(1);
         assertThat(gqs.getEffectivePower(gd, later)).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureOrEnchantmentSpellOnlyManaTotal())
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.CreatureOrEnchantmentSpells.class::isInstance))
                 .isZero();
 
         harness.passUntilWithNoAttackers(player1, TurnStep.CLEANUP);
@@ -122,9 +123,9 @@ class OpenTheOmenpathsTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Bind the Monster");
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureOrEnchantmentSpellOnlyMana(ManaColor.RED))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CreatureOrEnchantmentSpells.class::isInstance, ManaColor.RED))
                 .isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureOrEnchantmentSpellOnlyMana(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CreatureOrEnchantmentSpells.class::isInstance, ManaColor.BLUE))
                 .isEqualTo(1);
 
         harness.setHand(player1, List.of(new FrostBite()));

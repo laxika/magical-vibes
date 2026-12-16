@@ -132,7 +132,7 @@ class MyrSuperionTest extends BaseCardTest {
         harness.handleListChoice(player1, "GREEN");
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getCreatureManaTotal()).isEqualTo(2);
+        assertThat(pool.getSourceManaTotal(ManaSourceTrait.CREATURE)).isEqualTo(2);
 
         // Cast Myr Superion
         harness.setHand(player1, List.of(new MyrSuperion()));
@@ -186,7 +186,7 @@ class MyrSuperionTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.GREEN)).isEqualTo(2);
-        assertThat(pool.getCreatureManaTotal()).isZero();
+        assertThat(pool.getSourceManaTotal(ManaSourceTrait.CREATURE)).isZero();
     }
 
     @Test
@@ -227,12 +227,12 @@ class MyrSuperionTest extends BaseCardTest {
     void creatureManaIsCleared() {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         pool.add(ManaColor.GREEN);
-        pool.addCreatureMana(ManaColor.GREEN, 1);
+        pool.recordSource(ManaColor.GREEN, 1, ManaSourceTrait.CREATURE);
 
         pool.clear();
 
-        assertThat(pool.getCreatureManaTotal()).isEqualTo(0);
-        assertThat(pool.getCreatureMana(ManaColor.GREEN)).isEqualTo(0);
+        assertThat(pool.getSourceManaTotal(ManaSourceTrait.CREATURE)).isEqualTo(0);
+        assertThat(pool.getSourceMana(ManaSourceTrait.CREATURE, ManaColor.GREEN)).isEqualTo(0);
     }
 
     @Test
@@ -241,13 +241,13 @@ class MyrSuperionTest extends BaseCardTest {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         // 3 green total: 2 from creatures, 1 from land
         pool.add(ManaColor.GREEN, 3);
-        pool.addCreatureMana(ManaColor.GREEN, 2);
+        pool.recordSource(ManaColor.GREEN, 2, ManaSourceTrait.CREATURE);
 
         // Spend 1 green — non-creature mana is spent first
         pool.remove(ManaColor.GREEN);
 
         assertThat(pool.get(ManaColor.GREEN)).isEqualTo(2);
-        assertThat(pool.getCreatureMana(ManaColor.GREEN)).isEqualTo(2);
+        assertThat(pool.getSourceMana(ManaSourceTrait.CREATURE, ManaColor.GREEN)).isEqualTo(2);
     }
 
     @Test
@@ -256,12 +256,12 @@ class MyrSuperionTest extends BaseCardTest {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         // 2 green, all from creatures
         pool.add(ManaColor.GREEN, 2);
-        pool.addCreatureMana(ManaColor.GREEN, 2);
+        pool.recordSource(ManaColor.GREEN, 2, ManaSourceTrait.CREATURE);
 
         // Spend 1 green — must reduce creature mana
         pool.remove(ManaColor.GREEN);
 
         assertThat(pool.get(ManaColor.GREEN)).isEqualTo(1);
-        assertThat(pool.getCreatureMana(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(pool.getSourceMana(ManaSourceTrait.CREATURE, ManaColor.GREEN)).isEqualTo(1);
     }
 }

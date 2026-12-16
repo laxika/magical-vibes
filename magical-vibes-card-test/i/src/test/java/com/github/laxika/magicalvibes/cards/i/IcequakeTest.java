@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GlacialChasm;
@@ -80,7 +82,7 @@ class IcequakeTest extends BaseCardTest {
         harness.addToBattlefield(player1, new RimefeatherOwl());
         Permanent chasm = harness.addToBattlefieldAndReturn(player2, new GlacialChasm());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
         harness.activateAbility(player1, 0, 0, null, chasm.getId());
         harness.passBothPriorities();
         assertThat(gqs.hasEffectiveSupertype(gd, chasm, CardSupertype.SNOW)).isTrue();

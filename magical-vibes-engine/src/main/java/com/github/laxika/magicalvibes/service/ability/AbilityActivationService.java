@@ -435,7 +435,7 @@ public class AbilityActivationService {
         boolean nonTreasureArtifactSource = gameQueryService.isArtifact(gameData, permanent)
                 && !GameQueryService.permanentHasSubtype(permanent, CardSubtype.TREASURE);
         EnumMap<ManaColor, Integer> artifactSourceTagsBefore = nonTreasureArtifactSource
-                ? manaPool.getArtifactSourceManaTotals() : null;
+                ? manaPool.getSourceManaByColor(ManaSourceTrait.ARTIFACT) : null;
         EnumMap<ManaColor, Integer> creatureManaBefore = snapshotCreatureManaColors(manaPool);
         EnumMap<ManaColor, Integer> manaTypesBefore = manaPool.getAllManaTotals();
         int totalManaBefore = manaPool.getTotalAllMana();
@@ -530,7 +530,7 @@ public class AbilityActivationService {
                     gameData, permanent, CardSupertype.LEGENDARY)) {
                 for (ManaColor color : ManaColor.values()) {
                     int produced = Math.max(0, manaPool.get(color) - poolBefore.getOrDefault(color, 0));
-                    manaPool.addLegendarySourceManaTag(color, produced);
+                    manaPool.recordSource(color, produced, ManaSourceTrait.LEGENDARY);
                 }
             }
             if (isLandSource && !manaTypeChoicePending) {
@@ -620,12 +620,12 @@ public class AbilityActivationService {
     private static void recordArtifactManaProduced(ManaPool manaPool,
                                                     EnumMap<ManaColor, Integer> manaBefore,
                                                     EnumMap<ManaColor, Integer> artifactSourceTagsBefore) {
-        EnumMap<ManaColor, Integer> artifactSourceTagsAfter = manaPool.getArtifactSourceManaTotals();
+        EnumMap<ManaColor, Integer> artifactSourceTagsAfter = manaPool.getSourceManaByColor(ManaSourceTrait.ARTIFACT);
         for (ManaColor color : ManaColor.values()) {
             int produced = Math.max(0, manaPool.get(color) - manaBefore.getOrDefault(color, 0));
             int alreadyTagged = Math.max(0, artifactSourceTagsAfter.getOrDefault(color, 0)
                     - artifactSourceTagsBefore.getOrDefault(color, 0));
-            manaPool.addArtifactSourceManaTag(color, Math.max(0, produced - alreadyTagged));
+            manaPool.recordSource(color, Math.max(0, produced - alreadyTagged), ManaSourceTrait.ARTIFACT);
         }
     }
 
@@ -707,7 +707,7 @@ public class AbilityActivationService {
     static EnumMap<ManaColor, Integer> snapshotCreatureManaColors(ManaPool pool) {
         EnumMap<ManaColor, Integer> snapshot = new EnumMap<>(ManaColor.class);
         for (ManaColor color : ManaColor.values()) {
-            snapshot.put(color, pool.getCreatureMana(color));
+            snapshot.put(color, pool.getSourceMana(ManaSourceTrait.CREATURE, color));
         }
         return snapshot;
     }
@@ -755,7 +755,7 @@ public class AbilityActivationService {
             if (added > 0) {
                 manaAdded.put(color, added);
             }
-            int creatureAdded = pool.getCreatureMana(color) - creatureManaBefore.getOrDefault(color, 0);
+            int creatureAdded = pool.getSourceMana(ManaSourceTrait.CREATURE, color) - creatureManaBefore.getOrDefault(color, 0);
             if (creatureAdded > 0) {
                 creatureManaAdded.put(color, creatureAdded);
             }
@@ -807,7 +807,7 @@ public class AbilityActivationService {
             source.reverseTap();
             for (Map.Entry<ManaColor, Integer> e : activation.manaAdded().entrySet()) {
                 int creatureMana = Math.min(Math.min(e.getValue(),
-                        activation.creatureManaAdded().getOrDefault(e.getKey(), 0)), pool.getCreatureMana(e.getKey()));
+                        activation.creatureManaAdded().getOrDefault(e.getKey(), 0)), pool.getSourceMana(ManaSourceTrait.CREATURE, e.getKey()));
                 pool.removeCreatureMana(e.getKey(), creatureMana);
                 for (int n = creatureMana; n < e.getValue(); n++) {
                     pool.remove(e.getKey());
@@ -7033,7 +7033,7 @@ public class AbilityActivationService {
 
         // Mana affordability (CR 602.2b — checked before entering interactive cost choices)
         if (abilityEffects.stream().anyMatch(PayMulticoloredSourceManaCost.class::isInstance)) {
-            if (manaPool == null || manaPool.getMulticoloredSourceManaTotal() < 1
+            if (manaPool == null || manaPool.getSourceManaTotal(ManaSourceTrait.MULTICOLORED) < 1
                     || manaPool.getTotalAllMana() < 2) {
                 throw new IllegalStateException(
                         "One mana must come from a source that could produce two or more colors");

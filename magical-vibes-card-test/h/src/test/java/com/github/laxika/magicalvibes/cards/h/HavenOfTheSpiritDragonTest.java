@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.s.StormwingDragon;
 import com.github.laxika.magicalvibes.cards.c.ColossodonYearling;
 import com.github.laxika.magicalvibes.cards.c.CribSwap;
@@ -47,7 +48,7 @@ class HavenOfTheSpiritDragonTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.RED)).isZero();
-        assertThat(pool.getSubtypeCreatureManaForColor(Set.of(CardSubtype.DRAGON), ManaColor.RED))
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SubtypeCreatureSpells(CardSubtype.DRAGON)::equals, ManaColor.RED))
                 .isEqualTo(1);
     }
 
@@ -196,7 +197,7 @@ class HavenOfTheSpiritDragonTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeCreatureManaForColor(Set.of(CardSubtype.DRAGON), ManaColor.GREEN)).isZero();
+                .getRestrictedMana(new ManaRestriction.SubtypeCreatureSpells(CardSubtype.DRAGON)::equals, ManaColor.GREEN)).isZero();
     }
 
     @Test

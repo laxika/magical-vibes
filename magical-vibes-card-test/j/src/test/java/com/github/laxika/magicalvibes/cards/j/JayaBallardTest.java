@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.j;
 
+import java.util.Set;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.c.Cancel;
 import com.github.laxika.magicalvibes.cards.s.ShivanFire;
@@ -38,7 +41,7 @@ class JayaBallardTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(jaya.getCounterCount(CounterType.LOYALTY)).isEqualTo(6);
-        assertThat(gd.playerManaPools.get(player1.getId()).getInstantSorceryOnlyColored(ManaColor.RED)).isEqualTo(3);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.RED)).isEqualTo(3);
     }
 
 
@@ -238,7 +241,7 @@ class JayaBallardTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(spell);
-        assertThat(gd.playerManaPools.get(player1.getId()).getInstantSorceryOnlyColored(ManaColor.RED)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.RED)).isEqualTo(2);
     }
 
     @Test
@@ -249,14 +252,14 @@ class JayaBallardTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new KeldonRaider()));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1, 0, 0, null, null);
-        assertThat(gd.playerManaPools.get(player1.getId()).getInstantSorceryOnlyColored(ManaColor.RED)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.RED)).isZero();
         harness.passBothPriorities();
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0)).isInstanceOf(IllegalStateException.class);
         harness.castSorcery(player1, 1);
         harness.passBothPriorities();
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getInstantSorceryOnlyColored(ManaColor.RED)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.RED)).isEqualTo(2);
     }
 
     @Test

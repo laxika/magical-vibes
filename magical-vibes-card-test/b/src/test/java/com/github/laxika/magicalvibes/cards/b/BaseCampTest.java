@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.s.SeaGateBanneret;
 import com.github.laxika.magicalvibes.cards.s.SeaGateColossus;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
@@ -37,8 +38,7 @@ class BaseCampTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Sea Gate Banneret");
-        assertThat(gd.playerManaPools.get(player1.getId()).getSubtypeSpellOrAbilityManaTotal(
-                Set.of(CardSubtype.WARRIOR))).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.WARRIOR))).isZero();
     }
 
     @Test
@@ -53,8 +53,7 @@ class BaseCampTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Sea Gate Colossus");
-        assertThat(gd.playerManaPools.get(player1.getId()).getSubtypeSpellOrAbilityManaTotal(
-                Set.of(CardSubtype.WARRIOR))).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.WARRIOR))).isZero();
     }
 
     @Test
@@ -73,8 +72,7 @@ class BaseCampTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, warrior)).isEqualTo(powerBefore + 1);
         assertThat(gqs.getEffectiveToughness(gd, warrior)).isEqualTo(toughnessBefore + 1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getSubtypeSpellOrAbilityManaTotal(
-                Set.of(CardSubtype.WARRIOR))).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.WARRIOR))).isZero();
     }
 
     private static Card createCreature(String name, String manaCost, CardColor color, CardSubtype subtype) {
@@ -123,25 +121,20 @@ class BaseCampTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.GREEN)).isZero();
-        assertThat(pool.getSubtypeSpellOrAbilityManaForColor(
-                Set.of(CardSubtype.CLERIC, CardSubtype.ROGUE, CardSubtype.WARRIOR, CardSubtype.WIZARD),
-                ManaColor.GREEN)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().stream().anyMatch(Set.of(CardSubtype.CLERIC, CardSubtype.ROGUE, CardSubtype.WARRIOR, CardSubtype.WIZARD)::contains), ManaColor.GREEN)).isEqualTo(1);
 
         harness.setHand(player1, List.of(createCreature("Test Wizard", "{G}", CardColor.GREEN, CardSubtype.WIZARD)));
         harness.castCreature(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(pool.getSubtypeSpellOrAbilityManaTotal(
-                Set.of(CardSubtype.CLERIC, CardSubtype.ROGUE, CardSubtype.WARRIOR, CardSubtype.WIZARD))).isZero();
+        assertThat(pool.getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().stream().anyMatch(Set.of(CardSubtype.CLERIC, CardSubtype.ROGUE, CardSubtype.WARRIOR, CardSubtype.WIZARD)::contains))).isZero();
     }
 
     @Test
     @DisplayName("Restricted mana cannot cast a non-party creature")
     void restrictedManaCannotCastNonPartyCreature() {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSubtypeSpellOrAbilityMana(
-                Set.of(CardSubtype.CLERIC, CardSubtype.ROGUE, CardSubtype.WARRIOR, CardSubtype.WIZARD),
-                ManaColor.GREEN, 1);
+        new ManaRestriction.SubtypeSpellsOrAbilities(Set.of(CardSubtype.CLERIC, CardSubtype.ROGUE, CardSubtype.WARRIOR, CardSubtype.WIZARD), false).applyTo(pool, ManaColor.GREEN, 1);
 
         harness.setHand(player1, List.of(createCreature("Test Elf", "{G}", CardColor.GREEN, CardSubtype.ELF)));
 
@@ -154,26 +147,21 @@ class BaseCampTest extends BaseCardTest {
     void restrictedManaCanPayPartyAbility() {
         harness.addToBattlefield(player1, createCreatureWithRedAbility("Ability Rogue", CardSubtype.ROGUE));
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSubtypeSpellOrAbilityMana(
-                Set.of(CardSubtype.CLERIC, CardSubtype.ROGUE, CardSubtype.WARRIOR, CardSubtype.WIZARD),
-                ManaColor.RED, 1);
+        new ManaRestriction.SubtypeSpellsOrAbilities(Set.of(CardSubtype.CLERIC, CardSubtype.ROGUE, CardSubtype.WARRIOR, CardSubtype.WIZARD), false).applyTo(pool, ManaColor.RED, 1);
 
         int lifeBefore = gd.getLife(player1.getId());
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore + 3);
-        assertThat(pool.getSubtypeSpellOrAbilityManaTotal(
-                Set.of(CardSubtype.CLERIC, CardSubtype.ROGUE, CardSubtype.WARRIOR, CardSubtype.WIZARD))).isZero();
+        assertThat(pool.getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().stream().anyMatch(Set.of(CardSubtype.CLERIC, CardSubtype.ROGUE, CardSubtype.WARRIOR, CardSubtype.WIZARD)::contains))).isZero();
     }
 
     @Test
     @DisplayName("Restricted mana cannot pay for a non-party ability")
     void restrictedManaCannotPayNonPartyAbility() {
         harness.addToBattlefield(player1, createCreatureWithRedAbility("Ability Elf", CardSubtype.ELF));
-        gd.playerManaPools.get(player1.getId()).addSubtypeSpellOrAbilityMana(
-                Set.of(CardSubtype.CLERIC, CardSubtype.ROGUE, CardSubtype.WARRIOR, CardSubtype.WIZARD),
-                ManaColor.RED, 1);
+        new ManaRestriction.SubtypeSpellsOrAbilities(Set.of(CardSubtype.CLERIC, CardSubtype.ROGUE, CardSubtype.WARRIOR, CardSubtype.WIZARD), false).applyTo(gd.playerManaPools.get(player1.getId()), ManaColor.RED, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.f.Fireball;
 import com.github.laxika.magicalvibes.cards.c.Condescend;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -36,7 +37,7 @@ class RosheenMeandererTest extends BaseCardTest {
         activateManaAbility();
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(0);
-        assertThat(gd.playerManaPools.get(player1.getId()).getXCostOnlyColorless()).isEqualTo(4);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.XCosts.class::isInstance, ManaColor.COLORLESS)).isEqualTo(4);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerBattlefields.get(player1.getId()).getFirst().isTapped()).isTrue();
     }
@@ -58,7 +59,7 @@ class RosheenMeandererTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 4, player2.getId());
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(16);
-        assertThat(gd.playerManaPools.get(player1.getId()).getXCostOnlyColorless()).isEqualTo(0);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.XCosts.class::isInstance, ManaColor.COLORLESS)).isEqualTo(0);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(0);
     }
 
@@ -79,7 +80,7 @@ class RosheenMeandererTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getXCostOnlyColorless()).isEqualTo(4);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.XCosts.class::isInstance, ManaColor.COLORLESS)).isEqualTo(4);
     }
 
     @Test
@@ -87,11 +88,11 @@ class RosheenMeandererTest extends BaseCardTest {
     void xCostOnlyManaDrainsAtPhaseTransition() {
         harness.addToBattlefield(player1, new RosheenMeanderer());
         activateManaAbility();
-        assertThat(gd.playerManaPools.get(player1.getId()).getXCostOnlyColorless()).isEqualTo(4);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.XCosts.class::isInstance, ManaColor.COLORLESS)).isEqualTo(4);
 
         gd.playerManaPools.get(player1.getId()).drainNonPersistent();
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getXCostOnlyColorless()).isEqualTo(0);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.XCosts.class::isInstance, ManaColor.COLORLESS)).isEqualTo(0);
     }
 
     @Test
@@ -107,7 +108,7 @@ class RosheenMeandererTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player2, 16);
-        assertThat(gd.playerManaPools.get(player1.getId()).getXCostOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.XCosts.class::isInstance, ManaColor.COLORLESS)).isZero();
         harness.assertInGraveyard(player1, "Rosheen Meanderer");
     }
 
@@ -127,7 +128,7 @@ class RosheenMeandererTest extends BaseCardTest {
 
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
-        assertThat(gd.playerManaPools.get(player1.getId()).getXCostOnlyColorless()).isEqualTo(3);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.XCosts.class::isInstance, ManaColor.COLORLESS)).isEqualTo(3);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
     }
 
@@ -139,7 +140,7 @@ class RosheenMeandererTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getXCostOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.XCosts.class::isInstance, ManaColor.COLORLESS)).isZero();
         assertThat(rosheen.isTapped()).isFalse();
     }
 
@@ -151,7 +152,7 @@ class RosheenMeandererTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getXCostOnlyColorless()).isEqualTo(4);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.XCosts.class::isInstance, ManaColor.COLORLESS)).isEqualTo(4);
     }
 
     @Test
@@ -163,7 +164,7 @@ class RosheenMeandererTest extends BaseCardTest {
 
         harness.passUntil(TurnStep.BEGINNING_OF_COMBAT);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getXCostOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.XCosts.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     @Test
@@ -188,6 +189,6 @@ class RosheenMeandererTest extends BaseCardTest {
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(bears.getId()));
         harness.assertNotInGraveyard(player1, "Grizzly Bears");
-        assertThat(gd.playerManaPools.get(player1.getId()).getXCostOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.XCosts.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 }

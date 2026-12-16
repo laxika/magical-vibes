@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.a.AcidicSliver;
 import com.github.laxika.magicalvibes.cards.e.ElvishMystic;
 import com.github.laxika.magicalvibes.cards.v.VenomSliver;
@@ -48,7 +49,7 @@ class SliverHiveTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.GREEN)).isZero();
-        assertThat(pool.getSubtypeSpellOnlyManaForColor(Set.of(CardSubtype.SLIVER), ManaColor.GREEN)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().contains(CardSubtype.SLIVER), ManaColor.GREEN)).isEqualTo(1);
     }
 
     @Test
@@ -64,7 +65,7 @@ class SliverHiveTest extends BaseCardTest {
         harness.castCreature(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(pool.getSubtypeSpellOnlyManaTotal(Set.of(CardSubtype.SLIVER))).isZero();
+        assertThat(pool.getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().contains(CardSubtype.SLIVER))).isZero();
     }
 
     @Test

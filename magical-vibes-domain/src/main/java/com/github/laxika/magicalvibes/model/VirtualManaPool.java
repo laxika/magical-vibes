@@ -93,13 +93,14 @@ public class VirtualManaPool extends ManaPool {
     }
 
     /**
-     * The creature-mana counterpart of {@link #getTotal()}: a mana creature whose options are
+     * For creature mana, the counterpart of {@link #getTotal()}: a mana creature whose options are
      * mutually exclusive (one tapping for a mana of any color) is tagged as creature mana in every
      * color it could make, so the uncorrected sum would report a single tap as five mana.
-     * {@code canPayCreatureOnly} reads this total, so it needs the same correction.
+     * Paying a cost from creature mana only reads this total, so it needs the same correction.
      */
     @Override
-    public int getCreatureManaTotal() {
-        return Math.max(0, super.getCreatureManaTotal() - creatureManaOvercount);
+    public int getSourceManaTotal(ManaSourceTrait trait) {
+        int total = super.getSourceManaTotal(trait);
+        return trait == ManaSourceTrait.CREATURE ? Math.max(0, total - creatureManaOvercount) : total;
     }
 }

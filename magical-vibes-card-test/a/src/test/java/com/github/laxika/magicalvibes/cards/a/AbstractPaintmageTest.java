@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import java.util.Set;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.cards.f.FlowState;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -30,8 +33,8 @@ class AbstractPaintmageTest extends BaseCardTest {
         harness.passBothPriorities();
 
         var pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getInstantSorceryOnlyColored(ManaColor.BLUE)).isEqualTo(1);
-        assertThat(pool.getInstantSorceryOnlyColored(ManaColor.RED)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.RED)).isEqualTo(1);
         assertThat(pool.get(ManaColor.BLUE)).isEqualTo(0);
         assertThat(pool.get(ManaColor.RED)).isEqualTo(0);
     }
@@ -48,8 +51,8 @@ class AbstractPaintmageTest extends BaseCardTest {
         harness.passBothPriorities();
 
         var pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getInstantSorceryOnlyColored(ManaColor.RED)).isEqualTo(0);
-        assertThat(pool.getInstantSorceryOnlyColored(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.RED)).isEqualTo(0);
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
@@ -65,8 +68,8 @@ class AbstractPaintmageTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         var pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getInstantSorceryOnlyColored(ManaColor.BLUE)).isEqualTo(1);
-        assertThat(pool.getInstantSorceryOnlyColored(ManaColor.RED)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.RED)).isEqualTo(1);
     }
 
     @Test
@@ -96,8 +99,8 @@ class AbstractPaintmageTest extends BaseCardTest {
         harness.passBothPriorities();
 
         var pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getInstantSorceryOnlyColored(ManaColor.BLUE)).isEqualTo(1);
-        assertThat(pool.getInstantSorceryOnlyColored(ManaColor.RED)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.RED)).isEqualTo(1);
     }
 
     @Test
@@ -113,8 +116,8 @@ class AbstractPaintmageTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.SORCERY_SPELL);
         var pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getInstantSorceryOnlyColored(ManaColor.BLUE)).isZero();
-        assertThat(pool.getInstantSorceryOnlyColored(ManaColor.RED)).isZero();
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.BLUE)).isZero();
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.RED)).isZero();
     }
 
     @Test
@@ -130,9 +133,9 @@ class AbstractPaintmageTest extends BaseCardTest {
         harness.passBothPriorities();
 
         var pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getInstantSorceryOnlyColored(ManaColor.BLUE)).isEqualTo(1);
-        assertThat(pool.getInstantSorceryOnlyColored(ManaColor.RED)).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player2.getId()).getInstantSorceryOnlyColoredTotal()).isZero();
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.RED)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player2.getId()).getRestrictedManaTotal(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals)).isZero();
     }
 
     @Test
@@ -143,10 +146,10 @@ class AbstractPaintmageTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.passUntil(player1, TurnStep.BEGINNING_OF_COMBAT);
-        assertThat(gd.playerManaPools.get(player1.getId()).getInstantSorceryOnlyColoredTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals)).isZero();
         harness.passUntilWithNoAttackers(player1, TurnStep.POSTCOMBAT_MAIN);
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.playerManaPools.get(player1.getId()).getInstantSorceryOnlyColoredTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals)).isZero();
     }
 
     private void addReadyPaintmage(com.github.laxika.magicalvibes.model.Player player) {

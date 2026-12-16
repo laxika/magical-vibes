@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.f.Fireball;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.Card;
@@ -51,8 +52,8 @@ class AninaNaturalParallelistTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getXSpellOnlyMana(ManaColor.GREEN)).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getXSpellOnlyMana(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.XSpellCosts.class::isInstance, ManaColor.GREEN)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.XSpellCosts.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
@@ -119,7 +120,7 @@ class AninaNaturalParallelistTest extends BaseCardTest {
         harness.castSorcery(player1, 0, 2, player2.getId());
 
         assertThat(anina.isTapped()).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getXSpellOnlyManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.XSpellCosts.class::isInstance)).isZero();
         assertThat(gd.stack).hasSize(2);
     }
 
@@ -130,7 +131,7 @@ class AninaNaturalParallelistTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getXSpellOnlyManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.XSpellCosts.class::isInstance)).isZero();
     }
 
     private Permanent addReadyAnina() {

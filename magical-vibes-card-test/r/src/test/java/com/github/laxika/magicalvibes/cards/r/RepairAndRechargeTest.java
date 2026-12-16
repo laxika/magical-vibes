@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
@@ -126,7 +127,7 @@ class RepairAndRechargeTest extends BaseCardTest {
         harness.activateAbility(player1, index, null, null);
 
         assertThat(powerstone.isTapped()).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
         harness.setHand(player1, List.of(new TocasiasWelcome()));
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -135,7 +136,7 @@ class RepairAndRechargeTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, (java.util.UUID) null))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInHand(player1, "Tocasia's Welcome");
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
     }
 
     @Test
@@ -160,7 +161,7 @@ class RepairAndRechargeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(findPermanents(player1, "Mind Stone")).hasSize(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     private void castWithTarget(Card target) {

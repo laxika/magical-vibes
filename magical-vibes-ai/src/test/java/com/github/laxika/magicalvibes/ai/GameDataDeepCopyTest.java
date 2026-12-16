@@ -1253,7 +1253,7 @@ class GameDataDeepCopyTest {
         copiedPool.drainNonPersistent();
 
         assertThat(copiedPool.get(ManaColor.GREEN)).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getPersistentMana(ManaColor.GREEN)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN, ManaExpiry.END_OF_TURN)).isEqualTo(2);
     }
 
     @Test
@@ -1265,13 +1265,13 @@ class GameDataDeepCopyTest {
         GameData copy = gd.simulationCopy();
         ManaPool copiedPool = copy.playerManaPools.get(player1.getId());
 
-        assertThat(copiedPool.getSnowMana(ManaColor.GREEN)).isEqualTo(1);
-        assertThat(copiedPool.getTreasureManaTotal()).isEqualTo(1);
+        assertThat(copiedPool.getSourceMana(ManaSourceTrait.SNOW, ManaColor.GREEN)).isEqualTo(1);
+        assertThat(copiedPool.getSourceManaTotal(ManaSourceTrait.TREASURE)).isEqualTo(1);
 
         copiedPool.remove(ManaColor.GREEN);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowMana(ManaColor.GREEN)).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getTreasureManaTotal()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceMana(ManaSourceTrait.SNOW, ManaColor.GREEN)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.TREASURE)).isEqualTo(1);
     }
 
     @Test
@@ -1285,14 +1285,14 @@ class GameDataDeepCopyTest {
         GameData copy = gd.simulationCopy();
         ManaPool copiedPool = copy.playerManaPools.get(player1.getId());
 
-        assertThat(copiedPool.getLegendarySpellOnlyMana(ManaColor.WHITE)).isEqualTo(1);
+        assertThat(copiedPool.getRestrictedMana(ManaRestriction.LegendarySpells.class::isInstance, ManaColor.WHITE)).isEqualTo(1);
         assertThat(copiedPool.getRiderManaTotal(new ManaRider.CantBeCountered(false))).isEqualTo(1);
         assertThat(copiedPool.getRiderMana(new ManaRider.Riot(), ManaColor.RED)).isEqualTo(1);
 
         copiedPool.remove(ManaColor.RED);
         copiedPool.clear();
 
-        assertThat(pool.getLegendarySpellOnlyMana(ManaColor.WHITE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.LegendarySpells.class::isInstance, ManaColor.WHITE)).isEqualTo(1);
         assertThat(pool.getRiderMana(new ManaRider.Riot(), ManaColor.RED)).isEqualTo(1);
     }
 
@@ -1330,13 +1330,13 @@ class GameDataDeepCopyTest {
         GameData copy = gd.simulationCopy();
         ManaPool copiedPool = copy.playerManaPools.get(player1.getId());
 
-        assertThat(copiedPool.getXCostOnlyColorless()).isEqualTo(4);
-        assertThat(copiedPool.getKickedOnlyMana(ManaColor.GREEN)).isEqualTo(2);
-        assertThat(copiedPool.getCumulativeUpkeepOnlyColored(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(copiedPool.getRestrictedMana(ManaRestriction.XCosts.class::isInstance, ManaColor.COLORLESS)).isEqualTo(4);
+        assertThat(copiedPool.getRestrictedMana(ManaRestriction.KickedCosts.class::isInstance, ManaColor.GREEN)).isEqualTo(2);
+        assertThat(copiedPool.getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
         copiedPool.clear();
 
-        assertThat(pool.getXCostOnlyColorless()).isEqualTo(4);
-        assertThat(pool.getKickedOnlyMana(ManaColor.GREEN)).isEqualTo(2);
+        assertThat(pool.getRestrictedMana(ManaRestriction.XCosts.class::isInstance, ManaColor.COLORLESS)).isEqualTo(4);
+        assertThat(pool.getRestrictedMana(ManaRestriction.KickedCosts.class::isInstance, ManaColor.GREEN)).isEqualTo(2);
     }
 
     @Test
@@ -1349,11 +1349,11 @@ class GameDataDeepCopyTest {
         GameData copy = gd.simulationCopy();
         ManaPool copiedPool = copy.playerManaPools.get(player1.getId());
 
-        assertThat(copiedPool.getLandAbilityOnlyMana(ManaColor.GREEN)).isEqualTo(2);
-        assertThat(copiedPool.getSpellOnlyMana(ManaColor.RED)).isEqualTo(1);
+        assertThat(copiedPool.getRestrictedMana(ManaRestriction.LandAbilities.class::isInstance, ManaColor.GREEN)).isEqualTo(2);
+        assertThat(copiedPool.getRestrictedMana(ManaRestriction.Spells.class::isInstance, ManaColor.RED)).isEqualTo(1);
         copiedPool.clear();
 
-        assertThat(pool.getLandAbilityOnlyMana(ManaColor.GREEN)).isEqualTo(2);
+        assertThat(pool.getRestrictedMana(ManaRestriction.LandAbilities.class::isInstance, ManaColor.GREEN)).isEqualTo(2);
     }
 
     @Test

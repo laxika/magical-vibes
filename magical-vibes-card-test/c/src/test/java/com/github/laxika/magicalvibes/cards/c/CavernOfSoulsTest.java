@@ -1,5 +1,10 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.ManaUnit;
+import com.github.laxika.magicalvibes.model.ManaRider;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
+import com.github.laxika.magicalvibes.model.ManaExpiry;
 import com.github.laxika.magicalvibes.cards.a.AbundantGrowth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.w.WanderingWolf;
@@ -52,7 +57,7 @@ class CavernOfSoulsTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.BLUE)).isEqualTo(0);
-        assertThat(pool.getSubtypeCreatureManaForColor(Set.of(CardSubtype.MERFOLK), ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SubtypeCreatureSpells(CardSubtype.MERFOLK)::equals, ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
@@ -60,8 +65,7 @@ class CavernOfSoulsTest extends BaseCardTest {
     void manaCannotCastCreatureOfDifferentType() {
         addCavern(CardSubtype.VAMPIRE);
 
-        gd.playerManaPools.get(player1.getId())
-                .addSubtypeCreatureMana(CardSubtype.VAMPIRE, ManaColor.GREEN, 1, true);
+        gd.playerManaPools.get(player1.getId()).add(new ManaUnit(ManaColor.GREEN, new ManaRestriction.SubtypeCreatureSpells(CardSubtype.VAMPIRE), Set.of(new ManaRider.CantBeCountered(false)), ManaProvenance.NONE, ManaExpiry.STEP), 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.setHand(player1, List.of(new WanderingWolf()));
 
@@ -184,7 +188,7 @@ class CavernOfSoulsTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Wandering Wolf");
         harness.assertInGraveyard(player2, "Cancel");
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeCreatureManaForColor(Set.of(CardSubtype.WOLF), ManaColor.BLUE)).isZero();
+                .getRestrictedMana(new ManaRestriction.SubtypeCreatureSpells(CardSubtype.WOLF)::equals, ManaColor.BLUE)).isZero();
     }
 
     @Test

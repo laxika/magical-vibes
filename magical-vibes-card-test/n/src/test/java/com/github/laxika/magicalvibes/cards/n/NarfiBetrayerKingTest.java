@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.cards.d.DraugrNecromancer;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IcehideTroll;
@@ -109,9 +111,9 @@ class NarfiBetrayerKingTest extends BaseCardTest {
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.UPKEEP);
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSnowMana(ManaColor.WHITE, 1);
-        pool.addSnowMana(ManaColor.RED, 1);
-        pool.addSnowMana(ManaColor.COLORLESS, 1);
+        pool.add(ManaColor.WHITE, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
+        pool.add(ManaColor.RED, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
+        pool.add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateGraveyardAbility(player1, 0);
         assertThat(pool.getTotal()).isZero();
@@ -169,7 +171,7 @@ class NarfiBetrayerKingTest extends BaseCardTest {
 
     private void addSnowMana(Player player, int amount) {
         ManaPool pool = gd.playerManaPools.get(player.getId());
-        pool.addSnowMana(ManaColor.BLUE, amount);
+        pool.add(ManaColor.BLUE, amount, ManaProvenance.of(ManaSourceTrait.SNOW));
     }
 
     private void assertBoosted(Permanent permanent) {

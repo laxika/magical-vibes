@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -18,14 +20,14 @@ class FrostwallaTest extends BaseCardTest {
     @DisplayName("Snow mana gives Frostwalla +2/+2 until end of turn")
     void snowManaBoostsFrostwalla() {
         Permanent frostwalla = addCreatureReady(player1, new Frostwalla());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, frostwalla)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, frostwalla)).isEqualTo(4);
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
     }
 
     @Test
@@ -43,7 +45,7 @@ class FrostwallaTest extends BaseCardTest {
     @DisplayName("Frostwalla's pump ability can be activated only once each turn")
     void pumpAbilityOncePerTurn() {
         addCreatureReady(player1, new Frostwalla());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 2);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -57,7 +59,7 @@ class FrostwallaTest extends BaseCardTest {
     @DisplayName("Frostwalla's pump wears off at end of turn")
     void pumpWearsOffAtEndOfTurn() {
         Permanent frostwalla = addCreatureReady(player1, new Frostwalla());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -79,7 +81,7 @@ class FrostwallaTest extends BaseCardTest {
         Permanent frostwalla = addCreatureReady(player1, new Frostwalla());
         frostwalla.setSummoningSick(true);
         frostwalla.tap();
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.BLUE, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.BLUE, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -87,7 +89,7 @@ class FrostwallaTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, frostwalla)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, frostwalla)).isEqualTo(4);
         assertThat(frostwalla.isTapped()).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
     }
 
     @Test
@@ -95,14 +97,14 @@ class FrostwallaTest extends BaseCardTest {
     void activationLimitsAreIndependentAndApplyBeforeResolution() {
         Permanent first = addCreatureReady(player1, new Frostwalla());
         Permanent second = addCreatureReady(player1, new Frostwalla());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.GREEN, 3);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.GREEN, 3, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, null, null);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("only once each turn");
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isEqualTo(2);
 
         harness.activateAbility(player1, 1, null, null);
         harness.passBothPriorities();
@@ -118,7 +120,7 @@ class FrostwallaTest extends BaseCardTest {
     @DisplayName("Frostwalla can pump again on the opponent's next turn")
     void activationLimitResetsOnOpponentsTurn() {
         Permanent frostwalla = addCreatureReady(player1, new Frostwalla());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
@@ -126,7 +128,7 @@ class FrostwallaTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, frostwalla)).isEqualTo(2);
         assertThat(gqs.getEffectiveToughness(gd, frostwalla)).isEqualTo(2);
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.RED, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.RED, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.PlatinumEmperion;
 import com.github.laxika.magicalvibes.cards.p.PowerSink;
@@ -47,7 +48,7 @@ class ChannelTest extends BaseCardTest {
         harness.assertLife(player1, 19);
         assertThat(pool.get(ManaColor.COLORLESS)).isEqualTo(1);
         // Channel mana is unrestricted, unlike Piracy's spell-only mana
-        assertThat(pool.getSpellOnlyMana(ManaColor.COLORLESS)).isEqualTo(0);
+        assertThat(pool.getRestrictedMana(ManaRestriction.Spells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(0);
     }
 
     @Test

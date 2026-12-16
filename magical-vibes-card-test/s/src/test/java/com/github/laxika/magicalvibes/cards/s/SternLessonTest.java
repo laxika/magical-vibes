@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.c.CombatCourier;
 import com.github.laxika.magicalvibes.cards.i.Island;
@@ -85,7 +86,7 @@ class SternLessonTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         harness.performUntapStep(player1);
         harness.activateAbility(player1, 0, null, null);
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
         assertThat(gd.playerBattlefields.get(player1.getId()).getFirst().isTapped()).isTrue();
 
         harness.setHand(player1, List.of(new SternLesson(), new CombatCourier()));
@@ -99,6 +100,6 @@ class SternLessonTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.castCreature(player1, 1);
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 }

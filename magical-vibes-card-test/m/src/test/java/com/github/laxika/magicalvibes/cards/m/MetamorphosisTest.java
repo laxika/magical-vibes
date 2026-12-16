@@ -1,4 +1,5 @@
 package com.github.laxika.magicalvibes.cards.m;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import java.util.Set;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -37,7 +38,7 @@ class MetamorphosisTest extends BaseCardTest {
         harness.handleListChoice(player1, "GREEN");
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getCreatureSpellOnlyMana(ManaColor.GREEN)).isEqualTo(3);
+        assertThat(pool.getRestrictedMana(ManaRestriction.CreatureSpells.class::isInstance, ManaColor.GREEN)).isEqualTo(3);
     }
 
     @Test
@@ -54,7 +55,7 @@ class MetamorphosisTest extends BaseCardTest {
         harness.castCreature(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureSpellOnlyMana(ManaColor.RED)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CreatureSpells.class::isInstance, ManaColor.RED)).isEqualTo(1);
     }
 
     @Test
@@ -85,7 +86,7 @@ class MetamorphosisTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertInHand(player1, "Metamorphosis");
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureSpellOnlyMana(ManaColor.GREEN))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CreatureSpells.class::isInstance, ManaColor.GREEN))
                 .isEqualTo(3);
     }
 
@@ -117,7 +118,7 @@ class MetamorphosisTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleListChoice(player1, "BLUE");
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureSpellOnlyMana(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CreatureSpells.class::isInstance, ManaColor.BLUE))
                 .isEqualTo(1);
     }
 }

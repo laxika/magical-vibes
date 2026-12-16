@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.j;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MishrasBauble;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -45,7 +46,7 @@ class JetfireIngeniousScientistTest extends BaseCardTest {
 
         assertThat(bauble.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(jetfire.isTransformed()).isTrue();
-        assertThat(gd.playerManaPools.get(player2.getId()).getPowerstoneOnlyColorless()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player2.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
     }
 
     @Test
@@ -105,14 +106,14 @@ class JetfireIngeniousScientistTest extends BaseCardTest {
 
         assertThat(jetfire.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(jetfire.isTransformed()).isFalse();
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isZero();
         assertThat(gd.stack).hasSize(1);
 
         harness.passBothPriorities();
 
         assertThat(jetfire.isTransformed()).isTrue();
         assertThat(jetfire.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
     }
 
     @Test
@@ -149,7 +150,7 @@ class JetfireIngeniousScientistTest extends BaseCardTest {
 
         assertThat(jetfire.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(jetfire.isTransformed()).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
     }
 
     @Test
@@ -165,7 +166,7 @@ class JetfireIngeniousScientistTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInHand(player1, "Grizzly Bears");
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
     }
 
     @Test
@@ -181,7 +182,7 @@ class JetfireIngeniousScientistTest extends BaseCardTest {
         assertThat(jetfire.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(bauble.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(jetfire.isTransformed()).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isEqualTo(3);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(3);
     }
 
     @Test

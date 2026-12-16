@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.ShivanDragon;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -32,9 +33,9 @@ class OrbOfDragonkindTest extends BaseCardTest {
         harness.handleListChoice(player1, "BLUE");
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.DRAGON), ManaColor.RED))
+        assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.DRAGON), ManaColor.RED))
                 .isEqualTo(1);
-        assertThat(pool.getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.DRAGON), ManaColor.BLUE))
+        assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.DRAGON), ManaColor.BLUE))
                 .isEqualTo(1);
     }
 
@@ -56,7 +57,7 @@ class OrbOfDragonkindTest extends BaseCardTest {
         assertThat(gqs.getEffectivePower(gd, dragon)).isEqualTo(powerBefore + 1);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(orb);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.DRAGON), ManaColor.RED))
+                .getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.DRAGON), ManaColor.RED))
                 .isEqualTo(1);
     }
 

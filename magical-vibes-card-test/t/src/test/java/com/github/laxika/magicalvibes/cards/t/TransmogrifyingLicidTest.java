@@ -185,7 +185,7 @@ class TransmogrifyingLicidTest extends BaseCardTest {
 
         assertThat(licid.getAttachedTo()).isNull();
         assertThat(gqs.isCreature(gd, licid)).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     @Test
@@ -203,7 +203,7 @@ class TransmogrifyingLicidTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough mana");
         assertThat(licid.getAttachedTo()).isEqualTo(host.getId());
-        assertThat(gd.playerManaPools.get(player1.getId()).getAbilityOnlyMana(ManaColor.COLORLESS))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(r -> r instanceof ManaRestriction.Abilities || r instanceof ManaRestriction.SpellsProhibited, ManaColor.COLORLESS))
                 .isEqualTo(2);
     }
 
@@ -222,7 +222,7 @@ class TransmogrifyingLicidTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough mana");
         assertThat(licid.getAttachedTo()).isEqualTo(host.getId());
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactSpellOrAbilityOnlyMana(ManaColor.GREEN))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpellsOrAbilities.class::isInstance, ManaColor.GREEN))
                 .isEqualTo(1);
     }
 

@@ -175,8 +175,8 @@ class ResolutionCostPaymentServiceTest {
 
         assertThat(service.canPay(gd, payerId, new PayManaCost("{2}"), null)).isTrue();
         assertThat(service.payManaFromPool(gd, payerId, new ManaCost("{2}"), UUID.randomUUID())).isTrue();
-        assertThat(pool.getSpellOnlyMana(ManaColor.RED)).isEqualTo(2);
-        assertThat(pool.getSpellProhibitedMana(ManaColor.COLORLESS)).isZero();
+        assertThat(pool.getRestrictedMana(ManaRestriction.Spells.class::isInstance, ManaColor.RED)).isEqualTo(2);
+        assertThat(pool.getRestrictedMana(ManaRestriction.SpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     @Test

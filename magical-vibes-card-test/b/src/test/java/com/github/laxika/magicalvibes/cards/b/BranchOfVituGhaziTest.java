@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.ManaExpiry;
 import com.github.laxika.magicalvibes.cards.m.Murder;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -45,7 +46,7 @@ class BranchOfVituGhaziTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.GREEN)).isEqualTo(2);
-        assertThat(pool.getPersistentMana(ManaColor.GREEN)).isEqualTo(2);
+        assertThat(pool.get(ManaColor.GREEN, ManaExpiry.END_OF_TURN)).isEqualTo(2);
     }
 
     @Test
@@ -90,7 +91,7 @@ class BranchOfVituGhaziTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.WHITE)).isZero();
-        assertThat(pool.getPersistentMana(ManaColor.WHITE)).isZero();
+        assertThat(pool.get(ManaColor.WHITE, ManaExpiry.END_OF_TURN)).isZero();
     }
 
     @Test

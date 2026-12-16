@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -90,9 +91,10 @@ class IceCauldronTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.getTotal()).isZero();
-        assertThat(pool.getExiledCardOnlyMana(bears.getId()))
-                .containsEntry(ManaColor.GREEN, 1)
-                .containsEntry(ManaColor.COLORLESS, 1);
+        ManaRestriction notedForBears = new ManaRestriction.ExiledCardSpell(bears.getId());
+        assertThat(pool.getRestrictedMana(notedForBears::equals, ManaColor.GREEN)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(notedForBears::equals, ManaColor.COLORLESS)).isEqualTo(1);
+        assertThat(pool.getRestrictedManaTotal(notedForBears::equals)).isEqualTo(2);
     }
 
     @Test
@@ -107,7 +109,8 @@ class IceCauldronTest extends BaseCardTest {
 
         GameData gd = harness.getGameData();
         assertThat(findPermanent(player1, "Balduvian Bears")).isNotNull();
-        assertThat(gd.playerManaPools.get(player1.getId()).getExiledCardOnlyMana(bears.getId())).isEmpty();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(
+                new ManaRestriction.ExiledCardSpell(bears.getId())::equals)).isZero();
     }
 
     @Test

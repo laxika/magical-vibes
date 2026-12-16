@@ -59,7 +59,8 @@ application → engine, websocket, ai (config @Imports)
   `WebSocketConnection` turns typed outbound messages into JSON as it writes them.
 - **`magical-vibes-ai`**: computer opponents. `AiDecisionEngine` reads live `GameData` and
   `AiGameActions` calls `GameService`; an AI seat is never a transport consumer. MCTS simulation
-  is in `ai/simulation`.
+  is in `ai/simulation`. The AI judges a mana payment as the engine does: `AiManaManager` takes what
+  it pays for (`ManaPaidFor`) and strategies build contexts with `AiGameActions.manaSpendContext`.
 - **`magical-vibes-webservice`**: `GameMessageHandler` adapts wire messages to `GameService`
   calls and routes login, lobby, draft and deck messages. Owns the JPA entities and repositories.
 - **`magical-vibes-application`**: the Spring Boot composition root (`MagicalVibesApplication`

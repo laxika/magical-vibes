@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.f.FlamewakePhoenix;
 import com.github.laxika.magicalvibes.cards.s.ShivanDragon;
@@ -69,8 +70,8 @@ class CrucibleOfTheSpiritDragonTest extends BaseCardTest {
         assertThat(land.getCounterCount(CounterType.STORAGE)).isEqualTo(1);
         assertThat(pool.get(ManaColor.RED)).isZero();
         assertThat(pool.get(ManaColor.BLUE)).isZero();
-        assertThat(pool.getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.DRAGON), ManaColor.RED)).isEqualTo(1);
-        assertThat(pool.getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.DRAGON), ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.DRAGON), ManaColor.RED)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.DRAGON), ManaColor.BLUE)).isEqualTo(1);
         assertThat(land.isTapped()).isTrue();
     }
 
@@ -119,7 +120,7 @@ class CrucibleOfTheSpiritDragonTest extends BaseCardTest {
         harness.castCreature(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(manaPool().getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.DRAGON), ManaColor.RED)).isZero();
+        assertThat(manaPool().getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.DRAGON), ManaColor.RED)).isZero();
     }
 
     @Test
@@ -155,8 +156,8 @@ class CrucibleOfTheSpiritDragonTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         assertThat(gd.stack).hasSize(1);
         assertThat(manaPool().getTotal()).isZero();
-        assertThat(manaPool().getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.DRAGON), ManaColor.RED)).isZero();
-        assertThat(manaPool().getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.DRAGON), ManaColor.BLUE)).isZero();
+        assertThat(manaPool().getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.DRAGON), ManaColor.RED)).isZero();
+        assertThat(manaPool().getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.DRAGON), ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -173,7 +174,7 @@ class CrucibleOfTheSpiritDragonTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
-        assertThat(manaPool().getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.DRAGON), ManaColor.RED))
+        assertThat(manaPool().getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.DRAGON), ManaColor.RED))
                 .isEqualTo(1);
     }
 
@@ -190,7 +191,7 @@ class CrucibleOfTheSpiritDragonTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
-        assertThat(manaPool().getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.DRAGON), ManaColor.BLUE))
+        assertThat(manaPool().getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.DRAGON), ManaColor.BLUE))
                 .isEqualTo(1);
     }
 
@@ -207,7 +208,7 @@ class CrucibleOfTheSpiritDragonTest extends BaseCardTest {
 
         assertThat(PermanentGrants.powerBoostOf(gd, dragon)).isEqualTo(1);
         assertThat(manaPool().getTotal()).isZero();
-        assertThat(manaPool().getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.DRAGON), ManaColor.RED)).isZero();
+        assertThat(manaPool().getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.DRAGON), ManaColor.RED)).isZero();
     }
 
     @Test

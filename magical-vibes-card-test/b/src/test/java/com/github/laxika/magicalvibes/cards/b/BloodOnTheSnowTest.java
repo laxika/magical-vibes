@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
@@ -175,8 +177,8 @@ class BloodOnTheSnowTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(new LlanowarElves()));
         harness.setHand(player1, List.of(new BloodOnTheSnow()));
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSnowMana(ManaColor.BLACK, 2);
-        pool.addSnowMana(ManaColor.COLORLESS, 2);
+        pool.add(ManaColor.BLACK, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
+        pool.add(ManaColor.COLORLESS, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.castAndResolveSorcery(player1, 0, 0);
@@ -193,6 +195,6 @@ class BloodOnTheSnowTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4 - snowMana);
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         pool.add(ManaColor.BLACK, 2);
-        pool.addSnowMana(ManaColor.COLORLESS, snowMana);
+        pool.add(ManaColor.COLORLESS, snowMana, ManaProvenance.of(ManaSourceTrait.SNOW));
     }
 }

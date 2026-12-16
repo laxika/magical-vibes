@@ -631,7 +631,7 @@ class AiManaManagerTest {
 
             ManaPool pool = manager.buildVirtualManaPool(gd, player1Id);
             assertThat(pool.get(ManaColor.GREEN)).isEqualTo(1);
-            assertThat(pool.getCreatureMana(ManaColor.GREEN)).isEqualTo(1);
+            assertThat(pool.getSourceMana(ManaSourceTrait.CREATURE, ManaColor.GREEN)).isEqualTo(1);
         }
 
         @Test
@@ -641,7 +641,7 @@ class AiManaManagerTest {
 
             ManaPool pool = manager.buildVirtualManaPool(gd, player1Id);
             assertThat(pool.get(ManaColor.GREEN)).isEqualTo(1);
-            assertThat(pool.getCreatureMana(ManaColor.GREEN)).isZero();
+            assertThat(pool.getSourceMana(ManaSourceTrait.CREATURE, ManaColor.GREEN)).isZero();
         }
 
         /**
@@ -815,11 +815,11 @@ class AiManaManagerTest {
         @DisplayName("copies existing creature mana from current pool")
         void copiesExistingCreatureMana() {
             gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 2);
-            gd.playerManaPools.get(player1Id).addCreatureMana(ManaColor.GREEN, 1);
+            gd.playerManaPools.get(player1Id).recordSource(ManaColor.GREEN, 1, ManaSourceTrait.CREATURE);
 
             ManaPool pool = manager.buildVirtualManaPool(gd, player1Id);
             assertThat(pool.get(ManaColor.GREEN)).isEqualTo(2);
-            assertThat(pool.getCreatureMana(ManaColor.GREEN)).isEqualTo(1);
+            assertThat(pool.getSourceMana(ManaSourceTrait.CREATURE, ManaColor.GREEN)).isEqualTo(1);
         }
 
         @Test
@@ -835,7 +835,7 @@ class AiManaManagerTest {
 
             ManaPool pool = manager.buildVirtualManaPool(gd, player1Id);
             assertThat(pool.get(ManaColor.BLACK)).isEqualTo(1);
-            assertThat(pool.getCreatureMana(ManaColor.BLACK)).isEqualTo(1);
+            assertThat(pool.getSourceMana(ManaSourceTrait.CREATURE, ManaColor.BLACK)).isEqualTo(1);
             assertThat(pool.get(ManaColor.GREEN)).isZero();
         }
 
@@ -853,8 +853,8 @@ class AiManaManagerTest {
 
             ManaPool pool = manager.buildVirtualManaPool(gd, player1Id);
             assertThat(pool.get(ManaColor.GREEN)).isEqualTo(1);
-            assertThat(pool.getCreatureMana(ManaColor.GREEN)).isEqualTo(1);
-            assertThat(pool.getCreatureManaTotal()).as("one tap is still one mana").isEqualTo(1);
+            assertThat(pool.getSourceMana(ManaSourceTrait.CREATURE, ManaColor.GREEN)).isEqualTo(1);
+            assertThat(pool.getSourceManaTotal(ManaSourceTrait.CREATURE)).as("one tap is still one mana").isEqualTo(1);
         }
 
         @Test
@@ -905,8 +905,8 @@ class AiManaManagerTest {
 
             ManaPool pool = manager.buildVirtualManaPool(gd, player1Id);
             assertThat(pool.get(ManaColor.BLUE)).isEqualTo(1);
-            assertThat(pool.getCreatureMana(ManaColor.BLUE)).isEqualTo(1);
-            assertThat(pool.getCreatureManaTotal()).as("one tap is still one mana").isEqualTo(1);
+            assertThat(pool.getSourceMana(ManaSourceTrait.CREATURE, ManaColor.BLUE)).isEqualTo(1);
+            assertThat(pool.getSourceManaTotal(ManaSourceTrait.CREATURE)).as("one tap is still one mana").isEqualTo(1);
         }
 
         @Test
@@ -924,7 +924,7 @@ class AiManaManagerTest {
 
             ManaPool pool = manager.buildVirtualManaPool(gd, player1Id);
             assertThat(pool.get(ManaColor.RED)).isEqualTo(2);
-            assertThat(pool.getCreatureMana(ManaColor.RED)).isEqualTo(2);
+            assertThat(pool.getSourceMana(ManaSourceTrait.CREATURE, ManaColor.RED)).isEqualTo(2);
         }
 
         @Test
@@ -2318,7 +2318,7 @@ class AiManaManagerTest {
         @DisplayName("does not tap if creature mana already covers cost")
         void alreadyHasEnoughCreatureMana() {
             gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 1);
-            gd.playerManaPools.get(player1Id).addCreatureMana(ManaColor.GREEN, 1);
+            gd.playerManaPools.get(player1Id).recordSource(ManaColor.GREEN, 1, ManaSourceTrait.CREATURE);
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
             manager.tapCreaturesForCost(gd, player1Id, "{G}", 0, action, CAST);

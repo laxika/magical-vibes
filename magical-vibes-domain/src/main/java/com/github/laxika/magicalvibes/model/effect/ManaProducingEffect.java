@@ -16,7 +16,7 @@ import java.util.List;
  * {@link AwardManaEffect} (a fixed single color) and {@link AwardAnyColorManaEffect}, which reports
  * full colour coverage only for its unrestricted flat-amount shape and a bare quantity for the
  * creature-spell and chosen-subtype restrictions — override them. The other, special-routing producers (chosen-player,
- * restricted-bucket, among-controlled, lands-could-produce, double-pool, flashback/instant-
+ * restricted, among-controlled, lands-could-produce, double-pool, flashback/instant-
  * sorcery/subtype-restricted, X, one-of-each) keep the neutral defaults and are resolved
  * exactly by {@code PotentialManaService} / {@code ActivatedAbilityExecutionService}; the
  * estimator ignores them, which is the pre-refactor behavior. Every facet returns an existing
@@ -58,7 +58,7 @@ public interface ManaProducingEffect extends CardEffect {
      *
      * <p>This is a <em>quantity</em>, not a promise that the mana is spendable. When
      * {@link #estimatedCountsAllColors()} is {@code false} the producer is spend-restricted: the
-     * engine pays it into a bucket (subtype-creature, creature-spell-only, …) that an ordinary cost
+     * engine adds it as restricted units (subtype-creature, creature-spell-only, …) that an ordinary cost
      * cannot draw from, so virtual-pool and payment-plan builders must not add it to a plain
      * {@link com.github.laxika.magicalvibes.model.ManaPool}. The one consumer that legitimately
      * reads it for a restricted producer is {@code PotentialManaService.estimateLandManaAmount},

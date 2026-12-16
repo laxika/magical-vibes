@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.a.AmbassadorLaquatus;
 import com.github.laxika.magicalvibes.cards.c.CopperMyr;
 import com.github.laxika.magicalvibes.cards.c.CoolButRude;
@@ -29,7 +30,7 @@ class PurpleDragonPunksTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
 
         var pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getArtifactSpellOrAbilityOnlyMana(ManaColor.RED)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.ArtifactSpellsOrAbilities.class::isInstance, ManaColor.RED)).isEqualTo(1);
         assertThat(pool.get(ManaColor.RED)).isZero();
     }
 
@@ -46,7 +47,7 @@ class PurpleDragonPunksTest extends BaseCardTest {
         harness.castCreature(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactSpellOrAbilityOnlyMana(ManaColor.RED)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpellsOrAbilities.class::isInstance, ManaColor.RED)).isZero();
     }
 
     @Test
@@ -59,7 +60,7 @@ class PurpleDragonPunksTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.activateAbility(player1, 1, 0, null, player2.getId());
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactSpellOrAbilityOnlyMana(ManaColor.RED)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpellsOrAbilities.class::isInstance, ManaColor.RED)).isZero();
     }
 
     @Test
@@ -75,7 +76,7 @@ class PurpleDragonPunksTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not playable");
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactSpellOrAbilityOnlyMana(ManaColor.RED)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpellsOrAbilities.class::isInstance, ManaColor.RED)).isEqualTo(1);
     }
 
     @Test
@@ -87,12 +88,12 @@ class PurpleDragonPunksTest extends BaseCardTest {
 
         assertThat(punks.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactSpellOrAbilityOnlyMana(ManaColor.RED))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpellsOrAbilities.class::isInstance, ManaColor.RED))
                 .isEqualTo(1);
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("already tapped");
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactSpellOrAbilityOnlyMana(ManaColor.RED))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpellsOrAbilities.class::isInstance, ManaColor.RED))
                 .isEqualTo(1);
     }
 
@@ -106,7 +107,7 @@ class PurpleDragonPunksTest extends BaseCardTest {
                 .hasMessageContaining("summoning sickness");
 
         assertThat(punks.isTapped()).isFalse();
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactSpellOrAbilityOnlyMana(ManaColor.RED))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpellsOrAbilities.class::isInstance, ManaColor.RED))
                 .isZero();
     }
 
@@ -124,7 +125,7 @@ class PurpleDragonPunksTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(rude.getClassLevel()).isEqualTo(2);
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactSpellOrAbilityOnlyMana(ManaColor.RED))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpellsOrAbilities.class::isInstance, ManaColor.RED))
                 .isZero();
     }
 
@@ -143,7 +144,7 @@ class PurpleDragonPunksTest extends BaseCardTest {
                 .hasMessageContaining("not playable");
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactSpellOrAbilityOnlyMana(ManaColor.RED))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpellsOrAbilities.class::isInstance, ManaColor.RED))
                 .isEqualTo(1);
     }
 

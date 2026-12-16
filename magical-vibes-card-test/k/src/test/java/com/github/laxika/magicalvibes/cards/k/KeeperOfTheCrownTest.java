@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.c.CoronationOfTheWilds;
@@ -49,7 +50,7 @@ class KeeperOfTheCrownTest extends BaseCardTest {
         harness.handleListChoice(player1, "BLUE");
 
         ManaPool mana = gd.playerManaPools.get(player1.getId());
-        assertThat(mana.getLegendarySourceManaTotal()).isEqualTo(1);
+        assertThat(mana.getSourceManaTotal(ManaSourceTrait.LEGENDARY)).isEqualTo(1);
         assertThat(new ManaCost("{2}{L}").canPay(mana, 0)).isFalse();
         mana.add(ManaColor.COLORLESS, 2);
         assertThat(new ManaCost("{2}{L}").canPay(mana, 0)).isTrue();
@@ -105,7 +106,7 @@ class KeeperOfTheCrownTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.handleListChoice(player1, "GREEN");
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getLegendarySourceManaTotal()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.LEGENDARY)).isEqualTo(1);
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.a.AncientTomb;
 import com.github.laxika.magicalvibes.cards.c.CityOfBrass;
 import com.github.laxika.magicalvibes.cards.c.CudgelTroll;
@@ -55,7 +56,7 @@ class PiracyTest extends BaseCardTest {
         var pool = gd.playerManaPools.get(player1.getId());
         assertThat(forest.isTapped()).isTrue();
         assertThat(pool.get(ManaColor.GREEN)).isZero();
-        assertThat(pool.getSpellOnlyMana(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.Spells.class::isInstance, ManaColor.GREEN)).isEqualTo(1);
     }
 
     @Test
@@ -71,7 +72,7 @@ class PiracyTest extends BaseCardTest {
         // Infernal Darkness makes it {B}; Mana Reflection doubles the mana its controller taps for.
         var pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.BLACK)).isZero();
-        assertThat(pool.getSpellOnlyMana(ManaColor.BLACK)).isEqualTo(2);
+        assertThat(pool.getRestrictedMana(ManaRestriction.Spells.class::isInstance, ManaColor.BLACK)).isEqualTo(2);
         assertThat(pool.get(ManaColor.GREEN)).isZero();
     }
 
@@ -94,7 +95,7 @@ class PiracyTest extends BaseCardTest {
         // Infernal Darkness first, then Reality Twist turns the Plains' mana into {R}.
         var pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.RED)).isZero();
-        assertThat(pool.getSpellOnlyMana(ManaColor.RED)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.Spells.class::isInstance, ManaColor.RED)).isEqualTo(1);
         assertThat(pool.get(ManaColor.BLACK)).isZero();
     }
 
@@ -110,7 +111,7 @@ class PiracyTest extends BaseCardTest {
         var pool = gd.playerManaPools.get(player1.getId());
         assertThat(ancientTomb.isTapped()).isTrue();
         assertThat(pool.get(ManaColor.COLORLESS)).isZero();
-        assertThat(pool.getSpellOnlyMana(ManaColor.COLORLESS)).isEqualTo(2);
+        assertThat(pool.getRestrictedMana(ManaRestriction.Spells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
         assertThat(gd.getLife(player1.getId())).isEqualTo(18);
     }
 
@@ -148,7 +149,7 @@ class PiracyTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         // The spell-only mana is left untouched after the failed activation
-        assertThat(gd.playerManaPools.get(player1.getId()).getSpellOnlyMana(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.Spells.class::isInstance, ManaColor.GREEN)).isEqualTo(1);
     }
 
     @Test
@@ -212,7 +213,7 @@ class PiracyTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, trollIndex, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
-        assertThat(gd.playerManaPools.get(player1.getId()).getSpellOnlyMana(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.Spells.class::isInstance, ManaColor.GREEN)).isEqualTo(1);
     }
 
     @Test
@@ -236,6 +237,6 @@ class PiracyTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.tapForeignLandForMana(player1, forest.getId()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getSpellOnlyMana(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.Spells.class::isInstance, ManaColor.GREEN)).isEqualTo(1);
     }
 }

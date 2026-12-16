@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.f.FalseDawn;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -28,7 +29,7 @@ class ThievingVarmintTest extends BaseCardTest {
 
         assertThat(varmint.isTapped()).isTrue();
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore - 1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonOwnedSpellOnlyMana(ManaColor.GREEN)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonOwnedSpells.class::isInstance, ManaColor.GREEN)).isEqualTo(2);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
     }
 
@@ -48,7 +49,7 @@ class ThievingVarmintTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(bears.getId()));
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonOwnedSpellOnlyManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.NonOwnedSpells.class::isInstance)).isZero();
     }
 
     @Test
@@ -63,7 +64,7 @@ class ThievingVarmintTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonOwnedSpellOnlyMana(ManaColor.GREEN)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonOwnedSpells.class::isInstance, ManaColor.GREEN)).isEqualTo(2);
     }
 
     @ParameterizedTest
@@ -78,8 +79,8 @@ class ThievingVarmintTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonOwnedSpellOnlyMana(color)).isEqualTo(2);
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonOwnedSpellOnlyManaTotal()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonOwnedSpells.class::isInstance, color)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.NonOwnedSpells.class::isInstance)).isEqualTo(2);
         harness.assertLife(player1, 19);
     }
 
@@ -93,7 +94,7 @@ class ThievingVarmintTest extends BaseCardTest {
 
         assertThat(varmint.isTapped()).isFalse();
         harness.assertLife(player1, 20);
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonOwnedSpellOnlyManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.NonOwnedSpells.class::isInstance)).isZero();
     }
 
     @Test
@@ -106,7 +107,7 @@ class ThievingVarmintTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertLife(player1, 19);
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonOwnedSpellOnlyMana(ManaColor.BLACK)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonOwnedSpells.class::isInstance, ManaColor.BLACK)).isEqualTo(2);
     }
 
     @Test
@@ -122,8 +123,8 @@ class ThievingVarmintTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
         harness.handleListChoice(player1, ManaColor.BLACK.name());
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonOwnedSpellOnlyMana(ManaColor.WHITE)).isEqualTo(2);
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonOwnedSpellOnlyMana(ManaColor.BLACK)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonOwnedSpells.class::isInstance, ManaColor.WHITE)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonOwnedSpells.class::isInstance, ManaColor.BLACK)).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isZero();
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);

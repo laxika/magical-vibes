@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -19,7 +21,7 @@ class IcehideGolemTest extends BaseCardTest {
     void castsWithOneManaFromASnowSource(ManaColor color) {
         IcehideGolem golem = new IcehideGolem();
         harness.setHand(player1, List.of(golem));
-        gd.playerManaPools.get(player1.getId()).addSnowMana(color, 1);
+        gd.playerManaPools.get(player1.getId()).add(color, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.castCreature(player1, 0);
         resolveAllTriggers();
@@ -27,7 +29,7 @@ class IcehideGolemTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(golem.getId()));
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
     }
 
     @ParameterizedTest

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.a.AcademyDrake;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SilverScrutiny;
@@ -72,7 +73,7 @@ class VolsheTideturnerTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getKickedOrInstantSorceryOnlyManaTotal()).isZero();
+                .getRestrictedManaTotal(ManaRestriction.KickedOrInstantSorceryCosts.class::isInstance)).isZero();
     }
 
     @Test

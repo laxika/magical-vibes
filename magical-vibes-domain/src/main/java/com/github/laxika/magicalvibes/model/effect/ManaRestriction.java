@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPaymentPredicate;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.ManaUnit;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -46,19 +47,18 @@ import java.util.stream.Collectors;
 import java.util.UUID;
 
 /**
- * Spending restriction attached to mana produced by {@link AwardRestrictedManaEffect} (CR 106.6). A
- * {@link UnitRestriction} is carried by the mana units it restricts; every other case routes the produced
- * mana into the matching {@link ManaPool} bucket, which the spend side keys on.
+ * What produced mana may be spent on (CR 106.6), as cards such as {@link AwardRestrictedManaEffect} describe it.
+ * Each {@link UnitRestriction} is carried by the mana units it restricts and says which payments they can pay
+ * ({@link UnitRestriction#payments()}); a {@link SpellRestriction} is one judged by the spell's characteristics.
+ * The engine's {@code ManaSpendRules} decides which restrictions a payment accepts. {@link ProducedByLifeLossAbility}
+ * restricts nothing: it records the mana's source.
  */
 public sealed interface ManaRestriction {
 
-    /** Adds {@code amount} mana of {@code color} to the pool bucket for this restriction. */
+    /** Adds {@code amount} mana of {@code color} with this restriction to {@code pool}. */
     void applyTo(ManaPool pool, ManaColor color, int amount);
 
-    /**
-     * Adds {@code amount} mana of {@code color} produced by a source with {@code provenance}. Only mana units
-     * keep the provenance; a bucket doesn't.
-     */
+    /** Adds {@code amount} mana of {@code color} with this restriction, produced by a source with {@code provenance}. */
     default void applyTo(ManaPool pool, ManaColor color, int amount, ManaProvenance provenance) {
         applyTo(pool, color, amount);
     }
@@ -69,8 +69,7 @@ public sealed interface ManaRestriction {
 
     /**
      * Adds {@code amount} mana of {@code color} produced by a source with {@code provenance} whose chosen
-     * creature type is {@code sourceChosenSubtype} ({@code null} when it has none). Only mana units keep the
-     * provenance; a bucket doesn't.
+     * creature type is {@code sourceChosenSubtype} ({@code null} when it has none).
      */
     default void applyTo(ManaPool pool, ManaColor color, int amount, ManaProvenance provenance,
                          CardSubtype sourceChosenSubtype) {
@@ -394,7 +393,12 @@ public sealed interface ManaRestriction {
     record ProducedByLifeLossAbility() implements ManaRestriction {
         @Override
         public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addLifeLossAbilityMana(color, amount);
+            applyTo(pool, color, amount, ManaProvenance.NONE);
+        }
+
+        @Override
+        public void applyTo(ManaPool pool, ManaColor color, int amount, ManaProvenance provenance) {
+            pool.add(color, amount, provenance.with(ManaSourceTrait.LIFE_LOSS_ABILITY));
         }
 
         @Override
@@ -841,11 +845,15 @@ public sealed interface ManaRestriction {
         }
     }
 
-    /** Mana spendable only to activate abilities of land sources (Sunken Citadel). */
+    /**
+     * Mana spendable only to activate abilities of land sources (Sunken Citadel, Eumidian Lifeseed): a land card in any
+     * zone is a land source, so a cycling land in hand qualifies (CR 109.2; Sunken Citadel's ruling).
+     */
     record LandAbilities() implements UnitRestriction {
         @Override
         public ManaPaymentPredicate payments() {
-            return new ManaPaymentPredicate.Abilities(null, new PermanentIsLandPredicate());
+            return new ManaPaymentPredicate.SourceAbilities(new PermanentIsLandPredicate(),
+                    new CardTypePredicate(CardType.LAND));
         }
 
         @Override
@@ -1010,10 +1018,9 @@ public sealed interface ManaRestriction {
 
     /**
      * Mana spendable only to cast creature spells of the given subtype (Gnarlroot Trapper: "Add
-     * {G}. Spend this mana only to cast an Elf creature spell."). Routes into the per-subtype
-     * creature-spell bucket shared with {@link AwardAnyColorChosenSubtypeCreatureManaEffect}, so â€”
-     * unlike {@link SubtypeSpellsOrAbilities} â€” it cannot pay for noncreature spells of that subtype or for
-     * activated abilities.
+     * {G}. Spend this mana only to cast an Elf creature spell."), also made by
+     * {@link AwardAnyColorChosenSubtypeCreatureManaEffect}. Unlike {@link SubtypeSpellsOrAbilities}, it can't pay for
+     * noncreature spells of that subtype or for activated abilities.
      */
     record SubtypeCreatureSpells(CardSubtype subtype) implements SpellRestriction {
         @Override

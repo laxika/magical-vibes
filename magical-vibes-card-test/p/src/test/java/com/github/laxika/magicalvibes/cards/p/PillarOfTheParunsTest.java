@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.a.AzoriusFirstWing;
 import com.github.laxika.magicalvibes.cards.a.AzoriusSignet;
 import com.github.laxika.magicalvibes.cards.d.Dovescape;
@@ -33,7 +34,7 @@ class PillarOfTheParunsTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.BLUE)).isZero();
-        assertThat(pool.getMulticoloredSpellOnlyMana(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.MulticoloredSpells.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
@@ -72,7 +73,7 @@ class PillarOfTheParunsTest extends BaseCardTest {
 
         assertThat(pillar.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.playerManaPools.get(player1.getId()).getMulticoloredSpellOnlyMana(color))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.MulticoloredSpells.class::isInstance, color))
                 .isEqualTo(1);
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -90,7 +91,7 @@ class PillarOfTheParunsTest extends BaseCardTest {
         harness.castCreature(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getMulticoloredSpellOnlyManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.MulticoloredSpells.class::isInstance)).isZero();
     }
 
     @Test
@@ -115,7 +116,7 @@ class PillarOfTheParunsTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getMulticoloredSpellOnlyMana(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.MulticoloredSpells.class::isInstance, ManaColor.BLUE))
                 .isEqualTo(1);
     }
 
@@ -130,6 +131,6 @@ class PillarOfTheParunsTest extends BaseCardTest {
         harness.castEnchantment(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getMulticoloredSpellOnlyManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.MulticoloredSpells.class::isInstance)).isZero();
     }
 }

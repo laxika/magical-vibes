@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -23,7 +24,7 @@ class SnowCoveredWastesTest extends BaseCardTest {
         assertThat(wastes.isTapped()).isTrue();
         assertThat(pool.get(ManaColor.COLORLESS)).isEqualTo(1);
         assertThat(pool.getTotalAllMana()).isEqualTo(1);
-        assertThat(pool.getSnowMana(ManaColor.COLORLESS)).isEqualTo(1);
+        assertThat(pool.getSourceMana(ManaSourceTrait.SNOW, ManaColor.COLORLESS)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
     }
@@ -39,6 +40,6 @@ class SnowCoveredWastesTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.getTotalAllMana()).isEqualTo(1);
-        assertThat(pool.getSnowMana(ManaColor.COLORLESS)).isEqualTo(1);
+        assertThat(pool.getSourceMana(ManaSourceTrait.SNOW, ManaColor.COLORLESS)).isEqualTo(1);
     }
 }

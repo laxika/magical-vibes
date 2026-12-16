@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -25,7 +26,7 @@ class ImmortusMasterOfEternityTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 0, null, null);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getNoncreatureSpellOnlyMana(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NoncreatureSpells.class::isInstance, ManaColor.BLUE))
                 .isEqualTo(3);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isZero();
         assertThat(immortus.isTapped()).isTrue();
@@ -78,7 +79,7 @@ class ImmortusMasterOfEternityTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         assertThat(immortus.isTapped()).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getNoncreatureSpellOnlyMana(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NoncreatureSpells.class::isInstance, ManaColor.BLUE))
                 .isEqualTo(2);
     }
 
@@ -91,7 +92,7 @@ class ImmortusMasterOfEternityTest extends BaseCardTest {
 
         assertThat(immortus.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.playerManaPools.get(player1.getId()).getNoncreatureSpellOnlyMana(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NoncreatureSpells.class::isInstance, ManaColor.BLUE))
                 .isZero();
     }
 
@@ -139,7 +140,7 @@ class ImmortusMasterOfEternityTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.activateAbility(player1, 0, 0, null, null);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getNoncreatureSpellOnlyMana(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NoncreatureSpells.class::isInstance, ManaColor.BLUE))
                 .isEqualTo(7);
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
@@ -155,7 +156,7 @@ class ImmortusMasterOfEternityTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.playerManaPools.get(player1.getId()).getNoncreatureSpellOnlyMana(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NoncreatureSpells.class::isInstance, ManaColor.BLUE))
                 .isEqualTo(3);
     }
 

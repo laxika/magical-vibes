@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.cards.d.DemonBolt;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -129,13 +131,13 @@ class IcehideTrollTest extends BaseCardTest {
         Permanent troll = addReadyTroll(player1);
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         pool.add(ManaColor.COLORLESS, 2);
-        pool.addSnowMana(ManaColor.COLORLESS, 2);
+        pool.add(ManaColor.COLORLESS, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, troll)).isEqualTo(4);
-        assertThat(pool.getSnowManaTotal()).isZero();
+        assertThat(pool.getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("mana");
@@ -164,6 +166,6 @@ class IcehideTrollTest extends BaseCardTest {
     private void addSnowMana(Player player, int amount) {
         ManaPool pool = gd.playerManaPools.get(player.getId());
         pool.add(ManaColor.GREEN, amount);
-        pool.addSnowMana(ManaColor.GREEN, amount);
+        pool.add(ManaColor.GREEN, amount, ManaProvenance.of(ManaSourceTrait.SNOW));
     }
 }

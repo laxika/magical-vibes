@@ -211,6 +211,6 @@ class RiseOfTheHobgoblinsTest extends BaseCardTest {
         harness.handleXValueChosen(player1, 2);
 
         assertThat(goblinTokenCount()).isEqualTo(2);
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 }

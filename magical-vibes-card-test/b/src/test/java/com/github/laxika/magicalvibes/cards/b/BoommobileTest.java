@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.j.JibbirikOmnivore;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -32,7 +33,7 @@ class BoommobileTest extends BaseCardTest {
         harness.handleListChoice(player1, "RED");
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
-        assertThat(gd.playerManaPools.get(player1.getId()).getAbilityOnlyMana(ManaColor.RED)).isEqualTo(4);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.Abilities.class::isInstance, ManaColor.RED)).isEqualTo(4);
 
         harness.activateAbility(player1, 0, 0, 1, player2.getId());
         harness.passBothPriorities();
@@ -40,7 +41,7 @@ class BoommobileTest extends BaseCardTest {
         Permanent boommobile = findPermanent(player1, "Boommobile");
         harness.assertLife(player2, 19);
         assertThat(boommobile.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getAbilityOnlyMana(ManaColor.RED)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.Abilities.class::isInstance, ManaColor.RED)).isZero();
     }
 
     @Test
@@ -123,7 +124,7 @@ class BoommobileTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castArtifact(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getAbilityOnlyMana(ManaColor.RED)).isEqualTo(4);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.Abilities.class::isInstance, ManaColor.RED)).isEqualTo(4);
         assertThat(countPermanents(player1, "Boommobile")).isEqualTo(1);
     }
 
@@ -141,7 +142,7 @@ class BoommobileTest extends BaseCardTest {
 
         harness.assertLife(player2, 18);
         assertThat(findPermanent(player1, "Boommobile").getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getAbilityOnlyMana(ManaColor.GREEN)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.Abilities.class::isInstance, ManaColor.GREEN)).isZero();
     }
 
     @Test
@@ -161,7 +162,7 @@ class BoommobileTest extends BaseCardTest {
 
         assertThat(findPermanents(player1, "Boommobile"))
                 .allSatisfy(vehicle -> assertThat(vehicle.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1));
-        assertThat(gd.playerManaPools.get(player1.getId()).getAbilityOnlyMana(ManaColor.RED)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.Abilities.class::isInstance, ManaColor.RED)).isZero();
         harness.assertLife(player2, 20);
     }
 }

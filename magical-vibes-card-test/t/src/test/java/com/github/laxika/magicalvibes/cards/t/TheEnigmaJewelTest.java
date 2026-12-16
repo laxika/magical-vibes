@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.c.CaptivatingCave;
 import com.github.laxika.magicalvibes.cards.c.CutthroatCenturion;
@@ -117,7 +118,7 @@ class TheEnigmaJewelTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getAbilityOnlyMana(ManaColor.COLORLESS))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.Abilities.class::isInstance, ManaColor.COLORLESS))
                 .isEqualTo(2);
     }
 
@@ -134,7 +135,7 @@ class TheEnigmaJewelTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(findPermanent(player1, "Locus of Enlightenment").isTapped()).isFalse();
-        assertThat(gd.playerManaPools.get(player1.getId()).getAbilityOnlyMana(ManaColor.COLORLESS))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.Abilities.class::isInstance, ManaColor.COLORLESS))
                 .isZero();
     }
 
@@ -213,7 +214,7 @@ class TheEnigmaJewelTest extends BaseCardTest {
         Permanent locus = craftWithSirens();
         harness.activateAbility(player1, 0, 0, null, null);
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyMana(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.BLUE))
                 .isEqualTo(1);
         locus.untap();
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
@@ -222,7 +223,7 @@ class TheEnigmaJewelTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, null, null);
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyMana(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.BLUE))
                 .isEqualTo(2);
     }
 
@@ -269,7 +270,7 @@ class TheEnigmaJewelTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
 
         assertThat(locus.isTapped()).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyMana(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.BLUE))
                 .isEqualTo(1);
         assertThat(gd.stack).isEmpty();
     }

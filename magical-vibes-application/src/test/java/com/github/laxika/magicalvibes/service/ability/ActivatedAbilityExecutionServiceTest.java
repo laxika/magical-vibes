@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.ability;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordToChosenCreatureUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.LinkedScope;
@@ -483,7 +484,7 @@ class ActivatedAbilityExecutionServiceTest {
             service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             ManaPool pool = gameData.playerManaPools.get(player1Id);
-            assertThat(pool.getMyrOnlyColorless()).isEqualTo(2);
+            assertThat(pool.getRestrictedMana(new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.MYR)::equals, ManaColor.COLORLESS)).isEqualTo(2);
             assertThat(gameData.stack).isEmpty();
         }
 
@@ -636,7 +637,7 @@ class ActivatedAbilityExecutionServiceTest {
 
             ManaPool pool = gameData.playerManaPools.get(player1Id);
             assertThat(pool.get(ManaColor.GREEN)).isEqualTo(4);
-            assertThat(pool.getCreatureMana(ManaColor.GREEN)).isEqualTo(4);
+            assertThat(pool.getSourceMana(ManaSourceTrait.CREATURE, ManaColor.GREEN)).isEqualTo(4);
             assertThat(gameData.stack).isEmpty();
         }
 
@@ -1757,8 +1758,8 @@ class ActivatedAbilityExecutionServiceTest {
             ManaPool pool = gameData.playerManaPools.get(player1Id);
             assertThat(pool.get(ManaColor.WHITE)).isEqualTo(1);
             assertThat(pool.get(ManaColor.GREEN)).isEqualTo(1);
-            assertThat(pool.getCreatureMana(ManaColor.WHITE)).isEqualTo(1);
-            assertThat(pool.getCreatureMana(ManaColor.GREEN)).isEqualTo(1);
+            assertThat(pool.getSourceMana(ManaSourceTrait.CREATURE, ManaColor.WHITE)).isEqualTo(1);
+            assertThat(pool.getSourceMana(ManaSourceTrait.CREATURE, ManaColor.GREEN)).isEqualTo(1);
             verify(interactionHandlerRegistry, never()).begin(any(), any());
         }
 
@@ -1770,7 +1771,7 @@ class ActivatedAbilityExecutionServiceTest {
 
             ManaPool pool = gameData.playerManaPools.get(player1Id);
             assertThat(pool.get(ManaColor.RED)).isEqualTo(1);
-            assertThat(pool.getCreatureMana(ManaColor.RED)).isEqualTo(1);
+            assertThat(pool.getSourceMana(ManaSourceTrait.CREATURE, ManaColor.RED)).isEqualTo(1);
             verify(interactionHandlerRegistry, never()).begin(any(), any());
         }
 
@@ -1782,7 +1783,7 @@ class ActivatedAbilityExecutionServiceTest {
 
             ManaPool pool = gameData.playerManaPools.get(player1Id);
             assertThat(pool.get(ManaColor.RED)).isEqualTo(1);
-            assertThat(pool.getCreatureMana(ManaColor.RED)).isZero();
+            assertThat(pool.getSourceMana(ManaSourceTrait.CREATURE, ManaColor.RED)).isZero();
         }
 
         @Test

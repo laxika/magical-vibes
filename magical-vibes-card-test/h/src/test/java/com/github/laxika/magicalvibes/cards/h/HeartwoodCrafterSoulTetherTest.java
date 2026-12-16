@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -34,7 +35,7 @@ class HeartwoodCrafterSoulTetherTest extends BaseCardTest {
         addCreatureReady(player1, new HeartwoodCrafterSoulTether());
         harness.activateAbility(player1, 0, 0, null, null);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonHandSpellOnlyMana(ManaColor.COLORLESS)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonHandSpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
 
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 1);
@@ -54,7 +55,7 @@ class HeartwoodCrafterSoulTetherTest extends BaseCardTest {
         assertThat(crafter.isPrepared()).isFalse();
         harness.passBothPriorities();
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonHandSpellOnlyMana(ManaColor.COLORLESS)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonHandSpells.class::isInstance, ManaColor.COLORLESS)).isZero();
         Permanent heartwood = findPermanent(player1, "Heartwood");
         assertThat(heartwood.getCard().hasType(CardType.ARTIFACT)).isTrue();
         assertThat(heartwood.getCard().getColors()).containsExactlyInAnyOrder(CardColor.RED, CardColor.GREEN);

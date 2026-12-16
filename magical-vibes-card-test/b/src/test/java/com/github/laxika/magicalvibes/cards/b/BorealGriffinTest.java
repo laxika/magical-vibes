@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -20,7 +22,7 @@ class BorealGriffinTest extends BaseCardTest {
     @DisplayName("Snow mana grants first strike until end of turn")
     void snowManaGrantsFirstStrike() {
         Permanent griffin = addCreatureReady(player1, new BorealGriffin());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -35,7 +37,7 @@ class BorealGriffinTest extends BaseCardTest {
 
         harness.tapPermanent(player1, 0);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowMana(ManaColor.WHITE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceMana(ManaSourceTrait.SNOW, ManaColor.WHITE)).isEqualTo(1);
     }
 
     @Test
@@ -50,7 +52,7 @@ class BorealGriffinTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 0, null, null);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
         assertThat(gqs.hasKeyword(gd, griffin, Keyword.FIRST_STRIKE)).isFalse();
 
         harness.passBothPriorities();
@@ -75,7 +77,7 @@ class BorealGriffinTest extends BaseCardTest {
     @DisplayName("First strike wears off at end of turn")
     void firstStrikeWearsOff() {
         Permanent griffin = addCreatureReady(player1, new BorealGriffin());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.WHITE, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.WHITE, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();

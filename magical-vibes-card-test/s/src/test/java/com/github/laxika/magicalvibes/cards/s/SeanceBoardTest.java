@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.d.DemonOfFatesDesign;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
@@ -53,7 +54,7 @@ class SeanceBoardTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         Set<CardSubtype> allowedSubtypes = Set.of(CardSubtype.DEMON, CardSubtype.SPIRIT);
-        assertThat(pool.getInstantSorceryOrSubtypeSpellOnlyManaForColor(allowedSubtypes, ManaColor.RED))
+        assertThat(pool.getRestrictedMana(new ManaRestriction.InstantSorceryOrSubtypes(allowedSubtypes)::equals, ManaColor.RED))
                 .isEqualTo(2);
 
         harness.setHand(player1, List.of(new Shock()));
@@ -61,7 +62,7 @@ class SeanceBoardTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
-        assertThat(pool.getInstantSorceryOrSubtypeSpellOnlyManaForColor(allowedSubtypes, ManaColor.RED))
+        assertThat(pool.getRestrictedMana(new ManaRestriction.InstantSorceryOrSubtypes(allowedSubtypes)::equals, ManaColor.RED))
                 .isEqualTo(1);
     }
 
@@ -129,8 +130,7 @@ class SeanceBoardTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
 
         assertThat(board.isTapped()).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getInstantSorceryOrSubtypeSpellOnlyManaTotal(
-                Set.of(CardSubtype.DEMON, CardSubtype.SPIRIT))).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(new ManaRestriction.InstantSorceryOrSubtypes(Set.of(CardSubtype.DEMON, CardSubtype.SPIRIT))::equals)).isZero();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }

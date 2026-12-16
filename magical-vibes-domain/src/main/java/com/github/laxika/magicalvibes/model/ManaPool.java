@@ -15,12 +15,16 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Predicate;
 
+/**
+ * A player's mana pool (CR 106.4): a count of each kind of {@link ManaUnit}, with its color, spending restriction,
+ * riders, provenance and expiry (CR 106.6). {@link #get(ManaColor)} and {@link #getTotal()} count unrestricted mana;
+ * restricted mana, mana from a source with a trait and mana carrying a rider are read with
+ * {@link #getRestrictedMana}, {@link #getSourceMana} and {@link #getRiderMana}, or any unit with {@link #count}.
+ * Costs are paid from it through {@link ManaCost}, which spends the units its {@link ManaPaymentSolver} picks.
+ */
 public class ManaPool {
 
-    /**
-     * The mana units in this pool, each with its restriction, riders, provenance and expiry. Mana whose
-     * restriction is still kept in a bucket below is not among them yet.
-     */
+    /** The mana units in this pool, each with its restriction, riders, provenance and expiry. */
     private final ManaUnitStore units;
     /**
      * How many units carrying each copy rider were spent since the spell or ability they paid for last claimed them
@@ -48,16 +52,6 @@ public class ManaPool {
         units.addAll(source.units);
     }
 
-    private static <K> void mergeMana(Map<K, Integer> recipient, Map<K, Integer> source) {
-        source.forEach((key, amount) -> recipient.merge(key, amount, Integer::sum));
-    }
-
-    private static <K> void mergeTrackedMana(Map<K, EnumMap<ManaColor, Integer>> recipient,
-                                             Map<K, EnumMap<ManaColor, Integer>> source) {
-        source.forEach((key, mana) -> mergeMana(
-                recipient.computeIfAbsent(key, ignored -> new EnumMap<>(ManaColor.class)), mana));
-    }
-
     /** Copy constructor for deep-copying game state during AI simulation. */
     public ManaPool(ManaPool source) {
         units = new ManaUnitStore(source.units);
@@ -82,10 +76,10 @@ public class ManaPool {
 
     /**
      * Records that up to {@code amount} units of {@code color} mana already in this pool came from a source
-     * with {@code trait}, choosing the most recently added units without it. For producers that add mana first
-     * and describe its source afterwards; adding the mana with its {@link ManaProvenance} is preferred.
+     * with {@code trait}, choosing the most recently added unrestricted units without it. For producers that add
+     * mana first and learn its source afterwards; adding the mana with its {@link ManaProvenance} is preferred.
      */
-    private void tag(ManaColor color, int amount, ManaSourceTrait trait) {
+    public void recordSource(ManaColor color, int amount, ManaSourceTrait trait) {
         if (color == null || amount <= 0) {
             return;
         }
@@ -93,62 +87,12 @@ public class ManaPool {
                 unit -> unit.withProvenance(unit.provenance().with(trait)), amount);
     }
 
-    /** Units of {@code color} mana from a source with {@code trait}. */
-    private int count(ManaColor color, ManaSourceTrait trait) {
-        return units.count(unit -> unit.color() == color && unit.has(trait));
-    }
-
-    /** Units of mana from a source with {@code trait}. */
-    private int count(ManaSourceTrait trait) {
-        return units.count(unit -> unit.has(trait));
-    }
-
-    /** Per-color units of mana from a source with {@code trait}, every color present. */
-    private EnumMap<ManaColor, Integer> countByColor(ManaSourceTrait trait) {
-        EnumMap<ManaColor, Integer> byColor = new EnumMap<>(ManaColor.class);
-        for (ManaColor color : ManaColor.values()) {
-            byColor.put(color, count(color, trait));
-        }
-        return byColor;
-    }
-
-    /** Records a basic-land source on mana already in this pool (see {@link #tag}). */
-    public void addBasicLandManaTag(ManaColor color, int amount) {
-        tag(color, amount, ManaSourceTrait.BASIC_LAND);
-    }
-
-    /** Records a source that could produce two or more colors on mana already in this pool (see {@link #tag}). */
-    public void addMulticoloredSourceManaTag(ManaColor color, int amount) {
-        tag(color, amount, ManaSourceTrait.MULTICOLORED);
-    }
-
-    public int getMulticoloredSourceManaTotal() {
-        return count(ManaSourceTrait.MULTICOLORED);
-    }
-
     /** Spends one mana produced by a source that could produce two or more colors. */
     public void removeMulticoloredSourceMana() {
-        if (getMulticoloredSourceManaTotal() < 1) {
+        if (getSourceManaTotal(ManaSourceTrait.MULTICOLORED) < 1) {
             throw new IllegalStateException("No multicolored-source mana available");
         }
         spendMatching(unit -> unit.has(ManaSourceTrait.MULTICOLORED), 1);
-    }
-
-    /** Records a legendary source on mana already in this pool (see {@link #tag}). */
-    public void addLegendarySourceManaTag(ManaColor color, int amount) {
-        tag(color, amount, ManaSourceTrait.LEGENDARY);
-    }
-
-    public int getLegendarySourceManaTotal() {
-        return count(ManaSourceTrait.LEGENDARY);
-    }
-
-    public int getBasicLandMana(ManaColor color) {
-        return count(color, ManaSourceTrait.BASIC_LAND);
-    }
-
-    public int getBasicLandManaTotal() {
-        return count(ManaSourceTrait.BASIC_LAND);
     }
 
     /** A pool holding only this pool's units from a source with {@code trait}. */
@@ -160,11 +104,6 @@ public class ManaPool {
             }
         });
         return copy;
-    }
-
-    /** Adds mana produced by a snow source. The mana keeps its normal color. */
-    public void addSnowMana(ManaColor color, int amount) {
-        add(color, amount, ManaProvenance.of(ManaSourceTrait.SNOW));
     }
 
     /**
@@ -182,48 +121,8 @@ public class ManaPool {
         }
     }
 
-    /** Records a snow source on mana already in this pool (see {@link #tag}). */
-    public void addSnowManaTag(ManaColor color, int amount) {
-        tag(color, amount, ManaSourceTrait.SNOW);
-    }
-
-    /** Records a Desert source on mana already in this pool (see {@link #tag}). */
-    public void addDesertManaTag(ManaColor color, int amount) {
-        tag(color, amount, ManaSourceTrait.DESERT);
-    }
-
-    /** Records a Cave source on mana already in this pool (see {@link #tag}). */
-    public void addCaveManaTag(ManaColor color, int amount) {
-        tag(color, amount, ManaSourceTrait.CAVE);
-    }
-
-    /** Records a Treasure source on mana already in this pool (see {@link #tag}). */
-    public void addTreasureManaTag(ManaColor color, int amount) {
-        tag(color, amount, ManaSourceTrait.TREASURE);
-    }
-
-    /** Returns the total amount of Treasure-produced mana currently available. */
-    public int getTreasureManaTotal() {
-        return count(ManaSourceTrait.TREASURE);
-    }
-
-    /** Records a non-Treasure artifact source on mana already in this pool (see {@link #tag}). */
-    public void addArtifactSourceManaTag(ManaColor color, int amount) {
-        tag(color, amount, ManaSourceTrait.ARTIFACT);
-    }
-
-    /** Returns the total amount of non-Treasure artifact-source mana currently available. */
-    public int getArtifactSourceManaTotal() {
-        return count(ManaSourceTrait.ARTIFACT);
-    }
-
-    /** Returns the non-Treasure artifact-source mana currently available by color. */
-    public EnumMap<ManaColor, Integer> getArtifactSourceManaTotals() {
-        return countByColor(ManaSourceTrait.ARTIFACT);
-    }
-
-    /** Creates a payment pool containing only the Treasure-produced mana in this pool. */
-    public ManaPool copyForTreasurePayment() {
+    /** A payment pool containing only the Treasure-produced mana in this pool. */
+    private ManaPool copyForTreasurePayment() {
         return copyUnitsWith(ManaSourceTrait.TREASURE);
     }
 
@@ -253,33 +152,6 @@ public class ManaPool {
         }
         spendUnits(treasurePaymentPool.recordSpending(
                 () -> cost.payAfterReduction(treasurePaymentPool, context, reduction, 0)), context);
-    }
-
-    /**
-     * Records {@code sourcePermanentId} as the producer of up to {@code amount} units of {@code color} mana
-     * already in this pool, for a source-specific spell-cast trigger (see {@link #tag}).
-     */
-    public void addSpellCastTriggerMana(UUID sourcePermanentId, ManaColor color, int amount) {
-        if (sourcePermanentId == null || amount <= 0) {
-            return;
-        }
-        units.rewriteNewest(unit -> unit.color() == color && unit.isUnrestricted()
-                        && unit.provenance().spellCastTriggerSourceId() == null,
-                unit -> unit.withProvenance(unit.provenance().withSpellCastTriggerSource(sourcePermanentId)),
-                amount);
-    }
-
-    /** Returns the available mana total for each producing permanent a spell-cast trigger watches. */
-    public Map<UUID, Integer> getSpellCastTriggerManaTotals() {
-        return new ManaPayment(units.asMap()).spellCastTriggerSources();
-    }
-
-    public int getSnowMana(ManaColor color) {
-        return count(color, ManaSourceTrait.SNOW);
-    }
-
-    public int getSnowManaTotal() {
-        return count(ManaSourceTrait.SNOW);
     }
 
     private Comparator<ManaUnit> spendOrder() {
@@ -441,16 +313,6 @@ public class ManaPool {
         return units.total();
     }
 
-    /** Mana of {@code color} that can't be spent to pay generic mana costs (Jegantha, the Wellspring). */
-    public int getColoredCostOnlyMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.ColoredCosts.class::isInstance, color);
-    }
-
-    /** Mana that can't be spent to pay generic mana costs. */
-    public int getColoredCostOnlyManaTotal() {
-        return getRestrictedManaTotal(ManaRestriction.ColoredCosts.class::isInstance);
-    }
-
     /**
      * Inflation of {@link #getTotal()} from sources whose mana abilities are mutually
      * exclusive (only one ability activates per tap). Always 0 for a plain pool;
@@ -469,28 +331,19 @@ public class ManaPool {
         return 0;
     }
 
-    /**
-     * Total mana available across all pool buckets (regular, restricted, flashback-only, etc.).
-     * Used to snapshot mana before/after spell payment to compute mana spent.
-     */
+    /** Every unit of mana in this pool, restricted mana included. */
     public int getTotalAllMana() {
-        int total = units.totalAll();
-        return total;
+        return units.totalAll();
     }
 
-    /** Mana of {@code color} spendable only to cast spells with devoid. */
-    public int getDevoidSpellOnlyMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.DevoidSpells.class::isInstance, color);
-    }
-
-    /** Mana spendable only to cast spells with devoid. */
-    public int getDevoidSpellOnlyManaTotal() {
-        return getRestrictedManaTotal(ManaRestriction.DevoidSpells.class::isInstance);
+    /** Units of mana in this pool matching {@code filter}. */
+    public int count(Predicate<ManaUnit> filter) {
+        return units.count(filter);
     }
 
     /**
-     * Total mana available per color across every bucket, colorless included. Used to snapshot the
-     * pool before and after a payment so the exact types and amounts spent can be noted.
+     * Mana per color, restricted mana and colorless included. Used to snapshot the pool before and after a
+     * payment so the exact types and amounts spent can be noted.
      */
     public EnumMap<ManaColor, Integer> getAllManaTotals() {
         EnumMap<ManaColor, Integer> totals = getColoredManaTotals();
@@ -522,203 +375,11 @@ public class ManaPool {
         spendMatching(unit -> unit.color() == color && unit.isUnrestricted() && filter.test(unit), 1);
     }
 
-
-
-    /** Mana of {@code color} spendable only to cast spells (Leyline Immersion, lands tapped through Piracy). */
-    public int getSpellOnlyMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.Spells.class::isInstance, color);
-    }
-
-    /** Mana spendable only to cast spells. */
-    public int getSpellOnlyManaTotal() {
-        return getRestrictedManaTotal(ManaRestriction.Spells.class::isInstance);
-    }
-
-    /** Mana of {@code color} spendable only to cast the owner's commander (Jeweled Lotus). */
-    public int getCommanderOnlyMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.CommanderSpells.class::isInstance, color);
-    }
-
-    /** Mana spendable only to cast the owner's commander. */
-    public int getCommanderOnlyManaTotal() {
-        return getRestrictedManaTotal(ManaRestriction.CommanderSpells.class::isInstance);
-    }
-
-    /**
-     * Mana of {@code color} that can pay for abilities but can't be spent to cast spells: mana spendable only to
-     * activate abilities (Cryptic Trilobite) and mana that only can't be spent to cast spells (Thran Turbine).
-     */
-    public int getAbilityOnlyMana(ManaColor color) {
-        return getRestrictedMana(ManaPool::isAbilityOnly, color);
-    }
-
-    /** Mana that can pay for abilities but can't be spent to cast spells; see {@link #getAbilityOnlyMana}. */
-    public int getAbilityOnlyManaTotal() {
-        return getRestrictedManaTotal(ManaPool::isAbilityOnly);
-    }
-
-    private static boolean isAbilityOnly(ManaRestriction restriction) {
-        return restriction instanceof ManaRestriction.Abilities
-                || restriction instanceof ManaRestriction.SpellsProhibited;
-    }
-
-    /** Mana of {@code color} that only can't be spent to cast spells (Thran Turbine). */
-    public int getSpellProhibitedMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.SpellsProhibited.class::isInstance, color);
-    }
-
-    /** Mana of {@code color} spendable only to activate abilities of land sources (Sunken Citadel). */
-    public int getLandAbilityOnlyMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.LandAbilities.class::isInstance, color);
-    }
-
-    /** Mana spendable only to activate abilities of land sources. */
-    public int getLandAbilityOnlyManaTotal() {
-        return getRestrictedManaTotal(ManaRestriction.LandAbilities.class::isInstance);
-    }
-
-    /** Mana of {@code color} spendable only to activate power-up abilities (Quinjet Technician). */
-    public int getPowerUpAbilityOnlyMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.PowerUpAbilities.class::isInstance, color);
-    }
-
-    /** Mana spendable only to activate power-up abilities. */
-    public int getPowerUpAbilityOnlyManaTotal() {
-        return getRestrictedManaTotal(ManaRestriction.PowerUpAbilities.class::isInstance);
-    }
-
-    /** Records a creature source on mana already in this pool (see {@link #tag}). */
-    public void addCreatureMana(ManaColor color, int amount) {
-        tag(color, amount, ManaSourceTrait.CREATURE);
-    }
-
     /** Spends up to {@code amount} mana of {@code color} that creatures produced. */
     public void removeCreatureMana(ManaColor color, int amount) {
-        int available = getCreatureMana(color);
+        int available = getSourceMana(ManaSourceTrait.CREATURE, color);
         spendMatching(unit -> unit.color() == color && unit.has(ManaSourceTrait.CREATURE),
                 Math.min(Math.max(0, amount), available));
-    }
-
-    public int getCreatureMana(ManaColor color) {
-        return count(color, ManaSourceTrait.CREATURE);
-    }
-
-    public int getCreatureManaTotal() {
-        return count(ManaSourceTrait.CREATURE);
-    }
-
-    /** Colorless mana spendable only to cast artifact spells or activate abilities of artifacts (Grand Architect). */
-    public int getArtifactOnlyColorless() {
-        return getArtifactOnlyMana(ManaColor.COLORLESS);
-    }
-
-    /**
-     * Mana of {@code color} spendable only to cast artifact spells or activate abilities of artifacts or artifact
-     * sources (Slobad, Oaken Siren).
-     */
-    public int getArtifactOnlyMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, color);
-    }
-
-    /** Mana spendable only to cast artifact spells or activate abilities of artifacts or artifact sources. */
-    public int getArtifactOnlyManaTotal() {
-        return getRestrictedManaTotal(ManaRestriction.ArtifactSpells.class::isInstance);
-    }
-
-    /** Colorless mana spendable only to cast artifact spells (Mishra's Workshop). */
-    public int getArtifactSpellOnlyColorless() {
-        return getArtifactSpellOnlyMana(ManaColor.COLORLESS);
-    }
-
-    /** Mana of {@code color} spendable only to cast artifact spells (Castle Doom). */
-    public int getArtifactSpellOnlyMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.ArtifactSpellsOnly.class::isInstance, color);
-    }
-
-    /** Colorless mana spendable only to activate abilities of artifacts (Soldevi Machinist). */
-    public int getArtifactAbilityOnlyColorless() {
-        return getArtifactAbilityOnlyMana(ManaColor.COLORLESS);
-    }
-
-    /** Mana of {@code color} spendable only to activate abilities of artifacts or artifact sources. */
-    public int getArtifactAbilityOnlyMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.ArtifactAbilities.class::isInstance, color);
-    }
-
-    /** Mana of {@code color} spendable only to cast artifact spells or activate any ability (Guidelight Optimizer). */
-    public int getArtifactSpellOrAbilityOnlyMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.ArtifactSpellsOrAbilities.class::isInstance, color);
-    }
-
-    /** Mana of {@code color} that can't be spent to cast nonartifact spells (Hydraulic Helper, Powerstones). */
-    public int getNonartifactSpellProhibitedMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, color);
-    }
-
-    /** Colorless mana that can't be spent to cast nonartifact spells (Powerstone tokens). */
-    public int getPowerstoneOnlyColorless() {
-        return getNonartifactSpellProhibitedMana(ManaColor.COLORLESS);
-    }
-
-    /** The part of {@link #getPowerstoneOnlyColorless()} that lasts until end of turn (Karn, Legacy Reforged). */
-    public int getPersistentPowerstoneOnlyColorless() {
-        return units.count(unit -> unit.color() == ManaColor.COLORLESS && unit.expiry() == ManaExpiry.END_OF_TURN
-                && unit.restriction() instanceof ManaRestriction.NonartifactSpellsProhibited);
-    }
-
-    /** Colorless mana spendable only to cast Myr spells or activate abilities of Myr (Myr Reservoir). */
-    public int getMyrOnlyColorless() {
-        return getRestrictedMana(new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.MYR)::equals,
-                ManaColor.COLORLESS);
-    }
-
-    /** Colorless mana spendable only on colorless spells or abilities of colorless permanents of {@code subtype}. */
-    public int getColorlessSubtypeSpellOrAbilityMana(CardSubtype subtype) {
-        return getRestrictedMana(restriction -> restriction instanceof ManaRestriction.ColorlessSubtypeSpellsOrAbilities mana
-                && mana.subtype() == subtype, ManaColor.COLORLESS);
-    }
-
-    /** Colorless mana spendable only on colorless spells, colorless permanents' abilities and costs with {C}. */
-    public int getColorlessSpellOrPermanentAbilityMana() {
-        return getRestrictedMana(ManaRestriction.ColorlessSpellsOrPermanentAbilities.class::isInstance,
-                ManaColor.COLORLESS);
-    }
-
-    /** Colorless mana spendable only to cast colorless spells. */
-    public int getColorlessSpellOnlyMana() {
-        return getRestrictedMana(ManaRestriction.ColorlessSpells.class::isInstance, ManaColor.COLORLESS);
-    }
-
-    /** Red mana spendable only to cast creature or artifact spells (Geosurge). */
-    public int getRestrictedRed() {
-        return getRestrictedMana(restriction -> restriction instanceof ManaRestriction.SpellTypes spellTypes
-                && spellTypes.allowedSpellTypes().equals(Set.of(CardType.CREATURE, CardType.ARTIFACT)),
-                ManaColor.RED);
-    }
-
-    /** Mana of {@code color} spendable only to cast kicked spells (Elfhame Druid). */
-    public int getKickedOnlyMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.KickedCosts.class::isInstance, color);
-    }
-
-    /** Mana spendable only to cast kicked spells. */
-    public int getKickedOnlyManaTotal() {
-        return getRestrictedManaTotal(ManaRestriction.KickedCosts.class::isInstance);
-    }
-
-    /** Mana spendable only to cast an instant or sorcery spell or a kicked spell (Volshe Tideturner). */
-    public int getKickedOrInstantSorceryOnlyManaTotal() {
-        return getRestrictedManaTotal(ManaRestriction.KickedOrInstantSorceryCosts.class::isInstance);
-    }
-
-    /** Adds ordinary mana tagged as produced by an ability that caused its controller to lose life. */
-    public void addLifeLossAbilityMana(ManaColor color, int amount) {
-        add(color, amount, ManaProvenance.of(ManaSourceTrait.LIFE_LOSS_ABILITY));
-    }
-
-    /** Amount of ordinary mana of the color in the pool that was produced by life-loss abilities. */
-    public int getLifeLossAbilityMana(ManaColor color) {
-        return count(color, ManaSourceTrait.LIFE_LOSS_ABILITY);
     }
 
     /**
@@ -729,387 +390,6 @@ public class ManaPool {
      */
     public ManaPool lifeLossAbilityManaPool() {
         return copyUnitsWith(ManaSourceTrait.LIFE_LOSS_ABILITY);
-    }
-
-
-
-    /** Colorless mana spendable only to cast instant and sorcery spells. */
-    public int getInstantSorceryOnlyColorless() {
-        return getRestrictedMana(ManaPool::isInstantSorceryOnly, ManaColor.COLORLESS);
-    }
-
-    /** Mana of {@code color} spendable only to cast spells with flashback from a graveyard (Altar of the Lost). */
-    public int getFlashbackOnlyMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.FlashbackSpellsFromGraveyard.class::isInstance, color);
-    }
-
-    /** Mana spendable only to cast spells with flashback from a graveyard. */
-    public int getFlashbackOnlyManaTotal() {
-        return getRestrictedManaTotal(ManaRestriction.FlashbackSpellsFromGraveyard.class::isInstance);
-    }
-
-    /** Mana of {@code color} spendable only to cast spells from its controller's graveyard. */
-    public int getGraveyardOnlyMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.GraveyardSpells.class::isInstance, color);
-    }
-
-    /**
-     * Mana of {@code color} that can't be spent to cast spells from its controller's hand, whether or not it may also
-     * pay for anything other than spells.
-     */
-    public int getNonHandSpellOnlyMana(ManaColor color) {
-        return getRestrictedMana(ManaPool::isNonHandSpellMana, color);
-    }
-
-    /** Mana that can't be spent to cast spells from its controller's hand. */
-    public int getNonHandSpellOnlyManaTotal() {
-        return getRestrictedManaTotal(ManaPool::isNonHandSpellMana);
-    }
-
-    private static boolean isNonHandSpellMana(ManaRestriction restriction) {
-        return restriction instanceof ManaRestriction.NonHandSpells
-                || restriction instanceof ManaRestriction.NonHandSpellsOnly;
-    }
-
-    /** Mana of {@code color} spendable only to cast spells its controller doesn't own (Thieving Varmint). */
-    public int getNonOwnedSpellOnlyMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.NonOwnedSpells.class::isInstance, color);
-    }
-
-    /** Mana spendable only to cast spells its controller doesn't own. */
-    public int getNonOwnedSpellOnlyManaTotal() {
-        return getRestrictedManaTotal(ManaRestriction.NonOwnedSpells.class::isInstance);
-    }
-
-    /** Mana of {@code color} spendable only to cast spells that aren't from its controller's starting deck. */
-    public int getOutsideStartingDeckSpellOnlyMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.NonStartingDeckSpells.class::isInstance, color);
-    }
-
-    /** Mana of {@code color} spendable only to cast spells from exile (Interdimensional Web Watch). */
-    public int getExiledSpellOnlyMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.ExiledSpells.class::isInstance, color);
-    }
-
-    /** Mana spendable only to cast spells from exile. */
-    public int getExiledSpellOnlyManaTotal() {
-        return getRestrictedManaTotal(ManaRestriction.ExiledSpells.class::isInstance);
-    }
-
-    /** The mana spendable only to cast the exiled card {@code exiledCardId} (Ice Cauldron), per color. */
-    public Map<ManaColor, Integer> getExiledCardOnlyMana(UUID exiledCardId) {
-        EnumMap<ManaColor, Integer> reserved = new EnumMap<>(ManaColor.class);
-        ManaRestriction restriction = new ManaRestriction.ExiledCardSpell(exiledCardId);
-        for (ManaColor color : ManaColor.values()) {
-            int amount = getRestrictedMana(restriction::equals, color);
-            if (amount > 0) {
-                reserved.put(color, amount);
-            }
-        }
-        return reserved;
-    }
-
-    /** Mana of {@code color} spendable only to foretell a card or cast an instant or sorcery spell. */
-    public int getForetellOrInstantSorceryOnlyColored(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.ForetellOrInstantSorcery.class::isInstance, color);
-    }
-
-    /** Mana of {@code color} spendable only to pay a disturb cost or cast an instant or sorcery spell. */
-    public int getDisturbOrInstantSorceryOnlyColored(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.DisturbOrInstantSorcery.class::isInstance, color);
-    }
-
-    /** Colorless mana spendable only on costs that contain {X} (Rosheen Meanderer). */
-    public int getXCostOnlyColorless() {
-        return getRestrictedMana(ManaRestriction.XCosts.class::isInstance, ManaColor.COLORLESS);
-    }
-
-    /** Mana of {@code color} spendable only to cast spells with {X} in their mana costs. */
-    public int getXSpellOnlyMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.XSpellCosts.class::isInstance, color);
-    }
-
-    /** Mana spendable only to cast spells with {X} in their mana costs. */
-    public int getXSpellOnlyManaTotal() {
-        return getRestrictedManaTotal(ManaRestriction.XSpellCosts.class::isInstance);
-    }
-
-    /** Colorless mana spendable only to cast colored spells without {X} in their mana costs. */
-    public int getColoredSpellWithoutXOnlyColorless() {
-        return getRestrictedMana(ManaRestriction.ColoredSpellsWithoutX.class::isInstance, ManaColor.COLORLESS);
-    }
-
-    /** Colorless mana spendable only to pay cumulative upkeep costs. */
-    public int getCumulativeUpkeepOnlyColorless() {
-        return getCumulativeUpkeepOnlyColored(ManaColor.COLORLESS);
-    }
-
-    /** Mana of {@code color} spendable only to pay cumulative upkeep costs (Adarkar Unicorn, Snowfall). */
-    public int getCumulativeUpkeepOnlyColored(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, color);
-    }
-
-    /** Mana of {@code color} spendable only to cast instant and sorcery spells. */
-    public int getInstantSorceryOnlyColored(ManaColor color) {
-        return getRestrictedMana(ManaPool::isInstantSorceryOnly, color);
-    }
-
-    public int getInstantSorceryOnlyColoredTotal() {
-        int total = 0;
-        for (ManaColor color : ManaColor.values()) {
-            total += getInstantSorceryOnlyColored(color);
-        }
-        return total;
-    }
-
-    private static boolean isInstantSorceryOnly(ManaRestriction restriction) {
-        return restriction instanceof ManaRestriction.SpellTypes spellTypes
-                && spellTypes.allowedSpellTypes().equals(Set.of(CardType.INSTANT, CardType.SORCERY));
-    }
-
-
-
-
-
-    /** Adds mana spendable only to cast spells of {@code subtype} or activate abilities of permanents of it. */
-    public void addSubtypeSpellOrAbilityMana(CardSubtype subtype, ManaColor color, int amount) {
-        new ManaRestriction.SubtypeSpellsOrAbilities(subtype).applyTo(this, color, amount);
-    }
-
-    /** Adds mana spendable only to cast spells with one of {@code subtypes}. */
-    public void addSubtypeSpellOnlyMana(Set<CardSubtype> subtypes, ManaColor color, int amount) {
-        new ManaRestriction.SubtypeSpellOnly(subtypes).applyTo(this, color, amount);
-    }
-
-    /** Mana of {@code color} spendable only to cast spells with a subtype, for one of {@code subtypes}. */
-    public int getSubtypeSpellOnlyManaForColor(Set<CardSubtype> subtypes, ManaColor color) {
-        return getRestrictedMana(restriction -> restriction instanceof ManaRestriction.SubtypeSpellOnly mana
-                && mana.subtypes().stream().anyMatch(subtypes::contains), color);
-    }
-
-    /** Mana spendable only to cast spells with a subtype, for one of {@code subtypes}. */
-    public int getSubtypeSpellOnlyManaTotal(Set<CardSubtype> subtypes) {
-        return getRestrictedManaTotal(restriction -> restriction instanceof ManaRestriction.SubtypeSpellOnly mana
-                && mana.subtypes().stream().anyMatch(subtypes::contains));
-    }
-
-    /** Mana spendable only to cast instants, sorceries or spells with one of {@code subtypes}. */
-    public int getInstantSorceryOrSubtypeSpellOnlyManaTotal(Set<CardSubtype> subtypes) {
-        return getRestrictedManaTotal(restriction -> restriction instanceof ManaRestriction.InstantSorceryOrSubtypes mana
-                && mana.subtypes().equals(subtypes));
-    }
-
-    /** Mana of {@code color} spendable only to cast instants, sorceries or spells with one of {@code subtypes}. */
-    public int getInstantSorceryOrSubtypeSpellOnlyManaForColor(Set<CardSubtype> subtypes, ManaColor color) {
-        return getRestrictedMana(restriction -> restriction instanceof ManaRestriction.InstantSorceryOrSubtypes mana
-                && mana.subtypes().equals(subtypes), color);
-    }
-
-    /** Adds mana spendable only to cast spells or activate abilities of permanents with one of {@code subtypes}. */
-    public void addSubtypeSpellOrAbilityMana(Set<CardSubtype> subtypes, ManaColor color, int amount) {
-        new ManaRestriction.SubtypeSpellsOrAbilities(subtypes, false).applyTo(this, color, amount);
-    }
-
-    /**
-     * Mana of {@code color} spendable only on spells or abilities of a subtype, for one of {@code subtypes}: "spells
-     * or abilities of" a subtype, colorless ones of it, or Equipment spells or equip abilities.
-     */
-    public int getSubtypeSpellOrAbilityManaForColor(Set<CardSubtype> subtypes, ManaColor color) {
-        return getRestrictedMana(restriction -> isSubtypeSpellOrAbility(restriction, subtypes), color);
-    }
-
-    /** Mana spendable only on spells or abilities of a subtype, for one of {@code subtypes}. */
-    public int getSubtypeSpellOrAbilityManaTotal(Set<CardSubtype> subtypes) {
-        return getRestrictedManaTotal(restriction -> isSubtypeSpellOrAbility(restriction, subtypes));
-    }
-
-    private static boolean isSubtypeSpellOrAbility(ManaRestriction restriction, Set<CardSubtype> subtypes) {
-        return switch (restriction) {
-            case ManaRestriction.SubtypeSpellsOrAbilities mana -> mana.subtypes().stream().anyMatch(subtypes::contains);
-            case ManaRestriction.ColorlessSubtypeSpellsOrAbilities mana -> subtypes.contains(mana.subtype());
-            case ManaRestriction.EquipmentSpellsOrEquipAbilities ignored -> subtypes.contains(CardSubtype.EQUIPMENT);
-            default -> false;
-        };
-    }
-
-    /** Mana of {@code color} spendable only on creature spells or creature sources' abilities of one of {@code subtypes}. */
-    public int getSubtypeCreatureSourceSpellOrAbilityManaForColor(Set<CardSubtype> subtypes, ManaColor color) {
-        return getRestrictedMana(restriction -> restriction
-                instanceof ManaRestriction.SubtypeCreatureSourceSpellsOrAbilities mana
-                && subtypes.contains(mana.subtype()), color);
-    }
-
-    /** Mana spendable only on creature spells or creature sources' abilities of one of {@code subtypes}. */
-    public int getSubtypeCreatureSourceSpellOrAbilityManaTotal(Set<CardSubtype> subtypes) {
-        return getRestrictedManaTotal(restriction -> restriction
-                instanceof ManaRestriction.SubtypeCreatureSourceSpellsOrAbilities mana
-                && subtypes.contains(mana.subtype()));
-    }
-
-    /** Mana of {@code color} carrying one of {@code restrictions}. */
-    public int getSubtypeOrPlaneswalkerSpellManaForColor(
-            Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> restrictions, ManaColor color) {
-        return getRestrictedMana(restrictions::contains, color);
-    }
-
-    /** Mana carrying one of {@code restrictions}. */
-    public int getSubtypeOrPlaneswalkerSpellManaTotal(Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> restrictions) {
-        return getRestrictedManaTotal(restrictions::contains);
-    }
-
-    /** Mana of {@code color} spendable only to cast creature spells with no abilities. */
-    public int getCreatureSpellWithoutAbilitiesOnlyMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.CreatureSpellsWithoutAbilities.class::isInstance, color);
-    }
-
-    /** Mana spendable only to cast creature spells with no abilities. */
-    public int getCreatureSpellWithoutAbilitiesOnlyManaTotal() {
-        return getRestrictedManaTotal(ManaRestriction.CreatureSpellsWithoutAbilities.class::isInstance);
-    }
-
-    /** Mana of {@code color} spendable only to cast creature spells, from creature sources or not. */
-    public int getCreatureSpellOnlyMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.CreatureSpells.class::isInstance, color);
-    }
-
-    /** Mana spendable only to cast creature spells. */
-    public int getCreatureSpellOnlyManaTotal() {
-        return getRestrictedManaTotal(ManaRestriction.CreatureSpells.class::isInstance);
-    }
-
-    /** Mana of {@code color} spendable only to cast noncreature spells. */
-    public int getNoncreatureSpellOnlyMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.NoncreatureSpells.class::isInstance, color);
-    }
-
-    /** Mana of {@code color} spendable only to cast multicolored spells. */
-    public int getMulticoloredSpellOnlyMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.MulticoloredSpells.class::isInstance, color);
-    }
-
-    /** Mana spendable only to cast multicolored spells. */
-    public int getMulticoloredSpellOnlyManaTotal() {
-        return getRestrictedManaTotal(ManaRestriction.MulticoloredSpells.class::isInstance);
-    }
-
-    /** Mana of {@code color} spendable only to cast monocolored spells of its color. */
-    public int getMonocoloredSpellOnlyMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.MonocoloredSpells.class::isInstance, color);
-    }
-
-    /** Mana of {@code color} spendable only to cast spells with exactly three colors. */
-    public int getExactlyThreeColorSpellOnlyMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.ExactlyThreeColorSpells.class::isInstance, color);
-    }
-
-    /** Mana spendable only to cast spells with exactly three colors. */
-    public int getExactlyThreeColorSpellOnlyManaTotal() {
-        return getRestrictedManaTotal(ManaRestriction.ExactlyThreeColorSpells.class::isInstance);
-    }
-
-    /** Mana of {@code color} spendable only to cast creature or enchantment spells. */
-    public int getCreatureOrEnchantmentSpellOnlyMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.CreatureOrEnchantmentSpells.class::isInstance, color);
-    }
-
-    /** Mana spendable only to cast creature or enchantment spells. */
-    public int getCreatureOrEnchantmentSpellOnlyManaTotal() {
-        return getRestrictedManaTotal(ManaRestriction.CreatureOrEnchantmentSpells.class::isInstance);
-    }
-
-    /** Adds mana spendable only to cast a creature spell of {@code subtype} or a legendary creature spell. */
-    public void addSubtypeOrLegendaryCreatureMana(CardSubtype subtype, ManaColor color, int amount) {
-        new ManaRestriction.SubtypeOrLegendaryCreatureSpells(subtype).applyTo(this, color, amount);
-    }
-
-    /** Mana of {@code color} spendable only on creature spells of one of {@code subtypes} or legendary ones. */
-    public int getSubtypeOrLegendaryCreatureManaForColor(Set<CardSubtype> subtypes, ManaColor color) {
-        return getRestrictedMana(restriction -> restriction
-                instanceof ManaRestriction.SubtypeOrLegendaryCreatureSpells mana
-                && subtypes.contains(mana.subtype()), color);
-    }
-
-    /** Mana spendable only on creature spells of one of {@code subtypes} or legendary ones. */
-    public int getSubtypeOrLegendaryCreatureManaTotal(Set<CardSubtype> subtypes) {
-        return getRestrictedManaTotal(restriction -> restriction
-                instanceof ManaRestriction.SubtypeOrLegendaryCreatureSpells mana
-                && subtypes.contains(mana.subtype()));
-    }
-
-    /** Mana of {@code color} spendable only to cast creature spells or activate abilities of creatures. */
-    public int getCreatureSpellOrAbilityMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.CreatureSpellsOrAbilities.class::isInstance, color);
-    }
-
-    /** Mana spendable only to cast creature spells or activate abilities of creatures. */
-    public int getCreatureSpellOrAbilityManaTotal() {
-        return getRestrictedManaTotal(ManaRestriction.CreatureSpellsOrAbilities.class::isInstance);
-    }
-
-    /** Mana of {@code color} spendable only to activate abilities of creatures. */
-    public int getCreatureAbilityOnlyMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.CreatureAbilities.class::isInstance, color);
-    }
-
-    /** Mana spendable only to activate abilities of creatures. */
-    public int getCreatureAbilityOnlyManaTotal() {
-        return getRestrictedManaTotal(ManaRestriction.CreatureAbilities.class::isInstance);
-    }
-
-    /** Mana of {@code color} spendable only to cast spells with mana value 4 or greater. */
-    public int getManaValueAtLeastFourOnlyMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.ManaValueAtLeastFourSpells.class::isInstance, color);
-    }
-
-    /** Mana spendable only to cast spells with mana value 4 or greater. */
-    public int getManaValueAtLeastFourOnlyManaTotal() {
-        return getRestrictedManaTotal(ManaRestriction.ManaValueAtLeastFourSpells.class::isInstance);
-    }
-
-    /** Mana of {@code color} spendable only to cast spells with mana value 5 or greater or {X} in their costs. */
-    public int getManaValueAtLeastFiveOrXOnlyMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.ManaValueAtLeastFiveOrXCosts.class::isInstance, color);
-    }
-
-    /** Mana of {@code color} spendable only to cast creature spells with mana value 4 or greater or {X}. */
-    public int getCreatureSpellManaValueAtLeastFourOrXOnlyMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.CreatureSpellsManaValueAtLeastFourOrX.class::isInstance, color);
-    }
-
-    /** Mana spendable only to cast creature spells with mana value 4 or greater or {X}. */
-    public int getCreatureSpellManaValueAtLeastFourOrXOnlyManaTotal() {
-        return getRestrictedManaTotal(ManaRestriction.CreatureSpellsManaValueAtLeastFourOrX.class::isInstance);
-    }
-
-    /** Mana of {@code color} spendable only for face-down spells or turning creatures face up, either variant. */
-    public int getFaceDownSpellsOrTurnFaceUpMana(ManaColor color) {
-        return getRestrictedMana(restriction -> restriction instanceof ManaRestriction.FaceDownSpellsOrTurnFaceUp
-                || restriction instanceof ManaRestriction.FaceDownSpellsOrTurnCreaturesFaceUp, color);
-    }
-
-    /** Mana of {@code color} spendable only for enchantment spells, unlocking doors or turning permanents face up. */
-    public int getEnchantmentOrRoomUnlockOrTurnFaceUpMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.EnchantmentOrRoomUnlockOrTurnFaceUp.class::isInstance, color);
-    }
-
-    /** Mana of {@code color} spendable only for Room spells or unlocking doors. */
-    public int getRoomSpellsOrUnlocksMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.RoomSpellsOrUnlocks.class::isInstance, color);
-    }
-
-    /** Mana spendable only for Room spells or unlocking doors. */
-    public int getRoomSpellsOrUnlocksManaTotal() {
-        return getRestrictedManaTotal(ManaRestriction.RoomSpellsOrUnlocks.class::isInstance);
-    }
-
-    /** Mana of {@code color} spendable only for turning permanents face up. */
-    public int getTurnPermanentsFaceUpMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.TurnPermanentsFaceUp.class::isInstance, color);
-    }
-
-    /** Mana spendable only for turning permanents face up. */
-    public int getTurnPermanentsFaceUpManaTotal() {
-        return getRestrictedManaTotal(ManaRestriction.TurnPermanentsFaceUp.class::isInstance);
     }
 
     /** Adds {@code amount} units of {@code unit} to the pool. */
@@ -1200,50 +480,31 @@ public class ManaPool {
         return units.count(unit -> !unit.isUnrestricted() && restriction.test(unit.restriction()));
     }
 
-    /** Colorless mana spendable only to cast legendary spells. */
-    public int getLegendarySpellOnlyColorless() {
-        return getLegendarySpellOnlyMana(ManaColor.COLORLESS);
+    /** Units of {@code color} mana in this pool from a source with {@code trait}, restricted mana included. */
+    public int getSourceMana(ManaSourceTrait trait, ManaColor color) {
+        return units.count(unit -> unit.color() == color && unit.has(trait));
     }
 
-    /** Mana of {@code color} spendable only to cast legendary spells. */
-    public int getLegendarySpellOnlyMana(ManaColor color) {
-        return getRestrictedMana(ManaRestriction.LegendarySpells.class::isInstance, color);
+    /** Units of mana in this pool from a source with {@code trait}, restricted mana included. */
+    public int getSourceManaTotal(ManaSourceTrait trait) {
+        return units.count(unit -> unit.has(trait));
     }
 
-    /** Adds mana spendable only to cast a creature spell of {@code subtype}. */
-    public void addSubtypeCreatureMana(CardSubtype subtype, ManaColor color, int amount) {
-        addSubtypeCreatureMana(subtype, color, amount, false);
+    /** {@link #getSourceMana} for every color. */
+    public EnumMap<ManaColor, Integer> getSourceManaByColor(ManaSourceTrait trait) {
+        EnumMap<ManaColor, Integer> byColor = new EnumMap<>(ManaColor.class);
+        for (ManaColor color : ManaColor.values()) {
+            byColor.put(color, getSourceMana(trait, color));
+        }
+        return byColor;
     }
 
-    /**
-     * Adds mana spendable only to cast a creature spell of {@code subtype}; with {@code grantsUncounterable}, that
-     * spell can't be countered (Cavern of Souls).
-     */
-    public void addSubtypeCreatureMana(CardSubtype subtype, ManaColor color, int amount,
-                                       boolean grantsUncounterable) {
-        add(new ManaUnit(color, new ManaRestriction.SubtypeCreatureSpells(subtype),
-                grantsUncounterable ? Set.of(new ManaRider.CantBeCountered(false)) : Set.of(),
-                ManaProvenance.NONE, ManaExpiry.STEP), amount);
-    }
-
-    /** Mana of {@code color} spendable only to cast creature spells of one of {@code subtypes}. */
-    public int getSubtypeCreatureManaForColor(Set<CardSubtype> subtypes, ManaColor color) {
-        return getRestrictedMana(restriction -> restriction instanceof ManaRestriction.SubtypeCreatureSpells spells
-                && subtypes.contains(spells.subtype()), color);
-    }
-
-    /** Mana spendable only to cast creature spells of one of {@code subtypes}. */
-    public int getSubtypeCreatureManaTotal(Set<CardSubtype> subtypes) {
-        return getRestrictedManaTotal(restriction -> restriction instanceof ManaRestriction.SubtypeCreatureSpells spells
-                && subtypes.contains(spells.subtype()));
-    }
-
-    /** Amount of regular mana of {@code color} that expires at {@code expiry}. */
+    /** Unrestricted mana of {@code color} that expires at {@code expiry}. */
     public int get(ManaColor color, ManaExpiry expiry) {
         return units.count(color, expiry);
     }
 
-    /** Every unit of regular mana in this pool with its count, in the order the units arrived. */
+    /** Every unit of mana in this pool with its count, in the order the units arrived. */
     public Map<ManaUnit, Integer> getUnits() {
         return units.asMap();
     }
@@ -1259,120 +520,29 @@ public class ManaPool {
     }
 
     /**
-     * Like {@link #convertNonPersistentManaTo(ManaColor)}, except that mana of the given colors is
-     * left alone, because it is protected from draining.
+     * Turns the colored mana that empties at the end of this step into colorless mana, except mana of
+     * {@code unconvertedColors}, keeping every other property (CR 106.6).
      */
-    /** Converts draining colored mana to colorless while preserving protected colors. */
     public void convertNonPersistentManaToColorless(Set<ManaColor> unconvertedColors) {
-        for (ManaColor color : ManaColor.COLORS) {
-            if (unconvertedColors.contains(color)) {
-                continue;
-            }
-            int amount = recolorDraining(color, ManaColor.COLORLESS);
-            if (amount == 0) {
-                continue;
-            }
-
-        }
-
-
-    }
-
-    public void convertNonPersistentManaTo(ManaColor replacementColor, Set<ManaColor> unconvertedColors) {
-        if (replacementColor == ManaColor.COLORLESS) {
-            convertNonPersistentManaToColorless(unconvertedColors);
-            return;
-        }
-
-        for (ManaColor color : ManaColor.values()) {
-            if (color == replacementColor || unconvertedColors.contains(color)) {
-                continue;
-            }
-            int amount = recolorDraining(color, replacementColor);
-            if (amount == 0) {
-                continue;
-            }
-        }
-
-
+        convertNonPersistentManaTo(ManaColor.COLORLESS, unconvertedColors);
     }
 
     /**
-     * Changes every unit of {@code color} that empties at the end of this step to {@code replacementColor},
-     * keeping its provenance, and returns how many units changed.
+     * Turns the mana that empties at the end of this step into {@code replacementColor} mana, except mana of
+     * {@code unconvertedColors}, keeping every other property (CR 106.6).
      */
-    private int recolorDraining(ManaColor color, ManaColor replacementColor) {
-        Map<ManaUnit, Integer> draining = units.takeAll(
-                unit -> unit.color() == color && unit.expiry() == ManaExpiry.STEP);
-        int amount = 0;
-        for (Map.Entry<ManaUnit, Integer> entry : draining.entrySet()) {
-            units.add(entry.getKey().withColor(replacementColor), entry.getValue());
-            amount += entry.getValue();
-        }
-        return amount;
-    }
-
-    private void moveManaToPool(ManaColor replacementColor, int amount) {
-        if (amount > 0) {
-            units.adjust(replacementColor, amount);
-        }
-    }
-
-    private static void moveTaggedMana(EnumMap<ManaColor, Integer> bucket,
-                                       ManaColor from, ManaColor to, int amount) {
-        int tagged = Math.min(amount, bucket.getOrDefault(from, 0));
-        if (tagged > 0) {
-            bucket.put(from, bucket.get(from) - tagged);
-            bucket.merge(to, tagged, Integer::sum);
-        }
-    }
-
-    private static void moveManaTo(ManaColor replacementColor, Map<ManaColor, Integer> bucket) {
+    public void convertNonPersistentManaTo(ManaColor replacementColor, Set<ManaColor> unconvertedColors) {
         for (ManaColor color : ManaColor.values()) {
-            if (color == replacementColor) {
-                continue;
-            }
-            int amount = bucket.getOrDefault(color, 0);
-            if (amount > 0) {
-                bucket.put(color, 0);
-                bucket.merge(replacementColor, amount, Integer::sum);
+            if (color != replacementColor && !unconvertedColors.contains(color)) {
+                recolorDraining(color, replacementColor);
             }
         }
     }
 
-    private static void moveManaToBuckets(ManaColor replacementColor,
-                                          Map<?, EnumMap<ManaColor, Integer>> buckets) {
-        for (EnumMap<ManaColor, Integer> bucket : buckets.values()) {
-            moveManaTo(replacementColor, bucket);
-        }
-    }
-
-    private static void moveTaggedManaToColorless(EnumMap<ManaColor, Integer> tags,
-                                                  ManaColor color, int amount) {
-        int tagged = Math.min(amount, tags.getOrDefault(color, 0));
-        if (tagged > 0) {
-            tags.put(color, tags.get(color) - tagged);
-            tags.merge(ManaColor.COLORLESS, tagged, Integer::sum);
-        }
-    }
-
-    private static int moveColoredManaToColorless(Map<ManaColor, Integer> bucket) {
-        int total = 0;
-        for (ManaColor color : ManaColor.COLORS) {
-            int amount = bucket.getOrDefault(color, 0);
-            if (amount > 0) {
-                bucket.put(color, 0);
-                bucket.merge(ManaColor.COLORLESS, amount, Integer::sum);
-                total += amount;
-            }
-        }
-        return total;
-    }
-
-    private static void moveColoredManaToColorlessBuckets(Map<?, EnumMap<ManaColor, Integer>> buckets) {
-        for (EnumMap<ManaColor, Integer> bucket : buckets.values()) {
-            moveColoredManaToColorless(bucket);
-        }
+    /** Changes every unit of {@code color} that empties at the end of this step to {@code replacementColor}. */
+    private void recolorDraining(ManaColor color, ManaColor replacementColor) {
+        units.takeAll(unit -> unit.color() == color && unit.expiry() == ManaExpiry.STEP)
+                .forEach((unit, amount) -> units.add(unit.withColor(replacementColor), amount));
     }
 
     /**
@@ -1390,7 +560,7 @@ public class ManaPool {
      * of the given colors. A spell is cast within one step, so the rider mana kept for a cast that never claimed it
      * ({@link #keepSpellRiderMana}) is forgotten too.
      *
-     * @param protectedColors colors that remain in every mana bucket
+     * @param protectedColors colors whose mana stays
      * @return whether any mana was drained
      */
     public boolean drainNonPersistent(Set<ManaColor> protectedColors) {
@@ -1402,32 +572,6 @@ public class ManaPool {
         }
         spentSpellRiderMana.clear();
         return totalBefore != getTotalAllMana();
-    }
-
-    private static void drainColorBucket(EnumMap<ManaColor, Integer> bucket,
-                                          Set<ManaColor> protectedColors) {
-        for (ManaColor color : ManaColor.values()) {
-            if (!protectedColors.contains(color)) {
-                bucket.put(color, 0);
-            }
-        }
-    }
-
-    private void clampColorTag(EnumMap<ManaColor, Integer> bucket,
-                               Set<ManaColor> protectedColors) {
-        for (ManaColor color : ManaColor.values()) {
-            if (!protectedColors.contains(color)) {
-                bucket.put(color, Math.min(bucket.getOrDefault(color, 0), units.count(color)));
-            }
-        }
-    }
-
-    private static void drainColorMap(Map<?, EnumMap<ManaColor, Integer>> buckets,
-                                       Set<ManaColor> protectedColors) {
-        for (EnumMap<ManaColor, Integer> bucket : buckets.values()) {
-            bucket.keySet().removeIf(color -> !protectedColors.contains(color));
-        }
-        buckets.values().removeIf(EnumMap::isEmpty);
     }
 
     /**
@@ -1450,11 +594,6 @@ public class ManaPool {
         units.replaceUnits(unit -> unit.expiry() == ended ? unit.withExpiry(ManaExpiry.STEP) : unit);
     }
 
-    /** Amount of regular mana of {@code color} that lasts until end of turn. */
-    public int getPersistentMana(ManaColor color) {
-        return get(color, ManaExpiry.END_OF_TURN);
-    }
-
     public Map<String, Integer> toMap() {
         Map<String, Integer> map = new LinkedHashMap<>();
         for (ManaColor color : ManaColor.values()) {
@@ -1463,10 +602,7 @@ public class ManaPool {
         return map;
     }
 
-    /**
-     * Returns the total colored mana available across all pool buckets.
-     * Colorless-only buckets (artifact-only, myr-only, etc.) are excluded.
-     */
+    /** Colored mana per color, restricted mana included. */
     public EnumMap<ManaColor, Integer> getColoredManaTotals() {
         EnumMap<ManaColor, Integer> totals = new EnumMap<>(ManaColor.class);
         for (ManaColor color : ManaColor.values()) {

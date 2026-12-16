@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.d.DreadshipReef;
 import com.github.laxika.magicalvibes.cards.m.Mossdog;
@@ -153,7 +154,7 @@ class HarvestMageTest extends BaseCardTest {
 
         var pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.RED)).isZero();
-        assertThat(pool.getSpellOnlyMana(ManaColor.RED)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.Spells.class::isInstance, ManaColor.RED)).isEqualTo(1);
         assertThat(pool.get(ManaColor.GREEN)).isZero();
     }
 

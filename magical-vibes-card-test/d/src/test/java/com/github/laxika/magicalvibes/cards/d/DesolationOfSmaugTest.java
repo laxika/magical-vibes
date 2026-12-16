@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.ShivanDragon;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -48,14 +49,14 @@ class DesolationOfSmaugTest extends BaseCardTest {
         harness.handleListChoice(player1, ManaColor.WHITE.name());
 
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOnlyManaTotal(Set.of(CardSubtype.DRAGON))).isEqualTo(4);
+                .getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().contains(CardSubtype.DRAGON))).isEqualTo(4);
 
         harness.addMana(player1, ManaColor.RED, 2);
         harness.setHand(player1, List.of(new ShivanDragon()));
         harness.castCreature(player1, 0);
 
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOnlyManaTotal(Set.of(CardSubtype.DRAGON))).isZero();
+                .getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().contains(CardSubtype.DRAGON))).isZero();
     }
 
     @Test
@@ -80,7 +81,7 @@ class DesolationOfSmaugTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOnlyManaTotal(Set.of(CardSubtype.DRAGON))).isEqualTo(4);
+                .getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().contains(CardSubtype.DRAGON))).isEqualTo(4);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -93,9 +94,9 @@ class DesolationOfSmaugTest extends BaseCardTest {
         harness.assertLife(player1, 20);
         harness.assertLife(player2, 20);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOnlyManaForColor(Set.of(CardSubtype.DRAGON), ManaColor.BLACK)).isEqualTo(4);
+                .getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().contains(CardSubtype.DRAGON), ManaColor.BLACK)).isEqualTo(4);
         assertThat(gd.playerManaPools.get(player2.getId())
-                .getSubtypeSpellOnlyManaTotal(Set.of(CardSubtype.DRAGON))).isZero();
+                .getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().contains(CardSubtype.DRAGON))).isZero();
         harness.assertInGraveyard(player1, "Desolation of Smaug");
     }
 

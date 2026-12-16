@@ -40,7 +40,7 @@ class LeoninArbiterTest extends BaseCardTest {
         harness.paySearchTax(player2);
 
         assertThat(gd.paidSearchTaxPermanentIds.get(player2.getId())).hasSize(1);
-        assertThat(gd.playerManaPools.get(player2.getId()).getPowerstoneOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player2.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     @Test

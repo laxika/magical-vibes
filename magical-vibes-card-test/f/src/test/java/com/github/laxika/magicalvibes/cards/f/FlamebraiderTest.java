@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.k.KulrathZealot;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -52,15 +53,15 @@ class FlamebraiderTest extends BaseCardTest {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.RED)).isZero();
         assertThat(pool.get(ManaColor.BLUE)).isZero();
-        assertThat(pool.getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.ELEMENTAL), ManaColor.RED)).isEqualTo(1);
-        assertThat(pool.getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.ELEMENTAL), ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.ELEMENTAL), ManaColor.RED)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.ELEMENTAL), ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
     @DisplayName("Flamebraider mana can pay for an Elemental spell")
     void manaCanCastElementalSpell() {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSubtypeSpellOrAbilityMana(CardSubtype.ELEMENTAL, ManaColor.RED, 1);
+        new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.ELEMENTAL).applyTo(pool, ManaColor.RED, 1);
 
         harness.setHand(player1, List.of(createCreature("Test Elemental", "{R}", CardColor.RED, CardSubtype.ELEMENTAL)));
         harness.castCreature(player1, 0);
@@ -72,7 +73,7 @@ class FlamebraiderTest extends BaseCardTest {
     @DisplayName("Flamebraider mana cannot pay for a non-Elemental spell")
     void manaCannotCastNonElementalSpell() {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSubtypeSpellOrAbilityMana(CardSubtype.ELEMENTAL, ManaColor.RED, 1);
+        new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.ELEMENTAL).applyTo(pool, ManaColor.RED, 1);
 
         harness.setHand(player1, List.of(createCreature("Test Goblin", "{R}", CardColor.RED, CardSubtype.GOBLIN)));
 
@@ -92,8 +93,7 @@ class FlamebraiderTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Flame-Chain Mauler");
-        assertThat(gd.playerManaPools.get(player1.getId()).getSubtypeSpellOrAbilityManaTotal(
-                Set.of(CardSubtype.ELEMENTAL))).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.ELEMENTAL))).isZero();
     }
 
     @Test
@@ -108,8 +108,7 @@ class FlamebraiderTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, mauler)).isEqualTo(3);
-        assertThat(gd.playerManaPools.get(player1.getId()).getSubtypeSpellOrAbilityManaTotal(
-                Set.of(CardSubtype.ELEMENTAL))).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.ELEMENTAL))).isZero();
     }
 
     @Test
@@ -124,8 +123,7 @@ class FlamebraiderTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(speaker.isTapped()).isFalse();
-        assertThat(gd.playerManaPools.get(player1.getId()).getSubtypeSpellOrAbilityManaTotal(
-                Set.of(CardSubtype.ELEMENTAL))).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.ELEMENTAL))).isEqualTo(2);
     }
 
     @Test
@@ -142,8 +140,7 @@ class FlamebraiderTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(zealot);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(zealot);
-        assertThat(gd.playerManaPools.get(player1.getId()).getSubtypeSpellOrAbilityManaTotal(
-                Set.of(CardSubtype.ELEMENTAL))).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.ELEMENTAL))).isZero();
     }
 
     @Test
@@ -155,8 +152,7 @@ class FlamebraiderTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(flamebraider.isTapped()).isFalse();
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.playerManaPools.get(player1.getId()).getSubtypeSpellOrAbilityManaTotal(
-                Set.of(CardSubtype.ELEMENTAL))).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.ELEMENTAL))).isZero();
     }
 
     @Test
@@ -168,7 +164,6 @@ class FlamebraiderTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getSubtypeSpellOrAbilityManaTotal(
-                Set.of(CardSubtype.ELEMENTAL))).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.ELEMENTAL))).isEqualTo(2);
     }
 }

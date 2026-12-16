@@ -210,8 +210,11 @@ public class GameActionAvailabilityService {
     public int getPotentialManaTotal(GameData gameData, UUID playerId) {
         int potential = potentialManaService.buildVirtualManaPool(gameData, playerId).getTotal();
         ManaPool current = gameData.playerManaPools.get(playerId);
-        return potential + (current == null ? 0 : current.getSpellOnlyManaTotal()
-                + current.getAbilityOnlyManaTotal() + current.getLandAbilityOnlyManaTotal());
+        return potential + (current == null ? 0 : current.getRestrictedManaTotal(restriction ->
+                restriction instanceof ManaRestriction.Spells
+                        || restriction instanceof ManaRestriction.Abilities
+                        || restriction instanceof ManaRestriction.SpellsProhibited
+                        || restriction instanceof ManaRestriction.LandAbilities));
     }
 
     /**

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.cards.k.KrovikanScoundrel;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredSwamp;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -159,7 +161,7 @@ class RimeTransfusionTest extends BaseCardTest {
     void abilityResolvesAfterAuraLeaves() {
         Permanent attacker = addCreatureReady(player1);
         Permanent aura = attachAura(attacker);
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.BLACK, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.BLACK, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
         harness.activateAbility(player1, 0, 0, null, null);
         gd.playerBattlefields.get(player1.getId()).remove(aura);
         gd.playerGraveyards.get(player1.getId()).add(aura.getCard());
@@ -191,7 +193,7 @@ class RimeTransfusionTest extends BaseCardTest {
     }
 
     private void activateEvasion(Permanent creature) {
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
         harness.activateAbility(player1,
                 gd.playerBattlefields.get(player1.getId()).indexOf(creature),
                 0,

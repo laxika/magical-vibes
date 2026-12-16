@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.cards.f.FrostRaptor;
 import com.github.laxika.magicalvibes.cards.j.JaceBeleren;
 import com.github.laxika.magicalvibes.model.Card;
@@ -162,7 +164,7 @@ class SurgingFlameTest extends BaseCardTest {
     @DisplayName("Ripple's target choices exclude creatures with shroud")
     void rippleFreeCastCannotTargetShroudedCreature() {
         var raptor = harness.addToBattlefieldAndReturn(player2, new FrostRaptor());
-        gd.playerManaPools.get(player2.getId()).addSnowMana(ManaColor.COLORLESS, 2);
+        gd.playerManaPools.get(player2.getId()).add(ManaColor.COLORLESS, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
         harness.activateAbility(player2, 0, 0, null, null);
         harness.passBothPriorities();
         prepareCaster(List.of(new SurgingFlame()));

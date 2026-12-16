@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -19,28 +21,28 @@ class RimeboundDeadTest extends BaseCardTest {
         Permanent dead = harness.addToBattlefieldAndReturn(player1, new RimeboundDead());
         dead.setSummoningSick(true);
         dead.tap();
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.BLUE, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.BLUE, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.regenerationShieldCount(dead.getId())).isEqualTo(1);
         assertThat(dead.isTapped()).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
     }
 
     @Test
     @DisplayName("Repeated activations create separate shields only when they resolve")
     void repeatedActivationsCreateShieldsOnResolution() {
         Permanent dead = addCreatureReady(player1, new RimeboundDead());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.BLACK, 2);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.BLACK, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.activateAbility(player1, 0, 0, null, null);
 
         assertThat(gd.regenerationShieldCount(dead.getId())).isZero();
         assertThat(dead.isTapped()).isFalse();
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
 
         harness.passBothPriorities();
         assertThat(gd.regenerationShieldCount(dead.getId())).isEqualTo(1);
@@ -55,13 +57,13 @@ class RimeboundDeadTest extends BaseCardTest {
     @DisplayName("Snow mana grants Rimebound Dead a regeneration shield")
     void snowManaGrantsRegenerationShield() {
         Permanent dead = addCreatureReady(player1, new RimeboundDead());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.regenerationShieldCount(dead.getId())).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
     }
 
     @Test
@@ -69,7 +71,7 @@ class RimeboundDeadTest extends BaseCardTest {
     void regenerationConsumesOneShieldAndRemovesDamageAndCombatStatus() {
         Permanent dead = addCreatureReady(player1, new RimeboundDead());
         Permanent attacker = addCreatureReady(player2, new RimeboundDead());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.BLACK, 2);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.BLACK, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -106,7 +108,7 @@ class RimeboundDeadTest extends BaseCardTest {
     void regenerationShieldSavesFromLethalCombatDamage() {
         Permanent dead = addCreatureReady(player1, new RimeboundDead());
         Permanent attacker = addCreatureReady(player2, new RimeboundDead());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();

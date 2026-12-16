@@ -42,8 +42,8 @@ class GwennaEyesOfGaeaTest extends BaseCardTest {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.RED)).isZero();
         assertThat(pool.get(ManaColor.BLUE)).isZero();
-        assertThat(pool.getCreatureSpellOrAbilityMana(ManaColor.RED)).isEqualTo(1);
-        assertThat(pool.getCreatureSpellOrAbilityMana(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.CreatureSpellsOrAbilities.class::isInstance, ManaColor.RED)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.CreatureSpellsOrAbilities.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
@@ -56,7 +56,7 @@ class GwennaEyesOfGaeaTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         assertThat(gd.stack).hasSize(1);
-        assertThat(pool.getCreatureSpellOrAbilityManaTotal()).isZero();
+        assertThat(pool.getRestrictedManaTotal(ManaRestriction.CreatureSpellsOrAbilities.class::isInstance)).isZero();
 
         Card creatureWithAbility = createCreatureWithRedAbility("Creature Source");
         harness.addToBattlefield(player1, creatureWithAbility);
@@ -67,7 +67,7 @@ class GwennaEyesOfGaeaTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore + 1);
-        assertThat(pool.getCreatureSpellOrAbilityManaTotal()).isZero();
+        assertThat(pool.getRestrictedManaTotal(ManaRestriction.CreatureSpellsOrAbilities.class::isInstance)).isZero();
     }
 
     @Test
@@ -86,7 +86,7 @@ class GwennaEyesOfGaeaTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(pool.getCreatureSpellOrAbilityManaTotal()).isEqualTo(1);
+        assertThat(pool.getRestrictedManaTotal(ManaRestriction.CreatureSpellsOrAbilities.class::isInstance)).isEqualTo(1);
     }
 
     @Test
@@ -118,7 +118,7 @@ class GwennaEyesOfGaeaTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Argothian Sprite");
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureSpellOrAbilityManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.CreatureSpellsOrAbilities.class::isInstance)).isZero();
         assertThat(gwenna.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gwenna.isTapped()).isTrue();
     }
@@ -136,7 +136,7 @@ class GwennaEyesOfGaeaTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(sprite.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureSpellOrAbilityManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.CreatureSpellsOrAbilities.class::isInstance)).isZero();
     }
 
     @Test
@@ -152,7 +152,7 @@ class GwennaEyesOfGaeaTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureSpellOrAbilityManaTotal()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.CreatureSpellsOrAbilities.class::isInstance)).isEqualTo(2);
     }
 
     @Test
@@ -216,7 +216,7 @@ class GwennaEyesOfGaeaTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gwenna.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getCreatureSpellOrAbilityMana(ManaColor.GREEN)).isEqualTo(2);
+                .getRestrictedMana(ManaRestriction.CreatureSpellsOrAbilities.class::isInstance, ManaColor.GREEN)).isEqualTo(2);
     }
 
     @Test
@@ -225,7 +225,7 @@ class GwennaEyesOfGaeaTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureSpellOrAbilityManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.CreatureSpellsOrAbilities.class::isInstance)).isZero();
     }
 
     @Test

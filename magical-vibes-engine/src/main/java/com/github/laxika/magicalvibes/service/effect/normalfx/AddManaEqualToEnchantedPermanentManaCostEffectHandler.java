@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -116,10 +118,8 @@ public class AddManaEqualToEnchantedPermanentManaCostEffectHandler implements No
     private void addMana(GameData gameData, UUID playerId, ManaColor color, int amount, boolean fromCreature) {
         ManaColor effectiveColor = ManaProductionSupport.effectiveColor(gameData, playerId, color);
         ManaPool pool = gameData.playerManaPools.get(playerId);
-        pool.add(effectiveColor, amount);
-        if (fromCreature) {
-            pool.addCreatureMana(effectiveColor, amount);
-        }
+        pool.add(effectiveColor, amount,
+                fromCreature ? ManaProvenance.of(ManaSourceTrait.CREATURE) : ManaProvenance.NONE);
         String playerName = gameData.playerIdToName.get(playerId);
         String amountText = amount == 1 ? "one" : String.valueOf(amount);
         gameLogService.append(gameData, GameLog.text(playerName + " adds " + amountText + " "

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.r.RustGoliath;
 import com.github.laxika.magicalvibes.cards.s.SaheeliFiligreeMaster;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -102,7 +103,7 @@ class ExcavationExplosionTest extends BaseCardTest {
         powerstone.untap();
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(powerstone), null, null);
         assertThat(powerstone.isTapped()).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
         harness.setHand(player1, List.of(new RustGoliath()));
         harness.addMana(player1, ManaColor.COLORLESS, 9);
 
@@ -110,7 +111,7 @@ class ExcavationExplosionTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Rust Goliath");
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     @Test

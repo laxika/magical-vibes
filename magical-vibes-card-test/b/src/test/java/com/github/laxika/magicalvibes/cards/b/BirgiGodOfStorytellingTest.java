@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.ManaExpiry;
 import com.github.laxika.magicalvibes.cards.a.ArniBrokenbrow;
 import com.github.laxika.magicalvibes.cards.f.Frogify;
 import com.github.laxika.magicalvibes.cards.g.GrizzledOutrider;
@@ -39,7 +40,7 @@ class BirgiGodOfStorytellingTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.RED)).isEqualTo(1);
-        assertThat(pool.getPersistentMana(ManaColor.RED)).isEqualTo(1);
+        assertThat(pool.get(ManaColor.RED, ManaExpiry.END_OF_TURN)).isEqualTo(1);
     }
 
     @Test
@@ -154,7 +155,7 @@ class BirgiGodOfStorytellingTest extends BaseCardTest {
         harness.castCreature(player1, 0);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
-        assertThat(gd.playerManaPools.get(player1.getId()).getPersistentMana(ManaColor.RED)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED, ManaExpiry.END_OF_TURN)).isZero();
         gd.playerBattlefields.get(player1.getId()).remove(birgi);
         gd.playerGraveyards.get(player1.getId()).add(birgi.getCard());
         resolveAllTriggers();

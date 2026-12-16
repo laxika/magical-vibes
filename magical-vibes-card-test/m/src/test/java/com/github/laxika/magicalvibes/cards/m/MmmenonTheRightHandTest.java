@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.b.Bonesplitter;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
@@ -27,7 +28,7 @@ class MmmenonTheRightHandTest extends BaseCardTest {
 
         harness.activateAbility(player1, 1, 0, null, null);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonHandSpellOnlyMana(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonHandSpellsOnly.class::isInstance, ManaColor.BLUE))
                 .isEqualTo(1);
     }
 
@@ -42,7 +43,7 @@ class MmmenonTheRightHandTest extends BaseCardTest {
         harness.castAndResolveFromLibraryTop(player1);
 
         harness.assertOnBattlefield(player1, "Bonesplitter");
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonHandSpellOnlyManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.NonHandSpellsOnly.class::isInstance)).isZero();
     }
 
     @Test
@@ -55,7 +56,7 @@ class MmmenonTheRightHandTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castArtifact(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonHandSpellOnlyMana(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonHandSpellsOnly.class::isInstance, ManaColor.BLUE))
                 .isEqualTo(1);
     }
 
@@ -122,7 +123,7 @@ class MmmenonTheRightHandTest extends BaseCardTest {
 
         assertThat(equipment.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonHandSpellOnlyMana(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonHandSpellsOnly.class::isInstance, ManaColor.BLUE))
                 .isEqualTo(1);
     }
 
@@ -133,7 +134,7 @@ class MmmenonTheRightHandTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonHandSpellOnlyManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.NonHandSpellsOnly.class::isInstance)).isZero();
     }
 
     @Test
@@ -144,7 +145,7 @@ class MmmenonTheRightHandTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player2, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player2.getId()).getNonHandSpellOnlyManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player2.getId()).getRestrictedManaTotal(ManaRestriction.NonHandSpellsOnly.class::isInstance)).isZero();
     }
 
     @Test
@@ -156,7 +157,7 @@ class MmmenonTheRightHandTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 2, 0, null,
                 harness.getPermanentId(player1, "Ornithopter")))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonHandSpellOnlyMana(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonHandSpellsOnly.class::isInstance, ManaColor.BLUE))
                 .isEqualTo(1);
         assertThat(gd.stack).isEmpty();
     }

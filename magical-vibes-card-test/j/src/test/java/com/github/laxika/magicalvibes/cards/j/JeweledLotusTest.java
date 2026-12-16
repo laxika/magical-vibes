@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.j;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.r.RishkarPeemaRenegade;
 import com.github.laxika.magicalvibes.model.DeckFormat;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -25,7 +26,7 @@ class JeweledLotusTest extends BaseCardTest {
         harness.handleListChoice(player1, ManaColor.GREEN.name());
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
-        assertThat(gd.playerManaPools.get(player1.getId()).getCommanderOnlyMana(ManaColor.GREEN)).isEqualTo(3);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CommanderSpells.class::isInstance, ManaColor.GREEN)).isEqualTo(3);
         harness.assertInGraveyard(player1, "Jeweled Lotus");
     }
 
@@ -50,7 +51,7 @@ class JeweledLotusTest extends BaseCardTest {
                 () -> gs.playCard(gd, player1, 0, null, null, null));
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(commander.getId()));
-        assertThat(gd.playerManaPools.get(player1.getId()).getCommanderOnlyMana(ManaColor.GREEN)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CommanderSpells.class::isInstance, ManaColor.GREEN)).isZero();
     }
 
     @Test
@@ -67,7 +68,7 @@ class JeweledLotusTest extends BaseCardTest {
         harness.castCreature(player1, 0);
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(commander.getId()));
-        assertThat(gd.playerManaPools.get(player1.getId()).getCommanderOnlyMana(ManaColor.RED)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CommanderSpells.class::isInstance, ManaColor.RED)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
     }
 
@@ -80,6 +81,6 @@ class JeweledLotusTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Jeweled Lotus");
         harness.assertNotInGraveyard(player1, "Jeweled Lotus");
-        assertThat(gd.playerManaPools.get(player1.getId()).getCommanderOnlyManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.CommanderSpells.class::isInstance)).isZero();
     }
 }

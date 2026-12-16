@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.o;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.p.PyrotechnicPerformer;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -36,7 +37,7 @@ class OvergrownZealotTest extends BaseCardTest {
         harness.handleListChoice(player1, ManaColor.RED.name());
 
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getTurnPermanentsFaceUpMana(ManaColor.RED)).isEqualTo(2);
+                .getRestrictedMana(ManaRestriction.TurnPermanentsFaceUp.class::isInstance, ManaColor.RED)).isEqualTo(2);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
     }
 
@@ -60,7 +61,7 @@ class OvergrownZealotTest extends BaseCardTest {
 
         assertThat(performer.isFaceDown()).isFalse();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getTurnPermanentsFaceUpMana(ManaColor.RED)).isEqualTo(1);
+                .getRestrictedMana(ManaRestriction.TurnPermanentsFaceUp.class::isInstance, ManaColor.RED)).isEqualTo(1);
     }
 
     @Test
@@ -75,7 +76,7 @@ class OvergrownZealotTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreatureWithMorph(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getTurnPermanentsFaceUpMana(ManaColor.RED)).isEqualTo(2);
+                .getRestrictedMana(ManaRestriction.TurnPermanentsFaceUp.class::isInstance, ManaColor.RED)).isEqualTo(2);
     }
 
     @Test
@@ -91,7 +92,7 @@ class OvergrownZealotTest extends BaseCardTest {
 
         assertThat(manifested.isFaceDown()).isFalse();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getTurnPermanentsFaceUpManaTotal()).isZero();
+                .getRestrictedManaTotal(ManaRestriction.TurnPermanentsFaceUp.class::isInstance)).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
     }
 
@@ -106,7 +107,7 @@ class OvergrownZealotTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getTurnPermanentsFaceUpMana(ManaColor.GREEN)).isEqualTo(2);
+                .getRestrictedMana(ManaRestriction.TurnPermanentsFaceUp.class::isInstance, ManaColor.GREEN)).isEqualTo(2);
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
     }
 
@@ -122,7 +123,7 @@ class OvergrownZealotTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getTurnPermanentsFaceUpManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.TurnPermanentsFaceUp.class::isInstance)).isZero();
     }
 
     @Test
@@ -139,7 +140,7 @@ class OvergrownZealotTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(manifested.isFaceDown()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getTurnPermanentsFaceUpMana(ManaColor.RED)).isEqualTo(2);
+                .getRestrictedMana(ManaRestriction.TurnPermanentsFaceUp.class::isInstance, ManaColor.RED)).isEqualTo(2);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
     }
 

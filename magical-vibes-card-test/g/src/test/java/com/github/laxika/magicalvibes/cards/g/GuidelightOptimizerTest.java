@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.c.CopperMyr;
 import com.github.laxika.magicalvibes.cards.k.KillerWhale;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -27,7 +28,7 @@ class GuidelightOptimizerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
 
         var pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.ArtifactSpellsOrAbilities.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
         assertThat(pool.get(ManaColor.BLUE)).isZero();
     }
 
@@ -44,7 +45,7 @@ class GuidelightOptimizerTest extends BaseCardTest {
         harness.castCreature(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpellsOrAbilities.class::isInstance, ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -58,7 +59,7 @@ class GuidelightOptimizerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, whale, Keyword.FLYING)).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpellsOrAbilities.class::isInstance, ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -74,7 +75,7 @@ class GuidelightOptimizerTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not playable");
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpellsOrAbilities.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
@@ -91,7 +92,7 @@ class GuidelightOptimizerTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpellsOrAbilities.class::isInstance, ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -105,7 +106,7 @@ class GuidelightOptimizerTest extends BaseCardTest {
         assertThat(findPermanent(player1, "Guidelight Optimizer").isTapped()).isTrue();
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpellsOrAbilities.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
@@ -118,7 +119,7 @@ class GuidelightOptimizerTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(optimizer.isTapped()).isFalse();
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpellsOrAbilities.class::isInstance, ManaColor.BLUE)).isZero();
         assertThat(gd.stack).isEmpty();
     }
 

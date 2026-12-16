@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.j;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
@@ -27,8 +28,8 @@ class JasmineBorealOfTheSevenTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getCreatureSpellWithoutAbilitiesOnlyMana(ManaColor.GREEN)).isEqualTo(1);
-        assertThat(pool.getCreatureSpellWithoutAbilitiesOnlyMana(ManaColor.WHITE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.CreatureSpellsWithoutAbilities.class::isInstance, ManaColor.GREEN)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.CreatureSpellsWithoutAbilities.class::isInstance, ManaColor.WHITE)).isEqualTo(1);
         assertThat(pool.get(ManaColor.GREEN)).isZero();
         assertThat(pool.get(ManaColor.WHITE)).isZero();
     }
@@ -43,7 +44,7 @@ class JasmineBorealOfTheSevenTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureSpellWithoutAbilitiesOnlyManaTotal())
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.CreatureSpellsWithoutAbilities.class::isInstance))
                 .isZero();
     }
 
@@ -94,7 +95,7 @@ class JasmineBorealOfTheSevenTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureSpellWithoutAbilitiesOnlyManaTotal())
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.CreatureSpellsWithoutAbilities.class::isInstance))
                 .isEqualTo(2);
     }
 

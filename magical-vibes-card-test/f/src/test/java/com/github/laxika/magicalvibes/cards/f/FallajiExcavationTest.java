@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.m.ManaLeak;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
@@ -57,7 +58,7 @@ class FallajiExcavationTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(findPermanents(player1, "Powerstone")).hasSize(3)
                 .allMatch(Permanent::isTapped);
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isEqualTo(3);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(3);
 
         harness.addMana(player1, ManaColor.GREEN, 2);
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, (java.util.UUID) null))
@@ -88,7 +89,7 @@ class FallajiExcavationTest extends BaseCardTest {
         for (int i = 0; i < 3; i++) {
             harness.activateAbility(player1, i, null, null);
         }
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isEqualTo(3);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(3);
 
         harness.setHand(player2, List.of(new ManaLeak()));
         harness.addMana(player2, ManaColor.BLUE, 1);
@@ -102,6 +103,6 @@ class FallajiExcavationTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertLife(player2, 18);
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 }

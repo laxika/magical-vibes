@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.d.DoomskarOracle;
 import com.github.laxika.magicalvibes.cards.s.SwiftfootBoots;
 import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
@@ -28,13 +29,13 @@ class KarolinaDeanRunawayTest extends BaseCardTest {
         advanceToPrecombatMain(player1);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonHandSpellOnlyManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.NonHandSpells.class::isInstance)).isZero();
 
         resolveAllTriggers();
 
         for (ManaColor color : List.of(ManaColor.WHITE, ManaColor.BLUE, ManaColor.BLACK,
                 ManaColor.RED, ManaColor.GREEN)) {
-            assertThat(gd.playerManaPools.get(player1.getId()).getNonHandSpellOnlyMana(color)).isEqualTo(1);
+            assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonHandSpells.class::isInstance, color)).isEqualTo(1);
         }
     }
 
@@ -46,8 +47,8 @@ class KarolinaDeanRunawayTest extends BaseCardTest {
         advanceToPrecombatMain(player2);
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonHandSpellOnlyManaTotal()).isZero();
-        assertThat(gd.playerManaPools.get(player2.getId()).getNonHandSpellOnlyManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.NonHandSpells.class::isInstance)).isZero();
+        assertThat(gd.playerManaPools.get(player2.getId()).getRestrictedManaTotal(ManaRestriction.NonHandSpells.class::isInstance)).isZero();
     }
 
     @Test
@@ -61,7 +62,7 @@ class KarolinaDeanRunawayTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonHandSpellOnlyMana(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonHandSpells.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
@@ -93,7 +94,7 @@ class KarolinaDeanRunawayTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new KarolinaDeanRunaway()));
 
         harness.castFromGraveyard(player1, 0);
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonHandSpellOnlyManaTotal()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.NonHandSpells.class::isInstance)).isEqualTo(2);
         resolveAllTriggers();
 
         harness.assertInHand(player1, "Karolina Dean, Runaway");
@@ -112,7 +113,7 @@ class KarolinaDeanRunawayTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(boots.getAttachedTo()).isEqualTo(karolina.getId());
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonHandSpellOnlyManaTotal()).isEqualTo(4);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.NonHandSpells.class::isInstance)).isEqualTo(4);
     }
 
     @Test
@@ -127,7 +128,7 @@ class KarolinaDeanRunawayTest extends BaseCardTest {
         harness.foretell(player1, 0);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(oracle);
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonHandSpellOnlyManaTotal()).isEqualTo(3);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.NonHandSpells.class::isInstance)).isEqualTo(3);
     }
 
     @Test
@@ -145,7 +146,7 @@ class KarolinaDeanRunawayTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertInHand(player1, "Karolina Dean, Runaway");
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonHandSpellOnlyManaTotal()).isEqualTo(5);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.NonHandSpells.class::isInstance)).isEqualTo(5);
     }
 
     @Test
@@ -158,7 +159,7 @@ class KarolinaDeanRunawayTest extends BaseCardTest {
         harness.passUntilWithNoAttackers(player1, TurnStep.POSTCOMBAT_MAIN);
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonHandSpellOnlyManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.NonHandSpells.class::isInstance)).isZero();
     }
 
     private void advanceToPrecombatMain(Player player) {

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -20,13 +22,13 @@ class ThermopodTest extends BaseCardTest {
     @DisplayName("Snow mana gives Thermopod haste until end of turn")
     void snowManaGrantsHasteUntilEndOfTurn() {
         Permanent thermopod = addCreatureReady(player1, new Thermopod());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, thermopod, Keyword.HASTE)).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
 
         harness.forceStep(TurnStep.END_STEP);
         harness.clearPriorityPassed();
@@ -84,7 +86,7 @@ class ThermopodTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isEqualTo(1);
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         harness.assertInGraveyard(player1, "Thermopod");
         assertThat(gd.stack).isEmpty();
@@ -103,7 +105,7 @@ class ThermopodTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, thermopod, Keyword.HASTE)).isFalse();
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
 
         harness.passBothPriorities();
 
@@ -118,7 +120,7 @@ class ThermopodTest extends BaseCardTest {
         Permanent other = harness.addToBattlefieldAndReturn(player1, new Thermopod());
         Permanent opponent = harness.addToBattlefieldAndReturn(player2, new Thermopod());
         thermopod.tap();
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.BLUE, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.BLUE, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
@@ -127,6 +129,6 @@ class ThermopodTest extends BaseCardTest {
         assertThat(thermopod.isTapped()).isTrue();
         assertThat(gqs.hasKeyword(gd, other, Keyword.HASTE)).isFalse();
         assertThat(gqs.hasKeyword(gd, opponent, Keyword.HASTE)).isFalse();
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
     }
 }

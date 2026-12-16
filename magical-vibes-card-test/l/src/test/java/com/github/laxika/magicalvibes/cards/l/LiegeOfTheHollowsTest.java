@@ -136,8 +136,8 @@ class LiegeOfTheHollowsTest extends BaseCardTest {
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(squirrelCount(player1)).isZero();
-        assertThat(pool.getArtifactOnlyColorless()).isEqualTo(1);
-        assertThat(pool.getMyrOnlyColorless()).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.MYR)::equals, ManaColor.COLORLESS)).isEqualTo(1);
     }
 
     @Test

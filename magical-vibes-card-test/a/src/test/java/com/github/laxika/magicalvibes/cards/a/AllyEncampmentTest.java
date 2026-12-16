@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -42,7 +43,7 @@ class AllyEncampmentTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(land.isTapped()).isTrue();
-        assertThat(pool.getSubtypeSpellOnlyManaForColor(Set.of(CardSubtype.ALLY), ManaColor.GREEN)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().contains(CardSubtype.ALLY), ManaColor.GREEN)).isEqualTo(1);
     }
 
     @Test
@@ -84,7 +85,7 @@ class AllyEncampmentTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOnlyManaTotal(Set.of(CardSubtype.ALLY))).isZero();
+                .getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().contains(CardSubtype.ALLY))).isZero();
     }
 
     @Test

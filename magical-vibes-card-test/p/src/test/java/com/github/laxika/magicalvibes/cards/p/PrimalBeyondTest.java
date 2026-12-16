@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.b.BrighthearthBanneret;
 import com.github.laxika.magicalvibes.cards.f.FrogtosserBanneret;
@@ -106,14 +107,14 @@ class PrimalBeyondTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.BLUE)).isEqualTo(0);
-        assertThat(pool.getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.ELEMENTAL), ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.ELEMENTAL), ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
     @DisplayName("Restricted mana can cast an Elemental spell but not a non-Elemental spell")
     void restrictedManaOnlyForElementals() {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSubtypeSpellOrAbilityMana(CardSubtype.ELEMENTAL, ManaColor.RED, 1);
+        new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.ELEMENTAL).applyTo(pool, ManaColor.RED, 1);
 
         Card goblin = createCreature("Test Goblin", "{R}", CardColor.RED, CardSubtype.GOBLIN);
         harness.setHand(player1, List.of(goblin));

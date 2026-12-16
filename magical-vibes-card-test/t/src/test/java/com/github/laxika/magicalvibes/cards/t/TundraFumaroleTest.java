@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.cards.b.BergStrider;
 import com.github.laxika.magicalvibes.cards.d.DualStrike;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -32,7 +34,7 @@ class TundraFumaroleTest extends BaseCardTest {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.RED, 2);
-        pool.addSnowMana(ManaColor.RED, 2);
+        pool.add(ManaColor.RED, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -85,8 +87,8 @@ class TundraFumaroleTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new BergStrider());
         harness.setHand(player1, List.of(new TundraFumarole()));
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSnowMana(ManaColor.RED, 2);
-        pool.addSnowMana(ManaColor.GREEN, 1);
+        pool.add(ManaColor.RED, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
+        pool.add(ManaColor.GREEN, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.castAndResolveSorcery(player1, 0, creature.getId());
 
@@ -111,7 +113,7 @@ class TundraFumaroleTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new BergStrider());
         harness.setHand(player1, List.of(new TundraFumarole()));
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSnowMana(ManaColor.RED, 3);
+        pool.add(ManaColor.RED, 3, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.castSorcery(player1, 0, creature.getId());
         gd.playerBattlefields.get(player2.getId()).remove(creature);
@@ -144,7 +146,7 @@ class TundraFumaroleTest extends BaseCardTest {
 
         harness.setHand(player1, List.of(new TundraFumarole()));
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSnowMana(ManaColor.RED, 3);
+        pool.add(ManaColor.RED, 3, ManaProvenance.of(ManaSourceTrait.SNOW));
         harness.castSorcery(player1, 0, planeswalker.getId());
         resolveAllTriggers();
         harness.handleMayAbilityChosen(player1, false);

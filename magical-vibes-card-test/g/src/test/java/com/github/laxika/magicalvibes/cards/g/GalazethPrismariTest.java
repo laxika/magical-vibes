@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import java.util.Set;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
 import org.junit.jupiter.api.DisplayName;
 import com.github.laxika.magicalvibes.cards.a.ArcaneSubtraction;
@@ -38,7 +41,7 @@ class GalazethPrismariTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
         harness.handleListChoice(player1, "RED");
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getInstantSorceryOnlyColored(ManaColor.RED))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.RED))
                 .isEqualTo(1);
         assertThat(treasure.isTapped()).isTrue();
         assertThat(findPermanent(player1, "Treasure")).isSameAs(treasure);
@@ -56,7 +59,7 @@ class GalazethPrismariTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(gd.playerManaPools.get(player1.getId()).getInstantSorceryOnlyColored(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.BLUE))
                 .isZero();
     }
 
@@ -73,7 +76,7 @@ class GalazethPrismariTest extends BaseCardTest {
 
         harness.assertLife(player1, 22);
         harness.assertInGraveyard(player1, "Environmental Sciences");
-        assertThat(gd.playerManaPools.get(player1.getId()).getInstantSorceryOnlyColored(ManaColor.RED))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.RED))
                 .isZero();
     }
 
@@ -88,7 +91,7 @@ class GalazethPrismariTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertInHand(player1, "Campus Guide");
-        assertThat(gd.playerManaPools.get(player1.getId()).getInstantSorceryOnlyColored(ManaColor.RED))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.RED))
                 .isEqualTo(1);
     }
 
@@ -109,7 +112,7 @@ class GalazethPrismariTest extends BaseCardTest {
         harness.handleListChoice(player1, "GREEN");
 
         assertThat(guide.isTapped()).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getInstantSorceryOnlyColored(ManaColor.GREEN))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.GREEN))
                 .isEqualTo(1);
     }
 
@@ -136,7 +139,7 @@ class GalazethPrismariTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Treasure");
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getInstantSorceryOnlyColored(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.BLUE))
                 .isZero();
     }
 
@@ -178,7 +181,7 @@ class GalazethPrismariTest extends BaseCardTest {
         harness.castFlashback(player1, 0);
 
         assertThat(gd.stack).extracting(entry -> entry.getCard().getId()).containsExactly(thinkTwice.getId());
-        assertThat(gd.playerManaPools.get(player1.getId()).getInstantSorceryOnlyColored(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.BLUE))
                 .isZero();
     }
 }

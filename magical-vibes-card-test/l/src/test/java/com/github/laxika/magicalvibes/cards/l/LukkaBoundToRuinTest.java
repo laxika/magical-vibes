@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.a.AdaptiveSporesinger;
 import com.github.laxika.magicalvibes.cards.b.BloatedContaminator;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -31,8 +32,8 @@ class LukkaBoundToRuinTest extends BaseCardTest {
         harness.passBothPriorities();
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getCreatureSpellOrAbilityMana(ManaColor.RED)).isEqualTo(1);
-        assertThat(pool.getCreatureSpellOrAbilityMana(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.CreatureSpellsOrAbilities.class::isInstance, ManaColor.RED)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.CreatureSpellsOrAbilities.class::isInstance, ManaColor.GREEN)).isEqualTo(1);
         assertThat(pool.get(ManaColor.RED)).isZero();
         assertThat(pool.get(ManaColor.GREEN)).isZero();
     }
@@ -188,8 +189,8 @@ class LukkaBoundToRuinTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Bloated Contaminator");
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getCreatureSpellOrAbilityMana(ManaColor.RED)).isZero();
-        assertThat(pool.getCreatureSpellOrAbilityMana(ManaColor.GREEN)).isZero();
+        assertThat(pool.getRestrictedMana(ManaRestriction.CreatureSpellsOrAbilities.class::isInstance, ManaColor.RED)).isZero();
+        assertThat(pool.getRestrictedMana(ManaRestriction.CreatureSpellsOrAbilities.class::isInstance, ManaColor.GREEN)).isZero();
     }
 
     @Test

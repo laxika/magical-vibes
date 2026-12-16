@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import java.util.Set;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.cards.d.DigUpTheBody;
 import com.github.laxika.magicalvibes.cards.g.Goldhound;
 import com.github.laxika.magicalvibes.cards.m.Murder;
@@ -31,9 +34,9 @@ class CormelaGlamourThiefTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
 
         var pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getInstantSorceryOnlyColored(ManaColor.BLUE)).isEqualTo(1);
-        assertThat(pool.getInstantSorceryOnlyColored(ManaColor.BLACK)).isEqualTo(1);
-        assertThat(pool.getInstantSorceryOnlyColored(ManaColor.RED)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.BLACK)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.RED)).isEqualTo(1);
         assertThat(pool.getTotalAllMana()).isEqualTo(3);
 
         harness.setHand(player1, List.of(new Strangle()));
@@ -51,7 +54,7 @@ class CormelaGlamourThiefTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(cormela.isTapped()).isFalse();
-        assertThat(gd.playerManaPools.get(player1.getId()).getInstantSorceryOnlyColored(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.BLUE))
                 .isZero();
     }
 
@@ -64,7 +67,7 @@ class CormelaGlamourThiefTest extends BaseCardTest {
 
         assertThat(cormela.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.playerManaPools.get(player1.getId()).getInstantSorceryOnlyColored(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.BLUE))
                 .isEqualTo(1);
     }
 

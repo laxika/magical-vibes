@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import java.util.Set;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MemoryOfToshiro;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -85,8 +88,7 @@ class LifeOfToshiroUmezawaTest extends BaseCardTest {
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(19);
         assertThat(memory.isTapped()).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getInstantSorceryOnlyColored(
-                com.github.laxika.magicalvibes.model.ManaColor.BLACK)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, com.github.laxika.magicalvibes.model.ManaColor.BLACK)).isEqualTo(1);
     }
 
     @Test

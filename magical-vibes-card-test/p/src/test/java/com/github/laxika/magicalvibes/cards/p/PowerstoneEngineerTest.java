@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
 import com.github.laxika.magicalvibes.cards.d.Disfigure;
 import com.github.laxika.magicalvibes.cards.e.EnergyRefractor;
@@ -79,7 +80,7 @@ class PowerstoneEngineerTest extends BaseCardTest {
         powerstone.untap();
         harness.activateAbility(player1, 0, null, null);
         assertThat(powerstone.isTapped()).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
         harness.setHand(player1, List.of(new EnergyRefractor()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -94,7 +95,7 @@ class PowerstoneEngineerTest extends BaseCardTest {
         createPowerstone();
         findPermanents(player1, "Powerstone").getFirst().untap();
         harness.activateAbility(player1, 0, null, null);
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
         harness.setHand(player1, List.of(new PowerstoneEngineer()));
         harness.addMana(player1, ManaColor.WHITE, 1);
 

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -92,7 +93,7 @@ class FrostMarshTest extends BaseCardTest {
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(color)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowMana(color)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceMana(ManaSourceTrait.SNOW, color)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
         assertThat(frostMarsh.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();

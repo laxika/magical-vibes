@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.mayfx;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -102,9 +104,6 @@ public class LookAtTopCardMayRevealForManaAndPutIntoHandHandler implements MayEf
     private static void addMana(GameData gameData, UUID playerId, ManaColor color, int amount,
                                 boolean fromCreature) {
         ManaPool pool = gameData.playerManaPools.get(playerId);
-        pool.add(color, amount);
-        if (fromCreature) {
-            pool.addCreatureMana(color, amount);
-        }
+        pool.add(color, amount, fromCreature ? ManaProvenance.of(ManaSourceTrait.CREATURE) : ManaProvenance.NONE);
     }
 }

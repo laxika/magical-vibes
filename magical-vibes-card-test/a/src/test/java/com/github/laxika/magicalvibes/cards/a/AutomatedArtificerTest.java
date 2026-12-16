@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.c.CopperMyr;
 import com.github.laxika.magicalvibes.cards.d.DocksideChef;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -27,7 +28,7 @@ class AutomatedArtificerTest extends BaseCardTest {
         harness.activateAbility(player1, 0, null, null);
 
         var pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getArtifactSpellOrAbilityOnlyMana(ManaColor.COLORLESS)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.ArtifactSpellsOrAbilities.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
         assertThat(pool.get(ManaColor.COLORLESS)).isZero();
     }
 
@@ -45,7 +46,7 @@ class AutomatedArtificerTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getArtifactSpellOrAbilityOnlyMana(ManaColor.COLORLESS)).isZero();
+                .getRestrictedMana(ManaRestriction.ArtifactSpellsOrAbilities.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     @Test
@@ -65,7 +66,7 @@ class AutomatedArtificerTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Dockside Chef");
         harness.assertInHand(player1, "Automated Artificer");
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getArtifactSpellOrAbilityOnlyMana(ManaColor.COLORLESS)).isZero();
+                .getRestrictedMana(ManaRestriction.ArtifactSpellsOrAbilities.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     @Test
@@ -82,7 +83,7 @@ class AutomatedArtificerTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not playable");
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getArtifactSpellOrAbilityOnlyMana(ManaColor.COLORLESS)).isEqualTo(1);
+                .getRestrictedMana(ManaRestriction.ArtifactSpellsOrAbilities.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
     }
 
     @Test
@@ -95,7 +96,7 @@ class AutomatedArtificerTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(artificer.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getArtifactSpellOrAbilityOnlyMana(ManaColor.COLORLESS)).isEqualTo(1);
+                .getRestrictedMana(ManaRestriction.ArtifactSpellsOrAbilities.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
     }
 
     @Test
@@ -106,7 +107,7 @@ class AutomatedArtificerTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getArtifactSpellOrAbilityOnlyMana(ManaColor.COLORLESS)).isZero();
+                .getRestrictedMana(ManaRestriction.ArtifactSpellsOrAbilities.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     @Test
@@ -118,7 +119,7 @@ class AutomatedArtificerTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getArtifactSpellOrAbilityOnlyMana(ManaColor.COLORLESS)).isEqualTo(1);
+                .getRestrictedMana(ManaRestriction.ArtifactSpellsOrAbilities.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
     }
 
     private Permanent addReadyArtificer() {

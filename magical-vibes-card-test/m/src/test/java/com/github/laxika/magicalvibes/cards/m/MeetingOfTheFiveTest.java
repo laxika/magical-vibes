@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.c.CelestialDawn;
 import com.github.laxika.magicalvibes.cards.l.LagrellaTheMagpie;
 import com.github.laxika.magicalvibes.cards.p.Plains;
@@ -49,11 +50,11 @@ class MeetingOfTheFiveTest extends BaseCardTest {
                 .doesNotContainKeys(twoColorSpell.getId(), land.getId());
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getExactlyThreeColorSpellOnlyMana(ManaColor.WHITE)).isEqualTo(2);
-        assertThat(pool.getExactlyThreeColorSpellOnlyMana(ManaColor.BLUE)).isEqualTo(2);
-        assertThat(pool.getExactlyThreeColorSpellOnlyMana(ManaColor.BLACK)).isEqualTo(2);
-        assertThat(pool.getExactlyThreeColorSpellOnlyMana(ManaColor.RED)).isEqualTo(2);
-        assertThat(pool.getExactlyThreeColorSpellOnlyMana(ManaColor.GREEN)).isEqualTo(2);
+        assertThat(pool.getRestrictedMana(ManaRestriction.ExactlyThreeColorSpells.class::isInstance, ManaColor.WHITE)).isEqualTo(2);
+        assertThat(pool.getRestrictedMana(ManaRestriction.ExactlyThreeColorSpells.class::isInstance, ManaColor.BLUE)).isEqualTo(2);
+        assertThat(pool.getRestrictedMana(ManaRestriction.ExactlyThreeColorSpells.class::isInstance, ManaColor.BLACK)).isEqualTo(2);
+        assertThat(pool.getRestrictedMana(ManaRestriction.ExactlyThreeColorSpells.class::isInstance, ManaColor.RED)).isEqualTo(2);
+        assertThat(pool.getRestrictedMana(ManaRestriction.ExactlyThreeColorSpells.class::isInstance, ManaColor.GREEN)).isEqualTo(2);
     }
 
     @Test
@@ -67,7 +68,7 @@ class MeetingOfTheFiveTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getExactlyThreeColorSpellOnlyManaTotal()).isEqualTo(7);
+                .getRestrictedManaTotal(ManaRestriction.ExactlyThreeColorSpells.class::isInstance)).isEqualTo(7);
 
         Card twoColorSpell = spell("Two-color spell", List.of(CardColor.WHITE, CardColor.BLUE));
         harness.setHand(player1, List.of(twoColorSpell));
@@ -94,7 +95,7 @@ class MeetingOfTheFiveTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .containsExactly(twoColorCreature, land);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getExactlyThreeColorSpellOnlyManaTotal()).isEqualTo(7);
+                .getRestrictedManaTotal(ManaRestriction.ExactlyThreeColorSpells.class::isInstance)).isEqualTo(7);
     }
 
     @Test
@@ -116,7 +117,7 @@ class MeetingOfTheFiveTest extends BaseCardTest {
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getExactlyThreeColorSpellOnlyManaTotal()).isEqualTo(10);
+                .getRestrictedManaTotal(ManaRestriction.ExactlyThreeColorSpells.class::isInstance)).isEqualTo(10);
     }
 
     @Test
@@ -146,7 +147,7 @@ class MeetingOfTheFiveTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(creature);
         assertThat(gd.exilePlayPermissionHolders()).doesNotContainKey(creature.getId());
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getExactlyThreeColorSpellOnlyManaTotal()).isZero();
+                .getRestrictedManaTotal(ManaRestriction.ExactlyThreeColorSpells.class::isInstance)).isZero();
     }
 
     private void castMeeting() {

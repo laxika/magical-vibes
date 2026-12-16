@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.c.CaptivatingVampire;
 import com.github.laxika.magicalvibes.cards.r.RagingGoblin;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -41,13 +42,13 @@ class VoldarenEstateTest extends BaseCardTest {
 
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(19);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOnlyManaTotal(Set.of(CardSubtype.VAMPIRE))).isEqualTo(1);
+                .getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().contains(CardSubtype.VAMPIRE))).isEqualTo(1);
 
         harness.setHand(player1, List.of(new VoldarenEpicure()));
         harness.castCreature(player1, 0);
 
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOnlyManaTotal(Set.of(CardSubtype.VAMPIRE))).isZero();
+                .getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().contains(CardSubtype.VAMPIRE))).isZero();
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.a.ArcticFoxes;
 import com.github.laxika.magicalvibes.cards.b.BarbedSextant;
 import com.github.laxika.magicalvibes.cards.i.IcyManipulator;
@@ -37,8 +38,8 @@ class SoldeviMachinistTest extends BaseCardTest {
         activateManaAbility();
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyColorless()).isZero();
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactAbilityOnlyColorless()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.COLORLESS)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactAbilities.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
     }
 
     @Test
@@ -50,14 +51,14 @@ class SoldeviMachinistTest extends BaseCardTest {
         Permanent foxes = harness.addToBattlefieldAndReturn(player2, new ArcticFoxes());
 
         activateManaAbility();
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactAbilityOnlyColorless()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactAbilities.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
 
         // Icy Manipulator is at battlefield index 1; ability 0 costs {1}{T}
         harness.activateAbility(player1, 1, 0, null, foxes.getId());
         harness.passBothPriorities();
 
         assertThat(foxes.isTapped()).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactAbilityOnlyColorless()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactAbilities.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
     }
 
     @Test
@@ -74,7 +75,7 @@ class SoldeviMachinistTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castArtifact(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactAbilityOnlyColorless()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactAbilities.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
     }
 
     @Test
@@ -92,7 +93,7 @@ class SoldeviMachinistTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactAbilityOnlyColorless()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactAbilities.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
     }
 
     @Test
@@ -109,7 +110,7 @@ class SoldeviMachinistTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertInGraveyard(player1, "Scrapwork Mutt");
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactAbilityOnlyColorless()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactAbilities.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
     }
 
     @Test
@@ -125,7 +126,7 @@ class SoldeviMachinistTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, 0, null, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactAbilityOnlyColorless()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactAbilities.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(1);
         assertThat(enchanter.isTapped()).isFalse();
     }
@@ -139,8 +140,8 @@ class SoldeviMachinistTest extends BaseCardTest {
 
         assertThat(machinist.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactAbilityOnlyColorless()).isEqualTo(2);
-        assertThat(gd.playerManaPools.get(player2.getId()).getArtifactAbilityOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactAbilities.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player2.getId()).getRestrictedMana(ManaRestriction.ArtifactAbilities.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     @Test
@@ -152,7 +153,7 @@ class SoldeviMachinistTest extends BaseCardTest {
         assertThatThrownBy(this::activateManaAbility).isInstanceOf(IllegalStateException.class);
 
         assertThat(machinist.isTapped()).isFalse();
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactAbilityOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactAbilities.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     @Test
@@ -163,7 +164,7 @@ class SoldeviMachinistTest extends BaseCardTest {
 
         assertThatThrownBy(this::activateManaAbility).isInstanceOf(IllegalStateException.class);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactAbilityOnlyColorless()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactAbilities.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
     }
 
     @Test
@@ -177,7 +178,7 @@ class SoldeviMachinistTest extends BaseCardTest {
         harness.activateAbility(player1, 1, null, null);
         harness.handleListChoice(player1, "BLUE");
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactAbilityOnlyColorless()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactAbilities.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
         harness.assertInGraveyard(player1, "Barbed Sextant");

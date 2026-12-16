@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.Card;
@@ -48,8 +49,8 @@ class InterdimensionalWebWatchTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.getTotal()).isZero();
-        assertThat(pool.getExiledSpellOnlyMana(ManaColor.BLUE)).isEqualTo(1);
-        assertThat(pool.getExiledSpellOnlyMana(ManaColor.RED)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.ExiledSpells.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.ExiledSpells.class::isInstance, ManaColor.RED)).isEqualTo(1);
         assertThat(watch.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
@@ -74,7 +75,7 @@ class InterdimensionalWebWatchTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(first);
         harness.assertInGraveyard(player1, "Divination");
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
-        assertThat(gd.playerManaPools.get(player1.getId()).getExiledSpellOnlyManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.ExiledSpells.class::isInstance)).isZero();
     }
 
     @Test
@@ -90,7 +91,7 @@ class InterdimensionalWebWatchTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castArtifact(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getExiledSpellOnlyMana(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ExiledSpells.class::isInstance, ManaColor.BLUE))
                 .isEqualTo(2);
     }
 
@@ -153,7 +154,7 @@ class InterdimensionalWebWatchTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
         harness.handleListChoice(player1, "GREEN");
         harness.handleListChoice(player1, "GREEN");
-        assertThat(gd.playerManaPools.get(player1.getId()).getExiledSpellOnlyMana(ManaColor.GREEN))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ExiledSpells.class::isInstance, ManaColor.GREEN))
                 .isEqualTo(2);
     }
 

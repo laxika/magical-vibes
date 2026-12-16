@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
 import com.github.laxika.magicalvibes.cards.m.MysticRemora;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -63,8 +64,8 @@ class AdarkarUnicornTest extends BaseCardTest {
         activateAddU();
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isZero();
-        assertThat(gd.playerManaPools.get(player1.getId()).getCumulativeUpkeepOnlyColored(ManaColor.BLUE)).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getCumulativeUpkeepOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     @Test
@@ -74,8 +75,8 @@ class AdarkarUnicornTest extends BaseCardTest {
 
         activateAddCU();
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getCumulativeUpkeepOnlyColorless()).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getCumulativeUpkeepOnlyColored(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isZero();
     }
@@ -94,7 +95,7 @@ class AdarkarUnicornTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getCumulativeUpkeepOnlyColored(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
@@ -114,7 +115,7 @@ class AdarkarUnicornTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(bears);
-        assertThat(gd.playerManaPools.get(player1.getId()).getCumulativeUpkeepOnlyColored(ManaColor.BLUE)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.BLUE)).isZero();
         assertThat(unicorn.isTapped()).isTrue();
     }
 
@@ -148,8 +149,8 @@ class AdarkarUnicornTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(bears);
-        assertThat(gd.playerManaPools.get(player1.getId()).getCumulativeUpkeepOnlyColorless()).isZero();
-        assertThat(gd.playerManaPools.get(player1.getId()).getCumulativeUpkeepOnlyColored(ManaColor.BLUE)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.COLORLESS)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -169,8 +170,8 @@ class AdarkarUnicornTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(remora);
-        assertThat(gd.playerManaPools.get(player1.getId()).getCumulativeUpkeepOnlyColorless()).isZero();
-        assertThat(gd.playerManaPools.get(player1.getId()).getCumulativeUpkeepOnlyColored(ManaColor.BLUE)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.COLORLESS)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -183,8 +184,8 @@ class AdarkarUnicornTest extends BaseCardTest {
         assertThat(unicorn.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
         assertThatThrownBy(this::activateAddCU).isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getCumulativeUpkeepOnlyColored(ManaColor.BLUE)).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getCumulativeUpkeepOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     @Test
@@ -197,7 +198,7 @@ class AdarkarUnicornTest extends BaseCardTest {
         assertThatThrownBy(this::activateAddCU).isInstanceOf(IllegalStateException.class);
 
         assertThat(unicorn.isTapped()).isFalse();
-        assertThat(gd.playerManaPools.get(player1.getId()).getCumulativeUpkeepOnlyColored(ManaColor.BLUE)).isZero();
-        assertThat(gd.playerManaPools.get(player1.getId()).getCumulativeUpkeepOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.BLUE)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CumulativeUpkeepCosts.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 }

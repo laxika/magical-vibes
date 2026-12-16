@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -123,12 +125,12 @@ class FacelessHavenTest extends BaseCardTest {
     void animatesWithColoredSnowMana() {
         Permanent haven = addReadyHaven(player1);
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSnowMana(ManaColor.WHITE, 1);
-        pool.addSnowMana(ManaColor.BLUE, 1);
-        pool.addSnowMana(ManaColor.GREEN, 1);
+        pool.add(ManaColor.WHITE, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
+        pool.add(ManaColor.BLUE, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
+        pool.add(ManaColor.GREEN, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, null, null);
-        assertThat(pool.getSnowManaTotal()).isZero();
+        assertThat(pool.getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
         assertThat(pool.get(ManaColor.WHITE)).isZero();
         assertThat(pool.get(ManaColor.BLUE)).isZero();
         assertThat(pool.get(ManaColor.GREEN)).isZero();
@@ -181,6 +183,6 @@ class FacelessHavenTest extends BaseCardTest {
 
     private void addSnowMana(Player player, int amount) {
         ManaPool pool = gd.playerManaPools.get(player.getId());
-        pool.addSnowMana(ManaColor.COLORLESS, amount);
+        pool.add(ManaColor.COLORLESS, amount, ManaProvenance.of(ManaSourceTrait.SNOW));
     }
 }

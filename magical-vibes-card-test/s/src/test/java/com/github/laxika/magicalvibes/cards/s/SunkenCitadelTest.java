@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.b.BarrenMoor;
 import com.github.laxika.magicalvibes.cards.c.CaptivatingCave;
 import com.github.laxika.magicalvibes.cards.c.CompassGnome;
 import com.github.laxika.magicalvibes.cards.d.DampingSphere;
@@ -57,7 +58,7 @@ class SunkenCitadelTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.GREEN)).isEqualTo(1);
-        assertThat(pool.getLandAbilityOnlyManaTotal()).isZero();
+        assertThat(pool.getRestrictedManaTotal(ManaRestriction.LandAbilities.class::isInstance)).isZero();
     }
 
     @Test
@@ -69,7 +70,7 @@ class SunkenCitadelTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.GREEN)).isZero();
-        assertThat(pool.getLandAbilityOnlyMana(ManaColor.GREEN)).isEqualTo(2);
+        assertThat(pool.getRestrictedMana(ManaRestriction.LandAbilities.class::isInstance, ManaColor.GREEN)).isEqualTo(2);
     }
 
     @Test
@@ -99,12 +100,29 @@ class SunkenCitadelTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore + 1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getLandAbilityOnlyManaTotal()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.LandAbilities.class::isInstance)).isEqualTo(1);
 
         Permanent nonlandSource = harness.addToBattlefieldAndReturn(player1, abilitySource(false));
         nonlandSource.setSummoningSick(false);
         assertThatThrownBy(() -> harness.activateAbility(player1, 2, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Restricted mana pays the cycling cost of a land card in hand, a land source")
+    void restrictedManaPaysCyclingOfLandCardInHand() {
+        addReadyCitadel(CardColor.BLACK);
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.setHand(player1, List.of(new BarrenMoor()));
+        harness.setLibrary(player1, List.of(new CompassGnome()));
+
+        harness.activateHandAbility(player1, 0, null);
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player1, "Barren Moor");
+        harness.assertInHand(player1, "Compass Gnome");
+        assertThat(gd.playerManaPools.get(player1.getId())
+                .getRestrictedMana(ManaRestriction.LandAbilities.class::isInstance, ManaColor.BLACK)).isEqualTo(1);
     }
 
     @Test
@@ -117,7 +135,7 @@ class SunkenCitadelTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getLandAbilityOnlyMana(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.LandAbilities.class::isInstance, ManaColor.BLUE))
                 .isEqualTo(2);
         assertThat(gd.stack).isEmpty();
     }
@@ -133,7 +151,7 @@ class SunkenCitadelTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, 0, null, creature.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getLandAbilityOnlyMana(ManaColor.RED))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.LandAbilities.class::isInstance, ManaColor.RED))
                 .isEqualTo(2);
     }
 
@@ -150,7 +168,7 @@ class SunkenCitadelTest extends BaseCardTest {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.WHITE)).isEqualTo(1);
         assertThat(pool.get(ManaColor.BLACK)).isZero();
-        assertThat(pool.getLandAbilityOnlyMana(ManaColor.BLACK)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.LandAbilities.class::isInstance, ManaColor.BLACK)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -167,7 +185,7 @@ class SunkenCitadelTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.isCreature(gd, prairie)).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getLandAbilityOnlyManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.LandAbilities.class::isInstance)).isZero();
 
         citadel.untap();
         harness.activateAbility(player1, 0, 1, null, null);
@@ -177,7 +195,7 @@ class SunkenCitadelTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.isLand(gd, prairie)).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getLandAbilityOnlyManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.LandAbilities.class::isInstance)).isZero();
     }
 
     @Test
@@ -209,14 +227,14 @@ class SunkenCitadelTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.COLORLESS)).isZero();
-        assertThat(pool.getLandAbilityOnlyMana(ManaColor.COLORLESS)).isEqualTo(1);
-        assertThat(pool.getLandAbilityOnlyMana(ManaColor.BLUE)).isZero();
+        assertThat(pool.getRestrictedMana(ManaRestriction.LandAbilities.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.LandAbilities.class::isInstance, ManaColor.BLUE)).isZero();
 
         harness.addToBattlefield(player1, new CaptivatingCave());
         harness.activateAbility(player1, 2, 1, null, null);
         harness.handleListChoice(player1, "WHITE");
 
-        assertThat(pool.getLandAbilityOnlyManaTotal()).isZero();
+        assertThat(pool.getRestrictedManaTotal(ManaRestriction.LandAbilities.class::isInstance)).isZero();
         assertThat(pool.get(ManaColor.WHITE)).isEqualTo(1);
     }
 

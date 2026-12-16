@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
@@ -49,7 +50,7 @@ class TheSeedcoreTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.RED)).isZero();
-        assertThat(pool.getSubtypeCreatureManaForColor(Set.of(CardSubtype.PHYREXIAN), ManaColor.RED)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SubtypeCreatureSpells(CardSubtype.PHYREXIAN)::equals, ManaColor.RED)).isEqualTo(1);
     }
 
     @Test

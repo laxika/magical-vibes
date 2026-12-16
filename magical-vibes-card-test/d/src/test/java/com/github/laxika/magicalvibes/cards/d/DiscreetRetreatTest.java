@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.o.OonasProwler;
@@ -34,10 +35,8 @@ class DiscreetRetreatTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.GREEN)).isZero();
-        assertThat(pool.getSubtypeSpellOrAbilityManaForColor(
-                Set.of(CardSubtype.OUTLAW), ManaColor.GREEN)).isEqualTo(2);
-        assertThat(pool.getSubtypeSpellOrAbilityManaForColor(
-                Set.of(CardSubtype.OUTLAW), ManaColor.BLUE)).isZero();
+        assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.OUTLAW), ManaColor.GREEN)).isEqualTo(2);
+        assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.OUTLAW), ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -149,10 +148,10 @@ class DiscreetRetreatTest extends BaseCardTest {
         harness.handleListChoice(player2, "BLUE");
 
         assertThat(gd.playerManaPools.get(player2.getId())
-                .getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.OUTLAW), ManaColor.BLUE))
+                .getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.OUTLAW), ManaColor.BLUE))
                 .isEqualTo(2);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.OUTLAW), ManaColor.BLUE))
+                .getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.OUTLAW), ManaColor.BLUE))
                 .isZero();
         assertThat(forest.isTapped()).isTrue();
     }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.n;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.d.DrannithHealer;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
@@ -40,7 +41,7 @@ class NarsetOfTheAncientWayTest extends BaseCardTest {
         harness.handleListChoice(player1, "BLUE");
 
         assertThat(narset.getCounterCount(CounterType.LOYALTY)).isEqualTo(5);
-        assertThat(gd.playerManaPools.get(player1.getId()).getNoncreatureSpellOnlyMana(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NoncreatureSpells.class::isInstance, ManaColor.BLUE))
                 .isEqualTo(1);
     }
 

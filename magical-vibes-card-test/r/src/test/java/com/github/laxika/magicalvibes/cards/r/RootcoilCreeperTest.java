@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HolyDay;
 import com.github.laxika.magicalvibes.cards.o.OtherworldlyGaze;
@@ -45,7 +46,7 @@ class RootcoilCreeperTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, null);
         harness.handleListChoice(player1, "RED");
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getGraveyardOnlyMana(ManaColor.RED)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.GraveyardSpells.class::isInstance, ManaColor.RED)).isEqualTo(2);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -54,7 +55,7 @@ class RootcoilCreeperTest extends BaseCardTest {
 
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard() instanceof SqueeTheImmortal);
-        assertThat(gd.playerManaPools.get(player1.getId()).getGraveyardOnlyMana(ManaColor.RED)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.GraveyardSpells.class::isInstance, ManaColor.RED)).isZero();
     }
 
     @Test
@@ -117,7 +118,7 @@ class RootcoilCreeperTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(flashbackCard);
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getGraveyardOnlyMana(ManaColor.BLUE)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.GraveyardSpells.class::isInstance, ManaColor.BLUE)).isZero();
     }
 
     @Test

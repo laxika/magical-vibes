@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.e.EsikasChariot;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FynnTheFangbearer;
@@ -89,8 +90,7 @@ class KolvoriGodOfKinshipTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.GREEN)).isZero();
-        assertThat(pool.getSubtypeOrLegendaryCreatureManaForColor(
-                Set.of(CardSubtype.ELF), ManaColor.GREEN)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SubtypeOrLegendaryCreatureSpells(CardSubtype.ELF)::equals, ManaColor.GREEN)).isEqualTo(1);
 
         Card elf = creature("Test Elf", CardSubtype.ELF, false);
         harness.setHand(player1, List.of(elf));
@@ -98,7 +98,7 @@ class KolvoriGodOfKinshipTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
 
-        pool.addSubtypeOrLegendaryCreatureMana(CardSubtype.ELF, ManaColor.GREEN, 1);
+        new ManaRestriction.SubtypeOrLegendaryCreatureSpells(CardSubtype.ELF).applyTo(pool, ManaColor.GREEN, 1);
         Card legendaryHuman = creature("Test Legendary Human", CardSubtype.HUMAN, true);
         harness.setHand(player1, List.of(legendaryHuman));
         harness.castCreature(player1, 0);
@@ -109,7 +109,7 @@ class KolvoriGodOfKinshipTest extends BaseCardTest {
     void backFaceManaCannotCastAnUnqualifiedCreature() {
         addChosenCrest();
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSubtypeOrLegendaryCreatureMana(CardSubtype.ELF, ManaColor.GREEN, 1);
+        new ManaRestriction.SubtypeOrLegendaryCreatureSpells(CardSubtype.ELF).applyTo(pool, ManaColor.GREEN, 1);
 
         harness.setHand(player1, List.of(creature("Test Human", CardSubtype.HUMAN, false)));
 

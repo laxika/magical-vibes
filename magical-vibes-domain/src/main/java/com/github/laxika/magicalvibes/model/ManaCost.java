@@ -18,6 +18,12 @@ import java.util.function.Predicate;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+/**
+ * A mana cost parsed from its symbols ({@code {2}{W/U}{X}{S}}, CR 107.4), checked and paid against a {@link ManaPool}.
+ * A payment says what it is for through a {@link ManaSpendContext}: which restricted units it may spend, the
+ * spending permissions that apply and which riders fire. {@link ManaPaymentSolver} decides exactly whether the cost
+ * can be paid and which units to spend; paying spends them from the pool, recorded in its open spend logs.
+ */
 public class ManaCost {
 
     private static final Pattern MANA_SYMBOL = Pattern.compile("\\{([^}]+)}");
@@ -1539,14 +1545,14 @@ public class ManaCost {
                 }
             }
             colorCaps[color.ordinal()] = Math.max(0, switch (source) {
-                case CREATURE -> Math.min(raw, pool.getCreatureMana(color));
+                case CREATURE -> Math.min(raw, pool.getSourceMana(ManaSourceTrait.CREATURE, color));
                 case BASIC_LAND -> raw;
                 default -> Math.min(raw, pool.get(color));
             });
             rawTotal += raw;
         }
         int hubCap = Math.max(0, switch (source) {
-            case CREATURE -> Math.min(rawTotal, pool.getCreatureManaTotal());
+            case CREATURE -> Math.min(rawTotal, pool.getSourceManaTotal(ManaSourceTrait.CREATURE));
             case BASIC_LAND -> rawTotal;
             default -> Math.min(rawTotal, pool.getTotal());
         });

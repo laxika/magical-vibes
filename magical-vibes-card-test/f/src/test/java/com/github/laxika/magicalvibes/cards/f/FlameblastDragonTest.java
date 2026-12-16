@@ -232,6 +232,6 @@ class FlameblastDragonTest extends BaseCardTest {
         harness.handleXValueChosen(player1, 2);
 
         harness.assertInGraveyard(player2, "Grizzly Bears");
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 }

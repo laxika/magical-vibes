@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.d.DuskborneSkymarcher;
 import com.github.laxika.magicalvibes.cards.k.KinjallisCaller;
@@ -78,7 +79,7 @@ class PillarOfOriginsTest extends BaseCardTest {
         // Regular blue mana should NOT have increased
         assertThat(pool.get(ManaColor.BLUE)).isEqualTo(0);
         // Subtype creature mana for MERFOLK should have 1 blue
-        assertThat(pool.getSubtypeCreatureManaForColor(java.util.Set.of(CardSubtype.MERFOLK), ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SubtypeCreatureSpells(CardSubtype.MERFOLK)::equals, ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
@@ -90,7 +91,7 @@ class PillarOfOriginsTest extends BaseCardTest {
 
         // All three mana can be produced by Pillars choosing black.
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSubtypeCreatureMana(CardSubtype.VAMPIRE, ManaColor.BLACK, 3);
+        new ManaRestriction.SubtypeCreatureSpells(CardSubtype.VAMPIRE).applyTo(pool, ManaColor.BLACK, 3);
 
         harness.setHand(player1, List.of(new SkymarchBloodletter()));
 
@@ -109,7 +110,7 @@ class PillarOfOriginsTest extends BaseCardTest {
 
         // Add subtype creature mana (restricted to Vampire)
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSubtypeCreatureMana(CardSubtype.VAMPIRE, ManaColor.WHITE, 1);
+        new ManaRestriction.SubtypeCreatureSpells(CardSubtype.VAMPIRE).applyTo(pool, ManaColor.WHITE, 1);
 
         harness.setHand(player1, List.of(new KinjallisCaller()));
 
@@ -126,7 +127,7 @@ class PillarOfOriginsTest extends BaseCardTest {
 
         // Add subtype creature mana (restricted to Vampire creatures)
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSubtypeCreatureMana(CardSubtype.VAMPIRE, ManaColor.RED, 2);
+        new ManaRestriction.SubtypeCreatureSpells(CardSubtype.VAMPIRE).applyTo(pool, ManaColor.RED, 2);
 
         harness.setHand(player1, List.of(new PillarOfOrigins()));
 
@@ -144,7 +145,7 @@ class PillarOfOriginsTest extends BaseCardTest {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         // Green pays the colored symbol; restricted blue pays generic mana.
         pool.add(ManaColor.GREEN, 1);
-        pool.addSubtypeCreatureMana(CardSubtype.DINOSAUR, ManaColor.BLUE, 2);
+        new ManaRestriction.SubtypeCreatureSpells(CardSubtype.DINOSAUR).applyTo(pool, ManaColor.BLUE, 2);
 
         harness.setHand(player1, List.of(new RangingRaptors()));
 
@@ -158,13 +159,13 @@ class PillarOfOriginsTest extends BaseCardTest {
     @DisplayName("Subtype creature mana drains at step/phase transitions")
     void subtypeManaHasDrainBehavior() {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSubtypeCreatureMana(CardSubtype.VAMPIRE, ManaColor.WHITE, 2);
+        new ManaRestriction.SubtypeCreatureSpells(CardSubtype.VAMPIRE).applyTo(pool, ManaColor.WHITE, 2);
 
-        assertThat(pool.getSubtypeCreatureManaForColor(java.util.Set.of(CardSubtype.VAMPIRE), ManaColor.WHITE)).isEqualTo(2);
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SubtypeCreatureSpells(CardSubtype.VAMPIRE)::equals, ManaColor.WHITE)).isEqualTo(2);
 
         pool.drainNonPersistent();
 
-        assertThat(pool.getSubtypeCreatureManaForColor(java.util.Set.of(CardSubtype.VAMPIRE), ManaColor.WHITE)).isEqualTo(0);
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SubtypeCreatureSpells(CardSubtype.VAMPIRE)::equals, ManaColor.WHITE)).isEqualTo(0);
     }
 
     @ParameterizedTest
@@ -180,8 +181,8 @@ class PillarOfOriginsTest extends BaseCardTest {
         harness.handleListChoice(player1, color.name());
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getSubtypeCreatureManaTotal(java.util.Set.of(CardSubtype.VAMPIRE))).isEqualTo(1);
-        assertThat(pool.getSubtypeCreatureManaForColor(java.util.Set.of(CardSubtype.VAMPIRE), color)).isEqualTo(1);
+        assertThat(pool.getRestrictedManaTotal(new ManaRestriction.SubtypeCreatureSpells(CardSubtype.VAMPIRE)::equals)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SubtypeCreatureSpells(CardSubtype.VAMPIRE)::equals, color)).isEqualTo(1);
         assertThat(pool.get(color)).isZero();
         assertThat(pillar.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
@@ -203,7 +204,7 @@ class PillarOfOriginsTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Kinjalli's Caller");
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeCreatureManaTotal(java.util.Set.of(CardSubtype.CLERIC))).isZero();
+                .getRestrictedManaTotal(new ManaRestriction.SubtypeCreatureSpells(CardSubtype.CLERIC)::equals)).isZero();
         assertThat(findPermanent(player1, "Pillar of Origins").isTapped()).isTrue();
     }
 
@@ -229,7 +230,7 @@ class PillarOfOriginsTest extends BaseCardTest {
         assertThat(skymarcher.isTapped()).isTrue();
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeCreatureManaTotal(java.util.Set.of(CardSubtype.VAMPIRE))).isEqualTo(1);
+                .getRestrictedManaTotal(new ManaRestriction.SubtypeCreatureSpells(CardSubtype.VAMPIRE)::equals)).isEqualTo(1);
     }
 
     @Test
@@ -243,6 +244,6 @@ class PillarOfOriginsTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeCreatureManaTotal(java.util.Set.of(CardSubtype.VAMPIRE))).isEqualTo(1);
+                .getRestrictedManaTotal(new ManaRestriction.SubtypeCreatureSpells(CardSubtype.VAMPIRE)::equals)).isEqualTo(1);
     }
 }

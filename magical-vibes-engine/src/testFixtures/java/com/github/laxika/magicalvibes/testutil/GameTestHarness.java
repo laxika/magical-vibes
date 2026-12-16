@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.testutil;
 
+import com.github.laxika.magicalvibes.model.ManaProvenance;
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+
 import com.github.laxika.magicalvibes.cards.CardCatalog;
 import com.github.laxika.magicalvibes.cards.RandomDeckGenerator;
 import com.github.laxika.magicalvibes.model.Card;
@@ -378,11 +381,7 @@ public class GameTestHarness {
     }
 
     public void addCreatureMana(Player player, ManaColor color, int amount) {
-        ManaPool pool = gameData.playerManaPools.get(player.getId());
-        for (int i = 0; i < amount; i++) {
-            pool.add(color);
-        }
-        pool.addCreatureMana(color, amount);
+        gameData.playerManaPools.get(player.getId()).add(color, amount, ManaProvenance.of(ManaSourceTrait.CREATURE));
     }
 
     public void addToBattlefield(Player player, Card card) {

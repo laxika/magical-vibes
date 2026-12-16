@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.c.CopperMyr;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.IcyManipulator;
@@ -28,8 +29,8 @@ class SteelswarmOperatorTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
 
         var pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getArtifactSpellOnlyMana(ManaColor.BLUE)).isEqualTo(1);
-        assertThat(pool.getArtifactAbilityOnlyMana(ManaColor.BLUE)).isZero();
+        assertThat(pool.getRestrictedMana(ManaRestriction.ArtifactSpellsOnly.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.ArtifactAbilities.class::isInstance, ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -44,7 +45,7 @@ class SteelswarmOperatorTest extends BaseCardTest {
         harness.castCreature(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactSpellOnlyMana(ManaColor.BLUE)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpellsOnly.class::isInstance, ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -71,7 +72,7 @@ class SteelswarmOperatorTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(bears.isTapped()).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactAbilityOnlyMana(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactAbilities.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
@@ -86,7 +87,7 @@ class SteelswarmOperatorTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not playable");
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactAbilityOnlyMana(ManaColor.BLUE)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactAbilities.class::isInstance, ManaColor.BLUE)).isEqualTo(2);
     }
 
     @Test
@@ -102,7 +103,7 @@ class SteelswarmOperatorTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not playable");
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactSpellOnlyMana(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpellsOnly.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
@@ -118,7 +119,7 @@ class SteelswarmOperatorTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not playable");
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactAbilityOnlyMana(ManaColor.BLUE)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactAbilities.class::isInstance, ManaColor.BLUE)).isEqualTo(2);
     }
 
     @Test
@@ -130,8 +131,8 @@ class SteelswarmOperatorTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactSpellOnlyMana(ManaColor.BLUE)).isZero();
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactAbilityOnlyMana(ManaColor.BLUE)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpellsOnly.class::isInstance, ManaColor.BLUE)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactAbilities.class::isInstance, ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -142,8 +143,8 @@ class SteelswarmOperatorTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactSpellOnlyMana(ManaColor.BLUE)).isZero();
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactAbilityOnlyMana(ManaColor.BLUE)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpellsOnly.class::isInstance, ManaColor.BLUE)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactAbilities.class::isInstance, ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -162,7 +163,7 @@ class SteelswarmOperatorTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactSpellOnlyMana(ManaColor.BLUE)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpellsOnly.class::isInstance, ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -178,7 +179,7 @@ class SteelswarmOperatorTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough mana");
         assertThat(adept.isTapped()).isFalse();
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactAbilityOnlyMana(ManaColor.BLUE)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactAbilities.class::isInstance, ManaColor.BLUE)).isEqualTo(2);
     }
 
     @Test
@@ -194,7 +195,7 @@ class SteelswarmOperatorTest extends BaseCardTest {
 
         harness.assertNotInGraveyard(player1, "Scrapwork Mutt");
         assertThat(findPermanent(player1, "Scrapwork Mutt")).isNotNull();
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactAbilityOnlyMana(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactAbilities.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
     }
 
     private void addReadyOperator() {

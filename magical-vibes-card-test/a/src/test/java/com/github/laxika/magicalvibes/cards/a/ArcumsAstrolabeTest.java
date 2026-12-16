@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -23,7 +25,7 @@ class ArcumsAstrolabeTest extends BaseCardTest {
     @DisplayName("Enters the battlefield and draws a card")
     void entersBattlefieldDrawsACard() {
         harness.setHand(player1, List.of(new ArcumsAstrolabe()));
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         GameData gameData = harness.getGameData();
         int libraryBefore = gameData.playerDecks.get(player1.getId()).size();
@@ -76,7 +78,7 @@ class ArcumsAstrolabeTest extends BaseCardTest {
         harness.handleListChoice(player1, ManaColor.RED.name());
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowMana(ManaColor.RED)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceMana(ManaSourceTrait.SNOW, ManaColor.RED)).isEqualTo(1);
 
         harness.castArtifact(player1, 0);
         harness.passBothPriorities();

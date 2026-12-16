@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.f;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.cards.g.GiantSpider;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -153,7 +155,7 @@ class FrostwalkBastionTest extends BaseCardTest {
     private void addAnimationMana(Player player) {
         ManaPool pool = gd.playerManaPools.get(player.getId());
         pool.add(ManaColor.COLORLESS, 1);
-        pool.addSnowMana(ManaColor.COLORLESS, 1);
+        pool.add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
     }
 
     private Permanent addReady(Player player, Card card) {

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.u;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.a.ArgothianSprite;
 import com.github.laxika.magicalvibes.cards.e.EnergyRefractor;
 import com.github.laxika.magicalvibes.cards.s.SternLesson;
@@ -164,7 +165,7 @@ class UrzaPowerstoneProdigyTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         harness.performUntapStep(player1);
         harness.activateAbility(player1, 1, null, null);
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
@@ -174,7 +175,7 @@ class UrzaPowerstoneProdigyTest extends BaseCardTest {
         harness.activateAbility(player1, 1, null, null);
         lootAndDiscard(0, urza);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getPowerstoneOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.COLORLESS)).isZero();
         assertThat(countPermanents(player1, "Powerstone")).isEqualTo(1);
     }
 

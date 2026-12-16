@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.ManaExpiry;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -114,7 +115,7 @@ class ManaShortTest extends BaseCardTest {
         castAndResolve(player2.getId());
 
         assertThat(targetPool.getTotalAllMana()).isZero();
-        assertThat(targetPool.getPersistentMana(ManaColor.GREEN)).isZero();
+        assertThat(targetPool.get(ManaColor.GREEN, ManaExpiry.END_OF_TURN)).isZero();
     }
 
     @Test
@@ -126,7 +127,7 @@ class ManaShortTest extends BaseCardTest {
         castAndResolve(player2.getId());
 
         assertThat(targetPool.getTotalAllMana()).isZero();
-        assertThat(targetPool.getCreatureOrEnchantmentSpellOnlyManaTotal()).isZero();
+        assertThat(targetPool.getRestrictedManaTotal(ManaRestriction.CreatureOrEnchantmentSpells.class::isInstance)).isZero();
     }
 
     @Test

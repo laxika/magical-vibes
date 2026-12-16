@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.cards.t.Tyrranax;
 import com.github.laxika.magicalvibes.cards.f.FistOfSuns;
 import com.github.laxika.magicalvibes.cards.h.HeliodsIntervention;
@@ -1784,7 +1785,7 @@ class EasyAiDecisionEngineTest {
         // Creature mana available
         ManaPool pool = gd.playerManaPools.get(aiPlayer.getId());
         pool.add(ManaColor.COLORLESS, 2);
-        pool.addCreatureMana(ManaColor.COLORLESS, 2);
+        pool.recordSource(ManaColor.COLORLESS, 2, ManaSourceTrait.CREATURE);
 
         createEngine().handleEvent(AiDecisionKind.GAME_STATE);
 

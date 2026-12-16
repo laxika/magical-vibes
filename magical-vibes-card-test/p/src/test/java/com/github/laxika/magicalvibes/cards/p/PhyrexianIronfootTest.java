@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -30,14 +32,14 @@ class PhyrexianIronfootTest extends BaseCardTest {
         Permanent ironfoot = addCreatureReady(player1, new PhyrexianIronfoot());
         ironfoot.tap();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
         assertThat(ironfoot.isTapped()).isFalse();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
     }
 
     @Test
@@ -56,7 +58,7 @@ class PhyrexianIronfootTest extends BaseCardTest {
     void coloredSnowManaPaysEntireActivationCost() {
         Permanent ironfoot = addCreatureReady(player1, new PhyrexianIronfoot());
         ironfoot.tap();
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.BLUE, 2);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.BLUE, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, null, null);
 
@@ -66,7 +68,7 @@ class PhyrexianIronfootTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(ironfoot.isTapped()).isFalse();
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
     }
 
     @Test
@@ -75,7 +77,7 @@ class PhyrexianIronfootTest extends BaseCardTest {
         Permanent ironfoot = harness.addToBattlefieldAndReturn(player1, new PhyrexianIronfoot());
         ironfoot.setSummoningSick(true);
         ironfoot.tap();
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.GREEN, 2);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.GREEN, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -92,7 +94,7 @@ class PhyrexianIronfootTest extends BaseCardTest {
         source.tap();
         other.tap();
         opponent.tap();
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.RED, 2);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.RED, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
@@ -106,7 +108,7 @@ class PhyrexianIronfootTest extends BaseCardTest {
     @DisplayName("The untap ability can be activated while Ironfoot is already untapped")
     void canActivateWhileUntapped() {
         Permanent ironfoot = addCreatureReady(player1, new PhyrexianIronfoot());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.WHITE, 2);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.WHITE, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();

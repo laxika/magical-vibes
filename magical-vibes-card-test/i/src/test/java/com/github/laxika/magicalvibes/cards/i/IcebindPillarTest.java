@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.cards.a.AngelsFeather;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -77,7 +79,7 @@ class IcebindPillarTest extends BaseCardTest {
 
         assertThat(pillar.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isZero();
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
         assertThat(target.isTapped()).isFalse();
 
         harness.passBothPriorities();
@@ -90,7 +92,7 @@ class IcebindPillarTest extends BaseCardTest {
         Permanent pillar = harness.addToBattlefieldAndReturn(player1, new IcebindPillar());
         pillar.setSummoningSick(true);
         Permanent target = harness.addToBattlefieldAndReturn(player2, new IcebindPillar());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, null, target.getId());
         harness.passBothPriorities();
@@ -146,6 +148,6 @@ class IcebindPillarTest extends BaseCardTest {
 
     private void addSnowMana() {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSnowMana(ManaColor.BLUE, 1);
+        pool.add(ManaColor.BLUE, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
     }
 }

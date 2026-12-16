@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.a.AuguryRaven;
 import com.github.laxika.magicalvibes.cards.b.BeholdTheMultiverse;
 import com.github.laxika.magicalvibes.cards.d.Divination;
@@ -31,7 +32,7 @@ class KarfellHarbingerTest extends BaseCardTest {
 
         assertThat(gd.findExiledCard(raven.getId())).isNotNull();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getForetellOrInstantSorceryOnlyColored(ManaColor.BLUE)).isZero();
+                .getRestrictedMana(ManaRestriction.ForetellOrInstantSorcery.class::isInstance, ManaColor.BLUE)).isZero();
         assertThat(harbinger.isTapped()).isTrue();
     }
 
@@ -58,7 +59,7 @@ class KarfellHarbingerTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getForetellOrInstantSorceryOnlyColored(ManaColor.BLUE)).isEqualTo(1);
+                .getRestrictedMana(ManaRestriction.ForetellOrInstantSorcery.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
@@ -70,7 +71,7 @@ class KarfellHarbingerTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(harbinger.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getForetellOrInstantSorceryOnlyColored(ManaColor.BLUE)).isEqualTo(1);
+                .getRestrictedMana(ManaRestriction.ForetellOrInstantSorcery.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
@@ -84,7 +85,7 @@ class KarfellHarbingerTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getForetellOrInstantSorceryOnlyColored(ManaColor.BLUE)).isZero();
+                .getRestrictedMana(ManaRestriction.ForetellOrInstantSorcery.class::isInstance, ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -98,7 +99,7 @@ class KarfellHarbingerTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getForetellOrInstantSorceryOnlyColored(ManaColor.BLUE)).isZero();
+                .getRestrictedMana(ManaRestriction.ForetellOrInstantSorcery.class::isInstance, ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -110,7 +111,7 @@ class KarfellHarbingerTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(harbinger.isTapped()).isFalse();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getForetellOrInstantSorceryOnlyColored(ManaColor.BLUE)).isZero();
+                .getRestrictedMana(ManaRestriction.ForetellOrInstantSorcery.class::isInstance, ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -121,7 +122,7 @@ class KarfellHarbingerTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getForetellOrInstantSorceryOnlyColored(ManaColor.BLUE)).isEqualTo(1);
+                .getRestrictedMana(ManaRestriction.ForetellOrInstantSorcery.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
     }
 
     private Permanent addReadyHarbinger() {

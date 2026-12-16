@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.e.EagleVision;
 import com.github.laxika.magicalvibes.cards.m.MirrorEntity;
 import com.github.laxika.magicalvibes.cards.p.Propaganda;
@@ -38,8 +39,7 @@ class BrotherhoodHeadquartersTest extends BaseCardTest {
         harness.activateAbility(player1, 1, 1, null);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getSubtypeSpellOrAbilityManaForColor(
-                Set.of(CardSubtype.ASSASSIN_OR_FREERUNNING), ManaColor.GREEN)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.ASSASSIN_OR_FREERUNNING), ManaColor.GREEN)).isZero();
         harness.passBothPriorities();
     }
 
@@ -73,8 +73,7 @@ class BrotherhoodHeadquartersTest extends BaseCardTest {
         harness.castSorcery(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getSubtypeSpellOrAbilityManaForColor(
-                Set.of(CardSubtype.ASSASSIN_OR_FREERUNNING), ManaColor.BLUE)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.ASSASSIN_OR_FREERUNNING), ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -103,16 +102,14 @@ class BrotherhoodHeadquartersTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.GREEN)).isZero();
-        assertThat(pool.getSubtypeSpellOrAbilityManaForColor(
-                Set.of(CardSubtype.ASSASSIN_OR_FREERUNNING), ManaColor.GREEN)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.ASSASSIN_OR_FREERUNNING), ManaColor.GREEN)).isEqualTo(1);
     }
 
     @Test
     @DisplayName("Restricted mana can cast Assassin and freerunning spells")
     void restrictedManaCastsAssassinAndFreerunningSpells() {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSubtypeSpellOrAbilityMana(
-                CardSubtype.ASSASSIN_OR_FREERUNNING, ManaColor.BLACK, 1);
+        new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.ASSASSIN_OR_FREERUNNING).applyTo(pool, ManaColor.BLACK, 1);
 
         Card freerunningSpell = createSpell("Test Freerunning Spell", Keyword.FREERUNNING);
         harness.setHand(player1, List.of(freerunningSpell));
@@ -120,8 +117,7 @@ class BrotherhoodHeadquartersTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
 
-        pool.addSubtypeSpellOrAbilityMana(
-                CardSubtype.ASSASSIN_OR_FREERUNNING, ManaColor.BLACK, 1);
+        new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.ASSASSIN_OR_FREERUNNING).applyTo(pool, ManaColor.BLACK, 1);
         Card assassinSpell = createCreature("Test Assassin", CardSubtype.ASSASSIN);
         harness.setHand(player1, List.of(assassinSpell));
         harness.castCreature(player1, 0);
@@ -132,15 +128,13 @@ class BrotherhoodHeadquartersTest extends BaseCardTest {
     @DisplayName("Restricted mana cannot pay for unrelated spells or abilities")
     void restrictedManaRejectsUnrelatedObjects() {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSubtypeSpellOrAbilityMana(
-                CardSubtype.ASSASSIN_OR_FREERUNNING, ManaColor.GREEN, 1);
+        new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.ASSASSIN_OR_FREERUNNING).applyTo(pool, ManaColor.GREEN, 1);
 
         harness.setHand(player1, List.of(createCreature("Test Elf", CardSubtype.ELF)));
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 
-        pool.addSubtypeSpellOrAbilityMana(
-                CardSubtype.ASSASSIN_OR_FREERUNNING, ManaColor.RED, 1);
+        new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.ASSASSIN_OR_FREERUNNING).applyTo(pool, ManaColor.RED, 1);
         harness.addToBattlefield(player1, createCreatureWithAbility("Ability Elf", CardSubtype.ELF));
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -151,8 +145,7 @@ class BrotherhoodHeadquartersTest extends BaseCardTest {
     void restrictedManaPaysAssassinAbility() {
         Card assassin = createCreatureWithAbility("Ability Assassin", CardSubtype.ASSASSIN);
         harness.addToBattlefield(player1, assassin);
-        gd.playerManaPools.get(player1.getId()).addSubtypeSpellOrAbilityMana(
-                CardSubtype.ASSASSIN_OR_FREERUNNING, ManaColor.RED, 1);
+        new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.ASSASSIN_OR_FREERUNNING).applyTo(gd.playerManaPools.get(player1.getId()), ManaColor.RED, 1);
 
         int lifeBefore = gd.getLife(player1.getId());
         harness.activateAbility(player1, 0, null, null);

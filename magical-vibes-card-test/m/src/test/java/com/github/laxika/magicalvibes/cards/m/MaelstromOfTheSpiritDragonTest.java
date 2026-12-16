@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.d.DirgurIslandDragon;
 import com.github.laxika.magicalvibes.cards.s.SkimmingStrike;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
@@ -48,7 +49,7 @@ class MaelstromOfTheSpiritDragonTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOnlyManaTotal(Set.of(CardSubtype.DRAGON, CardSubtype.OMEN))).isZero();
+                .getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().stream().anyMatch(Set.of(CardSubtype.DRAGON, CardSubtype.OMEN)::contains))).isZero();
     }
 
     @Test
@@ -64,7 +65,7 @@ class MaelstromOfTheSpiritDragonTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOnlyManaTotal(Set.of(CardSubtype.DRAGON, CardSubtype.OMEN))).isZero();
+                .getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().stream().anyMatch(Set.of(CardSubtype.DRAGON, CardSubtype.OMEN)::contains))).isZero();
     }
 
     @Test
@@ -132,7 +133,7 @@ class MaelstromOfTheSpiritDragonTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOnlyManaTotal(Set.of(CardSubtype.DRAGON, CardSubtype.OMEN))).isZero();
+                .getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().stream().anyMatch(Set.of(CardSubtype.DRAGON, CardSubtype.OMEN)::contains))).isZero();
     }
 
     @Test
@@ -149,7 +150,7 @@ class MaelstromOfTheSpiritDragonTest extends BaseCardTest {
         assertThat(gd.stack.getFirst().isCastWithOmen()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOnlyManaTotal(Set.of(CardSubtype.DRAGON, CardSubtype.OMEN))).isZero();
+                .getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().stream().anyMatch(Set.of(CardSubtype.DRAGON, CardSubtype.OMEN)::contains))).isZero();
     }
 
     @Test

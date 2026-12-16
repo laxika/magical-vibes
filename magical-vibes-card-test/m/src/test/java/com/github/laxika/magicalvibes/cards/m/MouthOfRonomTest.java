@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.cards.b.BorealCentaur;
 import com.github.laxika.magicalvibes.cards.b.BorealShelf;
 import com.github.laxika.magicalvibes.cards.p.PhyrexianSnowcrusher;
@@ -134,7 +136,7 @@ class MouthOfRonomTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MouthOfRonom());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new BorealCentaur());
         harness.addMana(player1, ManaColor.COLORLESS, 3);
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.BLUE, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.BLUE, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -178,7 +180,7 @@ class MouthOfRonomTest extends BaseCardTest {
         harness.addToBattlefield(player1, new MouthOfRonom());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new BorealCentaur());
         harness.addMana(player1, ManaColor.COLORLESS, 4);
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.BLUE, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.BLUE, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, 1, null, target.getId());
         harness.passBothPriorities();
@@ -206,6 +208,6 @@ class MouthOfRonomTest extends BaseCardTest {
     }
     private void addAbilityMana() {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
     }
 }

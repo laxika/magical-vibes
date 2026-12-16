@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.ManaExpiry;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -32,7 +33,7 @@ class RaphaelNinjaDestroyerTest extends BaseCardTest {
         resolveAllTriggers();
 
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.RED)).isEqualTo(2);
-        assertThat(gd.playerManaPools.get(player2.getId()).getPersistentMana(ManaColor.RED)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.RED, ManaExpiry.END_OF_TURN)).isEqualTo(2);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -76,7 +77,7 @@ class RaphaelNinjaDestroyerTest extends BaseCardTest {
 
         harness.passUntil(player2, TurnStep.UPKEEP);
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.RED)).isZero();
-        assertThat(gd.playerManaPools.get(player2.getId()).getPersistentMana(ManaColor.RED)).isZero();
+        assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.RED, ManaExpiry.END_OF_TURN)).isZero();
     }
 
     @Test

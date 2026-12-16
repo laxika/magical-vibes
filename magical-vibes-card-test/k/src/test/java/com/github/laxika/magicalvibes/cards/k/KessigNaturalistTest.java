@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.model.ManaExpiry;
 import com.github.laxika.magicalvibes.cards.l.LordOfTheUlvenwald;
 import com.github.laxika.magicalvibes.cards.p.PlayWithFire;
 import com.github.laxika.magicalvibes.cards.s.SnarlingWolf;
@@ -39,7 +40,7 @@ class KessigNaturalistTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.RED)).isEqualTo(1);
-        assertThat(pool.getPersistentMana(ManaColor.RED)).isEqualTo(1);
+        assertThat(pool.get(ManaColor.RED, ManaExpiry.END_OF_TURN)).isEqualTo(1);
         assertThat(pool.get(ManaColor.GREEN)).isZero();
     }
 
@@ -54,7 +55,7 @@ class KessigNaturalistTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.GREEN)).isEqualTo(1);
-        assertThat(pool.getPersistentMana(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(pool.get(ManaColor.GREEN, ManaExpiry.END_OF_TURN)).isEqualTo(1);
         assertThat(pool.get(ManaColor.RED)).isZero();
     }
 
@@ -107,7 +108,7 @@ class KessigNaturalistTest extends BaseCardTest {
 
         harness.passUntil(player2, TurnStep.UPKEEP);
         assertThat(pool.get(ManaColor.GREEN)).isZero();
-        assertThat(pool.getPersistentMana(ManaColor.GREEN)).isZero();
+        assertThat(pool.get(ManaColor.GREEN, ManaExpiry.END_OF_TURN)).isZero();
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.m.MindRot;
@@ -34,14 +35,14 @@ class EagerFlameguideTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.COLORLESS)).isZero();
-        assertThat(pool.getCreatureSpellOnlyMana(ManaColor.COLORLESS)).isEqualTo(3);
+        assertThat(pool.getRestrictedMana(ManaRestriction.CreatureSpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(3);
 
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.castCreature(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(pool.getCreatureSpellOnlyMana(ManaColor.COLORLESS)).isEqualTo(2);
+        assertThat(pool.getRestrictedMana(ManaRestriction.CreatureSpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
     }
 
     @Test
@@ -83,7 +84,7 @@ class EagerFlameguideTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getCreatureSpellOnlyMana(ManaColor.COLORLESS)).isEqualTo(3);
+                .getRestrictedMana(ManaRestriction.CreatureSpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(3);
     }
 
     @Test

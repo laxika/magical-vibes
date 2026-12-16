@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.u;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.cards.d.DuskborneSkymarcher;
 import com.github.laxika.magicalvibes.cards.i.InspiringCleric;
@@ -48,7 +49,7 @@ class UnclaimedTerritoryTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Inspiring Cleric");
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeCreatureManaTotal(java.util.Set.of(CardSubtype.CLERIC))).isZero();
+                .getRestrictedManaTotal(new ManaRestriction.SubtypeCreatureSpells(CardSubtype.CLERIC)::equals)).isZero();
     }
 
     @Test
@@ -65,7 +66,7 @@ class UnclaimedTerritoryTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeCreatureManaTotal(java.util.Set.of(CardSubtype.VAMPIRE))).isZero();
+                .getRestrictedManaTotal(new ManaRestriction.SubtypeCreatureSpells(CardSubtype.VAMPIRE)::equals)).isZero();
     }
 
     @Test
@@ -163,7 +164,7 @@ class UnclaimedTerritoryTest extends BaseCardTest {
         // Regular blue mana should NOT have increased
         assertThat(pool.get(ManaColor.BLUE)).isEqualTo(0);
         // Subtype creature mana for MERFOLK should have 1 blue
-        assertThat(pool.getSubtypeCreatureManaForColor(java.util.Set.of(CardSubtype.MERFOLK), ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(new ManaRestriction.SubtypeCreatureSpells(CardSubtype.MERFOLK)::equals, ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
@@ -173,8 +174,8 @@ class UnclaimedTerritoryTest extends BaseCardTest {
         territory.setChosenSubtype(CardSubtype.VAMPIRE);
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSubtypeCreatureMana(CardSubtype.VAMPIRE, ManaColor.WHITE, 1);
-        pool.addSubtypeCreatureMana(CardSubtype.VAMPIRE, ManaColor.COLORLESS, 2);
+        new ManaRestriction.SubtypeCreatureSpells(CardSubtype.VAMPIRE).applyTo(pool, ManaColor.WHITE, 1);
+        new ManaRestriction.SubtypeCreatureSpells(CardSubtype.VAMPIRE).applyTo(pool, ManaColor.COLORLESS, 2);
 
         Card vampire = createCreature("Test Vampire", "{2}{W}", CardColor.WHITE, CardSubtype.VAMPIRE);
         harness.setHand(player1, List.of(vampire));
@@ -192,7 +193,7 @@ class UnclaimedTerritoryTest extends BaseCardTest {
         territory.setChosenSubtype(CardSubtype.VAMPIRE);
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSubtypeCreatureMana(CardSubtype.VAMPIRE, ManaColor.GREEN, 1);
+        new ManaRestriction.SubtypeCreatureSpells(CardSubtype.VAMPIRE).applyTo(pool, ManaColor.GREEN, 1);
 
         Card elf = createCreature("Test Elf", "{G}", CardColor.GREEN, CardSubtype.ELF);
         harness.setHand(player1, List.of(elf));
@@ -208,7 +209,7 @@ class UnclaimedTerritoryTest extends BaseCardTest {
         territory.setChosenSubtype(CardSubtype.VAMPIRE);
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSubtypeCreatureMana(CardSubtype.VAMPIRE, ManaColor.RED, 1);
+        new ManaRestriction.SubtypeCreatureSpells(CardSubtype.VAMPIRE).applyTo(pool, ManaColor.RED, 1);
 
         Card instant = new Card();
         instant.setName("Test Bolt");
@@ -229,7 +230,7 @@ class UnclaimedTerritoryTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         pool.add(ManaColor.GREEN, 1);
-        pool.addSubtypeCreatureMana(CardSubtype.DINOSAUR, ManaColor.COLORLESS, 1);
+        new ManaRestriction.SubtypeCreatureSpells(CardSubtype.DINOSAUR).applyTo(pool, ManaColor.COLORLESS, 1);
 
         Card dino = createCreature("Test Dinosaur", "{1}{G}", CardColor.GREEN, CardSubtype.DINOSAUR);
         harness.setHand(player1, List.of(dino));

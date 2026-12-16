@@ -21,7 +21,7 @@ class ManaPoolFlashbackOnlyManaTest {
         new ManaRestriction.FlashbackSpellsFromGraveyard().applyTo(pool, ManaColor.RED, 2);
 
         assertThat(pool.get(ManaColor.RED)).isZero();
-        assertThat(pool.getFlashbackOnlyMana(ManaColor.RED)).isEqualTo(2);
+        assertThat(pool.getRestrictedMana(ManaRestriction.FlashbackSpellsFromGraveyard.class::isInstance, ManaColor.RED)).isEqualTo(2);
         assertThat(new ManaCost("{R}").canPay(pool)).isFalse();
     }
 
@@ -35,7 +35,7 @@ class ManaPoolFlashbackOnlyManaTest {
         new ManaCost("{R}").pay(pool, ManaSpendContext.NONE
                 .acceptingRestrictions(Set.of(new ManaRestriction.FlashbackSpellsFromGraveyard())), 0);
 
-        assertThat(pool.getFlashbackOnlyMana(ManaColor.RED)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.FlashbackSpellsFromGraveyard.class::isInstance, ManaColor.RED)).isEqualTo(1);
         assertThat(pool.get(ManaColor.RED)).isEqualTo(1);
     }
 }

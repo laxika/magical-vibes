@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.cards.b.BoxingRing;
 import com.github.laxika.magicalvibes.cards.k.KrovikanScoundrel;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -73,7 +75,7 @@ class StalkingYetiTest extends BaseCardTest {
 
         harness.assertInHand(player1, "Stalking Yeti");
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
     }
 
     @Test
@@ -187,7 +189,7 @@ class StalkingYetiTest extends BaseCardTest {
 
     private void addAbilityMana(Player player) {
         harness.addMana(player, ManaColor.COLORLESS, 2);
-        gd.playerManaPools.get(player.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
     }
 
     private int indexOf(Player player, Permanent permanent) {

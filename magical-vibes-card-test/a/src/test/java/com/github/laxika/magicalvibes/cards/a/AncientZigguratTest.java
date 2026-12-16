@@ -60,7 +60,7 @@ class AncientZigguratTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.RED)).isEqualTo(0);
-        assertThat(pool.getCreatureSpellOnlyMana(ManaColor.RED)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.CreatureSpells.class::isInstance, ManaColor.RED)).isEqualTo(1);
     }
 
     @Test
@@ -77,7 +77,7 @@ class AncientZigguratTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Test Bird");
-        assertThat(pool.getCreatureSpellOnlyManaTotal()).isEqualTo(0);
+        assertThat(pool.getRestrictedManaTotal(ManaRestriction.CreatureSpells.class::isInstance)).isEqualTo(0);
     }
 
     @Test
@@ -93,7 +93,7 @@ class AncientZigguratTest extends BaseCardTest {
         harness.castCreature(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
-        assertThat(pool.getCreatureSpellOnlyManaTotal()).isEqualTo(0);
+        assertThat(pool.getRestrictedManaTotal(ManaRestriction.CreatureSpells.class::isInstance)).isEqualTo(0);
     }
 
     @Test
@@ -129,7 +129,7 @@ class AncientZigguratTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         // The generic {1} is paid from the creature-spell-only bucket, the {G} from regular mana.
-        assertThat(pool.getCreatureSpellOnlyManaTotal()).isEqualTo(0);
+        assertThat(pool.getRestrictedManaTotal(ManaRestriction.CreatureSpells.class::isInstance)).isEqualTo(0);
         assertThat(pool.get(ManaColor.GREEN)).isEqualTo(0);
     }
 
@@ -145,7 +145,7 @@ class AncientZigguratTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Court Homunculus");
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureSpellOnlyManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.CreatureSpells.class::isInstance)).isZero();
     }
 
     @Test
@@ -163,7 +163,7 @@ class AncientZigguratTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "Dragonsoul Knight");
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getCreatureSpellOnlyManaTotal()).isZero();
+        assertThat(pool.getRestrictedManaTotal(ManaRestriction.CreatureSpells.class::isInstance)).isZero();
         assertThat(pool.get(ManaColor.RED)).isZero();
         assertThat(pool.get(ManaColor.COLORLESS)).isZero();
     }
@@ -182,7 +182,7 @@ class AncientZigguratTest extends BaseCardTest {
 
         harness.assertInHand(player1, "Manaforce Mace");
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureSpellOnlyMana(ManaColor.WHITE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CreatureSpells.class::isInstance, ManaColor.WHITE)).isEqualTo(1);
     }
 
     @Test
@@ -201,6 +201,6 @@ class AncientZigguratTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureSpellOnlyMana(ManaColor.WHITE)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CreatureSpells.class::isInstance, ManaColor.WHITE)).isEqualTo(1);
     }
 }

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.cards.b.BorealDruid;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredForest;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -189,7 +191,7 @@ class RimescaleDragonTest extends BaseCardTest {
 
     private void payAbilityCost(Player player) {
         harness.addMana(player, ManaColor.COLORLESS, 2);
-        gd.playerManaPools.get(player.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
     }
 
 }

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.u;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.h.HumbleBudoka;
 import com.github.laxika.magicalvibes.cards.k.KodamaOfTheNorthTree;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -49,7 +50,7 @@ class UntaidakeTheCloudKeeperTest extends BaseCardTest {
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(18);
         assertThat(gd.stack).isEmpty();
         assertThat(pool().get(ManaColor.COLORLESS)).isZero();
-        assertThat(pool().getLegendarySpellOnlyColorless()).isEqualTo(2);
+        assertThat(pool().getRestrictedMana(ManaRestriction.LegendarySpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
     }
 
     @Test
@@ -67,7 +68,7 @@ class UntaidakeTheCloudKeeperTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Kodama of the North Tree");
-        assertThat(pool().getLegendarySpellOnlyColorless()).isZero();
+        assertThat(pool().getRestrictedMana(ManaRestriction.LegendarySpells.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     @Test
@@ -84,7 +85,7 @@ class UntaidakeTheCloudKeeperTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 
-        assertThat(pool().getLegendarySpellOnlyColorless()).isEqualTo(2);
+        assertThat(pool().getRestrictedMana(ManaRestriction.LegendarySpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
     }
 
     @Test
@@ -98,7 +99,7 @@ class UntaidakeTheCloudKeeperTest extends BaseCardTest {
 
         assertThat(untaidake.isTapped()).isFalse();
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(1);
-        assertThat(pool().getLegendarySpellOnlyColorless()).isZero();
+        assertThat(pool().getRestrictedMana(ManaRestriction.LegendarySpells.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     @Test
@@ -112,7 +113,7 @@ class UntaidakeTheCloudKeeperTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertLife(player1, 18);
-        assertThat(pool().getLegendarySpellOnlyColorless()).isEqualTo(2);
+        assertThat(pool().getRestrictedMana(ManaRestriction.LegendarySpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
     }
 
     @Test
@@ -126,7 +127,7 @@ class UntaidakeTheCloudKeeperTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertLife(player1, 20);
-        assertThat(pool().getLegendarySpellOnlyColorless()).isZero();
+        assertThat(pool().getRestrictedMana(ManaRestriction.LegendarySpells.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     @Test
@@ -143,7 +144,7 @@ class UntaidakeTheCloudKeeperTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 
-        assertThat(pool().getLegendarySpellOnlyColorless()).isEqualTo(2);
+        assertThat(pool().getRestrictedMana(ManaRestriction.LegendarySpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
         assertThat(pool().get(ManaColor.GREEN)).isEqualTo(2);
         assertThat(pool().get(ManaColor.COLORLESS)).isEqualTo(1);
         harness.assertInHand(player1, "Kodama of the North Tree");

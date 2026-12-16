@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.cards.a.AdarkarWastes;
 import com.github.laxika.magicalvibes.cards.c.CabalCoffers;
 import com.github.laxika.magicalvibes.cards.c.CityOfBrass;
@@ -88,7 +89,7 @@ class DrainPowerTest extends BaseCardTest {
         cast();
 
         ManaPool controllerPool = gd.playerManaPools.get(player1.getId());
-        assertThat(controllerPool.getAbilityOnlyMana(ManaColor.COLORLESS)).isEqualTo(2);
+        assertThat(controllerPool.getRestrictedMana(r -> r instanceof ManaRestriction.Abilities || r instanceof ManaRestriction.SpellsProhibited, ManaColor.COLORLESS)).isEqualTo(2);
         assertThat(controllerPool.get(ManaColor.COLORLESS)).isZero();
     }
 
@@ -148,7 +149,7 @@ class DrainPowerTest extends BaseCardTest {
         cast();
 
         ManaPool controllerPool = gd.playerManaPools.get(player1.getId());
-        assertThat(controllerPool.getSpellOnlyMana(ManaColor.RED)).isEqualTo(2);
+        assertThat(controllerPool.getRestrictedMana(ManaRestriction.Spells.class::isInstance, ManaColor.RED)).isEqualTo(2);
         assertThat(controllerPool.get(ManaColor.RED)).isZero();
         assertThat(controllerPool.get(ManaColor.GREEN)).isEqualTo(1);
         assertThat(controllerPool.getTotalAllMana()).isEqualTo(3);
@@ -164,7 +165,7 @@ class DrainPowerTest extends BaseCardTest {
 
         ManaPool controllerPool = gd.playerManaPools.get(player1.getId());
         assertThat(controllerPool.get(ManaColor.GREEN)).isEqualTo(1);
-        assertThat(controllerPool.getBasicLandMana(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(controllerPool.getSourceMana(ManaSourceTrait.BASIC_LAND, ManaColor.GREEN)).isEqualTo(1);
     }
 
     @Test

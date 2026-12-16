@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.b.BoldBiochemist;
 import com.github.laxika.magicalvibes.cards.h.HydraulicHelper;
 import com.github.laxika.magicalvibes.cards.k.KreeSentinel;
@@ -36,14 +37,14 @@ class ShangChiMasterOfKungFuTest extends BaseCardTest {
         harness.handleListChoice(player1, ManaColor.BLUE.name());
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getCreatureAbilityOnlyMana(ManaColor.BLUE)).isEqualTo(2);
+        assertThat(pool.getRestrictedMana(ManaRestriction.CreatureAbilities.class::isInstance, ManaColor.BLUE)).isEqualTo(2);
 
         int lifeBefore = gd.getLife(player1.getId());
         harness.activateAbility(player1, 1, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore + 1);
-        assertThat(pool.getCreatureAbilityOnlyMana(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.CreatureAbilities.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
@@ -56,7 +57,7 @@ class ShangChiMasterOfKungFuTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureAbilityOnlyMana(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CreatureAbilities.class::isInstance, ManaColor.BLUE))
                 .isEqualTo(2);
     }
 
@@ -69,7 +70,7 @@ class ShangChiMasterOfKungFuTest extends BaseCardTest {
         harness.activateAbility(player1, 1, null, null);
 
         assertThat(helper.isTapped()).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getNonartifactSpellProhibitedMana(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.NonartifactSpellsProhibited.class::isInstance, ManaColor.BLUE))
                 .isEqualTo(1);
         assertThat(gd.stack).isEmpty();
     }
@@ -119,7 +120,7 @@ class ShangChiMasterOfKungFuTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureAbilityOnlyManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.CreatureAbilities.class::isInstance)).isZero();
     }
 
     @Test
@@ -131,7 +132,7 @@ class ShangChiMasterOfKungFuTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureAbilityOnlyMana(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CreatureAbilities.class::isInstance, ManaColor.BLUE))
                 .isEqualTo(2);
     }
 
@@ -145,7 +146,7 @@ class ShangChiMasterOfKungFuTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInHand(player1, "Hydraulic Helper");
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureAbilityOnlyMana(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CreatureAbilities.class::isInstance, ManaColor.BLUE))
                 .isEqualTo(2);
     }
 
@@ -162,7 +163,7 @@ class ShangChiMasterOfKungFuTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Kree Sentinel");
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureAbilityOnlyManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.CreatureAbilities.class::isInstance)).isZero();
         assertThat(gd.stack).isEmpty();
     }
 
@@ -176,8 +177,8 @@ class ShangChiMasterOfKungFuTest extends BaseCardTest {
 
         assertThat(shangChi.isTapped()).isTrue();
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getCreatureAbilityOnlyMana(color)).isEqualTo(2);
-        assertThat(pool.getCreatureAbilityOnlyManaTotal()).isEqualTo(2);
+        assertThat(pool.getRestrictedMana(ManaRestriction.CreatureAbilities.class::isInstance, color)).isEqualTo(2);
+        assertThat(pool.getRestrictedManaTotal(ManaRestriction.CreatureAbilities.class::isInstance)).isEqualTo(2);
         assertThat(gd.stack).isEmpty();
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);

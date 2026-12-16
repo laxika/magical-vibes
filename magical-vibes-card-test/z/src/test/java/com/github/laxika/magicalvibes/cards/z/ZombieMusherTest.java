@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.z;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.cards.b.BorealCentaur;
 import com.github.laxika.magicalvibes.cards.p.PhyrexianSoulgorger;
 import com.github.laxika.magicalvibes.cards.s.SnowCoveredSwamp;
@@ -66,13 +68,13 @@ class ZombieMusherTest extends BaseCardTest {
     @DisplayName("Snow mana activates regeneration")
     void snowManaActivatesRegeneration() {
         Permanent musher = addCreatureReady(player1, new ZombieMusher());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();
 
         assertThat(gd.regenerationShieldCount(musher.getId())).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
     }
 
     @Test
@@ -120,7 +122,7 @@ class ZombieMusherTest extends BaseCardTest {
     void tappedSummoningSickMusherCanRegenerateRepeatedly() {
         Permanent musher = harness.addToBattlefieldAndReturn(player1, new ZombieMusher());
         musher.tap();
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.BLACK, 2);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.BLACK, 2, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, null, null);
         harness.activateAbility(player1, 0, null, null);
@@ -128,7 +130,7 @@ class ZombieMusherTest extends BaseCardTest {
 
         assertThat(gd.regenerationShieldCount(musher.getId())).isEqualTo(2);
         assertThat(musher.isTapped()).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
     }
 
     @Test
@@ -136,7 +138,7 @@ class ZombieMusherTest extends BaseCardTest {
     void regenerationShieldSavesFromLethalCombatDamage() {
         Permanent musher = addCreatureReady(player1, new ZombieMusher());
         addCreatureReady(player2, new PhyrexianSoulgorger());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, null, null);
         harness.passBothPriorities();

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.f.FlameJavelin;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -28,14 +29,14 @@ class ThroneOfEldraineTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.GREEN)).isZero();
-        assertThat(pool.getMonocoloredSpellOnlyMana(ManaColor.GREEN)).isEqualTo(4);
+        assertThat(pool.getRestrictedMana(ManaRestriction.MonocoloredSpells.class::isInstance, ManaColor.GREEN)).isEqualTo(4);
 
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Grizzly Bears")).isNotNull();
-        assertThat(pool.getMonocoloredSpellOnlyMana(ManaColor.GREEN)).isEqualTo(2);
+        assertThat(pool.getRestrictedMana(ManaRestriction.MonocoloredSpells.class::isInstance, ManaColor.GREEN)).isEqualTo(2);
     }
 
     @Test

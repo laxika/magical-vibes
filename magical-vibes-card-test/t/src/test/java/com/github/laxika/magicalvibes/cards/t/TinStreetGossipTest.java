@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.a.AssembleThePlayers;
 import com.github.laxika.magicalvibes.cards.d.DogWalker;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -63,9 +64,9 @@ class TinStreetGossipTest extends BaseCardTest {
         assertThat(gossip.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getFaceDownSpellsOrTurnFaceUpMana(ManaColor.RED)).isEqualTo(1);
+                .getRestrictedMana(ManaRestriction.FaceDownSpellsOrTurnCreaturesFaceUp.class::isInstance, ManaColor.RED)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getFaceDownSpellsOrTurnFaceUpMana(ManaColor.GREEN)).isEqualTo(1);
+                .getRestrictedMana(ManaRestriction.FaceDownSpellsOrTurnCreaturesFaceUp.class::isInstance, ManaColor.GREEN)).isEqualTo(1);
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -109,9 +110,9 @@ class TinStreetGossipTest extends BaseCardTest {
 
         assertThat(gardener.isFaceDown()).isFalse();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getFaceDownSpellsOrTurnFaceUpMana(ManaColor.RED)).isEqualTo(1);
+                .getRestrictedMana(ManaRestriction.FaceDownSpellsOrTurnCreaturesFaceUp.class::isInstance, ManaColor.RED)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getFaceDownSpellsOrTurnFaceUpMana(ManaColor.GREEN)).isZero();
+                .getRestrictedMana(ManaRestriction.FaceDownSpellsOrTurnCreaturesFaceUp.class::isInstance, ManaColor.GREEN)).isZero();
         resolveAllTriggers();
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
@@ -174,7 +175,7 @@ class TinStreetGossipTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromLibraryTop(player1))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getFaceDownSpellsOrTurnFaceUpMana(ManaColor.RED))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.FaceDownSpellsOrTurnCreaturesFaceUp.class::isInstance, ManaColor.RED))
                 .isEqualTo(1);
     }
 }

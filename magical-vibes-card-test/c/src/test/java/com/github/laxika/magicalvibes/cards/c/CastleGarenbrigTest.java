@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.Gingerbrute;
 import com.github.laxika.magicalvibes.cards.g.GoldenEgg;
@@ -66,7 +67,7 @@ class CastleGarenbrigTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.GREEN)).isZero();
-        assertThat(pool.getCreatureSpellOrAbilityMana(ManaColor.GREEN)).isEqualTo(6);
+        assertThat(pool.getRestrictedMana(ManaRestriction.CreatureSpellsOrAbilities.class::isInstance, ManaColor.GREEN)).isEqualTo(6);
     }
 
     @Test
@@ -120,7 +121,7 @@ class CastleGarenbrigTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Wildwood Tracker");
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureSpellOrAbilityMana(ManaColor.GREEN))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CreatureSpellsOrAbilities.class::isInstance, ManaColor.GREEN))
                 .isEqualTo(5);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isZero();
     }
@@ -136,7 +137,7 @@ class CastleGarenbrigTest extends BaseCardTest {
 
         harness.assertLife(player1, 23);
         harness.assertInGraveyard(player1, "Gingerbrute");
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureSpellOrAbilityMana(ManaColor.GREEN))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CreatureSpellsOrAbilities.class::isInstance, ManaColor.GREEN))
                 .isEqualTo(4);
     }
 
@@ -171,7 +172,7 @@ class CastleGarenbrigTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(findPermanent(player1, "Castle Garenbrig").isTapped()).isFalse();
-        assertThat(gd.playerManaPools.get(player1.getId()).getCreatureSpellOrAbilityMana(ManaColor.GREEN))
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.CreatureSpellsOrAbilities.class::isInstance, ManaColor.GREEN))
                 .isZero();
     }
     private void addCastleAndProduceRestrictedMana() {

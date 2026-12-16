@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.cards.b.BorealDruid;
 import com.github.laxika.magicalvibes.cards.r.RimeboundDead;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -40,7 +42,7 @@ class GelidShacklesTest extends BaseCardTest {
     void enchantedCreatureCannotActivateAbilities() {
         Permanent enchanted = readyCreature(player1);
         attachedShackles(player2, enchanted);
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
@@ -52,7 +54,7 @@ class GelidShacklesTest extends BaseCardTest {
     void snowAbilityGivesDefenderUntilEndOfTurn() {
         Permanent enchanted = readyCreature(player1);
         attachedShackles(player1, enchanted);
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 1, 0, null, null);
         harness.passBothPriorities();
@@ -67,7 +69,7 @@ class GelidShacklesTest extends BaseCardTest {
     void defenderWearsOffAtEndOfTurn() {
         Permanent enchanted = readyCreature(player1);
         attachedShackles(player1, enchanted);
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.COLORLESS, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.COLORLESS, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 1, 0, null, null);
         harness.passBothPriorities();
@@ -92,7 +94,7 @@ class GelidShacklesTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Gelid Shackles").getAttachedTo()).isEqualTo(creature.getId());
-        gd.playerManaPools.get(player2.getId()).addSnowMana(ManaColor.BLACK, 1);
+        gd.playerManaPools.get(player2.getId()).add(ManaColor.BLACK, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
         assertThatThrownBy(() -> harness.activateAbility(player2, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be activated");
@@ -109,7 +111,7 @@ class GelidShacklesTest extends BaseCardTest {
                 .hasMessageContaining("can't be activated");
 
         assertThat(creature.isTapped()).isFalse();
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
     }
 
     @Test
@@ -142,12 +144,12 @@ class GelidShacklesTest extends BaseCardTest {
     void auraControllerCanGiveOpponentsCreatureDefender() {
         Permanent creature = readyCreature(player2);
         attachedShackles(player1, creature);
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.RED, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.RED, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         harness.activateAbility(player1, 0, 0, null, null);
 
         assertThat(gqs.hasKeyword(gd, creature, Keyword.DEFENDER)).isFalse();
-        assertThat(gd.playerManaPools.get(player1.getId()).getSnowManaTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceManaTotal(ManaSourceTrait.SNOW)).isZero();
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, creature, Keyword.DEFENDER)).isTrue();
@@ -158,13 +160,13 @@ class GelidShacklesTest extends BaseCardTest {
     void removingAuraDoesNotRemoveGrantedDefender() {
         Permanent creature = readyCreature(player1);
         Permanent shackles = attachedShackles(player1, creature);
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.BLACK, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.BLACK, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
         harness.activateAbility(player1, 1, 0, null, null);
         harness.passBothPriorities();
 
         gd.playerBattlefields.get(player1.getId()).remove(shackles);
         gd.playerGraveyards.get(player1.getId()).add(shackles.getCard());
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.BLACK, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.BLACK, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
         harness.activateAbility(player1, 0, 0, null, null);
         harness.passBothPriorities();
 

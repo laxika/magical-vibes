@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import java.util.Set;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.cards.b.BlinkOfAnEye;
 import com.github.laxika.magicalvibes.cards.i.IcyManipulator;
 import com.github.laxika.magicalvibes.cards.d.Divination;
@@ -28,10 +31,10 @@ class VodalianArcanistTest extends BaseCardTest {
 
         assertThat(arcanist.isTapped()).isTrue();
         assertThat(gd.stack).isEmpty();
-        assertThat(gd.playerManaPools.get(player1.getId()).getInstantSorceryOnlyColorless()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.COLORLESS)).isEqualTo(1);
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getInstantSorceryOnlyColorless()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.COLORLESS)).isEqualTo(1);
     }
 
     @Test
@@ -42,7 +45,7 @@ class VodalianArcanistTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(arcanist.isTapped()).isFalse();
-        assertThat(gd.playerManaPools.get(player1.getId()).getInstantSorceryOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.COLORLESS)).isZero();
     }
 
     @Test
@@ -56,7 +59,7 @@ class VodalianArcanistTest extends BaseCardTest {
         harness.castInstant(player1, 0, target.getId());
         harness.passBothPriorities();
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getInstantSorceryOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.COLORLESS)).isZero();
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
         assertThat(gd.playerHands.get(player2.getId())).contains(target.getCard());
     }
@@ -71,7 +74,7 @@ class VodalianArcanistTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, target.getId()))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getInstantSorceryOnlyColorless()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.COLORLESS)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
     }
 
@@ -84,7 +87,7 @@ class VodalianArcanistTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, 0, null, arcanist.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(icy.isTapped()).isFalse();
-        assertThat(gd.playerManaPools.get(player1.getId()).getInstantSorceryOnlyColorless()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.COLORLESS)).isEqualTo(1);
     }
 
     @Test
@@ -95,7 +98,7 @@ class VodalianArcanistTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, null, null);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(0);
-        assertThat(gd.playerManaPools.get(player1.getId()).getInstantSorceryOnlyColorless()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.COLORLESS)).isEqualTo(1);
     }
 
     @Test
@@ -118,7 +121,7 @@ class VodalianArcanistTest extends BaseCardTest {
         harness.passBothPriorities();
 
         // The restricted mana pays part of the generic cost.
-        assertThat(gd.playerManaPools.get(player1.getId()).getInstantSorceryOnlyColorless()).isEqualTo(0);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.COLORLESS)).isEqualTo(0);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(0);
     }
 
@@ -143,7 +146,7 @@ class VodalianArcanistTest extends BaseCardTest {
         // Llanowar Scout enters the battlefield using regular green mana
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
         // Instant/sorcery-only colorless should be untouched
-        assertThat(gd.playerManaPools.get(player1.getId()).getInstantSorceryOnlyColorless()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.COLORLESS)).isEqualTo(1);
     }
 
     @Test
@@ -172,11 +175,11 @@ class VodalianArcanistTest extends BaseCardTest {
         addCreatureReady(player1, new VodalianArcanist());
 
         harness.activateAbility(player1, 0, 0, null, null);
-        assertThat(gd.playerManaPools.get(player1.getId()).getInstantSorceryOnlyColorless()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.COLORLESS)).isEqualTo(1);
 
         // Drain non-persistent mana (simulates phase transition)
         gd.playerManaPools.get(player1.getId()).drainNonPersistent();
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getInstantSorceryOnlyColorless()).isEqualTo(0);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))::equals, ManaColor.COLORLESS)).isEqualTo(0);
     }
 }

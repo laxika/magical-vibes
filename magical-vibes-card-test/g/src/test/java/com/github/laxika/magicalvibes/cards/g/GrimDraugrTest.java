@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -101,7 +103,7 @@ class GrimDraugrTest extends BaseCardTest {
     @DisplayName("Snow mana need not be black and the generic portion still costs one mana")
     void acceptsNonblackSnowManaButRequiresTwoMana() {
         Permanent draugr = addReadyDraugr();
-        gd.playerManaPools.get(player1.getId()).addSnowMana(ManaColor.BLUE, 1);
+        gd.playerManaPools.get(player1.getId()).add(ManaColor.BLUE, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);
@@ -126,6 +128,6 @@ class GrimDraugrTest extends BaseCardTest {
     private void addSnowMana() {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         pool.add(ManaColor.BLACK, 1);
-        pool.addSnowMana(ManaColor.BLACK, 1);
+        pool.add(ManaColor.BLACK, 1, ManaProvenance.of(ManaSourceTrait.SNOW));
     }
 }

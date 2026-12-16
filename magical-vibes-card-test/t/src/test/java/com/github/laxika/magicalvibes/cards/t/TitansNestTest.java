@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.f.Fireball;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
@@ -72,7 +73,7 @@ class TitansNestTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(opponentsCard);
-        assertThat(gd.playerManaPools.get(player1.getId()).getColoredSpellWithoutXOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ColoredSpellsWithoutX.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     @Test
@@ -88,7 +89,7 @@ class TitansNestTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.findExiledCard(exiledCard.getId())).isNotNull();
         assertThat(gd.findExiledCard(exiledCard.getId()).card()).isSameAs(exiledCard);
-        assertThat(gd.playerManaPools.get(player1.getId()).getColoredSpellWithoutXOnlyColorless()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ColoredSpellsWithoutX.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
     }
 
     @Test
@@ -103,7 +104,7 @@ class TitansNestTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertOnBattlefield(player1, "Mind Stone");
-        assertThat(gd.playerManaPools.get(player1.getId()).getColoredSpellWithoutXOnlyColorless()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ColoredSpellsWithoutX.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
     }
 
     @Test
@@ -129,7 +130,7 @@ class TitansNestTest extends BaseCardTest {
         harness.handleGraveyardCardChosen(player1, 0);
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getColoredSpellWithoutXOnlyColorless()).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(ManaRestriction.ColoredSpellsWithoutX.class::isInstance, ManaColor.COLORLESS)).isEqualTo(1);
         assertThat(pool.get(ManaColor.COLORLESS)).isZero();
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(exiledCard);
     }
@@ -151,7 +152,7 @@ class TitansNestTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
-        assertThat(gd.playerManaPools.get(player1.getId()).getColoredSpellWithoutXOnlyColorless()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ColoredSpellsWithoutX.class::isInstance, ManaColor.COLORLESS)).isZero();
     }
 
     @Test
@@ -177,6 +178,6 @@ class TitansNestTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, 1, player2.getId()))
                 .isInstanceOf(IllegalStateException.class);
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getColoredSpellWithoutXOnlyColorless()).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ColoredSpellsWithoutX.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
     }
 }

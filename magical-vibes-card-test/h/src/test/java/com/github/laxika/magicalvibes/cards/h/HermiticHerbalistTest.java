@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.a.AirbendingLesson;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -45,8 +46,8 @@ class HermiticHerbalistTest extends BaseCardTest {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.WHITE)).isZero();
         assertThat(pool.get(ManaColor.BLUE)).isZero();
-        assertThat(pool.getSubtypeSpellOnlyManaForColor(Set.of(CardSubtype.LESSON), ManaColor.WHITE)).isEqualTo(1);
-        assertThat(pool.getSubtypeSpellOnlyManaForColor(Set.of(CardSubtype.LESSON), ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().contains(CardSubtype.LESSON), ManaColor.WHITE)).isEqualTo(1);
+        assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().contains(CardSubtype.LESSON), ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
@@ -64,7 +65,7 @@ class HermiticHerbalistTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOnlyManaTotal(Set.of(CardSubtype.LESSON))).isZero();
+                .getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().contains(CardSubtype.LESSON))).isZero();
     }
 
     @Test
@@ -72,13 +73,13 @@ class HermiticHerbalistTest extends BaseCardTest {
     void lessonOnlyManaCannotCastNonLessonSpell() {
         addReadyHerbalist();
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addSubtypeSpellOnlyMana(Set.of(CardSubtype.LESSON), ManaColor.GREEN, 1);
-        pool.addSubtypeSpellOnlyMana(Set.of(CardSubtype.LESSON), ManaColor.BLUE, 1);
+        new ManaRestriction.SubtypeSpellOnly(Set.of(CardSubtype.LESSON)).applyTo(pool, ManaColor.GREEN, 1);
+        new ManaRestriction.SubtypeSpellOnly(Set.of(CardSubtype.LESSON)).applyTo(pool, ManaColor.BLUE, 1);
         harness.setHand(player1, List.of(new HermiticHerbalist()));
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(pool.getSubtypeSpellOnlyManaTotal(Set.of(CardSubtype.LESSON))).isEqualTo(2);
+        assertThat(pool.getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().contains(CardSubtype.LESSON))).isEqualTo(2);
     }
 
     @Test
@@ -106,7 +107,7 @@ class HermiticHerbalistTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOnlyManaTotal(Set.of(CardSubtype.LESSON))).isEqualTo(2);
+                .getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().contains(CardSubtype.LESSON))).isEqualTo(2);
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.ManaExpiry;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.cards.b.BloodskyBerserker;
 import com.github.laxika.magicalvibes.cards.w.WarchanterSkald;
@@ -67,7 +68,7 @@ class TheBloodskyMassacreTest extends BaseCardTest {
 
         var manaPool = gd.playerManaPools.get(player1.getId());
         assertThat(manaPool.get(ManaColor.RED)).isEqualTo(2);
-        assertThat(manaPool.getPersistentMana(ManaColor.RED)).isEqualTo(2);
+        assertThat(manaPool.get(ManaColor.RED, ManaExpiry.END_OF_TURN)).isEqualTo(2);
     }
 
     @Test

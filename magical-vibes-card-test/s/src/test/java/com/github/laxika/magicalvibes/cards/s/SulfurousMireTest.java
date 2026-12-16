@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -42,7 +43,7 @@ class SulfurousMireTest extends BaseCardTest {
             harness.handleListChoice(player1, color.name());
 
             assertThat(gameData.playerManaPools.get(player1.getId()).get(color)).isEqualTo(1);
-            assertThat(gameData.playerManaPools.get(player1.getId()).getSnowMana(color)).isEqualTo(1);
+            assertThat(gameData.playerManaPools.get(player1.getId()).getSourceMana(ManaSourceTrait.SNOW, color)).isEqualTo(1);
             assertThat(gameData.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
             assertThat(gameData.stack).isEmpty();
             assertThat(mire.isTapped()).isTrue();

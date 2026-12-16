@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.SternScolding;
 import com.github.laxika.magicalvibes.cards.t.TheGaffer;
@@ -54,7 +55,7 @@ class DelightedHalflingTest extends BaseCardTest {
         harness.handleListChoice(player1, "GREEN");
 
         assertThat(pool().get(ManaColor.GREEN)).isZero();
-        assertThat(pool().getLegendarySpellOnlyMana(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(pool().getRestrictedMana(ManaRestriction.LegendarySpells.class::isInstance, ManaColor.GREEN)).isEqualTo(1);
 
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -65,7 +66,7 @@ class DelightedHalflingTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
-        assertThat(pool().getLegendarySpellOnlyMana(ManaColor.GREEN)).isZero();
+        assertThat(pool().getRestrictedMana(ManaRestriction.LegendarySpells.class::isInstance, ManaColor.GREEN)).isZero();
     }
 
     @Test
@@ -80,7 +81,7 @@ class DelightedHalflingTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(pool().getLegendarySpellOnlyMana(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(pool().getRestrictedMana(ManaRestriction.LegendarySpells.class::isInstance, ManaColor.GREEN)).isEqualTo(1);
     }
 
     @Test
@@ -109,7 +110,7 @@ class DelightedHalflingTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.BLUE, 1);
 
         harness.castCreature(player1, 0);
-        assertThat(pool().getLegendarySpellOnlyMana(ManaColor.valueOf(color))).isZero();
+        assertThat(pool().getRestrictedMana(ManaRestriction.LegendarySpells.class::isInstance, ManaColor.valueOf(color))).isZero();
         harness.castInstant(player2, 0, gaffer.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();

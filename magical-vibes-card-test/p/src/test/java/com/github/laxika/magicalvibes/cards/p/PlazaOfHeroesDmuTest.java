@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.d.DanithaCapashenParagon;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.t.ToriDAvenantFuryRider;
@@ -42,7 +43,7 @@ class PlazaOfHeroesDmuTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
         harness.handleListChoice(player1, "RED");
 
-        assertThat(gd.playerManaPools.get(player1.getId()).getLegendarySpellOnlyMana(ManaColor.RED)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.LegendarySpells.class::isInstance, ManaColor.RED)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isZero();
     }
 
@@ -63,7 +64,7 @@ class PlazaOfHeroesDmuTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Danitha Capashen, Paragon")).isNotNull();
-        assertThat(gd.playerManaPools.get(player1.getId()).getLegendarySpellOnlyMana(ManaColor.WHITE)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.LegendarySpells.class::isInstance, ManaColor.WHITE)).isZero();
     }
 
     @Test
@@ -80,7 +81,7 @@ class PlazaOfHeroesDmuTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
-        assertThat(gd.playerManaPools.get(player1.getId()).getLegendarySpellOnlyMana(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.LegendarySpells.class::isInstance, ManaColor.GREEN)).isEqualTo(1);
     }
 
     @Test
@@ -123,7 +124,7 @@ class PlazaOfHeroesDmuTest extends BaseCardTest {
         harness.handleListChoice(player1, "RED");
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getLegendarySpellOnlyMana(ManaColor.RED)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.LegendarySpells.class::isInstance, ManaColor.RED)).isZero();
         assertThat(gd.stack).isEmpty();
     }
 
@@ -175,6 +176,6 @@ class PlazaOfHeroesDmuTest extends BaseCardTest {
 
         assertThat(plaza.isTapped()).isFalse();
         assertThat(gd.exiledCards).isEmpty();
-        assertThat(gd.playerManaPools.get(player1.getId()).getLegendarySpellOnlyMana(ManaColor.RED)).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.LegendarySpells.class::isInstance, ManaColor.RED)).isEqualTo(1);
     }
 }

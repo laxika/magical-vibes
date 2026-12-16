@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.v;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.a.ArtificialEvolution;
 import com.github.laxika.magicalvibes.cards.b.Bitterblossom;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -55,7 +56,7 @@ class VillainousHideoutTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.GREEN)).isZero();
-        assertThat(pool.getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.VILLAIN), ManaColor.GREEN))
+        assertThat(pool.getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.VILLAIN), ManaColor.GREEN))
                 .isEqualTo(1);
     }
 
@@ -75,7 +76,7 @@ class VillainousHideoutTest extends BaseCardTest {
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore + 1);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOrAbilityManaTotal(Set.of(CardSubtype.VILLAIN))).isZero();
+                .getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.VILLAIN))).isZero();
     }
 
     @Test
@@ -161,7 +162,7 @@ class VillainousHideoutTest extends BaseCardTest {
 
         harness.assertOnBattlefield(player1, "M.O.D.O.K.");
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOrAbilityManaTotal(Set.of(CardSubtype.VILLAIN))).isZero();
+                .getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.VILLAIN))).isZero();
     }
 
     @Test
@@ -253,7 +254,7 @@ class VillainousHideoutTest extends BaseCardTest {
 
         assertThat(gqs.getEffectivePower(gd, dragon)).isEqualTo(powerBefore + 1);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getSubtypeSpellOrAbilityManaTotal(Set.of(CardSubtype.VILLAIN))).isZero();
+                .getRestrictedManaTotal(r -> r instanceof ManaRestriction.SubtypeSpellsOrAbilities m && m.subtypes().contains(CardSubtype.VILLAIN))).isZero();
     }
 
     @Test

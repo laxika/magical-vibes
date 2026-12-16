@@ -104,8 +104,9 @@ public class AwardManaEffectHandler implements NormalEffectHandlerBean {
                 manaAbilityManaSupport.sourceOf(gameData, source), award, amount);
         if (amount > 0 && gameQueryService.isArtifact(gameData, source)
                 && !GameQueryService.permanentHasSubtype(source, com.github.laxika.magicalvibes.model.CardSubtype.TREASURE)) {
-            gameData.playerManaPools.get(controllerId).addArtifactSourceManaTag(
-                    ManaProductionSupport.effectiveColor(gameData, controllerId, source, award.color()), amount);
+            gameData.playerManaPools.get(controllerId).recordSource(
+                    ManaProductionSupport.effectiveColor(gameData, controllerId, source, award.color()), amount,
+                    ManaSourceTrait.ARTIFACT);
         }
     }
 }
