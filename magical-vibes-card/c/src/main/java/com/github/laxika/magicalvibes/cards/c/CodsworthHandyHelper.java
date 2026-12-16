@@ -21,6 +21,7 @@ import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 
 import java.util.List;
+import java.util.Set;
 
 @CardRegistration(set = "PIP", collectorNumber = "14")
 @CardRegistration(set = "PIP", collectorNumber = "366")
@@ -45,7 +46,7 @@ public class CodsworthHandyHelper extends Card {
                 List.of(new AwardRestrictedManaEffect(
                         ManaColor.WHITE,
                         2,
-                        ManaRestriction.SubtypeOrPlaneswalkerSpells.auraOrEquipmentSpells())),
+                        new ManaRestriction.SubtypeSpellOnly(Set.of(CardSubtype.AURA, CardSubtype.EQUIPMENT)))),
                 "{T}: Add {W}{W}. Spend this mana only to cast Aura and/or Equipment spells."
         ));
 

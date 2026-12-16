@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.effect.ManaSpendRestriction;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -63,10 +64,11 @@ class AwardAnyColorManaEffectHandlerTest extends AbstractPlayerInteractionHandle
         ArgumentCaptor<PendingInteraction.ColorChoice> captor =
                 ArgumentCaptor.forClass(PendingInteraction.ColorChoice.class);
         verify(interactionHandlerRegistry).begin(eq(gd), captor.capture());
-        ChoiceContext.SingleColorSubtypeSpellOrAbilityManaChoice choice =
-                (ChoiceContext.SingleColorSubtypeSpellOrAbilityManaChoice) captor.getValue().context();
+        ChoiceContext.SubtypeSpellOrAbilityManaChoice choice =
+                (ChoiceContext.SubtypeSpellOrAbilityManaChoice) captor.getValue().context();
         assertThat(choice.amount()).isEqualTo(3);
-        assertThat(choice.subtype()).isEqualTo(CardSubtype.ELF);
+        assertThat(choice.eachManaChosen()).isFalse();
+        assertThat(choice.restriction()).isEqualTo(new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.ELF));
     }
 
     @Test

@@ -302,7 +302,7 @@ public class GameActionAvailabilityService {
                 if (!pool.getUnitRestrictions().isEmpty()) {
                     pool = new VirtualManaPool(pool);
                     manaSpendRules.openPayment(gameData, playerId, pool,
-                            ManaPaidFor.ability(perm, ability.isPowerUpAbility()));
+                            ManaPaidFor.ability(perm, ability));
                 }
                 ManaCost manaCost = new ManaCost(abilityManaCost);
                 if (gameQueryService.canPayBlackManaWithLife(gameData, playerId)) {
@@ -311,13 +311,9 @@ public class GameActionAvailabilityService {
                 boolean artifactCtx = gameQueryService.isArtifact(gameData, perm);
                 boolean myrCtx = perm.getCard().getSubtypes().contains(CardSubtype.MYR);
                 boolean powerstoneCtx = pool.getPowerstoneOnlyColorless() > 0;
-                Set<CardSubtype> soaCtx = new HashSet<>(perm.getCard().getSubtypes());
-                soaCtx.addAll(gameQueryService.getEffectiveSubtypes(gameData, perm));
-                Set<CardSubtype> creatureSourceSoaCtx = gameQueryService.isCreature(gameData, perm)
-                        ? soaCtx : Set.of();
                 boolean colorlessPermanentContext = gameQueryService.getEffectiveColors(gameData, perm).isEmpty();
                 if (manaCost.canPay(pool, 0, artifactCtx, myrCtx, false, false, false, null,
-                        soaCtx, false, artifactCtx, false, false, Set.of(), creatureSourceSoaCtx,
+                        Set.of(), false, artifactCtx, false, false, Set.of(), Set.of(),
                         powerstoneCtx, colorlessPermanentContext)) {
                     payable.add(i);
                 }
@@ -902,68 +898,17 @@ public class GameActionAvailabilityService {
                 && (pool.getInstantSorceryOnlyColorless() > 0 || pool.getInstantSorceryOnlyColoredTotal() > 0);
         Set<CardSubtype> subtypeCreatureContext = card.hasType(CardType.CREATURE)
                 ? gameQueryService.getCardSubtypes(card, gameData, playerId) : Set.of();
-        Set<CardSubtype> subtypeOrLegendaryCreatureContext = card.hasType(CardType.CREATURE)
-                ? (gameData.supertypesOf(card).contains(CardSupertype.LEGENDARY)
-                || card.hasKeyword(Keyword.CHANGELING))
-                ? EnumSet.allOf(CardSubtype.class) : subtypeCreatureContext
-                : Set.of();
-        Set<CardSubtype> subtypeSpellOrAbilityContext = new HashSet<>(
-                gameQueryService.getCardSubtypes(card, gameData, playerId));
-        if (subtypeSpellOrAbilityContext.contains(CardSubtype.ASSASSIN)
-                || card.hasKeyword(Keyword.FREERUNNING)) {
-            subtypeSpellOrAbilityContext.add(CardSubtype.ASSASSIN_OR_FREERUNNING);
-        }
-        if (subtypeSpellOrAbilityContext.contains(CardSubtype.ASSASSIN)
-                || subtypeSpellOrAbilityContext.contains(CardSubtype.MERCENARY)
-                || subtypeSpellOrAbilityContext.contains(CardSubtype.PIRATE)
-                || subtypeSpellOrAbilityContext.contains(CardSubtype.ROGUE)
-                || subtypeSpellOrAbilityContext.contains(CardSubtype.WARLOCK)) {
-            subtypeSpellOrAbilityContext.add(CardSubtype.OUTLAW);
-        }
-        Set<CardSubtype> subtypeSpellOnlyContext = new HashSet<>(subtypeSpellOrAbilityContext);
-        if (!gameQueryService.getEffectiveCardColors(gameData, card).isEmpty()) {
-            subtypeSpellOrAbilityContext.remove(CardSubtype.ELDRAZI);
-        }
-        Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext =
-                new HashSet<>();
-        if (card.hasType(CardType.PLANESWALKER)) {
-            subtypeOrPlaneswalkerSpellContext.add(new ManaRestriction.SubtypeOrPlaneswalkerSpells());
-        }
-        if (subtypeSpellOrAbilityContext.contains(CardSubtype.ELEMENTAL)
-                || (card.hasType(CardType.PLANESWALKER)
-                && subtypeSpellOrAbilityContext.contains(CardSubtype.CHANDRA))) {
-            subtypeOrPlaneswalkerSpellContext.add(new ManaRestriction.SubtypeOrPlaneswalkerSpells(
-                    CardSubtype.ELEMENTAL, CardSubtype.CHANDRA));
-        }
-        if (subtypeSpellOrAbilityContext.contains(CardSubtype.AURA)
-                || subtypeSpellOrAbilityContext.contains(CardSubtype.EQUIPMENT)) {
-            subtypeOrPlaneswalkerSpellContext.add(ManaRestriction.SubtypeOrPlaneswalkerSpells.auraOrEquipmentSpells());
-        }
-        Set<CardSubtype> subtypeCreatureSourceSpellOrAbilityContext = subtypeCreatureContext;
         boolean legendarySpellOnly = gameData.supertypesOf(card).contains(CardSupertype.LEGENDARY);
-        if (!subtypeOrLegendaryCreatureContext.isEmpty()
-                && paymentPool.getSubtypeOrLegendaryCreatureManaTotal(subtypeOrLegendaryCreatureContext) > 0) {
-            ManaPool promoted = new ManaPool(paymentPool);
-            for (ManaColor color : ManaColor.values()) {
-                promoted.add(color, paymentPool.getSubtypeOrLegendaryCreatureManaForColor(
-                        subtypeOrLegendaryCreatureContext, color));
-            }
-            paymentPool = promoted;
-        }
         boolean hasRestricted = isArtifact || isMyr || kickedOnlyGreen
                 || instantSorceryOnlyColorless || legendarySpellOnly
-                || !subtypeCreatureContext.isEmpty() || !subtypeSpellOrAbilityContext.isEmpty()
-                || !subtypeSpellOnlyContext.isEmpty()
-                || !subtypeOrPlaneswalkerSpellContext.isEmpty()
-                || !subtypeCreatureSourceSpellOrAbilityContext.isEmpty()
-                || !subtypeOrLegendaryCreatureContext.isEmpty()
+                || !subtypeCreatureContext.isEmpty()
                 || powerstoneContext;
         return hasRestricted
                 ? totalCost.canPay(paymentPool, kickerXValue, isArtifact, isMyr, false, kickedOnlyGreen,
-                instantSorceryOnlyColorless, subtypeCreatureContext, subtypeSpellOrAbilityContext,
+                instantSorceryOnlyColorless, subtypeCreatureContext, Set.of(),
                 false, false, legendarySpellOnly, false,
-                subtypeOrPlaneswalkerSpellContext, subtypeCreatureSourceSpellOrAbilityContext, powerstoneContext,
-                subtypeSpellOnlyContext, false)
+                Set.of(), Set.of(), powerstoneContext,
+                Set.of(), false)
                 : totalCost.canPay(paymentPool, kickerXValue);
     }
 
@@ -1135,62 +1080,10 @@ public class GameActionAvailabilityService {
                 && (pool.getInstantSorceryOnlyColorless() > 0 || pool.getInstantSorceryOnlyColoredTotal() > 0
                 || pool.getKickedOrInstantSorceryOnlyManaTotal() > 0);
         Set<CardSubtype> subtypeCreatureContext = card.hasType(CardType.CREATURE) ? gameQueryService.getCardSubtypes(card, gameData, playerId) : Set.of();
-        Set<CardSubtype> subtypeOrLegendaryCreatureContext = card.hasType(CardType.CREATURE)
-                ? (gameData.supertypesOf(card).contains(CardSupertype.LEGENDARY)
-                || card.hasKeyword(Keyword.CHANGELING))
-                ? EnumSet.allOf(CardSubtype.class) : subtypeCreatureContext
-                : Set.of();
-        // Spell-or-ability restricted mana (e.g. Smokebraider) can pay for any spell of the matching subtype.
-        Set<CardSubtype> subtypeSpellOrAbilityContext = new HashSet<>(
-                gameQueryService.getCardSubtypes(card, gameData, playerId));
-        if (subtypeSpellOrAbilityContext.contains(CardSubtype.ASSASSIN)
-                || card.hasKeyword(Keyword.FREERUNNING)) {
-            subtypeSpellOrAbilityContext.add(CardSubtype.ASSASSIN_OR_FREERUNNING);
-        }
-        if (subtypeSpellOrAbilityContext.contains(CardSubtype.ASSASSIN)
-                || subtypeSpellOrAbilityContext.contains(CardSubtype.MERCENARY)
-                || subtypeSpellOrAbilityContext.contains(CardSubtype.PIRATE)
-                || subtypeSpellOrAbilityContext.contains(CardSubtype.ROGUE)
-                || subtypeSpellOrAbilityContext.contains(CardSubtype.WARLOCK)) {
-            subtypeSpellOrAbilityContext.add(CardSubtype.OUTLAW);
-        }
-        Set<CardSubtype> subtypeSpellOnlyContext = new HashSet<>(subtypeSpellOrAbilityContext);
-        if (!gameQueryService.getEffectiveCardColors(gameData, card).isEmpty()) {
-            subtypeSpellOrAbilityContext.remove(CardSubtype.ELDRAZI);
-        }
-        Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext =
-                new HashSet<>();
-        if (card.hasType(CardType.PLANESWALKER)) {
-            subtypeOrPlaneswalkerSpellContext.add(new ManaRestriction.SubtypeOrPlaneswalkerSpells());
-        }
-        if (subtypeSpellOrAbilityContext.contains(CardSubtype.ELEMENTAL)
-                || (card.hasType(CardType.PLANESWALKER)
-                && subtypeSpellOrAbilityContext.contains(CardSubtype.CHANDRA))) {
-            subtypeOrPlaneswalkerSpellContext.add(new ManaRestriction.SubtypeOrPlaneswalkerSpells(
-                    CardSubtype.ELEMENTAL, CardSubtype.CHANDRA));
-        }
-        if (subtypeSpellOrAbilityContext.contains(CardSubtype.AURA)
-                || subtypeSpellOrAbilityContext.contains(CardSubtype.EQUIPMENT)) {
-            subtypeOrPlaneswalkerSpellContext.add(ManaRestriction.SubtypeOrPlaneswalkerSpells.auraOrEquipmentSpells());
-        }
-        Set<CardSubtype> subtypeCreatureSourceSpellOrAbilityContext = subtypeCreatureContext;
         // Legendary-spell-only mana (Untaidake, the Cloud Keeper) can pay for any legendary spell.
         boolean legendarySpellOnly = gameData.supertypesOf(card).contains(CardSupertype.LEGENDARY);
-        if (!subtypeOrLegendaryCreatureContext.isEmpty()
-                && paymentPool.getSubtypeOrLegendaryCreatureManaTotal(subtypeOrLegendaryCreatureContext) > 0) {
-            ManaPool promoted = new ManaPool(paymentPool);
-            for (ManaColor color : ManaColor.values()) {
-                promoted.add(color, paymentPool.getSubtypeOrLegendaryCreatureManaForColor(
-                        subtypeOrLegendaryCreatureContext, color));
-            }
-            paymentPool = promoted;
-        }
         boolean hasRestricted = isArtifact || isMyr || kickedOnlyGreen || instantSorceryOnlyColorless || legendarySpellOnly
-                || !subtypeCreatureContext.isEmpty() || !subtypeSpellOrAbilityContext.isEmpty()
-                || !subtypeSpellOnlyContext.isEmpty()
-                || !subtypeOrPlaneswalkerSpellContext.isEmpty()
-                || !subtypeCreatureSourceSpellOrAbilityContext.isEmpty()
-                || !subtypeOrLegendaryCreatureContext.isEmpty() || powerstoneContext;
+                || !subtypeCreatureContext.isEmpty() || powerstoneContext;
         for (ManaCost cost : candidateCosts) {
             cost = castingCostService.applyColoredManaCostReductions(
                     gameData, playerId, card, cost, ctx.costSnapshot(), false, possibleColoredReductionTargets);
@@ -1200,10 +1093,10 @@ public class GameActionAvailabilityService {
             boolean canAfford = !card.isRequiresNoMana() && (hasRestricted
                     ? cost.canPayWithAdditionalGenericCost(paymentPool, 0, effectiveAdditionalCost,
                     isArtifact, isMyr, false, kickedOnlyGreen,
-                instantSorceryOnlyColorless, subtypeCreatureContext, subtypeSpellOrAbilityContext,
+                instantSorceryOnlyColorless, subtypeCreatureContext, Set.of(),
                 false, false, legendarySpellOnly, false,
-                    subtypeOrPlaneswalkerSpellContext, subtypeCreatureSourceSpellOrAbilityContext,
-                    powerstoneContext, subtypeSpellOnlyContext, false)
+                    Set.of(), Set.of(),
+                    powerstoneContext, Set.of(), false)
                     : cost.canPayWithAdditionalGenericCost(paymentPool, 0, effectiveAdditionalCost));
             if (canAfford && card.isRequiresCreatureMana()) {
                 canAfford = cost.canPayCreatureOnly(pool, effectiveAdditionalCost);

@@ -40,7 +40,7 @@ public class DiscreetRetreat extends Card {
                                         ManaSpendRestriction.SUBTYPE_SPELL_OR_ABILITY,
                                         CardSubtype.OUTLAW,
                                         false,
-                                        false)),
+                                        false).withAbilitiesOfSourcesInAnyZone()),
                                 "{T}: Add two mana of any one color. Spend this mana only to cast outlaw spells or activate abilities of outlaw sources."),
                         Subjects.attached()));
         addTrigger(Triggers.youCastSpell().withFilter(OUTLAW).nthThisTurn(1),

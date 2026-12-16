@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.effect.ClassLevelUpEffect;
+import com.github.laxika.magicalvibes.model.effect.EquipEffect;
+
 /**
  * What a mana payment pays for, as a restriction on the mana judges it (CR 106.6): a spell being cast, an
  * activated ability, a special action (CR 116.2), a cost paid while a spell or ability resolves, or a payment
@@ -107,6 +110,18 @@ public sealed interface ManaPaidFor {
         return ability(permanent, powerUp ? AbilityKind.POWER_UP : AbilityKind.ACTIVATED);
     }
 
+    /**
+     * Activating {@code ability} of {@code permanent}: a class level bar's (CR 717.2c), a power-up ability, an equip
+     * ability (CR 702.6a) or any other.
+     */
+    static ManaPaidFor ability(Permanent permanent, ActivatedAbility ability) {
+        return ability(permanent, ability.getEffects().stream().anyMatch(ClassLevelUpEffect.class::isInstance)
+                ? AbilityKind.CLASS_LEVEL
+                : ability.isPowerUpAbility() ? AbilityKind.POWER_UP
+                : ability.getEffects().stream().anyMatch(EquipEffect.class::isInstance) ? AbilityKind.EQUIP
+                : AbilityKind.ACTIVATED);
+    }
+
     /** Activating {@code permanent}'s ability of kind {@code kind}. */
     static ManaPaidFor ability(Permanent permanent, AbilityKind kind) {
         return new Ability(permanent.getCard(), permanent, kind);
@@ -119,7 +134,9 @@ public sealed interface ManaPaidFor {
         /** A power-up ability (CR 702.193). */
         POWER_UP,
         /** The activated ability of a class level bar, which gains a Class a level (CR 717.2c). */
-        CLASS_LEVEL
+        CLASS_LEVEL,
+        /** An equip ability (CR 702.6a). */
+        EQUIP
     }
 
     /** Which special action a payment is for. */

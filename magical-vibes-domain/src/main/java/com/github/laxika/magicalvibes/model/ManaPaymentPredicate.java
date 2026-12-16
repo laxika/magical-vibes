@@ -107,6 +107,22 @@ public sealed interface ManaPaymentPredicate {
         }
     }
 
+    /**
+     * Activating an ability of a source matching a description that names a "source" (CR 109.2): a permanent on the
+     * battlefield matching {@code permanent}, or a card in any other zone matching {@code card}.
+     */
+    record SourceAbilities(PermanentPredicate permanent, CardPredicate card) implements ManaPaymentPredicate {
+        @Override
+        public boolean acceptsEvery(Purpose purpose) {
+            return false;
+        }
+
+        @Override
+        public boolean acceptsNone(Purpose purpose) {
+            return purpose != Purpose.ABILITY;
+        }
+    }
+
     /** Taking a special action (CR 116.2). */
     record SpecialActions() implements ManaPaymentPredicate {
         @Override

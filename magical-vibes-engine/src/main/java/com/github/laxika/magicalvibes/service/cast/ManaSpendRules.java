@@ -136,6 +136,12 @@ public class ManaSpendRules {
             case ManaPaymentPredicate.CreatureSourceAbilities ignored -> paidFor instanceof ManaPaidFor.Ability ability
                     && (ability.sourcePermanent() != null ? gameQueryService.isCreature(gameData, ability.sourcePermanent())
                     : ability.source() != null && isCreature(gameData, playerId, ability.source()));
+            case ManaPaymentPredicate.SourceAbilities sources -> paidFor instanceof ManaPaidFor.Ability ability
+                    && (ability.sourcePermanent() != null
+                    ? predicateEvaluationService.matchesPermanentPredicate(gameData, ability.sourcePermanent(),
+                    sources.permanent())
+                    : ability.source() != null && predicateEvaluationService.matchesCardPredicate(ability.source(),
+                    sources.card(), null, gameData, playerId));
             case ManaPaymentPredicate.SpecialActions ignored -> paidFor instanceof ManaPaidFor.SpecialAction;
             case ManaPaymentPredicate.TurnFaceUp turnFaceUp -> paidFor instanceof ManaPaidFor.SpecialAction action
                     && action.kind() == ManaPaidFor.SpecialActionKind.TURN_FACE_UP

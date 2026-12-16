@@ -17,7 +17,7 @@ public class IxallisLorekeeper extends Card {
                 true,
                 null,
                 List.of(new AwardAnyColorManaEffect(
-                        1, ManaSpendRestriction.SUBTYPE_SPELL_OR_ABILITY, CardSubtype.DINOSAUR)),
+                        1, ManaSpendRestriction.SUBTYPE_SPELL_OR_ABILITY, CardSubtype.DINOSAUR).withAbilitiesOfSourcesInAnyZone()),
                 "{T}: Add one mana of any color. Spend this mana only to cast a Dinosaur spell or activate an ability of a Dinosaur source."
         ));
     }

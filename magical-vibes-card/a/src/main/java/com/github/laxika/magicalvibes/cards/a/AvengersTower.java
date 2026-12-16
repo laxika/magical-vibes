@@ -23,7 +23,7 @@ public class AvengersTower extends Card {
                 true,
                 null,
                 List.of(new AwardAnyColorManaEffect(1, ManaSpendRestriction.SUBTYPE_SPELL_OR_ABILITY,
-                        CardSubtype.HERO)),
+                        CardSubtype.HERO).withAbilitiesOfSourcesInAnyZone()),
                 "{T}: Add one mana of any color. Spend this mana only to cast a Hero spell or to activate an ability of a Hero source."
         ));
 

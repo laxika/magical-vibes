@@ -23,7 +23,7 @@ public class JasmineDragonTeaShop extends Card {
                 true,
                 null,
                 List.of(new AwardAnyColorManaEffect(1, ManaSpendRestriction.SUBTYPE_SPELL_OR_ABILITY,
-                        CardSubtype.ALLY)),
+                        CardSubtype.ALLY).withAbilitiesOfSourcesInAnyZone()),
                 "{T}: Add one mana of any color. Spend this mana only to cast an Ally spell or activate an ability of an Ally source."
         ));
         addActivatedAbility(new ActivatedAbility(

@@ -25,7 +25,7 @@ public class VillainousHideout extends Card {
                 true,
                 null,
                 List.of(new AwardRestrictedManaOfColorsEffect(
-                        ManaColor.COLORS, new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.VILLAIN))),
+                        ManaColor.COLORS, new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.VILLAIN, true))),
                 "{T}: Add one mana of any color. Spend this mana only to cast a Villain spell or to activate an ability of a Villain source."
         ));
 

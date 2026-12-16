@@ -624,8 +624,36 @@ public class ManaCost {
                 .acceptingIf(powerstoneContext, ManaSpendContext.Bucket.POWERSTONE)
                 .acceptingRestrictions(legacyRestrictions(legendarySpellOnlyContext, subtypeCreatureContext,
                         kickedOnlyGreenContext, instantSorceryOnlyColorlessContext))
-                .withSubtypes(subtypeSpellOrAbilityContext, subtypeSpellOnlyContext,
-                        subtypeCreatureSourceSpellOrAbilityContext, subtypeOrPlaneswalkerSpellContext);
+                .acceptingRestrictions(legacySubtypeRestrictions(subtypeSpellOrAbilityContext, subtypeSpellOnlyContext,
+                        subtypeCreatureSourceSpellOrAbilityContext, subtypeOrPlaneswalkerSpellContext));
+    }
+
+    /**
+     * The subtype-restricted mana units a payment described by the legacy subtype sets accepts: mana for spells or
+     * abilities of one of {@code spellOrAbility}, for spells of one of {@code spellOnly}, for creature spells or
+     * creature sources' abilities of one of {@code creatureSource}, and {@code orPlaneswalker} itself.
+     */
+    private static Set<ManaRestriction> legacySubtypeRestrictions(
+            Set<CardSubtype> spellOrAbility, Set<CardSubtype> spellOnly, Set<CardSubtype> creatureSource,
+            Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> orPlaneswalker) {
+        Set<ManaRestriction> restrictions = new HashSet<>();
+        if (spellOrAbility != null) {
+            spellOrAbility.forEach(subtype -> {
+                restrictions.add(new ManaRestriction.SubtypeSpellsOrAbilities(subtype, false));
+                restrictions.add(new ManaRestriction.SubtypeSpellsOrAbilities(subtype, true));
+            });
+        }
+        if (spellOnly != null) {
+            spellOnly.forEach(subtype -> restrictions.add(new ManaRestriction.SubtypeSpellOnly(Set.of(subtype))));
+        }
+        if (creatureSource != null) {
+            creatureSource.forEach(subtype ->
+                    restrictions.add(new ManaRestriction.SubtypeCreatureSourceSpellsOrAbilities(subtype)));
+        }
+        if (orPlaneswalker != null) {
+            restrictions.addAll(orPlaneswalker);
+        }
+        return restrictions;
     }
 
     /** The mana-unit restrictions a payment described by the legacy flags accepts. */
@@ -1680,6 +1708,13 @@ public class ManaCost {
             case ManaRestriction.ColoredCosts ignored -> 0;
             case ManaRestriction.CumulativeUpkeepCosts ignored -> 2;
             case ManaRestriction.SubtypeCreatureSpells ignored -> 4;
+            case ManaRestriction.SubtypeSpellOnly ignored -> 5;
+            case ManaRestriction.SubtypeSpellsOrAbilities ignored -> 6;
+            case ManaRestriction.ColorlessSubtypeSpellsOrAbilities ignored -> 6;
+            case ManaRestriction.EquipmentSpellsOrEquipAbilities ignored -> 6;
+            case ManaRestriction.SubtypeCreatureSourceSpellsOrAbilities ignored -> 7;
+            case ManaRestriction.SubtypeOrLegendaryCreatureSpells ignored -> 7;
+            case ManaRestriction.SubtypeOrPlaneswalkerSpells ignored -> 8;
             case ManaRestriction.CommanderSpells ignored -> 5;
             case ManaRestriction.CreatureSpellsManaValueAtLeastFourOrX ignored -> 9;
             case ManaRestriction.CreatureSpells ignored -> 10;
@@ -1787,27 +1822,6 @@ public class ManaCost {
         ManaPaymentSolver.Scope any = ManaPaymentSolver.Scope.ANY;
         if (context.accepts(ManaSpendContext.Bucket.FLASHBACK)) {
             addPerColor(list, 1, any, pool::getFlashbackOnlyMana, pool::removeFlashbackOnlyMana);
-        }
-        Set<CardSubtype> spellOnly = context.subtypeSpellOnly();
-        if (!spellOnly.isEmpty()) {
-            addPerColor(list, 5, any, color -> pool.getSubtypeSpellOnlyManaForColor(spellOnly, color),
-                    (color, n) -> pool.removeSubtypeSpellOnlyMana(spellOnly, color, n));
-        }
-        Set<CardSubtype> spellOrAbility = context.subtypeSpellOrAbility();
-        if (!spellOrAbility.isEmpty()) {
-            addPerColor(list, 6, any, color -> pool.getSubtypeSpellOrAbilityManaForColor(spellOrAbility, color),
-                    (color, n) -> pool.removeSubtypeSpellOrAbilityMana(spellOrAbility, color, n));
-        }
-        Set<CardSubtype> creatureSource = context.subtypeCreatureSourceSpellOrAbility();
-        if (!creatureSource.isEmpty()) {
-            addPerColor(list, 7, any,
-                    color -> pool.getSubtypeCreatureSourceSpellOrAbilityManaForColor(creatureSource, color),
-                    (color, n) -> pool.removeSubtypeCreatureSourceSpellOrAbilityMana(creatureSource, color, n));
-        }
-        Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> orPlaneswalker = context.subtypeOrPlaneswalkerSpell();
-        if (!orPlaneswalker.isEmpty()) {
-            addPerColor(list, 8, any, color -> pool.getSubtypeOrPlaneswalkerSpellManaForColor(orPlaneswalker, color),
-                    (color, n) -> pool.removeSubtypeOrPlaneswalkerSpellMana(orPlaneswalker, color, n));
         }
         if (context.accepts(ManaSpendContext.Bucket.MYR)) {
             addOne(list, ManaColor.COLORLESS, 14, any, pool.getMyrOnlyColorless(), pool::removeMyrOnlyColorless);

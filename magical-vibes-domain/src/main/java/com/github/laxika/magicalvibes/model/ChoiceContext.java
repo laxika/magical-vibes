@@ -769,40 +769,60 @@ public sealed interface ChoiceContext {
         }
     }
 
-    record SingleColorSubtypeSpellOrAbilityManaChoice(UUID playerId, int amount,
-                                                       CardSubtype subtype, boolean fromCreature,
-                                                       UUID sourcePermanentId, UUID recipientPlayerId,
-                                                       boolean fromSnowSource, boolean fromCaveSource,
-                                                       boolean fromDesertSource)
+    /**
+     * "Add N mana of any one color" ({@code eachManaChosen} false) or "in any combination of colors" (true), spendable
+     * only as {@code restriction} allows: spells or abilities of a subtype (Smokebraider, Base Camp) or creature spells
+     * or abilities of creature sources of the chosen type (Secluded Courtyard).
+     */
+    record SubtypeSpellOrAbilityManaChoice(UUID playerId, int amount, ManaRestriction restriction,
+                                           boolean eachManaChosen, boolean fromCreature,
+                                           UUID sourcePermanentId, UUID recipientPlayerId,
+                                           boolean fromSnowSource, boolean fromCaveSource,
+                                           boolean fromDesertSource)
             implements ChoiceContext {
 
-        public SingleColorSubtypeSpellOrAbilityManaChoice(UUID playerId, int amount,
-                                                            CardSubtype subtype, boolean fromCreature) {
-            this(playerId, amount, subtype, fromCreature, null, null, false, false, false);
+        /** All {@code amount} mana of one chosen color. */
+        public static SubtypeSpellOrAbilityManaChoice oneColor(UUID playerId, int amount, ManaRestriction restriction,
+                                                               boolean fromCreature) {
+            return new SubtypeSpellOrAbilityManaChoice(playerId, amount, restriction, false, fromCreature,
+                    null, null, false, false, false);
         }
 
-        public SingleColorSubtypeSpellOrAbilityManaChoice withSourcePermanentId(UUID sourcePermanentId) {
-            return new SingleColorSubtypeSpellOrAbilityManaChoice(playerId, amount, subtype, fromCreature,
+        /** {@code amount} mana, each of its own chosen color. */
+        public static SubtypeSpellOrAbilityManaChoice anyCombination(UUID playerId, int amount,
+                                                                     ManaRestriction restriction,
+                                                                     boolean fromCreature) {
+            return new SubtypeSpellOrAbilityManaChoice(playerId, amount, restriction, true, fromCreature,
+                    null, null, false, false, false);
+        }
+
+        public SubtypeSpellOrAbilityManaChoice withAmount(int amount) {
+            return new SubtypeSpellOrAbilityManaChoice(playerId, amount, restriction, eachManaChosen, fromCreature,
                     sourcePermanentId, recipientPlayerId, fromSnowSource, fromCaveSource, fromDesertSource);
         }
 
-        public SingleColorSubtypeSpellOrAbilityManaChoice withRecipientPlayerId(UUID recipientPlayerId) {
-            return new SingleColorSubtypeSpellOrAbilityManaChoice(playerId, amount, subtype, fromCreature,
+        public SubtypeSpellOrAbilityManaChoice withSourcePermanentId(UUID sourcePermanentId) {
+            return new SubtypeSpellOrAbilityManaChoice(playerId, amount, restriction, eachManaChosen, fromCreature,
                     sourcePermanentId, recipientPlayerId, fromSnowSource, fromCaveSource, fromDesertSource);
         }
 
-        public SingleColorSubtypeSpellOrAbilityManaChoice withSnowSource(boolean fromSnowSource) {
-            return new SingleColorSubtypeSpellOrAbilityManaChoice(playerId, amount, subtype, fromCreature,
+        public SubtypeSpellOrAbilityManaChoice withRecipientPlayerId(UUID recipientPlayerId) {
+            return new SubtypeSpellOrAbilityManaChoice(playerId, amount, restriction, eachManaChosen, fromCreature,
                     sourcePermanentId, recipientPlayerId, fromSnowSource, fromCaveSource, fromDesertSource);
         }
 
-        public SingleColorSubtypeSpellOrAbilityManaChoice withCaveSource(boolean fromCaveSource) {
-            return new SingleColorSubtypeSpellOrAbilityManaChoice(playerId, amount, subtype, fromCreature,
+        public SubtypeSpellOrAbilityManaChoice withSnowSource(boolean fromSnowSource) {
+            return new SubtypeSpellOrAbilityManaChoice(playerId, amount, restriction, eachManaChosen, fromCreature,
                     sourcePermanentId, recipientPlayerId, fromSnowSource, fromCaveSource, fromDesertSource);
         }
 
-        public SingleColorSubtypeSpellOrAbilityManaChoice withDesertSource(boolean fromDesertSource) {
-            return new SingleColorSubtypeSpellOrAbilityManaChoice(playerId, amount, subtype, fromCreature,
+        public SubtypeSpellOrAbilityManaChoice withCaveSource(boolean fromCaveSource) {
+            return new SubtypeSpellOrAbilityManaChoice(playerId, amount, restriction, eachManaChosen, fromCreature,
+                    sourcePermanentId, recipientPlayerId, fromSnowSource, fromCaveSource, fromDesertSource);
+        }
+
+        public SubtypeSpellOrAbilityManaChoice withDesertSource(boolean fromDesertSource) {
+            return new SubtypeSpellOrAbilityManaChoice(playerId, amount, restriction, eachManaChosen, fromCreature,
                     sourcePermanentId, recipientPlayerId, fromSnowSource, fromCaveSource, fromDesertSource);
         }
     }
@@ -1369,37 +1389,6 @@ public sealed interface ChoiceContext {
         /** "Add N mana of any one color, spendable only to cast instant/sorcery spells" (e.g. Resonating Lute). */
         public static ManaColorChoice instantSorceryOnly(UUID playerId, int amount) {
             return new ManaColorChoice(playerId, false, amount, null, false, true, false);
-        }
-
-        /**
-         * "Add N mana in any combination of colors, spendable only to cast spells of {@code subtype}
-         * or activate abilities of permanents of that subtype" (e.g. Smokebraider). Each mana's color
-         * is chosen individually (any combination).
-         */
-        public static ManaColorChoice subtypeSpellOrAbility(UUID playerId, int amount, CardSubtype subtype) {
-            return new ManaColorChoice(playerId, false, amount, subtype, false, false, true);
-        }
-
-        public static ManaColorChoice subtypeSpellOrAbility(UUID playerId, int amount, Set<CardSubtype> subtypes) {
-            return new ManaColorChoice(playerId, false, amount, null, false, false, true,
-                    false, null, false, false, false, false, false, null, subtypes, false);
-        }
-
-        /** "Add one mana of any color" restricted to the four party creature types. */
-        public static ManaColorChoice partySpellOrAbility(UUID playerId, int amount) {
-            return new ManaColorChoice(playerId, false, amount, null, false, false, true,
-                    false, null, false, false, false, false, false, null,
-                    Set.of(CardSubtype.CLERIC, CardSubtype.ROGUE, CardSubtype.WARRIOR, CardSubtype.WIZARD), false);
-        }
-
-        /**
-         * "Add N mana of any color, spendable only to cast creature spells of the chosen type or
-         * activate abilities of creature sources of the chosen type" (Secluded Courtyard).
-         */
-        public static ManaColorChoice creatureSourceSpellOrAbility(UUID playerId, int amount,
-                                                                     CardSubtype subtype) {
-            return new ManaColorChoice(playerId, false, amount, subtype, false, false, false,
-                    true, null, false, false, false, false, false, null, null, false);
         }
 
         /**

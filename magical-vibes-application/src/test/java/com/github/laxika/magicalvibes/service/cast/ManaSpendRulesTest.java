@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.cast;
 
+import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -16,6 +17,8 @@ import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.ManaUnit;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.effect.ClassLevelUpEffect;
+import com.github.laxika.magicalvibes.model.effect.EquipEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -170,6 +173,97 @@ class ManaSpendRulesTest {
             assertThat(rules.accepts(gd, playerId, landAbilities, ManaPaidFor.ability(land, false))).isTrue();
             assertThat(rules.accepts(gd, playerId, landAbilities, ManaPaidFor.ability(artifact, false))).isFalse();
             assertThat(rules.accepts(gd, playerId, landAbilities, activatedAbility)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Mana for abilities of a subtype pays an ability of a permanent of it, never of a card elsewhere")
+        void subtypeAbilityManaPaysOnlyBattlefieldSources() {
+            ManaRestriction elementals = new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.ELEMENTAL);
+            Card elementalCard = new Card();
+            Permanent elemental = new Permanent(new Card());
+            Permanent goblin = new Permanent(new Card());
+            when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(elemental), any())).thenReturn(true);
+            when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(goblin), any())).thenReturn(false);
+            lenient().when(predicateEvaluationService.matchesCardPredicate(eq(elementalCard), any(), any(), eq(gd),
+                    eq(playerId))).thenReturn(true);
+
+            assertThat(rules.accepts(gd, playerId, elementals, ManaPaidFor.ability(elemental, false))).isTrue();
+            assertThat(rules.accepts(gd, playerId, elementals, ManaPaidFor.ability(goblin, false))).isFalse();
+            assertThat(rules.accepts(gd, playerId, elementals,
+                    new ManaPaidFor.Ability(elementalCard, null, ManaPaidFor.AbilityKind.ACTIVATED))).isFalse();
+            assertThat(rules.accepts(gd, playerId, elementals, new ManaPaidFor.SpecialAction())).isFalse();
+        }
+
+        @Test
+        @DisplayName("Mana for abilities of a subtype's sources also pays an ability of a card of it in hand (CR 109.2)")
+        void subtypeSourceManaPaysAbilitiesOfCardsInAnyZone() {
+            ManaRestriction dinosaurSources = new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.DINOSAUR, true);
+            Card dinosaurCard = new Card();
+            Card goblinCard = new Card();
+            Permanent dinosaur = new Permanent(new Card());
+            when(predicateEvaluationService.matchesCardPredicate(eq(dinosaurCard), any(), any(), eq(gd),
+                    eq(playerId))).thenReturn(true);
+            when(predicateEvaluationService.matchesCardPredicate(eq(goblinCard), any(), any(), eq(gd),
+                    eq(playerId))).thenReturn(false);
+            when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(dinosaur), any())).thenReturn(true);
+
+            assertThat(rules.accepts(gd, playerId, dinosaurSources,
+                    new ManaPaidFor.Ability(dinosaurCard, null, ManaPaidFor.AbilityKind.ACTIVATED))).isTrue();
+            assertThat(rules.accepts(gd, playerId, dinosaurSources,
+                    new ManaPaidFor.Ability(goblinCard, null, ManaPaidFor.AbilityKind.ACTIVATED))).isFalse();
+            assertThat(rules.accepts(gd, playerId, dinosaurSources, ManaPaidFor.ability(dinosaur, false))).isTrue();
+        }
+
+        @Test
+        @DisplayName("A source's subtype is read from the permanent, not its card, while it is on the battlefield")
+        void sourceSubtypeOfAPermanentIsItsCurrentOne() {
+            ManaRestriction allySources = new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.ALLY, true);
+            Card printedAlly = new Card();
+            Permanent noLongerAnAlly = new Permanent(printedAlly);
+            when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(noLongerAnAlly), any()))
+                    .thenReturn(false);
+            lenient().when(predicateEvaluationService.matchesCardPredicate(eq(printedAlly), any(), any(), eq(gd),
+                    eq(playerId))).thenReturn(true);
+
+            assertThat(rules.accepts(gd, playerId, allySources, ManaPaidFor.ability(noLongerAnAlly, false))).isFalse();
+        }
+
+        @Test
+        @DisplayName("Equipment mana pays an equip ability but no other ability of an Equipment")
+        void equipmentManaPaysOnlyEquipAbilities() {
+            ManaRestriction equipment = new ManaRestriction.EquipmentSpellsOrEquipAbilities();
+            Permanent sword = new Permanent(new Card());
+            ActivatedAbility equip = new ActivatedAbility(false, "{2}", List.of(new EquipEffect()), "Equip {2}");
+            ActivatedAbility other = new ActivatedAbility(true, "{1}", List.of(), "{1}, {T}: Do something.");
+
+            assertThat(rules.accepts(gd, playerId, equipment, ManaPaidFor.ability(sword, equip))).isTrue();
+            assertThat(rules.accepts(gd, playerId, equipment, ManaPaidFor.ability(sword, other))).isFalse();
+        }
+
+        @Test
+        @DisplayName("A class level bar's ability is paid for as a class level, not as an ordinary ability")
+        void classLevelAbilityIsPaidForAsClassLevel() {
+            Permanent talent = new Permanent(new Card());
+            ActivatedAbility levelUp = new ActivatedAbility(false, "{1}{G}", List.of(new ClassLevelUpEffect(2)),
+                    "{1}{G}: Level 2");
+
+            assertThat(ManaPaidFor.ability(talent, levelUp)).isEqualTo(
+                    ManaPaidFor.ability(talent, ManaPaidFor.AbilityKind.CLASS_LEVEL));
+        }
+
+        @Test
+        @DisplayName("Creature-source mana of a type pays a creature spell of it or an ability of a creature card of it")
+        void subtypeCreatureSourceMana() {
+            ManaRestriction.SubtypeCreatureSourceSpellsOrAbilities vampires =
+                    new ManaRestriction.SubtypeCreatureSourceSpellsOrAbilities(CardSubtype.VAMPIRE);
+            Card vampireCard = new Card();
+            when(predicateEvaluationService.matchesCardPredicate(eq(vampireCard),
+                    eq(new ManaRestriction.SubtypeCreatureSpells(CardSubtype.VAMPIRE).spellPredicate()), any(),
+                    eq(gd), eq(playerId))).thenReturn(true);
+
+            assertThat(rules.accepts(gd, playerId, vampires,
+                    new ManaPaidFor.Ability(vampireCard, null, ManaPaidFor.AbilityKind.ACTIVATED))).isTrue();
+            assertThat(rules.accepts(gd, playerId, vampires, new ManaPaidFor.SpecialAction())).isFalse();
         }
 
         @Test

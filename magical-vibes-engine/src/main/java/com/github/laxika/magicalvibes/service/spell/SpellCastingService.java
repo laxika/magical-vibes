@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.BestowCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastRequest;
@@ -361,7 +360,7 @@ public class SpellCastingService {
 
     // --- Helper records ---
 
-    private record ManaRestrictionFlags(boolean isArtifact, boolean isMyr, boolean instantSorceryOnlyColorless, Set<ManaRestriction> acceptedRestrictions, Set<CardSubtype> subtypeSpellOrAbilityContext, Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext, Set<CardSubtype> subtypeCreatureSourceSpellOrAbilityContext, Set<CardSubtype> subtypeSpellOnlyContext) {
+    private record ManaRestrictionFlags(boolean isArtifact, boolean isMyr, boolean instantSorceryOnlyColorless, Set<ManaRestriction> acceptedRestrictions) {
         /** The payment for casting {@code card} with these flags, Powerstone mana included when {@code powerstone}. */
         ManaSpendContext toSpendContext(Card card, boolean powerstone) {
             return ManaSpendContext.spell(card)
@@ -369,18 +368,12 @@ public class SpellCastingService {
                     .acceptingIf(isMyr, ManaSpendContext.Bucket.MYR)
                     .acceptingIf(instantSorceryOnlyColorless, ManaSpendContext.Bucket.INSTANT_SORCERY)
                     .acceptingIf(powerstone, ManaSpendContext.Bucket.POWERSTONE)
-                    .acceptingRestrictions(acceptedRestrictions)
-                    .withSubtypes(subtypeSpellOrAbilityContext, subtypeSpellOnlyContext,
-                            subtypeCreatureSourceSpellOrAbilityContext, subtypeOrPlaneswalkerSpellContext);
+                    .acceptingRestrictions(acceptedRestrictions);
         }
 
         boolean hasRestricted() {
             return isArtifact || isMyr || instantSorceryOnlyColorless
-                    || !acceptedRestrictions.isEmpty()
-                    || (subtypeSpellOrAbilityContext != null && !subtypeSpellOrAbilityContext.isEmpty())
-                    || (subtypeSpellOnlyContext != null && !subtypeSpellOnlyContext.isEmpty())
-                    || (subtypeCreatureSourceSpellOrAbilityContext != null && !subtypeCreatureSourceSpellOrAbilityContext.isEmpty())
-                    || (subtypeOrPlaneswalkerSpellContext != null && !subtypeOrPlaneswalkerSpellContext.isEmpty());
+                    || !acceptedRestrictions.isEmpty();
         }
     }
 
@@ -2161,52 +2154,9 @@ public class SpellCastingService {
         boolean isArtifact = gameQueryService.cardHasType(card, CardType.ARTIFACT, gameData, playerId);
         boolean isMyr = gameQueryService.cardHasSubtype(card, CardSubtype.MYR, gameData, playerId);
         boolean instantSorceryOnlyColorless = card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY);
-        Set<CardSubtype> subtypeCreatureContext = card.hasType(CardType.CREATURE)
-                ? nullToEmpty(gameQueryService.getCardSubtypes(card, gameData, playerId))
-                : Set.of();
-        // Spell-or-ability restricted mana (e.g. Smokebraider) can pay for any spell of the matching
-        // subtype, so compute subtypes for every spell (Elemental spells are creatures in practice).
-        Set<CardSubtype> subtypeSpellOrAbilityContext = new HashSet<>(
-                nullToEmpty(gameQueryService.getCardSubtypes(card, gameData, playerId)));
-        if (subtypeSpellOrAbilityContext.contains(CardSubtype.ASSASSIN)
-                || card.hasKeyword(Keyword.FREERUNNING)) {
-            subtypeSpellOrAbilityContext.add(CardSubtype.ASSASSIN_OR_FREERUNNING);
-        }
-        if (subtypeSpellOrAbilityContext.contains(CardSubtype.ASSASSIN)
-                || subtypeSpellOrAbilityContext.contains(CardSubtype.MERCENARY)
-                || subtypeSpellOrAbilityContext.contains(CardSubtype.PIRATE)
-                || subtypeSpellOrAbilityContext.contains(CardSubtype.ROGUE)
-                || subtypeSpellOrAbilityContext.contains(CardSubtype.WARLOCK)) {
-            subtypeSpellOrAbilityContext.add(CardSubtype.OUTLAW);
-        }
-        Set<CardSubtype> subtypeSpellOnlyContext = new HashSet<>(subtypeSpellOrAbilityContext);
-        if (!gameQueryService.getEffectiveCardColors(gameData, card).isEmpty()) {
-            subtypeSpellOrAbilityContext.remove(CardSubtype.ELDRAZI);
-        }
-        Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext =
-                new HashSet<>();
-        if (card.hasType(CardType.PLANESWALKER)) {
-            subtypeOrPlaneswalkerSpellContext.add(new ManaRestriction.SubtypeOrPlaneswalkerSpells());
-        }
-        if (subtypeSpellOrAbilityContext.contains(CardSubtype.ELEMENTAL)
-                || (card.hasType(CardType.PLANESWALKER)
-                && subtypeSpellOrAbilityContext.contains(CardSubtype.CHANDRA))) {
-            subtypeOrPlaneswalkerSpellContext.add(new ManaRestriction.SubtypeOrPlaneswalkerSpells(
-                    CardSubtype.ELEMENTAL, CardSubtype.CHANDRA));
-        }
-        if (subtypeSpellOrAbilityContext.contains(CardSubtype.AURA)
-                || subtypeSpellOrAbilityContext.contains(CardSubtype.EQUIPMENT)) {
-            subtypeOrPlaneswalkerSpellContext.add(ManaRestriction.SubtypeOrPlaneswalkerSpells.auraOrEquipmentSpells());
-        }
         return new ManaRestrictionFlags(isArtifact, isMyr, instantSorceryOnlyColorless,
                 manaSpendRules.acceptedFor(gameData, playerId,
-                        ManaPaidFor.Spell.of(card, kicked && !card.hasKeyword(Keyword.BARGAIN), xValue)),
-                subtypeSpellOrAbilityContext, subtypeOrPlaneswalkerSpellContext, subtypeCreatureContext,
-                subtypeSpellOnlyContext);
-    }
-
-    private static Set<CardSubtype> nullToEmpty(Set<CardSubtype> subtypes) {
-        return subtypes != null ? subtypes : Set.of();
+                        ManaPaidFor.Spell.of(card, kicked && !card.hasKeyword(Keyword.BARGAIN), xValue)));
     }
 
     private StackEntryType cardTypeToStackEntryType(CardType type) {
@@ -13751,16 +13701,6 @@ public class SpellCastingService {
         ManaPool.OutsideStartingDeckSpellOnlyManaState outsideStartingDeckMana =
                 !gameData.startingDeckCardIds.getOrDefault(playerId, Set.of()).contains(card.getId())
                         ? pool.promoteOutsideStartingDeckSpellOnlyMana() : null;
-        Set<CardSubtype> subtypeOrLegendaryCreatureContext = card.hasType(CardType.CREATURE)
-                ? (gameData.supertypesOf(card).contains(CardSupertype.LEGENDARY)
-                || card.hasKeyword(Keyword.CHANGELING))
-                ? EnumSet.allOf(CardSubtype.class)
-                : nullToEmpty(gameQueryService.getCardSubtypes(card, gameData, playerId))
-                : Set.of();
-        ManaPool.SubtypeOrLegendaryCreatureManaState subtypeOrLegendaryMana =
-                subtypeOrLegendaryCreatureContext.isEmpty()
-                        ? null
-                        : pool.promoteSubtypeOrLegendaryCreatureMana(subtypeOrLegendaryCreatureContext);
         // "As though it were mana of any color to cast [these] spells" (Oath of Nissa, Nathan Drake) pays as the any-color
         // conversion, which leaves a {C} symbol to colorless mana (CR 107.4c), not as any type.
         boolean anyColorForThisSpell = !pool.isAllManaSpendableAsAnyColor()
@@ -13787,9 +13727,6 @@ public class SpellCastingService {
                 pool.setAllManaSpendableAsAnyColor(false);
             }
             pool.setFiringRiders(previousFiringRiders);
-            if (subtypeOrLegendaryMana != null) {
-                pool.restorePromotedSubtypeOrLegendaryCreatureMana(subtypeOrLegendaryMana);
-            }
             if (outsideStartingDeckMana != null) {
                 pool.restorePromotedOutsideStartingDeckSpellOnlyMana(outsideStartingDeckMana);
             }

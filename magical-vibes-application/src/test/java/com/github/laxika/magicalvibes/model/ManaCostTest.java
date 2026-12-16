@@ -929,7 +929,7 @@ class ManaCostTest {
             ManaRestriction.SubtypeOrPlaneswalkerSpells restriction =
                     new ManaRestriction.SubtypeOrPlaneswalkerSpells(CardSubtype.ELEMENTAL, CardSubtype.CHANDRA);
             ManaPool pool = new ManaPool();
-            pool.addSubtypeOrPlaneswalkerSpellMana(restriction, ManaColor.RED, 1);
+            restriction.applyTo(pool, ManaColor.RED, 1);
             ManaCost cost = new ManaCost("{R}");
 
             assertThat(cost.canPay(pool, 0, false, false, false, false, false,
@@ -946,7 +946,7 @@ class ManaCostTest {
             ManaRestriction.SubtypeOrPlaneswalkerSpells restriction =
                     new ManaRestriction.SubtypeOrPlaneswalkerSpells(CardSubtype.ELEMENTAL, CardSubtype.CHANDRA);
             ManaPool pool = new ManaPool();
-            pool.addSubtypeOrPlaneswalkerSpellMana(restriction, ManaColor.RED, 1);
+            restriction.applyTo(pool, ManaColor.RED, 1);
             ManaCost cost = new ManaCost("{R/G}");
 
             assertThat(cost.canPay(pool, 0, false, false, false, false, false,

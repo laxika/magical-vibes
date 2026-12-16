@@ -484,7 +484,6 @@ class AbilityActivationServiceTest {
             Permanent perm = addReadyPermanent(player1Id, creature);
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
-            when(gameQueryService.isCreature(gameData, perm)).thenReturn(true);
 
             assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)

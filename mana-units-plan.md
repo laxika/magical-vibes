@@ -170,5 +170,15 @@ before/after diffs), with the rules behaviour unchanged unless a bug is found (t
   mana; Geosurge red pays {R/P} without the lend/return hack. Follow-ups: dead legacy positional flags and
   `colorlessPermanentContext` (step 13); `PlainSource.CREATURE` (Myr Superion) excludes restricted units.
   Merged after 9 and 11: one open payment per spell payment carrying kicked and X; alternative-cost payments now
-  open one too (restricted units weren't accepted there);  is the single helper for
+  open one too (restricted units weren't accepted there); `withSpellPaymentOpen` is the single helper for
   affordability and the view. Follow-up: the kicker payment opens with X 0.
+- **Step 8.** Subtype family (9 stores) are units. `SubtypeSpellsOrAbilities(Set<CardSubtype>, anyZoneSources)`,
+  `EquipmentSpellsOrEquipAbilities` (`AbilityKind.EQUIP`, CR 702.6a), `SubtypeCreatureSourceSpellsOrAbilities`;
+  `ManaPaymentPredicate.SourceAbilities(PermanentPredicate, CardPredicate)`; `ManaPaidFor.ability(Permanent,
+  ActivatedAbility)` picks the kind; subtype choice is `ChoiceContext.SubtypeSpellOrAbilityManaChoice`. Fixes (CR
+  109.2): "[type] source" wordings (Avengers Tower, Brotherhood HQ, Ixalli's Lorekeeper, Jasmine Dragon Tea Shop,
+  Woodland Weavemaster, Discreet Retreat, Villainous Hideout, Secluded Courtyard) pay abilities of cards in any zone;
+  "abilities of [type]s" (Smokebraider, Primal Beyond, Eldrazi Temple, ...) only permanents; effective subtypes;
+  class levels judged as CLASS_LEVEL in availability; The Ringhart Crest with no chosen type still pays legendary
+  creature spells; subtype-choice mana keeps provenance. Follow-ups: legacy subtype parameters on ManaCost overloads,
+  dead ManaColorChoice components, fold `CreatureSourceAbilities` into `SourceAbilities` (step 13).

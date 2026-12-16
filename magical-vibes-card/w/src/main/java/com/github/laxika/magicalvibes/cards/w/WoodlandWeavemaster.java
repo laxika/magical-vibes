@@ -40,7 +40,7 @@ public class WoodlandWeavemaster extends Card {
                 null,
                 List.of(new AwardAnyColorManaEffect(
                         new SourcePower(), ManaSpendRestriction.SUBTYPE_SPELL_OR_ABILITY, CardSubtype.ELF, false,
-                        false)),
+                        false).withAbilitiesOfSourcesInAnyZone()),
                 "{T}: Add X mana of any one color, where X is this creature's power. Spend this mana only to cast Elf spells and activate abilities of Elf sources."
         ));
     }

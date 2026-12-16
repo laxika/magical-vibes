@@ -21,7 +21,7 @@ public class BrotherhoodHeadquarters extends Card {
                 null,
                 List.of(new AwardAnyColorManaEffect(
                         1, ManaSpendRestriction.SUBTYPE_SPELL_OR_ABILITY,
-                        CardSubtype.ASSASSIN_OR_FREERUNNING)),
+                        CardSubtype.ASSASSIN_OR_FREERUNNING).withAbilitiesOfSourcesInAnyZone()),
                 "{T}: Add one mana of any color. Spend this mana only to cast an Assassin spell or a spell that has freerunning, or to activate an ability of an Assassin source."
         ));
     }

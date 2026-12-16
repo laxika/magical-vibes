@@ -29,13 +29,18 @@ import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSupertypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsColorlessPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * Spending restriction attached to mana produced by {@link AwardRestrictedManaEffect} (CR 106.6). A
@@ -616,17 +621,110 @@ public sealed interface ManaRestriction {
         }
     }
 
-    /** Mana spendable only to cast spells of the given subtype or activate equip abilities. */
-    record SubtypeSpellsOrAbilities(CardSubtype subtype) implements ManaRestriction {
+    /**
+     * Mana spendable only to cast spells with one of {@code subtypes} or to activate abilities of permanents with one
+     * of them (Smokebraider: "abilities of Elementals"), or, when {@code anyZoneSources}, of sources with one of them in
+     * any zone, cards in hand or a graveyard included (Ixalli's Lorekeeper: "an ability of a Dinosaur source"; CR
+     * 109.2). {@link CardSubtype#OUTLAW} stands for the five outlaw types and {@link CardSubtype#ASSASSIN_OR_FREERUNNING}
+     * for Assassin spells, spells with freerunning and Assassin sources (Brotherhood Headquarters).
+     */
+    record SubtypeSpellsOrAbilities(Set<CardSubtype> subtypes, boolean anyZoneSources) implements UnitRestriction {
+        public SubtypeSpellsOrAbilities {
+            subtypes = Set.copyOf(subtypes);
+        }
+
+        /** Spells of {@code subtype} or abilities of permanents of {@code subtype}. */
+        public SubtypeSpellsOrAbilities(CardSubtype subtype) {
+            this(Set.of(subtype), false);
+        }
+
+        /** Spells of {@code subtype} or abilities of {@code subtype} sources, in any zone when {@code anyZoneSources}. */
+        public SubtypeSpellsOrAbilities(CardSubtype subtype, boolean anyZoneSources) {
+            this(Set.of(subtype), anyZoneSources);
+        }
+
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addSubtypeSpellOrAbilityMana(subtype, color, amount);
+        public ManaPaymentPredicate payments() {
+            PermanentPredicate permanents = new PermanentAnyOfPredicate(sourceSubtypes(subtypes).stream()
+                    .<PermanentPredicate>map(PermanentHasSubtypePredicate::new)
+                    .toList());
+            ManaPaymentPredicate abilities = anyZoneSources
+                    ? new ManaPaymentPredicate.SourceAbilities(permanents, new CardAnyOfPredicate(
+                    sourceSubtypes(subtypes).stream().<CardPredicate>map(CardSubtypePredicate::new).toList()))
+                    : new ManaPaymentPredicate.Abilities(null, permanents);
+            return new ManaPaymentPredicate.AnyOf(List.of(
+                    new ManaPaymentPredicate.Spells(spellSubtypes(subtypes)), abilities));
         }
 
         @Override
         public String description() {
-            return subtype + " spells or abilities only";
+            return subtypes.stream().map(CardSubtype::getDisplayName).sorted().collect(Collectors.joining("/"))
+                    + " spells or abilities only";
         }
+    }
+
+    /** "Spend this mana only to cast an Equipment spell or activate an equip ability" (Freya Crescent). */
+    record EquipmentSpellsOrEquipAbilities() implements UnitRestriction {
+        @Override
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.AnyOf(List.of(
+                    new ManaPaymentPredicate.Spells(new CardSubtypePredicate(CardSubtype.EQUIPMENT)),
+                    new ManaPaymentPredicate.Abilities(ManaPaidFor.AbilityKind.EQUIP, null)));
+        }
+
+        @Override
+        public String description() {
+            return "Equipment spells or equip abilities only";
+        }
+    }
+
+    /**
+     * Mana spendable only to cast creature spells of {@code subtype} or to activate abilities of creature sources of
+     * {@code subtype}, creature cards in any zone included (Secluded Courtyard; CR 109.2).
+     */
+    record SubtypeCreatureSourceSpellsOrAbilities(CardSubtype subtype) implements UnitRestriction {
+        @Override
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.AnyOf(List.of(
+                    new ManaPaymentPredicate.Spells(new SubtypeCreatureSpells(subtype).spellPredicate()),
+                    new ManaPaymentPredicate.SourceAbilities(
+                            new PermanentAllOfPredicate(List.of(new PermanentIsCreaturePredicate(),
+                                    new PermanentHasSubtypePredicate(subtype))),
+                            new SubtypeCreatureSpells(subtype).spellPredicate())));
+        }
+
+        @Override
+        public String description() {
+            return subtype + " creature spells or abilities of " + subtype + " creature sources only";
+        }
+    }
+
+    /** A spell with one of {@code subtypes}, the outlaw and Assassin-or-freerunning stand-ins expanded. */
+    private static CardPredicate spellSubtypes(Set<CardSubtype> subtypes) {
+        List<CardPredicate> options = new ArrayList<>();
+        for (CardSubtype subtype : subtypes.stream().sorted().toList()) {
+            if (subtype == CardSubtype.ASSASSIN_OR_FREERUNNING) {
+                options.add(new CardSubtypePredicate(CardSubtype.ASSASSIN));
+                options.add(new CardKeywordPredicate(Keyword.FREERUNNING));
+            } else {
+                sourceSubtypes(Set.of(subtype)).forEach(type -> options.add(new CardSubtypePredicate(type)));
+            }
+        }
+        return new CardAnyOfPredicate(options);
+    }
+
+    /** The subtypes an ability's source may have, the outlaw and Assassin-or-freerunning stand-ins expanded. */
+    private static List<CardSubtype> sourceSubtypes(Set<CardSubtype> subtypes) {
+        List<CardSubtype> types = new ArrayList<>();
+        for (CardSubtype subtype : subtypes.stream().sorted().toList()) {
+            switch (subtype) {
+                case OUTLAW -> types.addAll(List.of(CardSubtype.ASSASSIN, CardSubtype.MERCENARY, CardSubtype.PIRATE,
+                        CardSubtype.ROGUE, CardSubtype.WARLOCK));
+                case ASSASSIN_OR_FREERUNNING -> types.add(CardSubtype.ASSASSIN);
+                default -> types.add(subtype);
+            }
+        }
+        return types;
     }
 
     /** "Spend this mana only to activate abilities" (Cryptic Trilobite). */
@@ -755,15 +853,15 @@ public sealed interface ManaRestriction {
         }
     }
 
-    /** Mana spendable only to cast spells with one of the given subtypes. */
-    record SubtypeSpellOnly(Set<CardSubtype> subtypes) implements ManaRestriction {
+    /** Mana spendable only to cast spells with one of the given subtypes (Master of Dark Rites, Sliver Hive). */
+    record SubtypeSpellOnly(Set<CardSubtype> subtypes) implements SpellRestriction {
         public SubtypeSpellOnly {
             subtypes = Set.copyOf(subtypes);
         }
 
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addSubtypeSpellOnlyMana(subtypes, color, amount);
+        public CardPredicate spellPredicate() {
+            return spellSubtypes(subtypes);
         }
 
         @Override
@@ -772,11 +870,18 @@ public sealed interface ManaRestriction {
         }
     }
 
-    /** Colorless mana spendable only to cast colorless spells or activate abilities of the given subtype. */
-    record ColorlessSubtypeSpellsOrAbilities(CardSubtype subtype) implements ManaRestriction {
+    /**
+     * Mana spendable only to cast colorless spells of {@code subtype} or to activate abilities of colorless permanents
+     * of {@code subtype} (Eldrazi Temple), not of such cards in other zones (its ruling).
+     */
+    record ColorlessSubtypeSpellsOrAbilities(CardSubtype subtype) implements UnitRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addColorlessSubtypeSpellOrAbilityMana(subtype, amount);
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.AnyOf(List.of(
+                    new ManaPaymentPredicate.Spells(new CardAllOfPredicate(List.of(new CardIsColorlessPredicate(),
+                            new CardSubtypePredicate(subtype)))),
+                    new ManaPaymentPredicate.Abilities(null, new PermanentAllOfPredicate(List.of(
+                            new PermanentIsColorlessPredicate(), new PermanentHasSubtypePredicate(subtype))))));
         }
 
         @Override
@@ -848,19 +953,30 @@ public sealed interface ManaRestriction {
         }
     }
 
-    /** Mana spendable only to cast spells with {@code spellSubtype} or planeswalker spells of {@code planeswalkerSubtype}. */
-    record SubtypeOrLegendaryCreatureSpells(CardSubtype subtype) implements ManaRestriction {
+    /**
+     * Mana spendable only to cast a creature spell of {@code subtype} or a legendary creature spell (The Ringhart
+     * Crest). A {@code null} subtype is the type chosen for the mana's source, which the mana takes as it is added;
+     * mana from a source with no chosen type can be spent only on legendary creature spells.
+     */
+    record SubtypeOrLegendaryCreatureSpells(CardSubtype subtype) implements SpellRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            applyTo(pool, color, amount, subtype);
+        public CardPredicate spellPredicate() {
+            CardPredicate legendary = new CardSupertypePredicate(CardSupertype.LEGENDARY);
+            return new CardAllOfPredicate(List.of(new CardTypePredicate(CardType.CREATURE), subtype == null ? legendary
+                    : new CardAnyOfPredicate(List.of(new CardSubtypePredicate(subtype), legendary))));
         }
 
         @Override
         public void applyTo(ManaPool pool, ManaColor color, int amount, CardSubtype sourceChosenSubtype) {
+            applyTo(pool, color, amount, ManaProvenance.NONE, sourceChosenSubtype);
+        }
+
+        @Override
+        public void applyTo(ManaPool pool, ManaColor color, int amount, ManaProvenance provenance,
+                            CardSubtype sourceChosenSubtype) {
             CardSubtype effectiveSubtype = subtype != null ? subtype : sourceChosenSubtype;
-            if (effectiveSubtype != null) {
-                pool.addSubtypeOrLegendaryCreatureMana(effectiveSubtype, color, amount);
-            }
+            pool.add(new ManaUnit(color, new SubtypeOrLegendaryCreatureSpells(effectiveSubtype), riders(), provenance,
+                    ManaExpiry.STEP), amount);
         }
 
         @Override
@@ -869,29 +985,34 @@ public sealed interface ManaRestriction {
         }
     }
 
-    record SubtypeOrPlaneswalkerSpells(CardSubtype spellSubtype, CardSubtype planeswalkerSubtype) implements ManaRestriction {
+    /**
+     * Mana spendable only to cast spells with {@code spellSubtype} or planeswalker spells of {@code planeswalkerSubtype}
+     * (Chandra's Embercat: "an Elemental spell or a Chandra planeswalker spell"); with neither, any planeswalker spell
+     * (Gideon's Memorial).
+     */
+    record SubtypeOrPlaneswalkerSpells(CardSubtype spellSubtype, CardSubtype planeswalkerSubtype)
+            implements SpellRestriction {
         /** Mana spendable only to cast planeswalker spells. */
         public SubtypeOrPlaneswalkerSpells() {
             this(null, null);
         }
 
-        /** Mana spendable only to cast Aura or Equipment spells. */
-        public static SubtypeOrPlaneswalkerSpells auraOrEquipmentSpells() {
-            return new SubtypeOrPlaneswalkerSpells(CardSubtype.AURA, CardSubtype.EQUIPMENT);
-        }
-
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addSubtypeOrPlaneswalkerSpellMana(this, color, amount);
+        public CardPredicate spellPredicate() {
+            List<CardPredicate> options = new ArrayList<>();
+            if (spellSubtype != null) {
+                options.add(new CardSubtypePredicate(spellSubtype));
+            }
+            CardPredicate planeswalker = new CardTypePredicate(CardType.PLANESWALKER);
+            options.add(planeswalkerSubtype == null ? planeswalker
+                    : new CardAllOfPredicate(List.of(planeswalker, new CardSubtypePredicate(planeswalkerSubtype))));
+            return new CardAnyOfPredicate(options);
         }
 
         @Override
         public String description() {
             if (spellSubtype == null && planeswalkerSubtype == null) {
                 return "planeswalker spells only";
-            }
-            if (spellSubtype == CardSubtype.AURA && planeswalkerSubtype == CardSubtype.EQUIPMENT) {
-                return "Aura or Equipment spells only";
             }
             return spellSubtype + " or " + planeswalkerSubtype + " planeswalker spells only";
         }

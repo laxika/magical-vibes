@@ -71,8 +71,6 @@ public class ManaPool {
     /** The subset of Powerstone mana that survives step and phase transitions until end of turn. */
     private int persistentPowerstoneOnlyColorless;
     private int myrOnlyColorless;
-    /** Per-subtype colorless mana spendable only for matching spells or abilities. */
-    private final Map<CardSubtype, Integer> colorlessSubtypeSpellOrAbilityMana = new HashMap<>();
     private int instantSorceryOnlyColorless;
     private int foretellOrInstantSorceryOnlyColorless;
     private int disturbOrInstantSorceryOnlyColorless;
@@ -82,7 +80,6 @@ public class ManaPool {
     private final EnumMap<ManaColor, Integer> foretellOrInstantSorceryOnlyColored = new EnumMap<>(ManaColor.class);
     private final EnumMap<ManaColor, Integer> disturbOrInstantSorceryOnlyColored = new EnumMap<>(ManaColor.class);
     private final EnumMap<ManaColor, Integer> foretellSpellOnlyColored = new EnumMap<>(ManaColor.class);
-    private final Map<CardSubtype, EnumMap<ManaColor, Integer>> subtypeOrLegendaryCreatureMana = new HashMap<>();
     /** Per-color mana that can only be spent to cast spells with flashback from a graveyard (e.g. Altar of the Lost). */
     private final EnumMap<ManaColor, Integer> flashbackOnlyMana = new EnumMap<>(ManaColor.class);
     /** Per-color mana that can only be spent to cast spells from a graveyard. */
@@ -106,29 +103,6 @@ public class ManaPool {
     private final EnumMap<ManaColor, Integer> outsideStartingDeckSpellOnlyMana = new EnumMap<>(ManaColor.class);
     /** Outside-starting-deck-only mana temporarily promoted during an eligible spell payment. */
     private final EnumMap<ManaColor, Integer> promotedOutsideStartingDeckSpellOnlyMana = new EnumMap<>(ManaColor.class);
-    /**
-     * Per-subtype, per-color mana that can only be spent to cast spells with a matching subtype OR to
-     * activate abilities of permanents with that subtype (e.g. Smokebraider). Distinct from creature-spell
-     * mana of a subtype, which is spell-only.
-     */
-    private final Map<CardSubtype, EnumMap<ManaColor, Integer>> subtypeSpellOrAbilityMana = new HashMap<>();
-    /**
-     * Subtypes whose spell-or-ability mana in this pool was produced under wording whose "source of
-     * that type" also covers cards outside the battlefield (the Lorwyn Eclipsed rulings), so it may
-     * pay for an ability a card in hand activates (cycling). Older wordings (Smokebraider, Primal
-     * Beyond) are limited to sources on the battlefield and never add to this set.
-     */
-    private final Set<CardSubtype> anyZoneAbilitySourceSubtypes = EnumSet.noneOf(CardSubtype.class);
-    /** Per-subtype-set, per-color mana spendable for any one of the listed subtypes. */
-    private final Map<Set<CardSubtype>, EnumMap<ManaColor, Integer>> subtypeSetSpellOrAbilityMana = new HashMap<>();
-    /** Per-color mana that can only be spent to cast spells with any of the matching subtypes. */
-    private final Map<Set<CardSubtype>, EnumMap<ManaColor, Integer>> subtypeSpellOnlyMana = new HashMap<>();
-    /** Per-subtype, per-color mana spendable only for creature spells or creature-source abilities. */
-    private final Map<CardSubtype, EnumMap<ManaColor, Integer>> subtypeCreatureSourceSpellOrAbilityMana = new HashMap<>();
-    /** Per-restriction, per-color mana that can only be spent on a subtype or matching planeswalker spell. */
-    private final Map<ManaRestriction.SubtypeOrPlaneswalkerSpells, EnumMap<ManaColor, Integer>> subtypeOrPlaneswalkerSpellMana = new HashMap<>();
-    /** Mana spendable for any Cleric, Rogue, Warrior, or Wizard spell or ability (Base Camp). */
-    private final EnumMap<ManaColor, Integer> partySpellOrAbilityMana = new EnumMap<>(ManaColor.class);
     /**
      * Per-exiled-card, per-color mana that may only be spent to cast that one exiled card (Ice
      * Cauldron — "spend this mana only to cast the last card exiled with this artifact"). Keyed by
@@ -184,7 +158,6 @@ public class ManaPool {
             disturbOrInstantSorceryOnlyColored.put(color, 0);
             artifactOnlyMana.put(color, 0);
             artifactSpellOnlyMana.put(color, 0);
-            partySpellOrAbilityMana.put(color, 0);
             exiledSpellOnlyMana.put(color, 0);
         }
     }
@@ -210,20 +183,11 @@ public class ManaPool {
         mergeMana(artifactOnlyMana, source.artifactOnlyMana);
         mergeMana(artifactSpellOnlyMana, source.artifactSpellOnlyMana);
         mergeMana(artifactAbilityOnlyMana, source.artifactAbilityOnlyMana);
-        mergeMana(colorlessSubtypeSpellOrAbilityMana, source.colorlessSubtypeSpellOrAbilityMana);
         mergeMana(instantSorceryOnlyColored, source.instantSorceryOnlyColored);
         mergeMana(foretellOrInstantSorceryOnlyColored, source.foretellOrInstantSorceryOnlyColored);
         mergeMana(disturbOrInstantSorceryOnlyColored, source.disturbOrInstantSorceryOnlyColored);
         mergeMana(foretellSpellOnlyColored, source.foretellSpellOnlyColored);
-        mergeMana(partySpellOrAbilityMana, source.partySpellOrAbilityMana);
         mergeMana(exiledSpellOnlyMana, source.exiledSpellOnlyMana);
-        mergeTrackedMana(subtypeOrLegendaryCreatureMana, source.subtypeOrLegendaryCreatureMana);
-        mergeTrackedMana(subtypeSpellOrAbilityMana, source.subtypeSpellOrAbilityMana);
-        anyZoneAbilitySourceSubtypes.addAll(source.anyZoneAbilitySourceSubtypes);
-        mergeTrackedMana(subtypeSetSpellOrAbilityMana, source.subtypeSetSpellOrAbilityMana);
-        mergeTrackedMana(subtypeSpellOnlyMana, source.subtypeSpellOnlyMana);
-        mergeTrackedMana(subtypeCreatureSourceSpellOrAbilityMana, source.subtypeCreatureSourceSpellOrAbilityMana);
-        mergeTrackedMana(subtypeOrPlaneswalkerSpellMana, source.subtypeOrPlaneswalkerSpellMana);
         mergeTrackedMana(exiledCardOnlyMana, source.exiledCardOnlyMana);
         artifactOnlyColorless += source.artifactOnlyColorless;
         artifactSpellOnlyColorless += source.artifactSpellOnlyColorless;
@@ -277,7 +241,6 @@ public class ManaPool {
         this.powerstoneOnlyColorless = source.powerstoneOnlyColorless;
         this.persistentPowerstoneOnlyColorless = source.persistentPowerstoneOnlyColorless;
         this.myrOnlyColorless = source.myrOnlyColorless;
-        colorlessSubtypeSpellOrAbilityMana.putAll(source.colorlessSubtypeSpellOrAbilityMana);
         this.instantSorceryOnlyColorless = source.instantSorceryOnlyColorless;
         this.foretellOrInstantSorceryOnlyColorless = source.foretellOrInstantSorceryOnlyColorless;
         this.disturbOrInstantSorceryOnlyColorless = source.disturbOrInstantSorceryOnlyColorless;
@@ -286,28 +249,6 @@ public class ManaPool {
         foretellOrInstantSorceryOnlyColored.putAll(source.foretellOrInstantSorceryOnlyColored);
         disturbOrInstantSorceryOnlyColored.putAll(source.disturbOrInstantSorceryOnlyColored);
         foretellSpellOnlyColored.putAll(source.foretellSpellOnlyColored);
-        for (Map.Entry<CardSubtype, EnumMap<ManaColor, Integer>> entry : source.subtypeOrLegendaryCreatureMana.entrySet()) {
-            subtypeOrLegendaryCreatureMana.put(entry.getKey(), new EnumMap<>(entry.getValue()));
-        }
-        for (Map.Entry<CardSubtype, EnumMap<ManaColor, Integer>> entry : source.subtypeSpellOrAbilityMana.entrySet()) {
-            subtypeSpellOrAbilityMana.put(entry.getKey(), new EnumMap<>(entry.getValue()));
-        }
-        anyZoneAbilitySourceSubtypes.clear();
-        anyZoneAbilitySourceSubtypes.addAll(source.anyZoneAbilitySourceSubtypes);
-        for (Map.Entry<Set<CardSubtype>, EnumMap<ManaColor, Integer>> entry
-                : source.subtypeSetSpellOrAbilityMana.entrySet()) {
-            subtypeSetSpellOrAbilityMana.put(entry.getKey(), new EnumMap<>(entry.getValue()));
-        }
-        for (Map.Entry<Set<CardSubtype>, EnumMap<ManaColor, Integer>> entry : source.subtypeSpellOnlyMana.entrySet()) {
-            subtypeSpellOnlyMana.put(entry.getKey(), new EnumMap<>(entry.getValue()));
-        }
-        for (Map.Entry<CardSubtype, EnumMap<ManaColor, Integer>> entry : source.subtypeCreatureSourceSpellOrAbilityMana.entrySet()) {
-            subtypeCreatureSourceSpellOrAbilityMana.put(entry.getKey(), new EnumMap<>(entry.getValue()));
-        }
-        for (Map.Entry<ManaRestriction.SubtypeOrPlaneswalkerSpells, EnumMap<ManaColor, Integer>> entry : source.subtypeOrPlaneswalkerSpellMana.entrySet()) {
-            subtypeOrPlaneswalkerSpellMana.put(entry.getKey(), new EnumMap<>(entry.getValue()));
-        }
-        partySpellOrAbilityMana.putAll(source.partySpellOrAbilityMana);
         for (Map.Entry<UUID, EnumMap<ManaColor, Integer>> entry : source.exiledCardOnlyMana.entrySet()) {
             exiledCardOnlyMana.put(entry.getKey(), new EnumMap<>(entry.getValue()));
         }
@@ -733,7 +674,6 @@ public class ManaPool {
         powerstoneOnlyColorless = 0;
         persistentPowerstoneOnlyColorless = 0;
         myrOnlyColorless = 0;
-        colorlessSubtypeSpellOrAbilityMana.clear();
         instantSorceryOnlyColorless = 0;
         foretellOrInstantSorceryOnlyColorless = 0;
         disturbOrInstantSorceryOnlyColorless = 0;
@@ -744,14 +684,6 @@ public class ManaPool {
             disturbOrInstantSorceryOnlyColored.put(color, 0);
             foretellSpellOnlyColored.put(color, 0);
         }
-        subtypeSpellOrAbilityMana.clear();
-        subtypeSetSpellOrAbilityMana.clear();
-        anyZoneAbilitySourceSubtypes.clear();
-        subtypeSpellOnlyMana.clear();
-        subtypeCreatureSourceSpellOrAbilityMana.clear();
-        subtypeOrPlaneswalkerSpellMana.clear();
-        subtypeOrLegendaryCreatureMana.clear();
-        partySpellOrAbilityMana.replaceAll((color, amount) -> 0);
         exiledCardOnlyMana.clear();
         exiledSpellOnlyMana.replaceAll((color, amount) -> 0);
     }
@@ -807,7 +739,6 @@ public class ManaPool {
         total += getArtifactAbilityOnlyManaTotal();
         total += powerstoneOnlyColorless;
         total += myrOnlyColorless;
-        total += colorlessSubtypeSpellOrAbilityMana.values().stream().mapToInt(Integer::intValue).sum();
         total += instantSorceryOnlyColorless;
         total += foretellOrInstantSorceryOnlyColorless;
         total += disturbOrInstantSorceryOnlyColorless;
@@ -827,39 +758,6 @@ public class ManaPool {
         total += getNonHandSpellOnlyManaTotal();
         total += getNonOwnedSpellOnlyManaTotal();
         total += getOutsideStartingDeckSpellOnlyManaTotal();
-        for (EnumMap<ManaColor, Integer> colorMap : subtypeOrLegendaryCreatureMana.values()) {
-            for (int value : colorMap.values()) {
-                total += value;
-            }
-        }
-        for (EnumMap<ManaColor, Integer> colorMap : subtypeSpellOrAbilityMana.values()) {
-            for (int value : colorMap.values()) {
-                total += value;
-            }
-        }
-        for (EnumMap<ManaColor, Integer> colorMap : subtypeSetSpellOrAbilityMana.values()) {
-            for (int value : colorMap.values()) {
-                total += value;
-            }
-        }
-        for (EnumMap<ManaColor, Integer> colorMap : subtypeSpellOnlyMana.values()) {
-            for (int value : colorMap.values()) {
-                total += value;
-            }
-        }
-        for (EnumMap<ManaColor, Integer> colorMap : subtypeCreatureSourceSpellOrAbilityMana.values()) {
-            for (int value : colorMap.values()) {
-                total += value;
-            }
-        }
-        for (EnumMap<ManaColor, Integer> colorMap : subtypeOrPlaneswalkerSpellMana.values()) {
-            for (int value : colorMap.values()) {
-                total += value;
-            }
-        }
-        for (int value : partySpellOrAbilityMana.values()) {
-            total += value;
-        }
         for (EnumMap<ManaColor, Integer> colorMap : exiledCardOnlyMana.values()) {
             for (int value : colorMap.values()) {
                 total += value;
@@ -1399,17 +1297,10 @@ public class ManaPool {
         myrOnlyColorless = Math.max(0, myrOnlyColorless - amount);
     }
 
+    /** Colorless mana spendable only on colorless spells or abilities of colorless permanents of {@code subtype}. */
     public int getColorlessSubtypeSpellOrAbilityMana(CardSubtype subtype) {
-        return colorlessSubtypeSpellOrAbilityMana.getOrDefault(subtype, 0);
-    }
-
-    public void addColorlessSubtypeSpellOrAbilityMana(CardSubtype subtype, int amount) {
-        colorlessSubtypeSpellOrAbilityMana.merge(subtype, amount, Integer::sum);
-    }
-
-    public void removeColorlessSubtypeSpellOrAbilityMana(CardSubtype subtype, int amount) {
-        int current = colorlessSubtypeSpellOrAbilityMana.getOrDefault(subtype, 0);
-        colorlessSubtypeSpellOrAbilityMana.put(subtype, Math.max(0, current - amount));
+        return getRestrictedMana(restriction -> restriction instanceof ManaRestriction.ColorlessSubtypeSpellsOrAbilities mana
+                && mana.subtype() == subtype, ManaColor.COLORLESS);
     }
 
     /** Colorless mana spendable only on colorless spells, colorless permanents' abilities and costs with {C}. */
@@ -2159,74 +2050,26 @@ public class ManaPool {
         disturbOrInstantSorceryOnlyColored.put(color, Math.max(0, current - amount));
     }
 
-    private EnumMap<ManaColor, Integer> bucketFor(Map<CardSubtype, EnumMap<ManaColor, Integer>> buckets, CardSubtype subtype) {
-        return buckets.computeIfAbsent(subtype, k -> {
-            EnumMap<ManaColor, Integer> m = new EnumMap<>(ManaColor.class);
-            for (ManaColor c : ManaColor.values()) m.put(c, 0);
-            return m;
-        });
-    }
-
-    /** Marks {@code subtypes} as spendable on abilities of such cards in any zone (see the field's docs). */
-    public void allowAbilitiesOfSourcesInAnyZone(Set<CardSubtype> subtypes) {
-        anyZoneAbilitySourceSubtypes.addAll(subtypes);
-    }
-
-    public Set<CardSubtype> getAnyZoneAbilitySourceSubtypes() {
-        return Set.copyOf(anyZoneAbilitySourceSubtypes);
-    }
-
+    /** Adds mana spendable only to cast spells of {@code subtype} or activate abilities of permanents of it. */
     public void addSubtypeSpellOrAbilityMana(CardSubtype subtype, ManaColor color, int amount) {
-        subtypeSpellOrAbilityMana.computeIfAbsent(subtype, k -> {
-            EnumMap<ManaColor, Integer> m = new EnumMap<>(ManaColor.class);
-            for (ManaColor c : ManaColor.values()) m.put(c, 0);
-            return m;
-        }).merge(color, amount, Integer::sum);
+        new ManaRestriction.SubtypeSpellsOrAbilities(subtype).applyTo(this, color, amount);
     }
 
+    /** Adds mana spendable only to cast spells with one of {@code subtypes}. */
     public void addSubtypeSpellOnlyMana(Set<CardSubtype> subtypes, ManaColor color, int amount) {
-        subtypeSpellOnlyMana.computeIfAbsent(Set.copyOf(subtypes), k -> {
-            EnumMap<ManaColor, Integer> m = new EnumMap<>(ManaColor.class);
-            for (ManaColor c : ManaColor.values()) m.put(c, 0);
-            return m;
-        }).merge(color, amount, Integer::sum);
+        new ManaRestriction.SubtypeSpellOnly(subtypes).applyTo(this, color, amount);
     }
 
+    /** Mana of {@code color} spendable only to cast spells with a subtype, for one of {@code subtypes}. */
     public int getSubtypeSpellOnlyManaForColor(Set<CardSubtype> subtypes, ManaColor color) {
-        int total = 0;
-        for (Map.Entry<Set<CardSubtype>, EnumMap<ManaColor, Integer>> entry : subtypeSpellOnlyMana.entrySet()) {
-            if (entry.getKey().stream().anyMatch(subtypes::contains)) {
-                total += entry.getValue().getOrDefault(color, 0);
-            }
-        }
-        return total;
+        return getRestrictedMana(restriction -> restriction instanceof ManaRestriction.SubtypeSpellOnly mana
+                && mana.subtypes().stream().anyMatch(subtypes::contains), color);
     }
 
+    /** Mana spendable only to cast spells with a subtype, for one of {@code subtypes}. */
     public int getSubtypeSpellOnlyManaTotal(Set<CardSubtype> subtypes) {
-        int total = 0;
-        for (Map.Entry<Set<CardSubtype>, EnumMap<ManaColor, Integer>> entry : subtypeSpellOnlyMana.entrySet()) {
-            if (entry.getKey().stream().anyMatch(subtypes::contains)) {
-                total += entry.getValue().values().stream().mapToInt(Integer::intValue).sum();
-            }
-        }
-        return total;
-    }
-
-    public void removeSubtypeSpellOnlyMana(Set<CardSubtype> subtypes, ManaColor color, int amount) {
-        int remaining = amount;
-        for (Map.Entry<Set<CardSubtype>, EnumMap<ManaColor, Integer>> entry : subtypeSpellOnlyMana.entrySet()) {
-            if (remaining <= 0) {
-                break;
-            }
-            if (!entry.getKey().stream().anyMatch(subtypes::contains)) {
-                continue;
-            }
-            EnumMap<ManaColor, Integer> colorMap = entry.getValue();
-            int available = colorMap.getOrDefault(color, 0);
-            int removed = Math.min(remaining, available);
-            colorMap.put(color, available - removed);
-            remaining -= removed;
-        }
+        return getRestrictedManaTotal(restriction -> restriction instanceof ManaRestriction.SubtypeSpellOnly mana
+                && mana.subtypes().stream().anyMatch(subtypes::contains));
     }
 
     /** Mana spendable only to cast instants, sorceries or spells with one of {@code subtypes}. */
@@ -2241,212 +2084,56 @@ public class ManaPool {
                 && mana.subtypes().equals(subtypes), color);
     }
 
-    /** Adds mana spendable for any of the given subtypes, sharing one bucket for the party types. */
+    /** Adds mana spendable only to cast spells or activate abilities of permanents with one of {@code subtypes}. */
     public void addSubtypeSpellOrAbilityMana(Set<CardSubtype> subtypes, ManaColor color, int amount) {
-        if (containsPartySubtype(subtypes)) {
-            partySpellOrAbilityMana.merge(color, amount, Integer::sum);
-            return;
-        }
-        subtypeSetSpellOrAbilityMana.computeIfAbsent(Set.copyOf(subtypes), k -> {
-            EnumMap<ManaColor, Integer> m = new EnumMap<>(ManaColor.class);
-            for (ManaColor c : ManaColor.values()) m.put(c, 0);
-            return m;
-        }).merge(color, amount, Integer::sum);
-    }
-
-    /** Total spell-or-ability mana of the given color available across all matching subtypes. */
-    public int getSubtypeSpellOrAbilityManaForColor(Set<CardSubtype> subtypes, ManaColor color) {
-        int total = 0;
-        for (CardSubtype subtype : subtypes) {
-            EnumMap<ManaColor, Integer> colorMap = subtypeSpellOrAbilityMana.get(subtype);
-            if (colorMap != null) {
-                total += colorMap.getOrDefault(color, 0);
-            }
-            if (color == ManaColor.COLORLESS) {
-                total += getColorlessSubtypeSpellOrAbilityMana(subtype);
-            }
-        }
-        for (Map.Entry<Set<CardSubtype>, EnumMap<ManaColor, Integer>> entry
-                : subtypeSetSpellOrAbilityMana.entrySet()) {
-            if (entry.getKey().stream().anyMatch(subtypes::contains)) {
-                total += entry.getValue().getOrDefault(color, 0);
-            }
-        }
-        if (containsPartySubtype(subtypes)) {
-            total += partySpellOrAbilityMana.getOrDefault(color, 0);
-        }
-        return total;
-    }
-
-    /** Total spell-or-ability mana of all colors available across all matching subtypes. */
-    public int getSubtypeSpellOrAbilityManaTotal(Set<CardSubtype> subtypes) {
-        int total = 0;
-        for (CardSubtype subtype : subtypes) {
-            EnumMap<ManaColor, Integer> colorMap = subtypeSpellOrAbilityMana.get(subtype);
-            if (colorMap != null) {
-                for (int v : colorMap.values()) {
-                    total += v;
-                }
-            }
-            total += getColorlessSubtypeSpellOrAbilityMana(subtype);
-        }
-        for (Map.Entry<Set<CardSubtype>, EnumMap<ManaColor, Integer>> entry
-                : subtypeSetSpellOrAbilityMana.entrySet()) {
-            if (entry.getKey().stream().anyMatch(subtypes::contains)) {
-                total += entry.getValue().values().stream().mapToInt(Integer::intValue).sum();
-            }
-        }
-        if (containsPartySubtype(subtypes)) {
-            for (int v : partySpellOrAbilityMana.values()) {
-                total += v;
-            }
-        }
-        return total;
+        new ManaRestriction.SubtypeSpellsOrAbilities(subtypes, false).applyTo(this, color, amount);
     }
 
     /**
-     * Removes mana of the given color from spell-or-ability mana pools matching any of the given
-     * subtypes. Distributes the removal across matching subtypes.
+     * Mana of {@code color} spendable only on spells or abilities of a subtype, for one of {@code subtypes}: "spells
+     * or abilities of" a subtype, colorless ones of it, or Equipment spells or equip abilities.
      */
-    public void removeSubtypeSpellOrAbilityMana(Set<CardSubtype> subtypes, ManaColor color, int amount) {
-        int remaining = amount;
-        for (CardSubtype subtype : subtypes) {
-            if (remaining <= 0) break;
-            EnumMap<ManaColor, Integer> colorMap = subtypeSpellOrAbilityMana.get(subtype);
-            if (colorMap != null) {
-                int available = colorMap.getOrDefault(color, 0);
-                int toRemove = Math.min(remaining, available);
-                colorMap.put(color, available - toRemove);
-                remaining -= toRemove;
-            }
-            if (remaining > 0 && color == ManaColor.COLORLESS) {
-                int available = getColorlessSubtypeSpellOrAbilityMana(subtype);
-                int toRemove = Math.min(remaining, available);
-                removeColorlessSubtypeSpellOrAbilityMana(subtype, toRemove);
-                remaining -= toRemove;
-            }
-        }
-        for (Map.Entry<Set<CardSubtype>, EnumMap<ManaColor, Integer>> entry
-                : subtypeSetSpellOrAbilityMana.entrySet()) {
-            if (remaining <= 0) break;
-            if (!entry.getKey().stream().anyMatch(subtypes::contains)) continue;
-            EnumMap<ManaColor, Integer> colorMap = entry.getValue();
-            int available = colorMap.getOrDefault(color, 0);
-            int toRemove = Math.min(remaining, available);
-            colorMap.put(color, available - toRemove);
-            remaining -= toRemove;
-        }
-        if (remaining > 0 && containsPartySubtype(subtypes)) {
-            int available = partySpellOrAbilityMana.getOrDefault(color, 0);
-            partySpellOrAbilityMana.put(color, Math.max(0, available - remaining));
-        }
+    public int getSubtypeSpellOrAbilityManaForColor(Set<CardSubtype> subtypes, ManaColor color) {
+        return getRestrictedMana(restriction -> isSubtypeSpellOrAbility(restriction, subtypes), color);
     }
 
-    private static boolean containsPartySubtype(Set<CardSubtype> subtypes) {
-        return subtypes != null && (subtypes.contains(CardSubtype.CLERIC)
-                || subtypes.contains(CardSubtype.ROGUE)
-                || subtypes.contains(CardSubtype.WARRIOR)
-                || subtypes.contains(CardSubtype.WIZARD));
+    /** Mana spendable only on spells or abilities of a subtype, for one of {@code subtypes}. */
+    public int getSubtypeSpellOrAbilityManaTotal(Set<CardSubtype> subtypes) {
+        return getRestrictedManaTotal(restriction -> isSubtypeSpellOrAbility(restriction, subtypes));
     }
 
-    public void addSubtypeCreatureSourceSpellOrAbilityMana(CardSubtype subtype, ManaColor color, int amount) {
-        subtypeCreatureSourceSpellOrAbilityMana.computeIfAbsent(subtype, k -> {
-            EnumMap<ManaColor, Integer> m = new EnumMap<>(ManaColor.class);
-            for (ManaColor c : ManaColor.values()) m.put(c, 0);
-            return m;
-        }).merge(color, amount, Integer::sum);
+    private static boolean isSubtypeSpellOrAbility(ManaRestriction restriction, Set<CardSubtype> subtypes) {
+        return switch (restriction) {
+            case ManaRestriction.SubtypeSpellsOrAbilities mana -> mana.subtypes().stream().anyMatch(subtypes::contains);
+            case ManaRestriction.ColorlessSubtypeSpellsOrAbilities mana -> subtypes.contains(mana.subtype());
+            case ManaRestriction.EquipmentSpellsOrEquipAbilities ignored -> subtypes.contains(CardSubtype.EQUIPMENT);
+            default -> false;
+        };
     }
 
+    /** Mana of {@code color} spendable only on creature spells or creature sources' abilities of one of {@code subtypes}. */
     public int getSubtypeCreatureSourceSpellOrAbilityManaForColor(Set<CardSubtype> subtypes, ManaColor color) {
-        int total = 0;
-        for (CardSubtype subtype : subtypes) {
-            EnumMap<ManaColor, Integer> colorMap = subtypeCreatureSourceSpellOrAbilityMana.get(subtype);
-            if (colorMap != null) {
-                total += colorMap.getOrDefault(color, 0);
-            }
-        }
-        return total;
+        return getRestrictedMana(restriction -> restriction
+                instanceof ManaRestriction.SubtypeCreatureSourceSpellsOrAbilities mana
+                && subtypes.contains(mana.subtype()), color);
     }
 
+    /** Mana spendable only on creature spells or creature sources' abilities of one of {@code subtypes}. */
     public int getSubtypeCreatureSourceSpellOrAbilityManaTotal(Set<CardSubtype> subtypes) {
-        int total = 0;
-        for (CardSubtype subtype : subtypes) {
-            EnumMap<ManaColor, Integer> colorMap = subtypeCreatureSourceSpellOrAbilityMana.get(subtype);
-            if (colorMap != null) {
-                for (int value : colorMap.values()) {
-                    total += value;
-                }
-            }
-        }
-        return total;
+        return getRestrictedManaTotal(restriction -> restriction
+                instanceof ManaRestriction.SubtypeCreatureSourceSpellsOrAbilities mana
+                && subtypes.contains(mana.subtype()));
     }
 
-    public void removeSubtypeCreatureSourceSpellOrAbilityMana(Set<CardSubtype> subtypes,
-                                                               ManaColor color, int amount) {
-        int remaining = amount;
-        for (CardSubtype subtype : subtypes) {
-            if (remaining <= 0) break;
-            EnumMap<ManaColor, Integer> colorMap = subtypeCreatureSourceSpellOrAbilityMana.get(subtype);
-            if (colorMap != null) {
-                int available = colorMap.getOrDefault(color, 0);
-                int toRemove = Math.min(remaining, available);
-                colorMap.put(color, available - toRemove);
-                remaining -= toRemove;
-            }
-        }
-    }
-
-    public void addSubtypeOrPlaneswalkerSpellMana(ManaRestriction.SubtypeOrPlaneswalkerSpells restriction,
-                                                   ManaColor color, int amount) {
-        subtypeOrPlaneswalkerSpellMana.computeIfAbsent(restriction, ignored -> {
-            EnumMap<ManaColor, Integer> m = new EnumMap<>(ManaColor.class);
-            for (ManaColor c : ManaColor.values()) m.put(c, 0);
-            return m;
-        }).merge(color, amount, Integer::sum);
-    }
-
-    /** Total mana of the given color available from matching subtype-or-planeswalker restrictions. */
+    /** Mana of {@code color} carrying one of {@code restrictions}. */
     public int getSubtypeOrPlaneswalkerSpellManaForColor(
             Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> restrictions, ManaColor color) {
-        int total = 0;
-        for (ManaRestriction.SubtypeOrPlaneswalkerSpells restriction : restrictions) {
-            EnumMap<ManaColor, Integer> colorMap = subtypeOrPlaneswalkerSpellMana.get(restriction);
-            if (colorMap != null) {
-                total += colorMap.getOrDefault(color, 0);
-            }
-        }
-        return total;
+        return getRestrictedMana(restrictions::contains, color);
     }
 
-    /** Total mana of all colors available from matching subtype-or-planeswalker restrictions. */
-    public int getSubtypeOrPlaneswalkerSpellManaTotal(
-            Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> restrictions) {
-        int total = 0;
-        for (ManaRestriction.SubtypeOrPlaneswalkerSpells restriction : restrictions) {
-            EnumMap<ManaColor, Integer> colorMap = subtypeOrPlaneswalkerSpellMana.get(restriction);
-            if (colorMap != null) {
-                for (int value : colorMap.values()) {
-                    total += value;
-                }
-            }
-        }
-        return total;
-    }
-
-    /** Removes mana of the given color from matching subtype-or-planeswalker restrictions. */
-    public void removeSubtypeOrPlaneswalkerSpellMana(
-            Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> restrictions, ManaColor color, int amount) {
-        int remaining = amount;
-        for (ManaRestriction.SubtypeOrPlaneswalkerSpells restriction : restrictions) {
-            if (remaining <= 0) break;
-            EnumMap<ManaColor, Integer> colorMap = subtypeOrPlaneswalkerSpellMana.get(restriction);
-            if (colorMap != null) {
-                int available = colorMap.getOrDefault(color, 0);
-                int toRemove = Math.min(remaining, available);
-                colorMap.put(color, available - toRemove);
-                remaining -= toRemove;
-            }
-        }
+    /** Mana carrying one of {@code restrictions}. */
+    public int getSubtypeOrPlaneswalkerSpellManaTotal(Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> restrictions) {
+        return getRestrictedManaTotal(restrictions::contains);
     }
 
     /** Mana of {@code color} spendable only to cast creature spells with no abilities. */
@@ -2509,93 +2196,23 @@ public class ManaPool {
         return getRestrictedManaTotal(ManaRestriction.CreatureOrEnchantmentSpells.class::isInstance);
     }
 
+    /** Adds mana spendable only to cast a creature spell of {@code subtype} or a legendary creature spell. */
     public void addSubtypeOrLegendaryCreatureMana(CardSubtype subtype, ManaColor color, int amount) {
-        bucketFor(subtypeOrLegendaryCreatureMana, subtype).merge(color, amount, Integer::sum);
+        new ManaRestriction.SubtypeOrLegendaryCreatureSpells(subtype).applyTo(this, color, amount);
     }
 
+    /** Mana of {@code color} spendable only on creature spells of one of {@code subtypes} or legendary ones. */
     public int getSubtypeOrLegendaryCreatureManaForColor(Set<CardSubtype> subtypes, ManaColor color) {
-        int total = 0;
-        for (CardSubtype subtype : subtypes) {
-            EnumMap<ManaColor, Integer> colorMap = subtypeOrLegendaryCreatureMana.get(subtype);
-            if (colorMap != null) {
-                total += colorMap.getOrDefault(color, 0);
-            }
-        }
-        return total;
+        return getRestrictedMana(restriction -> restriction
+                instanceof ManaRestriction.SubtypeOrLegendaryCreatureSpells mana
+                && subtypes.contains(mana.subtype()), color);
     }
 
+    /** Mana spendable only on creature spells of one of {@code subtypes} or legendary ones. */
     public int getSubtypeOrLegendaryCreatureManaTotal(Set<CardSubtype> subtypes) {
-        int total = 0;
-        for (CardSubtype subtype : subtypes) {
-            EnumMap<ManaColor, Integer> colorMap = subtypeOrLegendaryCreatureMana.get(subtype);
-            if (colorMap != null) {
-                for (int value : colorMap.values()) {
-                    total += value;
-                }
-            }
-        }
-        return total;
-    }
-
-
-
-    /** Temporarily exposes matching subtype-or-legendary creature mana to spell payment. */
-    public SubtypeOrLegendaryCreatureManaState promoteSubtypeOrLegendaryCreatureMana(
-            Set<CardSubtype> subtypes) {
-        EnumMap<ManaColor, Integer> regularBefore = new EnumMap<>(ManaColor.class);
-        EnumMap<CardSubtype, EnumMap<ManaColor, Integer>> promoted = new EnumMap<>(CardSubtype.class);
-        for (ManaColor color : ManaColor.values()) {
-            regularBefore.put(color, get(color));
-        }
-        for (CardSubtype subtype : subtypes) {
-            EnumMap<ManaColor, Integer> bucket = subtypeOrLegendaryCreatureMana.get(subtype);
-            if (bucket == null) {
-                continue;
-            }
-            EnumMap<ManaColor, Integer> amounts = new EnumMap<>(ManaColor.class);
-            for (ManaColor color : ManaColor.values()) {
-                int amount = bucket.getOrDefault(color, 0);
-                amounts.put(color, amount);
-                if (amount > 0) {
-                    units.adjust(color, amount);
-                    bucket.put(color, 0);
-                }
-            }
-            promoted.put(subtype, amounts);
-        }
-        return new SubtypeOrLegendaryCreatureManaState(regularBefore, promoted);
-    }
-
-    /** Restores the unspent portion of temporarily promoted subtype-or-legendary mana. */
-    public void restorePromotedSubtypeOrLegendaryCreatureMana(
-            SubtypeOrLegendaryCreatureManaState state) {
-        for (ManaColor color : ManaColor.values()) {
-            int promotedTotal = state.promoted().values().stream()
-                    .mapToInt(amounts -> amounts.getOrDefault(color, 0))
-                    .sum();
-            int spent = Math.max(0, state.regularBefore().getOrDefault(color, 0)
-                    + promotedTotal - get(color));
-            int remaining = Math.max(0, promotedTotal - spent);
-            if (remaining == 0) {
-                continue;
-            }
-            units.adjust(color, -remaining);
-            for (Map.Entry<CardSubtype, EnumMap<ManaColor, Integer>> entry : state.promoted().entrySet()) {
-                if (remaining == 0) {
-                    break;
-                }
-                int restore = Math.min(remaining, entry.getValue().getOrDefault(color, 0));
-                if (restore > 0) {
-                    bucketFor(subtypeOrLegendaryCreatureMana, entry.getKey()).merge(color, restore, Integer::sum);
-                    remaining -= restore;
-                }
-            }
-        }
-    }
-
-    public record SubtypeOrLegendaryCreatureManaState(
-            Map<ManaColor, Integer> regularBefore,
-            Map<CardSubtype, EnumMap<ManaColor, Integer>> promoted) {
+        return getRestrictedManaTotal(restriction -> restriction
+                instanceof ManaRestriction.SubtypeOrLegendaryCreatureSpells mana
+                && subtypes.contains(mana.subtype()));
     }
 
     /** Mana of {@code color} spendable only to cast creature spells or activate abilities of creatures. */
@@ -2920,13 +2537,6 @@ public class ManaPool {
         moveColoredManaToColorless(abilityProhibitedNonHandSpellOnlyMana);
         moveColoredManaToColorless(nonOwnedSpellOnlyMana);
         moveColoredManaToColorless(outsideStartingDeckSpellOnlyMana);
-        moveColoredManaToColorlessBuckets(subtypeOrLegendaryCreatureMana);
-        moveColoredManaToColorlessBuckets(subtypeSpellOrAbilityMana);
-        moveColoredManaToColorlessBuckets(subtypeSetSpellOrAbilityMana);
-        moveColoredManaToColorlessBuckets(subtypeSpellOnlyMana);
-        moveColoredManaToColorlessBuckets(subtypeCreatureSourceSpellOrAbilityMana);
-        moveColoredManaToColorlessBuckets(subtypeOrPlaneswalkerSpellMana);
-        moveColoredManaToColorless(partySpellOrAbilityMana);
         for (Map.Entry<UUID, EnumMap<ManaColor, Integer>> entry : exiledCardOnlyMana.entrySet()) {
             moveColoredManaToColorless(entry.getValue());
         }
@@ -2973,10 +2583,6 @@ public class ManaPool {
         foretellOrInstantSorceryOnlyColorless = 0;
         moveManaToPool(replacementColor, foretellSpellOnlyColorless);
         foretellSpellOnlyColorless = 0;
-        int colorlessSubtypeMana = colorlessSubtypeSpellOrAbilityMana.values().stream()
-                .mapToInt(Integer::intValue).sum();
-        moveManaToPool(replacementColor, colorlessSubtypeMana);
-        colorlessSubtypeSpellOrAbilityMana.clear();
 
         moveManaTo(replacementColor, artifactOnlyMana);
         moveManaTo(replacementColor, artifactSpellOnlyMana);
@@ -2992,13 +2598,6 @@ public class ManaPool {
         moveManaTo(replacementColor, nonHandSpellOnlyMana);
         moveManaTo(replacementColor, nonOwnedSpellOnlyMana);
         moveManaTo(replacementColor, outsideStartingDeckSpellOnlyMana);
-        moveManaToBuckets(replacementColor, subtypeOrLegendaryCreatureMana);
-        moveManaToBuckets(replacementColor, subtypeSpellOrAbilityMana);
-        moveManaToBuckets(replacementColor, subtypeSetSpellOrAbilityMana);
-        moveManaToBuckets(replacementColor, subtypeSpellOnlyMana);
-        moveManaToBuckets(replacementColor, subtypeCreatureSourceSpellOrAbilityMana);
-        moveManaToBuckets(replacementColor, subtypeOrPlaneswalkerSpellMana);
-        moveManaTo(replacementColor, partySpellOrAbilityMana);
         for (EnumMap<ManaColor, Integer> bucket : exiledCardOnlyMana.values()) {
             moveManaTo(replacementColor, bucket);
         }
@@ -3127,13 +2726,7 @@ public class ManaPool {
         drainColorBucket(promotedArtifactSpellOrAbilityOnlyMana, protectedColors);
         drainColorBucket(nonartifactSpellProhibitedMana, protectedColors);
         drainColorBucket(promotedNonartifactSpellProhibitedMana, protectedColors);
-        drainColorBucket(partySpellOrAbilityMana, protectedColors);
 
-        drainColorMap(subtypeSpellOrAbilityMana, protectedColors);
-        drainColorMap(subtypeSetSpellOrAbilityMana, protectedColors);
-        drainColorMap(subtypeSpellOnlyMana, protectedColors);
-        drainColorMap(subtypeCreatureSourceSpellOrAbilityMana, protectedColors);
-        drainColorMap(subtypeOrPlaneswalkerSpellMana, protectedColors);
         drainColorMap(exiledCardOnlyMana, protectedColors);
         drainColorBucket(exiledSpellOnlyMana, protectedColors);
 
@@ -3146,7 +2739,6 @@ public class ManaPool {
             persistentPowerstoneOnlyColorless = Math.min(
                     powerstoneOnlyColorless, persistentPowerstoneOnlyColorless);
             myrOnlyColorless = 0;
-            colorlessSubtypeSpellOrAbilityMana.clear();
             instantSorceryOnlyColorless = 0;
             foretellOrInstantSorceryOnlyColorless = 0;
             disturbOrInstantSorceryOnlyColorless = 0;
@@ -3216,8 +2808,7 @@ public class ManaPool {
                 amount += artifactOnlyColorless + artifactSpellOnlyColorless + artifactAbilityOnlyColorless + myrOnlyColorless
                         + powerstoneOnlyColorless + instantSorceryOnlyColorless
                         + foretellOrInstantSorceryOnlyColorless + disturbOrInstantSorceryOnlyColorless
-                        + foretellSpellOnlyColorless
-                        + colorlessSubtypeSpellOrAbilityMana.values().stream().mapToInt(Integer::intValue).sum();
+                        + foretellSpellOnlyColorless;
             }
             amount += artifactOnlyMana.getOrDefault(color, 0);
             amount += artifactSpellOnlyMana.getOrDefault(color, 0);
@@ -3231,25 +2822,6 @@ public class ManaPool {
             amount += nonHandSpellOnlyMana.getOrDefault(color, 0);
             amount += nonOwnedSpellOnlyMana.getOrDefault(color, 0);
             amount += outsideStartingDeckSpellOnlyMana.getOrDefault(color, 0);
-            for (EnumMap<ManaColor, Integer> colorMap : subtypeOrLegendaryCreatureMana.values()) {
-                amount += colorMap.getOrDefault(color, 0);
-            }
-            for (EnumMap<ManaColor, Integer> colorMap : subtypeSpellOrAbilityMana.values()) {
-                amount += colorMap.getOrDefault(color, 0);
-            }
-            for (EnumMap<ManaColor, Integer> colorMap : subtypeSetSpellOrAbilityMana.values()) {
-                amount += colorMap.getOrDefault(color, 0);
-            }
-            for (EnumMap<ManaColor, Integer> colorMap : subtypeSpellOnlyMana.values()) {
-                amount += colorMap.getOrDefault(color, 0);
-            }
-            for (EnumMap<ManaColor, Integer> colorMap : subtypeCreatureSourceSpellOrAbilityMana.values()) {
-                amount += colorMap.getOrDefault(color, 0);
-            }
-            for (EnumMap<ManaColor, Integer> colorMap : subtypeOrPlaneswalkerSpellMana.values()) {
-                amount += colorMap.getOrDefault(color, 0);
-            }
-            amount += partySpellOrAbilityMana.getOrDefault(color, 0);
             amount += exiledSpellOnlyMana.getOrDefault(color, 0);
             map.put(color.getCode(), amount);
         }
@@ -3279,25 +2851,6 @@ public class ManaPool {
             amount += artifactSpellOnlyMana.getOrDefault(color, 0);
             amount += artifactAbilityOnlyMana.getOrDefault(color, 0);
             amount += artifactSpellOrAbilityOnlyMana.getOrDefault(color, 0);
-            for (EnumMap<ManaColor, Integer> colorMap : subtypeOrLegendaryCreatureMana.values()) {
-                amount += colorMap.getOrDefault(color, 0);
-            }
-            for (EnumMap<ManaColor, Integer> colorMap : subtypeSpellOrAbilityMana.values()) {
-                amount += colorMap.getOrDefault(color, 0);
-            }
-            for (EnumMap<ManaColor, Integer> colorMap : subtypeSetSpellOrAbilityMana.values()) {
-                amount += colorMap.getOrDefault(color, 0);
-            }
-            for (EnumMap<ManaColor, Integer> colorMap : subtypeSpellOnlyMana.values()) {
-                amount += colorMap.getOrDefault(color, 0);
-            }
-            for (EnumMap<ManaColor, Integer> colorMap : subtypeCreatureSourceSpellOrAbilityMana.values()) {
-                amount += colorMap.getOrDefault(color, 0);
-            }
-            for (EnumMap<ManaColor, Integer> colorMap : subtypeOrPlaneswalkerSpellMana.values()) {
-                amount += colorMap.getOrDefault(color, 0);
-            }
-            amount += partySpellOrAbilityMana.getOrDefault(color, 0);
             for (EnumMap<ManaColor, Integer> colorMap : exiledCardOnlyMana.values()) {
                 amount += colorMap.getOrDefault(color, 0);
             }

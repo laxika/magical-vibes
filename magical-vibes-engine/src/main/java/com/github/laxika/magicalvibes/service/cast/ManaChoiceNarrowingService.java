@@ -19,7 +19,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -141,7 +140,7 @@ public class ManaChoiceNarrowingService {
             return null;
         }
         ActivatedAbility ability = abilities.get(index);
-        manaSpendRules.openPayment(gameData, playerId, pool, ManaPaidFor.ability(source, ability.isPowerUpAbility()));
+        manaSpendRules.openPayment(gameData, playerId, pool, ManaPaidFor.ability(source, ability));
         String abilityCost = ability.getManaCost();
         if (abilityCost == null) {
             return null;
@@ -150,10 +149,8 @@ public class ManaChoiceNarrowingService {
         // so an ability payment is priced exactly as its "potentially payable" highlight was.
         boolean artifactContext = gameQueryService.isArtifact(gameData, source);
         boolean myrContext = source.getCard().getSubtypes().contains(CardSubtype.MYR);
-        Set<CardSubtype> subtypeContext = new HashSet<>(source.getCard().getSubtypes());
-        subtypeContext.addAll(gameQueryService.getEffectiveSubtypes(gameData, source));
         return new ManaCost(abilityCost).canPay(pool, 0, artifactContext, myrContext, false, false,
-                false, null, subtypeContext, false, artifactContext);
+                false, null, Set.of(), false, artifactContext);
     }
 
     /**

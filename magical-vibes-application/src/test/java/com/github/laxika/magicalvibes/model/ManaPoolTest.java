@@ -944,4 +944,76 @@ class ManaPoolTest {
             assertThat(copy.getUnits().keySet()).allMatch(unit -> unit.has(ManaSourceTrait.CREATURE));
         }
     }
+
+    @Nested
+    @DisplayName("Mana restricted by subtype")
+    class SubtypeRestrictions {
+
+        @Test
+        @DisplayName("Party mana is counted for each of the four party types and survives a copy")
+        void partyManaIsCountedForEachPartyType() {
+            ManaPool pool = new ManaPool();
+            pool.addSubtypeSpellOrAbilityMana(
+                    Set.of(CardSubtype.CLERIC, CardSubtype.ROGUE, CardSubtype.WARRIOR, CardSubtype.WIZARD),
+                    ManaColor.BLUE, 1);
+
+            ManaPool copy = new ManaPool(pool);
+
+            assertThat(copy.getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.WIZARD), ManaColor.BLUE))
+                    .isEqualTo(1);
+            assertThat(copy.getSubtypeSpellOrAbilityManaTotal(Set.of(CardSubtype.ROGUE))).isEqualTo(1);
+            assertThat(copy.getSubtypeSpellOrAbilityManaTotal(Set.of(CardSubtype.GOBLIN))).isZero();
+            assertThat(copy.get(ManaColor.BLUE)).isZero();
+        }
+
+        @Test
+        @DisplayName("Colorless Eldrazi mana and Equipment mana are counted with their subtype's spell-or-ability mana")
+        void colorlessSubtypeAndEquipmentManaAreSubtypeMana() {
+            ManaPool pool = new ManaPool();
+            new ManaRestriction.ColorlessSubtypeSpellsOrAbilities(CardSubtype.ELDRAZI)
+                    .applyTo(pool, ManaColor.COLORLESS, 2);
+            new ManaRestriction.EquipmentSpellsOrEquipAbilities().applyTo(pool, ManaColor.WHITE, 1);
+
+            assertThat(pool.getColorlessSubtypeSpellOrAbilityMana(CardSubtype.ELDRAZI)).isEqualTo(2);
+            assertThat(pool.getSubtypeSpellOrAbilityManaForColor(Set.of(CardSubtype.ELDRAZI), ManaColor.COLORLESS))
+                    .isEqualTo(2);
+            assertThat(pool.getSubtypeSpellOrAbilityManaTotal(Set.of(CardSubtype.EQUIPMENT))).isEqualTo(1);
+            assertThat(pool.getTotalAllMana()).isEqualTo(3);
+        }
+
+        @Test
+        @DisplayName("Mana of the chosen type or for legendary creature spells takes the source's chosen type")
+        void subtypeOrLegendaryManaTakesTheChosenType() {
+            ManaPool pool = new ManaPool();
+            new ManaRestriction.SubtypeOrLegendaryCreatureSpells(null)
+                    .applyTo(pool, ManaColor.GREEN, 1, CardSubtype.ELF);
+
+            assertThat(pool.getUnitRestrictions())
+                    .containsExactly(new ManaRestriction.SubtypeOrLegendaryCreatureSpells(CardSubtype.ELF));
+            assertThat(pool.getSubtypeOrLegendaryCreatureManaForColor(Set.of(CardSubtype.ELF), ManaColor.GREEN))
+                    .isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("Mana from a source with no chosen type is still added, for legendary creature spells only")
+        void subtypeOrLegendaryManaWithoutAChosenTypeIsAdded() {
+            ManaPool pool = new ManaPool();
+            new ManaRestriction.SubtypeOrLegendaryCreatureSpells(null)
+                    .applyTo(pool, ManaColor.GREEN, 1, (CardSubtype) null);
+
+            assertThat(pool.getTotalAllMana()).isEqualTo(1);
+            assertThat(pool.get(ManaColor.GREEN)).isZero();
+        }
+
+        @Test
+        @DisplayName("Spell-only subtype mana is counted for any of its subtypes")
+        void subtypeSpellOnlyManaIsCountedForAnyOfItsSubtypes() {
+            ManaPool pool = new ManaPool();
+            pool.addSubtypeSpellOnlyMana(Set.of(CardSubtype.AURA, CardSubtype.EQUIPMENT), ManaColor.WHITE, 2);
+
+            assertThat(pool.getSubtypeSpellOnlyManaForColor(Set.of(CardSubtype.EQUIPMENT), ManaColor.WHITE))
+                    .isEqualTo(2);
+            assertThat(pool.getSubtypeSpellOnlyManaTotal(Set.of(CardSubtype.VEHICLE))).isZero();
+        }
+    }
 }
