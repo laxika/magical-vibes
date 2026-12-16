@@ -31,7 +31,7 @@ public class RememberTargetPlayerEffectHandler implements NormalEffectHandlerBea
         }
         Permanent source = gameQueryService.findPermanentById(gameData, sourcePermanentId);
         if (source != null) {
-            source.setRememberedTargetPlayerId(targetPlayerId);
+            source.updateChoices(entry.getGainLink(), choices -> choices.withPlayer(targetPlayerId));
         }
     }
 }

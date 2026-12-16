@@ -201,18 +201,12 @@ public class Permanent {
     @Setter private UUID trackedSpellCardTypesSourceCardId;
     @Setter private String chosenMode;
     @Setter private AttackDirection chosenAttackDirection;
-    /** Mode chosen by each player for an entering permanent whose ability says each player chooses. */
-    private final Map<UUID, String> chosenModeByPlayer = new HashMap<>();
     /** Numbers already chosen for The Toymaker's Trap while this permanent remains on the battlefield. */
     private final Set<Integer> toymakersTrapChosenNumbers = new HashSet<>();
-    /** The ten digits written down by Duelists' Convocation International. */
-    @Setter private List<Integer> chosenNumberDigits = List.of();
-    /** The positions of digits crossed out by Duelists' Convocation International. */
-    private final Set<Integer> crossedNumberDigitPositions = new HashSet<>();
     /**
      * Labels of the modes this permanent has already had chosen for a "choose one that hasn't been
      * chosen" modal trigger (Demonic Pact). Consumed modes are never offered again while this object
-     * stays on the battlefield.
+     * stays on the battlefield. The modes chosen as it entered are in its {@link ScopedChoices#modes()}.
      */
     private final Set<String> chosenModeLabels = new HashSet<>();
     /**
@@ -232,18 +226,6 @@ public class Permanent {
      */
     @Getter(AccessLevel.NONE)
     private final Map<LinkedChoiceKey, UUID> linkedChoices = new HashMap<>();
-    /** Player targeted by a linked enter-the-battlefield ability. */
-    @Setter private UUID rememberedTargetPlayerId;
-    /**
-     * Players chosen as this permanent entered ({@code ChoosePlayerOnEnterEffect}), in the order chosen; set with
-     * {@link #recordAsEntersPlayerChoice}.
-     */
-    private final List<UUID> chosenPlayerIds = new ArrayList<>();
-    /**
-     * The player who secretly chose a player as this permanent entered (Guardian Archon). Only that
-     * player can reveal the choice, so a later controller can't pay a reveal cost.
-     */
-    @Setter private UUID asEntersPlayerChooserId;
     /** Life lost by the controller when this permanent's Soulgorger Orgg-style ETB resolved. */
     @Setter private int lifeLostWhenEntered;
     /** Player who lost the recorded life when this permanent's Soulgorger Orgg-style ETB resolved. */
@@ -256,8 +238,6 @@ public class Permanent {
      * sacrificed for "add one mana of any type that land could produce").
      */
     @Setter private Card chosenCard;
-    /** The card most recently exiled as an activated-ability cost when the resolving ability needs it. */
-    @Setter private Card chosenExiledCard;
     /** Last-known snapshot of a permanent sacrificed as payment for an ability that needs it at resolution. */
     @Setter private Permanent chosenSacrificedPermanentSnapshot;
     /** Effective power of the permanent sacrificed to pay an ability cost, read while it was still on the battlefield. */
@@ -275,19 +255,6 @@ public class Permanent {
      *  (Dazzling Beauty). CR 509.1h — it deals no combat damage, since a blocked creature with no
      *  blockers to assign damage to assigns none. Cleared at end of turn. */
     @Setter private boolean blockedWithoutBlockers;
-    /**
-     * The position of the first digit Duelists' Convocation International wrote down that equals {@code digit} and
-     * isn't crossed out, or -1 when there is none.
-     */
-    public int uncrossedChosenNumberDigitPosition(int digit) {
-        for (int position = 0; position < chosenNumberDigits.size(); position++) {
-            if (!crossedNumberDigitPositions.contains(position) && chosenNumberDigits.get(position) == digit) {
-                return position;
-            }
-        }
-        return -1;
-    }
-
     /** If true, this permanent's controller sacrifices it at the beginning of the next cleanup step —
      *  the Mirage flash clause ({@code FlashCastWithCleanupSacrificeEffect}) when the spell was cast
      *  any time a sorcery couldn't have been cast. The cleanup sweep sacrifices it before
@@ -673,23 +640,16 @@ public class Permanent {
         this.trackedSpellCardTypesSourceCardId = source.trackedSpellCardTypesSourceCardId;
         this.chosenMode = source.chosenMode;
         this.chosenAttackDirection = source.chosenAttackDirection;
-        this.chosenModeByPlayer.putAll(source.chosenModeByPlayer);
         this.toymakersTrapChosenNumbers.addAll(source.toymakersTrapChosenNumbers);
-        this.chosenNumberDigits = List.copyOf(source.chosenNumberDigits);
-        this.crossedNumberDigitPositions.addAll(source.crossedNumberDigitPositions);
         this.entryCoinFlipAwaitingChoice = source.entryCoinFlipAwaitingChoice;
         this.chosenModeLabels.addAll(source.chosenModeLabels);
         this.chosenModeLabelsThisTurn.addAll(source.chosenModeLabelsThisTurn);
         this.unlockedRoomDoors.addAll(source.unlockedRoomDoors);
         this.linkedChoices.putAll(source.linkedChoices);
-        this.rememberedTargetPlayerId = source.rememberedTargetPlayerId;
-        this.chosenPlayerIds.addAll(source.chosenPlayerIds);
-        this.asEntersPlayerChooserId = source.asEntersPlayerChooserId;
         this.lifeLostWhenEntered = source.lifeLostWhenEntered;
         this.lifeLostWhenEnteredControllerId = source.lifeLostWhenEnteredControllerId;
         this.tappedPermanentsForAbilityThisTurn.addAll(source.tappedPermanentsForAbilityThisTurn);
         this.chosenCard = source.chosenCard;
-        this.chosenExiledCard = source.chosenExiledCard;
         this.chosenSacrificedPermanentSnapshot = source.chosenSacrificedPermanentSnapshot == null
                 ? null : new Permanent(source.chosenSacrificedPermanentSnapshot);
         this.chosenSacrificedPower = source.chosenSacrificedPower;
@@ -807,17 +767,73 @@ public class Permanent {
     }
 
     /**
-     * Records the players {@code chooserId} chose as this permanent entered ({@code ChoosePlayerOnEnterEffect}): they
-     * become its chosen players, a single one is also its remembered player ("the chosen player"), and only the chooser
-     * can reveal a secret choice.
+     * Records the players {@code chooserId} chose as this permanent entered ({@code ChoosePlayerOnEnterEffect}), for
+     * its own abilities: they become its chosen players, a single one is also "the chosen player", and only the
+     * chooser can reveal a secret choice.
      */
     public void recordAsEntersPlayerChoice(UUID chooserId, List<UUID> playerIds) {
-        chosenPlayerIds.clear();
-        chosenPlayerIds.addAll(playerIds);
-        if (playerIds.size() == 1) {
-            rememberedTargetPlayerId = playerIds.getFirst();
-        }
-        asEntersPlayerChooserId = chooserId;
+        updateOwnChoices(choices -> choices.withPlayersChosen(chooserId, playerIds));
+    }
+
+    /** The players this permanent's own abilities chose as it entered, in the order chosen. Unmodifiable. */
+    public List<UUID> getChosenPlayerIds() {
+        return ownChoices().players();
+    }
+
+    /**
+     * "The chosen player" of this permanent's own abilities: the one player chosen as it entered, or the player a
+     * linked ability targeted or chose; {@code null} when none was.
+     */
+    public UUID getRememberedTargetPlayerId() {
+        return ownChoices().player();
+    }
+
+    /** Records "the chosen player" of this permanent's own abilities. */
+    public void setRememberedTargetPlayerId(UUID playerId) {
+        updateOwnChoices(choices -> choices.withPlayer(playerId));
+    }
+
+    /**
+     * The player who secretly chose this permanent's own abilities' player as it entered (Guardian Archon). Only that
+     * player can reveal the choice, so a later controller can't pay a reveal cost.
+     */
+    public UUID getAsEntersPlayerChooserId() {
+        return ownChoices().playerChooser();
+    }
+
+    /** The modes this permanent's own abilities chose as it entered ("choose Khans or Dragons"). Unmodifiable. */
+    public Set<String> getAsEntersModes() {
+        return ownChoices().modes();
+    }
+
+    /** Adds {@code modes} to the modes this permanent's own abilities chose as it entered. */
+    public void addAsEntersModes(Collection<String> modes) {
+        updateOwnChoices(choices -> choices.withModesAdded(modes));
+    }
+
+    /** The mode each player chose for this permanent's own abilities as it entered, by player id. Unmodifiable. */
+    public Map<UUID, String> getChosenModeByPlayer() {
+        return ownChoices().modeByPlayer();
+    }
+
+    /** Records {@code mode} as the mode {@code playerId} chose for this permanent's own abilities. */
+    public void setChosenModeOfPlayer(UUID playerId, String mode) {
+        updateOwnChoices(choices -> choices.withModeOfPlayer(playerId, mode));
+    }
+
+    /** The ten digits this permanent's own abilities wrote down as it entered (Duelists' Convocation International). */
+    public List<Integer> getChosenNumberDigits() {
+        return ownChoices().digits();
+    }
+
+    /** The positions of the digits this permanent's own abilities wrote down that were crossed out since. */
+    public Set<Integer> getCrossedNumberDigitPositions() {
+        return ownChoices().crossedDigitPositions();
+    }
+
+    /** Records the digits this permanent's own abilities wrote down, none of them crossed out. */
+    public void setChosenNumberDigits(List<Integer> digits) {
+        updateOwnChoices(choices -> choices.withDigitsWritten(digits));
     }
 
     /**
@@ -1782,13 +1798,13 @@ public class Permanent {
 
     /**
      * The number this permanent's own abilities chose or noted (Shapeshifter, a noted life total), read by
-     * {@link com.github.laxika.magicalvibes.model.amount.ChosenNumberOnSource}; 0 until one is.
+     * {@link com.github.laxika.magicalvibes.model.amount.ChosenNumberOnSource}; {@code null} until one is.
      */
-    public int getChosenNumber() {
+    public Integer getChosenNumber() {
         return ownChoices().number();
     }
 
-    public void setChosenNumber(int chosenNumber) {
+    public void setChosenNumber(Integer chosenNumber) {
         updateOwnChoices(choices -> choices.withNumber(chosenNumber));
     }
 

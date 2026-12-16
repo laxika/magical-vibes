@@ -132,8 +132,8 @@ public class GrantProtectionSharedByOwnCreaturesUntilEndOfTurnEffectHandler impl
         }
         if (!protection.protectionFromManaValuesOtherThanChosen().isEmpty()
                 && protection.protectionFromManaValuesOtherThanFixed() == null) {
-            int chosen = creature.getChosenNumber();
-            return protection.protectionFromManaValuesOtherThanChosen().contains(chosen)
+            Integer chosen = creature.getChosenNumber();
+            return chosen != null && protection.protectionFromManaValuesOtherThanChosen().contains(chosen)
                     ? ProtectionFromManaValueEffect.otherThan(chosen) : null;
         }
         return protection;

@@ -121,10 +121,10 @@ public class EtbTriggerService {
                 .map(ChooseIndependentModesOnEnterEffect.class::cast)
                 .findFirst().orElse(null);
         if (enteringPermanent != null && independentModeChoice != null
-                && enteringPermanent.getChosenModeLabels().size() < independentModeChoice.modeGroups().size()) {
+                && enteringPermanent.getAsEntersModes().size() < independentModeChoice.modeGroups().size()) {
             playerInputService.beginChooseIndependentModesOnEnterChoice(gameData, controllerId, card,
                     enteringPermanent.getId(), independentModeChoice.modeGroups(),
-                    enteringPermanent.getChosenModeLabels().size());
+                    enteringPermanent.getAsEntersModes().size());
             return;
         }
         ChooseModeOnEnterEffect modeChoice = card.getStaticEffects().stream()
@@ -137,12 +137,12 @@ public class EtbTriggerService {
                         gameData, card, enteringPermanent.getId(), modeChoice.modes())) {
                     return;
                 }
-            } else if (enteringPermanent.getChosenModeLabels().stream()
+            } else if (enteringPermanent.getAsEntersModes().stream()
                     .filter(modeChoice.modes()::contains)
                     .count() < modeChoice.choicesRequired()) {
                 playerInputService.beginChooseModeOnEnterChoice(gameData, controllerId, card,
                         enteringPermanent.getId(), modeChoice.modes(), modeChoice.choicesRequired(),
-                        enteringPermanent.getChosenModeLabels().stream()
+                        enteringPermanent.getAsEntersModes().stream()
                                 .filter(modeChoice.modes()::contains)
                                 .toList());
                 return;
@@ -268,10 +268,10 @@ public class EtbTriggerService {
                 .map(ChooseIndependentModesOnEnterEffect.class::cast)
                 .findFirst().orElse(null);
         if (enteringPermanent != null && independentModeChoice != null
-                && enteringPermanent.getChosenModeLabels().size() < independentModeChoice.modeGroups().size()) {
+                && enteringPermanent.getAsEntersModes().size() < independentModeChoice.modeGroups().size()) {
             playerInputService.beginChooseIndependentModesOnEnterChoice(gameData, controllerId, card,
                     enteringPermanent.getId(), independentModeChoice.modeGroups(),
-                    enteringPermanent.getChosenModeLabels().size());
+                    enteringPermanent.getAsEntersModes().size());
             return;
         }
         ChooseModeOnEnterEffect modeChoice = printedAbilitiesRemoved ? null
@@ -285,7 +285,7 @@ public class EtbTriggerService {
                         gameData, card, enteringPermanent.getId(), modeChoice.modes())) {
                     return;
                 }
-            } else if (enteringPermanent.getChosenModeLabels().stream().noneMatch(modeChoice.modes()::contains)) {
+            } else if (enteringPermanent.getAsEntersModes().stream().noneMatch(modeChoice.modes()::contains)) {
                 playerInputService.beginChooseModeOnEnterChoice(gameData, controllerId, card,
                         enteringPermanent.getId(), modeChoice.modes());
                 return;

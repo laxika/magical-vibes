@@ -16,6 +16,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -70,7 +71,8 @@ class DuelistsConvocationInternationalTest extends BaseCardTest {
     void crossingTheLastDigitWinsAfterDrawing() {
         Permanent source = addCard();
         source.setChosenNumberDigits(List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9));
-        source.getCrossedNumberDigitPositions().addAll(IntStream.range(1, 10).boxed().toList());
+        source.updateOwnChoices(choices -> choices.withCrossedDigitPositions(
+                IntStream.range(1, 10).boxed().collect(Collectors.toSet())));
         harness.setLibrary(player1, List.of(new DarksteelCitadel()));
 
         harness.castFromHand(player1, new Memnite(), "{0}");

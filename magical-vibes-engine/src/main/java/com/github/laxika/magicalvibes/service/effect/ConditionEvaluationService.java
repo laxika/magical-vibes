@@ -33,6 +33,7 @@ import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.DepartureResult;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.ScopedChoices;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -1274,7 +1275,8 @@ public class ConditionEvaluationService {
             case TargetPlayerIs c -> c.playerId() != null && c.playerId().equals(ctx.targetId());
             case TargetPlayerIsChosenPlayer ignored -> {
                 Permanent source = sourcePermanent(gameData, ctx);
-                yield ctx.targetId() != null && source != null && source.getChosenPlayerIds().contains(ctx.targetId());
+                yield ctx.targetId() != null && source != null
+                        && sourceChoices(source, ctx).players().contains(ctx.targetId());
             }
             case TargetPlayerIsActive ignored ->
                     ctx.targetId() != null && ctx.targetId().equals(gameData.activePlayerId);
@@ -1945,7 +1947,7 @@ public class ConditionEvaluationService {
             }
             case SourceHasChosenMode c -> {
                 Permanent source = sourcePermanent(gameData, ctx);
-                yield source != null && source.getChosenModeLabels().contains(c.mode());
+                yield source != null && sourceChoices(source, ctx).modes().contains(c.mode());
             }
             case SelfHasKeyword c -> {
                 Permanent source = sourcePermanent(gameData, ctx);
@@ -2188,7 +2190,7 @@ public class ConditionEvaluationService {
                         ? (ctx.triggeringSpell().isCastFaceDown() ? 0 : gameData.spellManaValueOf(ctx.triggeringSpell()))
                         : ctx.triggeringCard() != null ? gameData.manaValueOf(ctx.triggeringCard()) : null;
                 yield source != null && manaValue != null
-                        && source.uncrossedChosenNumberDigitPosition(manaValue) >= 0;
+                        && sourceChoices(source, ctx).uncrossedDigitPosition(manaValue) >= 0;
             }
             case TriggeringCardMatches c -> ctx.triggeringCard() != null
                     && predicateEvaluationService.matchesCardPredicate(ctx.triggeringCard(), c.predicate(),
@@ -3072,6 +3074,14 @@ public class ConditionEvaluationService {
         return others.size();
     }
 
+    /**
+     * What {@code source} chose for the abilities the condition is judged for: those gained with the resolving entry's
+     * ability, or its own (CR 607.5a).
+     */
+    private static ScopedChoices sourceChoices(Permanent source, ConditionContext ctx) {
+        return source.choicesFor(ctx.resolvingEntry() == null ? null : ctx.resolvingEntry().getGainLink());
+    }
+
     private Permanent sourcePermanent(GameData gameData, ConditionContext ctx) {
         if (ctx.sourcePermanentId() != null) {
             Permanent live = gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId());
@@ -3722,19 +3732,13 @@ public class ConditionEvaluationService {
     }
 
     /**
-     * The source's chosen player (the remembered target player, falling back to the first other player
-     * when none was recorded) controls a matching permanent.
+     * The source's chosen player controls a matching permanent; never when no player was chosen for the source's
+     * abilities (CR 607.5a).
      */
     private boolean chosenPlayerControlsMatchingPermanent(GameData gameData, ConditionContext ctx,
                                                           PermanentPredicate filter) {
         Permanent source = sourcePermanent(gameData, ctx);
-        UUID chosenPlayerId = source == null ? null : source.getRememberedTargetPlayerId();
-        if (chosenPlayerId == null) {
-            chosenPlayerId = gameData.orderedPlayerIds.stream()
-                    .filter(playerId -> !playerId.equals(ctx.controllerId()))
-                    .findFirst()
-                    .orElse(null);
-        }
+        UUID chosenPlayerId = source == null ? null : sourceChoices(source, ctx).player();
         if (chosenPlayerId == null) return false;
         List<Permanent> battlefield = gameData.playerBattlefields.get(chosenPlayerId);
         return battlefield != null && battlefield.stream().anyMatch(p -> matchesPermanent(gameData, p, filter, ctx));
@@ -4725,8 +4729,10 @@ public class ConditionEvaluationService {
         if (attackedTargetId == null || source == null) {
             return false;
         }
-        int chosenNumber = source.choicesFor(
-                ctx.resolvingEntry() == null ? null : ctx.resolvingEntry().getGainLink()).number();
+        Integer chosenNumber = sourceChoices(source, ctx).number();
+        if (chosenNumber == null) {
+            return false;
+        }
         return gameData.playerBattlefields.values().stream()
                 .filter(java.util.Objects::nonNull)
                 .flatMap(List::stream)

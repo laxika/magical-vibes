@@ -72,7 +72,7 @@ public class SagaChapterService {
 
     public void completeReadAheadIfPresent(GameData gameData, Permanent sagaPermanent) {
         if (sagaPermanent == null || !sagaPermanent.getCard().isSaga()
-                || sagaPermanent.getChosenNumber() < 1) {
+                || sagaPermanent.getChosenNumber() == null || sagaPermanent.getChosenNumber() < 1) {
             return;
         }
         UUID controllerId = gameQueryService.findPermanentController(gameData, sagaPermanent.getId());

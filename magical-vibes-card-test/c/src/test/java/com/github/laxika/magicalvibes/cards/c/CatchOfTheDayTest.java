@@ -30,7 +30,7 @@ class CatchOfTheDayTest extends BaseCardTest {
         harness.handleListChoice(player1, "4/4");
 
         Permanent catchOfTheDay = findPermanent(player1, "Catch of the Day");
-        assertThat(catchOfTheDay.getChosenModeLabels()).containsExactlyInAnyOrder("Vigilance", "Scry 2", "4/4");
+        assertThat(catchOfTheDay.getAsEntersModes()).containsExactlyInAnyOrder("Vigilance", "Scry 2", "4/4");
         assertThat(gqs.getEffectivePower(gd, catchOfTheDay)).isEqualTo(4);
         assertThat(gqs.getEffectiveToughness(gd, catchOfTheDay)).isEqualTo(4);
         assertThat(gqs.hasKeyword(gd, catchOfTheDay, Keyword.VIGILANCE)).isTrue();

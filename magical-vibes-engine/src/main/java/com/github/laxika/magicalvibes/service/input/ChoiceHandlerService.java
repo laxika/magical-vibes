@@ -3669,7 +3669,7 @@ public class ChoiceHandlerService {
                         source.getId(), modeChoice.modes(), ctx.effect().choicesRequired(), chosenLabels);
                 return;
             }
-            source.getChosenModeLabels().addAll(chosenLabels);
+            source.addAsEntersModes(chosenLabels);
             battlefieldEntryService.processCreatureETBEffects(
                     gameData, player.getId(), source.getCard(), null, false);
         }
@@ -3688,7 +3688,7 @@ public class ChoiceHandlerService {
             return;
         }
 
-        source.getChosenModeByPlayer().put(player.getId(), chosen.label());
+        source.setChosenModeOfPlayer(player.getId(), chosen.label());
         gameLogService.append(gameData, GameLog.textCardText(
                 player.getUsername() + " chooses \"" + chosen.label() + "\" for ", ctx.sourceCard(), "."));
         log.info("Game {} - {} chooses as-enters mode \"{}\" for {}", gameData.id,
@@ -4303,7 +4303,7 @@ public class ChoiceHandlerService {
 
         List<String> chosenLabels = new ArrayList<>(ctx.chosenLabels());
         chosenLabels.add(chosen.label());
-        source.getChosenModeLabels().add(chosen.label());
+        source.addAsEntersModes(List.of(chosen.label()));
         gameLogService.append(gameData, GameLog.textCardText(
                 player.getUsername() + " chooses \"" + chosen.label() + "\" for ", ctx.sourceCard(), "."));
         log.info("Game {} - {} chooses as-enters mode \"{}\" for {}", gameData.id,

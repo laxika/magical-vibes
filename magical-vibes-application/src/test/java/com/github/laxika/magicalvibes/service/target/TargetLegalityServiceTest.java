@@ -3469,7 +3469,7 @@ class TargetLegalityServiceTest {
     @DisplayName("Chosen-by-source predicate matches only the players the source chose")
     void chosenBySourcePredicateMatchesOnlyThePlayersTheSourceChose() {
         Permanent source = new Permanent(new Card());
-        source.getChosenPlayerIds().add(player2Id);
+        source.recordAsEntersPlayerChoice(null, List.of(player2Id));
         when(gameQueryService.findPermanentById(gd, source.getId())).thenReturn(source);
 
         PlayerChosenBySourcePredicate predicate = new PlayerChosenBySourcePredicate();

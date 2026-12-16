@@ -1084,18 +1084,12 @@ public class LayerSystemService {
         h = mix(h, p.getHostedByRealmIds().size());
         h = mix(h, p.getPairedWithId() == null ? 0 : p.getPairedWithId().hashCode());
         // Every scope's choices: the chosen color feeds layer 3 (Swirl the Mists rewrites every color word to it) and
-        // layers 5/6 (chosen-color protection, Shifting Sky), and a copy effect ending reads an earlier scope's again.
+        // layers 5/6 (chosen-color protection, Shifting Sky), the chosen player, mode and each player's mode feed
+        // conditional and player-scoped statics (Nyxathid, a Siege), and a copy effect ending reads an earlier scope's
+        // again.
         h = mix(h, p.scopedChoicesHash());
         h = mix(h, p.getClassLevel());
-        long chosenModeByPlayerSum = 0;
-        for (Map.Entry<UUID, String> choice : p.getChosenModeByPlayer().entrySet()) {
-            chosenModeByPlayerSum += mix64(choice.getKey().hashCode()
-                    ^ (31L * (choice.getValue() == null ? 0 : choice.getValue().hashCode())));
-        }
-        h = mix(h, chosenModeByPlayerSum);
-        h = mix(h, p.getChosenModeByPlayer().size());
         h = mix(h, p.linkedChoicesHash());
-        h = mix(h, p.getRememberedTargetPlayerId() == null ? 0 : p.getRememberedTargetPlayerId().hashCode());
 
         // The counter maps are EnumMaps over every CounterType: iterating or hashing one walks the
         // whole key range even when empty, so empty maps (the usual case) are skipped up front.

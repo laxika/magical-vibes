@@ -1257,7 +1257,7 @@ public class PlayerInputService {
             throw new IllegalArgumentException("Invalid as-enters mode group: " + groupIndex);
         }
         Permanent source = findPermanentById(gameData, sourcePermanentId);
-        List<String> chosenLabels = source == null ? List.of() : source.getChosenModeLabels().stream().toList();
+        List<String> chosenLabels = source == null ? List.of() : source.getAsEntersModes().stream().toList();
         List<String> modes = modeGroups.get(groupIndex);
         com.github.laxika.magicalvibes.model.effect.ChooseOneEffect effect =
                 new com.github.laxika.magicalvibes.model.effect.ChooseOneEffect(modes.stream()

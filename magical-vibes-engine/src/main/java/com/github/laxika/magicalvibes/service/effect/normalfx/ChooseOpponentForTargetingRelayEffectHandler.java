@@ -43,13 +43,14 @@ public class ChooseOpponentForTargetingRelayEffectHandler implements NormalEffec
         }
         boolean secret = ((ChooseOpponentForTargetingRelayEffect) effect).secret();
         if (opponents.size() == 1) {
-            remember(source, opponents.getFirst(), entry.getControllerId(), secret);
+            remember(source, opponents.getFirst(), entry.getControllerId(), secret, entry.getGainLink());
             return;
         }
 
         gameData.interaction.setPermanentChoiceContext(
                 new PermanentChoiceContext.ChooseOpponentForTargetingRelay(
-                        entry.getControllerId(), sourcePermanentId, entry.getCard().getName(), secret));
+                        entry.getControllerId(), sourcePermanentId, entry.getCard().getName(), secret,
+                        entry.getGainLink()));
         playerInputService.beginPlayerChoice(gameData, entry.getControllerId(), opponents,
                 entry.getCard().getName() + " — choose an opponent.");
     }
@@ -61,17 +62,18 @@ public class ChooseOpponentForTargetingRelayEffectHandler implements NormalEffec
         }
         Permanent source = gameQueryService.findPermanentById(gameData, context.sourcePermanentId());
         if (source != null) {
-            remember(source, chosenOpponentId, context.controllerId(), context.secret());
+            remember(source, chosenOpponentId, context.controllerId(), context.secret(), context.gainLink());
         }
     }
 
-    private void remember(Permanent source, UUID opponentId, UUID chooserId, boolean secret) {
-        source.setRememberedTargetPlayerId(opponentId);
-        if (secret) {
-            source.getChosenPlayerIds().clear();
-            source.getChosenPlayerIds().add(opponentId);
-            source.setAsEntersPlayerChooserId(chooserId);
-        }
+    /**
+     * Records the chosen opponent for the abilities the source gained through {@code gainLink} ({@code null}: its own),
+     * the ones linked to the relay (CR 607.5a); a secret choice also records who may reveal it.
+     */
+    private void remember(Permanent source, UUID opponentId, UUID chooserId, boolean secret, String gainLink) {
+        source.updateChoices(gainLink, choices -> secret
+                ? choices.withPlayersChosen(chooserId, List.of(opponentId))
+                : choices.withPlayer(opponentId));
     }
 
     private List<UUID> opponentsOf(GameData gameData, UUID controllerId) {

@@ -433,7 +433,7 @@ public class AsEntersInteractionService {
                 .findFirst().orElse(null);
         if (independentModeChoice != null) {
             Permanent justEntered = enteringPermanent;
-            int nextGroup = justEntered.getChosenModeLabels().size();
+            int nextGroup = justEntered.getAsEntersModes().size();
             if (nextGroup < independentModeChoice.modeGroups().size()) {
                 playerInputService.beginChooseIndependentModesOnEnterChoice(gameData, controllerId, card,
                         justEntered.getId(), independentModeChoice.modeGroups(), nextGroup);
@@ -452,12 +452,12 @@ public class AsEntersInteractionService {
                         gameData, card, justEntered.getId(), modeChoice.modes())) {
                     return;
                 }
-            } else if (justEntered.getChosenModeLabels().stream()
+            } else if (justEntered.getAsEntersModes().stream()
                     .filter(modeChoice.modes()::contains)
                     .count() < modeChoice.choicesRequired()) {
                 playerInputService.beginChooseModeOnEnterChoice(gameData, controllerId, card,
                         justEntered.getId(), modeChoice.modes(), modeChoice.choicesRequired(),
-                        justEntered.getChosenModeLabels().stream()
+                        justEntered.getAsEntersModes().stream()
                                 .filter(modeChoice.modes()::contains)
                                 .toList());
                 return;

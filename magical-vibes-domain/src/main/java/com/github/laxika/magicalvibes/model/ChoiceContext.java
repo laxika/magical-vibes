@@ -1444,7 +1444,7 @@ public sealed interface ChoiceContext {
     /**
      * Choosing a number in an inclusive range for {@code permanentId} (e.g. Shapeshifter's "choose a
      * number between 0 and 7", both as it enters and at each upkeep). The answer is stored on the
-     * permanent via {@code Permanent.setChosenNumber(int)}.
+     * permanent via {@code Permanent.setChosenNumber(Integer)}.
      */
     /**
      * Krark's Thumb: the controller of {@code permanentId} chooses which result to keep of the coin flipped as it
@@ -1468,7 +1468,7 @@ public sealed interface ChoiceContext {
     /**
      * "As this creature enters, pay any amount of life" (Minion of the Wastes). The controller
      * picks 0..the offered maximum as {@code permanentId} enters; on the answer that much life is
-     * paid, the amount is stored via {@code Permanent.setChosenNumber(int)}, and the deferred
+     * paid, the amount is stored via {@code Permanent.setChosenNumber(Integer)}, and the deferred
      * enter-the-battlefield triggers of {@code card} are processed.
      */
     record PayAnyAmountOfLifeAsEnters(UUID permanentId, UUID controllerId, Card card, UUID targetId,

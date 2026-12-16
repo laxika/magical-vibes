@@ -386,3 +386,15 @@ opponent; with teams a teammate dealt damage would count.
 **Needs.** An opponent relation between players. Test: in a two-headed-giant game, damage dealt to your teammate this turn
 doesn't satisfy "if an opponent was dealt damage this turn".
 
+
+## 28. Mystic Barrier's chosen direction isn't kept per copy effect or gain
+
+**Found:** 2026-12-16, refactors entry 61 (as-enters choices kept per `LinkedScope`)
+
+**Problem.** The direction Mystic Barrier chose ("choose left or right") is the plain field
+`Permanent.chosenAttackDirection`, read by `AttackLegalityService.chosenDirection`, so a permanent that becomes a new copy
+of Mystic Barrier reads the direction chosen for the earlier copy instead of none (CR 607.5a, 707.7). With two players
+the nearest opponent is the same either way, so it can't show.
+
+**Needs.** Keep the direction in `ScopedChoices` like the other linked choices. Test: in a three-player game, a permanent
+that becomes a copy of Mystic Barrier doesn't restrict attacks by the earlier copy's direction.

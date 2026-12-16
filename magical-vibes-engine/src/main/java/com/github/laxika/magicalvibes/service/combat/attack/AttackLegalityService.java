@@ -490,7 +490,7 @@ public class AttackLegalityService {
         if (source.getChosenAttackDirection() != null) {
             return source.getChosenAttackDirection();
         }
-        for (String label : source.getChosenModeLabels()) {
+        for (String label : source.getAsEntersModes()) {
             if ("Left".equals(label)) return AttackDirection.LEFT;
             if ("Right".equals(label)) return AttackDirection.RIGHT;
         }

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.ScopedChoices;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
@@ -597,8 +598,10 @@ final class TriggerMatcher {
             case OPPONENT -> controllerId.equals(activeId) ? null
                     : new StepMatch(step, StepGroup.OPPONENT_BATTLEFIELD, activeId, null);
             case CHOSEN_PLAYER -> {
-                UUID chosen = source.getChosenPlayerIds().isEmpty() ? source.getRememberedTargetPlayerId()
-                        : source.getChosenPlayerIds().getFirst();
+                // The player chosen for this ability's own linked "choose a player" (CR 607.5a: none for a gain that
+                // didn't bring that choice with it).
+                ScopedChoices choices = source.choicesFor(candidate.ability().gainLink());
+                UUID chosen = choices.players().isEmpty() ? choices.player() : choices.players().getFirst();
                 yield activeId.equals(chosen) ? new StepMatch(step, StepGroup.OPPONENT_BATTLEFIELD, activeId, null)
                         : null;
             }

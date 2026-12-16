@@ -21,7 +21,6 @@ public class MultiplePermanentExileCostHandler implements PermanentChoiceCostHan
     private final PredicateEvaluationService predicateEvaluationService;
     private final GameQueryService gameQueryService;
     private final PermanentExileAction exileAction;
-    private final UUID sourcePermanentId;
     private final UUID excludedSourcePermanentId;
     private final UUID trackingSourcePermanentId;
 
@@ -34,7 +33,6 @@ public class MultiplePermanentExileCostHandler implements PermanentChoiceCostHan
         this.predicateEvaluationService = predicateEvaluationService;
         this.gameQueryService = gameQueryService;
         this.exileAction = exileAction;
-        this.sourcePermanentId = sourcePermanentId;
         this.excludedSourcePermanentId = cost.excludeSource() ? sourcePermanentId : null;
         this.trackingSourcePermanentId = cost.trackWithSource() ? sourcePermanentId : null;
     }
@@ -82,18 +80,7 @@ public class MultiplePermanentExileCostHandler implements PermanentChoiceCostHan
         if (gameQueryService.cantBeChosen(gameData, chosen)) {
             throw new IllegalStateException("That permanent can't be chosen");
         }
-        if (cost.tracksChosenPermanents() && sourcePermanentId != null) {
-            recordChosenExiledCard(gameData, chosen);
-        }
         exileAction.exile(gameData, player, chosen, trackingSourcePermanentId);
-    }
-
-    private void recordChosenExiledCard(GameData gameData, Permanent chosen) {
-        gameData.playerBattlefields.values().stream()
-                .flatMap(List::stream)
-                .filter(permanent -> permanent.getId().equals(sourcePermanentId))
-                .findFirst()
-                .ifPresent(source -> source.setChosenExiledCard(chosen.getCard()));
     }
 
     @Override

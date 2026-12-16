@@ -6061,8 +6061,8 @@ public class TargetLegalityService {
             if (source == null) {
                 return false;
             }
-            int manaValue = gameData.spellManaValueOf(stackEntry);
-            return source.getChosenNumber() > 0 && manaValue == source.getChosenNumber();
+            Integer chosenNumber = source.getChosenNumber();
+            return chosenNumber != null && gameData.spellManaValueOf(stackEntry) == chosenNumber;
         }
         if (predicate instanceof StackEntryManaValueGreaterThanControllerExperienceCountersPredicate) {
             if (controllerId == null) {
@@ -6106,13 +6106,16 @@ public class TargetLegalityService {
             if (source == null) {
                 return false;
             }
-            int chosenNumber = source.getChosenNumber();
+            Integer chosenNumber = source.getChosenNumber();
+            if (chosenNumber == null) {
+                return false;
+            }
             int manaValue = gameData.spellManaValueOf(stackEntry);
             Integer power = gameQueryService.getEffectiveCardPower(gameData, stackEntry.getCard());
             Integer toughness = gameQueryService.getEffectiveCardToughness(gameData, stackEntry.getCard());
-            return chosenNumber > 0 && (manaValue == chosenNumber
-                    || power != null && power == chosenNumber
-                    || toughness != null && toughness == chosenNumber);
+            return manaValue == chosenNumber
+                    || power != null && power.equals(chosenNumber)
+                    || toughness != null && toughness.equals(chosenNumber);
         }
         if (predicate instanceof StackEntryManaValueParityMatchesSourceChosenParityPredicate) {
             if (source == null || source.getChosenManaValueParity() == null) {

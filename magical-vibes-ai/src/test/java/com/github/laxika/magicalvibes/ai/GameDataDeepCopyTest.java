@@ -882,6 +882,29 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps a permanent's chosen players, modes and digits, and the copy's changes stay its own")
+    void deepCopyPreservesChosenPlayersModesAndDigitsIndependently() {
+        Permanent origPerm = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        origPerm.recordAsEntersPlayerChoice(player1.getId(), List.of(player2.getId()));
+        origPerm.addAsEntersModes(List.of("Khans"));
+        origPerm.setChosenModeOfPlayer(player2.getId(), "Green anchor");
+        origPerm.setChosenNumberDigits(List.of(0, 1, 2, 3, 4, 5, 6, 7, 8, 9));
+
+        GameData copy = gd.simulationCopy();
+        Permanent copyPerm = copy.playerBattlefields.get(player1.getId()).getFirst();
+        assertThat(copyPerm.getRememberedTargetPlayerId()).isEqualTo(player2.getId());
+        assertThat(copyPerm.getAsEntersModes()).containsExactly("Khans");
+        assertThat(copyPerm.getChosenModeByPlayer()).containsEntry(player2.getId(), "Green anchor");
+        copyPerm.recordAsEntersPlayerChoice(player1.getId(), List.of(player1.getId()));
+        copyPerm.addAsEntersModes(List.of("Dragons"));
+        copyPerm.updateOwnChoices(choices -> choices.withDigitCrossed(0));
+
+        assertThat(origPerm.getChosenPlayerIds()).containsExactly(player2.getId());
+        assertThat(origPerm.getAsEntersModes()).containsExactly("Khans");
+        assertThat(origPerm.getCrossedNumberDigitPositions()).isEmpty();
+    }
+
+    @Test
     @DisplayName("Deep copy keeps a permanent's chosen values of each scope, and the copy's changes stay its own")
     void deepCopyPreservesScopedChoicesIndependently() {
         Permanent origPerm = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());

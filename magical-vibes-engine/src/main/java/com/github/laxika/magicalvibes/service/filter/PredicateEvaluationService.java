@@ -34,6 +34,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.ScopedChoices;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.MovedCard;
@@ -2233,7 +2234,7 @@ public class PredicateEvaluationService {
                         && filterContext.sourcePermanentId() != null) {
                     source = gameQueryService.findPermanentById(gameData, filterContext.sourcePermanentId());
                 }
-                UUID rememberedPlayerId = source == null ? null : source.getRememberedTargetPlayerId();
+                UUID rememberedPlayerId = source == null ? null : sourceChoices(source, filterContext).player();
                 yield permanent.isAttacking() && rememberedPlayerId != null
                         && rememberedPlayerId.equals(permanent.getAttackTarget());
             }
@@ -3451,7 +3452,8 @@ public class PredicateEvaluationService {
                 if (sourcePermanent == null && gameData != null && sourceCardId != null) {
                     sourcePermanent = findPermanentByCurrentCardId(gameData, sourceCardId);
                 }
-                CardSubtype chosenSubtype = sourcePermanent == null ? null : sourcePermanent.getChosenSubtype();
+                CardSubtype chosenSubtype = sourcePermanent == null ? null
+                        : sourceChoices(sourcePermanent, filterContext).subtype();
                 yield chosenSubtype != null
                         && matchesPermanentPredicate(permanent, new PermanentHasSubtypePredicate(chosenSubtype), filterContext);
             }
@@ -3464,10 +3466,11 @@ public class PredicateEvaluationService {
                 if (sourcePermanent == null && gameData != null && sourceCardId != null) {
                     sourcePermanent = findPermanentByCurrentCardId(gameData, sourceCardId);
                 }
-                String chosenName = sourcePermanent == null ? null : sourcePermanent.getChosenName();
-                yield permanentHasChosenName(permanent, chosenName, filterContext)
-                        || chosenNames.includePreviouslyChosenNames() && sourcePermanent != null
-                        && sourcePermanent.getChosenNamesAtResolution().stream()
+                ScopedChoices choices = sourcePermanent == null ? ScopedChoices.NONE
+                        : sourceChoices(sourcePermanent, filterContext);
+                yield permanentHasChosenName(permanent, choices.name(), filterContext)
+                        || chosenNames.includePreviouslyChosenNames()
+                        && choices.namesAtResolution().stream()
                         .anyMatch(previous -> permanentHasChosenName(permanent, previous, filterContext));
             }
             case PermanentHasSourceChosenColorPredicate ignored -> {
@@ -3482,7 +3485,7 @@ public class PredicateEvaluationService {
                 if (sourcePermanent == null) {
                     yield false;
                 }
-                CardColor chosenColor = sourcePermanent.getChosenColor();
+                CardColor chosenColor = sourceChoices(sourcePermanent, filterContext).color();
                 yield chosenColor != null
                         && matchesPermanentPredicate(permanent,
                                 new PermanentColorInPredicate(Set.of(chosenColor)), filterContext);
@@ -4165,10 +4168,10 @@ public class PredicateEvaluationService {
                         && context.sourcePermanentId() != null) {
                     source = gameQueryService.findPermanentById(context.gameData(), context.sourcePermanentId());
                 }
-                String chosenName = source == null ? null : source.getChosenName();
-                yield permanentHasChosenName(permanent, chosenName, context)
-                        || chosenNames.includePreviouslyChosenNames() && source != null
-                        && source.getChosenNamesAtResolution().stream()
+                ScopedChoices choices = source == null ? ScopedChoices.NONE : sourceChoices(source, context);
+                yield permanentHasChosenName(permanent, choices.name(), context)
+                        || chosenNames.includePreviouslyChosenNames()
+                        && choices.namesAtResolution().stream()
                         .anyMatch(previous -> permanentHasChosenName(permanent, previous, context));
             }
             case PermanentHasSourceChosenColorPredicate ignored -> {
@@ -4248,7 +4251,7 @@ public class PredicateEvaluationService {
                         && context.sourcePermanentId() != null) {
                     source = gameQueryService.findPermanentById(context.gameData(), context.sourcePermanentId());
                 }
-                UUID rememberedPlayerId = source == null ? null : source.getRememberedTargetPlayerId();
+                UUID rememberedPlayerId = source == null ? null : sourceChoices(source, context).player();
                 yield permanent.isAttacking() && rememberedPlayerId != null
                         && rememberedPlayerId.equals(permanent.getAttackTarget());
             }
@@ -4999,17 +5002,8 @@ public class PredicateEvaluationService {
 
     /** The subtype the ability's source chose as it entered, or {@code null} if it made no choice. */
     private CardSubtype sourceChosenSubtype(FilterContext context) {
-        if (context == null) return null;
-        if (context.sourcePermanentSnapshot() != null) {
-            return context.sourcePermanentSnapshot().getChosenSubtype();
-        }
-        if (context.gameData() != null && context.sourcePermanentId() != null) {
-            Permanent source = gameQueryService.findPermanentById(context.gameData(), context.sourcePermanentId());
-            return source == null ? null : source.getChosenSubtype();
-        }
-        if (context.gameData() == null || context.sourceCardId() == null) return null;
-        Permanent source = findPermanentByCurrentCardId(context.gameData(), context.sourceCardId());
-        return source == null ? null : source.getChosenSubtype();
+        Permanent source = sourcePermanent(context);
+        return source == null ? null : sourceChoices(source, context).subtype();
     }
 
     /**
@@ -5019,7 +5013,7 @@ public class PredicateEvaluationService {
     private boolean hasSourceChosenParity(Permanent permanent, PermanentHasSourceChosenParityPredicate parity,
                                           FilterContext context) {
         Permanent source = sourcePermanent(context);
-        ManaValueParity chosen = source == null ? null : source.getChosenManaValueParity();
+        ManaValueParity chosen = source == null ? null : sourceChoices(source, context).manaValueParity();
         return chosen != null
                 && chosen.matches(gameQueryService.getPermanentManaValue(context.gameData(), permanent)) == parity.chosenQuality();
     }
@@ -5037,17 +5031,8 @@ public class PredicateEvaluationService {
     }
 
     private CardColor sourceChosenColor(FilterContext context) {
-        if (context == null) return null;
-        if (context.sourcePermanentSnapshot() != null) {
-            return context.sourcePermanentSnapshot().getChosenColor();
-        }
-        if (context.gameData() != null && context.sourcePermanentId() != null) {
-            Permanent source = gameQueryService.findPermanentById(context.gameData(), context.sourcePermanentId());
-            return source == null ? null : source.getChosenColor();
-        }
-        if (context.gameData() == null || context.sourceCardId() == null) return null;
-        Permanent source = findPermanentByCurrentCardId(context.gameData(), context.sourceCardId());
-        return source == null ? null : source.getChosenColor();
+        Permanent source = sourcePermanent(context);
+        return source == null ? null : sourceChoices(source, context).color();
     }
 
     private UUID sourceAttachedPlayerId(FilterContext context) {
@@ -5640,7 +5625,15 @@ public class PredicateEvaluationService {
         if (source == null && context.gameData() != null && context.sourceCardId() != null) {
             source = findPermanentByOriginalCardId(context.gameData(), context.sourceCardId());
         }
-        return source == null ? null : source.getRememberedTargetPlayerId();
+        return source == null ? null : sourceChoices(source, context).player();
+    }
+
+    /**
+     * What {@code source} chose for the abilities the filter is judged for: those gained through the context's gain
+     * link, or its own (CR 607.5a).
+     */
+    private static ScopedChoices sourceChoices(Permanent source, FilterContext context) {
+        return source.choicesFor(context == null ? null : context.gainLink());
     }
 
     /**

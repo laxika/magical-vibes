@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.v;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.n.Nyxathid;
 import com.github.laxika.magicalvibes.cards.q.QuirionElves;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -14,10 +15,13 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({VesuvanDoppelganger.class, AirElemental.class, Forest.class, GrizzlyBears.class, VoiceOfAll.class,
-        QuirionElves.class})
+        QuirionElves.class, Nyxathid.class})
 class VesuvanDoppelgangerTest extends BaseCardTest {
 
     @Test
@@ -208,6 +212,33 @@ class VesuvanDoppelgangerTest extends BaseCardTest {
         assertThat(doppelganger.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @DisplayName("A player chosen as it entered as a copy is undefined once it becomes a new copy of that creature")
+    void playerChosenUnderEarlierCopyIsUndefinedForLaterCopy() {
+        harness.setHand(player2, new ArrayList<>());
+        Permanent nyxathid = harness.enterBattlefieldAndReturn(player2, new Nyxathid());
+        harness.castFromHand(player1, new VesuvanDoppelganger(), "{3}{U}{U}");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, nyxathid.getId());
+        Permanent doppelganger = findDoppelganger();
+        harness.setHand(player2, new ArrayList<>(List.of(new GrizzlyBears(), new GrizzlyBears(),
+                new GrizzlyBears())));
+        assertThat(gqs.getEffectiveToughness(gd, doppelganger)).isEqualTo(4);
+
+        advanceToUpkeep(player1);
+        harness.handlePermanentChosen(player1, nyxathid.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.setHand(player2, new ArrayList<>(List.of(new GrizzlyBears(), new GrizzlyBears(),
+                new GrizzlyBears())));
+
+        assertThat(doppelganger.getCard().getName()).isEqualTo("Nyxathid");
+        assertThat(gqs.getEffectivePower(gd, doppelganger)).isEqualTo(7);
+        assertThat(gqs.getEffectiveToughness(gd, doppelganger)).isEqualTo(7);
     }
 
     private Permanent findDoppelganger() {

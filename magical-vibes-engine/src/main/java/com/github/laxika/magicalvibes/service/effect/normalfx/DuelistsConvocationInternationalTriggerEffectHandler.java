@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.ScopedChoices;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DuelistsConvocationInternationalTriggerEffect;
@@ -36,7 +37,10 @@ public class DuelistsConvocationInternationalTriggerEffectHandler implements Nor
         if (source == null) {
             source = entry.getSourcePermanentSnapshot();
         }
-        if (source == null || source.getChosenNumberDigits().size() != 10) {
+        // The digits written down for this ability's own linked "write down" ability (CR 607.5a: none for a copy or
+        // gain that didn't bring that choice with it).
+        ScopedChoices choices = source == null ? ScopedChoices.NONE : source.choicesFor(entry.getGainLink());
+        if (choices.digits().size() != 10) {
             return;
         }
 
@@ -49,12 +53,13 @@ public class DuelistsConvocationInternationalTriggerEffectHandler implements Nor
         }
         int manaValue = spell != null ? (spell.isCastFaceDown() ? 0 : gameData.spellManaValueOf(spell))
                 : gameData.manaValueOf(triggeringCard);
-        int crossedPosition = source.uncrossedChosenNumberDigitPosition(manaValue);
+        int crossedPosition = choices.uncrossedDigitPosition(manaValue);
         if (crossedPosition < 0) {
             return;
         }
 
-        source.getCrossedNumberDigitPositions().add(crossedPosition);
+        ScopedChoices crossed = choices.withDigitCrossed(crossedPosition);
+        source.updateChoices(entry.getGainLink(), ignored -> crossed);
         // After the effect being resolved, which the ability's intervening "if" wraps.
         int effectIndex = entry.getResolvingEffectIndex();
         if (effectIndex < 0) {
@@ -63,7 +68,7 @@ public class DuelistsConvocationInternationalTriggerEffectHandler implements Nor
 
         List<CardEffect> followUps = new ArrayList<>();
         followUps.add(new DrawCardEffect(1));
-        if (source.getCrossedNumberDigitPositions().size() == 10) {
+        if (crossed.crossedDigitPositions().size() == 10) {
             followUps.add(new WinGameEffect());
         }
         entry.insertEffectsToResolve(effectIndex + 1, followUps);

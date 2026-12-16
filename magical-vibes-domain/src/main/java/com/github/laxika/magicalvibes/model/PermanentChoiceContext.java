@@ -260,9 +260,12 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     /** The Toymaker's Trap: choose which opponent makes the guess in a multiplayer game. */
     record ToymakersTrapOpponentChoice(UUID controllerId, UUID sourcePermanentId, Card sourceCard,
                                        int chosenNumber) implements PermanentChoiceContext {}
-    /** Triarch Stalker: choose the opponent remembered by its targeting relay. */
+    /**
+     * Triarch Stalker: choose the opponent remembered by its targeting relay, for the abilities the source gained
+     * through {@code gainLink} ({@code null}: its own).
+     */
     record ChooseOpponentForTargetingRelay(UUID controllerId, UUID sourcePermanentId, String sourceCardName,
-                                           boolean secret) implements PermanentChoiceContext {
+                                           boolean secret, String gainLink) implements PermanentChoiceContext {
             }
     /** Boreas Charger: choose an opponent before searching for the land-count difference. */
     record ChooseOpponentThenSearchLandDifference(UUID controllerId, CardSubtype subtype,

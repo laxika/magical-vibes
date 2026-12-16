@@ -35,8 +35,7 @@ public class InitializeDuelistsConvocationInternationalEffectHandler implements 
         }
 
         List<Integer> digits = ThreadLocalRandom.current().ints(10, 0, 10).boxed().toList();
-        source.setChosenNumberDigits(digits);
-        source.getCrossedNumberDigitPositions().clear();
+        source.updateChoices(entry.getGainLink(), choices -> choices.withDigitsWritten(digits));
 
         String number = digits.stream().map(String::valueOf).collect(Collectors.joining());
         gameLogService.append(gameData, GameLog.textCardText(

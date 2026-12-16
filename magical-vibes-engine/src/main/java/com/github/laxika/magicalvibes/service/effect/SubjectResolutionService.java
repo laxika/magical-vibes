@@ -39,6 +39,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.LinkedCopyScope;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.ScopedChoices;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -3337,7 +3338,7 @@ public class SubjectResolutionService {
             }
             case PlayerSubject.ChosenPlayers ignored -> {
                 Permanent source = sourceAsItIsOrWas(ctx);
-                yield source == null ? List.of() : source.getChosenPlayerIds().stream()
+                yield source == null ? List.of() : sourceChoices(source, ctx).players().stream()
                         .filter(gameData.playerIds::contains)
                         .toList();
             }
@@ -3640,10 +3641,19 @@ public class SubjectResolutionService {
      * so a source that left before it resolved still names the player (Laquatus's Champion's ruling). A spell's chosen
      * player is the one an earlier effect of the spell chose onto the entry.
      */
+    /**
+     * What {@code source} chose for the abilities the resolving entry came from: those gained with its ability, or its
+     * own (CR 607.5a).
+     */
+    private static ScopedChoices sourceChoices(Permanent source, Context ctx) {
+        return source.choicesFor(ctx.entry() == null ? null : ctx.entry().getGainLink());
+    }
+
     private UUID chosenPlayer(Context ctx) {
         Permanent source = sourceAsItIsOrWas(ctx);
-        if (source != null && source.getRememberedTargetPlayerId() != null) {
-            return source.getRememberedTargetPlayerId();
+        UUID chosen = source == null ? null : sourceChoices(source, ctx).player();
+        if (chosen != null) {
+            return chosen;
         }
         UUID sourcePermanentId = ctx.sourceId();
         if (ctx.entry() == null) {

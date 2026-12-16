@@ -1024,7 +1024,7 @@ public class ActivatedAbilityExecutionService {
             int resolvedXValue = effectiveXValue;
             pool.producing(copyRiderProduction(snapshotEffects),
                     () -> resolveManaAbility(gameData, playerId, player, source, resolvedEffects, resolvedXValue,
-                            ability.isRequiresTap()));
+                            ability.isRequiresTap(), ability.getGainLink()));
             boolean manaTypeChoicePending = AbilityActivationService.isAwaitingOwnManaColorChoice(
                     gameData, playerId);
             if (!manaTypeChoicePending) {
@@ -1432,19 +1432,28 @@ public class ActivatedAbilityExecutionService {
         effectResolutionServiceProvider.getObject().resolveNestedInCurrentResolution(gameData, resolving);
     }
 
-    private void resolveManaAbility(GameData gameData, UUID playerId, Player player, Permanent permanent, List<CardEffect> snapshotEffects, int xValue, boolean tappedForMana) {
+    /**
+     * Resolves a mana ability's snapshot effects; {@code gainLink} is the gain the ability came through ({@code null}:
+     * the permanent's own), whose choices its chosen-subtype and chosen-color restrictions read (CR 607.5a).
+     */
+    private void resolveManaAbility(GameData gameData, UUID playerId, Player player, Permanent permanent,
+                                    List<CardEffect> snapshotEffects, int xValue, boolean tappedForMana,
+                                    String gainLink) {
         // CR 603.2 / 603.3: triggers fired from effects resolving inside a mana ability
         // (e.g. Pristine Talisman's life-gain triggering Sanguine Bond) must queue and
         // wait for the next priority window, not land on the stack immediately.
         gameData.manaAbilityResolutionDepth++;
         try {
-            doResolveManaAbility(gameData, playerId, player, permanent, snapshotEffects, xValue, tappedForMana);
+            doResolveManaAbility(gameData, playerId, player, permanent, snapshotEffects, xValue, tappedForMana,
+                    gainLink);
         } finally {
             gameData.manaAbilityResolutionDepth--;
         }
     }
 
-    private void doResolveManaAbility(GameData gameData, UUID playerId, Player player, Permanent permanent, List<CardEffect> snapshotEffects, int xValue, boolean tappedForMana) {
+    private void doResolveManaAbility(GameData gameData, UUID playerId, Player player, Permanent permanent,
+                                      List<CardEffect> snapshotEffects, int xValue, boolean tappedForMana,
+                                      String gainLink) {
         // Every mana the ability adds records its source as the ability resolves (CR 106.3).
         ManaProvenance sourceProvenance = manaAbilityManaSupport.provenanceOf(gameData, permanent);
 
@@ -1571,7 +1580,7 @@ public class ActivatedAbilityExecutionService {
                 int picks = amountEvaluationService.evaluate(gameData, anyColor.amount(),
                         AmountContext.forManaAbility(permanent, playerId, xValue)) * manaMultiplier;
                 boolean prompted = AnyColorManaChoiceSupport.beginColorChoice(interactionHandlerRegistry, gameQueryService, gameData,
-                        playerId, anyColor, picks, sourceProvenance, permanent.getChosenSubtype(), permanent.getCard(),
+                        playerId, anyColor, picks, sourceProvenance, permanent.choicesFor(gainLink), permanent.getCard(),
                         permanent.getId(), null, gameQueryService.getEffectiveColors(gameData, permanent));
                 if (prompted) {
                     log.info("Game {} - Awaiting {} to choose a mana color ({}, amount={})",

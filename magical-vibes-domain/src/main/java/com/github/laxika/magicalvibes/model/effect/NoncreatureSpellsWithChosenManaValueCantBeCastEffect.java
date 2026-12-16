@@ -23,7 +23,8 @@ public record NoncreatureSpellsWithChosenManaValueCantBeCastEffect()
     @Override
     public boolean preventsCasting(GameData gameData, Permanent source, Card mostRecentSpell, Card candidateSpell,
                                    Integer chosenX) {
-        if (source == null || candidateSpell == null
+        Integer chosenNumber = source == null ? null : source.getChosenNumber();
+        if (chosenNumber == null || candidateSpell == null
                 || candidateSpell.hasType(CardType.CREATURE)
                 || candidateSpell.hasType(CardType.LAND)) {
             return false;
@@ -36,8 +37,8 @@ public record NoncreatureSpellsWithChosenManaValueCantBeCastEffect()
             }
             return gameData.manaValueOf(candidateSpell)
                     + chosenX * Math.max(1, manaCost.getXSymbolCount())
-                    == source.getChosenNumber();
+                    == chosenNumber;
         }
-        return gameData.manaValueOf(candidateSpell) == source.getChosenNumber();
+        return gameData.manaValueOf(candidateSpell) == chosenNumber;
     }
 }

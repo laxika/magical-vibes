@@ -43,6 +43,7 @@ import com.github.laxika.magicalvibes.model.PendingGraveyardAbilityActivation;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingManaActivation;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.ScopedChoices;
 import com.github.laxika.magicalvibes.model.TemporaryGlobalTriggeredAbility;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
@@ -6647,15 +6648,17 @@ public class AbilityActivationService {
                                             List<UUID> selectedCreatureManaPaymentIds) {
         List<CardEffect> abilityEffects = ability.getEffects();
 
+        // The player chosen for this ability's own linked "choose a player" (CR 607.5a).
+        ScopedChoices abilityChoices = permanent.choicesFor(ability.getGainLink());
         if (abilityEffects.stream().anyMatch(RevealChosenPlayerCost.class::isInstance)
-                && permanent.getChosenPlayerIds().isEmpty()) {
+                && abilityChoices.players().isEmpty()) {
             throw new IllegalStateException("No player was chosen as this permanent entered");
         }
 
         // Only the player who made the secret choice can reveal it (Guardian Archon ruling, 2021-04-16).
         if (abilityEffects.stream().anyMatch(RevealChosenPlayerCost.class::isInstance)
-                && permanent.getAsEntersPlayerChooserId() != null
-                && !permanent.getAsEntersPlayerChooserId().equals(playerId)) {
+                && abilityChoices.playerChooser() != null
+                && !abilityChoices.playerChooser().equals(playerId)) {
             throw new IllegalStateException("You didn't choose a player as this permanent entered");
         }
 
@@ -7396,7 +7399,7 @@ public class AbilityActivationService {
                                               boolean nonTargeting, int abilityIndex, List<UUID> targetIds,
                                               Map<UUID, Integer> damageAssignments,
                                               List<UUID> sacrificedCardIds) {
-        revealChosenPlayerAsCost(gameData, player, permanent, abilityEffects);
+        revealChosenPlayerAsCost(gameData, player, permanent, ability, abilityEffects);
         recordAbilityActivationUse(gameData, permanent, abilityIndex, ability, xValue);
         castingCostService.recordActivatedAbilityCostReductionUse(
                 gameData, player.getId(), permanent, ability, targetId, targetIds);
@@ -7426,7 +7429,7 @@ public class AbilityActivationService {
                                               List<UUID> chosenCostPermanentIds,
                                               Card discardedCardSnapshot,
                                               Card exiledCostCardSnapshot, List<UUID> activatedAbilityExiledCardIds) {
-        revealChosenPlayerAsCost(gameData, player, permanent, abilityEffects);
+        revealChosenPlayerAsCost(gameData, player, permanent, ability, abilityEffects);
         recordAbilityActivationUse(gameData, permanent, abilityIndex, ability, xValue);
         castingCostService.recordActivatedAbilityCostReductionUse(
                 gameData, player.getId(), permanent, ability, targetId, targetIds);
@@ -7445,11 +7448,11 @@ public class AbilityActivationService {
     }
 
     private void revealChosenPlayerAsCost(GameData gameData, Player player, Permanent permanent,
-                                          List<CardEffect> abilityEffects) {
+                                          ActivatedAbility ability, List<CardEffect> abilityEffects) {
         if (abilityEffects.stream().noneMatch(RevealChosenPlayerCost.class::isInstance)) {
             return;
         }
-        UUID chosenPlayerId = permanent.getChosenPlayerIds().stream()
+        UUID chosenPlayerId = permanent.choicesFor(ability.getGainLink()).players().stream()
                 .findFirst().orElseThrow(() -> new IllegalStateException(
                         "No player was chosen as this permanent entered"));
         String playerName = gameData.playerIdToName.getOrDefault(player.getId(), player.getUsername());

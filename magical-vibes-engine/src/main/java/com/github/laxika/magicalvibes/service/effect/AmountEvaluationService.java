@@ -1217,7 +1217,7 @@ public class AmountEvaluationService {
             case ChosenCreatureOrWarpedCardPower ignored ->
                     chosenCreatureOrWarpedCardPower(gameData, ctx);
             case ChosenNumberOnSource ignored ->
-                    ctx.sourcePermanent() == null ? 0 : sourceChoices(ctx).number();
+                    chosenNumberOnSource(ctx);
         };
     }
 
@@ -3528,6 +3528,12 @@ public class AmountEvaluationService {
      * What the context's source chose for the abilities the resolving entry came from: its own, or those gained with
      * the entry's ability (CR 607.5a); its own when no entry resolves (a characteristic-defining ability).
      */
+    /** The number chosen for the source's abilities; 0 when none was (CR 607.5a: the undefined number adds nothing). */
+    private static int chosenNumberOnSource(AmountContext ctx) {
+        Integer number = ctx.sourcePermanent() == null ? null : sourceChoices(ctx).number();
+        return number == null ? 0 : number;
+    }
+
     private static ScopedChoices sourceChoices(AmountContext ctx) {
         return ctx.sourcePermanent().choicesFor(ctx.stackEntry() == null ? null : ctx.stackEntry().getGainLink());
     }
@@ -5251,7 +5257,7 @@ public class AmountEvaluationService {
             case OPPONENTS -> !playerId.equals(ctx.controllerId());
             case ANY_PLAYER -> true;
             case CHOSEN_PLAYER -> ctx.sourcePermanent() != null
-                    && playerId.equals(ctx.sourcePermanent().getRememberedTargetPlayerId());
+                    && playerId.equals(sourceChoices(ctx).player());
             // The target channel carries the target player's id for player-targeting effects.
             case TARGET_PLAYER -> playerId.equals(targetPlayerId(gameData, ctx));
             case TARGET_PLAYERS -> targetPlayerIds(ctx).contains(playerId);

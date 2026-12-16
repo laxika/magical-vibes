@@ -2455,7 +2455,7 @@ class SubjectResolutionServiceTest extends BaseCardTest {
         @DisplayName("The chosen players are every player the source remembered, and the other one excludes that player")
         void chosenPlayersAndExcept() {
             Permanent bears = addCreatureReady(player1, new GrizzlyBears());
-            bears.getChosenPlayerIds().addAll(List.of(player2.getId(), player1.getId()));
+            bears.recordAsEntersPlayerChoice(player1.getId(), List.of(player2.getId(), player1.getId()));
             StackEntry entry = entry(player1, null, bears.getId());
             entry.setTriggeringPlayerId(player2.getId());
 

@@ -115,8 +115,7 @@ class EntropicSpecterTest extends BaseCardTest {
                 List.of(DealDamageEffect.toAnyTarget(1)),
                 "{T}: This creature deals 1 damage to any target."));
         Permanent specter = addCreatureReady(player1, card);
-        specter.setRememberedTargetPlayerId(player2.getId());
-        specter.getChosenPlayerIds().add(player2.getId());
+        specter.recordAsEntersPlayerChoice(player1.getId(), List.of(player2.getId()));
 
         harness.activateAbility(player1,
                 gd.playerBattlefields.get(player1.getId()).indexOf(specter), null, player2.getId());
@@ -134,8 +133,7 @@ class EntropicSpecterTest extends BaseCardTest {
     private Permanent addSpecter(Player player) {
         Player opponent = player == player1 ? player2 : player1;
         Permanent specter = addCreatureReady(player, new EntropicSpecter());
-        specter.setRememberedTargetPlayerId(opponent.getId());
-        specter.getChosenPlayerIds().add(opponent.getId());
+        specter.recordAsEntersPlayerChoice(player.getId(), List.of(opponent.getId()));
         return specter;
     }
 

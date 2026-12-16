@@ -177,7 +177,7 @@ public class PermanentCopierService {
     private static CardEffect chosenModeEffect(Card copy, Permanent permanent, CardEffect effect) {
         if (!(effect instanceof ConditionalEffect conditional
                 && conditional.condition() instanceof SourceHasChosenMode chosenMode
-                && permanent.getChosenModeLabels().contains(chosenMode.mode()))) {
+                && permanent.getAsEntersModes().contains(chosenMode.mode()))) {
             return null;
         }
         if (conditional.wrapped() instanceof SetBasePowerToughnessEffect set && set.subject() instanceof PermanentSubject.Source) {

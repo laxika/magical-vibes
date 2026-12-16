@@ -174,7 +174,7 @@ public class CounterSpellEffectHandler implements NormalEffectHandlerBean {
         }
         gameData.forEachPermanent((controllerId, permanent) -> {
             if (permanent.getId().equals(sourcePermanentId)) {
-                permanent.setRememberedTargetPlayerId(playerId);
+                permanent.updateChoices(countered.getGainLink(), choices -> choices.withPlayer(playerId));
             }
         });
     }

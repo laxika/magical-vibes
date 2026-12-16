@@ -14,7 +14,9 @@ import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.ManaUnit;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.LinkedScope;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.ScopedChoices;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.effect.ManaSpendRestriction;
@@ -50,7 +52,7 @@ public final class AnyColorManaChoiceSupport {
         ManaProvenance provenance = ManaProvenance.NONE
                 .withIf(isNonTreasureArtifactSource(sourceCard), ManaSourceTrait.ARTIFACT);
         return beginColorChoice(interactionHandlerRegistry, gameQueryService, gameData, playerId, effect, amount,
-                provenance, chosenSubtype, sourceCard, null, null, null, false);
+                provenance, ScopedChoices.NONE.withSubtype(chosenSubtype), sourceCard, null, null, null, false);
     }
 
     /**
@@ -80,8 +82,10 @@ public final class AnyColorManaChoiceSupport {
      * @param amount        the already-evaluated, multiplier-applied mana count
      * @param provenance    what the ability's source is (CR 106.3), as {@code ManaAbilityManaSupport.provenanceOf}
      *                      describes it; the mana records it, and a creature source makes creature mana
-     * @param chosenSubtype the creature type chosen as the source permanent entered, for the
-     *                      {@code CHOSEN_SUBTYPE_*} restrictions; {@code null} elsewhere
+     * @param sourceChoices what the source permanent chose for the ability's {@link LinkedScope} (its own abilities, or
+     *                      those gained with it), read by the {@code CHOSEN_SUBTYPE_*} and {@code CHOSEN_COLORS}
+     *                      restrictions; {@link ScopedChoices#NONE} elsewhere, and when the choice is undefined for the
+     *                      ability (CR 607.5a)
      * @return {@code false} when nothing was prompted — no mana to add, or a chosen-subtype form
      *         whose source never got a type
      */
@@ -89,11 +93,11 @@ public final class AnyColorManaChoiceSupport {
                                            GameQueryService gameQueryService,
                                            GameData gameData, UUID playerId,
                                            AwardAnyColorManaEffect effect, int amount,
-                                           ManaProvenance provenance, CardSubtype chosenSubtype,
+                                           ManaProvenance provenance, ScopedChoices sourceChoices,
                                            Card sourceCard, UUID sourcePermanentId,
                                            UUID recipientPlayerId, Set<CardColor> sourceColors) {
         return beginColorChoice(interactionHandlerRegistry, gameQueryService, gameData, playerId, effect, amount,
-                provenance, chosenSubtype, sourceCard, sourcePermanentId, recipientPlayerId, sourceColors, false);
+                provenance, sourceChoices, sourceCard, sourcePermanentId, recipientPlayerId, sourceColors, false);
     }
 
     /**
@@ -104,7 +108,7 @@ public final class AnyColorManaChoiceSupport {
                                             GameQueryService gameQueryService,
                                             GameData gameData, UUID playerId,
                                             AwardAnyColorManaEffect effect, int amount,
-                                            ManaProvenance sourceProvenance, CardSubtype chosenSubtype,
+                                            ManaProvenance sourceProvenance, ScopedChoices sourceChoices,
                                             Card sourceCard, UUID sourcePermanentId,
                                             UUID recipientPlayerId, Set<CardColor> sourceColors,
                                             boolean triggeredManaAbility) {
@@ -112,7 +116,7 @@ public final class AnyColorManaChoiceSupport {
             return false;
         }
         ChoiceContext choiceContext =
-                choiceContext(gameQueryService, gameData, playerId, effect, amount, sourceProvenance, chosenSubtype,
+                choiceContext(gameQueryService, gameData, playerId, effect, amount, sourceProvenance, sourceChoices,
                         sourceCard, sourcePermanentId, sourceColors);
         if (choiceContext == null) {
             return false;
@@ -147,7 +151,7 @@ public final class AnyColorManaChoiceSupport {
                     objectColors(gameQueryService, gameData, playerId, effect.restriction(), sourceCard,
                             sourcePermanentId, sourceColors);
             case CREATURE_COLORS_ABILITIES -> sourcePermanentColors(sourceColors);
-            case CHOSEN_COLORS -> chosenPermanentColors(gameData, sourcePermanentId);
+            case CHOSEN_COLORS -> chosenColors(sourceChoices);
             case COMMANDER_COLOR_IDENTITY, COMMANDER_COLOR_IDENTITY_WITH_ENTRY_COUNTERS ->
                     ManaProductionSupport.commanderColorIdentity(gameData, playerId);
             default -> effect.allowedColors();
@@ -234,10 +238,11 @@ public final class AnyColorManaChoiceSupport {
                                                AwardAnyColorManaEffect effect,
                                                int amount,
                                                ManaProvenance provenance,
-                                               CardSubtype chosenSubtype,
+                                               ScopedChoices sourceChoices,
                                                Card sourceCard,
                                                UUID sourcePermanentId,
                                                Set<CardColor> sourceColors) {
+        CardSubtype chosenSubtype = sourceChoices.subtype();
         if (effect.grantsAdditionalPlusOneCounterToCreature()) {
             return new ChoiceContext.CreatureCounterManaColorChoice(playerId, provenance, amount);
         }
@@ -319,7 +324,7 @@ public final class AnyColorManaChoiceSupport {
                 yield colors.isEmpty() ? null : manaChoice.fixedColorOptions(colors).build();
             }
             case CHOSEN_COLORS -> {
-                List<ManaColor> colors = chosenPermanentColors(gameData, sourcePermanentId);
+                List<ManaColor> colors = chosenColors(sourceChoices);
                 yield colors.isEmpty() ? null : manaChoice.fixedColorOptions(colors).build();
             }
             case LEGENDARY_SPELLS ->
@@ -489,18 +494,11 @@ public final class AnyColorManaChoiceSupport {
                 .toList();
     }
 
-    private static List<ManaColor> chosenPermanentColors(GameData gameData, UUID sourcePermanentId) {
-        if (sourcePermanentId == null) {
-            return List.of();
-        }
-        return gameData.playerBattlefields.values().stream()
-                .flatMap(List::stream)
-                .filter(permanent -> permanent.getId().equals(sourcePermanentId))
-                .findFirst()
-                .map(permanent -> ManaColor.COLORS.stream()
-                        .filter(color -> permanent.getChosenColors().contains(CardColor.valueOf(color.name())))
-                        .toList())
-                .orElseGet(List::of);
+    /** The mana colors of the colors the source chose for the ability's scope (CR 607.5a: none when undefined). */
+    private static List<ManaColor> chosenColors(ScopedChoices sourceChoices) {
+        return ManaColor.COLORS.stream()
+                .filter(color -> sourceChoices.colors().contains(CardColor.valueOf(color.name())))
+                .toList();
     }
 
     private static List<ManaColor> commanderColorIdentity(GameData gameData, UUID playerId) {

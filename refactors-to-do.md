@@ -147,41 +147,36 @@ Run only the touched test classes by FQCN. Don't commit.
 
 ---
 
-## 61. The rest of a permanent's "as this enters" choices ignore copy effects and gains
+## 61. Target filters, card predicates and trigger-time conditions read a source's own choices, not a gain's
 
-**Status:** open · **Found:** 2026-12-16, doing entry 60 (chosen color, name, type, card type, number and parity kept
-per `LinkedScope` in `ScopedChoices`)
+**Status:** open · **Found:** 2026-12-16, doing entry 60; narrowed the same day when the remaining "as this enters"
+choices (players, modes, each player's mode, written digits) moved into `ScopedChoices` and the number became nullable
 
-**Problem.** Entry 60 moved the chosen color, name, subtype, card type, number and parity into `ScopedChoices`, keyed by
-`LinkedScope` like `LinkedChoice`. Other choices are still plain `Permanent` fields that every copy and gained ability
-reads: `chosenMode` / `chosenModeByPlayer` (Siege, "choose Khans or Dragons"), `chosenPlayerIds` /
-`asEntersPlayerChooserId` / `rememberedTargetPlayerId` ("as this enters, choose an opponent"), `chosenAttackDirection`,
-`chosenCard`, `chosenExiledCard`, `chosenNumberDigits` / `crossedNumberDigitPositions`, `toymakersTrapChosenNumbers`
-and `chosenSacrificed...`. Some readers of the scoped values still read the permanent's own scope where a gained
-ability could be reading:
-- `AnyColorManaChoiceSupport.chosenPermanentColors` (`CHOSEN_COLORS` any-color mana) has only the source's id.
-- Target filters and predicates naming "the chosen type/name" (`PredicateEvaluationService`, `TargetLegalityService`)
-  have no gain link.
+**Problem.** Every chosen value is now kept per `LinkedScope`, and the readers with an entry, an ability or a
+`FilterContext` read under its gain link. Three reader groups have none and read the source's own scope:
+- `TargetLegalityService.matchesStackEntryPredicate` / `matchesPlayerPredicate` (Ominous Lockbox's and Talion's chosen
+  number, a chosen name, `StackEntryControlledByChosenPlayerPredicate`, `PlayerChosenBySourcePredicate`). Spell-cast
+  trigger filters reach them through `SpellTriggers.SpellMatch`, which doesn't carry the watching ability.
+- `PredicateEvaluationService.matchesCardPredicateInternal` (`CardHasSourceChosen...Predicate`): no `FilterContext`.
+- `ConditionEvaluationService` at trigger time: `ConditionContext` has only the resolving entry's gain link.
 
-An undefined chosen number reads as 0 rather than doing nothing (`ScopedChoices.number` is an `int`).
+**Why it matters.** CR 607.5a: a gained triggered ability whose linked "choose" ability wasn't gained with it refers to
+an undefined choice and does nothing, but these read the gainer's own choice. Copies are already right (the copy effect
+is part of the scope); only gained abilities are affected.
 
-**Why it matters.** CR 607.5a and 707.7: a copied or gained ability whose linked "choose" ability wasn't copied or
-gained with it refers to an undefined choice and does nothing. With these fields, a Vesuvan Doppelganger that entered as one
-opponent-choosing permanent and later copies another reads the opponent chosen for the first.
-
-**Proposed direction.** Fold the remaining choices into `ScopedChoices` (or `LinkedChoice` for the id-valued ones).
-Thread the gain link into the predicate and any-color readers the way the mana snapshot passes
-`ability.getGainLink()`. Make the number nullable once its readers handle "undefined".
+**Proposed direction.** Give `SpellMatch` (and the target/player predicate entry points) the ability's gain link, or
+pass the source's `ScopedChoices` for the reading ability instead of the bare `Permanent`; add a gain link to
+`ConditionContext` set by the trigger collectors.
 
 **Prompt to start it:**
 
 ```
-Do refactors-to-do.md entry 61: move the remaining "as this enters" choices on Permanent (chosen mode, chosen players,
-attack direction, chosen card, chosen exiled card, number digits, Toymaker's Trap numbers, sacrificed snapshot) under
-LinkedScope like ScopedChoices / LinkedChoice (CR 607.5a, 707.7). Read AGENTS.md, agent-docs/ARCHITECTURE.md and the
-"linked choice" rules in agent-docs/architecture/effect-building-blocks.md first; verify CR numbers with get_rule. Start
-with a failing card test for one of them, then propose which fields go where before changing readers. Run only the
-touched test classes by FQCN. Don't commit.
+Do refactors-to-do.md entry 61: thread the reading ability's gain link into TargetLegalityService's stack-entry and
+player predicates, PredicateEvaluationService's card predicates and trigger-time ConditionContext, so a gained ability
+reads only choices made for it (CR 607.5a). Read AGENTS.md, agent-docs/ARCHITECTURE.md and the "linked choice" rules in
+agent-docs/architecture/effect-building-blocks.md first; verify CR numbers with get_rule. Start with a failing card test
+of a gained "whenever an opponent casts a spell with the chosen mana value" trigger. Run only the touched test classes
+by FQCN. Don't commit.
 ```
 
 ---

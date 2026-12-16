@@ -39,7 +39,8 @@ public class DrawCardIfControllerLifeTotalAtLeastNotedEffectHandler implements N
         }
 
         int currentLife = gameData.getLife(entry.getControllerId());
-        if (currentLife >= source.choicesFor(entry.getGainLink()).number()) {
+        Integer noted = source.choicesFor(entry.getGainLink()).number();
+        if (noted != null && currentLife >= noted) {
             playerInteractionSupport.applyDrawCards(gameData, entry.getControllerId(), 1);
         }
         if (livePermanent != null) {

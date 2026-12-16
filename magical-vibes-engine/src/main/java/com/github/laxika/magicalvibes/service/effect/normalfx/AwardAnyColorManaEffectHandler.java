@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.ScopedChoices;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -56,7 +57,7 @@ public class AwardAnyColorManaEffectHandler implements NormalEffectHandlerBean {
                 && entry.getTargetId() != null ? entry.getTargetId() : entry.getControllerId();
         boolean prompted = AnyColorManaChoiceSupport.beginColorChoice(interactionHandlerRegistry, gameQueryService, gameData,
                 colorChoicePlayerId, e, amount, manaAbilityManaSupport.provenanceOf(gameData, source),
-                source == null ? null : source.choicesFor(entry.getGainLink()).subtype(),
+                source == null ? ScopedChoices.NONE : source.choicesFor(entry.getGainLink()),
                 source == null ? null : source.getCard(), source == null ? null : source.getId(),
                 e.manaRecipientIsTargetPlayer() ? entry.getTargetId() : null,
                 source == null ? null : gameQueryService.getEffectiveColors(gameData, source));

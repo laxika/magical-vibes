@@ -9390,7 +9390,7 @@ public class GameQueryService {
             return false;
         }
         int sourceManaValue = spellAwareManaValue(gameData, sourceCard);
-        int chosenNumber = target.getChosenNumber();
+        Integer chosenNumber = target.getChosenNumber();
         var chosenParity = target.getChosenManaValueParity();
         if (!computeStaticBonus(gameData, target).losesAllAbilities() && !hasLostPrintedProtection(gameData, target)
                 && hasProtectionFromSourceManaValue(
@@ -9439,7 +9439,7 @@ public class GameQueryService {
     }
 
     private boolean hasProtectionFromSourceManaValue(Iterable<CardEffect> effects, int sourceManaValue,
-                                                      int chosenNumber, ManaValueParity chosenParity) {
+                                                      Integer chosenNumber, ManaValueParity chosenParity) {
         for (CardEffect effect : effects) {
             if (effect instanceof ProtectionGrantingEffect protection) {
                 ManaValueParity parity = protection.protectionFromFixedManaValueParity() != null
@@ -9457,9 +9457,9 @@ public class GameQueryService {
                         && sourceManaValue <= protection.protectionFromManaValueAtMost().getAsInt()) {
                     return true;
                 }
-                int number = protection.protectionFromManaValuesOtherThanFixed() != null
+                Integer number = protection.protectionFromManaValuesOtherThanFixed() != null
                         ? protection.protectionFromManaValuesOtherThanFixed() : chosenNumber;
-                if (protection.protectionFromManaValuesOtherThanChosen().contains(number)
+                if (number != null && protection.protectionFromManaValuesOtherThanChosen().contains(number)
                         && sourceManaValue != number) {
                     return true;
                 }
