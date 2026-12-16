@@ -52,38 +52,6 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 56. Fewer Roles than hosts are spread in battlefield order instead of where their creator chooses
-
-**Status:** open · **Found:** 2026-11-27, rules-fixes run TK-1; the owner decided 2026-12-13 (entry 17's open question)
-
-**Problem.** Asinine Antics and Twisted Sewer-Witch create one Role "attached to" each creature. When a replacement makes fewer
-Roles than there are creatures (an opponent's Halving Season: "half that many of each of those kinds of tokens instead, rounded
-down"), `AttachCreatedTokensToHostsEffectHandler` gives Role `i` to host `i * hosts / Roles`, so the creatures earliest in
-battlefield order get them.
-
-**Why it matters.** No rule picks battlefield order. The owner's decision follows the nearest rule, CR 303.4d ("If a spell or
-ability would cause an Aura to become attached to more than one object or player, the Aura's controller chooses which object or
-player it becomes attached to"): the creating player chooses which hosts get the Roles. The split for as many Roles as hosts or
-more (a doubler) stays: each host gets as many as were made of its token, as the Roles' Doubling Season ruling has it.
-
-**Proposed direction.** When the Roles are fewer than the hosts, the Roles' controller chooses that many distinct hosts (a
-multi-permanent choice; the AI picks the opponents' best creatures for a drawback Role, its own for a boon); with as many Roles
-as hosts or more, keep today's split.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 56: when a token creation makes fewer Aura tokens than it has hosts
-(AttachCreatedTokensToHostsEffectHandler), the tokens' controller chooses which hosts get them (owner's decision, by CR 303.4d);
-keep today's split when there are as many tokens as hosts or more. Read AGENTS.md, agent-docs/ARCHITECTURE.md and the topic file
-for player choices first. Check Asinine Antics' and Twisted Sewer-Witch's rulings with get_rulings and verify every CR number with
-get_rule. Add the choice (engine, AI, client prompt if needed), then tests in AsinineAnticsTest and TwistedSewerWitchTest with an
-opponent's Halving Season: two creatures, one Role, the creator picks the second creature. Run only the touched test classes by
-FQCN. Don't commit.
-```
-
----
-
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

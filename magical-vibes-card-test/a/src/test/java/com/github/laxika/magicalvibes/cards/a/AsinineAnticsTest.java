@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.a;
 
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HalvingSeason;
 import com.github.laxika.magicalvibes.cards.t.TippyToeTerrificPartner;
 import com.github.laxika.magicalvibes.cards.p.PolisCrusher;
 import com.github.laxika.magicalvibes.cards.r.RoyalTreatment;
@@ -22,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AsinineAntics.class, GrizzlyBears.class, PolisCrusher.class,
         RoyalTreatment.class, TerritorialWitchstalker.class, ToadstoolAdmirer.class, AnointedProcession.class,
-        TippyToeTerrificPartner.class})
+        TippyToeTerrificPartner.class, HalvingSeason.class})
 class AsinineAnticsTest extends BaseCardTest {
 
     @Test
@@ -179,6 +180,28 @@ class AsinineAnticsTest extends BaseCardTest {
         assertThat(findPermanents(player1, "Cursed")).isNotEmpty()
                 .allSatisfy(role -> assertThat(role.getAttachedTo()).isEqualTo(creature.getId()));
         assertThat(gqs.getEffectivePower(gd, creature)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("With fewer Roles than creatures (Halving Season), its caster chooses which creature gets one")
+    void casterChoosesWhichCreatureGetsTheOnlyRole() {
+        harness.addToBattlefield(player2, new HalvingSeason());
+        Permanent first = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent second = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+        castNormally();
+        PendingInteraction.PermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(choice).isNotNull();
+        assertThat(choice.playerId()).isEqualTo(player1.getId());
+        assertThat(choice.validPermanentIds()).containsExactlyInAnyOrder(first.getId(), second.getId());
+        harness.handlePermanentChosen(player1, second.getId());
+
+        assertThat(findPermanents(player1, "Cursed")).singleElement()
+                .extracting(Permanent::getAttachedTo).isEqualTo(second.getId());
+        assertThat(gqs.getEffectivePower(gd, second)).isEqualTo(1);
+        assertThat(gqs.getEffectivePower(gd, first)).isEqualTo(2);
+        assertThat(gd.stack).isEmpty();
     }
 
     private void castNormally() {

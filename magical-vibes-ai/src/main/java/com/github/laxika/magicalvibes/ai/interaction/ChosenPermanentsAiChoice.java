@@ -7,7 +7,9 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.ai.GrantSubjectShapes;
 import com.github.laxika.magicalvibes.model.effect.AttachAnyNumberOfControlledEquipmentToTargetCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.AttachCreatedTokensToHostsEffect;
 import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
@@ -17,10 +19,12 @@ import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenCopyOfTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
+import com.github.laxika.magicalvibes.model.effect.KeywordGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.PhaseOutEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
+import com.github.laxika.magicalvibes.model.effect.StaticCreatureBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
@@ -36,10 +40,10 @@ import java.util.UUID;
 
 /**
  * The AI's answer to a {@link ChoosePermanentsEffect}: its own strongest where the steps after the choice keep or
- * improve what is chosen (spare it from a wipe or a can't-block rule, tap it for a reward, ...), the opponents' strongest otherwise, its own
- * weakest when it must choose among its own (an edict it is the target of), as many as must be chosen, no two sharing
- * a quality that must differ. Of a choice that takes in its hand ({@link ChoosePermanentsEffect#handToo}) it gives up
- * its cheapest hand cards before its weakest permanents.
+ * improve what is chosen (spare it from a wipe or a can't-block rule, tap it for a reward, give it a boon Role, ...),
+ * the opponents' strongest otherwise, its own weakest when it must choose among its own (an edict it is the target
+ * of), as many as must be chosen, no two sharing a quality that must differ. Of a choice that takes in its hand
+ * ({@link ChoosePermanentsEffect#handToo}) it gives up its cheapest hand cards before its weakest permanents.
  */
 final class ChosenPermanentsAiChoice {
 
@@ -60,7 +64,7 @@ final class ChosenPermanentsAiChoice {
             maximum = Math.min(maximum, timesPoolPays(gameData.playerManaPools.get(ctx.aiPlayerId()),
                     ((PayManaCost) choice.paidFor().ransom()).manaCost(), maximum));
         }
-        boolean favorsChosen = favorsChosen(gameData.pendingEffectResolutionEntry, ctx.aiPlayerId());
+        boolean favorsChosen = favorsChosen(gameData, gameData.pendingEffectResolutionEntry, ctx.aiPlayerId());
         List<Permanent> own = new ArrayList<>();
         List<Permanent> others = new ArrayList<>();
         gameData.forEachBattlefield((playerId, battlefield) -> {
@@ -112,6 +116,30 @@ final class ChosenPermanentsAiChoice {
         return chosen;
     }
 
+    /**
+     * Whether the Aura tokens the resolution created from {@code createdFrom} on give the creature they enchant a P/T
+     * boost or a keyword (a Wicked Role's +1/+1), not a drawback (a Cursed Role's base 1/1).
+     */
+    private static boolean createdAurasBoostTheirHost(GameData gameData, StackEntry resolving, int createdFrom) {
+        List<UUID> created = resolving.getCreatedPermanentIds();
+        Set<UUID> tokenIds = new HashSet<>(created.subList(Math.min(createdFrom, created.size()), created.size()));
+        List<Permanent> auras = new ArrayList<>();
+        gameData.forEachBattlefield((playerId, battlefield) -> battlefield.stream()
+                .filter(permanent -> tokenIds.contains(permanent.getId()) && permanent.getCard().isAura())
+                .forEach(auras::add));
+        return !auras.isEmpty() && auras.stream().allMatch(aura -> aura.getCard().getStaticEffects().stream()
+                .anyMatch(ChosenPermanentsAiChoice::boostsAttachedCreature));
+    }
+
+    private static boolean boostsAttachedCreature(CardEffect effect) {
+        return effect instanceof StaticCreatureBoostEffect boost
+                ? GrantSubjectShapes.namesAttachedCreature(boost.subject())
+                        && boost.powerBoost() >= 0 && boost.toughnessBoost() >= 0
+                        && boost.powerBoost() + boost.toughnessBoost() + boost.grantedKeywords().size() > 0
+                : effect instanceof KeywordGrantingEffect grant
+                        && GrantSubjectShapes.namesAttachedCreature(grant.subject());
+    }
+
     /** How many times, up to {@code most}, {@code pool} pays {@code manaCost}. */
     private static int timesPoolPays(ManaPool pool, String manaCost, int most) {
         if (pool == null) {
@@ -131,7 +159,7 @@ final class ChosenPermanentsAiChoice {
         return subject instanceof PermanentSubject.Except except && chosen.equals(except.excluded());
     }
 
-    private static boolean favorsChosen(StackEntry resolving, UUID aiPlayerId) {
+    private static boolean favorsChosen(GameData gameData, StackEntry resolving, UUID aiPlayerId) {
         if (resolving == null) {
             return false;
         }
@@ -160,6 +188,9 @@ final class ChosenPermanentsAiChoice {
                 // Tapping what an opponent's spell had you choose ("tap and goad the chosen creatures") is no reward.
                 case TapPermanentsEffect tap -> chosen.equals(tap.subject())
                         && aiPlayerId.equals(resolving.getControllerId());
+                // "Create a Role attached to each": fewer Roles than hosts go on the chosen, a boon on its own.
+                case AttachCreatedTokensToHostsEffect attach -> attach.hostsChosen()
+                        && createdAurasBoostTheirHost(gameData, resolving, attach.createdFrom());
                 // "Remove a lore counter from each of any number of Sagas you control": the chapters come again.
                 case RemoveCountersEffect remove -> chosen.equals(remove.subject())
                         && remove.counterType() == CounterType.LORE;

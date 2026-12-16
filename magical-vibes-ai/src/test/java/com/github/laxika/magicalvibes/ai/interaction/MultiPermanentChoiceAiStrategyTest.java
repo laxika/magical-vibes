@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.ai.interaction;
 
 import com.github.laxika.magicalvibes.ai.AiGameActions;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -14,12 +15,15 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.AttachAnyNumberOfControlledEquipmentToTargetCreatureEffect;
+import com.github.laxika.magicalvibes.model.effect.AttachCreatedTokensToHostsEffect;
 import com.github.laxika.magicalvibes.model.effect.AttachSourceEquipmentToTargetCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
+import com.github.laxika.magicalvibes.model.effect.StaticBoostEffect;
 import com.github.laxika.magicalvibes.model.effect.PhaseOutEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -38,6 +42,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -232,6 +237,63 @@ class MultiPermanentChoiceAiStrategyTest {
                 AttachSourceEquipmentToTargetCreatureEffect.eachChosenToItsHost());
 
         assertChosen(List.of(costly.getId()));
+    }
+
+    @Test
+    @DisplayName("Choosing which creatures get a boon Role, the AI takes its own strongest")
+    void givesABoonRoleToItsOwnStrongest() throws Exception {
+        Permanent weak = creature("Weak", 1);
+        Permanent strong = creature("Strong", 4);
+        gameData.playerBattlefields.get(aiPlayerId).addAll(List.of(weak, strong));
+        when(gameQueryService.getEffectivePower(gameData, weak)).thenReturn(1);
+        when(gameQueryService.getEffectivePower(gameData, strong)).thenReturn(4);
+        Permanent role = role(new StaticBoostEffect(1, 1, Set.of(), Subjects.attachedCreature()));
+
+        answerRoleHostChoice(role, List.of(weak, strong));
+
+        assertChosen(List.of(strong.getId()));
+    }
+
+    @Test
+    @DisplayName("Choosing which creatures get a drawback Role, the AI takes the opponent's strongest")
+    void givesADrawbackRoleToTheOpponentsStrongest() throws Exception {
+        Permanent own = creature("Own", 2);
+        Permanent weak = creature("Weak", 1);
+        Permanent strong = creature("Strong", 5);
+        gameData.playerBattlefields.get(aiPlayerId).add(own);
+        gameData.playerBattlefields.get(opponentId).addAll(List.of(weak, strong));
+        when(gameQueryService.getEffectivePower(gameData, weak)).thenReturn(1);
+        when(gameQueryService.getEffectivePower(gameData, strong)).thenReturn(5);
+        Permanent role = role(new SetBasePowerToughnessEffect(1, 1, Subjects.attachedCreature()));
+
+        answerRoleHostChoice(role, List.of(own, weak, strong));
+
+        assertChosen(List.of(strong.getId()));
+    }
+
+    /** The AI's Role token, created by the resolving entry, with {@code effect} on the creature it enchants. */
+    private Permanent role(CardEffect effect) {
+        Card card = new Card();
+        card.setName("Role");
+        card.setType(CardType.ENCHANTMENT);
+        card.setSubtypes(List.of(CardSubtype.AURA, CardSubtype.ROLE));
+        card.addStaticEffect(effect);
+        Permanent role = new Permanent(card);
+        gameData.playerBattlefields.get(aiPlayerId).add(role);
+        return role;
+    }
+
+    /** The choice of which of {@code hosts} get the one Role {@code role} the resolving entry created. */
+    private void answerRoleHostChoice(Permanent role, List<Permanent> hosts) throws Exception {
+        List<UUID> hostIds = hosts.stream().map(Permanent::getId).toList();
+        ChoosePermanentsEffect choose = ChoosePermanentsEffect.exactly(1, new PermanentSubject.AllOf(
+                hostIds.stream().map(Subjects::named).toList()), "the permanent the Aura token becomes attached to");
+        StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, new Card(), aiPlayerId, "Source",
+                List.of(choose, new AttachCreatedTokensToHostsEffect(0, hostIds, true)), (UUID) null, (UUID) null);
+        entry.getCreatedPermanentIds().add(role.getId());
+        gameData.pendingEffectResolutionEntry = entry;
+        strategy.answer(new PendingInteraction.MultiPermanentChoice(aiPlayerId, hostIds, 1,
+                new MultiPermanentChoiceContext.ChoosePermanents(choose, 1), "Choose."), context());
     }
 
     @Test
