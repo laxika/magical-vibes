@@ -19,11 +19,16 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
+import com.github.laxika.magicalvibes.model.rules.ZoneChangeEvent;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.List;
 
@@ -216,6 +221,37 @@ class ProgenitusTest extends BaseCardTest {
         harness.assertNotInHand(player2, "Progenitus");
         harness.assertNotInGraveyard(player2, "Progenitus");
         assertThat(gd.playerDecks.get(player2.getId())).contains(progenitus);
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"SHUFFLE", "EXILE"})
+    @DisplayName("A Progenitus discarded under Leyline of the Void is recorded as discarded whichever replacement its owner chooses")
+    void discardedProgenitusUnderLeylineKeepsItsDiscardCause(String answer) {
+        Progenitus progenitus = new Progenitus();
+        harness.addToBattlefield(player1, new LeylineOfTheVoid());
+        harness.setHand(player1, List.of(new RottingRats()));
+        harness.setHand(player2, List.of(progenitus));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleCardChosen(player2, 0);
+
+        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(choice.playerId()).isEqualTo(player2.getId());
+        harness.handleListChoice(player2, answer);
+
+        Zone destination = answer.equals("SHUFFLE") ? Zone.LIBRARY : Zone.EXILE;
+        assertThat(gd.turnHistory().events(ZoneChangeEvent.class)
+                .filter(move -> move.card() == progenitus))
+                .singleElement()
+                .satisfies(move -> {
+                    assertThat(move.from()).isEqualTo(Zone.HAND);
+                    assertThat(move.to()).isEqualTo(destination);
+                    assertThat(move.cause()).isEqualTo(ZoneChangeCause.DISCARD);
+                    assertThat(move.causeControllerId()).isEqualTo(player1.getId());
+                });
     }
 
     @Test

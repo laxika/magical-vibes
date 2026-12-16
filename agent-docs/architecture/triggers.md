@@ -110,7 +110,9 @@ or wording you are changing and read that section.
 - Moving code names its reason (`setCause` / `restoreCause`: destroy, sacrifice, discard, mill) and opens a scope for a
   multi-card move (`beginBatch` / `endBatch`; every leave path in `PermanentRemovalService`, `addCardToGraveyard`, mill
   and the Aura sweeps do), so a departure's batch closes only after its card arrived. Refilling zone lists without moving
-  cards (simulation copies, turn-restart restore) runs between `suppress()` and `resume()`.
+  cards (simulation copies, turn-restart restore) runs between `suppress()` and `resume()`. A card whose destination a
+  player chooses after its move's call returned (a replacement choice, CR 616.1) is marked with `awaitArrival` before
+  the choice is asked, so its arrival keeps the cause and resolving controller it left with.
 - While a `SimultaneousTokenEntry` is open, token entries are held back (`holdTokenEntries`) and released as it ends
   (`releaseTokenEntries`, into the open batch or one of their own), so a creation of it that pauses for an answer
   doesn't close a batch with only the earlier tokens: "one or more tokens" abilities trigger once (CR 603.2c).

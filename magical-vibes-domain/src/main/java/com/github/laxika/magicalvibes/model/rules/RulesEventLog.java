@@ -45,13 +45,18 @@ import java.util.function.Supplier;
  * <h2>Causes</h2>
  * The engine names why a particular object is moving ({@link #setCause}) around the call that moves it, so
  * that a sacrifice the engine redirects into exile is still a sacrifice. The cause applies only to that
- * object's own move.
+ * object's own move. A card whose destination a player chooses only after that call has returned keeps the
+ * cause it left with until it arrives ({@link #awaitArrival}).
  *
  * <h2>Suppression</h2>
  * Copying or restoring a game re-adds every card to its zone list. Those adds are not zone changes, so the
  * copy runs between {@link #suppress} and {@link #resume}, which emits and tracks nothing.
  */
 public final class RulesEventLog {
+
+    /** How a card whose destination waits for a player's choice moves: its cause and the cause's controller. */
+    private record AwaitedArrival(ZoneChangeCause cause, UUID causeControllerId) {
+    }
 
     private static final class Batch {
         private final long id;
@@ -88,6 +93,8 @@ public final class RulesEventLog {
     /** Departure events not yet drained, keyed by each physical card that left with the permanent. */
     private final Map<UUID, ZoneChangeEvent> departures = new HashMap<>();
     private final Map<UUID, ZoneChangeCause> causes = new HashMap<>();
+    /** The cards whose destination waits for a player's choice, with how each moves ({@link #awaitArrival}). */
+    private final Map<UUID, AwaitedArrival> awaitedArrivals = new HashMap<>();
     private Card castingSpell;
     /** Whether token entries are held back ({@link #holdTokenEntries}). */
     private boolean holdingTokenEntries;
@@ -344,6 +351,20 @@ public final class RulesEventLog {
     }
 
     /**
+     * Card {@code cardId} has left its zone and a player chooses where it goes, which replacement applies
+     * (CR 616.1), after the call moving it has returned and restored its cause. Its arrival keeps the cause it has
+     * now and the controller of the spell or ability resolving now, so a discarded card its owner then exiles was
+     * still discarded.
+     */
+    public void awaitArrival(UUID cardId) {
+        if (suppressDepth > 0) {
+            return;
+        }
+        awaitedArrivals.put(cardId, new AwaitedArrival(causes.getOrDefault(cardId, ZoneChangeCause.OTHER),
+                resolvingController.get()));
+    }
+
+    /**
      * {@code card} was added to {@code to}, the zone list of {@code ownerId}. Emits the zone change from the
      * zone the card was last seen in, or rewrites the departure of the permanent it just left the battlefield
      * as. A card put into another player's zone of the zone kind it left (a graveyard to a graveyard) changes zones,
@@ -355,6 +376,7 @@ public final class RulesEventLog {
             return;
         }
         UUID cardId = card.getId();
+        AwaitedArrival awaited = awaitedArrivals.remove(cardId);
         UUID fromHolderId = cardOwners.get(cardId);
         if (ownerId != null) {
             cardOwners.put(cardId, ownerId);
@@ -370,8 +392,8 @@ public final class RulesEventLog {
             return;
         }
         emit(new ZoneChangeEvent(card, toHolderId, from, to,
-                causes.getOrDefault(cardId, ZoneChangeCause.OTHER), null, null)
-                .withCauseController(resolvingController.get())
+                awaited != null ? awaited.cause() : causes.getOrDefault(cardId, ZoneChangeCause.OTHER), null, null)
+                .withCauseController(awaited != null ? awaited.causeControllerId() : resolvingController.get())
                 .withFromHolder(fromHolderId));
     }
 
@@ -600,6 +622,8 @@ public final class RulesEventLog {
         cardOwners.putAll(source.cardOwners);
         causes.clear();
         causes.putAll(source.causes);
+        awaitedArrivals.clear();
+        awaitedArrivals.putAll(source.awaitedArrivals);
         castingSpell = source.castingSpell;
         holdingTokenEntries = source.holdingTokenEntries;
         heldTokenEntries.clear();

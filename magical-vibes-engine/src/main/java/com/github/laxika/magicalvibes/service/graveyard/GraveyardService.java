@@ -673,6 +673,7 @@ public class GraveyardService {
                             ownerId, null, null,
                             new ChoiceContext.GraveyardShuffleOrExileReplacementChoice(ownerId, card),
                             List.of("SHUFFLE", "EXILE"), "Choose whether to shuffle this card into its owner's library or exile it.");
+                    gameData.rulesEvents.awaitArrival(card.getId());
                     if (gameData.interaction.isAwaitingInput()) {
                         gameData.pendingInteractions.addLast(choice);
                     } else {
@@ -1686,6 +1687,7 @@ public class GraveyardService {
                 new ChoiceContext.GraveyardExileReplacementChoice(ownerId, card, options),
                 options.stream().map(ChoiceContext.GraveyardExileReplacementChoice.Option::label).toList(),
                 "Choose which replacement effect exiles " + card.getName() + ".");
+        gameData.rulesEvents.awaitArrival(card.getId());
         if (gameData.interaction.isAwaitingInput()) {
             gameData.pendingInteractions.addLast(choice);
         } else {

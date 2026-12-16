@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.cards.s.Staggershock;
 import com.github.laxika.magicalvibes.cards.w.WalkingBallista;
 import com.github.laxika.magicalvibes.cards.l.LeylineOfTheVoid;
 import com.github.laxika.magicalvibes.cards.r.RestInPeace;
+import com.github.laxika.magicalvibes.cards.r.RottingRats;
 import com.github.laxika.magicalvibes.cards.v.ValgavothTerrorEater;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
@@ -17,6 +18,9 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.rules.ZoneChangeCause;
+import com.github.laxika.magicalvibes.model.rules.ZoneChangeEvent;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -266,6 +270,34 @@ class DauthiVoidwalkerTest extends BaseCardTest {
 
             assertThat(gd.findExiledCard(shock.getId())).isNotNull();
             assertThat(gd.exiledCardsWithCounter(CounterType.VOID)).containsEntry(shock.getId(), 1);
+        }
+
+        @Test
+        @CardUsed(RottingRats.class)
+        @DisplayName("A discarded card its owner then exiles with a void counter is recorded as discarded")
+        void discardedCardKeepsItsDiscardCause() {
+            harness.addToBattlefield(player1, new DauthiVoidwalker());
+            harness.addToBattlefield(player1, new RestInPeace());
+            GrizzlyBears discarded = new GrizzlyBears();
+            harness.setHand(player1, List.of(new RottingRats()));
+            harness.setHand(player2, List.of(discarded));
+            harness.addMana(player1, ManaColor.BLACK, 2);
+
+            harness.castCreature(player1, 0);
+            harness.passBothPriorities();
+            harness.passBothPriorities();
+            harness.handleCardChosen(player2, 0);
+            harness.handleListChoice(player2, "Exile it with a void counter (Dauthi Voidwalker)");
+
+            assertThat(gd.exiledCardsWithCounter(CounterType.VOID)).containsEntry(discarded.getId(), 1);
+            assertThat(gd.turnHistory().events(ZoneChangeEvent.class).filter(move -> move.card() == discarded))
+                    .singleElement()
+                    .satisfies(move -> {
+                        assertThat(move.from()).isEqualTo(Zone.HAND);
+                        assertThat(move.to()).isEqualTo(Zone.EXILE);
+                        assertThat(move.cause()).isEqualTo(ZoneChangeCause.DISCARD);
+                        assertThat(move.causeControllerId()).isEqualTo(player1.getId());
+                    });
         }
 
         @Test

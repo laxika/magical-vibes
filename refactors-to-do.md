@@ -241,40 +241,6 @@ python3 -I scripts/effect-inventory.py --tests-for ChooseCreatureTypeAtResolutio
 
 ---
 
-## 68. Close the turn history's remaining gaps
-
-**Status:** open · **Found:** 2026-12-15, entry 66 (the TurnHistory migration)
-
-**Problem.** Entry 66 moved "this turn" facts onto `GameData.turnHistory()` and its query classes in `model/rules`;
-two passes on this entry closed the event gaps (graveyard-to-graveyard moves carry `ZoneChangeEvent.fromHolderId`, the
-first-tap triggers read `PermanentStatusHistory.firstTapOfItsPermanent`, the legacy sacrifice wrapper emits
-`ActionEvent.Sacrificed`). Left:
-- Cost per event, unmeasured: `DamageRecords.snapshotCard` copies the card of every damaging permanent;
-  `SpellEvent.AbilityResolved` goes through the trigger pipeline on every resolution with no trigger reading it; the
-  discard-in-graveyard checks of `LibraryHistory` scan the whole history once per graveyard card in targeting loops;
-  `PermanentStatusHistory.firstTapOfItsPermanent` scans the turn's events for each tap a first-time ability watches.
-- `GraveyardService`'s shuffle-or-exile choice (`GraveyardShuffleOrExileReplacementChoice`) is asked after the card
-  has left its zone. No departure reaches it any more (battlefield removals ask first, CR 616.1, or throw through
-  `LegacyDepartureFallback`; the Aura sweep reaches it only for an Aura with its own shuffle replacement, and none
-  has one), but a card from another zone (a discarded Progenitus under Rest in Peace) arrives only once the owner
-  answers, after its move's cause was restored: check whether that zone change loses its cause (DISCARD).
-
-**Why it matters.** The per-event costs are paid on every game; a lost cause is a fact the history misses.
-
-**Proposed direction.** Measure before touching the per-event costs. Write a test for the discarded Progenitus under
-Rest in Peace and keep the cause on the deferred arrival if it is lost.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 68: the turn history's last gaps. Read AGENTS.md, agent-docs/ARCHITECTURE.md and the
-TurnHistory entry in agent-docs/architecture/game-state.md first. Profile the per-event costs on a letter subset of
-the card tests (JFR) and change only what shows up. Test the deferred shuffle-or-exile arrival's cause. Run only the
-touched test classes by FQCN plus the card tests of the cards involved. Don't commit.
-```
-
----
-
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

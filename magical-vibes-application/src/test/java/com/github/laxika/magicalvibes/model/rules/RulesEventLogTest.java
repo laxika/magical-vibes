@@ -326,6 +326,49 @@ class RulesEventLogTest {
     }
 
     @Test
+    @DisplayName("A card whose destination waits for a choice arrives with the cause and resolving controller it left with")
+    void anAwaitedArrivalKeepsItsCauseAndCauseController() {
+        UUID[] resolving = {UUID.randomUUID()};
+        UUID discardingController = resolving[0];
+        RulesEventLog resolvingLog = new RulesEventLog(batch -> { }, () -> resolving[0]);
+        Card discarded = new Card();
+        resolvingLog.track(discarded, owner, Zone.HAND);
+        ZoneChangeCause previous = resolvingLog.setCause(discarded.getId(), ZoneChangeCause.DISCARD);
+        resolvingLog.awaitArrival(discarded.getId());
+        resolvingLog.restoreCause(discarded.getId(), previous);
+        resolving[0] = null;
+
+        resolvingLog.arrived(discarded, owner, Zone.EXILE);
+        resolvingLog.arrived(discarded, owner, Zone.GRAVEYARD);
+
+        List<RulesEventBatch> pending = resolvingLog.pending();
+        ZoneChangeEvent awaited = (ZoneChangeEvent) pending.get(0).events().getFirst();
+        assertThat(awaited.from()).isEqualTo(Zone.HAND);
+        assertThat(awaited.to()).isEqualTo(Zone.EXILE);
+        assertThat(awaited.cause()).isEqualTo(ZoneChangeCause.DISCARD);
+        assertThat(awaited.causeControllerId()).isEqualTo(discardingController);
+        ZoneChangeEvent later = (ZoneChangeEvent) pending.get(1).events().getFirst();
+        assertThat(later.cause()).isEqualTo(ZoneChangeCause.OTHER);
+        assertThat(later.causeControllerId()).isNull();
+    }
+
+    @Test
+    @DisplayName("A copy of the log keeps the cause of a card whose destination waits for a choice")
+    void aCopyKeepsAnAwaitedArrival() {
+        Card discarded = new Card();
+        ZoneChangeCause previous = log.setCause(discarded.getId(), ZoneChangeCause.DISCARD);
+        log.awaitArrival(discarded.getId());
+        log.restoreCause(discarded.getId(), previous);
+
+        RulesEventLog copy = new RulesEventLog();
+        copy.copyFrom(log);
+        copy.arrived(discarded, owner, Zone.LIBRARY);
+
+        assertThat(((ZoneChangeEvent) copy.drain().getFirst().events().getFirst()).cause())
+                .isEqualTo(ZoneChangeCause.DISCARD);
+    }
+
+    @Test
     void aDepartureWhileASpellIsBeingCastCarriesItUntilRestored() {
         Card spell = new Card();
         Card sacrificed = new Card();
