@@ -141,8 +141,10 @@ public class ExileNormalCostCopySupport {
         }
         int tax = castingCostService.getCastCostModifier(gameData, player.getId(), copy, 0,
                 gameData.exileCastZone(copy.getId()));
-        int maxX = cost.calculateMaxX(ManaSpendRules.openedForQuestion(manaSpendRules, gameData, player.getId(),
-                potentialManaService.buildManaWindowPool(gameData, player.getId()), new ManaPaidFor.Spell(copy)), tax);
+        com.github.laxika.magicalvibes.model.ManaPool potential =
+                potentialManaService.buildManaWindowPool(gameData, player.getId());
+        int maxX = cost.calculateMaxX(potential, ManaSpendRules.contextFor(manaSpendRules, gameData, player.getId(),
+                potential, new ManaPaidFor.Spell(copy)), tax);
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.XValueChoice(
                 player.getId(), 0, Math.max(0, maxX), "Choose a value for X to cast "
                 + copy.getName() + ".", copy.getName(), true, costStr, ability));

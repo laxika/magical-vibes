@@ -14,7 +14,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
-import com.github.laxika.magicalvibes.model.ManaSpendPermissions;
+import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.OracleData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -305,7 +305,8 @@ public class SplitCardCastSupport {
         // free cast leaves X at 0 (CR 107.3b).
         String cost = costToPay(gameData, cast, prepared.card());
         if (cast.payManaCost() && cost != null && new ManaCost(cost).hasX()) {
-            int maxX = Math.max(0, new ManaCost(cost).calculateMaxX(castingPool(gameData, cast),
+            ManaPool pool = potentialManaService.buildManaWindowPool(gameData, cast.controllerId());
+            int maxX = Math.max(0, new ManaCost(cost).calculateMaxX(pool, castingContext(gameData, cast, pool),
                     costModifier(gameData, cast, prepared.card())));
             List<String> options = IntStream.rangeClosed(0, maxX).mapToObj(String::valueOf).toList();
             interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
@@ -464,18 +465,16 @@ public class SplitCardCastSupport {
         if (cost == null || cost.isBlank()) {
             return true;
         }
-        return new ManaCost(cost).canPayWithAdditionalGenericCost(castingPool(gameData, cast), 0,
+        ManaPool pool = potentialManaService.buildManaWindowPool(gameData, cast.controllerId());
+        return new ManaCost(cost).canPay(pool, castingContext(gameData, cast, pool), 0,
                 costModifier(gameData, cast, half));
     }
 
-    private ManaPool castingPool(GameData gameData, SplitCardCast cast) {
-        ManaPool pool = potentialManaService.buildManaWindowPool(gameData, cast.controllerId());
-        if (cast.anyManaType()) {
-            pool.openPayment(new ManaPool.OpenPayment(null,
-                    ManaSpendPermissions.of(AnyManaSpending.AS_THOUGH_ANY_COLOR)));
-        }
-        return ManaSpendRules.openedForQuestion(manaSpendRules, gameData, cast.controllerId(), pool,
+    /** The payment for casting the split card {@code cast} casts, from {@code pool}. */
+    private ManaSpendContext castingContext(GameData gameData, SplitCardCast cast, ManaPool pool) {
+        ManaSpendContext context = ManaSpendRules.contextFor(manaSpendRules, gameData, cast.controllerId(), pool,
                 new ManaPaidFor.Spell(cast.physicalCard()));
+        return cast.anyManaType() ? context.withSpending(AnyManaSpending.AS_THOUGH_ANY_COLOR) : context;
     }
 
     private int costModifier(GameData gameData, SplitCardCast cast, Card half) {

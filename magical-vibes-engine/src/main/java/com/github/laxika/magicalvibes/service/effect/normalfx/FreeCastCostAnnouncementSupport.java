@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -316,8 +317,8 @@ public class FreeCastCostAnnouncementSupport {
         boolean paysManaCost = paysKickerManaWithManaCost(context.resume());
         ManaCost kickerMana = new ManaCost(announcedKickerMana(gameData, kicker, cardId));
         if (paysManaCost || nonManaKickerCosts(kicker).isEmpty() && pool != null
-                && ManaSpendRules.withPermissions(manaSpendRules, gameData, player.getId(), pool,
-                new ManaPaidFor.Spell(context.card()), () -> kickerMana.canPay(pool, 0))) {
+                && kickerMana.canPay(pool, ManaSpendRules.contextFor(manaSpendRules, gameData, player.getId(), pool,
+                new ManaPaidFor.Spell(context.card())), 0)) {
             gameData.freeCastKickerDecidedIds.add(cardId);
             if (paysManaCost
                     || payKickerMana(gameData, player, kicker, announcedKickerMana(gameData, kicker, cardId))) {
@@ -345,13 +346,15 @@ public class FreeCastCostAnnouncementSupport {
         }
         ManaPool pool = gameData.playerManaPools.get(player.getId());
         ManaCost cost = new ManaCost(mana);
-        ManaPaidFor paidFor = new ManaPaidFor.Spell(null);
-        if (pool == null || !ManaSpendRules.withPermissions(manaSpendRules, gameData, player.getId(), pool, paidFor,
-                () -> cost.canPay(pool, 0))) {
+        if (pool == null) {
             return false;
         }
-        ManaSpendRules.withPermissions(manaSpendRules, gameData, player.getId(), pool, paidFor,
-                () -> cost.pay(pool, 0));
+        ManaSpendContext context = ManaSpendRules.contextFor(manaSpendRules, gameData, player.getId(), pool,
+                new ManaPaidFor.Spell(null));
+        if (!cost.canPay(pool, context, 0)) {
+            return false;
+        }
+        cost.pay(pool, context, 0);
         gameLogService.append(gameData, GameLog.text(player.getUsername() + " pays the kicker cost " + mana + "."));
         return true;
     }

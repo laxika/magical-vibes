@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -294,7 +295,8 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                 manaManager.tapSourcesForAbilityCost(
                         gameData, aiPlayer.getId(), manaCost,
                         additionalGenericCost, manaTapAction(),
-                        candidate.ability().isRequiresTap() ? candidate.permanent().getId() : null);
+                        candidate.ability().isRequiresTap() ? candidate.permanent().getId() : null,
+                        ManaPaidFor.ability(candidate.permanent(), candidate.ability()));
                 if (gameData.interaction.isAwaitingInput()) {
                     return true; // Mana ability triggered a pending choice; will resume after it resolves
                 }
@@ -620,7 +622,7 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
             Integer xValue = modalPlan != null ? modalPlan.modeIndex() : null;
             if (castCost.hasX() && xValue == null) {
                 int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card) + targetingTax;
-                int maxX = manaManager.calculateMaxAffordableX(gameData, card, virtualPool, costModifier);
+                int maxX = manaManager.calculateMaxAffordableX(gameData, aiPlayer.getId(), card, virtualPool, costModifier);
                 maxX = manaManager.clampByXValueCap(gameData, aiPlayer.getId(), card, maxX);
                 maxX = Math.min(maxX, getMaxXForGraveyardRequirements(gameData, card, targetId));
                 maxX = Math.min(maxX, getMaxXForDiscardCost(gameData, card));

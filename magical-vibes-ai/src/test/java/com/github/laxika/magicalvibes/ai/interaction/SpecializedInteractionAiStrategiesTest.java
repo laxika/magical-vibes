@@ -6,7 +6,9 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.PendingAbilityActivation;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -30,6 +32,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -50,6 +53,9 @@ class SpecializedInteractionAiStrategiesTest {
         gameData.playerDecks.put(aiPlayerId, new ArrayList<>());
         gameData.playerSideboards.put(aiPlayerId, new ArrayList<>());
         actions = mock(AiGameActions.class);
+        // The engine judges a payment by what it is for; with no rules, by its kind alone.
+        when(actions.manaSpendContext(any(), any(), any()))
+                .thenAnswer(call -> ManaSpendContext.of(call.<ManaPaidFor>getArgument(2).purpose()));
         context = new AiInteractionContext(
                 gameData,
                 gameData.id,

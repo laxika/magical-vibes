@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -105,9 +106,7 @@ public class AlternativeCostPaymentSupport {
         }
         gameData.alternativeCostPaymentsAfterTargets.remove(card.getId());
         List<Permanent> convokers = new ArrayList<>();
-        if (!ManaSpendRules.withPermissions(manaSpendRules, gameData, casterId,
-                gameData.playerManaPools.get(casterId), new ManaPaidFor.Spell(card),
-                () -> payMana(gameData, casterId, card, payment, convokers))) {
+        if (!payMana(gameData, casterId, card, payment, convokers)) {
             return new Paid(Status.UNPAYABLE, List.of());
         }
         if (payment.lifeCost() > 0) {
@@ -141,21 +140,24 @@ public class AlternativeCostPaymentSupport {
         return switch (payment.kind()) {
             case POOL -> {
                 ManaCost cost = new ManaCost(payment.manaCost());
-                if (!cost.canPay(pool, payment.xValue())) {
+                ManaSpendContext context = spellContext(gameData, casterId, pool, card);
+                if (!cost.canPay(pool, context, payment.xValue())) {
                     yield false;
                 }
-                cost.pay(pool, payment.xValue());
+                cost.pay(pool, context, payment.xValue());
                 yield true;
             }
             case POOL_WITH_GENERIC -> {
                 ManaCost cost = new ManaCost(payment.manaCost());
-                if (!cost.canPayWithAdditionalGenericCost(pool, payment.xValue(), payment.genericCost())) {
+                ManaSpendContext context = spellContext(gameData, casterId, pool, card);
+                if (!cost.canPay(pool, context, payment.xValue(), payment.genericCost())) {
                     yield false;
                 }
-                cost.payWithAdditionalGenericCost(pool, payment.xValue(), payment.genericCost());
+                cost.pay(pool, context, payment.xValue(), payment.genericCost());
                 yield true;
             }
-            case CONVOKE -> payWithConvoke(gameData, casterId, pool, payment, convokers);
+            case CONVOKE -> payWithConvoke(gameData, casterId, pool, spellContext(gameData, casterId, pool, card),
+                    payment, convokers);
             case SPELL_COST -> {
                 Card paymentCard = card.createRuntimeCopy();
                 paymentCard.setManaCost(payment.manaCost());
@@ -179,8 +181,8 @@ public class AlternativeCostPaymentSupport {
      * Taps the creatures chosen to convoke the spell and pays the rest from the pool (CR 702.51a). Their tap triggers
      * wait until the spell is on the stack, as with any convoke payment.
      */
-    private boolean payWithConvoke(GameData gameData, UUID casterId, ManaPool pool, AlternativeCostPayment payment,
-                                   List<Permanent> convokers) {
+    private boolean payWithConvoke(GameData gameData, UUID casterId, ManaPool pool, ManaSpendContext context,
+                                   AlternativeCostPayment payment, List<Permanent> convokers) {
         for (UUID creatureId : payment.convokeCreatureIds()) {
             Permanent creature = gameQueryService.findPermanentById(gameData, creatureId);
             if (creature == null || !casterId.equals(gameQueryService.findPermanentController(gameData, creatureId))
@@ -205,7 +207,13 @@ public class AlternativeCostPaymentSupport {
             gameData.stack.subList(stackBeforeTriggers, gameData.stack.size()).clear();
             gameData.pendingManaAbilityTriggers.addAll(deferred);
         }
-        new ManaCost(payment.manaCost()).payWithConvoke(pool, payment.genericCost(), payment.convokeContributions());
+        new ManaCost(payment.manaCost()).payWithConvoke(pool, context, payment.genericCost(),
+                payment.convokeContributions());
         return true;
+    }
+
+    /** {@code casterId}'s payment from {@code pool} for casting {@code card}. */
+    private ManaSpendContext spellContext(GameData gameData, UUID casterId, ManaPool pool, Card card) {
+        return ManaSpendRules.contextFor(manaSpendRules, gameData, casterId, pool, new ManaPaidFor.Spell(card));
     }
 }

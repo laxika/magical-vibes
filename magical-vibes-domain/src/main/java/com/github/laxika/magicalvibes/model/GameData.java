@@ -7211,10 +7211,10 @@ public class GameData {
 
     /**
      * Forgets every cast-time snapshot of {@code spellCardId} (the mana spent and its kinds, colours and sources, the
-     * converge value, the spliced names and keywords) as a new cast of that card begins: a card that left the stack
-     * unresolved (countered into its owner's hand) is a new object (CR 400.7), so its next cast must not read what an
-     * earlier one spent. Does nothing while a spell with that card is on the stack or resolving, since a copy cast
-     * shares its original's card id.
+     * converge value, the spliced names and keywords, the mana with riders its payments spent that the cast hasn't
+     * claimed) as a new cast of that card begins: a card that left the stack unresolved (countered into its owner's
+     * hand) is a new object (CR 400.7), so its next cast must not read what an earlier one spent. Does nothing while a
+     * spell with that card is on the stack or resolving, since a copy cast shares its original's card id.
      */
     public void forgetEarlierCastSnapshots(UUID spellCardId) {
         if (spellCardId == null || isSpellOnStackOrResolving(spellCardId)) {
@@ -7237,6 +7237,7 @@ public class GameData {
         spellCastSplicedNames.remove(spellCardId);
         spellCastSplicedKeywords.remove(spellCardId);
         spellCastManaSpentOnX.remove(spellCardId);
+        playerManaPools.values().forEach(pool -> pool.forgetSpentSpellRiderMana(spellCardId));
     }
 
     /**

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -30,9 +31,9 @@ class ManaPoolFlashbackOnlyManaTest {
         ManaPool pool = new ManaPool();
         pool.add(ManaColor.RED, 1);
         new ManaRestriction.FlashbackSpellsFromGraveyard().applyTo(pool, ManaColor.RED, 2);
-        pool.openPayment(new ManaPool.OpenPayment(Set.of(new ManaRestriction.FlashbackSpellsFromGraveyard()), null));
 
-        new ManaCost("{R}").pay(pool);
+        new ManaCost("{R}").pay(pool, ManaSpendContext.NONE
+                .acceptingRestrictions(Set.of(new ManaRestriction.FlashbackSpellsFromGraveyard())), 0);
 
         assertThat(pool.getFlashbackOnlyMana(ManaColor.RED)).isEqualTo(1);
         assertThat(pool.get(ManaColor.RED)).isEqualTo(1);

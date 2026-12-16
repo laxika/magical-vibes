@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
@@ -32,6 +33,7 @@ import com.github.laxika.magicalvibes.model.effect.AwardManaOfColorsEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageDealingEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.effect.ManaSpendRestriction;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
@@ -109,6 +111,9 @@ class AiManaManagerTest {
 
     @Mock
     private AbilityActivationService abilityActivationService;
+
+    /** A spell cast whose card the payment doesn't need. */
+    private static final ManaPaidFor CAST = new ManaPaidFor.Spell(null);
 
     private AiManaManager manager;
 
@@ -1278,7 +1283,7 @@ class AiManaManagerTest {
             addUntappedLand("Swamp", ManaColor.BLACK);
 
             boolean payable = manager.canPayCost(
-                    gd, player1Id, "{3}{G}{G}", 0, false, Set.of());
+                    gd, player1Id, "{3}{G}{G}", 0, false, Set.of(), CAST);
 
             assertThat(payable).isFalse();
         }
@@ -1294,9 +1299,19 @@ class AiManaManagerTest {
             addUntappedLand("Swamp", ManaColor.BLACK);
 
             boolean payable = manager.canPayCost(
-                    gd, player1Id, "{3}{G}{G}", 0, false, Set.of());
+                    gd, player1Id, "{3}{G}{G}", 0, false, Set.of(), CAST);
 
             assertThat(payable).isTrue();
+        }
+
+        @Test
+        @DisplayName("judges floating restricted mana by what the payment is for")
+        void judgesRestrictedManaByWhatIsPaidFor() {
+            new ManaRestriction.Spells().applyTo(gd.playerManaPools.get(player1Id), ManaColor.RED, 1);
+
+            assertThat(manager.canPayCost(gd, player1Id, "{R}", 0, false, Set.of(), CAST)).isTrue();
+            assertThat(manager.canPayCost(gd, player1Id, "{R}", 0, false, Set.of(),
+                    new ManaPaidFor.ResolutionCost())).isFalse();
         }
 
         @Test
@@ -1309,7 +1324,7 @@ class AiManaManagerTest {
             addUntappedLand("Swamp", ManaColor.BLACK);
 
             boolean payable = manager.canPayCost(
-                    gd, player1Id, "{3}{G}{G}", 0, false, Set.of());
+                    gd, player1Id, "{3}{G}{G}", 0, false, Set.of(), CAST);
 
             assertThat(payable).isFalse();
         }
@@ -1334,7 +1349,7 @@ class AiManaManagerTest {
                 when(gameQueryService.twistedLandManaColors(gd, mountain)).thenReturn(Set.of(ManaColor.BLUE));
 
                 AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-                manager.tapLandsForCost(gd, player1Id, "{U}", 0, action);
+                manager.tapLandsForCost(gd, player1Id, "{U}", 0, action, CAST);
 
                 verify(action).tap(1, 0);
                 verify(action, never()).tap(eq(0), any());
@@ -1353,7 +1368,7 @@ class AiManaManagerTest {
                 // Tapping delivers the twisted colors, exactly as the engine would.
                 AiManaManager.ManaTapAction action = (permanentIndex, abilityIndex) ->
                         gd.playerManaPools.get(player1Id).add(permanentIndex == 0 ? ManaColor.WHITE : ManaColor.BLUE, 1);
-                manager.tapLandsForCost(gd, player1Id, "{W}", 0, action);
+                manager.tapLandsForCost(gd, player1Id, "{W}", 0, action, CAST);
 
                 assertThat(gd.playerManaPools.get(player1Id).get(ManaColor.WHITE)).isEqualTo(1);
                 assertThat(gd.playerManaPools.get(player1Id).get(ManaColor.BLUE)).isZero();
@@ -1369,7 +1384,7 @@ class AiManaManagerTest {
                 lenient().when(gameQueryService.fixedLandManaColor(gd, plains)).thenReturn(ManaColor.BLACK);
 
                 AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-                manager.tapLandsForCost(gd, player1Id, "{B}", 0, action);
+                manager.tapLandsForCost(gd, player1Id, "{B}", 0, action, CAST);
 
                 verify(action).tap(0, 0);
                 verify(action, never()).tap(eq(1), any());
@@ -1396,7 +1411,7 @@ class AiManaManagerTest {
                         .thenReturn(List.of(ManaColor.BLUE));
 
                 AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-                manager.tapLandsForCost(gd, player1Id, "{W}", 0, action);
+                manager.tapLandsForCost(gd, player1Id, "{W}", 0, action, CAST);
 
                 verify(action).tap(1, 0);
                 verify(action, never()).tap(eq(0), any());
@@ -1421,7 +1436,7 @@ class AiManaManagerTest {
 
                 AiManaManager.ManaTapAction action = (permanentIndex, abilityIndex) ->
                         gd.playerManaPools.get(player1Id).add(ManaColor.BLUE);
-                manager.tapLandsForCost(gd, player1Id, "{U}{U}", 0, action);
+                manager.tapLandsForCost(gd, player1Id, "{U}{U}", 0, action, CAST);
 
                 assertThat(gd.playerManaPools.get(player1Id).get(ManaColor.BLUE)).isEqualTo(2);
             }
@@ -1434,7 +1449,7 @@ class AiManaManagerTest {
             addUntappedLand(ManaColor.GREEN);
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapLandsForCost(gd, player1Id, "{1}{G}", 0, action);
+            manager.tapLandsForCost(gd, player1Id, "{1}{G}", 0, action, CAST);
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -1446,7 +1461,7 @@ class AiManaManagerTest {
             denyActivation(addUntappedBrickCounterArtifact("Pyramid of the Pantheon", 0));
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapLandsForCost(gd, player1Id, "{4}{B}", 0, action);
+            manager.tapLandsForCost(gd, player1Id, "{4}{B}", 0, action, CAST);
 
             verify(action).tap(0, 0);
             verify(action, never()).tap(eq(1), any());
@@ -1459,7 +1474,7 @@ class AiManaManagerTest {
             addUntappedBrickCounterArtifact("Pyramid of the Pantheon", 3);
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapLandsForCost(gd, player1Id, "{4}{B}", 0, action);
+            manager.tapLandsForCost(gd, player1Id, "{4}{B}", 0, action, CAST);
 
             verify(action).tap(1, 1);
         }
@@ -1474,7 +1489,7 @@ class AiManaManagerTest {
                 gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 1);
             };
 
-            manager.tapLandsForCost(gd, player1Id, "{G}", 0, action);
+            manager.tapLandsForCost(gd, player1Id, "{G}", 0, action, CAST);
             assertThat(gd.playerManaPools.get(player1Id).get(ManaColor.GREEN)).isEqualTo(1);
         }
 
@@ -1493,7 +1508,7 @@ class AiManaManagerTest {
                 gd.interaction.beginInteractionAhead(
                         new PendingInteraction.MayAbilityChoice(player1Id, GameText.plain("Add an additional {U}?"), null));
             };
-            manager.tapLandsForCost(gd, player1Id, "{U}{U}", 0, action);
+            manager.tapLandsForCost(gd, player1Id, "{U}{U}", 0, action, CAST);
 
             assertThat(tappedIndices).hasSize(1);
         }
@@ -1507,7 +1522,7 @@ class AiManaManagerTest {
 
             AiManaManager.ManaTapAction action = (permanentIndex, abilityIndex) ->
                     gd.playerManaPools.get(player1Id).add(ManaColor.BLUE, 1);
-            manager.tapLandsForCost(gd, player1Id, "{U}{U}", 0, action);
+            manager.tapLandsForCost(gd, player1Id, "{U}{U}", 0, action, CAST);
 
             assertThat(gd.playerManaPools.get(player1Id).get(ManaColor.BLUE)).isEqualTo(2);
         }
@@ -1540,7 +1555,7 @@ class AiManaManagerTest {
                 }
             };
 
-            manager.tapLandsForCost(gd, player1Id, "{1}", 0, action);
+            manager.tapLandsForCost(gd, player1Id, "{1}", 0, action, CAST);
 
             assertThat(tappedIndices)
                     .containsExactly(gd.playerBattlefields.get(player1Id).indexOf(forest))
@@ -1557,7 +1572,7 @@ class AiManaManagerTest {
             AiManaManager.ManaTapAction action = (permanentIndex, abilityIndex) ->
                     gd.playerManaPools.get(player1Id).add(ManaColor.COLORLESS, 1);
 
-            manager.tapSourcesForAbilityCost(gd, player1Id, null, 2, action, null);
+            manager.tapSourcesForAbilityCost(gd, player1Id, null, 2, action, null, CAST);
 
             assertThat(gd.playerManaPools.get(player1Id).getTotal()).isEqualTo(2);
         }
@@ -1572,7 +1587,7 @@ class AiManaManagerTest {
                 gd.playerManaPools.get(player1Id).add(ManaColor.GREEN, 1);
             };
 
-            manager.tapLandsForCost(gd, player1Id, "{2}", 0, action, false, source.getId());
+            manager.tapLandsForCost(gd, player1Id, "{2}", 0, action, false, source.getId(), CAST);
 
             // Only the forest could be tapped; the excluded source is skipped even though
             // the cost is not fully met
@@ -1585,7 +1600,7 @@ class AiManaManagerTest {
             addTappedLand(ManaColor.GREEN);
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapLandsForCost(gd, player1Id, "{G}", 0, action);
+            manager.tapLandsForCost(gd, player1Id, "{G}", 0, action, CAST);
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -1602,7 +1617,7 @@ class AiManaManagerTest {
             when(gameQueryService.isSummoningSickForTapCost(gd, perm, player1Id)).thenReturn(true);
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapLandsForCost(gd, player1Id, "{G}", 0, action);
+            manager.tapLandsForCost(gd, player1Id, "{G}", 0, action, CAST);
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -1619,7 +1634,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(0), eq(0));
 
-            manager.tapLandsForCost(gd, player1Id, "{G}", 0, action);
+            manager.tapLandsForCost(gd, player1Id, "{G}", 0, action, CAST);
 
             verify(action).tap(0, 0);
         }
@@ -1636,7 +1651,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(0), any(Integer.class));
 
-            manager.tapLandsForCost(gd, player1Id, "{R}", 0, action);
+            manager.tapLandsForCost(gd, player1Id, "{R}", 0, action, CAST);
 
             // Should use ability index 0 (red) since we need red mana
             verify(action).tap(eq(0), eq(0));
@@ -1648,7 +1663,7 @@ class AiManaManagerTest {
             gd.playerBattlefields.remove(player1Id);
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapLandsForCost(gd, player1Id, "{G}", 0, action);
+            manager.tapLandsForCost(gd, player1Id, "{G}", 0, action, CAST);
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -1670,7 +1685,7 @@ class AiManaManagerTest {
             }).when(action).tap(eq(0), any(Integer.class));
 
             // Cost is {1} — only generic, so painless colorless (index 0) should be preferred
-            manager.tapLandsForCost(gd, player1Id, "{1}", 0, action);
+            manager.tapLandsForCost(gd, player1Id, "{1}", 0, action, CAST);
 
             verify(action).tap(0, 0); // ability index 0 = colorless (no pain)
         }
@@ -1718,7 +1733,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(any(int.class), any());
 
-            manager.tapLandsForCost(gd, player1Id, "{3}", 0, action);
+            manager.tapLandsForCost(gd, player1Id, "{3}", 0, action, CAST);
 
             var ordered = inOrder(action);
             ordered.verify(action).tap(
@@ -1746,7 +1761,7 @@ class AiManaManagerTest {
             }).when(action).tap(eq(0), any(Integer.class));
 
             // Cost is {R} — needs red, so painful red (index 1) should be preferred over painless colorless
-            manager.tapLandsForCost(gd, player1Id, "{R}", 0, action);
+            manager.tapLandsForCost(gd, player1Id, "{R}", 0, action, CAST);
 
             verify(action).tap(0, 1); // ability index 1 = red (with pain, but needed)
         }
@@ -1760,7 +1775,7 @@ class AiManaManagerTest {
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
             // Cost is {2}{G} but modifier is -1, so effective cost is {1}{G} = 2 total
             // We have 1G + 1C = 2 total, which should be enough
-            manager.tapLandsForCost(gd, player1Id, "{2}{G}", -1, action);
+            manager.tapLandsForCost(gd, player1Id, "{2}{G}", -1, action, CAST);
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -1780,7 +1795,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(0), any());
 
-            manager.tapLandsForCost(gd, player1Id, "{1}{G}", 0, action);
+            manager.tapLandsForCost(gd, player1Id, "{1}{G}", 0, action, CAST);
 
             verify(action).tap(eq(0), any());
             verify(action, never()).tap(eq(1), any());
@@ -1804,7 +1819,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(any(int.class), any());
 
-            manager.tapLandsForCost(gd, player1Id, "{4}", 0, action);
+            manager.tapLandsForCost(gd, player1Id, "{4}", 0, action, CAST);
 
             // All 4 lands should be tapped to pay the {4} cost
             verify(action).tap(eq(0), any());
@@ -1829,7 +1844,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(0), any());
 
-            manager.tapLandsForCost(gd, player1Id, "{2}", 0, action);
+            manager.tapLandsForCost(gd, player1Id, "{2}", 0, action, CAST);
 
             verify(action).tap(eq(0), any());
             verify(action, never()).tap(eq(1), any());
@@ -1859,7 +1874,7 @@ class AiManaManagerTest {
                 }
             };
 
-            manager.tapLandsForCost(gd, player1Id, "{2}", 0, action, true);
+            manager.tapLandsForCost(gd, player1Id, "{2}", 0, action, true, CAST);
 
             assertThat(tappedIndices).containsExactly(0);
             assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.AttackerDeclaration.class);
@@ -1892,7 +1907,7 @@ class AiManaManagerTest {
                 }
             };
 
-            manager.tapLandsForCost(gd, player1Id, "{2}", 0, action, true);
+            manager.tapLandsForCost(gd, player1Id, "{2}", 0, action, true, CAST);
 
             assertThat(tappedIndices).containsExactly(gd.playerBattlefields.get(player1Id).indexOf(plains));
             assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.AttackerDeclaration.class);
@@ -1912,7 +1927,7 @@ class AiManaManagerTest {
                 gd.playerManaPools.get(player1Id).add(ManaColor.RED);
             };
 
-            manager.tapLandsForCost(gd, player1Id, "{1}", 0, action, true);
+            manager.tapLandsForCost(gd, player1Id, "{1}", 0, action, true, CAST);
 
             assertThat(tappedIndices).containsExactly(2);
             assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.AttackerDeclaration.class);
@@ -1931,7 +1946,7 @@ class AiManaManagerTest {
                 gd.playerManaPools.get(player1Id).add(ManaColor.RED);
             };
 
-            manager.tapLandsForCost(gd, player1Id, "{1}", 0, action, true);
+            manager.tapLandsForCost(gd, player1Id, "{1}", 0, action, true, CAST);
 
             assertThat(tappedIndices).containsExactly(1);
             assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.AttackerDeclaration.class);
@@ -1943,7 +1958,7 @@ class AiManaManagerTest {
             denyActivation(addUntappedChargeCounterArtifact("Sphere of the Suns", 0));
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapLandsForCost(gd, player1Id, "{1}", 0, action);
+            manager.tapLandsForCost(gd, player1Id, "{1}", 0, action, CAST);
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -1959,7 +1974,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(0), eq(0));
 
-            manager.tapLandsForCost(gd, player1Id, "{1}", 0, action);
+            manager.tapLandsForCost(gd, player1Id, "{1}", 0, action, CAST);
 
             verify(action).tap(0, 0);
         }
@@ -1976,7 +1991,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(1), eq(0));
 
-            manager.tapLandsForCost(gd, player1Id, "{1}", 0, action);
+            manager.tapLandsForCost(gd, player1Id, "{1}", 0, action, CAST);
 
             // Sphere at index 0 should be skipped, Forest at index 1 tapped
             verify(action, never()).tap(eq(0), any());
@@ -1995,7 +2010,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(1), eq(0));
 
-            manager.tapLandsForCost(gd, player1Id, "{1}", 0, action);
+            manager.tapLandsForCost(gd, player1Id, "{1}", 0, action, CAST);
 
             // Mox Opal at index 0 should be skipped, Forest at index 1 tapped
             verify(action, never()).tap(eq(0), any());
@@ -2013,7 +2028,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(0), eq(0));
 
-            manager.tapLandsForCost(gd, player1Id, "{1}", 0, action);
+            manager.tapLandsForCost(gd, player1Id, "{1}", 0, action, CAST);
 
             verify(action).tap(0, 0);
         }
@@ -2042,7 +2057,7 @@ class AiManaManagerTest {
             }).when(action).tap(eq(0), eq(0));
 
             // Cost is {1}{G} — needs both colorless from Shrine and green from Forest
-            manager.tapLandsForCost(gd, player1Id, "{1}{G}", 0, action);
+            manager.tapLandsForCost(gd, player1Id, "{1}{G}", 0, action, CAST);
 
             // Color-aware order: Forest tapped first (matches unmet G), then Shrine for generic.
             // Shrine sacrificing itself between iterations doesn't break the loop since each
@@ -2100,7 +2115,7 @@ class AiManaManagerTest {
                 }
             };
 
-            manager.tapLandsForCost(gd, player1Id, "{3}{R}{R}", 0, action);
+            manager.tapLandsForCost(gd, player1Id, "{3}{R}{R}", 0, action, CAST);
 
             assertThat(activationOrder.indexOf("Marble Diamond"))
                     .isLessThan(activationOrder.indexOf("Krark-Clan Stoker"));
@@ -2121,7 +2136,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(1), eq(0));
 
-            manager.tapLandsForCost(gd, player1Id, "{R}", 0, action);
+            manager.tapLandsForCost(gd, player1Id, "{R}", 0, action, CAST);
 
             verify(action).tap(1, 0);
             verify(action, never()).tap(eq(0), any());
@@ -2147,7 +2162,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(any(int.class), eq(0));
 
-            manager.tapLandsForCost(gd, player1Id, "{1}{R}{R}", 0, action);
+            manager.tapLandsForCost(gd, player1Id, "{1}{R}{R}", 0, action, CAST);
 
             // Both Mountains must be tapped for the RR requirement
             verify(action).tap(2, 0);
@@ -2172,7 +2187,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(1), eq(0));
 
-            manager.tapLandsForCost(gd, player1Id, "{R}", 0, action);
+            manager.tapLandsForCost(gd, player1Id, "{R}", 0, action, CAST);
 
             verify(action).tap(1, 0);
             verify(action, never()).tap(eq(0), any());
@@ -2207,7 +2222,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(any(int.class), eq(0));
 
-            manager.tapLandsForCost(gd, player1Id, "{1}{G}", 0, action);
+            manager.tapLandsForCost(gd, player1Id, "{1}{G}", 0, action, CAST);
 
             verify(action, never()).tap(eq(0), any());
             verify(action).tap(1, 0);
@@ -2248,7 +2263,7 @@ class AiManaManagerTest {
                 addUntappedLand("Plains", ManaColor.WHITE);
 
                 AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-                manager.tapLandsForCost(gd, player1Id, "{2}", 0, action);
+                manager.tapLandsForCost(gd, player1Id, "{2}", 0, action, CAST);
 
                 verify(action).tap(1, 0);
                 verify(action).tap(2, 0);
@@ -2293,7 +2308,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(1), eq(0));
 
-            manager.tapCreaturesForCost(gd, player1Id, "{G}", 0, action);
+            manager.tapCreaturesForCost(gd, player1Id, "{G}", 0, action, CAST);
 
             // Index 1 because the land is at index 0
             verify(action).tap(1, 0);
@@ -2306,7 +2321,7 @@ class AiManaManagerTest {
             gd.playerManaPools.get(player1Id).addCreatureMana(ManaColor.GREEN, 1);
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapCreaturesForCost(gd, player1Id, "{G}", 0, action);
+            manager.tapCreaturesForCost(gd, player1Id, "{G}", 0, action, CAST);
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -2321,7 +2336,7 @@ class AiManaManagerTest {
             gd.playerBattlefields.get(player1Id).add(perm);
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapCreaturesForCost(gd, player1Id, "{G}", 0, action);
+            manager.tapCreaturesForCost(gd, player1Id, "{G}", 0, action, CAST);
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -2337,7 +2352,7 @@ class AiManaManagerTest {
             when(gameQueryService.isSummoningSickForTapCost(gd, perm, player1Id)).thenReturn(true);
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapCreaturesForCost(gd, player1Id, "{G}", 0, action);
+            manager.tapCreaturesForCost(gd, player1Id, "{G}", 0, action, CAST);
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -2353,7 +2368,7 @@ class AiManaManagerTest {
             when(gameQueryService.canActivateManaAbility(gd, perm)).thenReturn(false);
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapCreaturesForCost(gd, player1Id, "{G}", 0, action);
+            manager.tapCreaturesForCost(gd, player1Id, "{G}", 0, action, CAST);
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -2364,7 +2379,7 @@ class AiManaManagerTest {
             gd.playerBattlefields.remove(player1Id);
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapCreaturesForCost(gd, player1Id, "{G}", 0, action);
+            manager.tapCreaturesForCost(gd, player1Id, "{G}", 0, action, CAST);
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -2382,7 +2397,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(0), any());
 
-            manager.tapCreaturesForCost(gd, player1Id, "{1}{G}", 0, action);
+            manager.tapCreaturesForCost(gd, player1Id, "{1}{G}", 0, action, CAST);
 
             verify(action).tap(eq(0), any());
             verify(action, never()).tap(eq(1), any());
@@ -2403,7 +2418,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(any(int.class), any());
 
-            manager.tapCreaturesForCost(gd, player1Id, "{G}{G}", 0, action);
+            manager.tapCreaturesForCost(gd, player1Id, "{G}{G}", 0, action, CAST);
 
             verify(action).tap(eq(0), any());
             verify(action).tap(eq(1), any());
@@ -2424,7 +2439,7 @@ class AiManaManagerTest {
             xSpell.setManaCost("{X}{R}");
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapLandsForXSpell(gd, player1Id, xSpell, 2, 0, action);
+            manager.tapLandsForXSpell(gd, player1Id, xSpell, 2, 0, action, CAST);
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -2445,7 +2460,7 @@ class AiManaManagerTest {
             }).when(action).tap(any(int.class), eq(0));
 
             // xValue=1, so total cost is {1}{R} = 2 mana
-            manager.tapLandsForXSpell(gd, player1Id, xSpell, 1, 0, action);
+            manager.tapLandsForXSpell(gd, player1Id, xSpell, 1, 0, action, CAST);
 
             verify(action).tap(0, 0);
             verify(action).tap(1, 0);
@@ -2468,7 +2483,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(any(int.class), eq(0));
 
-            manager.tapLandsForXSpell(gd, player1Id, xSpell, 2, -1, action);
+            manager.tapLandsForXSpell(gd, player1Id, xSpell, 2, -1, action, CAST);
 
             verify(action).tap(0, 0);
             verify(action).tap(1, 0);
@@ -2491,7 +2506,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(0), eq(0));
 
-            manager.tapLandsForXSpell(gd, player1Id, xSpell, 1, 0, action);
+            manager.tapLandsForXSpell(gd, player1Id, xSpell, 1, 0, action, CAST);
 
             verify(action).tap(0, 0);
         }
@@ -2504,7 +2519,7 @@ class AiManaManagerTest {
             xSpell.setManaCost("{X}{R}");
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
-            manager.tapLandsForXSpell(gd, player1Id, xSpell, 1, 0, action);
+            manager.tapLandsForXSpell(gd, player1Id, xSpell, 1, 0, action, CAST);
 
             verify(action, never()).tap(any(int.class), any());
         }
@@ -2526,7 +2541,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(0), any());
 
-            manager.tapLandsForXSpell(gd, player1Id, xSpell, 2, 0, action);
+            manager.tapLandsForXSpell(gd, player1Id, xSpell, 2, 0, action, CAST);
 
             verify(action).tap(eq(0), any());
             verify(action, never()).tap(eq(1), any());
@@ -2552,7 +2567,7 @@ class AiManaManagerTest {
             }).when(action).tap(any(int.class), any());
 
             // xValue=2, so total cost is {2}{R} = 3 mana
-            manager.tapLandsForXSpell(gd, player1Id, xSpell, 2, 0, action);
+            manager.tapLandsForXSpell(gd, player1Id, xSpell, 2, 0, action, CAST);
 
             verify(action).tap(eq(0), any());
             verify(action).tap(eq(1), any());
@@ -2574,7 +2589,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(1), eq(0));
 
-            manager.tapLandsForXSpell(gd, player1Id, xSpell, 0, 0, action);
+            manager.tapLandsForXSpell(gd, player1Id, xSpell, 0, 0, action, CAST);
 
             // Sphere at index 0 skipped, Mountain at index 1 tapped
             verify(action, never()).tap(eq(0), any());
@@ -2593,13 +2608,13 @@ class AiManaManagerTest {
 
             VirtualManaPool virtualPool = manager.buildVirtualManaPool(gd, player1Id);
             assertThat(virtualPool.getTotal()).isEqualTo(3);
-            assertThat(manager.calculateMaxAffordableX(gd, xSpell, virtualPool, 0)).isEqualTo(1);
+            assertThat(manager.calculateMaxAffordableX(gd, player1Id, xSpell, virtualPool, 0)).isEqualTo(1);
 
             channeler.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, 0);
             denyActivation(channeler); // the counter its cost removes is gone
             virtualPool = manager.buildVirtualManaPool(gd, player1Id);
             assertThat(virtualPool.getTotal()).isEqualTo(2);
-            assertThat(manager.calculateMaxAffordableX(gd, xSpell, virtualPool, 0)).isZero();
+            assertThat(manager.calculateMaxAffordableX(gd, player1Id, xSpell, virtualPool, 0)).isZero();
 
             AiManaManager.ManaTapAction action = mock(AiManaManager.ManaTapAction.class);
             lenient().doAnswer(invocation -> {
@@ -2607,7 +2622,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(any(int.class), eq(0));
 
-            manager.tapLandsForXSpell(gd, player1Id, xSpell, 1, 0, action);
+            manager.tapLandsForXSpell(gd, player1Id, xSpell, 1, 0, action, CAST);
 
             verify(action, never()).tap(eq(0), any());
             verify(action).tap(1, 0);
@@ -2629,7 +2644,7 @@ class AiManaManagerTest {
                 return null;
             }).when(action).tap(eq(1), eq(0));
 
-            manager.tapLandsForXSpell(gd, player1Id, xSpell, 0, 0, action);
+            manager.tapLandsForXSpell(gd, player1Id, xSpell, 0, 0, action, CAST);
 
             // Mox Opal at index 0 skipped, Mountain at index 1 tapped
             verify(action, never()).tap(eq(0), any());
@@ -2653,7 +2668,7 @@ class AiManaManagerTest {
             card.setManaCost("{X}{R}");
 
             // {X}{R} with 5R: pay 1R for the colored cost, 4 left for X
-            int maxX = manager.calculateMaxAffordableX(gd, card, pool, 0);
+            int maxX = manager.calculateMaxAffordableX(gd, player1Id, card, pool, 0);
             assertThat(maxX).isEqualTo(4);
         }
 
@@ -2666,7 +2681,7 @@ class AiManaManagerTest {
             Card card = new Card();
             card.setManaCost("{X}{R}");
 
-            int maxX = manager.calculateMaxAffordableX(gd, card, pool, 1);
+            int maxX = manager.calculateMaxAffordableX(gd, player1Id, card, pool, 1);
             assertThat(maxX).isEqualTo(3);
         }
 
@@ -2679,7 +2694,7 @@ class AiManaManagerTest {
             Card card = new Card();
             card.setManaCost("{X}{X}{U}{U}");
 
-            int maxX = manager.calculateMaxAffordableX(gd, card, pool, -1);
+            int maxX = manager.calculateMaxAffordableX(gd, player1Id, card, pool, -1);
 
             assertThat(maxX).isEqualTo(3);
         }
@@ -2693,7 +2708,7 @@ class AiManaManagerTest {
             Card card = new Card();
             card.setManaCost("{X}{R}");
 
-            int maxX = manager.calculateMaxAffordableX(gd, card, pool, 5);
+            int maxX = manager.calculateMaxAffordableX(gd, player1Id, card, pool, 5);
             assertThat(maxX).isGreaterThanOrEqualTo(0);
         }
 
@@ -2709,7 +2724,7 @@ class AiManaManagerTest {
             card.setXColorRestriction(ManaColor.RED);
 
             // With red restriction, only red mana can be used for X
-            int maxX = manager.calculateMaxAffordableX(gd, card, pool, 0);
+            int maxX = manager.calculateMaxAffordableX(gd, player1Id, card, pool, 0);
             assertThat(maxX).isEqualTo(3);
         }
 
@@ -2723,7 +2738,7 @@ class AiManaManagerTest {
             Card card = new Card();
             card.setManaCost("{X}{G/U}{G/U}");
 
-            int maxX = manager.calculateMaxAffordableX(gd, card, pool, 0);
+            int maxX = manager.calculateMaxAffordableX(gd, player1Id, card, pool, 0);
 
             assertThat(maxX).isEqualTo(1);
         }
@@ -3177,6 +3192,6 @@ class AiManaManagerTest {
         }
 
         assertTimeout(Duration.ofSeconds(2), () -> assertThat(manager.canPayCostWithConvoke(
-                gd, player1Id, "{21}{R}", 0, Set.of(), convokeContributions)).isFalse());
+                gd, player1Id, "{21}{R}", 0, Set.of(), convokeContributions, CAST)).isFalse());
     }
 }

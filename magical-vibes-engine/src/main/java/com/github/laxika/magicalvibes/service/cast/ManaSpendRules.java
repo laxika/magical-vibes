@@ -18,7 +18,6 @@ import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.ManaSpendPermissions;
 import com.github.laxika.magicalvibes.model.ManaUnit;
-import com.github.laxika.magicalvibes.model.VirtualManaPool;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -31,14 +30,13 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
-import java.util.function.Supplier;
 
 /**
  * Decides what the restrictions and riders of the mana units in a player's pool mean for what that mana pays for
  * (CR 106.6): which restricted units a payment may spend, judged against what it pays for ({@link ManaPaidFor}),
- * which riders fire for a spell or an ability (the pool spends mana whose rider fires first and mana whose riders
- * can't fire last), and what the riders of the units a spell's payment spent do to that spell, one effect per unit
- * (CR 106.6a). It also works out the permissions to spend mana as though it were mana of another color or type that
+ * which riders fire for a spell or an ability (a payment spends mana whose rider fires first and mana whose riders
+ * can't fire last), and what the riders of the units a spell's payment spent do to that spell, one effect per unit.
+ * It builds each payment's {@link ManaSpendContext}. It also works out the permissions to spend mana as though it were mana of another color or type that
  * apply to a payment (CR 609.4b), which are the payer's and the payment's, not the mana's.
  */
 @Service
@@ -99,132 +97,66 @@ public class ManaSpendRules {
     }
 
     /**
-     * Opens on {@code pool} {@code playerId}'s payment for {@code paidFor}, so every payment made from it until it is
-     * closed may spend the mana units whose restriction that payment meets and spend mana as the permissions that apply
-     * to it let it be ({@link #permissionsFor}), and returns the payment open before for the caller to restore with
-     * {@link ManaPool#openPayment}.
+     * {@code playerId}'s payment for {@code paidFor} from {@code pool}, their pool or a copy of it: it may spend the
+     * mana units of the pool whose restriction it meets ({@link #acceptedFor}), spend mana as the permissions that
+     * apply to it let it be ({@link #permissionsFor}), and spends first the mana whose riders fire for it.
      */
-    public ManaPool.OpenPayment openPayment(GameData gameData, UUID playerId, ManaPool pool, ManaPaidFor paidFor) {
-        return openPayment(gameData, playerId, pool, paidFor, ManaSpendPermissions.NONE);
+    public ManaSpendContext contextFor(GameData gameData, UUID playerId, ManaPool pool, ManaPaidFor paidFor) {
+        return contextFor(gameData, playerId, pool, paidFor, ManaSpendPermissions.NONE);
     }
 
-    /** As {@link #openPayment(GameData, UUID, ManaPool, ManaPaidFor)}, with the permissions {@code extra} too. */
-    public ManaPool.OpenPayment openPayment(GameData gameData, UUID playerId, ManaPool pool, ManaPaidFor paidFor,
-                                            ManaSpendPermissions extra) {
-        return pool.openPayment(new ManaPool.OpenPayment(acceptedFor(gameData, playerId, pool, paidFor),
-                permissionsFor(gameData, playerId, paidFor).or(extra), paidFor instanceof ManaPaidFor.Spell));
+    /** As {@link #contextFor(GameData, UUID, ManaPool, ManaPaidFor)}, with the permissions {@code extra} too. */
+    public ManaSpendContext contextFor(GameData gameData, UUID playerId, ManaPool pool, ManaPaidFor paidFor,
+                                       ManaSpendPermissions extra) {
+        return ManaSpendContext.of(paidFor.purpose())
+                .withPurpose(paidFor.purpose(), sourceOf(paidFor))
+                .acceptingRestrictions(acceptedFor(gameData, playerId, pool, paidFor))
+                .withPermissions(permissionsFor(gameData, playerId, paidFor).or(extra))
+                .withFiringRiders(firingRiders(gameData, playerId, pool, paidFor));
     }
 
-    /**
-     * Opens on {@code pool} {@code playerId}'s payment for {@code paidFor} with the permissions that apply to it
-     * ({@link #permissionsFor}) in place of the open payment's, keeping the restricted mana the open payment may spend
-     * (with none open, the units whose restriction accepts every payment of a payment's kind). Returns the payment open
-     * before for the caller to restore with {@link ManaPool#openPayment}.
-     */
-    public ManaPool.OpenPayment openPermissions(GameData gameData, UUID playerId, ManaPool pool, ManaPaidFor paidFor) {
-        ManaPool.OpenPayment open = pool.getOpenPayment();
-        return pool.openPayment(new ManaPool.OpenPayment(open == null ? null : open.accepted(),
-                permissionsFor(gameData, playerId, paidFor), paidFor instanceof ManaPaidFor.Spell));
+    /** As {@link #contextFor(GameData, UUID, ManaPool, ManaPaidFor)}, from {@code playerId}'s own pool. */
+    public ManaSpendContext contextFor(GameData gameData, UUID playerId, ManaPaidFor paidFor) {
+        return contextFor(gameData, playerId, gameData.playerManaPools.get(playerId), paidFor);
     }
 
     /**
-     * Runs {@code payment}, a payment {@code playerId} makes from {@code pool} for {@code paidFor} through a
-     * {@link com.github.laxika.magicalvibes.model.ManaCost} call that takes no {@link ManaSpendContext}, with the
-     * permissions that apply to it ({@link #permissionsFor}) open on the pool as well as the open payment's, so it may
-     * spend mana as they let it be however it was reached (CR 609.4b: the payer's own apply to every cost they pay).
-     * The restricted mana it may spend stays as the open payment says (with none judged, the units whose restriction
-     * {@code paidFor} meets); the open payment is put back afterwards. A
-     * {@code null} pool runs {@code payment} as it is.
+     * {@link #contextFor(GameData, UUID, ManaPool, ManaPaidFor)} by {@code rules}, for a service that may have been
+     * built without them (a unit test's): with no {@code rules}, a payment of {@code paidFor}'s kind with no
+     * permission.
      */
-    public <T> T withPermissions(GameData gameData, UUID playerId, ManaPool pool, ManaPaidFor paidFor,
-                                 Supplier<T> payment) {
+    public static ManaSpendContext contextFor(ManaSpendRules rules, GameData gameData, UUID playerId, ManaPool pool,
+                                              ManaPaidFor paidFor) {
+        return rules == null ? ManaSpendContext.of(paidFor.purpose()).withPurpose(paidFor.purpose(), sourceOf(paidFor))
+                : rules.contextFor(gameData, playerId, pool, paidFor);
+    }
+
+    /** As {@link #contextFor(ManaSpendRules, GameData, UUID, ManaPool, ManaPaidFor)}, from the payer's own pool. */
+    public static ManaSpendContext contextFor(ManaSpendRules rules, GameData gameData, UUID playerId,
+                                              ManaPaidFor paidFor) {
+        return contextFor(rules, gameData, playerId, gameData.playerManaPools.get(playerId), paidFor);
+    }
+
+    /** The card a payment for {@code paidFor} pays for: the spell's, or the ability's source's. */
+    private static Card sourceOf(ManaPaidFor paidFor) {
+        return switch (paidFor) {
+            case ManaPaidFor.Spell spell -> spell.card();
+            case ManaPaidFor.Ability ability -> ability.source();
+            default -> null;
+        };
+    }
+
+    /** The riders on the mana in {@code pool} that fire for a payment for {@code paidFor}. */
+    private Set<ManaRider> firingRiders(GameData gameData, UUID playerId, ManaPool pool, ManaPaidFor paidFor) {
         if (pool == null) {
-            return payment.get();
+            return Set.of();
         }
-        ManaPool.OpenPayment open = addPermissions(gameData, playerId, pool, paidFor);
-        try {
-            return payment.get();
-        } finally {
-            pool.openPayment(open);
-        }
-    }
-
-    /**
-     * Opens on {@code pool} the permissions that apply to {@code playerId}'s payment for {@code paidFor}
-     * ({@link #permissionsFor}) as well as the open payment's, keeping the restricted mana it may spend (with none
-     * judged, the units whose restriction {@code paidFor} meets), for the payments that follow until the caller
-     * restores, with {@link ManaPool#openPayment}, the payment this returns, the one open before
-     * ({@link #withPermissions(GameData, UUID, ManaPool, ManaPaidFor, Supplier)} for one payment).
-     */
-    public ManaPool.OpenPayment addPermissions(GameData gameData, UUID playerId, ManaPool pool, ManaPaidFor paidFor) {
-        ManaPool.OpenPayment open = pool.getOpenPayment();
-        Set<ManaRestriction> accepted = open != null && open.accepted() != null ? open.accepted()
-                : acceptedFor(gameData, playerId, pool, paidFor);
-        pool.openPayment(new ManaPool.OpenPayment(accepted,
-                permissionsFor(gameData, playerId, paidFor).or(open == null ? null : open.permissions()),
-                open != null && open.spell() || paidFor instanceof ManaPaidFor.Spell));
-        return open;
-    }
-
-    /** As {@link #withPermissions(GameData, UUID, ManaPool, ManaPaidFor, Supplier)}, for a payment with no result. */
-    public void withPermissions(GameData gameData, UUID playerId, ManaPool pool, ManaPaidFor paidFor,
-                                Runnable payment) {
-        withPermissions(gameData, playerId, pool, paidFor, () -> {
-            payment.run();
-            return null;
-        });
-    }
-
-    /**
-     * {@link #withPermissions(GameData, UUID, ManaPool, ManaPaidFor, Supplier)} by {@code rules}, for a service that
-     * may have been built without them (a unit test's): with no {@code rules}, {@code payment} runs as it is.
-     */
-    public static <T> T withPermissions(ManaSpendRules rules, GameData gameData, UUID playerId, ManaPool pool,
-                                        ManaPaidFor paidFor, Supplier<T> payment) {
-        return rules == null ? payment.get() : rules.withPermissions(gameData, playerId, pool, paidFor, payment);
-    }
-
-    /** As {@link #withPermissions(ManaSpendRules, GameData, UUID, ManaPool, ManaPaidFor, Supplier)}, with no result. */
-    public static void withPermissions(ManaSpendRules rules, GameData gameData, UUID playerId, ManaPool pool,
-                                       ManaPaidFor paidFor, Runnable payment) {
-        if (rules == null) {
-            payment.run();
-        } else {
-            rules.withPermissions(gameData, playerId, pool, paidFor, payment);
-        }
-    }
-
-    /**
-     * Opens on {@code pool}, a pool built for one question (the mana a player could make), the permissions that apply
-     * to {@code playerId}'s payment for {@code paidFor} as well as those open on it, leaving them open, and returns it.
-     */
-    public <P extends ManaPool> P openedForQuestion(GameData gameData, UUID playerId, P pool, ManaPaidFor paidFor) {
-        if (pool != null) {
-            addPermissions(gameData, playerId, pool, paidFor);
-        }
-        return pool;
-    }
-
-    /** As {@link #openedForQuestion(GameData, UUID, ManaPool, ManaPaidFor)}, for a service built without rules. */
-    public static <P extends ManaPool> P openedForQuestion(ManaSpendRules rules, GameData gameData, UUID playerId,
-                                                           P pool, ManaPaidFor paidFor) {
-        return rules == null ? pool : rules.openedForQuestion(gameData, playerId, pool, paidFor);
-    }
-
-    /**
-     * {@code pool}, or a copy of it with {@code playerId}'s payment for {@code paidFor} opened, with the permissions
-     * {@code extra} too ({@link #openPayment(GameData, UUID, ManaPool, ManaPaidFor, ManaSpendPermissions)}), when the
-     * pool holds restricted mana or a permission applies; {@code pool} itself is left as it is.
-     */
-    public ManaPool withPaymentOpen(GameData gameData, UUID playerId, ManaPool pool, ManaPaidFor paidFor,
-                                    ManaSpendPermissions extra) {
-        ManaSpendPermissions permissions = permissionsFor(gameData, playerId, paidFor).or(extra);
-        if (pool.getUnitRestrictions().isEmpty() && permissions.isNone()) {
-            return pool;
-        }
-        ManaPool opened = pool instanceof VirtualManaPool virtual ? new VirtualManaPool(virtual) : new ManaPool(pool);
-        opened.openPayment(new ManaPool.OpenPayment(acceptedFor(gameData, playerId, opened, paidFor), permissions));
-        return opened;
+        return switch (paidFor) {
+            case ManaPaidFor.Spell spell -> firingForSpell(gameData, playerId, pool, spell.card());
+            case ManaPaidFor.Ability ability -> firingForAbility(pool,
+                    ability.ability() != null && ability.ability().isManaAbility());
+            default -> Set.of();
+        };
     }
 
     /**
@@ -317,25 +249,6 @@ public class ManaSpendRules {
     }
 
     /**
-     * A payment of {@code paidFor}'s kind that may spend the mana units of {@code playerId}'s pool it meets and spend
-     * mana as the permissions that apply to it let it be ({@link #permissionsFor}).
-     */
-    public ManaSpendContext contextFor(GameData gameData, UUID playerId, ManaPaidFor paidFor) {
-        return ManaSpendContext.of(paidFor.purpose())
-                .acceptingRestrictions(acceptedFor(gameData, playerId, paidFor))
-                .withPermissions(permissionsFor(gameData, playerId, paidFor));
-    }
-
-    /**
-     * {@link #contextFor(GameData, UUID, ManaPaidFor)} by {@code rules}, for a service that may have been built
-     * without them (a unit test's): with no {@code rules}, a payment of {@code paidFor}'s kind with no permission.
-     */
-    public static ManaSpendContext contextFor(ManaSpendRules rules, GameData gameData, UUID playerId,
-                                              ManaPaidFor paidFor) {
-        return rules == null ? ManaSpendContext.of(paidFor.purpose()) : rules.contextFor(gameData, playerId, paidFor);
-    }
-
-    /**
      * Whether mana carrying {@code restriction} may be spent on a payment by {@code playerId} for {@code paidFor}
      * (CR 106.6). Spells, abilities and special actions are judged in full; any other payment only by its kind
      * ({@link ManaPaymentPredicate#acceptsEvery}). The shape of the cost being paid (it contains {X}, it is a
@@ -417,7 +330,11 @@ public class ManaSpendRules {
 
     /** The riders on the mana in {@code playerId}'s pool that fire when that mana is spent to cast {@code spell}. */
     public Set<ManaRider> firingForSpell(GameData gameData, UUID playerId, Card spell) {
-        ManaPool pool = gameData.playerManaPools.get(playerId);
+        return firingForSpell(gameData, playerId, gameData.playerManaPools.get(playerId), spell);
+    }
+
+    /** The riders on the mana in {@code pool} that fire when that mana is spent to cast {@code spell}. */
+    public Set<ManaRider> firingForSpell(GameData gameData, UUID playerId, ManaPool pool, Card spell) {
         if (pool == null) {
             return Set.of();
         }
@@ -440,17 +357,8 @@ public class ManaSpendRules {
     }
 
     /**
-     * Makes the riders that fire for casting {@code spell} the ones {@code playerId}'s pool spends first, and returns
-     * the riders it spent first before, for the caller to restore.
-     */
-    public Set<ManaRider> spendFiringRidersFirst(GameData gameData, UUID playerId, Card spell) {
-        ManaPool pool = gameData.playerManaPools.get(playerId);
-        return pool == null ? Set.of() : pool.setFiringRiders(firingForSpell(gameData, playerId, spell));
-    }
-
-    /**
      * Applies to {@code spell} the riders of the units {@code spent} paid for it: each firing unit is its own effect
-     * (CR 106.6a). Copy riders are delayed triggers the cast itself claims from the pool, so they are left out.
+     * (CR 106.6). Copy riders are delayed triggers the cast itself claims from the pool, so they are left out.
      */
     public void applySpellRiders(GameData gameData, UUID playerId, Card spell, ManaPayment spent) {
         int additionalCounters = 0;

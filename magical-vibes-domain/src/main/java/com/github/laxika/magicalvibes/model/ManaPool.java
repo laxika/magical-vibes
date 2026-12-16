@@ -7,7 +7,6 @@ import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -24,25 +23,16 @@ public class ManaPool {
      */
     private final ManaUnitStore units;
     /**
-     * The riders that fire for the payment in progress (CR 106.6), as the engine decided for what is being
-     * paid for: mana carrying one is spent first, mana whose riders can't fire last. Empty outside a payment.
-     */
-    private Set<ManaRider> firingRiders = Set.of();
-    /**
-     * The payment in progress, as the engine judged it for the payer and what is being paid for, or {@code null}
-     * outside one; see {@link #openPayment}.
-     */
-    private OpenPayment openPayment;
-    /**
      * How many units carrying each copy rider were spent since the spell or ability they paid for last claimed them
-     * ({@link #takeSpentCopyGrantingMana}). Each unit is its own delayed trigger (CR 106.6a).
+     * ({@link #takeSpentCopyGrantingMana}). Each unit is its own delayed trigger (CR 106.6).
      */
     private final EnumMap<ManaCopyRider, Integer> spentCopyRiderMana = new EnumMap<>(ManaCopyRider.class);
     /**
-     * The units carrying a rider other than a copy rider spent on a spell's payment ({@link OpenPayment#spell}) since
-     * the spell that became cast last claimed them ({@link #takeSpentSpellRiderMana}).
+     * The units carrying a rider other than a copy rider spent on each spell's payments, by the spell's card id, until
+     * the spell claims them as it becomes cast ({@link #takeSpentSpellRiderMana}) or its cast is forgotten
+     * ({@link #forgetSpentSpellRiderMana}).
      */
-    private final LinkedHashMap<ManaUnit, Integer> spentSpellRiderMana = new LinkedHashMap<>();
+    private final Map<UUID, LinkedHashMap<ManaUnit, Integer>> spentSpellRiderMana = new LinkedHashMap<>();
     /** Traits whose mana the payment in progress spends last, keeping it for a later part of the cost. */
     private final EnumSet<ManaSourceTrait> keptTraits = EnumSet.noneOf(ManaSourceTrait.class);
     /** The spend logs open on this pool, innermost last; every spent unit is recorded in each. */
@@ -50,8 +40,6 @@ public class ManaPool {
 
     public ManaPool() {
         units = new ManaUnitStore();
-        for (ManaColor color : ManaColor.values()) {
-        }
     }
 
     /** Merges mana with its restrictions, original sources and associated effects (CR 106.13). */
@@ -74,10 +62,9 @@ public class ManaPool {
     public ManaPool(ManaPool source) {
         units = new ManaUnitStore(source.units);
         keptTraits.addAll(source.keptTraits);
-        firingRiders = source.firingRiders;
-        openPayment = source.openPayment;
         spentCopyRiderMana.putAll(source.spentCopyRiderMana);
-        spentSpellRiderMana.putAll(source.spentSpellRiderMana);
+        source.spentSpellRiderMana.forEach((spellId, spent) ->
+                spentSpellRiderMana.put(spellId, new LinkedHashMap<>(spent)));
     }
 
     public void add(ManaColor color) {
@@ -164,10 +151,7 @@ public class ManaPool {
         return count(ManaSourceTrait.BASIC_LAND);
     }
 
-    /**
-     * A pool holding only this pool's units from a source with {@code trait}, paid from with the spending permissions
-     * of the payment in progress.
-     */
+    /** A pool holding only this pool's units from a source with {@code trait}. */
     private ManaPool copyUnitsWith(ManaSourceTrait trait) {
         ManaPool copy = new ManaPool();
         units.asMap().forEach((unit, amount) -> {
@@ -175,10 +159,6 @@ public class ManaPool {
                 copy.units.add(unit, amount);
             }
         });
-        if (openPayment != null) {
-            copy.openPayment = new OpenPayment(openPayment.accepted(), openPayment.permissions());
-        }
-        copy.firingRiders = firingRiders;
         return copy;
     }
 
@@ -247,30 +227,32 @@ public class ManaPool {
         return copyUnitsWith(ManaSourceTrait.TREASURE);
     }
 
-    public boolean canPayWithTreasureMana(ManaCost cost, int xValue) {
-        return cost.canPay(copyForTreasurePayment(), xValue);
+    public boolean canPayWithTreasureMana(ManaCost cost, ManaSpendContext context, int xValue) {
+        return cost.canPay(copyForTreasurePayment(), context, xValue);
     }
 
     /** Pays a cost from Treasure-produced mana only, spending the same units from this pool. */
-    public void payWithTreasureMana(ManaCost cost, int xValue) {
+    public void payWithTreasureMana(ManaCost cost, ManaSpendContext context, int xValue) {
         ManaPool treasurePaymentPool = copyForTreasurePayment();
-        if (!cost.canPay(treasurePaymentPool, xValue)) {
+        if (!cost.canPay(treasurePaymentPool, context, xValue)) {
             throw new IllegalStateException("Not enough Treasure mana to pay cost");
         }
-        spendUnits(treasurePaymentPool.recordSpending(() -> cost.pay(treasurePaymentPool, xValue)));
+        spendUnits(treasurePaymentPool.recordSpending(() -> cost.pay(treasurePaymentPool, context, xValue)),
+                context);
     }
 
-    public boolean canPayWithTreasureManaAfterReduction(ManaCost cost, ManaCost reduction) {
-        return cost.canPayAfterReduction(copyForTreasurePayment(), reduction);
+    public boolean canPayWithTreasureManaAfterReduction(ManaCost cost, ManaSpendContext context,
+                                                        ManaCost reduction) {
+        return cost.canPayAfterReduction(copyForTreasurePayment(), context, reduction, 0);
     }
 
-    public void payWithTreasureManaAfterReduction(ManaCost cost, ManaCost reduction) {
+    public void payWithTreasureManaAfterReduction(ManaCost cost, ManaSpendContext context, ManaCost reduction) {
         ManaPool treasurePaymentPool = copyForTreasurePayment();
-        if (!cost.canPayAfterReduction(treasurePaymentPool, reduction)) {
+        if (!cost.canPayAfterReduction(treasurePaymentPool, context, reduction, 0)) {
             throw new IllegalStateException("Not enough Treasure mana to pay cost");
         }
         spendUnits(treasurePaymentPool.recordSpending(
-                () -> cost.payAfterReduction(treasurePaymentPool, reduction)));
+                () -> cost.payAfterReduction(treasurePaymentPool, context, reduction, 0)), context);
     }
 
     /**
@@ -301,7 +283,7 @@ public class ManaPool {
     }
 
     private Comparator<ManaUnit> spendOrder() {
-        return ManaUnitStore.spendOrder(keptTraits, firingRiders);
+        return ManaUnitStore.spendOrder(keptTraits, Set.of());
     }
 
     /** Spends {@code amount} units matching {@code filter} in spend order, recording them in open spend logs. */
@@ -313,28 +295,51 @@ public class ManaPool {
         for (SpendLog log : openSpendLogs) {
             spent.forEach(log::spent);
         }
-        boolean forSpell = openPayment != null && openPayment.spell();
         spent.forEach((unit, amount) -> {
             for (ManaRider rider : unit.riders()) {
                 if (rider instanceof ManaRider.Copy copy) {
                     spentCopyRiderMana.merge(copy.kind(), amount, Integer::sum);
                 }
             }
-            if (forSpell && unit.riders().stream().anyMatch(rider -> !(rider instanceof ManaRider.Copy))) {
-                spentSpellRiderMana.merge(unit, amount, Integer::sum);
+        });
+    }
+
+    /**
+     * Keeps the units of {@code spent} that carry a rider other than a copy rider for the spell {@code context} pays
+     * for, when it pays for one, until that spell claims them as it becomes cast ({@link #takeSpentSpellRiderMana}).
+     */
+    public void keepSpellRiderMana(ManaSpendContext context, ManaPayment spent) {
+        if (context.purpose() != ManaSpendContext.Purpose.SPELL || context.source() == null) {
+            return;
+        }
+        spent.units().forEach((unit, amount) -> {
+            if (unit.riders().stream().anyMatch(rider -> !(rider instanceof ManaRider.Copy))) {
+                spentSpellRiderMana.computeIfAbsent(context.source().getId(), ignored -> new LinkedHashMap<>())
+                        .merge(unit, amount, Integer::sum);
             }
         });
     }
 
     /**
-     * Returns the units carrying a rider other than a copy rider spent on the payments of a spell
-     * ({@link OpenPayment#spell}) since the last claim, and forgets them. The spell claims them as it becomes cast,
-     * once every part of its total cost is paid, and its riders apply to it, one effect per unit (CR 106.6a).
+     * Returns the units carrying a rider other than a copy rider spent on the payments for the spell with any of the
+     * cards {@code spellIds}, its faces ({@link #keepSpellRiderMana}), and forgets them. The spell claims them as it
+     * becomes cast, once every part of its total cost is paid, and their riders apply to it, one effect per unit
+     * (CR 106.6).
      */
-    public ManaPayment takeSpentSpellRiderMana() {
-        ManaPayment spent = new ManaPayment(spentSpellRiderMana);
-        spentSpellRiderMana.clear();
-        return spent;
+    public ManaPayment takeSpentSpellRiderMana(UUID... spellIds) {
+        Map<ManaUnit, Integer> taken = new LinkedHashMap<>();
+        for (UUID spellId : spellIds) {
+            Map<ManaUnit, Integer> spent = spellId == null ? null : spentSpellRiderMana.remove(spellId);
+            if (spent != null) {
+                spent.forEach((unit, amount) -> taken.merge(unit, amount, Integer::sum));
+            }
+        }
+        return taken.isEmpty() ? ManaPayment.NONE : new ManaPayment(taken);
+    }
+
+    /** Forgets the rider mana kept for a cast of the card {@code spellId} that won't claim it. */
+    public void forgetSpentSpellRiderMana(UUID spellId) {
+        spentSpellRiderMana.remove(spellId);
     }
 
     /**
@@ -366,6 +371,12 @@ public class ManaPool {
             }
         });
         payment.units().forEach((unit, amount) -> spendMatching(candidate -> candidate.equals(unit), amount));
+    }
+
+    /** As {@link #spendUnits(ManaPayment)}, for the payment {@code context} describes ({@link #keepSpellRiderMana}). */
+    public void spendUnits(ManaPayment payment, ManaSpendContext context) {
+        spendUnits(payment);
+        keepSpellRiderMana(context, payment);
     }
 
     /**
@@ -574,37 +585,6 @@ public class ManaPool {
     /** Mana spendable only to activate power-up abilities. */
     public int getPowerUpAbilityOnlyManaTotal() {
         return getRestrictedManaTotal(ManaRestriction.PowerUpAbilities.class::isInstance);
-    }
-
-    /**
-     * Opens a special action's payment (CR 116.2), which isn't a spell, so mana units whose restriction accepts every
-     * special action (Thran Turbine's, a Powerstone's) become spendable. Close it with
-     * {@link #restorePromotedSpecialActionMana}.
-     */
-    public SpecialActionManaState promoteSpecialActionMana() {
-        return promoteSpecialActionMana(ManaSpendContext.Purpose.SPECIAL_ACTION);
-    }
-
-    /**
-     * As {@link #promoteSpecialActionMana()}, for a payment of kind {@code purpose} that isn't a spell either, such as
-     * a cost paid while a spell or ability resolves.
-     */
-    public SpecialActionManaState promoteSpecialActionMana(ManaSpendContext.Purpose purpose) {
-        return new SpecialActionManaState(openPayment(new OpenPayment(acceptedByEvery(purpose), getOpenPermissions())));
-    }
-
-    /** Closes the payment {@link #promoteSpecialActionMana} opened. */
-    public void restorePromotedSpecialActionMana(SpecialActionManaState state) {
-        openPayment(state.previous());
-    }
-
-    /**
-     * The payment acceptance {@link #promoteSpecialActionMana} replaced, for {@link #restorePromotedSpecialActionMana}
-     * to restore.
-     *
-     * @param previous the payment open before it, {@code null} when none was
-     */
-    public record SpecialActionManaState(OpenPayment previous) {
     }
 
     /** Records a creature source on mana already in this pool (see {@link #tag}). */
@@ -1179,22 +1159,6 @@ public class ManaPool {
         return riders;
     }
 
-    /** The riders that fire for the payment in progress; see {@link #setFiringRiders}. */
-    public Set<ManaRider> getFiringRiders() {
-        return firingRiders;
-    }
-
-    /**
-     * Sets the riders that fire for the payment about to be made, as the engine decided for what is being paid
-     * for, and returns the previous set so the caller can restore it: mana carrying one of them is spent first,
-     * mana whose riders don't fire last.
-     */
-    public Set<ManaRider> setFiringRiders(Set<ManaRider> riders) {
-        Set<ManaRider> previous = firingRiders;
-        firingRiders = riders == null || riders.isEmpty() ? Set.of() : Set.copyOf(riders);
-        return previous;
-    }
-
     /** Every distinct restriction the mana units in this pool carry. */
     public Set<ManaRestriction> getUnitRestrictions() {
         Set<ManaRestriction> restrictions = new HashSet<>();
@@ -1204,92 +1168,6 @@ public class ManaPool {
             }
         });
         return restrictions;
-    }
-
-    /**
-     * A payment in progress, as the engine judged it for the payer and what is being paid for: every payment made from
-     * the pool while it is open is judged with it as well as with its own {@link ManaSpendContext}.
-     *
-     * @param accepted    the restrictions of the mana units the payment may spend because what is paid for meets them
-     *                    (CR 106.6), or {@code null} when the engine didn't judge them, so the units whose restriction
-     *                    accepts every payment of the context's kind are spendable
-     * @param permissions the permissions to spend mana as though it were mana of another color or type that apply to
-     *                    the payment (CR 609.4b)
-     * @param spell       whether the payment pays for casting a spell, so the riders of the units it spends are kept
-     *                    for that spell ({@link #takeSpentSpellRiderMana})
-     */
-    public record OpenPayment(Set<ManaRestriction> accepted, ManaSpendPermissions permissions, boolean spell) {
-
-        public OpenPayment {
-            accepted = accepted == null ? null : Set.copyOf(accepted);
-            permissions = permissions == null ? ManaSpendPermissions.NONE : permissions;
-        }
-
-        /** A payment in progress that doesn't pay for casting a spell. */
-        public OpenPayment(Set<ManaRestriction> accepted, ManaSpendPermissions permissions) {
-            this(accepted, permissions, false);
-        }
-    }
-
-    /** The payment in progress, or {@code null} outside one; see {@link #openPayment}. */
-    public OpenPayment getOpenPayment() {
-        return openPayment;
-    }
-
-    /** The spending permissions of the payment in progress, none outside one. */
-    public ManaSpendPermissions getOpenPermissions() {
-        return openPayment == null ? ManaSpendPermissions.NONE : openPayment.permissions();
-    }
-
-    /**
-     * Opens {@code payment} on this pool, or closes the one open when it is {@code null}, and returns the payment open
-     * before for the caller to restore. While it is open, its restrictions alone (with what each payment's
-     * {@link ManaSpendContext} accepts) decide which restricted units the pool's payments may spend (see
-     * {@link #accepts}), and its permissions join each payment's own.
-     */
-    public OpenPayment openPayment(OpenPayment payment) {
-        OpenPayment previous = openPayment;
-        openPayment = payment;
-        return previous;
-    }
-
-    /**
-     * Whether a payment described by {@code context} may spend mana units carrying {@code restriction}: when the
-     * context accepts it, when the restriction accepts any payment of a cost of the context's shape (see
-     * {@link ManaPaymentPredicate#acceptsCost}), when the open payment ({@link #openPayment}) does, or, when no
-     * payment is open or the open one judged no restrictions, when the restriction accepts every payment of the
-     * context's kind (see {@link ManaPaymentPredicate#acceptsEvery}); a payment that doesn't say what it pays for
-     * ({@link ManaSpendContext.Purpose#OTHER}) is of no kind.
-     */
-    public boolean accepts(ManaSpendContext context, ManaRestriction restriction) {
-        if (context.accepts(restriction)) {
-            return true;
-        }
-        if (restriction instanceof ManaRestriction.UnitRestriction unit
-                && unit.payments().acceptsCost(context.cost())) {
-            return true;
-        }
-        if (openPayment != null && openPayment.accepted() != null) {
-            return openPayment.accepted().contains(restriction);
-        }
-        return context.purpose() != ManaSpendContext.Purpose.OTHER
-                && restriction instanceof ManaRestriction.UnitRestriction unit
-                && unit.payments().acceptsEvery(context.purpose());
-    }
-
-    /** The restrictions of the units in this pool that accept every payment of kind {@code purpose}. */
-    public Set<ManaRestriction> acceptedByEvery(ManaSpendContext.Purpose purpose) {
-        Set<ManaRestriction> accepted = new HashSet<>();
-        if (purpose == ManaSpendContext.Purpose.OTHER) {
-            return accepted;
-        }
-        for (ManaRestriction restriction : getUnitRestrictions()) {
-            if (restriction instanceof ManaRestriction.UnitRestriction unit
-                    && unit.payments().acceptsEvery(purpose)) {
-                accepted.add(restriction);
-            }
-        }
-        return accepted;
     }
 
     /**
@@ -1509,7 +1387,8 @@ public class ManaPool {
 
     /**
      * Empties the mana that expires at the end of the current step or phase (CR 106.4), except mana
-     * of the given colors.
+     * of the given colors. A spell is cast within one step, so the rider mana kept for a cast that never claimed it
+     * ({@link #keepSpellRiderMana}) is forgotten too.
      *
      * @param protectedColors colors that remain in every mana bucket
      * @return whether any mana was drained
@@ -1521,12 +1400,7 @@ public class ManaPool {
                 units.takeAll(unit -> unit.color() == color && unit.expiry() == ManaExpiry.STEP);
             }
         }
-
-
-
-        if (!protectedColors.contains(ManaColor.COLORLESS)) {
-        }
-
+        spentSpellRiderMana.clear();
         return totalBefore != getTotalAllMana();
     }
 

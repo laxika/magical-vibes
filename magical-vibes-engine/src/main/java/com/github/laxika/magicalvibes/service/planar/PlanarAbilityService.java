@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.planar;
 
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
-import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.effect.PlayerRestriction;
 import com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect;
@@ -135,16 +134,12 @@ public class PlanarAbilityService {
                 zone, source.getCard(), x);
         ManaCost cost = new ManaCost(ability.getManaCost() == null ? "{0}" : ability.getManaCost());
         ManaPool pool = game.playerManaPools.get(playerId);
-        ManaPool.OpenPayment previousPayment = manaSpendRules.openPayment(game, playerId, pool,
+        com.github.laxika.magicalvibes.model.ManaSpendContext context = manaSpendRules.contextFor(game, playerId, pool,
                 new ManaPaidFor.Ability(source.getCard(), null, ManaPaidFor.AbilityKind.ACTIVATED));
-        try {
-            if (!cost.canPay(new ManaPool(pool), x)) {
-                throw new IllegalStateException("Not enough mana");
-            }
-            cost.pay(pool, x);
-        } finally {
-            pool.openPayment(previousPayment);
+        if (!cost.canPay(pool, context, x)) {
+            throw new IllegalStateException("Not enough mana");
         }
+        cost.pay(pool, context, x);
         List<HandCardCost> handCosts = handCardCosts(ability);
         if (!handCosts.isEmpty()) {
             HandCardCost handCost = handCosts.getFirst();

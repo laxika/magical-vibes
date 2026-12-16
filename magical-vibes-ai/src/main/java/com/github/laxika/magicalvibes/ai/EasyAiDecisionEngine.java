@@ -221,7 +221,7 @@ public class EasyAiDecisionEngine extends AiDecisionEngine {
             if (hasPermanentManaValueEqualsXTarget(card) || hasPermanentManaValueAtMostXTarget(card)) {
                 // X is constrained by the target permanent's mana value; use max affordable X
                 // (not smartX which clamps to toughness) and co-select target + X.
-                int maxX = manaManager.calculateMaxAffordableX(gameData, card, virtualPool, costModifier);
+                int maxX = manaManager.calculateMaxAffordableX(gameData, aiPlayer.getId(), card, virtualPool, costModifier);
                 maxX = manaManager.clampByXValueCap(gameData, aiPlayer.getId(), card, maxX);
                 maxX = Math.min(maxX, getMaxXForGraveyardRequirements(gameData, card, targetId));
                 maxX = Math.min(maxX, getMaxXForDiscardCost(gameData, card));
@@ -458,7 +458,7 @@ public class EasyAiDecisionEngine extends AiDecisionEngine {
         int instantCostModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card) + targetingTax;
         if (castCost.hasX() && xValue == null) {
             if (hasPermanentManaValueEqualsXTarget(card) || hasPermanentManaValueAtMostXTarget(card)) {
-                int maxX = manaManager.calculateMaxAffordableX(gameData, card, virtualPool, instantCostModifier);
+                int maxX = manaManager.calculateMaxAffordableX(gameData, aiPlayer.getId(), card, virtualPool, instantCostModifier);
                 maxX = manaManager.clampByXValueCap(gameData, aiPlayer.getId(), card, maxX);
                 maxX = Math.min(maxX, getMaxXForGraveyardRequirements(gameData, card, targetId));
                 maxX = Math.min(maxX, getMaxXForDiscardCost(gameData, card));

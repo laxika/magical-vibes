@@ -671,13 +671,15 @@ public class ExileFreeCastQueueSupport {
         com.github.laxika.magicalvibes.model.ManaPool pool = gameData.playerManaPools.get(player.getId());
         com.github.laxika.magicalvibes.model.ManaCost cost =
                 new com.github.laxika.magicalvibes.model.ManaCost(ability.manaCost());
-        ManaPaidFor paidFor = new ManaPaidFor.Spell(ability.sourceCard());
-        if (!accepted || pool == null || !ManaSpendRules.withPermissions(manaSpendRules, gameData, player.getId(),
-                pool, paidFor, () -> cost.canPay(pool, 0))) {
+        if (!accepted || pool == null) {
             return false;
         }
-        ManaSpendRules.withPermissions(manaSpendRules, gameData, player.getId(), pool, paidFor,
-                () -> cost.pay(pool, 0));
+        com.github.laxika.magicalvibes.model.ManaSpendContext context = ManaSpendRules.contextFor(manaSpendRules,
+                gameData, player.getId(), pool, new ManaPaidFor.Spell(ability.sourceCard()));
+        if (!cost.canPay(pool, context, 0)) {
+            return false;
+        }
+        cost.pay(pool, context, 0);
         gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " pays " + ability.manaCost()
                 + " for the modes chosen for ", ability.sourceCard(), "."));
         gameData.freeCastModeManaPaidIds.add(ability.sourceCard().getId());

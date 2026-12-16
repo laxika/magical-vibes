@@ -224,9 +224,10 @@ public class OutsideGameNormalCostCastSupport {
 
     private void beginXValueChoice(GameData gameData, Player player, UUID cardId, Card card) {
         int tax = castingCostService.getCastCostModifier(gameData, player.getId(), card, 0, Zone.OUTSIDE_GAME);
-        int maxX = gameData.manaCostOf(card).calculateMaxX(ManaSpendRules.openedForQuestion(manaSpendRules,
-                gameData, player.getId(), potentialManaService.buildManaWindowPool(gameData, player.getId()),
-                new ManaPaidFor.Spell(card)), tax);
+        com.github.laxika.magicalvibes.model.ManaPool potential =
+                potentialManaService.buildManaWindowPool(gameData, player.getId());
+        int maxX = gameData.manaCostOf(card).calculateMaxX(potential, ManaSpendRules.contextFor(manaSpendRules,
+                gameData, player.getId(), potential, new ManaPaidFor.Spell(card)), tax);
         PendingMayAbility ability = new PendingMayAbility(card, player.getId(),
                 List.<CardEffect>of(new MayCastCardFromOutsideGameWithNormalCostEffect(UUID.randomUUID())),
                 GameText.builder()

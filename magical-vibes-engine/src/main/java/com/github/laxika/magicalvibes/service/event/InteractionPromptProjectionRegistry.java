@@ -475,9 +475,10 @@ public class InteractionPromptProjectionRegistry {
         if (interaction.manaCost() != null) {
             ManaCost cost = new ManaCost(interaction.manaCost());
             ManaPool pool = gameData.playerManaPools.get(interaction.playerId());
-            canPay = ManaSpendRules.withPermissions(manaSpendRules, gameData, interaction.playerId(), pool,
-                    new ManaPaidFor.ResolutionCost(),
-                    () -> cost.hasX() ? cost.calculateMaxX(pool) > 0 : cost.canPayResolutionCost(pool));
+            com.github.laxika.magicalvibes.model.ManaSpendContext context = ManaSpendRules.contextFor(manaSpendRules,
+                    gameData, interaction.playerId(), pool, new ManaPaidFor.ResolutionCost());
+            canPay = cost.hasX() ? cost.calculateMaxX(pool, context, 0) > 0
+                    : cost.canPayResolutionCost(pool, context);
         }
         return InteractionPromptMessage.acceptDecline(
                 interaction.description().renderFor(recipientId), canPay, interaction.manaCost());

@@ -9,7 +9,9 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.VirtualManaPool;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -22,6 +24,7 @@ import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect
 import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
 import com.github.laxika.magicalvibes.service.effect.replacement.mana.LandManaReplacementService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -57,10 +60,19 @@ public class AiManaManager {
     private final PotentialManaService potentialManaService;
     private final AmountEvaluationService amountEvaluationService;
     private final PredicateEvaluationService predicateEvaluationService;
+    private final ManaSpendRules manaSpendRules;
 
+    /** A manager that judges payments with no spending permission and no restricted mana accepted. */
     public AiManaManager(GameQueryService gameQueryService, PotentialManaService potentialManaService) {
+        this(gameQueryService, potentialManaService, null);
+    }
+
+    /** A manager that judges each payment by {@code manaSpendRules}, as the engine judges it. */
+    public AiManaManager(GameQueryService gameQueryService, PotentialManaService potentialManaService,
+                         ManaSpendRules manaSpendRules) {
         this.gameQueryService = gameQueryService;
         this.potentialManaService = potentialManaService;
+        this.manaSpendRules = manaSpendRules;
         this.predicateEvaluationService = new PredicateEvaluationService(gameQueryService);
         this.amountEvaluationService = new AmountEvaluationService(predicateEvaluationService, gameQueryService);
     }
@@ -101,6 +113,19 @@ public class AiManaManager {
     @FunctionalInterface
     private interface ManaPaymentRequirement {
         boolean isSatisfied(ManaPool pool, Set<UUID> activatedPermanentIds);
+    }
+
+    /**
+     * The payment {@code playerId} makes from {@code pool}, their pool or a copy of it, for {@code paidFor}: the mana
+     * it may spend and how (CR 106.6, 609.4b). Building it only reads the game; nothing is opened on a pool.
+     */
+    public ManaSpendContext contextFor(GameData gameData, UUID playerId, ManaPool pool, ManaPaidFor paidFor) {
+        return ManaSpendRules.contextFor(manaSpendRules, gameData, playerId, pool, paidFor);
+    }
+
+    /** As {@link #contextFor(GameData, UUID, ManaPool, ManaPaidFor)}, from {@code playerId}'s own pool. */
+    public ManaSpendContext contextFor(GameData gameData, UUID playerId, ManaPaidFor paidFor) {
+        return contextFor(gameData, playerId, gameData.playerManaPools.get(playerId), paidFor);
     }
 
     public VirtualManaPool buildVirtualManaPool(GameData gameData, UUID aiPlayerId) {
@@ -144,20 +169,21 @@ public class AiManaManager {
     }
 
     boolean canPayCost(GameData gameData, UUID playerId, String manaCostStr, int costModifier,
-                       boolean creaturesOnly, Set<UUID> excludedPermanentIds) {
+                       boolean creaturesOnly, Set<UUID> excludedPermanentIds, ManaPaidFor paidFor) {
         return canPayCost(gameData, playerId, new ManaCost(manaCostStr), costModifier,
-                creaturesOnly, excludedPermanentIds);
+                creaturesOnly, excludedPermanentIds, paidFor);
     }
 
     boolean canPayCost(GameData gameData, UUID playerId, ManaCost cost, int costModifier,
-                       boolean creaturesOnly, Set<UUID> excludedPermanentIds) {
+                       boolean creaturesOnly, Set<UUID> excludedPermanentIds, ManaPaidFor paidFor) {
         ManaPool currentPool = gameData.playerManaPools.get(playerId);
         if (currentPool == null) {
             return false;
         }
+        ManaSpendContext context = contextFor(gameData, playerId, currentPool, paidFor);
         ManaPaymentRequirement requirement = creaturesOnly
-                ? (pool, ignored) -> cost.canPayCreatureOnly(pool, costModifier)
-                : (pool, ignored) -> cost.canPay(pool, costModifier);
+                ? (pool, ignored) -> cost.canPayCreatureOnly(pool, context, costModifier)
+                : (pool, ignored) -> cost.canPay(pool, context, costModifier);
         if (requirement.isSatisfied(currentPool, Set.of())) {
             return true;
         }
@@ -166,31 +192,33 @@ public class AiManaManager {
     }
 
     boolean canPayBasicLandCost(GameData gameData, UUID playerId, ManaCost cost,
-                                int costModifier) {
+                                int costModifier, ManaPaidFor paidFor) {
         ManaPool virtualPool = potentialManaService.buildVirtualManaPool(gameData, playerId);
-        return cost.canPayBasicLandOnly(virtualPool, 0, costModifier);
+        return cost.canPayBasicLandOnly(virtualPool, contextFor(gameData, playerId, virtualPool, paidFor), 0,
+                costModifier);
     }
 
     boolean canPayCostWithConvoke(GameData gameData, UUID playerId, String manaCostStr,
                                   int additionalGenericCost, Set<UUID> excludedPermanentIds,
-                                  Map<UUID, ManaColor> convokeContributions) {
+                                  Map<UUID, ManaColor> convokeContributions, ManaPaidFor paidFor) {
         return canPayCostWithConvoke(gameData, playerId, new ManaCost(manaCostStr),
-                additionalGenericCost, excludedPermanentIds, convokeContributions);
+                additionalGenericCost, excludedPermanentIds, convokeContributions, paidFor);
     }
 
     boolean canPayCostWithConvoke(GameData gameData, UUID playerId, ManaCost cost,
                                   int additionalGenericCost, Set<UUID> excludedPermanentIds,
-                                  Map<UUID, ManaColor> convokeContributions) {
+                                  Map<UUID, ManaColor> convokeContributions, ManaPaidFor paidFor) {
         ManaPool currentPool = gameData.playerManaPools.get(playerId);
         if (currentPool == null) {
             return false;
         }
+        ManaSpendContext context = contextFor(gameData, playerId, currentPool, paidFor);
         ManaPaymentRequirement requirement = (pool, activatedPermanentIds) -> {
             List<ManaColor> availableContributions = convokeContributions.entrySet().stream()
                     .filter(entry -> !activatedPermanentIds.contains(entry.getKey()))
                     .map(Map.Entry::getValue)
                     .toList();
-            return cost.canPayWithConvoke(pool, additionalGenericCost, availableContributions);
+            return cost.canPayWithConvoke(pool, context, additionalGenericCost, availableContributions);
         };
         if (requirement.isSatisfied(currentPool, Set.of())) {
             return true;
@@ -219,13 +247,14 @@ public class AiManaManager {
     }
 
     boolean canPayXCost(GameData gameData, UUID playerId, Card card, ManaCost cost,
-                        int xValue, int costModifier, Set<UUID> excludedPermanentIds) {
+                        int xValue, int costModifier, Set<UUID> excludedPermanentIds, ManaPaidFor paidFor) {
         ManaPool currentPool = gameData.playerManaPools.get(playerId);
         if (currentPool == null) {
             return false;
         }
+        ManaSpendContext context = contextFor(gameData, playerId, currentPool, paidFor);
         ManaPaymentRequirement requirement = (pool, ignored) ->
-                isXSpellPaid(cost, card, pool, xValue, costModifier);
+                isXSpellPaid(cost, card, pool, context, xValue, costModifier);
         if (requirement.isSatisfied(currentPool, Set.of())) {
             return true;
         }
@@ -233,18 +262,19 @@ public class AiManaManager {
                 false, false, excludedPermanentIds, requirement) != null;
     }
 
-    void tapLandsForCost(GameData gameData, UUID aiPlayerId, String manaCostStr, int costModifier, ManaTapAction action) {
-        tapLandsForCost(gameData, aiPlayerId, manaCostStr, costModifier, action, false);
+    void tapLandsForCost(GameData gameData, UUID aiPlayerId, String manaCostStr, int costModifier, ManaTapAction action,
+                         ManaPaidFor paidFor) {
+        tapLandsForCost(gameData, aiPlayerId, manaCostStr, costModifier, action, false, paidFor);
     }
 
     public void tapSourcesForCost(GameData gameData, UUID playerId, String manaCost,
-                                  int additionalGenericCost, ManaTapAction action) {
-        tapLandsForCost(gameData, playerId, manaCost, additionalGenericCost, action);
+                                  int additionalGenericCost, ManaTapAction action, ManaPaidFor paidFor) {
+        tapLandsForCost(gameData, playerId, manaCost, additionalGenericCost, action, paidFor);
     }
 
     public void tapSourcesForCost(GameData gameData, UUID playerId, ManaCost cost,
-                                  int additionalGenericCost, ManaTapAction action) {
-        tapLandsForCostExcluding(gameData, playerId, cost, additionalGenericCost, action, false, Set.of());
+                                  int additionalGenericCost, ManaTapAction action, ManaPaidFor paidFor) {
+        tapLandsForCostExcluding(gameData, playerId, cost, additionalGenericCost, action, false, Set.of(), paidFor);
     }
 
     /**
@@ -253,24 +283,24 @@ public class AiManaManager {
      */
     public void tapSourcesForAbilityCost(
             GameData gameData, UUID playerId, String manaCost, int additionalGenericCost,
-            ManaTapAction action, UUID sourcePermanentId) {
+            ManaTapAction action, UUID sourcePermanentId, ManaPaidFor paidFor) {
         if (manaCost == null) {
             if (additionalGenericCost <= 0) {
                 return;
             }
             tapLandsForCost(
                     gameData, playerId, "{" + additionalGenericCost + "}", 0, action, false,
-                    sourcePermanentId);
+                    sourcePermanentId, paidFor);
             return;
         }
         tapLandsForCost(
                 gameData, playerId, manaCost, additionalGenericCost, action, false,
-                sourcePermanentId);
+                sourcePermanentId, paidFor);
     }
 
     void tapLandsForCost(GameData gameData, UUID aiPlayerId, String manaCostStr, int costModifier, ManaTapAction action,
-                         boolean skipChoiceSources) {
-        tapLandsForCost(gameData, aiPlayerId, manaCostStr, costModifier, action, skipChoiceSources, null);
+                         boolean skipChoiceSources, ManaPaidFor paidFor) {
+        tapLandsForCost(gameData, aiPlayerId, manaCostStr, costModifier, action, skipChoiceSources, null, paidFor);
     }
 
     /**
@@ -279,30 +309,31 @@ public class AiManaManager {
      *                           (tapping it for mana would make its own ability unactivatable)
      */
     void tapLandsForCost(GameData gameData, UUID aiPlayerId, String manaCostStr, int costModifier, ManaTapAction action,
-                         boolean skipChoiceSources, UUID excludePermanentId) {
+                         boolean skipChoiceSources, UUID excludePermanentId, ManaPaidFor paidFor) {
         Set<UUID> excludedPermanentIds = excludePermanentId == null
                 ? Set.of()
                 : Set.of(excludePermanentId);
         tapLandsForCostExcluding(gameData, aiPlayerId, manaCostStr, costModifier, action,
-                skipChoiceSources, excludedPermanentIds);
+                skipChoiceSources, excludedPermanentIds, paidFor);
     }
 
     void tapLandsForCostExcluding(GameData gameData, UUID aiPlayerId, String manaCostStr,
                                   int costModifier, ManaTapAction action, boolean skipChoiceSources,
-                                  Set<UUID> excludedPermanentIds) {
+                                  Set<UUID> excludedPermanentIds, ManaPaidFor paidFor) {
         tapLandsForCostExcluding(gameData, aiPlayerId, new ManaCost(manaCostStr),
-                costModifier, action, skipChoiceSources, excludedPermanentIds);
+                costModifier, action, skipChoiceSources, excludedPermanentIds, paidFor);
     }
 
     void tapLandsForCostExcluding(GameData gameData, UUID aiPlayerId, ManaCost cost,
                                   int costModifier, ManaTapAction action, boolean skipChoiceSources,
-                                  Set<UUID> excludedPermanentIds) {
+                                  Set<UUID> excludedPermanentIds, ManaPaidFor paidFor) {
         ManaPool currentPool = gameData.playerManaPools.get(aiPlayerId);
         Set<UUID> excludedIds = excludedPermanentIds == null
                 ? Set.of()
                 : Set.copyOf(excludedPermanentIds);
+        ManaSpendContext context = contextFor(gameData, aiPlayerId, currentPool, paidFor);
 
-        if (cost.canPay(currentPool, costModifier)) {
+        if (cost.canPay(currentPool, context, costModifier)) {
             return;
         }
 
@@ -311,10 +342,10 @@ public class AiManaManager {
             return;
         }
 
-        ManaPaymentPlan paymentPlan = findPaymentPlan(gameData, aiPlayerId, cost, currentPool,
+        ManaPaymentPlan paymentPlan = findPaymentPlan(gameData, aiPlayerId, cost, currentPool, context,
                 costModifier, skipChoiceSources, false, excludedIds);
         if (paymentPlan != null) {
-            executePaymentPlan(gameData, aiPlayerId, battlefield, cost, costModifier, action, paymentPlan);
+            executePaymentPlan(gameData, aiPlayerId, battlefield, cost, context, costModifier, action, paymentPlan);
             return;
         }
 
@@ -340,7 +371,7 @@ public class AiManaManager {
                 continue;
             }
             currentPool = gameData.playerManaPools.get(aiPlayerId);
-            if (cost.canPay(currentPool, costModifier)) {
+            if (cost.canPay(currentPool, context, costModifier)) {
                 return;
             }
             if (!Objects.equals(activeDecision(gameData), initialDecision)) {
@@ -351,20 +382,21 @@ public class AiManaManager {
 
     void tapBasicLandsForCostExcluding(GameData gameData, UUID aiPlayerId, String manaCostStr,
                                        int costModifier, ManaTapAction action,
-                                       Set<UUID> excludedPermanentIds) {
+                                       Set<UUID> excludedPermanentIds, ManaPaidFor paidFor) {
         tapBasicLandsForCostExcluding(gameData, aiPlayerId, new ManaCost(manaCostStr), costModifier,
-                action, excludedPermanentIds);
+                action, excludedPermanentIds, paidFor);
     }
 
     void tapBasicLandsForCostExcluding(GameData gameData, UUID aiPlayerId, ManaCost cost,
                                        int costModifier, ManaTapAction action,
-                                       Set<UUID> excludedPermanentIds) {
+                                       Set<UUID> excludedPermanentIds, ManaPaidFor paidFor) {
         ManaPool currentPool = gameData.playerManaPools.get(aiPlayerId);
         Set<UUID> excludedIds = excludedPermanentIds == null
                 ? Set.of()
                 : Set.copyOf(excludedPermanentIds);
+        ManaSpendContext context = contextFor(gameData, aiPlayerId, currentPool, paidFor);
 
-        if (cost.canPayBasicLandOnly(currentPool, 0, costModifier)) {
+        if (cost.canPayBasicLandOnly(currentPool, context, 0, costModifier)) {
             return;
         }
 
@@ -393,7 +425,7 @@ public class AiManaManager {
                 continue;
             }
             currentPool = gameData.playerManaPools.get(aiPlayerId);
-            if (cost.canPayBasicLandOnly(currentPool, 0, costModifier)) {
+            if (cost.canPayBasicLandOnly(currentPool, context, 0, costModifier)) {
                 return;
             }
             if (!Objects.equals(activeDecision(gameData), initialDecision)) {
@@ -403,17 +435,17 @@ public class AiManaManager {
     }
 
     public void tapBasicLandsForCost(GameData gameData, UUID playerId, ManaCost cost,
-                                     int costModifier, ManaTapAction action) {
-        tapBasicLandsForCostExcluding(gameData, playerId, cost, costModifier, action, Set.of());
+                                     int costModifier, ManaTapAction action, ManaPaidFor paidFor) {
+        tapBasicLandsForCostExcluding(gameData, playerId, cost, costModifier, action, Set.of(), paidFor);
     }
 
     private void executePaymentPlan(GameData gameData, UUID playerId, List<Permanent> battlefield,
-                                    ManaCost cost, int additionalGenericCost, ManaTapAction action,
-                                    ManaPaymentPlan plan) {
+                                    ManaCost cost, ManaSpendContext context, int additionalGenericCost,
+                                    ManaTapAction action, ManaPaymentPlan plan) {
         UUID initialDecision = activeDecision(gameData);
         for (ManaActivation activation : plan.activations()) {
             ManaPool pool = gameData.playerManaPools.get(playerId);
-            if (cost.canPay(pool, additionalGenericCost)) {
+            if (cost.canPay(pool, context, additionalGenericCost)) {
                 return;
             }
             int index = indexOfPermanent(battlefield, activation.permanentId());
@@ -436,26 +468,28 @@ public class AiManaManager {
         return -1;
     }
 
-    void tapCreaturesForCost(GameData gameData, UUID aiPlayerId, String manaCostStr, int costModifier, ManaTapAction action) {
-        tapCreaturesForCostExcluding(gameData, aiPlayerId, manaCostStr, costModifier, action, Set.of());
+    void tapCreaturesForCost(GameData gameData, UUID aiPlayerId, String manaCostStr, int costModifier, ManaTapAction action,
+                             ManaPaidFor paidFor) {
+        tapCreaturesForCostExcluding(gameData, aiPlayerId, manaCostStr, costModifier, action, Set.of(), paidFor);
     }
 
     void tapCreaturesForCostExcluding(GameData gameData, UUID aiPlayerId, String manaCostStr,
                                       int costModifier, ManaTapAction action,
-                                      Set<UUID> excludedPermanentIds) {
+                                      Set<UUID> excludedPermanentIds, ManaPaidFor paidFor) {
         tapCreaturesForCostExcluding(gameData, aiPlayerId, new ManaCost(manaCostStr),
-                costModifier, action, excludedPermanentIds);
+                costModifier, action, excludedPermanentIds, paidFor);
     }
 
     void tapCreaturesForCostExcluding(GameData gameData, UUID aiPlayerId, ManaCost cost,
                                       int costModifier, ManaTapAction action,
-                                      Set<UUID> excludedPermanentIds) {
+                                      Set<UUID> excludedPermanentIds, ManaPaidFor paidFor) {
         ManaPool currentPool = gameData.playerManaPools.get(aiPlayerId);
         Set<UUID> excludedIds = excludedPermanentIds == null
                 ? Set.of()
                 : Set.copyOf(excludedPermanentIds);
+        ManaSpendContext context = contextFor(gameData, aiPlayerId, currentPool, paidFor);
 
-        if (cost.canPayCreatureOnly(currentPool, costModifier)) {
+        if (cost.canPayCreatureOnly(currentPool, context, costModifier)) {
             return;
         }
 
@@ -483,7 +517,7 @@ public class AiManaManager {
                 continue;
             }
             currentPool = gameData.playerManaPools.get(aiPlayerId);
-            if (cost.canPayCreatureOnly(currentPool, costModifier)) {
+            if (cost.canPayCreatureOnly(currentPool, context, costModifier)) {
                 return;
             }
             if (!Objects.equals(activeDecision(gameData), initialDecision)) {
@@ -492,27 +526,29 @@ public class AiManaManager {
         }
     }
 
-    void tapLandsForXSpell(GameData gameData, UUID aiPlayerId, Card card, int xValue, int costModifier, ManaTapAction action) {
+    void tapLandsForXSpell(GameData gameData, UUID aiPlayerId, Card card, int xValue, int costModifier, ManaTapAction action,
+                           ManaPaidFor paidFor) {
         tapLandsForXSpellExcluding(gameData, aiPlayerId, card, gameData.manaCostOf(card), xValue,
-                costModifier, action, Set.of());
+                costModifier, action, Set.of(), paidFor);
     }
 
     void tapLandsForXSpellExcluding(GameData gameData, UUID aiPlayerId, Card card,
                                     String manaCostString, int xValue, int costModifier,
-                                    ManaTapAction action, Set<UUID> excludedPermanentIds) {
+                                    ManaTapAction action, Set<UUID> excludedPermanentIds, ManaPaidFor paidFor) {
         tapLandsForXSpellExcluding(gameData, aiPlayerId, card, new ManaCost(manaCostString),
-                xValue, costModifier, action, excludedPermanentIds);
+                xValue, costModifier, action, excludedPermanentIds, paidFor);
     }
 
     void tapLandsForXSpellExcluding(GameData gameData, UUID aiPlayerId, Card card,
                                     ManaCost cost, int xValue, int costModifier,
-                                    ManaTapAction action, Set<UUID> excludedPermanentIds) {
+                                    ManaTapAction action, Set<UUID> excludedPermanentIds, ManaPaidFor paidFor) {
         ManaPool currentPool = gameData.playerManaPools.get(aiPlayerId);
         Set<UUID> excludedIds = excludedPermanentIds == null
                 ? Set.of()
                 : Set.copyOf(excludedPermanentIds);
+        ManaSpendContext context = contextFor(gameData, aiPlayerId, currentPool, paidFor);
 
-        if (isXSpellPaid(cost, card, currentPool, xValue, costModifier)) {
+        if (isXSpellPaid(cost, card, currentPool, context, xValue, costModifier)) {
             return;
         }
 
@@ -540,7 +576,7 @@ public class AiManaManager {
                 continue;
             }
             currentPool = gameData.playerManaPools.get(aiPlayerId);
-            if (isXSpellPaid(cost, card, currentPool, xValue, costModifier)) {
+            if (isXSpellPaid(cost, card, currentPool, context, xValue, costModifier)) {
                 return;
             }
             if (!Objects.equals(activeDecision(gameData), initialDecision)) {
@@ -549,11 +585,12 @@ public class AiManaManager {
         }
     }
 
-    private static boolean isXSpellPaid(ManaCost cost, Card card, ManaPool pool, int xValue, int costModifier) {
+    private static boolean isXSpellPaid(ManaCost cost, Card card, ManaPool pool, ManaSpendContext context, int xValue,
+                                        int costModifier) {
         if (card.getXColorRestrictions() != null) {
-            return cost.canPay(pool, xValue, card.getXColorRestrictions(), costModifier);
+            return cost.canPay(pool, context, xValue, card.getXColorRestrictions(), costModifier);
         }
-        return cost.canPayWithAdditionalGenericCost(pool, xValue, costModifier);
+        return cost.canPay(pool, context, xValue, costModifier);
     }
 
     private record ManaOption(ManaActivation activation, Map<ManaColor, Integer> output, int cost) {}
@@ -567,12 +604,12 @@ public class AiManaManager {
     }
 
     private ManaPaymentPlan findPaymentPlan(GameData gameData, UUID playerId, ManaCost cost,
-                                            ManaPool currentPool, int additionalGenericCost,
-                                            boolean skipChoiceSources, boolean creaturesOnly,
-                                            Set<UUID> excludedPermanentIds) {
+                                            ManaPool currentPool, ManaSpendContext context,
+                                            int additionalGenericCost, boolean skipChoiceSources,
+                                            boolean creaturesOnly, Set<UUID> excludedPermanentIds) {
         return findPaymentPlanWithRequirement(gameData, playerId, cost, currentPool,
                 skipChoiceSources, creaturesOnly, excludedPermanentIds,
-                (pool, ignored) -> cost.canPay(pool, additionalGenericCost));
+                (pool, ignored) -> cost.canPay(pool, context, additionalGenericCost));
     }
 
     private ManaPaymentPlan findPaymentPlanWithRequirement(
@@ -1151,16 +1188,22 @@ public class AiManaManager {
         return false;
     }
 
-    int calculateMaxAffordableX(GameData gameData, Card card, ManaPool pool, int costModifier) {
-        return calculateMaxAffordableX(card, gameData.manaCostOf(card), pool, costModifier);
+    /** The largest X {@code playerId} can pay from {@code pool} to cast {@code card}, on top of {@code costModifier}. */
+    public int calculateMaxAffordableX(GameData gameData, UUID playerId, Card card, ManaPool pool, int costModifier) {
+        return calculateMaxAffordableX(card, gameData.manaCostOf(card), pool,
+                contextFor(gameData, playerId, pool, new ManaPaidFor.Spell(card)), costModifier);
     }
 
-    /** The largest X {@code pool} pays for {@code cost}, an {X} spell's cost, on top of {@code costModifier}. */
-    static int calculateMaxAffordableX(Card card, ManaCost cost, ManaPool pool, int costModifier) {
+    /**
+     * The largest X {@code pool} pays for {@code cost}, an {X} spell's cost, on top of {@code costModifier}, in the
+     * payment {@code context}.
+     */
+    static int calculateMaxAffordableX(Card card, ManaCost cost, ManaPool pool, ManaSpendContext context,
+                                       int costModifier) {
         if (card.getXColorRestrictions() != null) {
-            return cost.calculateMaxX(pool, card.getXColorRestrictions(), costModifier);
+            return cost.calculateMaxX(pool, context, card.getXColorRestrictions(), costModifier);
         }
-        return cost.calculateMaxX(pool, costModifier);
+        return cost.calculateMaxX(pool, context, costModifier);
     }
 
     int calculateSmartX(GameData gameData, Card card, UUID targetId, ManaPool virtualPool, int costModifier) {
@@ -1169,7 +1212,7 @@ public class AiManaManager {
 
     int calculateSmartX(GameData gameData, UUID castingPlayerId, Card card, UUID targetId,
             ManaPool virtualPool, int costModifier) {
-        int maxX = calculateMaxAffordableX(gameData, card, virtualPool, costModifier);
+        int maxX = calculateMaxAffordableX(gameData, castingPlayerId, card, virtualPool, costModifier);
         maxX = clampByXValueCap(gameData, castingPlayerId, card, maxX);
         if (maxX <= 0) {
             return 0;

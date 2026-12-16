@@ -28,9 +28,11 @@ import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.InteractionOptions;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPaymentIntent;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -175,7 +177,8 @@ public class GameSimulator {
         this.castingCostService = castingCostService;
         this.gameRegistry = gameRegistry;
         this.combatAttackService = combatAttackService;
-        this.manaManager = new AiManaManager(gameQueryService, actionAvailabilityService.potentialManaService());
+        this.manaManager = new AiManaManager(gameQueryService, actionAvailabilityService.potentialManaService(),
+                actionAvailabilityService.manaSpendRules());
         this.boardEvaluator = new BoardEvaluator(gameQueryService);
         this.spellEvaluator = new SpellEvaluator(gameQueryService, boardEvaluator);
         this.combatSimulator = new CombatSimulator(gameQueryService, blockLegalityService, boardEvaluator);
@@ -782,7 +785,7 @@ public class GameSimulator {
                             activateManaAbilityToPay(gd, player, index, manaAbilityIndex);
                         }
                     },
-                    ability.isRequiresTap() ? source.getId() : null);
+                    ability.isRequiresTap() ? source.getId() : null, ManaPaidFor.ability(source, ability));
             if (gd.interaction.isAwaitingInput()) {
                 return;
             }
@@ -977,8 +980,10 @@ public class GameSimulator {
                 if (EffectResolution.needsTarget(card) || card.isAura()) continue;
                 ManaCost cost = gd.manaCostOf(card);
                 if (cost.hasX()) continue;
-                if (!cost.canPay(virtualPool)) continue;
-                if (card.isRequiresBasicLandMana() && !cost.canPayBasicLandOnly(virtualPool)) continue;
+                ManaSpendContext context = manaManager.contextFor(gd, opponentId, virtualPool,
+                        new ManaPaidFor.Spell(card));
+                if (!cost.canPay(virtualPool, context, 0)) continue;
+                if (card.isRequiresBasicLandMana() && !cost.canPayBasicLandOnly(virtualPool, context, 0, 0)) continue;
                 if (!castingCostService.canPayAdditionalSpellCosts(gd, opponentId, card)) continue;
                 if (bestCard == null || gd.manaValueOf(card) > gd.manaValueOf(bestCard)) {
                     bestIndex = i;
@@ -1297,9 +1302,11 @@ public class GameSimulator {
         ManaCost cost = gd.manaCostOf(card);
         ManaPool currentPool = gd.playerManaPools.get(playerId);
         Player player = new Player(playerId, "sim");
+        ManaPaidFor.Spell paidFor = ManaPaidFor.Spell.of(card, false, cost.hasX() ? xValue : 0);
+        ManaSpendContext context = manaManager.contextFor(gd, playerId, currentPool, paidFor);
 
         if (card.isRequiresBasicLandMana()) {
-            if (cost.canPayBasicLandOnly(currentPool, xValue, 0)) return;
+            if (cost.canPayBasicLandOnly(currentPool, context, xValue, 0)) return;
             manaManager.tapBasicLandsForCost(gd, playerId, cost, xValue,
                     (index, abilityIndex) -> {
                         if (abilityIndex == null) {
@@ -1307,11 +1314,11 @@ public class GameSimulator {
                         } else {
                             activateManaAbilityToPay(gd, player, index, abilityIndex);
                         }
-                    });
+                    }, paidFor);
             return;
         }
         if (card.isRequiresCreatureMana()) {
-            if (cost.canPayCreatureOnly(currentPool)) return;
+            if (cost.canPayCreatureOnly(currentPool, context, 0)) return;
             List<Permanent> battlefield = gd.playerBattlefields.getOrDefault(playerId, List.of());
             for (int i = 0; i < battlefield.size(); i++) {
                 Permanent perm = battlefield.get(i);
@@ -1321,16 +1328,16 @@ public class GameSimulator {
                         && !gameQueryService.hasKeyword(gd, perm, Keyword.HASTE)) continue;
                 if (!tapOrActivateMana(gd, player, perm, i, cost, currentPool)) continue;
                 currentPool = gd.playerManaPools.get(playerId);
-                if (cost.canPayCreatureOnly(currentPool)) return;
+                if (cost.canPayCreatureOnly(currentPool, context, 0)) return;
             }
             return;
         }
 
         boolean alreadyPaid;
         if (cost.hasX() && card.hasXColorRestriction()) {
-            alreadyPaid = cost.canPay(currentPool, xValue, card.getXColorRestrictions(), 0);
+            alreadyPaid = cost.canPay(currentPool, context, xValue, card.getXColorRestrictions(), 0);
         } else {
-            alreadyPaid = cost.canPay(currentPool, xValue);
+            alreadyPaid = cost.canPay(currentPool, context, xValue);
         }
         if (alreadyPaid) return;
 
@@ -1345,7 +1352,7 @@ public class GameSimulator {
                         && !gameQueryService.hasKeyword(gd, perm, Keyword.HASTE)) continue;
                 if (!tapOrActivateMana(gd, player, perm, i, cost, currentPool)) continue;
                 currentPool = gd.playerManaPools.get(playerId);
-                if (cost.canPay(currentPool, xValue, card.getXColorRestrictions(), 0)) return;
+                if (cost.canPay(currentPool, context, xValue, card.getXColorRestrictions(), 0)) return;
             }
             return;
         }
@@ -1357,7 +1364,7 @@ public class GameSimulator {
                     } else {
                         activateManaAbilityToPay(gd, player, index, abilityIndex);
                     }
-                });
+                }, paidFor);
     }
 
     /**
@@ -1687,12 +1694,7 @@ public class GameSimulator {
     private int calculateSmartX(GameData gd, Card card, UUID targetId, ManaPool virtualPool) {
         ManaCost cost = gd.manaCostOf(card);
         int costModifier = castingCostService.getCastCostModifier(gd, gd.activePlayerId, card);
-        int maxX;
-        if (card.getXColorRestrictions() != null) {
-            maxX = cost.calculateMaxX(virtualPool, card.getXColorRestrictions(), costModifier);
-        } else {
-            maxX = cost.calculateMaxX(virtualPool, costModifier);
-        }
+        int maxX = manaManager.calculateMaxAffordableX(gd, gd.activePlayerId, card, virtualPool, costModifier);
         maxX = manaManager.clampByXValueCap(gd, gd.activePlayerId, card, maxX);
         if (maxX <= 0) {
             return 0;

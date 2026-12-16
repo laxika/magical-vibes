@@ -225,7 +225,10 @@ public class LandManaReplacementService {
         return null;
     }
 
-    /** Puts {@code event}'s copy and spend riders on the {@code color} mana it added, now in the pool (CR 106.6a). */
+    /**
+     * Puts {@code event}'s copy and spend riders (CR 106.6) on the {@code color} mana it added, now in the pool: all
+     * the mana the replacements made carries them (CR 106.6a).
+     */
     public void tagRiders(GameData gameData, LandManaEvent event, ManaColor color) {
         ManaPool pool = gameData.playerManaPools.get(event.playerId());
         for (ManaCopyRider rider : event.copyRiders()) {

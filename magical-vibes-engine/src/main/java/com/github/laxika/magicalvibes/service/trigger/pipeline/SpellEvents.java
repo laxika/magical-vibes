@@ -258,15 +258,17 @@ public class SpellEvents {
 
     /**
      * Applies to {@code spellCard} as it becomes cast (CR 601.2i), its total cost paid, the riders of the mana units its
-     * payments spent, one effect per unit (CR 106.6, 106.6a), judged by the spell's characteristics: a face-down spell's
-     * are only those of a face-down spell (CR 708.4). Copy riders are delayed triggers the cast claims below.
+     * payments spent, one effect per unit (CR 106.6), judged by the spell's characteristics: a face-down spell's are only
+     * those of a face-down spell (CR 708.4). A payment for either face of the card counts. Copy riders are delayed
+     * triggers the cast claims below.
      */
     private void applyManaRiders(GameData gameData, Card spellCard, UUID castingPlayerId, boolean castFaceDown) {
         ManaPool pool = gameData.playerManaPools.get(castingPlayerId);
         if (pool == null) {
             return;
         }
-        ManaPayment spent = pool.takeSpentSpellRiderMana();
+        ManaPayment spent = pool.takeSpentSpellRiderMana(spellCard.getId(),
+                spellCard.getBackFaceCard() == null ? null : spellCard.getBackFaceCard().getId());
         if (spent.total() > 0) {
             manaSpendRules.applySpellRiders(gameData, castingPlayerId, castFaceDown
                     ? CastingPermissionService.faceDownSpellCharacteristics(spellCard) : spellCard, spent);

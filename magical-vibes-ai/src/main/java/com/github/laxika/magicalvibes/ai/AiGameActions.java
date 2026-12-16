@@ -3,7 +3,9 @@ package com.github.laxika.magicalvibes.ai;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.ActivateAbilityRequest;
@@ -172,6 +174,14 @@ public class AiGameActions {
             UUID targetId, List<UUID> targetIds) {
         return gameService.getActivatedAbilityAdditionalGenericCost(
                 gameData, aiPlayer.getId(), permanent, abilityIndex, targetId, targetIds);
+    }
+
+    /**
+     * The AI's payment from {@code pool}, its pool or a copy of it, for {@code paidFor}, judged as the engine judges
+     * it. Building it only reads the game: nothing is opened on a pool.
+     */
+    public ManaSpendContext manaSpendContext(GameData gameData, ManaPool pool, ManaPaidFor paidFor) {
+        return gameService.manaSpendContext(gameData, aiPlayer.getId(), pool, paidFor);
     }
 
     /** Returns the activated abilities available on a permanent, in engine {@code abilityIndex} order. */

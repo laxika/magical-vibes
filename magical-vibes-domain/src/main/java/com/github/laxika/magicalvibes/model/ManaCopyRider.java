@@ -2,7 +2,7 @@ package com.github.laxika.magicalvibes.model;
 
 /**
  * The "when this mana is spent to ..., copy that spell" rider a unit of mana can carry in a
- * {@link ManaPool}. Each unit is its own delayed trigger (CR 106.6a); it fires only for the spell
+ * {@link ManaPool}. Each unit is its own delayed trigger (CR 106.6); it fires only for the spell
  * or ability the unit actually pays for, and only when that spell or ability matches the rider.
  */
 public enum ManaCopyRider {

@@ -31,6 +31,7 @@ import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.RemoveCountersFromControlledCreaturesCastingCost;
 import com.github.laxika.magicalvibes.model.RemoveXCountersFromControlledPermanentsCastingCost;
@@ -2328,14 +2329,19 @@ public class CastingCostService {
             ManaCost alternativeManaCost = applyColoredManaCostReductions(
                     gameData, playerId, card, new ManaCost(alternativeCostString));
             int additionalCost = additionalCostFor.applyAsInt(alternativeCostString);
-            if (alternativeManaCost.getManaValue() > 0 && ManaSpendRules.withPermissions(manaSpendRules, gameData,
-                    playerId, pool, new ManaPaidFor.Spell(card),
-                    () -> alternativeManaCost.canPay(pool, additionalCost))) {
+            if (alternativeManaCost.getManaValue() > 0 && alternativeManaCost.canPay(pool,
+                    spellContext(gameData, playerId, pool, new ManaPaidFor.Spell(card)
+                            .withCast(ManaPaidFor.CastFacts.from(sourceZone))), additionalCost)) {
                 return new AlternativeCostSelection(alternativeCostString, altCost.castsWithWarp(),
                         null, perm.getId(), altCost.oncePerTurn());
             }
         }
         return null;
+    }
+
+    /** {@code playerId}'s payment from {@code pool} for the spell {@code spell}. */
+    private ManaSpendContext spellContext(GameData gameData, UUID playerId, ManaPool pool, ManaPaidFor.Spell spell) {
+        return ManaSpendRules.contextFor(manaSpendRules, gameData, playerId, pool, spell);
     }
 
     private boolean canPayAdditionalManaCost(ManaPool pool, int additionalCost) {
@@ -2424,8 +2430,8 @@ public class CastingCostService {
                         ManaCost adventureCost = applyColoredManaCostReductions(gameData, playerId, adventureFace,
                                 new ManaCost(cost.manaCost()));
                         int modifier = getCastCostModifier(gameData, playerId, adventureFace);
-                        return ManaSpendRules.withPermissions(manaSpendRules, gameData, playerId, pool,
-                                new ManaPaidFor.Spell(adventureFace), () -> adventureCost.canPay(pool, modifier));
+                        return adventureCost.canPay(pool, spellContext(gameData, playerId, pool,
+                                new ManaPaidFor.Spell(adventureFace)), modifier);
                     })
                     .orElse(false);
         }
@@ -2454,8 +2460,8 @@ public class CastingCostService {
                     ManaCost bestowCost = applyColoredManaCostReductions(gameData, playerId, auraSpell,
                             new ManaCost(cost.manaCost()));
                     int modifier = getCastCostModifier(gameData, playerId, auraSpell) + additionalGenericCost;
-                    return ManaSpendRules.withPermissions(manaSpendRules, gameData, playerId, pool,
-                            new ManaPaidFor.Spell(auraSpell), () -> bestowCost.canPay(pool, modifier));
+                    return bestowCost.canPay(pool, spellContext(gameData, playerId, pool,
+                            new ManaPaidFor.Spell(auraSpell)), modifier);
                 })
                 .orElse(false);
     }
@@ -2566,14 +2572,13 @@ public class CastingCostService {
     private boolean canPayAlternateHandCast(GameData gameData, UUID playerId, Card card,
                                              AlternateHandCast altCast, boolean printed, int additionalGenericCost,
                                              ManaPool pool) {
-        return ManaSpendRules.withPermissions(manaSpendRules, gameData, playerId, pool, new ManaPaidFor.Spell(card),
-                () -> canPayAlternateHandCastFrom(gameData, playerId, card, altCast, printed, additionalGenericCost,
-                        pool));
+        return canPayAlternateHandCastFrom(gameData, playerId, card, altCast, printed, additionalGenericCost,
+                pool, spellContext(gameData, playerId, pool, new ManaPaidFor.Spell(card)));
     }
 
     private boolean canPayAlternateHandCastFrom(GameData gameData, UUID playerId, Card card,
                                                 AlternateHandCast altCast, boolean printed, int additionalGenericCost,
-                                                ManaPool pool) {
+                                                ManaPool pool, ManaSpendContext context) {
         if (altCast.sneak() && (gameData.currentStep != TurnStep.DECLARE_BLOCKERS
                 || !playerId.equals(gameData.activePlayerId))) {
             return false;
@@ -2697,8 +2702,8 @@ public class CastingCostService {
                         .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, sacCost.get().filter()))
                         .map(p -> manaCostOf(gameData, p))
                         .anyMatch(reduction -> manaCost.get().treasureManaOnly()
-                                ? pool.canPayWithTreasureManaAfterReduction(cost, reduction)
-                                : cost.canPayAfterReduction(pool, reduction, alternativeManaCostChange(
+                                ? pool.canPayWithTreasureManaAfterReduction(cost, context, reduction)
+                                : cost.canPayAfterReduction(pool, context, reduction, alternativeManaCostChange(
                                         gameData, playerId, card, altCast, printedAlternativeCost.toManaCostString(),
                                         0, additionalGenericCost - reduction.getManaValue())
                                         + reduction.getManaValue()));
@@ -2719,9 +2724,9 @@ public class CastingCostService {
                     : alternativeManaCostChange(gameData, playerId, card, altCast,
                             printedAlternativeCost.toManaCostString(), 0, additionalGenericCost - emergeReduction);
             if (!(manaCost.get().treasureManaOnly()
-                    ? pool.canPayWithTreasureMana(cost, additionalCost)
-                    : cost.canPay(pool, additionalCost))) return false;
-        } else if (!new ManaCost("{0}").canPay(pool, handAlternativeCostWithoutManaIncrease(
+                    ? pool.canPayWithTreasureMana(cost, context, additionalCost)
+                    : cost.canPay(pool, context, additionalCost))) return false;
+        } else if (!new ManaCost("{0}").canPay(pool, context, 0, handAlternativeCostWithoutManaIncrease(
                 gameData, playerId, card, altCast, 0, additionalGenericCost))) {
             // CR 118.9d: an alternative cost without mana (Pyrokinesis's exiled card, Fireblast's sacrifice) still pays
             // the spell's cost increases.
@@ -3156,10 +3161,8 @@ public class CastingCostService {
     /** Whether {@code playerId}'s pool can pay {@code cost} to cast {@code card} with flashback from a graveyard. */
     private boolean canPayFlashbackFromGraveyard(GameData gameData, UUID playerId, Card card, ManaCost cost) {
         ManaPool pool = gameData.playerManaPools.get(playerId);
-        ManaPool paymentPool = new ManaPool(pool);
-        manaSpendRules.openPayment(gameData, playerId, paymentPool, new ManaPaidFor.Spell(card)
-                .withCast(new ManaPaidFor.CastFacts(Zone.GRAVEYARD, ManaPaidFor.CastMethod.FLASHBACK)));
-        return cost.canPay(paymentPool);
+        return cost.canPay(pool, spellContext(gameData, playerId, pool, new ManaPaidFor.Spell(card)
+                .withCast(new ManaPaidFor.CastFacts(Zone.GRAVEYARD, ManaPaidFor.CastMethod.FLASHBACK))), 0);
     }
 
     /** Returns whether all supported permanent components of a flashback cost can be paid. */

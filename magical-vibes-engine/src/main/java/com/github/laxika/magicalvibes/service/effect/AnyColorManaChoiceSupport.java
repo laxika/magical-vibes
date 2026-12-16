@@ -253,7 +253,7 @@ public final class AnyColorManaChoiceSupport {
                 playerId, null, null, choiceContext,
                 allowedColors.stream().map(Enum::name).toList(), prompt(effect.restriction()));
         if (effect.restriction() == ManaSpendRestriction.INSTANT_SORCERY_COPY) {
-            // Every unit of the chosen mana carries the instant/sorcery copy rider (CR 106.6a).
+            // Every unit of the chosen mana carries the instant/sorcery copy rider (CR 106.6).
             gameData.markPendingCopyRiderManaChoice(sourcePermanentId, ManaCopyRider.INSTANT_OR_SORCERY_SPELL, amount);
         }
         if (triggeredManaAbility) {

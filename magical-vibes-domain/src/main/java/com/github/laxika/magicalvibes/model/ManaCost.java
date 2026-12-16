@@ -289,28 +289,31 @@ public class ManaCost {
 
     /** Whether this cost can be paid after applying a mana-cost reduction. */
     public boolean canPayAfterReduction(ManaPool pool, ManaCost reduction) {
-        return canPayAfterReduction(pool, reduction, 0);
+        return canPayAfterReduction(pool, ManaSpendContext.NONE, reduction, 0);
     }
 
     /**
-     * Checks this cost after applying a mana-cost reduction and then adding {@code additionalGeneric}
-     * generic mana (a cost increase such as Sphere of Resistance's {1}, applied to the reduced total).
+     * Checks this cost, for the payment {@code context} describes, after applying a mana-cost reduction and then
+     * adding {@code additionalGeneric} generic mana (a cost increase such as Sphere of Resistance's {1}, applied to
+     * the reduced total).
      */
-    public boolean canPayAfterReduction(ManaPool pool, ManaCost reduction, int additionalGeneric) {
-        return reducedBy(reduction).canPay(pool, additionalGeneric);
+    public boolean canPayAfterReduction(ManaPool pool, ManaSpendContext context, ManaCost reduction,
+                                        int additionalGeneric) {
+        return reducedBy(reduction).canPay(pool, context, additionalGeneric);
     }
 
     /** Pays this cost after applying a mana-cost reduction. */
     public void payAfterReduction(ManaPool pool, ManaCost reduction) {
-        payAfterReduction(pool, reduction, 0);
+        payAfterReduction(pool, ManaSpendContext.NONE, reduction, 0);
     }
 
     /**
-     * Pays this cost after applying a mana-cost reduction and then adding {@code additionalGeneric}
-     * generic mana.
+     * Pays this cost, for the payment {@code context} describes, after applying a mana-cost reduction and then
+     * adding {@code additionalGeneric} generic mana.
      */
-    public void payAfterReduction(ManaPool pool, ManaCost reduction, int additionalGeneric) {
-        reducedBy(reduction).pay(pool, additionalGeneric);
+    public void payAfterReduction(ManaPool pool, ManaSpendContext context, ManaCost reduction,
+                                  int additionalGeneric) {
+        reducedBy(reduction).pay(pool, context, additionalGeneric);
     }
 
     public boolean hasX() {
@@ -601,80 +604,22 @@ public class ManaCost {
         return hasX() ? xValue * effectiveXMultiplier() : 0;
     }
 
-    private static ManaSpendContext legacyContext(boolean artifactContext, boolean myrContext,
-                                                  boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                                                  boolean instantSorceryOnlyColorlessContext,
-                                                  Set<CardSubtype> subtypeCreatureContext,
-                                                  Set<CardSubtype> subtypeSpellOrAbilityContext,
-                                                  boolean creatureSpellOnlyContext,
-                                                  boolean artifactAbilityOnlyContext,
-                                                  boolean legendarySpellOnlyContext,
-                                                  boolean manaValueAtLeastFourContext,
-                                                  Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext,
-                                                  Set<CardSubtype> subtypeCreatureSourceSpellOrAbilityContext,
-                                                  boolean powerstoneContext,
-                                                  Set<CardSubtype> subtypeSpellOnlyContext,
-                                                  boolean colorlessSpellOrPermanentAbilityContext) {
-        return ManaSpendContext.NONE
-                .acceptingRestrictions(legacyRestrictions(legendarySpellOnlyContext, subtypeCreatureContext,
-                        kickedOnlyGreenContext, instantSorceryOnlyColorlessContext))
-                .acceptingRestrictions(legacySubtypeRestrictions(subtypeSpellOrAbilityContext, subtypeSpellOnlyContext,
-                        subtypeCreatureSourceSpellOrAbilityContext, subtypeOrPlaneswalkerSpellContext));
-    }
-
-    /**
-     * The subtype-restricted mana units a payment described by the legacy subtype sets accepts: mana for spells or
-     * abilities of one of {@code spellOrAbility}, for spells of one of {@code spellOnly}, for creature spells or
-     * creature sources' abilities of one of {@code creatureSource}, and {@code orPlaneswalker} itself.
-     */
-    private static Set<ManaRestriction> legacySubtypeRestrictions(
-            Set<CardSubtype> spellOrAbility, Set<CardSubtype> spellOnly, Set<CardSubtype> creatureSource,
-            Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> orPlaneswalker) {
-        Set<ManaRestriction> restrictions = new HashSet<>();
-        if (spellOrAbility != null) {
-            spellOrAbility.forEach(subtype -> {
-                restrictions.add(new ManaRestriction.SubtypeSpellsOrAbilities(subtype, false));
-                restrictions.add(new ManaRestriction.SubtypeSpellsOrAbilities(subtype, true));
-            });
-        }
-        if (spellOnly != null) {
-            spellOnly.forEach(subtype -> restrictions.add(new ManaRestriction.SubtypeSpellOnly(Set.of(subtype))));
-        }
-        if (creatureSource != null) {
-            creatureSource.forEach(subtype ->
-                    restrictions.add(new ManaRestriction.SubtypeCreatureSourceSpellsOrAbilities(subtype)));
-        }
-        if (orPlaneswalker != null) {
-            restrictions.addAll(orPlaneswalker);
-        }
-        return restrictions;
-    }
-
-    /** The mana-unit restrictions a payment described by the legacy flags accepts. */
-    private static Set<ManaRestriction> legacyRestrictions(boolean legendarySpell, Set<CardSubtype> subtypeCreature,
-                                                           boolean kickedSpell, boolean instantOrSorcerySpell) {
-        Set<ManaRestriction> restrictions = new HashSet<>();
-        if (kickedSpell) {
-            restrictions.add(new ManaRestriction.KickedCosts());
-        }
-        if (kickedSpell || instantOrSorcerySpell) {
-            restrictions.add(new ManaRestriction.KickedOrInstantSorceryCosts());
-        }
-        if (legendarySpell) {
-            restrictions.add(new ManaRestriction.LegendarySpells());
-        }
-        if (subtypeCreature != null) {
-            subtypeCreature.forEach(subtype -> restrictions.add(new ManaRestriction.SubtypeCreatureSpells(subtype)));
-        }
-        return restrictions;
-    }
-
+    /** Whether this cost can be paid from {@code pool}'s unrestricted mana, with no spending permission. */
     public boolean canPay(ManaPool pool) {
         return canPay(pool, 0);
     }
 
+    /**
+     * As {@link #canPay(ManaPool)}, with X paid as {@code xValue} (once per {X} symbol), or, for a cost without
+     * {X}, {@code xValue} more generic mana.
+     */
     public boolean canPay(ManaPool pool, int xValue) {
-        return payable(pool, ManaSpendContext.NONE, asGeneric(xValue));
+        return canPay(pool, ManaSpendContext.NONE, xValue);
+    }
+
+    /** As {@link #canPay(ManaPool, int)}, for the payment {@code context} describes. */
+    public boolean canPay(ManaPool pool, ManaSpendContext context, int xValue) {
+        return payable(pool, context, asGeneric(xValue));
     }
 
     public void pay(ManaPool pool) {
@@ -682,7 +627,12 @@ public class ManaCost {
     }
 
     public void pay(ManaPool pool, int xValue) {
-        spend(pool, ManaSpendContext.NONE, asGeneric(xValue));
+        pay(pool, ManaSpendContext.NONE, xValue);
+    }
+
+    /** Pays this cost as {@link #canPay(ManaPool, ManaSpendContext, int)} checks it, and returns the units spent. */
+    public ManaPayment pay(ManaPool pool, ManaSpendContext context, int xValue) {
+        return spend(pool, context, asGeneric(xValue));
     }
 
     /** Checks payment with a chosen X value and an independent generic-cost modifier. */
@@ -706,9 +656,12 @@ public class ManaCost {
 
     /** {@link #canPayResolutionCost(ManaPool)} for the payment {@code context} describes. */
     public boolean canPayResolutionCost(ManaPool pool, ManaSpendContext context) {
-        ManaPool paymentPool = copyManaPool(pool);
-        paymentPool.promoteSpecialActionMana(ManaSpendContext.Purpose.RESOLUTION_COST);
-        return payable(paymentPool, context, 0);
+        return payable(pool, resolutionCost(context), 0);
+    }
+
+    /** {@code context} as a cost paid while a spell or ability resolves. */
+    private static ManaSpendContext resolutionCost(ManaSpendContext context) {
+        return context.withPurpose(ManaSpendContext.Purpose.RESOLUTION_COST, context.source());
     }
 
     /**
@@ -726,9 +679,12 @@ public class ManaCost {
      * {@link #canPayResolutionCost(ManaPool)} for which restricted mana counts.
      */
     public int calculateMaxXForResolutionCost(ManaPool pool) {
-        ManaPool paymentPool = copyManaPool(pool);
-        paymentPool.promoteSpecialActionMana(ManaSpendContext.Purpose.RESOLUTION_COST);
-        return calculateMaxX(paymentPool);
+        return calculateMaxXForResolutionCost(pool, RESOLUTION_COST);
+    }
+
+    /** {@link #calculateMaxXForResolutionCost(ManaPool)} for the payment {@code context} describes. */
+    public int calculateMaxXForResolutionCost(ManaPool pool, ManaSpendContext context) {
+        return calculateMaxX(pool, resolutionCost(context), 0);
     }
 
     /** Pays a resolution-time cost with the given X; see {@link #canPayResolutionCost(ManaPool)}. */
@@ -743,12 +699,7 @@ public class ManaCost {
      * @return the mana units spent
      */
     public ManaPayment payResolutionCost(ManaPool pool, ManaSpendContext context, int xValue) {
-        ManaPool.SpecialActionManaState state = pool.promoteSpecialActionMana(ManaSpendContext.Purpose.RESOLUTION_COST);
-        try {
-            return spend(pool, context, asGeneric(xValue));
-        } finally {
-            pool.restorePromotedSpecialActionMana(state);
-        }
+        return spend(pool, resolutionCost(context), asGeneric(xValue));
     }
 
     private static final ManaSpendContext RESOLUTION_COST =
@@ -760,53 +711,66 @@ public class ManaCost {
      * nonartifact spells is usable too (Hydraulic Helper, Powerstone, Thran Turbine).
      */
     public boolean canPayForSpecialAction(ManaPool pool) {
-        ManaPool paymentPool = copyManaPool(pool);
-        paymentPool.promoteSpecialActionMana();
-        return canPay(paymentPool);
+        return canPayForSpecialAction(pool, SPECIAL_ACTION);
+    }
+
+    /** {@link #canPayForSpecialAction(ManaPool)} for the payment {@code context} describes. */
+    public boolean canPayForSpecialAction(ManaPool pool, ManaSpendContext context) {
+        return payable(pool, specialAction(context), 0);
     }
 
     /** Pays a special action's cost; see {@link #canPayForSpecialAction(ManaPool)}. */
     public void payForSpecialAction(ManaPool pool) {
-        ManaPool.SpecialActionManaState state = pool.promoteSpecialActionMana();
-        try {
-            pay(pool);
-        } finally {
-            pool.restorePromotedSpecialActionMana(state);
-        }
+        payForSpecialAction(pool, SPECIAL_ACTION);
+    }
+
+    /** {@link #payForSpecialAction(ManaPool)} for the payment {@code context} describes. */
+    public ManaPayment payForSpecialAction(ManaPool pool, ManaSpendContext context) {
+        return spend(pool, specialAction(context), 0);
+    }
+
+    private static final ManaSpendContext SPECIAL_ACTION =
+            ManaSpendContext.of(ManaSpendContext.Purpose.SPECIAL_ACTION);
+
+    /** {@code context} as a special action's payment. */
+    private static ManaSpendContext specialAction(ManaSpendContext context) {
+        return context.withPurpose(ManaSpendContext.Purpose.SPECIAL_ACTION, context.source());
     }
 
     public boolean canPayCreatureOnly(ManaPool pool) {
-        return canPayCreatureOnly(pool, 0);
+        return canPayCreatureOnly(pool, ManaSpendContext.NONE, 0);
     }
 
-    /** Whether mana produced by creatures alone can pay this cost (Myr Superion). */
-    public boolean canPayCreatureOnly(ManaPool pool, int additionalGenericCost) {
-        return feasible(pool, new Request(ManaSpendContext.NONE, additionalGenericCost, null, Map.of(),
-                PlainSource.CREATURE));
+    /**
+     * Whether mana produced by creatures alone can pay this cost (Myr Superion) for the payment {@code context}
+     * describes.
+     */
+    public boolean canPayCreatureOnly(ManaPool pool, ManaSpendContext context, int additionalGenericCost) {
+        return feasible(pool, new Request(context, additionalGenericCost, null, Map.of(), PlainSource.CREATURE));
     }
 
     /**
      * Pays this cost using only mana produced by creatures (Myr Superion). Mana that creatures didn't produce
      * stays in the pool untouched.
      */
-    public void payCreatureOnly(ManaPool pool, int additionalGenericCost) {
-        execute(pool, new Request(ManaSpendContext.NONE, additionalGenericCost, null, Map.of(),
-                PlainSource.CREATURE));
+    public void payCreatureOnly(ManaPool pool, ManaSpendContext context, int additionalGenericCost) {
+        execute(pool, new Request(context, additionalGenericCost, null, Map.of(), PlainSource.CREATURE));
     }
 
     public boolean canPayBasicLandOnly(ManaPool pool) {
-        return canPayBasicLandOnly(pool, 0, 0);
+        return canPayBasicLandOnly(pool, ManaSpendContext.NONE, 0, 0);
     }
 
-    /** Whether mana produced by basic lands alone can pay this cost. */
-    public boolean canPayBasicLandOnly(ManaPool pool, int xValue, int additionalGenericCost) {
-        return feasible(pool, new Request(ManaSpendContext.NONE, xDemand(xValue) + additionalGenericCost, null,
+    /** Whether mana produced by basic lands alone can pay this cost for the payment {@code context} describes. */
+    public boolean canPayBasicLandOnly(ManaPool pool, ManaSpendContext context, int xValue,
+                                       int additionalGenericCost) {
+        return feasible(pool, new Request(context, xDemand(xValue) + additionalGenericCost, null,
                 Map.of(), PlainSource.BASIC_LAND));
     }
 
     /** Pays this cost using only mana produced by basic lands. */
-    public void payBasicLandOnly(ManaPool pool, int xValue, int additionalGenericCost) {
-        execute(pool, new Request(ManaSpendContext.NONE, xDemand(xValue) + additionalGenericCost, null,
+    public void payBasicLandOnly(ManaPool pool, ManaSpendContext context, int xValue, int additionalGenericCost) {
+        execute(pool, new Request(context, xDemand(xValue) + additionalGenericCost, null,
                 Map.of(), PlainSource.BASIC_LAND));
     }
 
@@ -895,11 +859,16 @@ public class ManaCost {
      * generic-cost modifier.
      */
     public int calculateMaxX(ManaPool pool, int additionalGenericCost) {
+        return calculateMaxX(pool, ManaSpendContext.NONE, additionalGenericCost);
+    }
+
+    /** {@link #calculateMaxX(ManaPool, int)} for the payment {@code context} describes. */
+    public int calculateMaxX(ManaPool pool, ManaSpendContext context, int additionalGenericCost) {
         if (xSymbolCount <= 0) {
             return 0;
         }
         return largestPayable(pool, additionalGenericCost,
-                candidate -> canPayWithAdditionalGenericCost(pool, candidate, additionalGenericCost));
+                candidate -> canPay(pool, context, candidate, additionalGenericCost));
     }
 
     /**
@@ -913,11 +882,17 @@ public class ManaCost {
 
     /** Max X when X must be paid with any mix of the allowed colors. */
     public int calculateMaxX(ManaPool pool, Set<ManaColor> xColorRestrictions, int additionalGenericCost) {
+        return calculateMaxX(pool, ManaSpendContext.NONE, xColorRestrictions, additionalGenericCost);
+    }
+
+    /** {@link #calculateMaxX(ManaPool, Set, int)} for the payment {@code context} describes. */
+    public int calculateMaxX(ManaPool pool, ManaSpendContext context, Set<ManaColor> xColorRestrictions,
+                             int additionalGenericCost) {
         if (xSymbolCount <= 0) {
             return 0;
         }
         return largestPayable(pool, additionalGenericCost,
-                candidate -> canPay(pool, candidate, xColorRestrictions, additionalGenericCost));
+                candidate -> canPay(pool, context, candidate, xColorRestrictions, additionalGenericCost));
     }
 
     /** The largest X (from 0) {@code payable} accepts, by binary search: more X never becomes payable again. */
@@ -944,6 +919,11 @@ public class ManaCost {
      * @return the total life that must be paid
      */
     public int payPhyrexianMana(ManaPool pool, Integer requestedLifeCount) {
+        return payPhyrexianMana(pool, ManaSpendContext.NONE, requestedLifeCount);
+    }
+
+    /** {@link #payPhyrexianMana(ManaPool, Integer)} for the payment {@code context} describes. */
+    public int payPhyrexianMana(ManaPool pool, ManaSpendContext context, Integer requestedLifeCount) {
         boolean autoMode = requestedLifeCount == null;
         int lifeSymbolsRemaining = autoMode ? 0
                 : Math.max(0, Math.min(requestedLifeCount, getPhyrexianManaCount()));
@@ -955,8 +935,8 @@ public class ManaCost {
                 continue;
             }
             ManaCost manaPart = singleSymbol(symbol);
-            if (manaPart.canPay(pool)) {
-                manaPart.pay(pool);
+            if (manaPart.canPay(pool, context, 0)) {
+                manaPart.pay(pool, context, 0);
             } else if (autoMode) {
                 lifeCost += 2;
             } else {
@@ -977,14 +957,18 @@ public class ManaCost {
      * @return the total life that must be paid
      */
     public int payPhyrexianManaAuto(ManaPool pool, int xValue) {
+        return payPhyrexianManaAuto(pool, ManaSpendContext.NONE, xValue);
+    }
+
+    /** {@link #payPhyrexianManaAuto(ManaPool, int)} for the payment {@code context} describes. */
+    public int payPhyrexianManaAuto(ManaPool pool, ManaSpendContext context, int xValue) {
         EnumMap<ManaColor, Integer> reserved = new EnumMap<>(ManaColor.class);
         int lifeCost = 0;
         for (Set<ManaColor> symbol : phyrexianSymbols()) {
             ManaColor chosen = null;
             for (ManaColor color : symbol) {
                 reserved.merge(color, 1, Integer::sum);
-                if (feasible(pool, new Request(ManaSpendContext.NONE, asGeneric(xValue), null, reserved,
-                        PlainSource.ALL))) {
+                if (feasible(pool, new Request(context, asGeneric(xValue), null, reserved, PlainSource.ALL))) {
                     chosen = color;
                     break;
                 }
@@ -995,7 +979,7 @@ public class ManaCost {
             }
         }
         if (reserved.values().stream().anyMatch(amount -> amount > 0)) {
-            new ManaCost(0, reserved, Map.of(), List.of(), 0, 0, 0, false).pay(pool);
+            new ManaCost(0, reserved, Map.of(), List.of(), 0, 0, 0, false).pay(pool, context, 0);
         }
         return lifeCost;
     }
@@ -1039,11 +1023,17 @@ public class ManaCost {
      * The castability readers ask this, so they show what the payment then accepts.
      */
     public boolean canPayWithSpending(ManaPool pool, int additionalGenericCost, AnyManaSpending spending) {
+        return canPayWithSpending(pool, ManaSpendContext.NONE, additionalGenericCost, spending);
+    }
+
+    /** {@link #canPayWithSpending(ManaPool, int, AnyManaSpending)} for the payment {@code context} describes. */
+    public boolean canPayWithSpending(ManaPool pool, ManaSpendContext context, int additionalGenericCost,
+                                      AnyManaSpending spending) {
         if (spending == AnyManaSpending.ANY_TYPE
                 || spending == AnyManaSpending.AS_THOUGH_ANY_COLOR && !hasColorlessCost()) {
             return canPayAsGeneric(pool, 0, additionalGenericCost);
         }
-        return payable(pool, ManaSpendContext.NONE.withSpending(spending), asGeneric(additionalGenericCost));
+        return payable(pool, context.withSpending(spending), asGeneric(additionalGenericCost));
     }
 
     /**
@@ -1059,20 +1049,19 @@ public class ManaCost {
      * additional generic cost modifier (positive taxes, negative reductions).
      */
     public void payAsGeneric(ManaPool pool, int xValue, int additionalGenericCost) {
+        payAsGeneric(pool, ManaSpendContext.NONE, xValue, additionalGenericCost);
+    }
+
+    /** {@link #payAsGeneric(ManaPool, int, int)} for the payment {@code context} describes. */
+    public void payAsGeneric(ManaPool pool, ManaSpendContext context, int xValue, int additionalGenericCost) {
         ManaCost allGeneric = new ManaCost(getManaValue(), Map.of(), Map.of(), List.of(), 0, 0, 0, false);
-        allGeneric.execute(pool, new Request(ManaSpendContext.NONE,
+        allGeneric.execute(pool, new Request(context,
                 xValue * effectiveXMultiplier() + additionalGenericCost, null, Map.of(), PlainSource.PLAIN_ONLY),
                 coloredCosts.keySet());
     }
 
     private boolean hasColorlessCost() {
         return coloredCosts.containsKey(ManaColor.COLORLESS);
-    }
-
-    private static ManaPool copyManaPool(ManaPool pool) {
-        return pool instanceof VirtualManaPool virtual
-                ? new VirtualManaPool(virtual)
-                : new ManaPool(pool);
     }
 
     private boolean payable(ManaPool pool, ManaSpendContext context, int extraGeneric) {
@@ -1175,6 +1164,7 @@ public class ManaCost {
             ManaPayment payment = pool.recordSpending(snowCost > 0
                     ? () -> pool.keepingForLater(ManaSourceTrait.SNOW, spending)
                     : spending);
+            pool.keepSpellRiderMana(request.context(), payment);
             return new Outcome(payment, spentOnX);
         }
         throw new IllegalStateException("Not enough mana to pay " + toManaCostString());
@@ -1492,13 +1482,12 @@ public class ManaCost {
      * The mana {@code request} may spend: the pool's unrestricted units grouped into a few kinds (by color, by the
      * riders they carry, and by snow or legendary source only when the cost or a permission tells those apart),
      * and the restricted mana the payment accepts, each with a spend rank: mana whose rider fires for this payment
-     * first and mana whose riders can't fire last (see {@link ManaPool#setFiringRiders}), then restricted mana
+     * first and mana whose riders can't fire last (see {@link ManaSpendContext#firingRiders}), then restricted mana
      * before unrestricted mana, narrower restrictions first, and mana a later {S} or legendary-source symbol
      * needs last.
      */
     private Supplies supplies(ManaPool pool, Request request) {
-        ManaSpendContext context = request.context().withCost(costShape())
-                .withPermissions(pool.getOpenPermissions());
+        ManaSpendContext context = request.context().withCost(costShape());
         boolean splitSnow = snowCost > 0 || context.permissions().snowAsAnyColor();
         boolean splitLegendary = legendarySourceCost > 0;
         PlainSource source = request.plainSource();
@@ -1507,14 +1496,14 @@ public class ManaCost {
             case BASIC_LAND -> unit -> unit.has(ManaSourceTrait.BASIC_LAND);
             default -> null;
         };
-        Set<ManaRider> firing = pool.getFiringRiders();
+        Set<ManaRider> firing = context.firingRiders();
         int[][][][] counts = new int[ManaColor.values().length][RIDER_TIERS][2][2];
         Map<ManaUnit, Integer> restrictedKinds = new LinkedHashMap<>();
         for (Map.Entry<ManaUnit, Integer> entry : pool.getUnits().entrySet()) {
             ManaUnit unit = entry.getKey();
             if (!unit.isUnrestricted()) {
                 if (source != PlainSource.PLAIN_ONLY && (sourceFilter == null || sourceFilter.test(unit))
-                        && accepts(pool, context, unit.restriction())) {
+                        && accepts(context, unit.restriction())) {
                     restrictedKinds.merge(unit.withExpiry(ManaExpiry.STEP), entry.getValue(), Integer::sum);
                 }
                 continue;
@@ -1574,12 +1563,12 @@ public class ManaCost {
     }
 
     /**
-     * Whether this payment may spend mana units carrying {@code restriction}: when the pool accepts them for it
-     * ({@link ManaPool#accepts}), or, for mana that may pay any cost containing {C} (Cultivator Drone), when this cost
-     * contains {C}.
+     * Whether this payment may spend mana units carrying {@code restriction}: when its context accepts them
+     * ({@link ManaSpendContext#accepts}), or, for mana that may pay any cost containing {C} (Cultivator Drone), when
+     * this cost contains {C}.
      */
-    private boolean accepts(ManaPool pool, ManaSpendContext context, ManaRestriction restriction) {
-        return pool.accepts(context, restriction)
+    private boolean accepts(ManaSpendContext context, ManaRestriction restriction) {
+        return context.accepts(restriction)
                 || restriction instanceof ManaRestriction.ColorlessSpellsOrPermanentAbilities && hasColorlessCost();
     }
 
@@ -1679,689 +1668,6 @@ public class ManaCost {
                 && (sourceFilter == null || sourceFilter.test(unit));
     }
 
-    public boolean canPay(ManaPool pool, int xValue, boolean artifactContext) {
-        return payable(pool, legacyContext(artifactContext, false, false, false, false, null, null, false, false,
-                false, false, null, null, false, null, false), asGeneric(xValue));
-    }
-
-    public boolean canPay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext) {
-        return payable(pool, legacyContext(artifactContext, myrContext, false, false, false, null, null, false,
-                false, false, false, null, null, false, null, false), asGeneric(xValue));
-    }
-
-    public boolean canPay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                          boolean restrictedRedContext) {
-        return payable(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, false, false, null,
-                null, false, false, false, false, null, null, false, null, false), asGeneric(xValue));
-    }
-
-    public boolean canPay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                          boolean restrictedRedContext, boolean kickedOnlyGreenContext) {
-        return payable(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                false, null, null, false, false, false, false, null, null, false, null, false), asGeneric(xValue));
-    }
-
-    public boolean canPay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                          boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                          boolean instantSorceryOnlyColorlessContext) {
-        return payable(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, null, null, false, false, false, false, null, null, false, null,
-                false), asGeneric(xValue));
-    }
-
-    public boolean canPayWithAdditionalGenericCost(ManaPool pool, int xValue, int additionalGenericCost,
-                                                   boolean artifactContext, boolean myrContext,
-                                                   boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                                                   boolean instantSorceryOnlyColorlessContext) {
-        return payable(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, null, null, false, false, false, false, null, null, false, null,
-                false), asGeneric(xValue) + additionalGenericCost);
-    }
-
-    public boolean canPayWithAdditionalGenericCost(ManaPool pool, int xValue, int additionalGenericCost,
-                                                   boolean artifactContext, boolean myrContext,
-                                                   boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                                                   boolean instantSorceryOnlyColorlessContext,
-                                                   boolean powerstoneContext) {
-        return payable(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, null, null, false, false, false, false, null, null,
-                powerstoneContext, null, false), asGeneric(xValue) + additionalGenericCost);
-    }
-
-    public boolean canPay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                          boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                          boolean instantSorceryOnlyColorlessContext, Set<CardSubtype> subtypeCreatureContext) {
-        return payable(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, null, false, false, false, false, null,
-                null, false, null, false), asGeneric(xValue));
-    }
-
-    public boolean canPay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                          boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                          boolean instantSorceryOnlyColorlessContext, Set<CardSubtype> subtypeCreatureContext,
-                          Set<CardSubtype> subtypeSpellOrAbilityContext) {
-        return payable(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext, false,
-                false, false, false, null, null, false, null, false), asGeneric(xValue));
-    }
-
-    public boolean canPay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                          boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                          boolean instantSorceryOnlyColorlessContext, Set<CardSubtype> subtypeCreatureContext,
-                          Set<CardSubtype> subtypeSpellOrAbilityContext, boolean creatureSpellOnlyContext) {
-        return payable(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, false, false, false, null, null, false, null, false), asGeneric(xValue));
-    }
-
-    public boolean canPay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                          boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                          boolean instantSorceryOnlyColorlessContext, Set<CardSubtype> subtypeCreatureContext,
-                          Set<CardSubtype> subtypeSpellOrAbilityContext, boolean creatureSpellOnlyContext,
-                          boolean artifactAbilityOnlyContext) {
-        return payable(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, false, false, null, null, false, null, false),
-                asGeneric(xValue));
-    }
-
-    public boolean canPay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                          boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                          boolean instantSorceryOnlyColorlessContext, Set<CardSubtype> subtypeCreatureContext,
-                          Set<CardSubtype> subtypeSpellOrAbilityContext, boolean creatureSpellOnlyContext,
-                          boolean artifactAbilityOnlyContext, boolean legendarySpellOnlyContext) {
-        return payable(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, legendarySpellOnlyContext, false, null, null,
-                false, null, false), asGeneric(xValue));
-    }
-
-    public boolean canPay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                          boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                          boolean instantSorceryOnlyColorlessContext, Set<CardSubtype> subtypeCreatureContext,
-                          Set<CardSubtype> subtypeSpellOrAbilityContext, boolean creatureSpellOnlyContext,
-                          boolean artifactAbilityOnlyContext, boolean legendarySpellOnlyContext,
-                          Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext) {
-        return payable(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, legendarySpellOnlyContext, false,
-                subtypeOrPlaneswalkerSpellContext, null, false, null, false), asGeneric(xValue));
-    }
-
-    public boolean canPay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                          boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                          boolean instantSorceryOnlyColorlessContext, Set<CardSubtype> subtypeCreatureContext,
-                          Set<CardSubtype> subtypeSpellOrAbilityContext, boolean creatureSpellOnlyContext,
-                          boolean artifactAbilityOnlyContext, boolean legendarySpellOnlyContext,
-                          boolean manaValueAtLeastFourContext) {
-        return payable(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, legendarySpellOnlyContext,
-                manaValueAtLeastFourContext, null, null, false, null, false), asGeneric(xValue));
-    }
-
-    public boolean canPay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                          boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                          boolean instantSorceryOnlyColorlessContext, Set<CardSubtype> subtypeCreatureContext,
-                          Set<CardSubtype> subtypeSpellOrAbilityContext, boolean creatureSpellOnlyContext,
-                          boolean artifactAbilityOnlyContext, boolean legendarySpellOnlyContext,
-                          boolean manaValueAtLeastFourContext,
-                          Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext) {
-        return payable(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, legendarySpellOnlyContext,
-                manaValueAtLeastFourContext, subtypeOrPlaneswalkerSpellContext, null, false, null, false),
-                asGeneric(xValue));
-    }
-
-    public boolean canPay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                          boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                          boolean instantSorceryOnlyColorlessContext, Set<CardSubtype> subtypeCreatureContext,
-                          Set<CardSubtype> subtypeSpellOrAbilityContext, boolean creatureSpellOnlyContext,
-                          boolean artifactAbilityOnlyContext, boolean legendarySpellOnlyContext,
-                          boolean manaValueAtLeastFourContext,
-                          Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext,
-                          boolean powerstoneContext) {
-        return payable(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, legendarySpellOnlyContext,
-                manaValueAtLeastFourContext, subtypeOrPlaneswalkerSpellContext, null, powerstoneContext, null,
-                false), asGeneric(xValue));
-    }
-
-    public boolean canPay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                          boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                          boolean instantSorceryOnlyColorlessContext, Set<CardSubtype> subtypeCreatureContext,
-                          Set<CardSubtype> subtypeSpellOrAbilityContext, boolean creatureSpellOnlyContext,
-                          boolean artifactAbilityOnlyContext, boolean legendarySpellOnlyContext,
-                          boolean manaValueAtLeastFourContext,
-                          Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext,
-                          boolean powerstoneContext, Set<CardSubtype> subtypeSpellOnlyContext) {
-        return payable(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, legendarySpellOnlyContext,
-                manaValueAtLeastFourContext, subtypeOrPlaneswalkerSpellContext, null, powerstoneContext,
-                subtypeSpellOnlyContext, false), asGeneric(xValue));
-    }
-
-    public boolean canPay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                          boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                          boolean instantSorceryOnlyColorlessContext, Set<CardSubtype> subtypeCreatureContext,
-                          Set<CardSubtype> subtypeSpellOrAbilityContext, boolean creatureSpellOnlyContext,
-                          boolean artifactAbilityOnlyContext, boolean legendarySpellOnlyContext,
-                          boolean manaValueAtLeastFourContext,
-                          Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext,
-                          Set<CardSubtype> subtypeCreatureSourceSpellOrAbilityContext, boolean powerstoneContext,
-                          Set<CardSubtype> subtypeSpellOnlyContext) {
-        return payable(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, legendarySpellOnlyContext,
-                manaValueAtLeastFourContext, subtypeOrPlaneswalkerSpellContext,
-                subtypeCreatureSourceSpellOrAbilityContext, powerstoneContext, subtypeSpellOnlyContext, false),
-                asGeneric(xValue));
-    }
-
-    public boolean canPay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                          boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                          boolean instantSorceryOnlyColorlessContext, Set<CardSubtype> subtypeCreatureContext,
-                          Set<CardSubtype> subtypeSpellOrAbilityContext, boolean creatureSpellOnlyContext,
-                          boolean artifactAbilityOnlyContext, boolean legendarySpellOnlyContext,
-                          boolean manaValueAtLeastFourContext,
-                          Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext,
-                          Set<CardSubtype> subtypeCreatureSourceSpellOrAbilityContext) {
-        return payable(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, legendarySpellOnlyContext,
-                manaValueAtLeastFourContext, subtypeOrPlaneswalkerSpellContext,
-                subtypeCreatureSourceSpellOrAbilityContext, false, null, false), asGeneric(xValue));
-    }
-
-    public boolean canPay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                          boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                          boolean instantSorceryOnlyColorlessContext, Set<CardSubtype> subtypeCreatureContext,
-                          Set<CardSubtype> subtypeSpellOrAbilityContext, boolean creatureSpellOnlyContext,
-                          boolean artifactAbilityOnlyContext, boolean legendarySpellOnlyContext,
-                          boolean manaValueAtLeastFourContext,
-                          Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext,
-                          Set<CardSubtype> subtypeCreatureSourceSpellOrAbilityContext, boolean powerstoneContext) {
-        return payable(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, legendarySpellOnlyContext,
-                manaValueAtLeastFourContext, subtypeOrPlaneswalkerSpellContext,
-                subtypeCreatureSourceSpellOrAbilityContext, powerstoneContext, null, false), asGeneric(xValue));
-    }
-
-    public boolean canPay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                          boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                          boolean instantSorceryOnlyColorlessContext, Set<CardSubtype> subtypeCreatureContext,
-                          Set<CardSubtype> subtypeSpellOrAbilityContext, boolean creatureSpellOnlyContext,
-                          boolean artifactAbilityOnlyContext, boolean legendarySpellOnlyContext,
-                          boolean manaValueAtLeastFourContext,
-                          Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext,
-                          Set<CardSubtype> subtypeCreatureSourceSpellOrAbilityContext, boolean powerstoneContext,
-                          boolean colorlessSpellOrPermanentAbilityContext) {
-        return payable(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, legendarySpellOnlyContext,
-                manaValueAtLeastFourContext, subtypeOrPlaneswalkerSpellContext,
-                subtypeCreatureSourceSpellOrAbilityContext, powerstoneContext, null,
-                colorlessSpellOrPermanentAbilityContext), asGeneric(xValue));
-    }
-
-    public boolean canPay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                          boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                          boolean instantSorceryOnlyColorlessContext, Set<CardSubtype> subtypeCreatureContext,
-                          Set<CardSubtype> subtypeSpellOrAbilityContext, boolean creatureSpellOnlyContext,
-                          boolean artifactAbilityOnlyContext, boolean legendarySpellOnlyContext,
-                          boolean manaValueAtLeastFourContext,
-                          Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext,
-                          Set<CardSubtype> subtypeCreatureSourceSpellOrAbilityContext, boolean powerstoneContext,
-                          Set<CardSubtype> subtypeSpellOnlyContext,
-                          boolean colorlessSpellOrPermanentAbilityContext) {
-        return payable(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, legendarySpellOnlyContext,
-                manaValueAtLeastFourContext, subtypeOrPlaneswalkerSpellContext,
-                subtypeCreatureSourceSpellOrAbilityContext, powerstoneContext, subtypeSpellOnlyContext,
-                colorlessSpellOrPermanentAbilityContext), asGeneric(xValue));
-    }
-
-    public boolean canPayWithAdditionalGenericCost(ManaPool pool, int xValue, int additionalGenericCost,
-                                                   boolean artifactContext, boolean myrContext,
-                                                   boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                                                   boolean instantSorceryOnlyColorlessContext,
-                                                   Set<CardSubtype> subtypeCreatureContext,
-                                                   Set<CardSubtype> subtypeSpellOrAbilityContext,
-                                                   boolean creatureSpellOnlyContext,
-                                                   boolean artifactAbilityOnlyContext,
-                                                   boolean legendarySpellOnlyContext,
-                                                   boolean manaValueAtLeastFourContext,
-                                                   Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext) {
-        return payable(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, legendarySpellOnlyContext,
-                manaValueAtLeastFourContext, subtypeOrPlaneswalkerSpellContext, null, false, null, false),
-                asGeneric(xValue) + additionalGenericCost);
-    }
-
-    public boolean canPayWithAdditionalGenericCost(ManaPool pool, int xValue, int additionalGenericCost,
-                                                   boolean artifactContext, boolean myrContext,
-                                                   boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                                                   boolean instantSorceryOnlyColorlessContext,
-                                                   Set<CardSubtype> subtypeCreatureContext,
-                                                   Set<CardSubtype> subtypeSpellOrAbilityContext,
-                                                   boolean creatureSpellOnlyContext,
-                                                   boolean artifactAbilityOnlyContext,
-                                                   boolean legendarySpellOnlyContext,
-                                                   boolean manaValueAtLeastFourContext,
-                                                   Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext,
-                                                   Set<CardSubtype> subtypeCreatureSourceSpellOrAbilityContext) {
-        return payable(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, legendarySpellOnlyContext,
-                manaValueAtLeastFourContext, subtypeOrPlaneswalkerSpellContext,
-                subtypeCreatureSourceSpellOrAbilityContext, false, null, false),
-                asGeneric(xValue) + additionalGenericCost);
-    }
-
-    public boolean canPayWithAdditionalGenericCost(ManaPool pool, int xValue, int additionalGenericCost,
-                                                   boolean artifactContext, boolean myrContext,
-                                                   boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                                                   boolean instantSorceryOnlyColorlessContext,
-                                                   Set<CardSubtype> subtypeCreatureContext,
-                                                   Set<CardSubtype> subtypeSpellOrAbilityContext,
-                                                   boolean creatureSpellOnlyContext,
-                                                   boolean artifactAbilityOnlyContext,
-                                                   boolean legendarySpellOnlyContext,
-                                                   boolean manaValueAtLeastFourContext,
-                                                   Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext,
-                                                   boolean powerstoneContext) {
-        return payable(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, legendarySpellOnlyContext,
-                manaValueAtLeastFourContext, subtypeOrPlaneswalkerSpellContext, null, powerstoneContext, null,
-                false), asGeneric(xValue) + additionalGenericCost);
-    }
-
-    public boolean canPayWithAdditionalGenericCost(ManaPool pool, int xValue, int additionalGenericCost,
-                                                   boolean artifactContext, boolean myrContext,
-                                                   boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                                                   boolean instantSorceryOnlyColorlessContext,
-                                                   Set<CardSubtype> subtypeCreatureContext,
-                                                   Set<CardSubtype> subtypeSpellOrAbilityContext,
-                                                   boolean creatureSpellOnlyContext,
-                                                   boolean artifactAbilityOnlyContext,
-                                                   boolean legendarySpellOnlyContext,
-                                                   boolean manaValueAtLeastFourContext,
-                                                   Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext,
-                                                   Set<CardSubtype> subtypeCreatureSourceSpellOrAbilityContext,
-                                                   boolean powerstoneContext) {
-        return payable(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, legendarySpellOnlyContext,
-                manaValueAtLeastFourContext, subtypeOrPlaneswalkerSpellContext,
-                subtypeCreatureSourceSpellOrAbilityContext, powerstoneContext, null, false),
-                asGeneric(xValue) + additionalGenericCost);
-    }
-
-    public boolean canPayWithAdditionalGenericCost(ManaPool pool, int xValue, int additionalGenericCost,
-                                                   boolean artifactContext, boolean myrContext,
-                                                   boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                                                   boolean instantSorceryOnlyColorlessContext,
-                                                   Set<CardSubtype> subtypeCreatureContext,
-                                                   Set<CardSubtype> subtypeSpellOrAbilityContext,
-                                                   boolean creatureSpellOnlyContext,
-                                                   boolean artifactAbilityOnlyContext,
-                                                   boolean legendarySpellOnlyContext,
-                                                   boolean manaValueAtLeastFourContext,
-                                                   Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext,
-                                                   Set<CardSubtype> subtypeCreatureSourceSpellOrAbilityContext,
-                                                   boolean powerstoneContext,
-                                                   Set<CardSubtype> subtypeSpellOnlyContext) {
-        return payable(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, legendarySpellOnlyContext,
-                manaValueAtLeastFourContext, subtypeOrPlaneswalkerSpellContext,
-                subtypeCreatureSourceSpellOrAbilityContext, powerstoneContext, subtypeSpellOnlyContext, false),
-                asGeneric(xValue) + additionalGenericCost);
-    }
-
-    public boolean canPayWithAdditionalGenericCost(ManaPool pool, int xValue, int additionalGenericCost,
-                                                   boolean artifactContext, boolean myrContext,
-                                                   boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                                                   boolean instantSorceryOnlyColorlessContext,
-                                                   Set<CardSubtype> subtypeCreatureContext,
-                                                   Set<CardSubtype> subtypeSpellOrAbilityContext,
-                                                   boolean creatureSpellOnlyContext,
-                                                   boolean artifactAbilityOnlyContext,
-                                                   boolean legendarySpellOnlyContext,
-                                                   boolean manaValueAtLeastFourContext,
-                                                   Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext,
-                                                   Set<CardSubtype> subtypeCreatureSourceSpellOrAbilityContext,
-                                                   boolean powerstoneContext,
-                                                   Set<CardSubtype> subtypeSpellOnlyContext,
-                                                   boolean colorlessSpellOrPermanentAbilityContext) {
-        return payable(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, legendarySpellOnlyContext,
-                manaValueAtLeastFourContext, subtypeOrPlaneswalkerSpellContext,
-                subtypeCreatureSourceSpellOrAbilityContext, powerstoneContext, subtypeSpellOnlyContext,
-                colorlessSpellOrPermanentAbilityContext), asGeneric(xValue) + additionalGenericCost);
-    }
-
-    public void pay(ManaPool pool, int xValue, boolean artifactContext) {
-        spend(pool, legacyContext(artifactContext, false, false, false, false, null, null, false, false, false,
-                false, null, null, false, null, false), asGeneric(xValue));
-    }
-
-    public void pay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext) {
-        spend(pool, legacyContext(artifactContext, myrContext, false, false, false, null, null, false, false, false,
-                false, null, null, false, null, false), asGeneric(xValue));
-    }
-
-    public void pay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                    boolean restrictedRedContext) {
-        spend(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, false, false, null, null, false,
-                false, false, false, null, null, false, null, false), asGeneric(xValue));
-    }
-
-    public void pay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                    boolean restrictedRedContext, boolean kickedOnlyGreenContext) {
-        spend(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext, false,
-                null, null, false, false, false, false, null, null, false, null, false), asGeneric(xValue));
-    }
-
-    public void pay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                    boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                    boolean instantSorceryOnlyColorlessContext) {
-        spend(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, null, null, false, false, false, false, null, null, false, null,
-                false), asGeneric(xValue));
-    }
-
-    public void pay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                    boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                    boolean instantSorceryOnlyColorlessContext, boolean powerstoneContext) {
-        spend(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, null, null, false, false, false, false, null, null,
-                powerstoneContext, null, false), asGeneric(xValue));
-    }
-
-    public void payWithAdditionalGenericCost(ManaPool pool, int xValue, int additionalGenericCost,
-                                             boolean artifactContext, boolean myrContext,
-                                             boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                                             boolean instantSorceryOnlyColorlessContext) {
-        spend(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, null, null, false, false, false, false, null, null, false, null,
-                false), asGeneric(xValue) + additionalGenericCost);
-    }
-
-    public void payWithAdditionalGenericCost(ManaPool pool, int xValue, int additionalGenericCost,
-                                             boolean artifactContext, boolean myrContext,
-                                             boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                                             boolean instantSorceryOnlyColorlessContext, boolean powerstoneContext) {
-        spend(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, null, null, false, false, false, false, null, null,
-                powerstoneContext, null, false), asGeneric(xValue) + additionalGenericCost);
-    }
-
-    public void pay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                    boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                    boolean instantSorceryOnlyColorlessContext, Set<CardSubtype> subtypeCreatureContext) {
-        spend(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, null, false, false, false, false, null,
-                null, false, null, false), asGeneric(xValue));
-    }
-
-    public void pay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                    boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                    boolean instantSorceryOnlyColorlessContext, Set<CardSubtype> subtypeCreatureContext,
-                    Set<CardSubtype> subtypeSpellOrAbilityContext) {
-        spend(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext, false,
-                false, false, false, null, null, false, null, false), asGeneric(xValue));
-    }
-
-    public void pay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                    boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                    boolean instantSorceryOnlyColorlessContext, Set<CardSubtype> subtypeCreatureContext,
-                    Set<CardSubtype> subtypeSpellOrAbilityContext, boolean creatureSpellOnlyContext) {
-        spend(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, false, false, false, null, null, false, null, false), asGeneric(xValue));
-    }
-
-    public void pay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                    boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                    boolean instantSorceryOnlyColorlessContext, Set<CardSubtype> subtypeCreatureContext,
-                    Set<CardSubtype> subtypeSpellOrAbilityContext, boolean creatureSpellOnlyContext,
-                    boolean artifactAbilityOnlyContext) {
-        spend(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, false, false, null, null, false, null, false),
-                asGeneric(xValue));
-    }
-
-    public void pay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                    boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                    boolean instantSorceryOnlyColorlessContext, Set<CardSubtype> subtypeCreatureContext,
-                    Set<CardSubtype> subtypeSpellOrAbilityContext, boolean creatureSpellOnlyContext,
-                    boolean artifactAbilityOnlyContext, boolean legendarySpellOnlyContext) {
-        spend(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, legendarySpellOnlyContext, false, null, null,
-                false, null, false), asGeneric(xValue));
-    }
-
-    public void pay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                    boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                    boolean instantSorceryOnlyColorlessContext, Set<CardSubtype> subtypeCreatureContext,
-                    Set<CardSubtype> subtypeSpellOrAbilityContext, boolean creatureSpellOnlyContext,
-                    boolean artifactAbilityOnlyContext, boolean legendarySpellOnlyContext,
-                    Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext) {
-        spend(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, legendarySpellOnlyContext, false,
-                subtypeOrPlaneswalkerSpellContext, null, false, null, false), asGeneric(xValue));
-    }
-
-    public void pay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                    boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                    boolean instantSorceryOnlyColorlessContext, Set<CardSubtype> subtypeCreatureContext,
-                    Set<CardSubtype> subtypeSpellOrAbilityContext, boolean creatureSpellOnlyContext,
-                    boolean artifactAbilityOnlyContext, boolean legendarySpellOnlyContext,
-                    boolean manaValueAtLeastFourContext) {
-        spend(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, legendarySpellOnlyContext,
-                manaValueAtLeastFourContext, null, null, false, null, false), asGeneric(xValue));
-    }
-
-    public void pay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                    boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                    boolean instantSorceryOnlyColorlessContext, Set<CardSubtype> subtypeCreatureContext,
-                    Set<CardSubtype> subtypeSpellOrAbilityContext, boolean creatureSpellOnlyContext,
-                    boolean artifactAbilityOnlyContext, boolean legendarySpellOnlyContext,
-                    boolean manaValueAtLeastFourContext,
-                    Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext) {
-        spend(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, legendarySpellOnlyContext,
-                manaValueAtLeastFourContext, subtypeOrPlaneswalkerSpellContext, null, false, null, false),
-                asGeneric(xValue));
-    }
-
-    public void pay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                    boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                    boolean instantSorceryOnlyColorlessContext, Set<CardSubtype> subtypeCreatureContext,
-                    Set<CardSubtype> subtypeSpellOrAbilityContext, boolean creatureSpellOnlyContext,
-                    boolean artifactAbilityOnlyContext, boolean legendarySpellOnlyContext,
-                    boolean manaValueAtLeastFourContext,
-                    Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext,
-                    boolean powerstoneContext) {
-        spend(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, legendarySpellOnlyContext,
-                manaValueAtLeastFourContext, subtypeOrPlaneswalkerSpellContext, null, powerstoneContext, null,
-                false), asGeneric(xValue));
-    }
-
-    public void pay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                    boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                    boolean instantSorceryOnlyColorlessContext, Set<CardSubtype> subtypeCreatureContext,
-                    Set<CardSubtype> subtypeSpellOrAbilityContext, boolean creatureSpellOnlyContext,
-                    boolean artifactAbilityOnlyContext, boolean legendarySpellOnlyContext,
-                    boolean manaValueAtLeastFourContext,
-                    Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext,
-                    Set<CardSubtype> subtypeCreatureSourceSpellOrAbilityContext) {
-        spend(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, legendarySpellOnlyContext,
-                manaValueAtLeastFourContext, subtypeOrPlaneswalkerSpellContext,
-                subtypeCreatureSourceSpellOrAbilityContext, false, null, false), asGeneric(xValue));
-    }
-
-    public void pay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                    boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                    boolean instantSorceryOnlyColorlessContext, Set<CardSubtype> subtypeCreatureContext,
-                    Set<CardSubtype> subtypeSpellOrAbilityContext, boolean creatureSpellOnlyContext,
-                    boolean artifactAbilityOnlyContext, boolean legendarySpellOnlyContext,
-                    boolean manaValueAtLeastFourContext,
-                    Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext,
-                    Set<CardSubtype> subtypeCreatureSourceSpellOrAbilityContext, boolean powerstoneContext) {
-        spend(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, legendarySpellOnlyContext,
-                manaValueAtLeastFourContext, subtypeOrPlaneswalkerSpellContext,
-                subtypeCreatureSourceSpellOrAbilityContext, powerstoneContext, null, false), asGeneric(xValue));
-    }
-
-    public void pay(ManaPool pool, int xValue, boolean artifactContext, boolean myrContext,
-                    boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                    boolean instantSorceryOnlyColorlessContext, Set<CardSubtype> subtypeCreatureContext,
-                    Set<CardSubtype> subtypeSpellOrAbilityContext, boolean creatureSpellOnlyContext,
-                    boolean artifactAbilityOnlyContext, boolean legendarySpellOnlyContext,
-                    boolean manaValueAtLeastFourContext,
-                    Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext,
-                    Set<CardSubtype> subtypeCreatureSourceSpellOrAbilityContext, boolean powerstoneContext,
-                    boolean colorlessSpellOrPermanentAbilityContext) {
-        spend(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, legendarySpellOnlyContext,
-                manaValueAtLeastFourContext, subtypeOrPlaneswalkerSpellContext,
-                subtypeCreatureSourceSpellOrAbilityContext, powerstoneContext, null,
-                colorlessSpellOrPermanentAbilityContext), asGeneric(xValue));
-    }
-
-    public void payWithAdditionalGenericCost(ManaPool pool, int xValue, int additionalGenericCost,
-                                             boolean artifactContext, boolean myrContext,
-                                             boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                                             boolean instantSorceryOnlyColorlessContext,
-                                             Set<CardSubtype> subtypeCreatureContext,
-                                             Set<CardSubtype> subtypeSpellOrAbilityContext,
-                                             boolean creatureSpellOnlyContext, boolean artifactAbilityOnlyContext,
-                                             boolean legendarySpellOnlyContext, boolean manaValueAtLeastFourContext,
-                                             Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext) {
-        spend(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, legendarySpellOnlyContext,
-                manaValueAtLeastFourContext, subtypeOrPlaneswalkerSpellContext, null, false, null, false),
-                asGeneric(xValue) + additionalGenericCost);
-    }
-
-    public void payWithAdditionalGenericCost(ManaPool pool, int xValue, int additionalGenericCost,
-                                             boolean artifactContext, boolean myrContext,
-                                             boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                                             boolean instantSorceryOnlyColorlessContext,
-                                             Set<CardSubtype> subtypeCreatureContext,
-                                             Set<CardSubtype> subtypeSpellOrAbilityContext,
-                                             boolean creatureSpellOnlyContext, boolean artifactAbilityOnlyContext,
-                                             boolean legendarySpellOnlyContext, boolean manaValueAtLeastFourContext,
-                                             Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext,
-                                             Set<CardSubtype> subtypeCreatureSourceSpellOrAbilityContext) {
-        spend(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, legendarySpellOnlyContext,
-                manaValueAtLeastFourContext, subtypeOrPlaneswalkerSpellContext,
-                subtypeCreatureSourceSpellOrAbilityContext, false, null, false),
-                asGeneric(xValue) + additionalGenericCost);
-    }
-
-    public void payWithAdditionalGenericCost(ManaPool pool, int xValue, int additionalGenericCost,
-                                             boolean artifactContext, boolean myrContext,
-                                             boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                                             boolean instantSorceryOnlyColorlessContext,
-                                             Set<CardSubtype> subtypeCreatureContext,
-                                             Set<CardSubtype> subtypeSpellOrAbilityContext,
-                                             boolean creatureSpellOnlyContext, boolean artifactAbilityOnlyContext,
-                                             boolean legendarySpellOnlyContext, boolean manaValueAtLeastFourContext,
-                                             Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext,
-                                             boolean powerstoneContext) {
-        spend(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, legendarySpellOnlyContext,
-                manaValueAtLeastFourContext, subtypeOrPlaneswalkerSpellContext, null, powerstoneContext, null,
-                false), asGeneric(xValue) + additionalGenericCost);
-    }
-
-    public void payWithAdditionalGenericCost(ManaPool pool, int xValue, int additionalGenericCost,
-                                             boolean artifactContext, boolean myrContext,
-                                             boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                                             boolean instantSorceryOnlyColorlessContext,
-                                             Set<CardSubtype> subtypeCreatureContext,
-                                             Set<CardSubtype> subtypeSpellOrAbilityContext,
-                                             boolean creatureSpellOnlyContext, boolean artifactAbilityOnlyContext,
-                                             boolean legendarySpellOnlyContext, boolean manaValueAtLeastFourContext,
-                                             Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext,
-                                             Set<CardSubtype> subtypeCreatureSourceSpellOrAbilityContext,
-                                             boolean powerstoneContext) {
-        spend(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, legendarySpellOnlyContext,
-                manaValueAtLeastFourContext, subtypeOrPlaneswalkerSpellContext,
-                subtypeCreatureSourceSpellOrAbilityContext, powerstoneContext, null, false),
-                asGeneric(xValue) + additionalGenericCost);
-    }
-
-    public void payWithAdditionalGenericCost(ManaPool pool, int xValue, int additionalGenericCost,
-                                             boolean artifactContext, boolean myrContext,
-                                             boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                                             boolean instantSorceryOnlyColorlessContext,
-                                             Set<CardSubtype> subtypeCreatureContext,
-                                             Set<CardSubtype> subtypeSpellOrAbilityContext,
-                                             boolean creatureSpellOnlyContext, boolean artifactAbilityOnlyContext,
-                                             boolean legendarySpellOnlyContext, boolean manaValueAtLeastFourContext,
-                                             Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext,
-                                             Set<CardSubtype> subtypeCreatureSourceSpellOrAbilityContext,
-                                             boolean powerstoneContext, Set<CardSubtype> subtypeSpellOnlyContext) {
-        spend(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, legendarySpellOnlyContext,
-                manaValueAtLeastFourContext, subtypeOrPlaneswalkerSpellContext,
-                subtypeCreatureSourceSpellOrAbilityContext, powerstoneContext, subtypeSpellOnlyContext, false),
-                asGeneric(xValue) + additionalGenericCost);
-    }
-
-    public void payWithAdditionalGenericCost(ManaPool pool, int xValue, int additionalGenericCost,
-                                             boolean artifactContext, boolean myrContext,
-                                             boolean restrictedRedContext, boolean kickedOnlyGreenContext,
-                                             boolean instantSorceryOnlyColorlessContext,
-                                             Set<CardSubtype> subtypeCreatureContext,
-                                             Set<CardSubtype> subtypeSpellOrAbilityContext,
-                                             boolean creatureSpellOnlyContext, boolean artifactAbilityOnlyContext,
-                                             boolean legendarySpellOnlyContext, boolean manaValueAtLeastFourContext,
-                                             Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> subtypeOrPlaneswalkerSpellContext,
-                                             Set<CardSubtype> subtypeCreatureSourceSpellOrAbilityContext,
-                                             boolean powerstoneContext, Set<CardSubtype> subtypeSpellOnlyContext,
-                                             boolean colorlessSpellOrPermanentAbilityContext) {
-        spend(pool, legacyContext(artifactContext, myrContext, restrictedRedContext, kickedOnlyGreenContext,
-                instantSorceryOnlyColorlessContext, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnlyContext, artifactAbilityOnlyContext, legendarySpellOnlyContext,
-                manaValueAtLeastFourContext, subtypeOrPlaneswalkerSpellContext,
-                subtypeCreatureSourceSpellOrAbilityContext, powerstoneContext, subtypeSpellOnlyContext,
-                colorlessSpellOrPermanentAbilityContext), asGeneric(xValue) + additionalGenericCost);
-    }
-
     /**
      * Check if the cost can be paid with convoke contributions.
      * Each convoke contribution pays for one mana: colored if it matches an unpaid colored or
@@ -2369,7 +1675,13 @@ public class ManaCost {
      * (generic only).
      */
     public boolean canPayWithConvoke(ManaPool pool, int additionalGenericCost, List<ManaColor> convokeContributions) {
-        if (canTreatConvokeAsRegularMana(pool)
+        return canPayWithConvoke(pool, ManaSpendContext.NONE, additionalGenericCost, convokeContributions);
+    }
+
+    /** {@link #canPayWithConvoke(ManaPool, int, List)} for the payment {@code context} describes. */
+    public boolean canPayWithConvoke(ManaPool pool, ManaSpendContext context, int additionalGenericCost,
+                                     List<ManaColor> convokeContributions) {
+        if (canTreatConvokeAsRegularMana(pool, context)
                 && hybridCosts.stream().allMatch(hybrid -> hybrid.genericAlternative() < 0)) {
             ManaPool augmentedPool = pool instanceof VirtualManaPool virtualPool
                     ? new VirtualManaPool(virtualPool)
@@ -2384,9 +1696,9 @@ public class ManaCost {
                 }
             }
             return remainingConvokeCost(additionalGenericCost, genericOnlyContributions)
-                    .canPay(augmentedPool);
+                    .canPay(augmentedPool, context, 0);
         }
-        return findConvokePaymentPlan(pool, additionalGenericCost, convokeContributions) != null;
+        return findConvokePaymentPlan(pool, context, additionalGenericCost, convokeContributions) != null;
     }
 
     /**
@@ -2395,14 +1707,20 @@ public class ManaCost {
      * hybrid cost, otherwise reduces generic cost.
      */
     public void payWithConvoke(ManaPool pool, int additionalGenericCost, List<ManaColor> convokeContributions) {
-        ManaCost remainingCost = findConvokePaymentPlan(pool, additionalGenericCost, convokeContributions);
+        payWithConvoke(pool, ManaSpendContext.NONE, additionalGenericCost, convokeContributions);
+    }
+
+    /** {@link #payWithConvoke(ManaPool, int, List)} for the payment {@code context} describes. */
+    public void payWithConvoke(ManaPool pool, ManaSpendContext context, int additionalGenericCost,
+                               List<ManaColor> convokeContributions) {
+        ManaCost remainingCost = findConvokePaymentPlan(pool, context, additionalGenericCost, convokeContributions);
         if (remainingCost == null) {
             throw new IllegalStateException("Mana cost cannot be paid with convoke");
         }
-        remainingCost.payWithAdditionalGenericCost(pool, 0, 0);
+        remainingCost.pay(pool, context, 0, 0);
     }
 
-    private ManaCost findConvokePaymentPlan(ManaPool pool, int additionalGenericCost,
+    private ManaCost findConvokePaymentPlan(ManaPool pool, ManaSpendContext context, int additionalGenericCost,
                                              List<ManaColor> convokeContributions) {
         Map<ManaColor, Integer> remainingColored = new EnumMap<>(coloredCosts);
         List<HybridSymbol> remainingHybrids = new ArrayList<>(hybridCosts);
@@ -2410,7 +1728,7 @@ public class ManaCost {
         List<ManaColor> contributions = convokeContributions != null
                 ? convokeContributions : List.of();
         Set<ConvokePaymentState> failedStates = new HashSet<>();
-        return findConvokePaymentPlan(pool, contributions, 0, remainingGeneric,
+        return findConvokePaymentPlan(pool, context, contributions, 0, remainingGeneric,
                 remainingColored, remainingHybrids, failedStates);
     }
 
@@ -2421,14 +1739,15 @@ public class ManaCost {
                 noPhyrexianCosts, hybridCosts, 0, legendarySourceCost, 0, cumulativeUpkeepPayment);
     }
 
-    private static boolean canTreatConvokeAsRegularMana(ManaPool pool) {
+    private static boolean canTreatConvokeAsRegularMana(ManaPool pool, ManaSpendContext context) {
         return pool != null
                 && (pool.getClass() == ManaPool.class || pool instanceof VirtualManaPool)
                 && pool.getTotalAllMana() == pool.getTotal()
-                && pool.getOpenPermissions().isNone();
+                && context.permissions().isNone();
     }
 
-    private ManaCost findConvokePaymentPlan(ManaPool pool, List<ManaColor> contributions, int index,
+    private ManaCost findConvokePaymentPlan(ManaPool pool, ManaSpendContext context, List<ManaColor> contributions,
+                                             int index,
                                              int remainingGeneric,
                                              Map<ManaColor, Integer> remainingColored,
                                              List<HybridSymbol> remainingHybrids,
@@ -2439,7 +1758,7 @@ public class ManaCost {
             ManaCost remainingCost = new ManaCost(
                     remainingGeneric, remainingColored, noPhyrexianCosts, canonicalHybrids, 0,
                     legendarySourceCost, 0, cumulativeUpkeepPayment);
-            if (remainingCost.canPay(pool)) {
+            if (remainingCost.canPay(pool, context, 0)) {
                 return remainingCost;
             }
             failedStates.add(new ConvokePaymentState(
@@ -2459,7 +1778,7 @@ public class ManaCost {
             if (coloredRemaining > 0) {
                 Map<ManaColor, Integer> nextColored = new EnumMap<>(remainingColored);
                 nextColored.put(contribution, coloredRemaining - 1);
-                plan = findConvokePaymentPlan(pool, contributions, index + 1,
+                plan = findConvokePaymentPlan(pool, context, contributions, index + 1,
                         remainingGeneric, nextColored, canonicalHybrids, failedStates);
                 if (plan != null) {
                     return plan;
@@ -2473,7 +1792,7 @@ public class ManaCost {
                 }
                 List<HybridSymbol> nextHybrids = new ArrayList<>(canonicalHybrids);
                 nextHybrids.remove(i);
-                plan = findConvokePaymentPlan(pool, contributions, index + 1,
+                plan = findConvokePaymentPlan(pool, context, contributions, index + 1,
                         remainingGeneric, remainingColored, nextHybrids, failedStates);
                 if (plan != null) {
                     return plan;
@@ -2482,7 +1801,7 @@ public class ManaCost {
         }
 
         if (remainingGeneric > 0) {
-            plan = findConvokePaymentPlan(pool, contributions, index + 1,
+            plan = findConvokePaymentPlan(pool, context, contributions, index + 1,
                     remainingGeneric - 1, remainingColored, canonicalHybrids, failedStates);
             if (plan != null) {
                 return plan;
@@ -2497,7 +1816,7 @@ public class ManaCost {
             List<HybridSymbol> nextHybrids = new ArrayList<>(canonicalHybrids);
             nextHybrids.set(i, new HybridSymbol(
                     hybrid.colors(), hybrid.genericAlternative() - 1, hybrid.phyrexianAlternative()));
-            plan = findConvokePaymentPlan(pool, contributions, index + 1,
+            plan = findConvokePaymentPlan(pool, context, contributions, index + 1,
                     remainingGeneric, remainingColored, nextHybrids, failedStates);
             if (plan != null) {
                 return plan;

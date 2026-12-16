@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.cast;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSpendContext;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -17,24 +18,27 @@ public final class ConvokePaymentSupport {
     private ConvokePaymentSupport() {
     }
 
-    /** Returns one contribution per creature, or null when no assignment pays the cost. */
-    public static List<ManaColor> choose(ManaCost cost, ManaPool pool, int additionalGenericCost,
-                                        List<Set<ManaColor>> creatureColors) {
+    /**
+     * Returns one contribution per creature, or null when no assignment pays the cost for the payment {@code context}
+     * describes.
+     */
+    public static List<ManaColor> choose(ManaCost cost, ManaPool pool, ManaSpendContext context,
+                                        int additionalGenericCost, List<Set<ManaColor>> creatureColors) {
         List<ManaColor> optimistic = new ArrayList<>();
         for (Set<ManaColor> colors : creatureColors) {
             if (colors.isEmpty()) optimistic.add(null);
             else optimistic.addAll(colors);
         }
-        if (!cost.canPayWithConvoke(pool, additionalGenericCost, optimistic)) return null;
-        return choose(cost, pool, additionalGenericCost, creatureColors, 0,
+        if (!cost.canPayWithConvoke(pool, context, additionalGenericCost, optimistic)) return null;
+        return choose(cost, pool, context, additionalGenericCost, creatureColors, 0,
                 new ArrayList<>(), new EnumMap<>(ManaColor.class), new HashSet<>());
     }
 
-    private static List<ManaColor> choose(ManaCost cost, ManaPool pool, int additionalGenericCost,
-                                          List<Set<ManaColor>> colors, int index,
+    private static List<ManaColor> choose(ManaCost cost, ManaPool pool, ManaSpendContext context,
+                                          int additionalGenericCost, List<Set<ManaColor>> colors, int index,
                                           List<ManaColor> contributions, Map<ManaColor, Integer> counts,
                                           Set<String> failed) {
-        if (cost.canPayWithConvoke(pool, additionalGenericCost, contributions)) {
+        if (cost.canPayWithConvoke(pool, context, additionalGenericCost, contributions)) {
             List<ManaColor> chosen = new ArrayList<>(contributions);
             while (chosen.size() < colors.size()) chosen.add(null);
             return chosen;
@@ -52,7 +56,7 @@ public final class ConvokePaymentSupport {
         for (ManaColor color : options) {
             contributions.add(color);
             if (color != null) counts.merge(color, 1, Integer::sum);
-            List<ManaColor> chosen = choose(cost, pool, additionalGenericCost, colors, index + 1,
+            List<ManaColor> chosen = choose(cost, pool, context, additionalGenericCost, colors, index + 1,
                     contributions, counts, failed);
             contributions.removeLast();
             if (color != null) {

@@ -21,6 +21,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -1125,7 +1126,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                 gameData, aiPlayer.getId(), card) + targetingTax;
         if (castCost.hasX() && xValue == null) {
             if (hasPermanentManaValueEqualsXTarget(card) || hasPermanentManaValueAtMostXTarget(card)) {
-                int maxX = manaManager.calculateMaxAffordableX(gameData, card, virtualPool, costModifier);
+                int maxX = manaManager.calculateMaxAffordableX(gameData, aiPlayer.getId(), card, virtualPool, costModifier);
                 maxX = manaManager.clampByXValueCap(gameData, aiPlayer.getId(), card, maxX);
                 maxX = Math.min(maxX, getMaxXForGraveyardRequirements(gameData, card, targetId));
                 maxX = Math.min(maxX, getMaxXForDiscardCost(gameData, card));
@@ -1483,7 +1484,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             if ((hasPermanentManaValueEqualsXTarget(card) || hasPermanentManaValueAtMostXTarget(card))
                     && gameData.manaCostOf(card).hasX()) {
                 int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card);
-                int maxX = manaManager.calculateMaxAffordableX(gameData, card, virtualPool, costModifier);
+                int maxX = manaManager.calculateMaxAffordableX(gameData, aiPlayer.getId(), card, virtualPool, costModifier);
                 maxX = manaManager.clampByXValueCap(gameData, aiPlayer.getId(), card, maxX);
                 if (maxX <= 0 || targetSelector.findValidPermanentTargetsForManaValueX(
                         gameData, card, aiPlayer.getId(), maxX).isEmpty()) {
@@ -1596,7 +1597,8 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                 int costMod = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card);
                 int effectiveCost = Math.max(0, gameData.manaValueOf(card) + costMod);
                 ManaCost cost = gameData.manaCostOf(card);
-                if (!cost.canPayWithConvoke(virtualPool, costMod, List.of())) {
+                if (!cost.canPayWithConvoke(virtualPool, spellContext(gameData, virtualPool, card, 0), costMod,
+                        List.of())) {
                     effectiveCost = Math.max(0,
                             effectiveCost - countUntappedConvokeCreatures(gameData, card));
                 }
@@ -2145,7 +2147,8 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             manaManager.tapSourcesForAbilityCost(
                     gameData, aiPlayer.getId(), best.ability().getManaCost(),
                     additionalGenericCost, manaTapAction(),
-                    best.ability().isRequiresTap() ? best.permanent().getId() : null);
+                    best.ability().isRequiresTap() ? best.permanent().getId() : null,
+                    ManaPaidFor.ability(best.permanent(), best.ability()));
             if (gameData.interaction.isAwaitingInput()) {
                 return true; // Mana ability triggered a pending choice
             }
@@ -2230,7 +2233,8 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             manaManager.tapSourcesForAbilityCost(
                     gameData, aiPlayer.getId(), ability.getManaCost(), additionalGenericCost,
                     manaTapAction(),
-                    ability.isRequiresTap() ? permanent.getId() : null);
+                    ability.isRequiresTap() ? permanent.getId() : null,
+                    ManaPaidFor.ability(permanent, ability));
             if (gameData.interaction.isAwaitingInput()) {
                 return true;
             }

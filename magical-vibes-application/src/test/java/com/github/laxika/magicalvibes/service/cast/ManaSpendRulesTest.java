@@ -484,16 +484,15 @@ class ManaSpendRulesTest {
         }
 
         @Test
-        @DisplayName("Opening a payment lets the pool spend exactly the restricted mana that payment accepts")
-        void openPaymentSetsAcceptance() {
+        @DisplayName("A payment's context lets it spend exactly the restricted mana in the pool that it accepts")
+        void contextSetsAcceptance() {
             new ManaRestriction.Spells().applyTo(pool, ManaColor.RED, 1);
             new ManaRestriction.Abilities().applyTo(pool, ManaColor.BLUE, 1);
-            ManaPool.OpenPayment previous = new ManaPool.OpenPayment(Set.of(new ManaRestriction.CommanderSpells()),
-                    null);
-            pool.openPayment(previous);
 
-            assertThat(rules.openPayment(gd, playerId, pool, activatedAbility)).isEqualTo(previous);
-            assertThat(pool.getOpenPayment().accepted()).containsExactly(new ManaRestriction.Abilities());
+            ManaSpendContext context = rules.contextFor(gd, playerId, pool, activatedAbility);
+
+            assertThat(context.purpose()).isEqualTo(ManaSpendContext.Purpose.ABILITY);
+            assertThat(context.acceptedRestrictions()).containsExactly(new ManaRestriction.Abilities());
         }
 
         @Test
@@ -766,15 +765,18 @@ class ManaSpendRulesTest {
         }
 
         @Test
-        @DisplayName("Spending firing riders first sets them on the pool and returns the previous ones")
-        void spendFiringRidersFirstSetsPool() {
+        @DisplayName("A spell's payment context spends first the mana whose riders fire for it, read from the pool given")
+        void spellContextCarriesFiringRiders() {
             ManaRider riot = new ManaRider.Riot();
-            pool.add(ManaColor.GREEN, 1);
-            pool.addRider(ManaColor.GREEN, 1, riot);
+            ManaPool copy = new ManaPool(pool);
+            copy.add(ManaColor.GREEN, 1);
+            copy.addRider(ManaColor.GREEN, 1, riot);
             spellHasTypes(CardType.CREATURE);
 
-            assertThat(rules.spendFiringRidersFirst(gd, playerId, spell)).isEmpty();
-            assertThat(pool.getFiringRiders()).containsExactly(riot);
+            assertThat(rules.contextFor(gd, playerId, copy, new ManaPaidFor.Spell(spell)).firingRiders())
+                    .containsExactly(riot);
+            assertThat(rules.contextFor(gd, playerId, new ManaPaidFor.Spell(spell)).firingRiders()).isEmpty();
+            assertThat(pool.getRiders()).isEmpty();
         }
     }
 
@@ -1056,123 +1058,74 @@ class ManaSpendRulesTest {
         }
 
         @Test
-        @DisplayName("Opening a payment opens its permissions, and a context for it carries them")
-        void openPaymentAndContextCarryPermissions() {
+        @DisplayName("A payment's context carries the permissions that apply to it")
+        void contextCarriesPermissions() {
             when(gameQueryService.canSpendWhiteManaAsRed(gd, playerId)).thenReturn(true);
-            ManaPaidFor resolution = new ManaPaidFor.ResolutionCost();
 
-            rules.openPayment(gd, playerId, pool, resolution);
-
-            assertThat(pool.getOpenPermissions().whiteAsRed()).isTrue();
-            assertThat(rules.contextFor(gd, playerId, resolution).permissions().whiteAsRed()).isTrue();
+            assertThat(rules.contextFor(gd, playerId, new ManaPaidFor.ResolutionCost()).permissions().whiteAsRed())
+                    .isTrue();
         }
 
         @Test
-        @DisplayName("Opening only permissions keeps the restricted mana the open payment judged")
-        void openPermissionsKeepsAcceptance() {
+        @DisplayName("A payment's context adds the permissions it is given to the ones that apply to it")
+        void contextAddsExtraPermissions() {
             when(gameQueryService.canSpendWhiteManaAsRed(gd, playerId)).thenReturn(true);
-            pool.openPayment(new ManaPool.OpenPayment(Set.of(new ManaRestriction.Abilities()), null));
 
-            rules.openPermissions(gd, playerId, pool, new ManaPaidFor.SpecialAction());
-
-            assertThat(pool.getOpenPayment().accepted()).containsExactly(new ManaRestriction.Abilities());
-            assertThat(pool.getOpenPermissions().whiteAsRed()).isTrue();
-        }
-
-        @Test
-        @DisplayName("A payment opened on a copy leaves the pool as it is, and nothing to open leaves the pool itself")
-        void withPaymentOpen() {
-            ManaPaidFor resolution = new ManaPaidFor.ResolutionCost();
-
-            assertThat(rules.withPaymentOpen(gd, playerId, pool, resolution, ManaSpendPermissions.NONE))
-                    .isSameAs(pool);
-
-            ManaPool opened = rules.withPaymentOpen(gd, playerId, pool, resolution,
+            ManaSpendContext context = rules.contextFor(gd, playerId, pool, new ManaPaidFor.ResolutionCost(),
                     ManaSpendPermissions.blueManaAsAnyColor());
 
-            assertThat(opened).isNotSameAs(pool);
-            assertThat(opened.getOpenPermissions()).isEqualTo(ManaSpendPermissions.blueManaAsAnyColor());
-            assertThat(pool.getOpenPayment()).isNull();
-        }
-
-        @Test
-        @DisplayName("A payment made with permissions sees them as well as the open payment's, which come back after")
-        void withPermissionsAddsToTheOpenPayment() {
-            when(gameQueryService.canSpendWhiteManaAsRed(gd, playerId)).thenReturn(true);
-            ManaPool.OpenPayment open = new ManaPool.OpenPayment(Set.of(new ManaRestriction.Abilities()),
-                    ManaSpendPermissions.blueManaAsAnyColor());
-            pool.openPayment(open);
-
-            ManaPool.OpenPayment during = rules.withPermissions(gd, playerId, pool, new ManaPaidFor.ResolutionCost(),
-                    pool::getOpenPayment);
-
-            assertThat(during.accepted()).containsExactly(new ManaRestriction.Abilities());
-            assertThat(during.permissions()).isEqualTo(
+            assertThat(context.permissions()).isEqualTo(
                     new ManaSpendPermissions(true, false, false, AnyManaSpending.NONE, false, true));
-            assertThat(pool.getOpenPayment()).isSameAs(open);
         }
 
         @Test
-        @DisplayName("With no payment open, a payment made with permissions judges restricted mana by what it pays for")
-        void withPermissionsWithNothingOpen() {
+        @DisplayName("A payment's context judges the pool's restricted mana by what the payment is for")
+        void contextJudgesRestrictedManaByPurpose() {
             when(gameQueryService.canSpendWhiteManaAsRed(gd, playerId)).thenReturn(true);
-
             new ManaRestriction.Spells().applyTo(pool, ManaColor.RED, 1);
             new ManaRestriction.SpellsProhibited().applyTo(pool, ManaColor.RED, 1);
 
-            ManaPool.OpenPayment during = rules.withPermissions(gd, playerId, pool, new ManaPaidFor.ResolutionCost(),
-                    pool::getOpenPayment);
+            ManaSpendContext context = rules.contextFor(gd, playerId, new ManaPaidFor.ResolutionCost());
 
-            assertThat(during.accepted()).containsExactly(new ManaRestriction.SpellsProhibited());
-            assertThat(during.spell()).isFalse();
-            assertThat(during.permissions().whiteAsRed()).isTrue();
-            assertThat(pool.getOpenPayment()).isNull();
+            assertThat(context.acceptedRestrictions()).containsExactly(new ManaRestriction.SpellsProhibited());
+            assertThat(context.purpose()).isEqualTo(ManaSpendContext.Purpose.RESOLUTION_COST);
+            assertThat(context.permissions().whiteAsRed()).isTrue();
         }
 
         @Test
-        @DisplayName("The open payment comes back even when the payment fails")
-        void withPermissionsRestoresOnFailure() {
-            Runnable failing = () -> {
-                throw new IllegalStateException("Not enough mana");
-            };
+        @DisplayName("Without rules, a payment's context is its kind and source alone; without a pool it accepts none")
+        void contextWithoutRulesOrPool() {
+            new ManaRestriction.SpellsProhibited().applyTo(pool, ManaColor.RED, 1);
 
-            assertThatThrownBy(() -> rules.withPermissions(gd, playerId, pool,
-                    new ManaPaidFor.ResolutionCost(), failing)).isInstanceOf(IllegalStateException.class);
+            ManaSpendContext withoutRules = ManaSpendRules.contextFor(null, gd, playerId, pool,
+                    new ManaPaidFor.Spell(spell));
 
-            assertThat(pool.getOpenPayment()).isNull();
+            assertThat(withoutRules.purpose()).isEqualTo(ManaSpendContext.Purpose.SPELL);
+            assertThat(withoutRules.source()).isSameAs(spell);
+            assertThat(withoutRules.acceptedRestrictions()).isEmpty();
+            assertThat(withoutRules.permissions()).isEqualTo(ManaSpendPermissions.NONE);
+            assertThat(rules.contextFor(gd, playerId, null, new ManaPaidFor.ResolutionCost()).acceptedRestrictions())
+                    .isEmpty();
         }
 
         @Test
-        @DisplayName("Without rules, or without a pool, the payment runs as it is")
-        void withPermissionsWithoutRulesOrPool() {
-            assertThat(ManaSpendRules.withPermissions(null, gd, playerId, pool, new ManaPaidFor.ResolutionCost(),
-                    pool::getOpenPayment)).isNull();
-            assertThat(rules.withPermissions(gd, playerId, null, new ManaPaidFor.ResolutionCost(), () -> true)).isTrue();
-            assertThat(ManaSpendRules.openedForQuestion(null, gd, playerId, pool, new ManaPaidFor.ResolutionCost()))
-                    .isSameAs(pool);
-            assertThat(pool.getOpenPayment()).isNull();
-        }
-
-        @Test
-        @DisplayName("A pool built for one question keeps the permissions opened on it")
-        void openedForQuestionKeepsPermissions() {
+        @DisplayName("A context built for a copy of the pool carries the permissions and leaves the pool as it is")
+        void contextForCopyKeepsPermissions() {
             when(gameQueryService.canSpendManaAsAnyColor(gd, playerId)).thenReturn(true);
 
-            ManaPool question = rules.openedForQuestion(gd, playerId, new ManaPool(pool), new ManaPaidFor.ResolutionCost());
+            ManaSpendContext context = rules.contextFor(gd, playerId, new ManaPool(pool),
+                    new ManaPaidFor.ResolutionCost());
 
-            assertThat(question.getOpenPermissions()).isEqualTo(AS_THOUGH_ANY_COLOR);
-            assertThat(pool.getOpenPayment()).isNull();
+            assertThat(context.permissions()).isEqualTo(AS_THOUGH_ANY_COLOR);
         }
 
         @Test
-        @DisplayName("Adding a spell's permissions returns the payment open before")
-        void addPermissionsReturnsThePreviousPayment() {
+        @DisplayName("A spell's payment context carries the spell's own permissions")
+        void spellContextCarriesSpellPermissions() {
             gd.perpetualAnyColorManaForCastCardIds.add(spell.getId());
 
-            ManaPool.OpenPayment previous = rules.addPermissions(gd, playerId, pool, new ManaPaidFor.Spell(spell));
-
-            assertThat(previous).isNull();
-            assertThat(pool.getOpenPermissions()).isEqualTo(AS_THOUGH_ANY_COLOR);
+            assertThat(rules.contextFor(gd, playerId, new ManaPaidFor.Spell(spell)).permissions())
+                    .isEqualTo(AS_THOUGH_ANY_COLOR);
         }
     }
 }

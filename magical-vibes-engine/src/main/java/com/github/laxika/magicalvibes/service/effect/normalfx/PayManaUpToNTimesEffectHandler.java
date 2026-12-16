@@ -128,13 +128,13 @@ public class PayManaUpToNTimesEffectHandler implements NormalEffectHandlerBean {
             return 0;
         }
 
-        ManaPool remaining = ManaSpendRules.openedForQuestion(manaSpendRules, gameData, playerId,
-                pool instanceof VirtualManaPool virtual ? new VirtualManaPool(virtual) : new ManaPool(pool),
-                new ManaPaidFor.ResolutionCost());
+        ManaPool remaining = pool instanceof VirtualManaPool virtual ? new VirtualManaPool(virtual) : new ManaPool(pool);
+        com.github.laxika.magicalvibes.model.ManaSpendContext context = ManaSpendRules.contextFor(manaSpendRules,
+                gameData, playerId, pool, new ManaPaidFor.ResolutionCost());
         ManaCost payment = new ManaCost(manaCost);
         int affordable = 0;
-        while (affordable < maximum && payment.canPayResolutionCost(remaining)) {
-            payment.payResolutionCost(remaining);
+        while (affordable < maximum && payment.canPayResolutionCost(remaining, context)) {
+            payment.payResolutionCost(remaining, context, 0);
             affordable++;
         }
         return affordable;

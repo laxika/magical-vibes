@@ -20,6 +20,7 @@ import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPaymentIntent;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingManaActivation;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -392,8 +393,8 @@ public class GameService {
         ManaPool pool = gameData.playerManaPools.get(player.getId());
         com.github.laxika.magicalvibes.model.ManaCost cost = chosen == null ? null : gameData.manaCostOf(chosen);
         if (cost != null && pool != null) {
-            if (!cost.hasX() && ManaSpendRules.withPermissions(manaSpendRules, gameData, player.getId(), pool,
-                    new ManaPaidFor.Spell(chosen), () -> cost.canPay(pool))) {
+            if (!cost.hasX() && cost.canPay(pool, ManaSpendRules.contextFor(manaSpendRules, gameData, player.getId(),
+                    pool, new ManaPaidFor.Spell(chosen)), 0)) {
                 throw new IllegalStateException(
                         "Mana can only be produced to be spent on " + chosen.getName());
             }
@@ -510,10 +511,12 @@ public class GameService {
             // Each restriction is ignored separately, so a player who can't afford every unpaid one
             // pays for as many as the pool covers.
             ManaPool pool = gameData.playerManaPools.get(player.getId());
+            ManaSpendContext context = specialActionContext(gameData, player.getId(), pool,
+                    new ManaPaidFor.SpecialAction());
             int payableCount = 0;
             if (pool != null) {
                 for (int count = unpaidArbiterIds.size(); count >= 1; count--) {
-                    if (new ManaCost("{" + (count * 2) + "}").canPayForSpecialAction(pool)) {
+                    if (new ManaCost("{" + (count * 2) + "}").canPayForSpecialAction(pool, context)) {
                         payableCount = count;
                         break;
                     }
@@ -524,7 +527,7 @@ public class GameService {
             }
 
             int totalCost = payableCount * 2;
-            new ManaCost("{" + totalCost + "}").payForSpecialAction(pool);
+            new ManaCost("{" + totalCost + "}").payForSpecialAction(pool, context);
 
             Set<UUID> paidSet = gameData.paidSearchTaxPermanentIds
                     .computeIfAbsent(player.getId(), k -> ConcurrentHashMap.newKeySet());
@@ -574,19 +577,11 @@ public class GameService {
             ManaCost cost = castingCostService == null
                     ? new ManaCost("{2}")
                     : castingCostService.getForetellActionCost(gameData, player.getId());
-            ManaPool.SpecialActionManaState specialActionMana = pool != null
-                    ? pool.promoteSpecialActionMana() : null;
-            openSpecialActionPayment(gameData, player.getId(), pool, ManaPaidFor.foretell());
-            try {
-                if (pool == null || !cost.canPay(pool)) {
-                    throw new IllegalStateException("Not enough mana to foretell");
-                }
-                cost.pay(pool);
-            } finally {
-                if (specialActionMana != null) {
-                    pool.restorePromotedSpecialActionMana(specialActionMana);
-                }
+            ManaSpendContext context = specialActionContext(gameData, player.getId(), pool, ManaPaidFor.foretell());
+            if (pool == null || !cost.canPayForSpecialAction(pool, context)) {
+                throw new IllegalStateException("Not enough mana to foretell");
             }
+            cost.payForSpecialAction(pool, context);
             hand.remove(cardIndex);
             gameData.addForetoldCardToExile(player.getId(), card, foretellCost);
             ActionEvents.foretold(gameData, player.getId(), card);
@@ -637,20 +632,12 @@ public class GameService {
                     : castingCostService.getRoomUnlockCost(
                     gameData, player.getId(), room.getCard(), doorIndex);
             ManaPool pool = gameData.playerManaPools.get(player.getId());
-            ManaPool.SpecialActionManaState specialActionMana = pool != null
-                    ? pool.promoteSpecialActionMana() : null;
-            openSpecialActionPayment(gameData, player.getId(), pool, ManaPaidFor.unlockDoor(room));
-            try {
-                if (pool == null || !cost.canPay(pool)) {
-                    throw new IllegalStateException("Not enough mana to unlock that Room door");
-                }
-                spellCastingService.payManaCostWithPhyrexianAlternatives(
-                        gameData, player.getId(), cost, pool, 0);
-            } finally {
-                if (specialActionMana != null) {
-                    pool.restorePromotedSpecialActionMana(specialActionMana);
-                }
+            ManaSpendContext context = specialActionContext(gameData, player.getId(), pool,
+                    ManaPaidFor.unlockDoor(room));
+            if (pool == null || !cost.canPayForSpecialAction(pool, context)) {
+                throw new IllegalStateException("Not enough mana to unlock that Room door");
             }
+            spellCastingService.payManaCostWithPhyrexianAlternatives(gameData, player.getId(), cost, pool, context, 0);
 
             boolean wasFullyUnlocked = room.isRoomFullyUnlocked();
             room.unlockRoomDoor(doorIndex);
@@ -1214,56 +1201,49 @@ public class GameService {
                 if (pool == null) {
                     pool = new ManaPool();
                 }
-                ManaPool.SpecialActionManaState specialActionMana = pool.promoteSpecialActionMana();
-                openSpecialActionPayment(gameData, player.getId(), pool,
-                        ManaPaidFor.turnFaceUp(permanent, faceUpCost(permanent, !manifestedOrCloaked)));
-                try {
-                    if (manifestedOrCloaked && cost.hasX() && xValue == null) {
-                        // CR 107.3g: a card off the stack treats the {X} in its mana cost as 0, so a manifested or
-                        // cloaked creature turned face up for its mana cost never asks for X.
-                        xValue = 0;
-                    }
-                    if (cost.hasX() && xValue == null) {
-                        ManaPool potentialPool = potentialManaService != null
-                                ? ManaSpendRules.openedForQuestion(manaSpendRules, gameData, player.getId(),
-                                potentialManaService.buildManaWindowPool(gameData, player.getId()),
-                                ManaPaidFor.turnFaceUp(permanent, faceUpCost(permanent, !manifestedOrCloaked)))
-                                : pool;
-                        int maxX = cost.calculateMaxX(potentialPool);
-                        if (maxX <= 0 && !cost.canPay(pool, 0)) {
-                            throw new IllegalStateException("Not enough mana to turn the permanent face up");
-                        }
-                        beginTurnFaceUpXChoice(gameData, player, permanent, faceUpCost, maxX);
-                        return;
-                    }
-                    int effectiveXValue = xValue != null ? xValue : 0;
-                    if (effectiveXValue < 0 || !cost.canPay(pool, effectiveXValue)) {
-                        ManaPool potentialPool = potentialManaService != null
-                                ? ManaSpendRules.openedForQuestion(manaSpendRules, gameData, player.getId(),
-                                potentialManaService.buildManaWindowPool(gameData, player.getId()),
-                                ManaPaidFor.turnFaceUp(permanent, faceUpCost(permanent, !manifestedOrCloaked)))
-                                : pool;
-                        if (cost.canPay(potentialPool, effectiveXValue)) {
-                            beginTurnFaceUpXChoice(gameData, player, permanent, faceUpCost,
-                                    cost.calculateMaxX(potentialPool));
-                            return;
-                        }
+                ManaPaidFor.SpecialAction turnFaceUp = ManaPaidFor.turnFaceUp(permanent,
+                        faceUpCost(permanent, !manifestedOrCloaked));
+                ManaSpendContext context = specialActionContext(gameData, player.getId(), pool, turnFaceUp);
+                if (manifestedOrCloaked && cost.hasX() && xValue == null) {
+                    // CR 107.3g: a card off the stack treats the {X} in its mana cost as 0, so a manifested or
+                    // cloaked creature turned face up for its mana cost never asks for X.
+                    xValue = 0;
+                }
+                if (cost.hasX() && xValue == null) {
+                    ManaPool potentialPool = potentialManaService != null
+                            ? potentialManaService.buildManaWindowPool(gameData, player.getId()) : pool;
+                    int maxX = cost.calculateMaxX(potentialPool,
+                            specialActionContext(gameData, player.getId(), potentialPool, turnFaceUp), 0);
+                    if (maxX <= 0 && !cost.canPay(pool, context, 0)) {
                         throw new IllegalStateException("Not enough mana to turn the permanent face up");
+                    }
+                    beginTurnFaceUpXChoice(gameData, player, permanent, faceUpCost, maxX);
+                    return;
                 }
-                    if (!manifestedOrCloaked && morphSacrificeCost != null
-                            && spellCastingService.askMorphSacrificeCostFirst(
-                            gameData, player, additionalCostPermanentIds)) {
-                        gameData.pendingDeathReplacementChoiceReplay = new GameData.TurnFaceUpReplay(player,
-                                permanent.getId(), revealedHandCardIndex, List.copyOf(additionalCostPermanentIds),
-                                xValue, payMorphCost);
-                        mutationCoordinator.invalidateAllPlayerViews(gameData);
+                int effectiveXValue = xValue != null ? xValue : 0;
+                if (effectiveXValue < 0 || !cost.canPay(pool, context, effectiveXValue)) {
+                    ManaPool potentialPool = potentialManaService != null
+                            ? potentialManaService.buildManaWindowPool(gameData, player.getId()) : pool;
+                    ManaSpendContext potentialContext = specialActionContext(gameData, player.getId(),
+                            potentialPool, turnFaceUp);
+                    if (cost.canPay(potentialPool, potentialContext, effectiveXValue)) {
+                        beginTurnFaceUpXChoice(gameData, player, permanent, faceUpCost,
+                                cost.calculateMaxX(potentialPool, potentialContext, 0));
                         return;
                     }
-                    spellCastingService.payManaCostWithPhyrexianAlternatives(
-                            gameData, player.getId(), cost, pool, effectiveXValue);
-                } finally {
-                    pool.restorePromotedSpecialActionMana(specialActionMana);
+                    throw new IllegalStateException("Not enough mana to turn the permanent face up");
                 }
+                if (!manifestedOrCloaked && morphSacrificeCost != null
+                        && spellCastingService.askMorphSacrificeCostFirst(
+                        gameData, player, additionalCostPermanentIds)) {
+                    gameData.pendingDeathReplacementChoiceReplay = new GameData.TurnFaceUpReplay(player,
+                            permanent.getId(), revealedHandCardIndex, List.copyOf(additionalCostPermanentIds),
+                            xValue, payMorphCost);
+                    mutationCoordinator.invalidateAllPlayerViews(gameData);
+                    return;
+                }
+                spellCastingService.payManaCostWithPhyrexianAlternatives(
+                        gameData, player.getId(), cost, pool, context, effectiveXValue);
             }
             if (!manifestedOrCloaked && morphAdditionalCost != null) {
                 spellCastingService.payMorphAdditionalCost(
@@ -1319,23 +1299,26 @@ public class GameService {
             cost = castingCostService.applyManaCostPaymentAlternatives(gameData, playerId, cost);
         }
         ManaPool actualPool = gameData.playerManaPools.get(playerId);
-        ManaPool pool = actualPool == null ? new ManaPool() : new ManaPool(actualPool);
-        pool.promoteSpecialActionMana();
-        openSpecialActionPayment(gameData, playerId, pool,
-                ManaPaidFor.turnFaceUp(permanent, faceUpCost(permanent, morphPayment)));
-        return cost.canPay(pool, 0);
+        ManaPool pool = actualPool == null ? new ManaPool() : actualPool;
+        return cost.canPay(pool, specialActionContext(gameData, playerId, pool,
+                ManaPaidFor.turnFaceUp(permanent, faceUpCost(permanent, morphPayment))), 0);
     }
 
     /**
-     * Opens on {@code pool}, already opened for a special action by {@link ManaPool#promoteSpecialActionMana}, the
-     * payment for {@code action}, so restricted mana is judged against what the action is. Closing the special
-     * action's payment ({@link ManaPool#restorePromotedSpecialActionMana}) closes this one too.
+     * {@code playerId}'s payment from {@code pool}, their pool or a copy of it, for {@code paidFor}: the mana it may
+     * spend and how ({@link ManaSpendRules#contextFor}). Building it only reads the game.
      */
-    private void openSpecialActionPayment(GameData gameData, UUID playerId, ManaPool pool,
-                                          ManaPaidFor.SpecialAction action) {
-        if (pool != null && manaSpendRules != null) {
-            manaSpendRules.openPayment(gameData, playerId, pool, action);
-        }
+    public ManaSpendContext manaSpendContext(GameData gameData, UUID playerId, ManaPool pool, ManaPaidFor paidFor) {
+        return ManaSpendRules.contextFor(manaSpendRules, gameData, playerId, pool, paidFor);
+    }
+
+    /**
+     * {@code playerId}'s payment from {@code pool} for the special action {@code action}, so restricted mana is judged
+     * against what the action is.
+     */
+    private ManaSpendContext specialActionContext(GameData gameData, UUID playerId, ManaPool pool,
+                                                  ManaPaidFor.SpecialAction action) {
+        return ManaSpendRules.contextFor(manaSpendRules, gameData, playerId, pool, action);
     }
 
     /**

@@ -2001,12 +2001,14 @@ public class MultiPermanentChoiceHandlerService {
             com.github.laxika.magicalvibes.model.ManaPool pool = gameData.playerManaPools.get(actingPlayerId);
             boolean canPay = pool != null;
             com.github.laxika.magicalvibes.model.ManaPool remaining = canPay
-                    ? ManaSpendRules.openedForQuestion(manaSpendRules, gameData, actingPlayerId,
-                    new com.github.laxika.magicalvibes.model.ManaPool(pool), new ManaPaidFor.ResolutionCost()) : null;
+                    ? new com.github.laxika.magicalvibes.model.ManaPool(pool) : null;
+            com.github.laxika.magicalvibes.model.ManaSpendContext spendContext = canPay
+                    ? ManaSpendRules.contextFor(manaSpendRules, gameData, actingPlayerId, pool,
+                    new ManaPaidFor.ResolutionCost()) : null;
             for (int i = 0; canPay && i < permanentIds.size(); i++) {
-                canPay = cost.canPayResolutionCost(remaining);
+                canPay = cost.canPayResolutionCost(remaining, spendContext);
                 if (canPay) {
-                    cost.payResolutionCost(remaining);
+                    cost.payResolutionCost(remaining, spendContext, 0);
                 }
             }
             if (canPay) {

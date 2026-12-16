@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.amount.EventValue;
@@ -21,6 +22,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
+
+import java.util.Set;
+import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
@@ -52,9 +56,8 @@ public class PayAnyAmountOfColorManaToDealDamageToAnyTargetEffectHandler impleme
         if (gameData.chosenXValue != null) {
             int amount = gameData.chosenXValue;
             gameData.chosenXValue = null;
-            ManaPaidFor paidFor = new ManaPaidFor.ResolutionCost();
-            if (amount < 0 || !ManaSpendRules.withPermissions(manaSpendRules, gameData, controllerId, pool, paidFor,
-                    () -> xCost.canPay(pool, amount, payEffect.color(), 0))) {
+            ManaSpendContext context = resolutionCost(gameData, controllerId, pool);
+            if (amount < 0 || !xCost.canPay(pool, context, amount, Set.of(payEffect.color()), 0)) {
                 beginChoice(gameData, entry, xCost, payEffect.color());
                 return;
             }
@@ -65,8 +68,7 @@ public class PayAnyAmountOfColorManaToDealDamageToAnyTargetEffectHandler impleme
                 return;
             }
 
-            ManaSpendRules.withPermissions(manaSpendRules, gameData, controllerId, pool, paidFor,
-                    () -> xCost.pay(pool, amount, payEffect.color(), 0));
+            xCost.pay(pool, context, amount, Set.of(payEffect.color()), 0, false);
             gameLogService.append(gameData, GameLog.text(
                     playerName + " pays {" + amount + "}" + payEffect.color().getCode()
                             + " for " + cardName + "."));
@@ -77,9 +79,7 @@ public class PayAnyAmountOfColorManaToDealDamageToAnyTargetEffectHandler impleme
         }
 
         ManaColor color = payEffect.color();
-        int maxAmount = xCost.calculateMaxX(ManaSpendRules.openedForQuestion(manaSpendRules, gameData, controllerId,
-                potentialManaService.buildManaWindowPool(gameData, controllerId), new ManaPaidFor.ResolutionCost()),
-                color, 0);
+        int maxAmount = maxAmount(gameData, controllerId, xCost, color);
         if (maxAmount <= 0) {
             return;
         }
@@ -87,13 +87,22 @@ public class PayAnyAmountOfColorManaToDealDamageToAnyTargetEffectHandler impleme
     }
 
     private void beginChoice(GameData gameData, StackEntry entry, ManaCost xCost, ManaColor color) {
-        int maxAmount = xCost.calculateMaxX(ManaSpendRules.openedForQuestion(manaSpendRules, gameData,
-                entry.getControllerId(), potentialManaService.buildManaWindowPool(gameData, entry.getControllerId()),
-                new ManaPaidFor.ResolutionCost()), color, 0);
+        int maxAmount = maxAmount(gameData, entry.getControllerId(), xCost, color);
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.XValueChoice(
                 entry.getControllerId(), maxAmount,
                 "You may pay any amount of {" + color.getCode() + "} for "
                         + entry.getCard().getName() + ". It deals that much damage to any target.",
                 entry.getCard().getName(), true));
+    }
+
+    /** The most {@code color} mana {@code playerId} could pay, with the mana their untapped sources could add. */
+    private int maxAmount(GameData gameData, UUID playerId, ManaCost xCost, ManaColor color) {
+        ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
+        return xCost.calculateMaxX(potential, resolutionCost(gameData, playerId, potential), Set.of(color), 0);
+    }
+
+    /** {@code playerId}'s payment from {@code pool} while the effect resolves. */
+    private ManaSpendContext resolutionCost(GameData gameData, UUID playerId, ManaPool pool) {
+        return ManaSpendRules.contextFor(manaSpendRules, gameData, playerId, pool, new ManaPaidFor.ResolutionCost());
     }
 }

@@ -44,6 +44,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.service.cast.ConvokePaymentSupport;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
@@ -1452,15 +1453,14 @@ public class MayCastHandlerService {
                 && gameData.manaCostOf(spellCard) != null && gameData.manaCostOf(spellCard).hasX()) {
             int tax = castingCostService.getCastCostModifier(
                     gameData, player.getId(), spellCard, 0, Zone.GRAVEYARD);
-            var virtualPool = ManaSpendRules.openedForQuestion(manaSpendRules, gameData, player.getId(),
-                    potentialManaService.buildManaWindowPool(gameData, player.getId()),
-                    new ManaPaidFor.Spell(spellCard));
+            ManaPool virtualPool = potentialManaService.buildManaWindowPool(gameData, player.getId());
             var parsedCost = gameData.manaCostOf(spellCard);
             int maxX = castEffect.anyManaType()
                     ? (virtualPool.getTotal() - tax - parsedCost.getGenericCost()
                     - parsedCost.getColoredCosts().values().stream().mapToInt(Integer::intValue).sum())
                     / parsedCost.getXSymbolCount()
-                    : parsedCost.calculateMaxX(virtualPool, tax);
+                    : parsedCost.calculateMaxX(virtualPool,
+                    spellContext(gameData, player.getId(), virtualPool, spellCard), tax);
             interactionHandlerRegistry.begin(gameData, new PendingInteraction.XValueChoice(
                     player.getId(), 0, Math.max(0, maxX), "Choose a value for X to cast "
                     + spellCard.getName() + ".", spellCard.getName(), true,
@@ -2219,9 +2219,7 @@ public class MayCastHandlerService {
 
         int additionalCost = castingCostService.getCastCostModifier(
                 gameData, player.getId(), cardToCast, 0, Zone.HAND);
-        if (!ManaSpendRules.withPermissions(manaSpendRules, gameData, player.getId(), pool,
-                new ManaPaidFor.Spell(cardToCast),
-                () -> cost.canPayWithAdditionalGenericCost(pool, 0, additionalCost))) {
+        if (!cost.canPay(pool, spellContext(gameData, player.getId(), pool, cardToCast), 0, additionalCost)) {
             gameLogService.append(gameData, GameLog.textCardText(
                     playerName + " cannot pay " + costStr + " to cast ", cardToCast, " for its miracle cost."));
             log.info("Game {} - {} can't pay miracle cost {} for {}", gameData.id, playerName, costStr, cardToCast.getName());
@@ -2253,16 +2251,14 @@ public class MayCastHandlerService {
         ManaCost cost = new ManaCost(costStr);
         int tax = castingCostService.getCastCostModifier(gameData, player.getId(), cardToCast, 0,
                 "madness".equals(costLabel) ? Zone.EXILE : Zone.HAND);
-        ManaPaidFor paidFor = new ManaPaidFor.Spell(cardToCast);
-        ManaPool potential = ManaSpendRules.openedForQuestion(manaSpendRules, gameData, player.getId(),
-                potentialManaService.buildManaWindowPool(gameData, player.getId()), paidFor);
-        int maxX = Math.min(cost.calculateMaxX(potential, tax - xReduction),
+        ManaPool potential = potentialManaService.buildManaWindowPool(gameData, player.getId());
+        ManaSpendContext potentialContext = spellContext(gameData, player.getId(), potential, cardToCast);
+        int maxX = Math.min(cost.calculateMaxX(potential, potentialContext, tax - xReduction),
                 xScaledGraveyardTargetCap(gameData, player.getId(), cardToCast));
         ManaPool pool = gameData.playerManaPools.get(player.getId());
 
-        if (maxX <= 0 && !ManaSpendRules.withPermissions(manaSpendRules, gameData, player.getId(), pool, paidFor,
-                () -> cost.canPayWithAdditionalGenericCost(pool, 0, tax))
-                && !cost.canPayWithAdditionalGenericCost(potential, 0, tax)) {
+        if (maxX <= 0 && !cost.canPay(pool, spellContext(gameData, player.getId(), pool, cardToCast), 0, tax)
+                && !cost.canPay(potential, potentialContext, 0, tax)) {
             gameLogService.append(gameData, GameLog.textCardText(
                     player.getUsername() + " cannot pay " + costStr + " to cast ", cardToCast,
                     " for its " + costLabel + " cost."));
@@ -2371,14 +2367,12 @@ public class MayCastHandlerService {
         int additionalCost = castingCostService.getCastCostModifier(gameData, player.getId(), cardToCast,
                 chosenX, castFromExile ? Zone.EXILE : Zone.HAND)
                 - Math.min(interaction.xReduction(), chosenX * cost.getXSymbolCount());
-        ManaPaidFor paidFor = new ManaPaidFor.Spell(cardToCast);
-        if (!ManaSpendRules.withPermissions(manaSpendRules, gameData, player.getId(), pool, paidFor,
-                () -> cost.canPayWithAdditionalGenericCost(pool, chosenX, additionalCost))) {
+        if (!cost.canPay(pool, spellContext(gameData, player.getId(), pool, cardToCast), chosenX, additionalCost)) {
             // Only worth re-prompting while untapped sources could still cover the choice —
             // otherwise the cast is simply abandoned instead of looping on the prompt.
-            ManaPool potential = ManaSpendRules.openedForQuestion(manaSpendRules, gameData, player.getId(),
-                    potentialManaService.buildManaWindowPool(gameData, player.getId()), paidFor);
-            if (!cost.canPayWithAdditionalGenericCost(potential, chosenX, additionalCost)) {
+            ManaPool potential = potentialManaService.buildManaWindowPool(gameData, player.getId());
+            if (!cost.canPay(potential, spellContext(gameData, player.getId(), potential, cardToCast), chosenX,
+                    additionalCost)) {
                 gameLogService.append(gameData, GameLog.textCardText(
                         playerName + " cannot pay " + interaction.manaCost() + " to cast ",
                         cardToCast, " for its " + interaction.costLabel() + " cost."));
@@ -2491,9 +2485,8 @@ public class MayCastHandlerService {
                 || (gameQueryService.canPayLifeForCosts(gameData)
                 && gameQueryService.canPlayerLoseLife(gameData, player.getId())
                 && gameData.getLife(player.getId()) >= madnessLifeCost);
-        boolean poolPaysMadness = ManaSpendRules.withPermissions(manaSpendRules, gameData, player.getId(), pool,
-                new ManaPaidFor.Spell(cardToCast),
-                () -> cost.canPayWithAdditionalGenericCost(pool, 0, costModifier));
+        boolean poolPaysMadness = cost.canPay(pool, spellContext(gameData, player.getId(), pool, cardToCast), 0,
+                costModifier);
         List<UUID> convokeCandidates = poolPaysMadness || !madnessLifePayable
                 ? List.of() : madnessConvokeCandidates(gameData, player.getId(), cardToCast, cost, costModifier);
         if (!madnessLifePayable || !poolPaysMadness && convokeCandidates.isEmpty()) {
@@ -2529,8 +2522,8 @@ public class MayCastHandlerService {
 
         if (cardToCast.hasType(CardType.LAND)) {
             // Playing a land is a special action (CR 116.2a).
-            ManaSpendRules.withPermissions(manaSpendRules, gameData, player.getId(), pool,
-                    new ManaPaidFor.SpecialAction(), () -> cost.pay(pool));
+            cost.pay(pool, ManaSpendRules.contextFor(manaSpendRules, gameData, player.getId(), pool,
+                    new ManaPaidFor.SpecialAction()), 0);
             if (madnessLifeCost > 0) {
                 lifeSupport.applyLifePayment(gameData, player.getId(), madnessLifeCost, madnessPayment.lifeSource());
             }
@@ -2559,7 +2552,7 @@ public class MayCastHandlerService {
                         && !permanent.isTapped() && !permanent.isTapRestrictedUnlessAttacking()
                         && !gameQueryService.cantBeChosen(gameData, permanent))
                 .toList();
-        if (madnessConvokeContributions(gameData, playerId, cost, costModifier, creatures) == null) {
+        if (madnessConvokeContributions(gameData, playerId, card, cost, costModifier, creatures) == null) {
             return List.of();
         }
         return creatures.stream().map(Permanent::getId).toList();
@@ -2584,7 +2577,7 @@ public class MayCastHandlerService {
             }
             creatures.add(creature);
         }
-        return madnessConvokeContributions(gameData, playerId, new ManaCost(context.manaCost()),
+        return madnessConvokeContributions(gameData, playerId, context.card(), new ManaCost(context.manaCost()),
                 madnessCostModifier(gameData, playerId, context.card()), creatures);
     }
 
@@ -2593,7 +2586,7 @@ public class MayCastHandlerService {
         return castingCostService.getCastCostModifier(gameData, playerId, card, 0, Zone.EXILE);
     }
 
-    private List<ManaColor> madnessConvokeContributions(GameData gameData, UUID playerId, ManaCost cost,
+    private List<ManaColor> madnessConvokeContributions(GameData gameData, UUID playerId, Card card, ManaCost cost,
                                                         int costModifier, List<Permanent> creatures) {
         List<Set<ManaColor>> creatureColors = creatures.stream()
                 .map(creature -> gameQueryService.getEffectiveColors(gameData, creature).stream()
@@ -2601,7 +2594,8 @@ public class MayCastHandlerService {
                         .filter(java.util.Objects::nonNull)
                         .collect(java.util.stream.Collectors.toSet()))
                 .toList();
-        return ConvokePaymentSupport.choose(cost, gameData.playerManaPools.get(playerId), costModifier,
+        ManaPool pool = gameData.playerManaPools.get(playerId);
+        return ConvokePaymentSupport.choose(cost, pool, spellContext(gameData, playerId, pool, card), costModifier,
                 creatureColors);
     }
 
@@ -3109,9 +3103,13 @@ public class MayCastHandlerService {
     private boolean canPayAsSpellCost(GameData gameData, UUID playerId, Card card, String manaCost, Zone zone) {
         ManaPool pool = gameData.playerManaPools.get(playerId);
         int modifier = castingCostService.getCastCostModifier(gameData, playerId, card, 0, zone);
-        return pool != null && ManaSpendRules.withPermissions(manaSpendRules, gameData, playerId, pool,
-                new ManaPaidFor.Spell(card),
-                () -> new ManaCost(manaCost).canPayWithAdditionalGenericCost(pool, 0, modifier));
+        return pool != null && new ManaCost(manaCost).canPay(pool, spellContext(gameData, playerId, pool, card), 0,
+                modifier);
+    }
+
+    /** {@code playerId}'s payment from {@code pool} for casting {@code card}. */
+    private ManaSpendContext spellContext(GameData gameData, UUID playerId, ManaPool pool, Card card) {
+        return ManaSpendRules.contextFor(manaSpendRules, gameData, playerId, pool, new ManaPaidFor.Spell(card));
     }
 
     /**

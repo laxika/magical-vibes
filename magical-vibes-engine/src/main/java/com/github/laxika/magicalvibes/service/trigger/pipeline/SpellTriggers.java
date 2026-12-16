@@ -313,7 +313,7 @@ public class SpellTriggers {
 
     /**
      * One "copy that spell" delayed triggered ability for each mana with "when that mana is spent to cast an instant or
-     * sorcery spell, copy that spell" spent to cast it (Primal Wellspring, Pyromancer's Goggles; one each, CR 106.6a);
+     * sorcery spell, copy that spell" spent to cast it (Primal Wellspring, Pyromancer's Goggles; one each, CR 106.6);
      * the copy may choose new targets.
      */
     private void putManaLinkedSpellCopies(GameData gameData, SpellEvent.Cast event, StackEntry spellEntry, int copies) {
@@ -484,7 +484,7 @@ public class SpellTriggers {
     /**
      * One "copy that ability" delayed triggered ability of the mana ability that added it for each mana with "when that
      * mana is spent to cast a spell or activate an ability, copy that spell or ability" spent to activate it (Sunken
-     * Palace; CR 603.7a, 106.6a).
+     * Palace; CR 603.7a, 106.6).
      */
     private void putManaLinkedAbilityCopies(GameData gameData, SpellEvent.Activated activation) {
         StackEntry abilityEntry = activation.abilityEntry();

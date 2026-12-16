@@ -5,7 +5,7 @@ import java.util.Objects;
 /**
  * An additional effect a unit of mana carries for the spell or ability it is spent on, or a delayed "when this
  * mana is spent" trigger (CR 106.6). It doesn't change the mana's type; the pool keeps it on the unit when the unit
- * moves or changes color. Each spent unit carrying a rider makes its own effect or delayed trigger (CR 106.6a).
+ * moves or changes color. Each spent unit carrying a rider makes its own effect or delayed trigger (CR 106.6).
  * Whether a rider fires for what the mana pays for is decided by the engine.
  */
 public sealed interface ManaRider {

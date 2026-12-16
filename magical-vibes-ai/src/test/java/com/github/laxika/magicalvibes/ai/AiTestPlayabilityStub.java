@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaAbilities;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
@@ -111,7 +112,7 @@ final class AiTestPlayabilityStub {
                     if (!cost.canPay(pool, modifier)) {
                         return false;
                     }
-                    return !card.isRequiresCreatureMana() || cost.canPayCreatureOnly(pool, modifier);
+                    return !card.isRequiresCreatureMana() || cost.canPayCreatureOnly(pool, ManaSpendContext.NONE, modifier);
                 });
     }
 

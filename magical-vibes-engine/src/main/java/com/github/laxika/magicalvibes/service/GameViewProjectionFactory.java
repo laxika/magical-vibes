@@ -34,6 +34,7 @@ import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.ManaSpendPermissions;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -929,7 +930,7 @@ public class GameViewProjectionFactory {
                 ExiledCardEntry exiledEntry = gameData.findExiledCard(card.getId());
                 boolean fromOutsideGame = exiledEntry == null
                         && gameData.mayPlayFromOutsideGame(card.getId());
-                ManaPool cardPool = actionAvailabilityService.withSpellPaymentOpen(gameData, playerId, pool,
+                ManaSpendContext cardContext = actionAvailabilityService.spellContext(gameData, playerId, pool,
                         new ManaPaidFor.Spell(card).withCast(ManaPaidFor.CastFacts.from(
                                 fromOutsideGame ? Zone.OUTSIDE_GAME : Zone.EXILE)),
                         snowManaAsAnyColorIds.contains(card.getId()) ? ManaSpendPermissions.snowManaAsAnyColor()
@@ -1046,17 +1047,12 @@ public class GameViewProjectionFactory {
                         if (anyManaTypeIds.contains(card.getId())) {
                             int additionalCost = castingCostService.getCastCostModifier(
                                     gameData, playerId, card, 0, Zone.EXILE);
-                            canAfford = cost.canPayWithSpending(cardPool, additionalCost,
+                            canAfford = cost.canPayWithSpending(pool, cardContext, additionalCost,
                                     castingPermissionService.anyManaSpending(gameData, playerId, card.getId()));
                         } else {
                             int additionalCost = castingCostService.getCastCostModifier(
                                     gameData, playerId, card, 0, Zone.EXILE);
-                            boolean hasRestrictedRedContext = card.hasType(CardType.ARTIFACT)
-                                    || card.hasType(CardType.CREATURE);
-                            canAfford = hasRestrictedRedContext
-                                    ? cost.canPay(cardPool, additionalCost, false, false, hasRestrictedRedContext,
-                                    false, false, null, null, false, false, false, false, Set.of(), false)
-                                    : cost.canPay(cardPool, additionalCost);
+                            canAfford = cost.canPay(pool, cardContext, additionalCost);
                             // Check non-zero alternative cost from battlefield (e.g. Jodah)
                             if (!foretellPermission && !canAfford) {
                                 canAfford = castingCostService.canAffordAlternativeCostFromBattlefield(
@@ -1135,15 +1131,15 @@ public class GameViewProjectionFactory {
                 && gameQueryService.canPlayerLoseLife(gameData, playerId)
                 && gameQueryService.canPayLifeForCosts(gameData);
         if (!free && !forLife) {
-            ManaPool spellPool = actionAvailabilityService.withSpellPaymentOpen(gameData, playerId, pool,
+            ManaSpendContext spellContext = actionAvailabilityService.spellContext(gameData, playerId, pool,
                     new ManaPaidFor.Spell(adventure).withCast(ManaPaidFor.CastFacts.from(Zone.EXILE)));
             ManaCost cost = castingCostService.applyColoredManaCostReductions(
                     gameData, playerId, adventure, new ManaCost(gameData.baseManaCostOf(adventure)));
             int additionalCost = castingCostService.getCastCostModifier(gameData, playerId, adventure, 0, Zone.EXILE);
             boolean canAfford = anyManaTypeIds.contains(cardId)
-                    ? cost.canPayWithSpending(spellPool, additionalCost,
+                    ? cost.canPayWithSpending(pool, spellContext, additionalCost,
                     castingPermissionService.anyManaSpending(gameData, playerId, cardId))
-                    : cost.canPay(spellPool, additionalCost);
+                    : cost.canPay(pool, spellContext, additionalCost);
             if (!canAfford) {
                 return null;
             }
@@ -1169,10 +1165,8 @@ public class GameViewProjectionFactory {
             if (gameQueryService.canPayBlackManaWithLife(gameData, playerId)) {
                 abilityCost = abilityCost.withBlackManaAsPhyrexian();
             }
-            ManaCost payable = abilityCost;
-            if (pool != null && ManaSpendRules.withPermissions(manaSpendRules, gameData, playerId, pool,
-                    new ManaPaidFor.Ability(card, null, ManaPaidFor.AbilityKind.ACTIVATED),
-                    () -> payable.canPay(pool, 0))) {
+            if (pool != null && abilityCost.canPay(pool, manaSpendRules.contextFor(gameData, playerId, pool,
+                    new ManaPaidFor.Ability(card, null, ManaPaidFor.AbilityKind.ACTIVATED)), 0)) {
                 return true;
             }
         }
@@ -1310,10 +1304,10 @@ public class GameViewProjectionFactory {
             Card faceDown = CastingPermissionService.faceDownSpellCharacteristics(topCard);
             int faceDownCost = castingCostService.getCastCostModifierForFaceDownSpell(
                     gameData, playerId, faceDown, Zone.LIBRARY);
-            ManaPool faceDownPool = actionAvailabilityService.withSpellPaymentOpen(gameData, playerId,
-                    gameData.playerManaPools.get(playerId), ManaSpendRules.faceDownSpell(topCard));
+            ManaPool faceDownPool = gameData.playerManaPools.get(playerId);
             if (castingPermissionService.canCastFromTopOfLibraryNormally(gameData, playerId, faceDown)
-                    && new ManaCost("{3}").canPay(faceDownPool, faceDownCost)) {
+                    && new ManaCost("{3}").canPay(faceDownPool, actionAvailabilityService.spellContext(gameData,
+                    playerId, faceDownPool, ManaSpendRules.faceDownSpell(topCard)), faceDownCost)) {
                 topCard = faceDown;
                 castFaceDown = true;
             }
@@ -1446,12 +1440,12 @@ public class GameViewProjectionFactory {
                     gameData, playerId, topCard, castFaceDown ? new ManaCost("{3}") : new ManaCost(gameData.baseManaCostOf(topCard)));
             ManaPool pool = gameData.playerManaPools.get(playerId);
             ManaPool cardPool = pool;
-            cardPool = actionAvailabilityService.withSpellPaymentOpen(gameData, playerId, cardPool,
+            ManaSpendContext cardContext = actionAvailabilityService.spellContext(gameData, playerId, cardPool,
                     castFaceDown ? ManaSpendRules.faceDownSpell(topCard) : new ManaPaidFor.Spell(topCard));
             int additionalCost = castFaceDown
                     ? castingCostService.getCastCostModifierForFaceDownSpell(gameData, playerId, topCard, Zone.LIBRARY)
                     : castingCostService.getCastCostModifier(gameData, playerId, topCard, 0, Zone.LIBRARY);
-            boolean canAfford = cost.canPay(cardPool, additionalCost);
+            boolean canAfford = cost.canPay(cardPool, cardContext, additionalCost);
             if (!canAfford && castingPermissionService.canSpendAnyManaTypeToCast(gameData, playerId, topCard)) {
                 canAfford = cost.canPayAsGeneric(cardPool, 0, additionalCost);
             }

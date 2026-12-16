@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -364,11 +365,11 @@ public class FreeCastCostIncreaseSupport {
     public boolean manaPayableWithManaAbilities(GameData gameData, UUID casterId, ManaCost cost,
                                                 AnyManaSpending spending) {
         ManaPool pool = gameData.playerManaPools.get(casterId);
-        ManaPaidFor paidFor = new ManaPaidFor.Spell(null);
-        return pool != null && ManaSpendRules.withPermissions(manaSpendRules, gameData, casterId, pool, paidFor,
-                () -> cost.canPayWithSpending(pool, 0, spending))
-                || cost.canPayWithSpending(ManaSpendRules.openedForQuestion(manaSpendRules, gameData, casterId,
-                potentialManaService.buildManaWindowPool(gameData, casterId), paidFor), 0, spending);
+        if (pool != null && cost.canPayWithSpending(pool, spellContext(gameData, casterId, pool), 0, spending)) {
+            return true;
+        }
+        ManaPool potential = potentialManaService.buildManaWindowPool(gameData, casterId);
+        return cost.canPayWithSpending(potential, spellContext(gameData, casterId, potential), 0, spending);
     }
 
     /**
@@ -378,12 +379,17 @@ public class FreeCastCostIncreaseSupport {
      */
     public int maxXPayableWithManaAbilities(GameData gameData, UUID casterId, ManaCost cost) {
         ManaPool pool = gameData.playerManaPools.get(casterId);
-        ManaPaidFor paidFor = new ManaPaidFor.Spell(null);
-        int fromPool = pool == null ? -1 : ManaSpendRules.withPermissions(manaSpendRules, gameData, casterId, pool,
-                paidFor, () -> cost.canPay(pool, 0) ? cost.calculateMaxX(pool) : -1);
-        ManaPool potential = ManaSpendRules.openedForQuestion(manaSpendRules, gameData, casterId,
-                potentialManaService.buildManaWindowPool(gameData, casterId), paidFor);
-        int withAbilities = cost.canPay(potential, 0) ? cost.calculateMaxX(potential) : -1;
-        return Math.max(fromPool, withAbilities);
+        int fromPool = pool == null ? -1 : maxXPayable(cost, pool, spellContext(gameData, casterId, pool));
+        ManaPool potential = potentialManaService.buildManaWindowPool(gameData, casterId);
+        return Math.max(fromPool, maxXPayable(cost, potential, spellContext(gameData, casterId, potential)));
+    }
+
+    private static int maxXPayable(ManaCost cost, ManaPool pool, ManaSpendContext context) {
+        return cost.canPay(pool, context, 0) ? cost.calculateMaxX(pool, context, 0) : -1;
+    }
+
+    /** {@code casterId}'s payment from {@code pool} for the spell they are casting. */
+    private ManaSpendContext spellContext(GameData gameData, UUID casterId, ManaPool pool) {
+        return ManaSpendRules.contextFor(manaSpendRules, gameData, casterId, pool, new ManaPaidFor.Spell(null));
     }
 }

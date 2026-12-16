@@ -271,9 +271,10 @@ public class ExileReducedCastSupport {
                                    int genericCostReduction, boolean asOtherFace,
                                    boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard) {
         int tax = castingCostService.getCastCostModifier(gameData, player.getId(), card, 0, Zone.EXILE);
-        int maxX = gameData.manaCostOf(card).calculateMaxX(ManaSpendRules.openedForQuestion(manaSpendRules,
-                gameData, player.getId(), potentialManaService.buildManaWindowPool(gameData, player.getId()),
-                new ManaPaidFor.Spell(card)), tax);
+        com.github.laxika.magicalvibes.model.ManaPool potential =
+                potentialManaService.buildManaWindowPool(gameData, player.getId());
+        int maxX = gameData.manaCostOf(card).calculateMaxX(potential, ManaSpendRules.contextFor(manaSpendRules,
+                gameData, player.getId(), potential, new ManaPaidFor.Spell(card)), tax);
         PendingMayAbility ability = new PendingMayAbility(card, player.getId(),
                 List.<CardEffect>of(new MayCastExiledCardWithCostReductionEffect(genericCostReduction,
                         asOtherFace, putOnBottomOfOwnersLibraryInsteadOfGraveyard)),

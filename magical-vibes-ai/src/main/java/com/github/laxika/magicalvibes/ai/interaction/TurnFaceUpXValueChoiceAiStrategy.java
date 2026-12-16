@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.ai.interaction;
 
 import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -24,7 +25,10 @@ class TurnFaceUpXValueChoiceAiStrategy
         }
 
         ManaPool pool = ctx.gameData().playerManaPools.get(interaction.playerId());
-        int payableX = pool == null ? 0 : new ManaCost(interaction.manaCost()).calculateMaxX(pool);
+        ManaPaidFor paidFor = new ManaPaidFor.SpecialAction(ManaPaidFor.SpecialActionKind.TURN_FACE_UP,
+                ctx.gameQueryService().findPermanentById(ctx.gameData(), interaction.permanentId()), null);
+        int payableX = pool == null ? 0 : new ManaCost(interaction.manaCost())
+                .calculateMaxX(pool, ctx.gameActions().manaSpendContext(ctx.gameData(), pool, paidFor), 0);
         int chosenValue = Math.min(interaction.maxValue(), payableX);
 
         log.info("AI: Choosing X={} to turn {} face up in game {}",

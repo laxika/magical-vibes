@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.cast;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -20,7 +19,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -139,15 +137,14 @@ public class ManaChoiceNarrowingService {
             return null;
         }
         ActivatedAbility ability = abilities.get(index);
-        manaSpendRules.openPayment(gameData, playerId, pool, ManaPaidFor.ability(source, ability));
         String abilityCost = ability.getManaCost();
         if (abilityCost == null) {
             return null;
         }
         // Mirrors the affordability call in GameActionAvailabilityService.getPotentialPayableAbilityIndices
         // so an ability payment is priced exactly as its "potentially payable" highlight was.
-        return new ManaCost(abilityCost).canPay(pool, 0, false, false, false, false,
-                false, null, Set.of(), false, false);
+        return new ManaCost(abilityCost).canPay(pool, manaSpendRules.contextFor(gameData, playerId, pool,
+                ManaPaidFor.ability(source, ability)), 0);
     }
 
     /**

@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.ai.interaction;
 
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -29,7 +31,10 @@ class AlternateCastXValueChoiceAiStrategy
         }
 
         ManaPool pool = ctx.gameData().playerManaPools.get(interaction.playerId());
-        int payableX = pool == null ? 0 : new ManaCost(interaction.manaCost()).calculateMaxX(pool);
+        Card card = ctx.gameQueryService().findCardById(ctx.gameData(), interaction.cardId());
+        ManaPaidFor paidFor = card != null ? new ManaPaidFor.Spell(card) : new ManaPaidFor.ResolutionCost();
+        int payableX = pool == null ? 0 : new ManaCost(interaction.manaCost())
+                .calculateMaxX(pool, ctx.gameActions().manaSpendContext(ctx.gameData(), pool, paidFor), 0);
         int chosenValue = Math.min(interaction.maxValue(), payableX);
 
         log.info("AI: Choosing X={} for the {} cast of {} in game {}",

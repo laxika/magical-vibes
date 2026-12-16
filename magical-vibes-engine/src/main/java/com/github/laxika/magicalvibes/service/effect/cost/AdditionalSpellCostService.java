@@ -1011,8 +1011,8 @@ public class AdditionalSpellCostService {
             case PayManaCost cost -> {
                 ManaPool pool = gameData.playerManaPools.get(playerId);
                 boolean canPayMana = withoutManaCost
-                        ? pool != null && ManaSpendRules.withPermissions(manaSpendRules, gameData, playerId, pool,
-                        new ManaPaidFor.Spell(card), () -> new ManaCost(cost.manaCost()).canPay(pool))
+                        ? pool != null && new ManaCost(cost.manaCost()).canPay(pool, ManaSpendRules.contextFor(
+                        manaSpendRules, gameData, playerId, pool, new ManaPaidFor.Spell(card)), 0)
                         : canAffordManaOption(gameData, playerId, card, cost.manaCost());
                 if (!canPayMana) {
                     return false;
@@ -2089,9 +2089,8 @@ public class AdditionalSpellCostService {
         } else if (genericAdjustment > 0) {
             totalCost = totalCost.increasedBy(new ManaCost("{" + genericAdjustment + "}"));
         }
-        ManaCost payable = totalCost;
-        return ManaSpendRules.withPermissions(manaSpendRules, gameData, playerId, pool, new ManaPaidFor.Spell(card),
-                () -> payable.canPay(pool));
+        return totalCost.canPay(pool, ManaSpendRules.contextFor(manaSpendRules, gameData, playerId, pool,
+                new ManaPaidFor.Spell(card)), 0);
     }
 
     /**

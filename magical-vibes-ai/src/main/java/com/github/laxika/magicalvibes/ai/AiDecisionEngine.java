@@ -72,8 +72,10 @@ import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyar
 import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPaymentIntent;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.VirtualManaPool;
@@ -145,6 +147,8 @@ public abstract class AiDecisionEngine {
      * two steps that undo each other forever.
      */
     private static final int MAX_ATTACKER_DECLARATION_PASSES = 8;
+    /** A cost paid while a spell or ability resolves. */
+    private static final ManaPaidFor RESOLUTION_COST = new ManaPaidFor.ResolutionCost();
 
     protected final UUID gameId;
     protected final Player aiPlayer;
@@ -215,7 +219,8 @@ public abstract class AiDecisionEngine {
         this.castingCostService = castingCostService;
         this.castingPermissionService = castingPermissionService;
 
-        this.manaManager = new AiManaManager(gameQueryService, actionAvailabilityService.potentialManaService());
+        this.manaManager = new AiManaManager(gameQueryService, actionAvailabilityService.potentialManaService(),
+                actionAvailabilityService.manaSpendRules());
         BoardEvaluator boardEvaluator = new BoardEvaluator(gameQueryService);
         this.targetSelector = new AiTargetSelector(gameQueryService, targetValidationService,
                 targetLegalityService, boardEvaluator);
@@ -290,10 +295,13 @@ public abstract class AiDecisionEngine {
                     .findFirst().orElse(null);
             if (payment == null) return false;
             ManaCost cost = new ManaCost(payment.manaCost());
-            if (!cost.canPayForSpecialAction(gameData.playerManaPools.get(playerId))) {
-                manaManager.tapSourcesForCost(gameData, playerId, payment.manaCost(), 0, manaTapAction());
+            ManaPaidFor paidFor = new ManaPaidFor.SpecialAction();
+            if (!cost.canPayForSpecialAction(gameData.playerManaPools.get(playerId),
+                    manaManager.contextFor(gameData, playerId, paidFor))) {
+                manaManager.tapSourcesForCost(gameData, playerId, payment.manaCost(), 0, manaTapAction(), paidFor);
                 if (gameData.interaction.isAwaitingInput()) return true;
-                if (!cost.canPayForSpecialAction(gameData.playerManaPools.get(playerId))) return false;
+                if (!cost.canPayForSpecialAction(gameData.playerManaPools.get(playerId),
+                        manaManager.contextFor(gameData, playerId, paidFor))) return false;
             }
             int obligationsBefore = gameData.temporaryGlobalTriggeredAbilities.size();
             log.info("AI: Paying {} for {}'s delayed ability in game {}", payment.manaCost(),
@@ -527,7 +535,7 @@ public abstract class AiDecisionEngine {
             int spare = spareManaForPayment(gameData);
             if (spare > 0) {
                 manaManager.tapLandsForCost(gameData, aiPlayer.getId(), "{" + spare + "}", 0,
-                        manaTapAction(), true);
+                        manaTapAction(), true, RESOLUTION_COST);
             }
         }
         choiceHandler.handleActiveInteraction(gameData);
@@ -544,13 +552,21 @@ public abstract class AiDecisionEngine {
                 gameData.interaction.activeInteraction(PendingInteraction.AlternateCastXValueChoice.class);
         if (choice != null && aiPlayer.getId().equals(choice.playerId())) {
             ManaCost cost = new ManaCost(choice.manaCost());
-            int maxX = cost.calculateMaxX(gameData.playerManaPools.get(aiPlayer.getId()));
+            ManaPaidFor paidFor = alternateCastPaidFor(gameData, choice);
+            int maxX = cost.calculateMaxX(gameData.playerManaPools.get(aiPlayer.getId()),
+                    manaManager.contextFor(gameData, aiPlayer.getId(), paidFor), 0);
             if (maxX < choice.maxValue()) {
                 manaManager.tapLandsForCost(gameData, aiPlayer.getId(), choice.manaCost(),
-                        choice.maxValue(), manaTapAction(), true);
+                        choice.maxValue(), manaTapAction(), true, paidFor);
             }
         }
         choiceHandler.handleActiveInteraction(gameData);
+    }
+
+    /** Casting the card {@code choice} announces X for, or a cost paid during resolution when it can't be found. */
+    private ManaPaidFor alternateCastPaidFor(GameData gameData, PendingInteraction.AlternateCastXValueChoice choice) {
+        Card card = gameQueryService.findCardById(gameData, choice.cardId());
+        return card != null ? new ManaPaidFor.Spell(card) : RESOLUTION_COST;
     }
 
     /** Floats the full variable face-up cost before the strategy chooses a payable X. */
@@ -559,10 +575,13 @@ public abstract class AiDecisionEngine {
                 gameData.interaction.activeInteraction(PendingInteraction.TurnFaceUpXValueChoice.class);
         if (choice != null && aiPlayer.getId().equals(choice.playerId())) {
             ManaCost cost = new ManaCost(choice.manaCost());
-            int maxX = cost.calculateMaxX(gameData.playerManaPools.get(aiPlayer.getId()));
+            ManaPaidFor paidFor = new ManaPaidFor.SpecialAction(ManaPaidFor.SpecialActionKind.TURN_FACE_UP,
+                    gameQueryService.findPermanentById(gameData, choice.permanentId()), null);
+            int maxX = cost.calculateMaxX(gameData.playerManaPools.get(aiPlayer.getId()),
+                    manaManager.contextFor(gameData, aiPlayer.getId(), paidFor), 0);
             if (maxX < choice.maxValue()) {
                 manaManager.tapLandsForCost(gameData, aiPlayer.getId(), choice.manaCost(),
-                        choice.maxValue(), manaTapAction(), true);
+                        choice.maxValue(), manaTapAction(), true, paidFor);
             }
         }
         choiceHandler.handleActiveInteraction(gameData);
@@ -587,13 +606,14 @@ public abstract class AiDecisionEngine {
             int spare = spareManaForPayment(gameData);
             if (spare > 0) {
                 manaManager.tapLandsForCost(gameData, aiPlayer.getId(), "{" + spare + "}", 0,
-                        manaTapAction(), true);
+                        manaTapAction(), true, RESOLUTION_COST);
             }
             return gameData.playerManaPools.get(aiPlayer.getId()).getTotal() > 0;
         }
         manaManager.tapLandsForCost(gameData, aiPlayer.getId(), mayChoice.manaCost(), 0,
-                manaTapAction(), true);
-        return cost.canPay(gameData.playerManaPools.get(aiPlayer.getId()));
+                manaTapAction(), true, RESOLUTION_COST);
+        return cost.canPayResolutionCost(gameData.playerManaPools.get(aiPlayer.getId()),
+                manaManager.contextFor(gameData, aiPlayer.getId(), RESOLUTION_COST));
     }
 
     /**
@@ -1080,7 +1100,8 @@ public abstract class AiDecisionEngine {
             }
         }
         String taxCostStr = taxCost.toString();
-        manaManager.tapLandsForCost(gameData, actingPlayerId, taxCostStr, 0, manaTapAction(), true);
+        manaManager.tapLandsForCost(gameData, actingPlayerId, taxCostStr, 0, manaTapAction(), true,
+                new ManaPaidFor.CombatCost());
         // A mana source used to pay the tax may have been one of the selected attackers
         // (e.g. Leaden Myr tapped for mana). Remove any attackers that are now tapped.
         capped = capped.stream()
@@ -1228,7 +1249,7 @@ public abstract class AiDecisionEngine {
         int manaOwed = tax.mana(affordable);
         if (canTapForTax && manaOwed > 0) {
             manaManager.tapLandsForCost(gameData, defenderId, "{" + manaOwed + "}", 0,
-                    manaTapAction(), true);
+                    manaTapAction(), true, new ManaPaidFor.CombatCost());
             // A mana source tapped for the cost may have been one of the blockers (Llanowar Elves),
             // and a source can still refuse to tap — re-fit against what actually happened.
             affordable = affordable.stream()
@@ -2600,7 +2621,8 @@ public abstract class AiDecisionEngine {
                 : 0;
         for (int delveReduction = 0; delveReduction <= maximumDelveReduction; delveReduction++) {
             if (canPayManaCostWithDelveReduction(
-                    card, cost, pool, effectiveXValue, costModifier, delveReduction)) {
+                    card, cost, pool, spellContext(gameData, pool, card, effectiveXValue), effectiveXValue,
+                    costModifier, delveReduction)) {
                 return true;
             }
         }
@@ -2608,16 +2630,26 @@ public abstract class AiDecisionEngine {
     }
 
     private boolean canPayManaCostWithDelveReduction(Card card, ManaCost cost, ManaPool pool,
-                                                      int xValue, int costModifier,
+                                                      ManaSpendContext context, int xValue, int costModifier,
                                                       int delveReduction) {
         boolean canPay = cost.hasX()
-                ? cost.canPayWithAdditionalGenericCost(pool, xValue, costModifier - delveReduction)
-                : cost.canPay(pool, costModifier - delveReduction);
+                ? cost.canPay(pool, context, xValue, costModifier - delveReduction)
+                : cost.canPay(pool, context, costModifier - delveReduction);
         return canPay
                 && (!card.isRequiresCreatureMana()
-                || cost.canPayCreatureOnly(pool, costModifier - delveReduction))
+                || cost.canPayCreatureOnly(pool, context, costModifier - delveReduction))
                 && (!card.isRequiresBasicLandMana()
-                || cost.canPayBasicLandOnly(pool, xValue, costModifier - delveReduction));
+                || cost.canPayBasicLandOnly(pool, context, xValue, costModifier - delveReduction));
+    }
+
+    /** The AI's payment from {@code pool}, its pool or a copy of it, to cast {@code card} with X {@code xValue}. */
+    protected ManaSpendContext spellContext(GameData gameData, ManaPool pool, Card card, int xValue) {
+        return manaManager.contextFor(gameData, aiPlayer.getId(), pool, spellPaidFor(card, xValue));
+    }
+
+    /** Casting {@code card} unkicked with X {@code xValue}, or no X announced when {@code null}. */
+    protected static ManaPaidFor.Spell spellPaidFor(Card card, Integer xValue) {
+        return ManaPaidFor.Spell.of(card, false, xValue == null ? 0 : xValue);
     }
 
     /**
@@ -2655,7 +2687,7 @@ public abstract class AiDecisionEngine {
         }
         int stackSizeBeforePayment = gameData.stack.size();
         manaManager.tapLandsForCostExcluding(gameData, aiPlayer.getId(), new ManaCost("{0}"), increase,
-                manaTapAction(), false, excludedPermanentIds);
+                manaTapAction(), false, excludedPermanentIds, new ManaPaidFor.Spell(card));
         return paymentOpenedDecisionWindow(gameData, stackSizeBeforePayment);
     }
 
@@ -3754,7 +3786,8 @@ public abstract class AiDecisionEngine {
 
         for (int delveReduction = 0; delveReduction <= maximumDelveReduction; delveReduction++) {
             if (canPayManaCostWithDelveReduction(
-                    card, cost, virtualPool, effectiveXValue, costModifier, delveReduction)) {
+                    card, cost, virtualPool, spellContext(gameData, virtualPool, card, effectiveXValue),
+                    effectiveXValue, costModifier, delveReduction)) {
                 List<Integer> selectedIndices = new ArrayList<>(delveReduction);
                 for (int i = 0; i < delveReduction; i++) {
                     selectedIndices.add(i);
@@ -4015,10 +4048,11 @@ public abstract class AiDecisionEngine {
         }
         ManaCost cost = effectiveManaCost(gameData, card, manaCost);
         int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card);
-        return cost.canPay(virtualPool, costModifier)
-                && (!card.isRequiresCreatureMana() || cost.canPayCreatureOnly(virtualPool, costModifier))
+        ManaSpendContext context = spellContext(gameData, virtualPool, card, 0);
+        return cost.canPay(virtualPool, context, costModifier)
+                && (!card.isRequiresCreatureMana() || cost.canPayCreatureOnly(virtualPool, context, costModifier))
                 && (!card.isRequiresBasicLandMana()
-                || cost.canPayBasicLandOnly(virtualPool, 0, costModifier));
+                || cost.canPayBasicLandOnly(virtualPool, context, 0, costModifier));
     }
 
     /**
@@ -4076,7 +4110,8 @@ public abstract class AiDecisionEngine {
             return plan;
         }
         int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card);
-        int x = AiManaManager.calculateMaxAffordableX(card, cost, virtualPool, costModifier);
+        int x = AiManaManager.calculateMaxAffordableX(card, cost, virtualPool,
+                spellContext(gameData, virtualPool, card, 0), costModifier);
         x = manaManager.clampByXValueCap(gameData, aiPlayer.getId(), card, x);
         List<Integer> modeIndices = coe.decodeModeIndices(plan.modeIndex());
         List<UUID> targetIds = plan.targetIds();
@@ -4227,7 +4262,7 @@ public abstract class AiDecisionEngine {
             return null;
         }
         int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card);
-        int maxX = manaManager.calculateMaxAffordableX(gameData, card, virtualPool, costModifier);
+        int maxX = manaManager.calculateMaxAffordableX(gameData, aiPlayer.getId(), card, virtualPool, costModifier);
         maxX = manaManager.clampByXValueCap(gameData, aiPlayer.getId(), card, maxX);
         maxX = Math.min(maxX, coe.allowRepeatedModes() ? coe.choicesMax() : modes.size());
         for (int x = maxX; x >= Math.max(1, coe.choicesRequired()); x--) {
@@ -4617,16 +4652,17 @@ public abstract class AiDecisionEngine {
         boolean sacrificeAllowed = gameQueryService.canSacrificeCreaturesForCosts(gameData);
         Integer paidX = paidXValue(card, xValue);
         int effectiveXValue = paidX != null ? paidX : 0;
+        ManaSpendContext context = spellContext(gameData, pool, card, effectiveXValue);
         for (int count = 0; count <= creatures.size(); count++) {
             int reduction = count * reductionEffect.reductionPerCreature();
             int remainingModifier = costModifier - reduction;
             boolean canPay = cost.hasX()
-                    ? cost.canPayWithAdditionalGenericCost(pool, effectiveXValue, remainingModifier)
-                    : cost.canPay(pool, remainingModifier);
+                    ? cost.canPay(pool, context, effectiveXValue, remainingModifier)
+                    : cost.canPay(pool, context, remainingModifier);
             if (canPay && (!card.isRequiresCreatureMana()
-                    || cost.canPayCreatureOnly(pool, remainingModifier))
+                    || cost.canPayCreatureOnly(pool, context, remainingModifier))
                     && (!card.isRequiresBasicLandMana()
-                    || cost.canPayBasicLandOnly(pool, effectiveXValue, remainingModifier))) {
+                    || cost.canPayBasicLandOnly(pool, context, effectiveXValue, remainingModifier))) {
                 if (count == 0 || sacrificeAllowed) {
                     return new CostReductionPlan(
                             creatures.subList(0, count).stream().map(Permanent::getId).toList(), reduction);
@@ -4713,12 +4749,13 @@ public abstract class AiDecisionEngine {
         Integer paidX = paidXValue(card, xValue);
         int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card)
                 + targetingTax - delveReduction - costReduction;
+        ManaPaidFor.Spell paidFor = spellPaidFor(card, paidX);
         if (card.isRequiresBasicLandMana()) {
-            return manaManager.canPayBasicLandCost(gameData, aiPlayer.getId(), cost, costModifier);
+            return manaManager.canPayBasicLandCost(gameData, aiPlayer.getId(), cost, costModifier, paidFor);
         }
         if (card.isRequiresCreatureMana()) {
             return manaManager.canPayCost(gameData, aiPlayer.getId(), cost, costModifier,
-                    true, excludedPermanentIds);
+                    true, excludedPermanentIds, paidFor);
         }
         if (hasConvokeAbility(gameData, card)) {
             Map<UUID, ManaColor> convokeContributions = new LinkedHashMap<>();
@@ -4731,14 +4768,14 @@ public abstract class AiDecisionEngine {
             int additionalGenericCost = costModifier
                     + (cost.hasX() && paidX != null ? paidX : 0);
             return manaManager.canPayCostWithConvoke(gameData, aiPlayer.getId(), cost,
-                    additionalGenericCost, excludedPermanentIds, convokeContributions);
+                    additionalGenericCost, excludedPermanentIds, convokeContributions, paidFor);
         }
         if (cost.hasX() && paidX != null) {
             return manaManager.canPayXCost(gameData, aiPlayer.getId(), card, cost, paidX,
-                    costModifier, excludedPermanentIds);
+                    costModifier, excludedPermanentIds, paidFor);
         }
         return manaManager.canPayCost(gameData, aiPlayer.getId(), cost, costModifier,
-                false, excludedPermanentIds)
+                false, excludedPermanentIds, paidFor)
                 || permanentAlternativeManaCostToPlan(gameData, card, costModifier, excludedPermanentIds) != null;
     }
 
@@ -4763,7 +4800,7 @@ public abstract class AiDecisionEngine {
                 .filter(mana -> !mana.treasureManaOnly())
                 .map(mana -> new ManaCost(mana.manaCost()))
                 .filter(cost -> manaManager.canPayCost(gameData, aiPlayer.getId(), cost, costModifier,
-                        false, excludedPermanentIds))
+                        false, excludedPermanentIds, new ManaPaidFor.Spell(card)))
                 .findFirst().orElse(null);
     }
 
@@ -4786,28 +4823,29 @@ public abstract class AiDecisionEngine {
                 + targetingTax - delveReduction - costReduction;
         AiManaManager.ManaTapAction tap = manaTapAction();
         int stackSizeBeforePayment = gameData.stack.size();
+        Integer paidX = paidXValue(card, xValue);
+        ManaPaidFor.Spell paidFor = spellPaidFor(card, paidX);
 
         if (card.isRequiresBasicLandMana()) {
             manaManager.tapBasicLandsForCostExcluding(gameData, aiPlayer.getId(), cost,
-                    costModifier, tap, excludedPermanentIds);
+                    costModifier, tap, excludedPermanentIds, paidFor);
             return paymentOpenedDecisionWindow(gameData, stackSizeBeforePayment);
         }
         if (card.isRequiresCreatureMana()) {
             manaManager.tapCreaturesForCostExcluding(gameData, aiPlayer.getId(), cost,
-                    costModifier, tap, excludedPermanentIds);
+                    costModifier, tap, excludedPermanentIds, paidFor);
             return paymentOpenedDecisionWindow(gameData, stackSizeBeforePayment);
         }
 
-        Integer paidX = paidXValue(card, xValue);
         if (cost.hasX() && paidX != null) {
             manaManager.tapLandsForXSpellExcluding(gameData, aiPlayer.getId(), card, cost,
-                    paidX, costModifier, tap, excludedPermanentIds);
+                    paidX, costModifier, tap, excludedPermanentIds, paidFor);
         } else {
             ManaCost alternative = manaManager.canPayCost(gameData, aiPlayer.getId(), cost, costModifier,
-                    false, excludedPermanentIds)
+                    false, excludedPermanentIds, paidFor)
                     ? null : permanentAlternativeManaCostToPlan(gameData, card, costModifier, excludedPermanentIds);
             manaManager.tapLandsForCostExcluding(gameData, aiPlayer.getId(), alternative != null ? alternative : cost,
-                    costModifier, tap, false, excludedPermanentIds);
+                    costModifier, tap, false, excludedPermanentIds, paidFor);
         }
         return paymentOpenedDecisionWindow(gameData, stackSizeBeforePayment);
     }
@@ -4845,7 +4883,8 @@ public abstract class AiDecisionEngine {
         int additionalGenericCost = costModifier
                 + (cost.hasX() && paidX != null ? paidX : 0) - delveReduction;
         List<ManaColor> contributions = new ArrayList<>();
-        if (cost.canPayWithConvoke(pool, additionalGenericCost, contributions)) {
+        ManaSpendContext context = spellContext(gameData, pool, card, cost.hasX() && paidX != null ? paidX : 0);
+        if (cost.canPayWithConvoke(pool, context, additionalGenericCost, contributions)) {
             return List.of();
         }
 
@@ -4869,8 +4908,8 @@ public abstract class AiDecisionEngine {
             }
             selectedIds.add(permanent.getId());
             contributions.add(canConvoke && isCreature ? convokeManaColor(gameData, permanent) : null);
-            if (cost.canPayWithConvoke(pool, additionalGenericCost, contributions)) {
-                dropRedundantConvokeSources(cost, pool, additionalGenericCost, selectedIds, contributions);
+            if (cost.canPayWithConvoke(pool, context, additionalGenericCost, contributions)) {
+                dropRedundantConvokeSources(cost, pool, context, additionalGenericCost, selectedIds, contributions);
                 return List.copyOf(selectedIds);
             }
         }
@@ -4885,12 +4924,13 @@ public abstract class AiDecisionEngine {
      * creatures picked before the blue ones a {U}{U} cost needs while floating mana already pays
      * the generic part.
      */
-    private void dropRedundantConvokeSources(ManaCost cost, ManaPool pool, int additionalGenericCost,
-                                             List<UUID> selectedIds, List<ManaColor> contributions) {
+    private void dropRedundantConvokeSources(ManaCost cost, ManaPool pool, ManaSpendContext context,
+                                             int additionalGenericCost, List<UUID> selectedIds,
+                                             List<ManaColor> contributions) {
         for (int i = 0; i < selectedIds.size(); ) {
             List<ManaColor> withoutSource = new ArrayList<>(contributions);
             withoutSource.remove(i);
-            if (cost.canPayWithConvoke(pool, additionalGenericCost, withoutSource)) {
+            if (cost.canPayWithConvoke(pool, context, additionalGenericCost, withoutSource)) {
                 selectedIds.remove(i);
                 contributions.remove(i);
             } else {

@@ -20,16 +20,19 @@ import java.util.Set;
  *                             apply to this payment (CR 609.4b)
  * @param cost                 the shape of the cost being paid, which mana restricted to costs of a shape is judged
  *                             by
+ * @param firingRiders         the riders that fire for what is paid for, so mana carrying them is spent first and
+ *                             mana carrying riders that don't fire last
  */
 public record ManaSpendContext(Purpose purpose,
                                Card source,
                                Set<ManaRestriction> acceptedRestrictions,
                                ManaSpendPermissions permissions,
-                               CostShape cost) {
+                               CostShape cost,
+                               Set<ManaRider> firingRiders) {
 
     /** A payment with no restricted mana and no spending permission. */
     public static final ManaSpendContext NONE = new ManaSpendContext(Purpose.OTHER, null, Set.of(),
-            ManaSpendPermissions.NONE, CostShape.NONE);
+            ManaSpendPermissions.NONE, CostShape.NONE, Set.of());
 
     /** What kind of payment is being made. */
     public enum Purpose {
@@ -70,6 +73,7 @@ public record ManaSpendContext(Purpose purpose,
                 : Set.copyOf(acceptedRestrictions);
         permissions = permissions == null ? ManaSpendPermissions.NONE : permissions;
         cost = cost == null ? CostShape.NONE : cost;
+        firingRiders = firingRiders == null || firingRiders.isEmpty() ? Set.of() : Set.copyOf(firingRiders);
     }
 
     /** A spell payment for {@code card}. */
@@ -89,12 +93,24 @@ public record ManaSpendContext(Purpose purpose,
 
     /** This context for a payment of {@code newPurpose} for {@code newSource}. */
     public ManaSpendContext withPurpose(Purpose newPurpose, Card newSource) {
-        return new ManaSpendContext(newPurpose, newSource, acceptedRestrictions, permissions, cost);
+        return new ManaSpendContext(newPurpose, newSource, acceptedRestrictions, permissions, cost, firingRiders);
     }
 
-    /** Whether this payment may spend mana units carrying {@code restriction}. */
+    /**
+     * Whether this payment may spend mana units carrying {@code restriction}: when it accepts them by name, when the
+     * restriction accepts any payment of a cost of this payment's shape (see {@link ManaPaymentPredicate#acceptsCost}),
+     * or when the restriction accepts every payment of this payment's kind (see {@link ManaPaymentPredicate#acceptsEvery});
+     * a payment that doesn't say what it pays for ({@link Purpose#OTHER}) is of no kind.
+     */
     public boolean accepts(ManaRestriction restriction) {
-        return acceptedRestrictions.contains(restriction);
+        if (acceptedRestrictions.contains(restriction)) {
+            return true;
+        }
+        if (!(restriction instanceof ManaRestriction.UnitRestriction unit)) {
+            return false;
+        }
+        return unit.payments().acceptsCost(cost)
+                || purpose != Purpose.OTHER && unit.payments().acceptsEvery(purpose);
     }
 
     /** This context also accepting mana units carrying any of {@code restrictions}. */
@@ -104,14 +120,14 @@ public record ManaSpendContext(Purpose purpose,
         }
         Set<ManaRestriction> more = new HashSet<>(acceptedRestrictions);
         more.addAll(restrictions);
-        return new ManaSpendContext(purpose, source, more, permissions, cost);
+        return new ManaSpendContext(purpose, source, more, permissions, cost, firingRiders);
     }
 
     /** This context paying a cost of {@code newCost}'s shape as well as its own. */
     public ManaSpendContext withCost(CostShape newCost) {
         CostShape combined = cost.or(newCost);
         return combined.equals(cost) ? this : new ManaSpendContext(purpose, source, acceptedRestrictions,
-                permissions, combined);
+                permissions, combined, firingRiders);
     }
 
     /** This context with every mana also spendable as {@code spending} allows. */
@@ -123,6 +139,11 @@ public record ManaSpendContext(Purpose purpose,
     public ManaSpendContext withPermissions(ManaSpendPermissions more) {
         ManaSpendPermissions combined = permissions.or(more);
         return combined == permissions ? this : new ManaSpendContext(purpose, source, acceptedRestrictions,
-                combined, cost);
+                combined, cost, firingRiders);
+    }
+
+    /** This context with {@code riders} as the riders that fire for what is paid for. */
+    public ManaSpendContext withFiringRiders(Set<ManaRider> riders) {
+        return new ManaSpendContext(purpose, source, acceptedRestrictions, permissions, cost, riders);
     }
 }

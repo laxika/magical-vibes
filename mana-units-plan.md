@@ -224,3 +224,12 @@ before/after diffs), with the rules behaviour unchanged unless a bug is found (t
   units the payment accepts. Fixes: spell-only mana no longer pays attack/block taxes; Powerstone/Thran Turbine mana
   and Lattice/Celestial Dawn permissions apply to them; riders of mana spent on kicker/alternative costs apply;
   Myr Superion accepts restricted creature mana and creature-trigger mana (ruling).
+- **Step 13a, part B.** The legacy payment API is gone: ManaCost's flag/restriction-set overloads and `legacy*`
+  (2521/122 -> 1844/81 lines/public methods), the pool's `OpenPayment` slot, firing-rider state and
+  promote/restore (ManaPool 1655/197 -> 1561/189). Every payment builds its context with `ManaSpendRules.contextFor`,
+  which carries purpose, source, acceptance, permissions and firing riders. The AI judges payments with contexts on
+  the pool it reads (`AiManaManager` takes `ManaSpendRules`; strategies use `AiGameActions.manaSpendContext`). Spell
+  rider mana is kept per card id and forgotten when a cast begins, is undone (CR 734.1) or the step's mana empties
+  (CR 106.4). Rider citations are CR 106.6. Leftovers: dead `ManaColorChoice` components (need a builder first);
+  HardAi may-ability affordability, SpellEvaluator's estimated X, the planechase roll and the free-cast kicker
+  (`Spell(null)`) use plain or purpose-only contexts.

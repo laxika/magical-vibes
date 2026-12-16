@@ -97,11 +97,12 @@ public class PayManaPerTappedCreatureToUntapEffectHandler implements NormalEffec
             return 0;
         }
 
-        ManaPool remaining = ManaSpendRules.openedForQuestion(manaSpendRules, gameData, playerId, new ManaPool(pool),
-                new ManaPaidFor.ResolutionCost());
+        ManaPool remaining = new ManaPool(pool);
+        com.github.laxika.magicalvibes.model.ManaSpendContext context = ManaSpendRules.contextFor(manaSpendRules,
+                gameData, playerId, pool, new ManaPaidFor.ResolutionCost());
         int affordable = 0;
-        while (affordable < candidateCount && perCreatureCost.canPayResolutionCost(remaining)) {
-            perCreatureCost.payResolutionCost(remaining);
+        while (affordable < candidateCount && perCreatureCost.canPayResolutionCost(remaining, context)) {
+            perCreatureCost.payResolutionCost(remaining, context, 0);
             affordable++;
         }
         return affordable;

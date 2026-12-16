@@ -33,10 +33,11 @@ class ManaCostTest {
         ManaPool pool = new ManaPool();
         new ManaRestriction.ArtifactSpells().applyTo(pool, ManaColor.BLUE, 3);
         ManaCost cost = new ManaCost("{1}{U}");
-        pool.openPayment(new ManaPool.OpenPayment(Set.of(new ManaRestriction.ArtifactSpells()), null));
+        ManaSpendContext accepting = ManaSpendContext.NONE
+                .acceptingRestrictions(Set.of(new ManaRestriction.ArtifactSpells()));
 
-        assertThat(cost.canPayWithAdditionalGenericCost(pool, 0, 1)).isTrue();
-        cost.payWithAdditionalGenericCost(pool, 0, 1);
+        assertThat(cost.canPay(pool, accepting, 0, 1)).isTrue();
+        cost.pay(pool, accepting, 0, 1);
 
         assertThat(pool.getTotalAllMana()).isZero();
     }
@@ -120,10 +121,9 @@ class ManaCostTest {
             new ManaRestriction.ArtifactSpellsOrAbilities().applyTo(pool, ManaColor.BLUE, 1);
             new ManaRestriction.NonartifactSpellsProhibited().applyTo(pool, ManaColor.BLUE, 1);
 
-            pool.openPayment(new ManaPool.OpenPayment(Set.of(new ManaRestriction.ArtifactSpellsOrAbilities(),
-                    new ManaRestriction.NonartifactSpellsProhibited()), null));
-
-            new ManaCost("{1}").pay(pool);
+            new ManaCost("{1}").pay(pool, ManaSpendContext.NONE.acceptingRestrictions(Set.of(
+                    new ManaRestriction.ArtifactSpellsOrAbilities(), new ManaRestriction.NonartifactSpellsProhibited())),
+                    0);
 
             assertThat(pool.getArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE)).isZero();
             assertThat(pool.getNonartifactSpellProhibitedMana(ManaColor.BLUE)).isEqualTo(1);
@@ -136,9 +136,7 @@ class ManaCostTest {
             new ManaRestriction.ArtifactSpellsOrAbilities().applyTo(pool, ManaColor.BLUE, 1);
             new ManaRestriction.NonartifactSpellsProhibited().applyTo(pool, ManaColor.BLUE, 1);
 
-            pool.openPayment(new ManaPool.OpenPayment(pool.acceptedByEvery(ManaSpendContext.Purpose.ABILITY), null));
-            new ManaCost("{1}").pay(pool);
-            pool.openPayment(null);
+            new ManaCost("{1}").pay(pool, ManaSpendContext.of(ManaSpendContext.Purpose.ABILITY), 0);
 
             assertThat(pool.getArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE)).isZero();
             assertThat(pool.getNonartifactSpellProhibitedMana(ManaColor.BLUE)).isEqualTo(1);
@@ -261,9 +259,7 @@ class ManaCostTest {
             new ManaRestriction.Abilities().applyTo(pool, ManaColor.COLORLESS, 1);
             new ManaRestriction.SpellsProhibited().applyTo(pool, ManaColor.COLORLESS, 1);
 
-            pool.openPayment(new ManaPool.OpenPayment(pool.acceptedByEvery(ManaSpendContext.Purpose.ABILITY), null));
-            new ManaCost("{1}").pay(pool);
-            pool.openPayment(null);
+            new ManaCost("{1}").pay(pool, ManaSpendContext.of(ManaSpendContext.Purpose.ABILITY), 0);
 
             assertThat(pool.getAbilityOnlyMana(ManaColor.COLORLESS)).isEqualTo(1);
             assertThat(pool.getSpellProhibitedMana(ManaColor.COLORLESS)).isEqualTo(1);
@@ -329,7 +325,7 @@ class ManaCostTest {
 
             assertThat(cost.canPayBasicLandOnly(pool)).isTrue();
             pool.beginSpendLog();
-            cost.payBasicLandOnly(pool, 0, 0);
+            cost.payBasicLandOnly(pool, ManaSpendContext.NONE, 0, 0);
             ManaPayment spent = pool.endSpendLog();
 
             assertThat(pool.getBasicLandManaTotal()).isZero();
@@ -348,7 +344,7 @@ class ManaCostTest {
             ManaCost cost = new ManaCost("{1}{G}");
 
             assertThat(cost.canPayCreatureOnly(pool)).isTrue();
-            cost.payCreatureOnly(pool, 0);
+            cost.payCreatureOnly(pool, ManaSpendContext.NONE, 0);
 
             assertThat(pool.getCreatureManaTotal()).isZero();
             assertThat(pool.get(ManaColor.GREEN)).isEqualTo(2);
@@ -664,11 +660,11 @@ class ManaCostTest {
             ManaCost cost = new ManaCost("{X}{X}{R}");
             ManaPool pool = new ManaPool();
             new ManaRestriction.FlashbackSpellsFromGraveyard().applyTo(pool, ManaColor.RED, 6);
-            pool.openPayment(new ManaPool.OpenPayment(
-                    Set.of(new ManaRestriction.FlashbackSpellsFromGraveyard()), null));
+            ManaSpendContext flashback = ManaSpendContext.NONE
+                    .acceptingRestrictions(Set.of(new ManaRestriction.FlashbackSpellsFromGraveyard()));
 
-            assertThat(cost.canPay(pool, 2)).isTrue();
-            cost.pay(pool, 2);
+            assertThat(cost.canPay(pool, flashback, 2)).isTrue();
+            cost.pay(pool, flashback, 2);
             assertThat(pool.getFlashbackOnlyManaTotal()).isEqualTo(1);
         }
 
@@ -678,10 +674,10 @@ class ManaCostTest {
             ManaCost cost = new ManaCost("{X}{X}{R}");
             ManaPool pool = new ManaPool();
             new ManaRestriction.FlashbackSpellsFromGraveyard().applyTo(pool, ManaColor.RED, 4);
-            pool.openPayment(new ManaPool.OpenPayment(
-                    Set.of(new ManaRestriction.FlashbackSpellsFromGraveyard()), null));
+            ManaSpendContext flashback = ManaSpendContext.NONE
+                    .acceptingRestrictions(Set.of(new ManaRestriction.FlashbackSpellsFromGraveyard()));
 
-            assertThat(cost.canPay(pool, 2)).isFalse();
+            assertThat(cost.canPay(pool, flashback, 2)).isFalse();
         }
     }
 
@@ -911,14 +907,14 @@ class ManaCostTest {
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.RED, 1);
             pool.add(ManaColor.GREEN, 1);
-            cost.pay(pool, 0, false, false, false, false, false);
+            cost.pay(pool, ManaSpendContext.NONE, 0);
             assertThat(pool.getTotal()).isZero();
 
-            // The subtype/creature-spell context path is a separate implementation.
+            // A spell's payment is judged the same way.
             ManaPool restrictedCtxPool = new ManaPool();
             restrictedCtxPool.add(ManaColor.RED, 1);
             restrictedCtxPool.add(ManaColor.GREEN, 1);
-            cost.pay(restrictedCtxPool, 0, false, false, false, false, false, null, null, true);
+            cost.pay(restrictedCtxPool, ManaSpendContext.of(ManaSpendContext.Purpose.SPELL), 0);
             assertThat(restrictedCtxPool.getTotal()).isZero();
         }
 
@@ -931,7 +927,7 @@ class ManaCostTest {
             pool.add(ManaColor.WHITE, 1);
             pool.add(ManaColor.BLACK, 1);
 
-            cost.pay(pool, 0, false, false, false, false, false);
+            cost.pay(pool, ManaSpendContext.NONE, 0);
 
             assertThat(pool.getTotal()).isZero();
         }
@@ -945,10 +941,8 @@ class ManaCostTest {
             restriction.applyTo(pool, ManaColor.RED, 1);
             ManaCost cost = new ManaCost("{R}");
 
-            assertThat(cost.canPay(pool, 0, false, false, false, false, false,
-                    null, null, false, false, false, java.util.Set.of(restriction))).isTrue();
-            cost.pay(pool, 0, false, false, false, false, false,
-                    null, null, false, false, false, java.util.Set.of(restriction));
+            assertThat(cost.canPay(pool, ManaSpendContext.NONE.acceptingRestrictions(Set.of(restriction)), 0)).isTrue();
+            cost.pay(pool, ManaSpendContext.NONE.acceptingRestrictions(Set.of(restriction)), 0);
             assertThat(pool.getTotalAllMana()).isZero();
             assertThat(cost.canPay(pool, 0)).isFalse();
         }
@@ -962,10 +956,8 @@ class ManaCostTest {
             restriction.applyTo(pool, ManaColor.RED, 1);
             ManaCost cost = new ManaCost("{R/G}");
 
-            assertThat(cost.canPay(pool, 0, false, false, false, false, false,
-                    null, null, false, false, false, java.util.Set.of(restriction))).isTrue();
-            cost.pay(pool, 0, false, false, false, false, false,
-                    null, null, false, false, false, java.util.Set.of(restriction));
+            assertThat(cost.canPay(pool, ManaSpendContext.NONE.acceptingRestrictions(Set.of(restriction)), 0)).isTrue();
+            cost.pay(pool, ManaSpendContext.NONE.acceptingRestrictions(Set.of(restriction)), 0);
             assertThat(pool.getTotalAllMana()).isZero();
         }
 
@@ -976,19 +968,19 @@ class ManaCostTest {
             ManaCost cost = new ManaCost("{U/B}");
 
             ManaPool empty = new ManaPool();
-            assertThat(cost.canPay(empty, 0, false, false, false, false, false, null, null)).isFalse();
+            assertThat(cost.canPay(empty, ManaSpendContext.NONE, 0)).isFalse();
 
             ManaPool blue = new ManaPool();
             blue.add(ManaColor.BLUE, 1);
-            assertThat(cost.canPay(blue, 0, false, false, false, false, false, null, null)).isTrue();
+            assertThat(cost.canPay(blue, ManaSpendContext.NONE, 0)).isTrue();
 
             ManaPool black = new ManaPool();
             black.add(ManaColor.BLACK, 1);
-            assertThat(cost.canPay(black, 0, false, false, false, false, false, null, null)).isTrue();
+            assertThat(cost.canPay(black, ManaSpendContext.NONE, 0)).isTrue();
 
             ManaPool offColor = new ManaPool();
             offColor.add(ManaColor.RED, 1);
-            assertThat(cost.canPay(offColor, 0, false, false, false, false, false, null, null)).isFalse();
+            assertThat(cost.canPay(offColor, ManaSpendContext.NONE, 0)).isFalse();
         }
 
         @Test
@@ -999,12 +991,12 @@ class ManaCostTest {
 
             ManaPool one = new ManaPool();
             one.add(ManaColor.BLUE, 1);
-            assertThat(cost.canPay(one, 0, false, false, false, false, false, null, null)).isFalse();
+            assertThat(cost.canPay(one, ManaSpendContext.NONE, 0)).isFalse();
 
             ManaPool two = new ManaPool();
             two.add(ManaColor.BLUE, 1);
             two.add(ManaColor.COLORLESS, 1);
-            assertThat(cost.canPay(two, 0, false, false, false, false, false, null, null)).isTrue();
+            assertThat(cost.canPay(two, ManaSpendContext.NONE, 0)).isTrue();
         }
     }
 
@@ -1312,16 +1304,14 @@ class ManaCostTest {
         }
 
         @Test
-        @DisplayName("The legacy legendary-spell flag accepts mana for legendary spells")
-        void legacyLegendaryFlagAcceptsLegendaryUnits() {
+        @DisplayName("A payment that accepts legendary-spell mana spends it, and one that doesn't can't")
+        void acceptedLegendaryRestrictionPaysTheCost() {
             ManaPool pool = new ManaPool();
             LEGENDARY.applyTo(pool, ManaColor.COLORLESS, 1);
             ManaCost cost = new ManaCost("{1}");
 
-            assertThat(cost.canPay(pool, 0, false, false, false, false, false, Set.of(), Set.of(), false, false,
-                    true)).isTrue();
-            assertThat(cost.canPay(pool, 0, false, false, false, false, false, Set.of(), Set.of(), false, false,
-                    false)).isFalse();
+            assertThat(cost.canPay(pool, ManaSpendContext.NONE.acceptingRestrictions(Set.of(LEGENDARY)), 0)).isTrue();
+            assertThat(cost.canPay(pool, ManaSpendContext.NONE, 0)).isFalse();
         }
     }
 
@@ -1340,9 +1330,9 @@ class ManaCostTest {
             pool.add(ManaColor.RED, 1);
             pool.addRider(ManaColor.RED, 1, HASTE);
             pool.add(ManaColor.RED, 1);
-            pool.setFiringRiders(Set.of(HASTE));
 
-            ManaPayment payment = new ManaCost("{1}").pay(pool, ManaSpendContext.NONE, 0, 0);
+            ManaPayment payment = new ManaCost("{1}").pay(pool, ManaSpendContext.NONE.withFiringRiders(Set.of(HASTE)),
+                    0, 0);
 
             assertThat(pool.getRiderManaTotal(HASTE)).isZero();
             assertThat(payment.units().keySet()).allMatch(unit -> unit.has(HASTE));
@@ -1355,9 +1345,8 @@ class ManaCostTest {
             pool.add(ManaColor.RED, 1);
             pool.addRider(ManaColor.RED, 1, RIOT);
             pool.add(ManaColor.GREEN, 1);
-            pool.setFiringRiders(Set.of(HASTE));
 
-            new ManaCost("{1}").pay(pool, ManaSpendContext.NONE, 0, 0);
+            new ManaCost("{1}").pay(pool, ManaSpendContext.NONE.withFiringRiders(Set.of(HASTE)), 0, 0);
 
             assertThat(pool.getRiderMana(RIOT, ManaColor.RED)).isEqualTo(1);
             assertThat(pool.get(ManaColor.GREEN)).isZero();
@@ -1477,33 +1466,31 @@ class ManaCostTest {
         }
 
         @Test
-        @DisplayName("A permission of the payment open on the pool applies to payments that don't name it")
-        void openPaymentPermissionApplies() {
+        @DisplayName("A payment's permission lets mana pay a cost it otherwise can't")
+        void paymentPermissionApplies() {
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.WHITE, 1);
             ManaCost cost = new ManaCost("{R}");
 
             assertThat(cost.canPay(pool)).isFalse();
-
-            pool.openPayment(new ManaPool.OpenPayment(null, WHITE_AS_RED.permissions()));
-            assertThat(cost.canPay(pool)).isTrue();
-            cost.pay(pool);
+            assertThat(cost.canPay(pool, WHITE_AS_RED, 0)).isTrue();
+            cost.pay(pool, WHITE_AS_RED, 0);
 
             assertThat(pool.getTotalAllMana()).isZero();
         }
 
         @Test
-        @DisplayName("A payment's permissions join the open payment's")
-        void contextAndOpenPaymentPermissionsCombine() {
+        @DisplayName("A payment's permissions combine")
+        void paymentPermissionsCombine() {
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.WHITE, 1);
             pool.addSnowMana(ManaColor.GREEN, 1);
-            pool.openPayment(new ManaPool.OpenPayment(null, WHITE_AS_RED.permissions()));
             ManaSpendContext snowAsAnyColor = ManaSpendContext.NONE
                     .withPermissions(ManaSpendPermissions.snowManaAsAnyColor());
 
-            assertThat(new ManaCost("{R}{U}").canPay(pool, snowAsAnyColor, 0, 0)).isTrue();
-            assertThat(new ManaCost("{R}{U}").canPay(pool, ManaSpendContext.NONE, 0, 0)).isFalse();
+            assertThat(new ManaCost("{R}{U}").canPay(pool,
+                    snowAsAnyColor.withPermissions(WHITE_AS_RED.permissions()), 0, 0)).isTrue();
+            assertThat(new ManaCost("{R}{U}").canPay(pool, snowAsAnyColor, 0, 0)).isFalse();
         }
     }
 
@@ -1755,8 +1742,8 @@ class ManaCostTest {
     class SpellCharacteristicRestrictions {
 
         @Test
-        @DisplayName("Creature-spell mana can't pay a cost while no payment for a creature spell is open")
-        void creatureSpellManaNeedsAnOpenPayment() {
+        @DisplayName("Creature-spell mana can't pay a cost whose payment doesn't accept it")
+        void creatureSpellManaNeedsAnAcceptingPayment() {
             ManaPool pool = new ManaPool();
             new ManaRestriction.CreatureSpells().applyTo(pool, ManaColor.GREEN, 1);
 
@@ -1769,9 +1756,9 @@ class ManaCostTest {
             ManaPool pool = new ManaPool();
             new ManaRestriction.CreatureSpells().applyTo(pool, ManaColor.GREEN, 1);
             pool.add(ManaColor.GREEN, 1);
-            pool.openPayment(new ManaPool.OpenPayment(Set.of(new ManaRestriction.CreatureSpells()), null));
 
-            new ManaCost("{G}").pay(pool);
+            new ManaCost("{G}").pay(pool,
+                    ManaSpendContext.NONE.acceptingRestrictions(Set.of(new ManaRestriction.CreatureSpells())), 0);
 
             assertThat(pool.getCreatureSpellOnlyMana(ManaColor.GREEN)).isZero();
             assertThat(pool.get(ManaColor.GREEN)).isEqualTo(1);

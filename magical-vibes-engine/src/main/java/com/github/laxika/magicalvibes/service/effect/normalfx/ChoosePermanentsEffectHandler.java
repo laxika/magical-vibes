@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.MovedCard;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -587,7 +588,7 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         }
         ChoosePermanentsEffect.PaidFor paidFor = context.effect().paidFor();
         if (paidFor != null && paidFor.mana() && !chosenIds.isEmpty()
-                && !manaCost(paidFor, chosenIds.size()).canPayResolutionCost(poolCopy(gameData, chooserId))) {
+                && !canPayResolutionCost(gameData, chooserId, manaCost(paidFor, chosenIds.size()))) {
             throw new IllegalStateException("Not enough mana to pay for the selected permanents");
         }
         Integer powerLimit = context.effect().totalPowerAtMost();
@@ -670,12 +671,12 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         if (gameData.playerManaPools.get(payerId) == null) {
             return 0;
         }
-        ManaPool potential = ManaSpendRules.openedForQuestion(manaSpendRules, gameData, payerId,
-                potentialManaService.buildManaWindowPool(gameData, payerId), new ManaPaidFor.ResolutionCost());
+        ManaPool potential = potentialManaService.buildManaWindowPool(gameData, payerId);
+        ManaSpendContext context = resolutionCost(gameData, payerId, potential);
         ManaCost each = manaCost(paidFor, 1);
         int times = 0;
-        while (times < most && each.canPayResolutionCost(potential)) {
-            each.payResolutionCost(potential);
+        while (times < most && each.canPayResolutionCost(potential, context)) {
+            each.payResolutionCost(potential, context, 0);
             times++;
         }
         return times;
@@ -692,10 +693,16 @@ public class ChoosePermanentsEffectHandler implements NormalEffectHandlerBean {
         return new ManaCost(((PayManaCost) paidFor.ransom()).manaCost().repeat(times));
     }
 
-    private ManaPool poolCopy(GameData gameData, UUID playerId) {
+    /** Whether {@code playerId}'s pool can pay {@code cost} while the effect resolves. */
+    private boolean canPayResolutionCost(GameData gameData, UUID playerId, ManaCost cost) {
         ManaPool pool = playerId == null ? null : gameData.playerManaPools.get(playerId);
-        return pool == null ? new ManaPool() : ManaSpendRules.openedForQuestion(manaSpendRules, gameData, playerId,
-                new ManaPool(pool), new ManaPaidFor.ResolutionCost());
+        return pool == null ? cost.canPayResolutionCost(new ManaPool())
+                : cost.canPayResolutionCost(pool, resolutionCost(gameData, playerId, pool));
+    }
+
+    /** {@code playerId}'s payment from {@code pool} while the effect resolves. */
+    private ManaSpendContext resolutionCost(GameData gameData, UUID playerId, ManaPool pool) {
+        return ManaSpendRules.contextFor(manaSpendRules, gameData, playerId, pool, new ManaPaidFor.ResolutionCost());
     }
 
     /** What the prompt adds for a choice paid for (" and pay {2} for each"), or nothing. */

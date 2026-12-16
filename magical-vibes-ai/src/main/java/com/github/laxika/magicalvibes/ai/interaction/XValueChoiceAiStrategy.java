@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.ai.interaction;
 
 import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -49,7 +50,9 @@ class XValueChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction
             if (pool == null) {
                 chosenValue = 0;
             } else if (interaction.manaCost() != null) {
-                chosenValue = Math.min(chosenValue, new ManaCost(interaction.manaCost()).calculateMaxX(pool));
+                chosenValue = Math.min(chosenValue, new ManaCost(interaction.manaCost()).calculateMaxX(pool,
+                        ctx.gameActions().manaSpendContext(ctx.gameData(), pool, new ManaPaidFor.ResolutionCost()),
+                        0));
             } else {
                 int payable = pool.getTotal() + pool.getArtifactOnlyColorless()
                         + pool.getMyrOnlyColorless() + pool.getXCostOnlyColorless();
