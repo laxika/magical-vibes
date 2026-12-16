@@ -52,6 +52,1093 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
+## 72. Only the main cast route makes a spell "become cast"; the other routes miss its stamps
+
+**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (casting)
+
+**Problem.** `SpellCastingService.spellBecomesCast` stamps what CR 601.2i says happens as the spell becomes cast:
+controlled Dragon, Faerie, Mount and modified creature "as cast", cast during a main phase, spliced and kicked keyword
+grants, a granted split second, commander tax, the reveal log, cast-cost triggers, deferred mana-ability triggers and the
+becomes-target check. About 23 other sites build a spell `StackEntry` themselves and only call `recordSpellCast` +
+`SpellEvents.cast`. They are in `MayCastHandlerService` (8), `PermanentChoiceSpellHandlerService` (5),
+`LibraryChoiceHandlerService.castCardWithoutPaying` (the cascade route), `ExileFreeCastQueueSupport` (3),
+`ExileFreeCastSupport`, `SplitCardCastSupport`, `CastCardWithoutPayingManaCostIfAbleEffectHandler`, `ParadigmCastSupport`
+and `SpellCastingService.castCardFromLibraryWhileSearching`. `setControlledDragonAsCast` is written only at
+`SpellCastingService:16854`. None of those routes calls `checkBecomesTargetOfSpellTriggers`.
+
+**Why it matters.** A spell cast by cascade never records that you controlled a Dragon as you cast it. Cascading into
+Scaleguard Sentinels, Orator of Ojutai, Silumgar's Scorn or Foul-Tongue Invocation while you control a Dragon loses the
+bonus. Faerie and Mount "as cast" conditions, cast-during-main-phase conditions and "becomes the target of a spell"
+triggers are missed on every free-cast route for the same reason. Each new 601.2i stamp has to be copied into ~23 tails.
+
+**Proposed direction.** Make one public finalizer, `SpellCastFinalizer.becomesCast(gameData, entry, caster, zone)`, hold
+the body of `spellBecomesCast`, and have every route call it. Make it the only code allowed to call `recordSpellCast` and
+push a spell onto the stack, with an architecture test. This is the cheap first step of entry 73.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 72: give every cast route one "spell becomes cast" step (CR 601.2i). Read AGENTS.md and
+agent-docs/ARCHITECTURE.md, then agent-docs/architecture/casting-stack.md. List every main-source site that builds a spell
+StackEntry and calls recordSpellCast / SpellEvents.cast / pushes a spell onto the stack outside SpellCastingService's main
+pipeline, and diff what each tail does against spellBecomesCast. Move spellBecomesCast's body into one public finalizer,
+route every site through it, and add an architecture test that only the finalizer records a cast and stacks a spell.
+First write failing tests: cascade into Scaleguard Sentinels while controlling a Dragon gets its counter; a free-cast
+spell targeting a creature with a "becomes the target of a spell" trigger fires it. Run only the touched test classes by
+FQCN. Don't commit.
+```
+
+---
+
+## 73. The legacy "cast during resolution" routes re-implement casting beside the main pipeline
+
+**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (casting)
+
+**Problem.** Player-initiated casts from every zone already share one pipeline (`castFromSource` → `playCardInternal`,
+with a sealed `SourceCastUse` per zone), and it can do resolution casts (`CastSource.ResolutionCast`,
+`playCardFromExileAsResolutionCast`). Only 12 call sites in 6 files use it. The routes listed in entry 72 still cast by
+themselves. On the way they re-implement CR 601.2's steps:
+- Mode choice, three more times: `MayCastHandlerService.nextModes/legalNextModes`,
+  `LibraryChoiceHandlerService.legalModalOptions/legalNextModes`, `ExileFreeCastQueueSupport.legalNextModeIndices`.
+- Targets: `FreeCastTargetSupport`, `ExileCastTargetSupport`.
+- Announcements and cost increases: `FreeCastCostAnnouncementSupport` (904 lines), `FreeCastCostIncreaseSupport` (420).
+- Additional costs: their own dispatcher, `ExileFreeCastQueueSupport.beginOneCost`.
+- Scratch state: 21 `freeCast*` / `pendingFreeCast*` fields on `GameData`.
+
+The files involved total about 12.6k lines.
+
+**Why it matters.** A resolution cast can do less than a normal cast.
+- `ExileFreeCastQueueSupport.preparedCostPayable` whitelists 11 cost types; any other cost reaches
+  `skipCardWithUnsupportedCost` and the card is reported uncastable.
+- `castCardFromLibraryWhileSearching` throws "additional cast cost is not supported" and stacks the spell with no
+  targets.
+- Each route checks a different set of cast prohibitions: `resolutionCastProhibited`, `freeCastRefusal`,
+  `canCastDuringResolution`, `canCastRevealedFromHandWithoutPaying`.
+
+**Proposed direction.** Each handler describes its cast as a `CastSource` with a `ResolutionCast` follow-up (free or
+alternative cost) and calls `castFromSourceSlot`; pauses go through the existing `SpellCastReplay`. Migrate one handler
+family at a time, cascade and library casts first. Then delete the free-cast support classes, the duplicated
+mode/target/cost code and the `freeCast*` fields. Do entry 72 first. Estimated net deletion is 6–9k lines; the offer
+prompts in `MayCastHandlerService` and `LibraryChoiceHandlerService` stay.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 73: move the legacy cast-during-resolution routes onto castFromSource. Entry 72 must have
+landed. Read AGENTS.md, agent-docs/ARCHITECTURE.md and agent-docs/architecture/casting-stack.md and resolution.md. Inventory
+every route that casts a spell during a resolution without castFromSource / CastSource.ResolutionCast, group them by
+handler family, and for each list what it re-implements (modes, targets, announcements, cost increases, additional costs,
+prohibitions) and which GameData freeCast* fields it uses. Show me the inventory and the migration order before changing
+code. Then migrate one family per run (cascade/library first), deleting the support code and fields it alone used, with a
+test for each cost or mode shape the old route refused. Run only the touched test classes by FQCN. Don't commit.
+```
+
+---
+
+## 74. Each cost type is paid by four separate dispatchers
+
+**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (casting)
+
+**Problem.** Paying a cost is a switch on the cost's type in four places that grew independently. Measured `instanceof`
+sites and the distinct cost types each handles:
+
+| Dispatcher | Sites | Cost types |
+|---|---|---|
+| `SpellCastingService` | 94 | 28 |
+| `AdditionalSpellCostService` | 68 | 32 |
+| `AbilityActivationService` | 64 | 27 |
+| `ResolutionCostPaymentService` | 118 | 38 |
+| `ExileFreeCastQueueSupport` | 30 | 12 |
+
+`SacrificePermanentCost` alone is matched at 46 sites in 17 files. `payDiscardHandCost`, `payRandomDiscardCost`,
+`payDiscardCost`, `payCollectEvidenceCost` and `payPutOpponentOwnedExiledCardIntoGraveyardCost` each exist in both
+`SpellCastingService` and `AbilityActivationService`. A strategy shape already exists in `ability/cost/*CostHandler`
+(`PermanentChoiceCostHandler` is 2.7k lines), but only activation uses it.
+
+**Why it matters.** The copies drift. "Discard your hand" as a spell cost is paid inside `beginDiscardEvent` /
+`finishDiscardEvent`, so it is one discard of several cards. As an ability cost (`AbilityActivationService.payDiscardHandCost`,
+`payRandomDiscardCost`) it discards card by card with no discard event (`service/ability` has no `beginDiscardEvent`), so a
+"whenever you discard one or more cards" ability can trigger once per card. That comes from reading the code and has not
+been reproduced. A new cost type has to be taught to up to five dispatchers.
+
+**Proposed direction.** One `CostHandler<C extends CostEffect>` per cost type with `canPay`, `candidates`, `choose` and
+`pay(payer, source, CostRef, objects)`, with the event batching inside `pay`. Spell casts, activations, resolution costs
+and free casts look handlers up in a registry; the context decides only when to pay and how triggers are deferred. It
+pairs with entry 75 (activations adopt `CostRef` payments). Estimated 3–5k lines removed.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 74: one payment handler per cost type, shared by spell casts, activations, resolution costs
+and free casts. Read AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/architecture/casting-stack.md and
+agent-docs/COST_MODIFICATION_HANDLERS.md. Tabulate, per cost record type, which of SpellCastingService,
+AdditionalSpellCostService, AbilityActivationService, ResolutionCostPaymentService and ExileFreeCastQueueSupport handle it
+and how their behaviour differs (event batching, triggers, logging, choices). Propose the CostHandler interface and
+registry, building on ability/cost/*CostHandler, and show me before migrating. First write a failing test: an activated
+ability with "Discard your hand" as a cost, with a "whenever you discard one or more cards" watcher, triggers once. Then
+migrate cost types in batches, most-duplicated first. Run only the touched test classes by FQCN. Don't commit.
+```
+
+---
+
+## 75. Activated abilities have a separate activation route per zone
+
+**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (casting)
+
+**Problem.** `AbilityActivationService` (10.4k lines) activates from each zone by its own route: battlefield
+(`activateAbilityInternalImpl`, about 1,490 lines), graveyard (`activateGraveyardAbilityImpl` +
+`completeGraveyardAbilityActivation`), hand, exile, stack, emblem and command zone. The battlefield impl takes 19
+positional parameters, one per cost shape (`discardCardIndex`, `exileGraveyardCardIndex`, `exileXGraveyardCardIndices`,
+`revealedHandCardIds`, …). `activateAbilityInternal` has 8 overloads, `completeActivationAndRecord` 8 and
+`ActivatedAbilityExecutionService.completeActivationAfterCosts` 9. Activations don't use the keyed cost payments
+(`CostKey`/`CostRef`/`CostPayment`) that the spell side adopted: there are 0 references in `AbilityActivationService`,
+`ActivatedAbilityExecutionService` and `ExileFreeCastQueueSupport`. Scavenge is detected by
+`getDescription().startsWith("Scavenge ")`.
+
+**Why it matters.** Each zone runs a different subset of the CR 602.2 validators. `validateActivationLimitPerTurn`,
+`validateActivationLimitPerGame` and `recordAbilityActivationUse` run only on the battlefield route. Graveyard, exile and
+stack abilities carry `maxActivationsPerTurn` but never enforce or record it. Hand abilities have their own copy
+(`validateHandActivationLimitPerTurn`). This is latent today: no card was found relying on it.
+
+**Proposed direction.** A sealed `ActivationSource` (permanent, graveyard card, hand card, exiled card, stack spell,
+emblem, command zone), as `CastSource` is for spells. One `ActivationRequest` with keyed payments goes through one
+pipeline: legality (every validator), targets, costs (through entry 74's handlers), push. Estimated 2–3k lines removed.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 75: one activation pipeline for every zone. Read AGENTS.md, agent-docs/ARCHITECTURE.md,
+agent-docs/architecture/casting-stack.md and agent-docs/ACTIVATED_ABILITY_GUIDE.md. Map each zone's activation route in
+AbilityActivationService (battlefield, graveyard, hand, exile, stack, emblem, command zone) step by step: which validators
+it runs, how it collects targets and costs, how it records the activation. Propose ActivationSource and ActivationRequest
+(keyed CostRef payments, as CastRequest has) and show me the design. First write failing tests for the gaps (a per-turn
+activation limit on a graveyard ability is enforced). Then move zones onto the pipeline one at a time, battlefield
+last, collapsing the telescoping overloads. Coordinate with entry 74 if it is in progress. Run only the touched test
+classes by FQCN. Don't commit.
+```
+
+---
+
+## 76. `playCardInternalImpl` is one 3,200-line method with 38 parameters
+
+**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (casting)
+
+**Problem.** `SpellCastingService.playCardInternalImpl` spans about lines 3498–6711. It takes 38 positional parameters,
+which `playCardInternalOnce` unpacks from `CastRequest`, and contains about 406 `if` / `else if` and inline keyword branches
+(adventure 23, buyback 18, convoke 12, casualty 12, evoke 9, blitz 7, …). Several cast-scoped values travel as `GameData`
+fields that `finally` blocks reset: `announcedAlternativeCostId`, `castCostMinimumManaOffset`, `beholdCostWaivedCardId`,
+`flashSurchargeCardId`, `currentCastSacrificedPermanentIds`.
+
+**Why it matters.** Every cast mechanic touches this method, and keyword branches that belong to one cost are spread
+through all phases. Cast-scoped `GameData` fields violate the "lasting state is not a field with a reset" invariant, and a
+missed reset leaks into the next cast. It is the main obstacle to entries 73 and 74.
+
+**Proposed direction.** Build a `CastContext` from `CastRequest` and pass it through ordered phase objects: announce and
+face, modes, targets, total cost, payment, becomes cast (entry 72's finalizer). Keyword-specific steps move into the
+alternative- and additional-cost hooks; the cast-scoped `GameData` fields move onto the context. Modest net deletion
+(500–1k lines), large drop in complexity.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 76: split SpellCastingService.playCardInternalImpl into CR 601.2 phases over a CastContext.
+Read AGENTS.md, agent-docs/ARCHITECTURE.md and agent-docs/architecture/casting-stack.md. Outline the method's current
+sections and which parameters and GameData cast-scoped fields each reads or writes, and propose the CastContext and the
+phase boundaries; show me before moving code. Move one phase per run, keeping behaviour identical, and move each
+cast-scoped GameData field onto the context once nothing outside the cast reads it. Run the casting-related engine tests
+and the touched card tests by FQCN after each phase. Don't commit.
+```
+
+---
+
+## 77. Whether a spell can be cast is decided by three separate implementations
+
+**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (availability)
+
+**Problem.**
+- Battlefield abilities answer "can this be activated" by dry-running the real validator:
+  `AbilityActivationService.canActivateAbility` runs `validateActivationLegality` with a hypothetical pool and catches
+  the exception.
+- Spells do the opposite. `GameActionAvailabilityService` (1,876 lines) is a second rules engine:
+  `isCardPlayableForFace`/`isPlayableAsSpell`, flashback and graveyard casting (`getPlayableFlashbackIndices`, about 380
+  lines) and graveyard lands. `SpellCastingService` (about lines 3816–3956) uses that UI query as a gate. It then needs
+  about 17 escape branches for what the query can't model: gift, declared targets, split halves, MDFC back faces,
+  adventures, collect evidence, convoke, kicker, and "cost reduction will be validated during casting".
+- A third copy lives in the view. `GameViewProjectionFactory.getPlayableExileCards` (336 lines) and
+  `getPlayableLibraryTopCards` (190) compute castability inline.
+- Land-play legality is written at least four times (`CastingPermissionService.canPlayLandNow`, the hand path,
+  `canPlayGraveyardLand`, the exile view).
+
+**Why it matters.**
+- The exile view never checks targets (CR 601.2c) or the legendary sorcery restriction (CR 205.4e). Its convoke check
+  is `pool total + untapped creatures >= mana value`, ignoring colours. So it shows uncastable spells as playable, and
+  the cast then fails.
+- `canActivateExileAbilityNow` ignores ability locks, cost modifiers and targets.
+- The exile land view accepts a different set of permissions than `playLandFromExile`.
+- Each new cost mechanic needs another escape branch, or a legal cast is refused.
+- Exile, library-top and flashback playability exist only as view output, so the AI never casts from those zones; the AI
+  module has no reference to them.
+
+**Proposed direction.** One pure `CastLegality.check(gameData, playerId, CastRequest, pool)` that throws with a reason,
+used by `SpellCastingService` for real. Availability becomes `List<CastOption> legalCasts(gameData, playerId)`: it lists
+(zone, card, face, cost route) candidates and dry-runs each through the same check. The view and the AI consume the same
+`CastOption`s. Land-play legality and the spell prohibitions become one predicate each. Estimated 1,200–1,600 lines
+removed.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 77: make spell legality one check that availability dry-runs, as canActivateAbility already
+does for abilities. Read AGENTS.md, agent-docs/ARCHITECTURE.md and agent-docs/architecture/casting-stack.md. Compare the
+playability logic in GameActionAvailabilityService, GameViewProjectionFactory.getPlayableExileCards /
+getPlayableLibraryTopCards / canActivateExileAbilityNow, and the gate plus escape branches in SpellCastingService, and list
+every rule one checks and another doesn't. Write failing tests first (a targeted spell castable from exile with no legal
+target isn't offered; a legendary sorcery in exile without a legendary creature or planeswalker isn't offered). Propose
+CastLegality and CastOption and show me the design. Then migrate hand, graveyard, exile and library-top in that order,
+deleting the old logic and the escape branches. Run only the touched test classes by FQCN. Don't commit.
+```
+
+---
+
+## 78. Every `GameService` action repeats its guards by hand; a controlled player can still act
+
+**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (availability)
+
+**Problem.** `GameService` (2,331 lines, 97 public methods) wraps every action in the same ceremony: 59
+`runAsActionIfNeeded`, 62 `synchronized (gameData)`, 43 `resolveActingPlayer`, 40 `requirePriority`. About 15 cast variants
+(`playCardWithEvoke/Prowl/Morph/AlternateCost/Overload/Conspire/Splice`, `playModalXCard`, …) differ only in one
+`CastRequest` flag; `PlayCardRequestDispatchService` already routes requests to them. The rule "the controller acts for
+the controlled seat" is re-derived in at least 9 places: `GameService.resolveActingPlayer`, `GameViewProjectionFactory`
+(three times, plus the whole list of availability calls repeated for the controlled seat), `PlanechaseViewService`,
+`GameMessageHandler` (three times), `ReconnectionService`, `GameEventProjectionSubscriber` and `FaceDownVisibility`.
+
+**Why it matters.** `requireNotControlledByAnotherPlayer` runs on only 14 actions, all of them spell casts. While
+Mindslaver controls a player, `resolveActingPlayer` remaps only the controller's messages. Nothing blocks the controlled
+player's own `activateAbility`, `passPriority`, `tapPermanent`, `playGraveyardLand`, `castCommander`, `foretellCard` or
+`unlockRoomDoor`, or graveyard, hand, exile and stack abilities. CR 724.5 gives all those decisions to the controller.
+`MindslaverTest` covers only casting and flashback.
+
+**Proposed direction.** One `act(gameData, player, guards, action)` helper that applies declared guards (priority, not
+controlled, can activate) and computes an `ActingSeat` once. The view, the planechase view, the web handler and
+reconnection consume that same `ActingSeat`. Collapse the cast variants into `playCard(CastRequest)` and keep thin
+adapters in the test fixtures, since tests call the variants heavily. Estimated 600–900 lines removed.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 78: one guarded action pipeline in GameService and one acting-seat resolver. Read AGENTS.md
+and agent-docs/ARCHITECTURE.md (thread safety). First write failing tests: while a player is controlled by Mindslaver,
+their own activateAbility, passPriority and tapPermanent calls are refused (CR 724.5). Tabulate GameService's public
+actions and which guards each applies, then propose the act(...) helper, the guard set and ActingSeat, and show me before
+changing call sites. Migrate the actions, then point GameViewProjectionFactory, PlanechaseViewService, GameMessageHandler,
+ReconnectionService, GameEventProjectionSubscriber and FaceDownVisibility at ActingSeat. Collapse the cast variants into
+playCard(CastRequest), keeping test-fixture adapters. Run only the touched test classes by FQCN. Don't commit.
+```
+
+---
+
+## 79. The AI re-implements cost choices and targeting instead of asking the engine
+
+**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (AI)
+
+**Problem.**
+- `GameSimulator` (1,934 lines) copies `AiDecisionEngine` method by method. `computeBeholdSelection` =
+  `selectBeholdCost`, `computeOpponentOwnedExiledCard` = `chooseOpponentOwnedExiledCard`, `getMaxXForDiscardCost` and
+  `findDiscardCardTypeCost` exist in both, and the `BeholdSelection` record is defined twice. Its cost planning
+  (about 630 lines) also re-implements mana-source eligibility in `tapLandsForCard`.
+- `GameSimulator.findCandidateTargets` filters only by `card.getTargetFilter()`. It ignores hexproof, shroud, protection
+  and player hexproof, so MCTS explores illegal actions. The live AI uses `ValidTargetService`.
+- `HardAiDecisionEngine.canEffectRemoveCreature` and `SpellEvaluator.canBeRemovalTarget` hand-roll targetability.
+  Neither knows ward, and Hard checks hexproof regardless of controller.
+- `EasyAiDecisionEngine.tryCastSpell` and `MediumAiDecisionEngine.tryCastSpell` are 265 lines each and differ in 52 diff
+  lines (the scoring); their instant-speed flows differ in 17.
+- The AI sends a cast and then checks whether the card left the hand ("PlayCard failed silently") in 6 places.
+  `tryPlayLand` sends the first land in hand and gives up if that fails.
+
+**Why it matters.** Engine rule changes don't reach the AI. The twins drift: the simulator's `computeSacrificeTarget`
+lacks `declinesOptionalCostForSingleModalMode` and the weakest-creature choice. The live AI's `sacrificesChosenCreature`
+branch lacks the `cantBeChosen` filter its other branch applies.
+
+**Proposed direction.** The engine exposes the candidates for each cost part on `CastCosts.PayableCost`. One
+`AiCostPlanner` used by both the live AI and `GameSimulator` picks from them. Simulator targeting goes through
+`ValidTargetService`, and Easy/Medium become a scoring strategy over one cast flow. With entry 77, the AI picks from
+`legalCasts()` instead of sending a request and checking afterwards. Estimated 900–1,200 lines removed.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 79: one engine-backed cost planner for the live AI and the MCTS simulator. Read AGENTS.md,
+agent-docs/ARCHITECTURE.md (the magical-vibes-ai notes) and the memory note on CI timeouts for Hard AI tests. Diff
+GameSimulator's cost and targeting helpers against AiDecisionEngine's and list the drifts. Propose AiCostPlanner on top of
+CastCosts.PayableCost candidates and show me. Then: route simulator targeting through ValidTargetService (test: MCTS
+never targets a hexproof opponent creature), merge the cost twins into the planner, and fold Easy/Medium tryCastSpell
+into one flow with a scoring strategy. Run only the touched AI test classes by FQCN. Don't commit.
+```
+
+---
+
+## 80. Every choice kind validates, clears and continues by hand
+
+**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (choices)
+
+**Problem.** Answers are routed by `InteractionHandlerRegistry` to 108 handler classes, but the generic shapes decide what
+to do through long `instanceof` chains over a context record. `ColorChoice` takes 165 `ChoiceContext` records,
+`PermanentChoice` 136 `PermanentChoiceContext` records and `MultiPermanentChoice` 82 `MultiPermanentChoiceContext`
+records, about 500 choice kinds in all.
+- `ChoiceHandlerService.handleListChoice` (about lines 308–1393) is one method with 162 context branches. Inside it,
+  "Not your turn to choose" is checked 14 times and option membership 37 times. Five handlers (Torment, Forbidden Ritual,
+  Eumidian Wastewaker, Villainous, Winter's Chill) are near copies.
+- `PermanentChoiceHandlerService.handlePermanentChosen` is about 325 lines of branches.
+- `MultiPermanentChoiceHandlerService.handleMultiplePermanentsChosen` is about 550 lines with 138 `instanceof`.
+- Across the engine: 367 `clearAwaitingInput()` calls in 112 files, and about 850 hand-picked epilogue calls of six
+  kinds.
+- 175 `@Lazy` / `ObjectProvider` / `@Autowired` lines in `service/input/` point to circular wiring.
+- Beyond the context records, many of the 116 `PendingInteraction` records are named after one card (`PlarggAndNassari*`,
+  `BrilliantUltimatum*`, `HostileNegotiations*`, `Werewhat*`, `Doomsday`, `AminatousAugury`, …). Each has its own
+  handler, a projector (96 registrations in the 1,778-line `InteractionPromptProjectionRegistry`) and `instanceof` cases
+  in `InteractionState.deepCopy`.
+
+**Why it matters.** Each handler gets the bookkeeping right or wrong on its own. Verified:
+- **Clear before validate.** `handleTriggeredModalChoice` clears the awaited input and then throws on an invalid,
+  target-less or repeated mode. The game is then left waiting for nothing, which the comments at
+  `PermanentChoiceHandlerService:436` and `MultiPermanentChoiceHandlerService:214` call wedging. The same happens in
+  `handleChooseUpToTwoColorsOnEnterChoice`.
+- **Answering player never checked centrally.** `InteractionHandlerRegistry.dispatchAnswer` and
+  `GameService.handleInteractionAnswer` never compare the answering player with `decidingPlayerId()`.
+  `ExiledCreatureCopyChoiceInteractionHandler.handleAnswer` doesn't check it either, so it accepts another player's
+  answer.
+- **Unknown list labels.** `GameService.withListLabelResolved` maps a label to a key but never rejects an unknown label.
+- **Epilogue bypassed.** There are 27 direct `resolveEffectsFrom` calls from `service/interaction` and `service/input`.
+  `resolution.md` says a completion handler ends through the epilogue; whether each call is sanctioned hasn't been
+  checked.
+
+**Proposed direction.** Each context record declares its options, its deciding player and its count and distinctness
+rules, and a `ChoiceContinuation<C>` bean keyed by the record's class holds only the "apply" step (as
+`ChosenOpponentContinuation` and `EffectHandlerRegistry` already work). The registry checks the decider, membership, count
+and duplicates, then clears, calls the continuation, and runs the epilogue the continuation's return value names.
+Stage two folds the card-named `PendingInteraction` records into the generic card, pile, order and list shapes with
+continuations. Estimated 2,500–3,500 lines for stage one and 2,000–3,000 more for stage two.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 80: one generic "validate the answer, clear, continue, epilogue" path for choices. Read
+AGENTS.md, agent-docs/ARCHITECTURE.md and agent-docs/architecture/resolution.md. First write failing tests: an invalid
+mode answer to a triggered modal choice is rejected and the same choice is still awaited; a player who is not the decider
+can't answer the exiled-creature copy choice. Propose how a context record declares options, decider and count rules,
+the ChoiceContinuation registry, and how a continuation names its epilogue; show me before migrating. Migrate
+ChoiceContext first (handleListChoice's branches), then PermanentChoiceContext, then MultiPermanentChoiceContext, one batch
+of contexts per run, deleting the per-branch checks. Card-named PendingInteraction records are a later stage. Run only the
+touched test classes by FQCN. Don't commit.
+```
+
+---
+
+## 81. Per-card resolution progress lives on `GameData` instead of the resolving stack entry
+
+**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (choices)
+
+**Problem.** `GameData` holds 18 per-card progress holders for effects that pause mid-resolution: `TormentState`,
+`ForbiddenRitualState`, `VillainousChoiceState`, `WintersChillState`, `ForgottenLoreState`, `EumidianWastewakerState`,
+`GoblinGameState`, `LifeBidState`, `ScytheSpecterState`, `CaitCageBrawlerState`, `ExpertLevelSafeState`,
+`EachPlayerPayManaState`, `WhirlwindDenialState`, `CloneOperationState`, `WarpWorldOperationState` and others. Their
+classes total 919 lines, and `GameData.simulationFrameCopy` spends 224 hand-written lines copying them. They are driven
+by "store the answer in a global, set `rerunCurrentEffectAfterInteraction = true`".
+
+**Why it matters.**
+- **Verified copy gap.** `TormentState.deferEachIteration` and `targetedFlow` are set by `TormentOfHailfireEffectHandler`
+  but not copied by `simulationFrameCopy`, which copies every other Torment field. An AI simulation taken during a
+  deferred or targeted Torment starts from the wrong state.
+- **Stale state risk.** Each holder's `active` guard is reset only when its handler finishes normally, so a flow cut off
+  part-way leaves stale state. `resolution.md` already moved `unless` answers onto `StackEntry.unlessAnswer` for this
+  reason.
+
+**Proposed direction.** A typed progress slot on `StackEntry` (`entry.progress(TormentProgress.class)`), copied with the
+entry and gone when the entry leaves the stack. A penalty or mode answer is written into that slot by one generic "resume
+with answer" context instead of a `ChoiceContext` and handler per card. This moves these families toward the step model of
+`leave-battlefield-redesign.md` step 14. Estimated 1,100–1,300 lines removed.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 81: move per-card resolution progress from GameData holders onto the resolving StackEntry.
+Read AGENTS.md, agent-docs/ARCHITECTURE.md (simulation copies) and agent-docs/architecture/resolution.md, and step 14 of
+leave-battlefield-redesign.md. First write a failing deep-copy test: a simulation copy taken during a deferred Torment of
+Hailfire keeps deferEachIteration and targetedFlow. List the GameData *State holders, their fields and their handlers,
+and propose the StackEntry progress slot and the generic resume-with-answer context; show me. Then migrate one holder per
+run, deleting its GameData field, copy lines, ChoiceContext record and handler branch, and record the progress in step
+14's Findings if it retires rerunCurrentEffectAfterInteraction users. Run only the touched test classes by FQCN. Don't
+commit.
+```
+
+---
+
+## 82. Library searches and hand-card choices are flag records read by giant interpreters
+
+**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (choices)
+
+**Problem.** `LibrarySearchParams` (603 lines) is a record with about 59 components, 25 of them booleans:
+`restToGraveyard`, `restToExile`, `restToHand`, `reorderRemainingToTop/Bottom`, `finalCardToHand`, `grantHaste`,
+`sacrificeAtEndStep`, `exileAtEndStep`, `returnToHandAtEndStep`, `battlefieldIfOpponentControlsMoreLands`, …. It has 8+
+hand-written `withX` constructors that re-list every field. Its interpreter, `LibraryChoiceHandlerService.handleLibraryCardChosen`,
+is one method of about 1,900 lines (lines 239–2144) with 235 `if`s and 87 early `return`s.
+`PendingInteraction.HandCardChoice` has the same shape (about 36 components: `enterAttacking`, `faceDown*`,
+`drawAndRepeat*`, `thenEffect`, `untapSourceIf…`), interpreted by `CardChoiceHandlerService.handleHandCardChosen`.
+
+**Why it matters.** Every new card adds a flag, and combinations of flags are interpreted by whatever order the branches
+happen to be in. The "rest of the cards", "then" and delayed riders re-implement what the resolution scratchpad and
+following effects already do. No broken combination has been confirmed yet.
+
+**Proposed direction.** A search becomes a pure selection step (filter, count, distinct name or power, mana value bounds)
+that records the chosen cards in the resolution scratchpad ("cards found this way"). The destination, "the rest go to …"
+and the delayed riders become ordinary following effects that read `thisWay`. Do the same for `HandCardChoice`.
+Estimated 1,500–2,500 lines removed.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 82: turn library searches into a selection step plus ordinary following effects. Read
+AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/architecture/resolution.md (the scratchpad) and
+effect-building-blocks.md. Group LibrarySearchParams' components into selection (filter, count, distinctness, bounds),
+destination, "rest" handling and riders, and count the cards using each. Propose the selection step and which existing
+effects express each destination and rider over thisWay; show me before changing code. Migrate the components one group
+per run (destinations first), rewriting the affected cards and deleting each flag and its branch in
+handleLibraryCardChosen. Run the affected card tests by FQCN. Don't commit.
+```
+
+---
+
+## 83. Leaving the battlefield for any zone but the graveyard bypasses `DepartureService`
+
+**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (zone changes)
+
+**Problem.** `leave-battlefield-redesign.md` steps 1–13 built `DepartureService` (gather, choose, perform, report), but
+only for departures to the graveyard; `DepartureIntent` has no destination. `PermanentRemovalService` (about lines
+1260–1780) has its own near-identical route per destination: `returnPermanentToHand`, `removePermanentToCommandZone`,
+`removePermanentWithoutDestination`, `removePermanentToExile`, `removePermanentToLibraryTop`, `…Bottom`, `…Position` and
+`removePermanentToLibrary`. Each repeats `beginBatch`, `markDynamicToken`, the exile replacement,
+`removeFromBattlefield`, the Werewhat companion, placing the cards, `handleExileReturnOnLeave` and `endBatch`. They have
+about 120 call sites (`removePermanentToExile` alone has 69 in 46 files). Last-known information is snapshotted two ways:
+- `performSimultaneousRemovals` saves six `simultaneousDying*` maps. It skips `simultaneousDyingTriggerKeywordInstances`,
+  departed attachments and stack-source power.
+- `DepartureService.snapshot` does all three.
+
+The seven `simultaneousDying*` maps (about 142 references in 10 files) were meant to become the snapshot (redesign step
+2), but `DepartureService.perform` still writes them and restores them afterwards.
+
+**Why it matters.** The routes disagree. Verified:
+- **Missing shuffle.** `removePermanentToLibraryTop(…, shuffle = true)` returns early when "exile it instead" applies, so
+  Void Stalker's "then shuffle" never happens. `removePermanentToLibrary` shuffles in the same case.
+- **Four token rules.**
+  - The top-of-library route puts token cards into the library unchecked.
+  - Bottom and position check `card.isToken()`.
+  - The shuffle route uses `isToken(gameData, …)`, which also covers effect-made tokens.
+  - Exile clears effect-made tokens, while the hand route puts them in hand.
+- **Guard on some routes only.** `triggeredAbilityCanMoveCreatureToken` is checked only on the exile, sacrifice and
+  destroy routes.
+- **Exile replacement never a choice.** On the hand and library routes "exile it instead" is applied outright, never
+  offered as a CR 616.1 choice as graveyard departures are.
+- **Commander moves done twice.** The hand route parks a `CommanderBounceContext`, while library moves rely on
+  `deferCommanderZoneMove` wrappers.
+
+**Proposed direction.** Give `DepartureIntent` a `Destination`: graveyard, exile (with source or face down), hand, library
+top / bottom / position / shuffled, command zone, none. Send every route through `DepartureService.depart`, so gather,
+choose, perform and report cover every destination. The batch carries the snapshot; delete the `simultaneousDying*` maps
+and have readers take the snapshot from the batch. The `removePermanentTo*` methods become one-line wrappers or go.
+Estimated 600–900 lines removed.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 83: send departures to every zone through DepartureService. Read AGENTS.md,
+agent-docs/ARCHITECTURE.md, agent-docs/architecture/entry.md and replacement-damage.md, and leave-battlefield-redesign.md's
+design and Findings. First write failing tests: Void Stalker under an "exile it instead" replacement still shuffles; a
+token put on top of a library doesn't stay there as a card. Tabulate what each PermanentRemovalService destination route
+does (token rule, guards, replacement handling, commander, snapshot) and propose a Destination on DepartureIntent and the
+per-destination perform step; show me. Then move one destination per run (library, hand, exile, command zone, none),
+and finally replace the simultaneousDying* maps with the batch's snapshot. Run only the touched test classes by FQCN.
+Don't commit.
+```
+
+---
+
+## 84. Replacement effects on graveyard moves and draws are listed in one place and applied in another
+
+**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (zone changes)
+
+**Problem.** "Would be put into a graveyard" replacements are written three times:
+- `PermanentRemovalService.deathExileReplacementOptionsInScope` (125 lines) lists the CR 616.1 options.
+- `processGraveyardAndTriggers` (170 lines, plus about 250 lines of helper predicates) detects each replacement again and
+  applies it with its own priority.
+- `GraveyardService.addCardToGraveyard` is a fixed chain over 10 overloads: extra turn, egg counters, own library
+  replacement, shuffle, own exile, Wheel of Sun and Moon, Yawgmoth's Testament, Nita, "exile your cards this turn", then
+  the battlefield-wide exiles.
+
+Draws are the same. `DrawService.collectDrawReplacementOptions` lists options, while `resolveCurrentDrawCardInEvent` is a
+separate fixed chain of about 15 `find…Source` / `resolve…` pairs (Uba Mask, Quantum Riddler, doublers, study counters,
+redirects, …).
+
+**Why it matters.** Whether the affected player gets a CR 616.1 choice depends on where the card comes from. For a
+battlefield death, the option list offers both Wheel of Sun and Moon and an "exile it instead" replacement. For a
+discard, a mill or a resolving spell, `addCardToGraveyard`'s fixed order always applies Wheel first and asks no one. Its
+"shuffle or exile" prompt weighs only `graveyardExileReplacements`, not Wheel, Testament or the card's own exile. Listing
+and applying are kept in step by hand.
+
+**Proposed direction.** A replacement registry per event kind (to a graveyard, draw, leaving the battlefield). Each entry
+provides `applies(ctx)`, `option(ctx)` and `apply(ctx)`. One driver lists the applicable entries, asks the affected
+object's controller or the affected player when there is more than one (CR 616.1), applies the chosen one and loops.
+Options and application can no longer drift. It pairs with entry 83. Estimated 800–1,200 lines removed.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 84: one replacement registry per event kind, used both to list choices and to apply them.
+Read AGENTS.md, agent-docs/ARCHITECTURE.md and agent-docs/architecture/replacement-damage.md. First write a failing test:
+a card discarded by a player enchanted by Wheel of Sun and Moon while an opponent controls Rest in Peace asks that player
+which replacement to apply (CR 616.1). Inventory the graveyard replacements in deathExileReplacementOptionsInScope,
+processGraveyardAndTriggers and GraveyardService.addCardToGraveyard, and the draw replacements in DrawService; propose
+the registry entry interface and driver and show me. Migrate graveyard replacements first, then draws. Run only the
+touched test classes by FQCN. Don't commit.
+```
+
+---
+
+## 85. Damage triggers are 36 hand-written shapes with their own collectors
+
+**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (triggers)
+
+**Problem.** `DamageTriggers` (3,532 lines) and `CombatDamageTriggers` (1,616 lines) have 62 public methods.
+`DamageTrigger.DamageEvent` has 36 fixed shapes (`DEALS_DAMAGE_TO_OPPONENT`,
+`OPPONENT_DEALT_NONCOMBAT_DAMAGE_BY_RED_INSTANT_SORCERY_OR_PLANESWALKER`, …), each with its own `check…Triggers`
+collector. `CombatDamageTriggers` calls about 21 of them directly instead of emitting events. Zone changes already use one
+declarative `ZoneChangeTrigger`, `TriggerIndex.observerCandidates` and `TriggerMatcher.matchedTrigger`.
+`DamageDealtEvent` has separate `CombatToPermanent`, `CombatToCreature` and `CombatToPlayer` variants, and
+`DamageTriggers.trigger` gives `CombatToPermanent` only `checkAnyPermanentDealtDamageTriggers`.
+
+**Why it matters.** Which objects can trigger depends on the shape:
+- 34 places scan the battlefields directly, which leaves out emblems and delayed triggered abilities.
+- 12 places use `eventAbilitySupport.watchers`, which includes them.
+- Planar sources are handled by about six methods of their own.
+
+For example, `checkOpponentDealtDamageTriggers` scans battlefields only while `checkOpponentCreatureDealtDamageTriggers`
+uses watchers. No card broken by this has been found yet. Every new damage trigger wording needs a new shape and
+collector.
+
+**Proposed direction.** Split `DamageTrigger` into a source relation and filter, a recipient kind, relation and filter,
+combat / noncombat / excess flags, and per-source versus once-per-batch. Emit one `DamageDealtEvent(source, recipient,
+amount, combat, excess)` per damage event, combat included, and match through `TriggerIndex` candidates and one generic
+matcher, as zone changes do. Best done after entry 87. Estimated 2,500–3,500 lines removed.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 85: move damage triggers onto the generic trigger index and matcher. Read AGENTS.md,
+agent-docs/ARCHITECTURE.md, and grep agent-docs/architecture/triggers.md for the zone-change matcher and damage sections.
+Tabulate the 36 DamageTrigger.DamageEvent shapes: source relation, recipient, combat flag, batching, and how each
+collector finds watchers (battlefield scan vs watchers vs planar). Propose the declarative DamageTrigger fields and the
+single DamageDealtEvent, and show me. Then migrate shapes in batches, rewriting their cards' trigger declarations, and
+add a test that an emblem or delayed trigger with a damage condition fires. Run only the touched test classes by FQCN.
+Don't commit.
+```
+
+---
+
+## 86. Trigger target choices are named after where the trigger came from, and Sagas copy them
+
+**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (triggers)
+
+**Problem.** `TriggeredAbilityStackService.routeEntry` already decides by what is chosen, but parks the ability in records
+named after an origin: `AttackTriggerTarget` serves every single-target choice, `ETBTokenMultiTargetTrigger` every
+group-by-group walk, `SpellGraveyardTargetTrigger` graveyard choices. Saga chapters copy the set with their own
+`SagaChapterTarget`, `SagaChapterPlayerTarget` and `SagaChapterGraveyardTarget` and `processNextSagaChapterMultiTarget`.
+In `TriggeredAbilityQueueService`, about 590 lines are specific to Sagas. The other pumps are
+`processNextSpellGraveyardTargetTrigger` (about 400 lines), `processNextAttackTriggerTarget` (about 180) and
+`processNextEntersTriggerTarget` (about 90); `ETBTokenTargetService` adds 1,061 lines. Every record copies the entry's
+fields (controller, effects, source, X, event value) and also holds the entry itself.
+
+**Why it matters.** A fix to one pump (target legality, "up to" handling, removing a trigger with no legal target) has to
+be repeated in the others and in the Saga copies. Copied fields can disagree with the entry they came from.
+
+**Proposed direction.** One `TriggerTargetChoice(entry, kind, progress)`. The kind is single target, group walk,
+graveyard cards, player then that player's graveyard, battlefield plus graveyard, mode, or opponent chooses. Everything
+else is read from the parked entry. Saga chapters route through the same `routeEntry`, and one pump drives every kind.
+Estimated 1,000–1,500 lines removed, plus the matching `PermanentChoiceContext` records.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 86: one trigger-target choice keyed by what is chosen, shared by Saga chapters. Read
+AGENTS.md, agent-docs/ARCHITECTURE.md and grep agent-docs/architecture/triggers.md for target choice and Saga sections.
+Map each parked-trigger record (AttackTriggerTarget, ETBTokenMultiTargetTrigger, SpellGraveyardTargetTrigger, the three
+SagaChapter* records) to the kind of choice it really is and to its pump in TriggeredAbilityQueueService /
+ETBTokenTargetService, noting behavioural differences between pumps. Propose TriggerTargetChoice and show me. Migrate one
+kind per run, Sagas last. Run only the touched test classes by FQCN. Don't commit.
+```
+
+---
+
+## 87. Combat damage is applied by its own copy of the damage code, which skips several rules
+
+**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (damage)
+
+**Problem.** Combat and non-combat damage share the replacement pool (`ReplacementOrderService`), then split.
+`DamageSupport.finishDamage` sends combat events to `CombatDamageService.recordCombatDamageEvent`, which re-implements
+dealing the damage in index-keyed accumulators applied at the end of the step:
+- **Damage to a player, three copies:** `DamageSupport.finishPlayerDamage`; `recordCombatEventToPlayer` +
+  `applyDamageToEachPlayer` + `applyPlayerDamage`; `dealRedirectedCombatDamageToPlayer`.
+- **Damage to a permanent, three copies:** `finishPermanentDamage`; `recordCombatEventToCreature` /
+  `recordCounterCombatDamage` / `applyStepDamageToPermanents`; `applyPlaneswalkerDamage` and
+  `dealRedirectedCombatDamageToPermanent`.
+- **Keywords twice:** lifelink and proliferatelink each have two implementations.
+- **Size:** `CombatDamageState` has 41 fields, including six battlefield-index maps; the combat application code is about
+  600 lines.
+
+**Why it matters.** The copies disagree. The first two are verified in the code, the rest are from reading:
+- **"Can't lose life" ignored in combat.** Combat damage to a player checks only `canPlayerLifeChange`
+  (`CombatDamageService:1847`, `:1852`), never `canPlayerLoseLife`, which adds `PlayersCantLoseLifeThisTurnEffect`. So
+  Everybody Lives doesn't stop combat life loss. Non-combat and redirected combat damage do check it.
+- **Floor and multiplier in opposite orders.** Combat applies the life floor (Worship-style), then the loss multiplier;
+  non-combat multiplies first. With both active, combat can drop a player below the floor.
+- **Redirected combat damage to a player skips the life-loss path.** It sets the life total directly. It fires no
+  `LifeEvent.Lost` and skips `damageDoesNotCauseLifeLoss`, the Lich shield, the Phyrexian Unlife conversion and the
+  life-loss departure.
+- **No counter triggers from combat wither or infect.** The -1/-1 counters fire none (`notifyCountersPlaced`,
+  `fireMinusOneMinusOneCounterPutOnCreatureTriggers`), while non-combat does.
+- **No loyalty loss for creature planeswalkers.** A creature that is also a planeswalker loses no loyalty to combat
+  damage (CR 120.3c); only the non-combat path removes loyalty.
+
+**Proposed direction.** Generalize `finishPlayerDamage` / `finishPermanentDamage` to take a multi-portion `DamageEvent`, and
+have combat finish each recipient's event through them. A small `CombatStepBatch` holds what must wait for the end of the
+step: trigger emission, lifelink and proliferatelink totals, commander, toxic and monarch bookkeeping, and the
+state-based actions. Life loss from damage moves into one `LifeSupport.loseLifeFromDamage`. This also removes the
+index-keyed state that `required-by-multiplayer.md` entry 5 says blocks multi-defender combat. Estimated 500–700 lines
+removed, plus most of `CombatDamageState`.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 87: finish combat damage through the same code as non-combat damage. Read AGENTS.md,
+agent-docs/ARCHITECTURE.md and agent-docs/architecture/replacement-damage.md. First write failing tests: under Everybody
+Lives an unblocked attacker's combat damage causes no life loss; a creature with wither dealing combat damage fires a
+"-1/-1 counter put on a creature" trigger; combat damage to a creature planeswalker removes loyalty (CR 120.3c);
+redirected combat damage to a player fires "whenever a player loses life". Then design the multi-portion finish and
+CombatStepBatch, show me, and migrate player damage first, then permanent damage, deleting the combat copies and the
+CombatDamageState fields they used. Run only the touched test classes by FQCN. Don't commit.
+```
+
+---
+
+## 88. Damage prevention shields are about 20 bespoke types across three rule registries
+
+**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (damage)
+
+**Problem.**
+- **Service size.** `DamagePreventionService` is 3,478 lines with 33 public `has*` / `is*` and 56 public `apply*`
+  methods, many of them overload ladders.
+- **Shield types.** There are 20 `*Shield` record types, several named after cards (`ComeuppanceDamagePreventionShield`,
+  `JudgmentOfAlexander…`, `EyeForAnEyeShield`, `ChannelHarmShield`). `PreventionScope` has 48 values, each checked by
+  hand.
+- **Card-named methods.** 15 in `DamagePreventionService` and 8 in `DamageSupport`.
+- **Three registries with two interfaces.** `PlayerDamagePreventions` (37 families), `PermanentDamagePreventions` (29) and
+  `DamagePreventionService.buildCreatureDamageSteps` (about 41 steps).
+- **Families written twice.** Eight families exist in both the player and permanent registries; five more in both the
+  player rules and the creature steps.
+
+**Why it matters.** Each shield's "has" check and "apply" code are separate predicates, and the player and permanent
+copies drift. For example, `GlobalPreventionShield` and `AllCombatDamagePrevented` are `.whole()` on the player side but
+not in the creature steps; whether that gives a wrong result hasn't been checked. Every new prevention wording becomes a
+new record, scope value and pair of methods.
+
+**Proposed direction.** One `PreventionShield` data record with:
+- a recipient matcher (player or permanent)
+- a source matcher (reusing predicates)
+- a combat / noncombat scope
+- an amount mode (all, N remaining, half, all but N)
+- a duration and uses
+- riders as `CardEffect` lists ("gain that much life", "deals that much damage", draw, counters)
+
+One candidate source emits one CR 616.1 option per shield instance for any recipient, so "has" and "apply" share one
+`matches()`. Card-named shields become data. Estimated 1,500–2,000 lines removed.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 88: make damage prevention shields data. Read AGENTS.md, agent-docs/ARCHITECTURE.md and
+agent-docs/architecture/replacement-damage.md. Tabulate every shield record, PreventionScope value, PlayerDamagePreventions /
+PermanentDamagePreventions family and creature damage step: recipient, source filter, scope, amount mode, duration, rider,
+and where the player and permanent versions differ (check the .whole() difference for GlobalPreventionShield and
+AllCombatDamagePrevented with a test). Propose the PreventionShield record and the single candidate source, and show me.
+Migrate families in batches, deleting their records, scopes and methods. Run only the touched test classes by FQCN. Don't
+commit.
+```
+
+---
+
+## 89. Block requirements are checked by six local validators before the exact search
+
+**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (combat)
+
+**Problem.** `CombatBlockService.validateBlockRequirementsInScope` runs six per-kind validators (about 560 lines with their
+helpers): `validateMaximumBlockRequirements` (with its own max-flow), `validatePerCreatureMustBlockRequirements`,
+`validateMustBeBlockedIfAbleRequirements`, `validateMustBeBlockedByMatchingCreatureIfAbleRequirements`,
+`validateMustBlockIfAbleRequirements` and `validateMustBlockEachAttackingCreatureRequirements`. Only when one throws does the
+exact CR 509.1c maximizer, `BlockRequirementSearch` (about 500 lines), run. That search is already the sole judge for the
+AI's `requirementObeyingDeclaration`.
+
+**Why it matters.** There are two definitions of a legal block declaration. One that passes all six local checks is
+accepted without asking whether more requirements could be obeyed (CR 509.1c). No failing case has been built yet. Every
+new requirement kind needs a local validator as well as search support. `bugs-to-fix.md` entry 2 shows the same
+requirement-versus-restriction confusion on the attack side.
+
+**Proposed direction.** Judge every declaration with requirements by `BlockRequirementSearch` alone: reject when it finds a
+declaration obeying more requirements, and build the error message from that better declaration. Keep the budget bound
+(`BRANCHING_FLOW_BUDGET`) and measure the cost on the combat tests. Estimated 500–600 lines removed. Check whether the
+attack side (`AttackLegalityService`, `bugs-to-fix.md` entry 2) wants the same single-judge treatment while doing it.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 89: make BlockRequirementSearch the only judge of block requirements (CR 509.1c). Read
+AGENTS.md, agent-docs/ARCHITECTURE.md and the CombatBlockService / BlockRequirementSearch Javadoc. Try to build a
+declaration the six local validators accept but the search would reject, and add it as a failing test if one exists.
+Replace validateBlockRequirementsInScope's validators with the search, deriving the error message from the better
+declaration, delete the validators, and measure the combat test suite's runtime before and after. Run only the touched
+test classes by FQCN. Don't commit.
+```
+
+---
+
+## 90. Per-turn facts are still stored in fields beside the TurnHistory that records them
+
+**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (domain state)
+
+**Problem.** The TurnHistory refactor derived many "this turn" facts from events, but `GameData` still has about 30
+`*ThisTurn` fields and 13 `*LastTurn` / `SinceTheirLastTurn` fields. `Permanent` has about 18 per-turn or per-combat
+fields (`attackedThisTurn`, `attacksThisTurn`, `blockedThisTurn`, `creaturesThatCrewedThisTurn`,
+`timesRegeneratedThisTurn`, `loyaltyActivationsThisTurn`, `chosenModeLabelsThisTurn`,
+`permanentIdsThatDealtDamageThisTurn`, …). They are reset by hand in four places: `GameData.beginTurnRecords` (52 resets),
+`TurnCleanupService.resetEndOfTurnModifiers` (22), `TurnProgressionService` (41) and `KarnRestartGameEffectHandler` (54).
+19 fields that cleanup clears are not cleared by the Karn restart (`spellsGrantedHasteOnEntry`,
+`drawStepFirstDrawTaken`, `conspiredSpellCopyCounts`, …). The Runed Terror split of field state by active player
+(`EndOfTurnStateShare` 248 lines, `EndOfTurnStateField` 80, `Permanent.captureEndOfTurnState`) exists only because these
+are fields; `TurnHistory.endTurnHistoryOf()` already splits events.
+
+**Why it matters.** The same fact is stored twice, as a flag and as an event, and can drift. Every new per-turn fact needs
+a reset at every reset site (cleanup, turn start, Karn restart, sequential phases), against the invariant that lasting
+state isn't a field with a cleanup reset.
+
+**Proposed direction.** Per-turn and per-combat facts become queries over `turnHistory()`. "Last turn" facts read the
+previous turn's history, as `recordSpellCastsAsLastTurn` already does. Remove the fields, their reset lines and the
+`EndOfTurnStateShare` machinery, adding events to `model/rules/` where a fact has none yet. Estimated 1,000–1,500 lines
+removed.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 90: derive the remaining per-turn facts from the TurnHistory. Read AGENTS.md,
+agent-docs/ARCHITECTURE.md and agent-docs/architecture/game-state.md and DOMAIN_EVENTS.md. List every *ThisTurn,
+*LastTurn, per-combat field on GameData and Permanent, which rules event (if any) already records the same fact, and its
+reset sites (beginTurnRecords, TurnCleanupService, TurnProgressionService, KarnRestartGameEffectHandler); check whether the
+fields Karn's restart misses can survive into the new game and add a failing test if one does. Show me the table, then
+migrate fields in batches, adding events where none exists, and finally delete the EndOfTurnStateShare machinery. Run only
+the touched test classes by FQCN. Don't commit.
+```
+
+---
+
+## 91. Spell grants are kept in `GameData` sets keyed by card id instead of on the spell
+
+**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (domain state)
+
+**Problem.** `GameData` keeps grants made to a spell on the stack in maps and sets keyed by card id:
+`spellsGrantedHasteOnEntry`, `spellsGrantedPermanentHasteOnEntry`, `spellsGrantedSuspendHasteOnEntry`,
+`spellsGrantedRiotOnEntry`, `spellGrantedSubtypesOnEntry`, `spellAdditionalEnterCounters`, `spellsMadeUncounterable`,
+`conspiredSpellCopyCounts`, `casualtySpellCopyCounts` and `castCopyCreationZones`. Cleanup clears them.
+`spellsGrantedHasteOnEntry` alone has about 25 add/remove sites in 10 files. `StackEntry` already has matching fields:
+`grantedKeywordsOnEntry`, `grantedSubtypesOnEntry`, `suspendHasteOnEntry`, `additionalEnterCounters` and
+`grantedEntryCounters`.
+
+**Why it matters.** A grant outlives the spell. `ManaSpendRules` adds a spell's card id to `spellsGrantedHasteOnEntry` when
+haste mana is spent on it (Generator Servant). If that spell is countered, only cleanup removes the id. The free-cast
+routes remove it on their own paths, and `recordSpellCast` / `clearSpellEntryGrants` clear only
+`spellAdditionalEnterCounters`. So the same card cast again that turn without that mana is a new object (CR 400.7) but
+enters with haste. The same holds for riot and "can't be countered". This comes from reading the code and has not been
+reproduced.
+
+**Proposed direction.** The cast writes these grants onto its `StackEntry`, and the permanent's entry reads them from
+there. They go when the stack object goes, with no cleanup reset and no removal sites. Pairs with entry 72 (the finalizer
+is where cast-time grants are stamped). Estimated 300–500 lines removed.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 91: move spell grants from GameData card-id sets onto the spell's StackEntry. Read AGENTS.md,
+agent-docs/ARCHITECTURE.md, agent-docs/architecture/casting-stack.md and entry.md. First write a failing test: a creature
+spell cast with Generator Servant's mana is countered, returned to hand and cast again with other mana the same turn; it
+enters without haste (CR 400.7). List every add/remove/read site of the GameData spell-grant collections, map each to the
+StackEntry field it should use, and migrate one collection per run, deleting its cleanup reset and copy lines. Run only the
+touched test classes by FQCN. Don't commit.
+```
+
+---
+
+## 92. `StackEntry`'s copy constructor drops 11 fields, and simulation copies are 1,650 hand-written lines
+
+**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (domain state)
+
+**Problem.** `GameData.simulationFrameCopy()` is about 1,170 lines. The `StackEntry` copy constructor plus
+`copyTriggerEventFrom` is 320 lines, the `Permanent` copy constructor 180, and `model/` has 127 more `deepCopy` /
+`copyForSimulation` methods. `SimulationCopyCompletenessTest` covers `GameData`, but only checks that a field's name
+appears in the copy body. No test covers the whole `StackEntry` or `Permanent` copy; `TriggerEventCopyCompletenessTest`
+checks only the `triggering*`, `event*` and `*AtTrigger` fields. The `StackEntry` copy constructor serves both the
+simulation copy and the rules copy (`copyForNewStackObject`). Dead fields are copied faithfully: `chosenSpellParity` and
+`pendingEachPlayerDrawUpToInitialCount` are never written; `combatDamageExemptPredicate` and
+`combatDamageExemptControllerId` are never set.
+
+**Why it matters.** The `StackEntry` copy constructor doesn't copy 11 fields (verified for the first five):
+- `madness`, `sourcePermanentControllerId`, `createdPermanentIds`, `tokenCopyXValue`, `amountsDeterminedOnce`
+- `artifactManaSplitSecond`, `resolvingEffectTargetGroup`, `deferredLibraryShuffleOwnerIds`,
+  `addedByReplacementPermanentIds`, `playersDealtDamageThisResolution`, `permanentsDealtDamageThisResolution`
+
+`resolvingEntry` and `pendingEffectResolutionEntry` are copied with `new StackEntry(...)`, so an AI copy taken mid-resolution
+loses "this resolution" state. For example, Gilt-Leaf Ambush pausing for its clash leaves the copy's `createdPermanentIds`
+empty, so in the simulation its tokens don't get deathtouch. Entry 81's Torment gap is the same class on `GameData`; commit
+`cda93b3de63` ("Carry the 24 fields simulationCopy silently dropped") was an earlier round.
+
+**Proposed direction.** First, field-level completeness tests for `StackEntry` and `Permanent` that fail on an uncopied
+field unless it is listed with a reason; fix the 11 gaps and delete the dead fields. Then split the simulation copy from
+the rules copy, which must not carry resolution state into a new stack object. Then replace the hand-written copies:
+group `GameData` state into sub-objects that copy themselves (combat damage, cast in progress, resolution in progress,
+turn structure), or use one reflective or annotated deep copy, as `restoreMutableStateFrom` already does. Estimated
+1,000+ lines removed in the last stage.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 92: close the StackEntry and Permanent copy gaps and shrink the hand-written simulation copy.
+Read AGENTS.md and agent-docs/ARCHITECTURE.md (simulation copies). Add field-level completeness tests for StackEntry's
+and Permanent's simulation copies modelled on SimulationCopyCompletenessTest but checking values, not names; fix every
+field they flag (madness, sourcePermanentControllerId, createdPermanentIds, … ) and delete the never-written GameData
+fields. Then propose how to separate the simulation copy from copyForNewStackObject and how to replace
+simulationFrameCopy's hand-written body (self-copying groups or a reflective copier), with a benchmark of AI copy cost;
+show me before doing that stage. Run only the touched test classes by FQCN. Don't commit.
+```
+
+---
+
+## 93. Added phases and steps are 39 counter fields instead of a queue
+
+**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (domain state)
+
+**Problem.** `GameData` models the turn's added phases and steps with 39 fields: `additionalCombatMainPhasePairs`,
+`…AfterSecondMain`, `…ReturnStep`, `additionalBeginningPhasesAfterPostcombatMain`, `…BeforeQueuedCombat`,
+`additionalCombatPhasesOnly`, `aggressiveCombatPhasesOnly`, `additionalUpkeepStepsAfterCombat`,
+`additionalEndStepsPending`, the `extraTurn*` fields, `runedTerror*`, `combatPhasesThisTurn` and more. They have 135
+references in `TurnProgressionService`, whose `advanceStep` is about 360 lines of interlocking counter branches, and 157
+in `GameData`. All are reset by hand in `beginTurnRecords` and the Karn restart.
+
+**Why it matters.** CR 500.8 says the most recently created extra phase after the same phase occurs first. Here that is
+hand-coded through combinations of counters, so every interaction of two kinds of added phase needs a new counter pair and
+branch.
+
+**Proposed direction.** A `Deque<TurnPart>` of upcoming phases and steps, built at the start of each turn. An "additional
+phase" effect inserts after the named phase, most recent first, so CR 500.8 ordering comes for free; `advanceStep` pops,
+and skip effects filter what is popped. Estimated 400–600 lines and about 30 fields removed.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 93: replace the added-phase counter fields with a queue of upcoming turn parts. Read AGENTS.md,
+agent-docs/ARCHITECTURE.md and agent-docs/architecture/game-state.md. Inventory the GameData fields that add, skip or
+reorder phases and steps and every card that sets them, and write tests pinning today's order for each combination the
+cards can produce, plus a CR 500.8 test with two extra combat phases created after the same phase. Propose the TurnPart
+queue and how each effect inserts into it; show me. Then migrate the effects, rewrite advanceStep over the queue and
+delete the fields and their resets. Run only the touched test classes by FQCN. Don't commit.
+```
+
+---
+
+## 94. "This turn" effect records are thin wrappers that float a static effect
+
+**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (domain state)
+
+**Problem.** 108 effect records end in `ThisTurn`, `UntilEndOfTurn` or `Until(Your)NextTurn`. 100 of them have a dedicated
+handler (6,058 lines in all), and 65 of those handlers only call `addFloatingEffect` or `addEffectOnPermanent`. Eleven
+have a static twin: `CantBlockThisTurnEffect` / `CantBlockEffect`, `PlayersCantGainLifeThisTurnEffect` /
+`PlayersCantGainLifeEffect`, `GrantSubtypeUntilEndOfTurnEffect` / `GrantSubtypeEffect`, `SetCardTypesUntilEndOfTurnEffect`,
+`GrantFlashToCardTypeThisTurnEffect`, `DamageCantBePreventedThisTurnEffect`,
+`ReduceCastCostForMatchingSpellsUntilEndOfTurnEffect`, …. For example, `CantBlockThisTurnEffectHandler` (140 lines) only
+floats a `CantBlockEffect` per subject. Generic wrappers already exist: `ApplyRuleToPermanentEffect(rule, subject,
+duration)`, `GrantStaticEffectToPlayerEffect` and `GrantStaticEffectToSourceEffect`.
+
+**Why it matters.** Each wrapper resolves its subjects and durations its own way; `CantBlockThisTurnEffect` rejects any
+duration other than end of turn or end of combat. A rule fix to the static effect doesn't reach its "this turn" twin's
+handler, and the owner wants single-purpose records folded onto general options.
+
+**Proposed direction.** The static record is the single definition. Resolution uses the generic "apply effect E to subject
+S for duration D" wrappers, one for permanents and one for players, with one handler each. Delete the twin records and
+their float-only handlers, rewriting their cards. Estimated up to 4,000 lines removed.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 94: fold the "this turn" wrapper effects onto the generic apply-static-for-a-duration
+wrappers. Read AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/architecture/effect-building-blocks.md and
+agent-docs/LAYER_SYSTEM.md. List every effect record ending in ThisTurn / UntilEndOfTurn / Until(Your)NextTurn, whether its
+handler does more than float a static effect, its static twin if any, and its card count. Show me the list, then fold the
+float-only ones in batches onto ApplyRuleToPermanentEffect / GrantStaticEffectToPlayerEffect (extending them if a subject
+or duration is missing), rewriting their cards and deleting the records and handlers; update agent-docs/EFFECTS_INDEX.md
+and the other agent-docs files that list them. Run the affected card tests by FQCN. Don't commit.
+```
+
+---
+
+## 95. Whether an ability can target a permanent is coded in eight places that disagree
+
+**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (targeting)
+
+**Problem.** Spells share one check, `TargetLegalityService.checkSpellPermanentTargetableReason`. For abilities, "can this
+target this permanent" is coded separately in at least eight places:
+- activation (two throw-based blocks in `TargetLegalityService`)
+- `isLegalFlagbearerAbilityTarget`
+- trigger target choice, `checkTriggeredPermanentTargetableReason` (13 callers: `TriggerTargetCollector`,
+  `TriggeredAbilityQueueService`, `StepTriggerService`, `ETBTokenTargetService`, …)
+- two resolution rechecks (an inline block and `isBattlefieldTargetLegalOnResolution`)
+- the UI and AI list, `ValidTargetService.isValidAbilityPermanentTarget`
+- the AI's own `SpellEvaluator.canBeRemovalTarget` and `HardAiDecisionEngine.canEffectRemoveCreature`
+
+The hexproof-from-colour, monocolored and multicolored logic exists four times. `ValidTargetService.isBlockedByHexproofOrGrantedEffect`
+re-implements `untargetableReason`. Four private helpers are copied word for word between the two services
+(`findSourceChosenSubtype`, `hasCostDerivedManaValueTarget`, `isFlagbearerTarget`, `targetFilterAllowsPlayer/Permanent`).
+About 52 `cantBe*` / `hasProtection*` / `hasHexproof*` queries are spread through `GameQueryService`.
+
+**Why it matters.** The copies disagree. The first three are verified in the code:
+- **Ability restrictions skipped at trigger target choice.** `checkTriggeredPermanentTargetableReason` checks only
+  protection and `untargetableReason`. It never asks `cantBeTargetOfOpponentAbilities` (Shanna, Sisay's Legacy) or
+  `cantBeTargetedByAbilityFromCardType`, which resolution does check through `isBlockedByAbilityTargetingRestriction`.
+  So an opponent's trigger is offered Shanna and then fizzles.
+- **"Hexproof from monocolored / multicolored" not lifted by permanent-hexproof effects.** That check lifts only for
+  `ignoresOpponentCreatureHexproof`, while the per-colour check right below it uses `opponentHexproofLifted`, which also
+  covers `ignoresOpponentPermanentHexproof`. CR 702.11e says an effect that ignores hexproof also ignores every
+  "hexproof from" ability.
+- **Exile-target spells always count as castable.** `ValidTargetService.hasValidTargetsForSpell` returns `true` on its
+  exile branch whatever the enumeration found.
+- **The two resolution rechecks differ.** One applies `isProtectedFromSource` only to ability entries, the other to every
+  entry.
+- **The source is identified differently at choice time and at resolution.** Resolution uses the granted-ability source;
+  choice time looks the colours up by card id.
+- **The AI's checks are incomplete.** They ignore Glaring Spotlight, `cantBeChosen`, Shanna and hexproof from
+  mono/multicolored, and the Hard AI applies hexproof from colour without checking who controls the target.
+
+**Proposed direction.** One `TargetabilityService.reason(gameData, target, TargetSource)` returning `Optional<GameText>`.
+`TargetSource` holds the kind (spell, activated, triggered), the source card, the source permanent with the granted-ability
+rule applied, its effective colours, the controller and the filters. Activation, trigger target choice, the UI/AI list,
+both resolution rechecks and the AI all call it, and the targetability queries move out of `GameQueryService` behind it.
+Pairs with entry 96 and covers the targeting half of entry 79. Estimated 700–1,000 lines removed.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 95: one targetability check for spells and abilities, used at choice time, for the target
+list, on resolution and by the AI. Read AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/TARGET_PREDICATE_PLAN.md and
+agent-docs/architecture/casting-stack.md. First write failing tests: an opponent's triggered ability can't choose Shanna,
+Sisay's Legacy as its target; an effect that lets you target an opponent's permanents as though they didn't have hexproof
+also lifts "hexproof from monocolored" (CR 702.11e); a spell whose only targets are exiled cards isn't offered when no
+exiled card is a legal target. Tabulate the eight ability-target checks and which rules each applies, propose
+TargetabilityService and TargetSource, and show me. Then move the callers over one stage at a time (resolution rechecks,
+trigger choice, activation, ValidTargetService, AI), deleting the copies and the duplicated helpers. Run only the touched
+test classes by FQCN. Don't commit.
+```
+
+---
+
+## 96. Legality rules are written twice, once throwing and once returning a reason, and exceptions answer yes/no questions
+
+**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (targeting)
+
+**Problem.** `TargetLegalityService` keeps throwing `validateX` methods beside `checkX` / `xReason` / `fitsX` versions of
+the same rule: `validatePermanentTargetable` / `untargetableReason`, `validateHexproofFromColor` /
+`hexproofFromColorReason`, `validateSpellTargeting` / `checkSpellTargeting`, `validateGraveyardRetargetCandidate` /
+`check…`, and six `validateAtMost…` / `fitsAtMost…` pairs. Callers that need a yes/no turn the throwing version into a
+boolean:
+- `TargetLegalityService.passes(Runnable)` catches `IllegalStateException`; it is used six times.
+- `PredicateEvaluationService.validateTargetFilter` throws, and `ValidTargetService.passesTargetFilter`, both resolution
+  paths and the AI's `SpellEvaluator` catch it.
+- Across the engine services there are 76 `catch (IllegalStateException` sites, 14 of them in `SpellCastingService` and 9
+  in `PermanentChoiceSpellHandlerService`.
+
+**Why it matters.** An `IllegalStateException` thrown by a real defect (missing entry, bad state) is silently read as
+"not a legal target" or "can't be cast", and shows up as a fizzle or a missing option instead of an error. Each rule exists
+twice and the copies drift; the hexproof difference in entry 95 is one.
+
+**Proposed direction.** Every legality rule returns `Optional<GameText>`, and validation becomes
+`check(...).ifPresent(reason -> throw …)`. The predicate service gets `matches` / `reason` APIs. Delete `passes(Runnable)`
+and the catch-to-boolean wrappers; a catch of `IllegalStateException` that only converts to a boolean is banned by an
+architecture test. Estimated 400–600 lines removed.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 96: make legality rules return reasons, and stop catching exceptions to answer yes/no. Read
+AGENTS.md and agent-docs/ARCHITECTURE.md. List every validateX / xReason pair in TargetLegalityService and
+PredicateEvaluationService and every catch (IllegalStateException ...) in the engine and AI main sources, classifying
+each catch as "converts a rule check to a boolean" or "other". Replace each pair with one reason-returning method plus a
+throwing wrapper, delete passes(Runnable), and convert the boolean catches to the reason API; then add an architecture
+test banning new boolean catches. Do it alongside or after entry 95 if that is in progress. Run only the touched test
+classes by FQCN. Don't commit.
+```
+
+---
+
+## 97. About 95 threshold conditions duplicate amounts that already exist
+
+**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (conditions and amounts)
+
+**Problem.** `model/condition` has 504 condition records. 95 of them are thresholds (`…AtLeast`, `…AtMost`, `…OrMore`,
+`…MoreThan`, `…Count`), about 1,910 lines of records plus their cases in `ConditionEvaluationService`. At least 20 have a
+direct twin in `model/amount`:
+- `CardsInHand` ↔ `CardsInHandAtLeast` / `…AtMost`; likewise `CardsInLibrary` and `CardsInExile`
+- `TotalPower` / `ToughnessOfControlledCreatures` ↔ `ControlledCreaturesTotalPower` / `ToughnessAtLeast`
+- `DevotionToColor`, `ColorsAmongControlledPermanents`
+- `CreatureDeathsThisTurn` ↔ three separate conditions
+- `SpellsCastThisTurn` ↔ `ControllerCastTwo` / `Three` / `FourOrMore…`
+- `PermanentCount` ↔ `ControlsPermanentCount` / `…AtMost`, and others
+
+Six `FixedIf*` amounts duplicate `FixedIfCondition` in the other direction. The root cause: `AmountAtLeast` exists, but it
+returns false unless there is a resolving stack entry (`ConditionEvaluationService` around line 654), because
+`ConditionContext` (957 lines) and `AmountContext` (266 lines) have parallel factories (`forStackEntry`,
+`forStaticEffect`, `forCasting`). Player comparisons ("controls more lands than", …) are separate code in about 12
+conditions, 6 amounts and 4 `GameQueryService` methods.
+
+**Why it matters.** Twins compute the same number differently. From reading the code, not reproduced:
+- In static evaluation, the total-power and total-toughness conditions use `getEffectivePower`, while the amounts use the
+  recursion-safe `powerForStaticFilter` / `toughnessForStaticFilter`.
+- "Spells cast this turn" is computed three ways. `hasControllerCastAnotherSpellThisTurn` counts a cast X in mana value
+  (CR 202.3e); the `…Two/Three/FourOrMore…` queries don't; `AmountEvaluationService.countSpellsCastThisTurn` uses its own
+  source-index logic.
+
+Every new "if you have N or more …" card adds a record and a case instead of reusing an amount.
+
+**Proposed direction.** Derive an `AmountContext` from any `ConditionContext`, so `AmountAtLeast` / `AtMost` / `Compare`
+work in static, intervening-if, activation and casting contexts. Replace the twins with card-facing factories
+(`Conditions.cardsInHandAtLeast(n)`), so the roughly 700 card usages change mechanically (`ControlsPermanentCount` alone is
+in 202 card files). Do the same for one "player A's amount compared with player B's" condition. Estimated 1,500–2,500
+lines removed.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 97: fold threshold conditions onto "amount compared with N". Read AGENTS.md,
+agent-docs/ARCHITECTURE.md, agent-docs/PREDICATES_REFERENCE.md and agent-docs/architecture/effect-building-blocks.md. First
+make AmountAtLeast/AtMost/Compare evaluate in every ConditionContext (static, intervening-if, activation, casting) by
+deriving an AmountContext, with tests for each context. Then list every threshold condition with an amount twin, note
+where the two compute differently (total power in static evaluation; spells cast this turn and cast X), add tests pinning
+the rules-correct value, and fold the twins in batches behind factory methods, rewriting cards mechanically and deleting
+the records and cases. Update agent-docs that list them. Run the affected card tests by FQCN. Don't commit.
+```
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 
