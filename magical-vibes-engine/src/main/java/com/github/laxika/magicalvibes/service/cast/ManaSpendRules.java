@@ -86,9 +86,12 @@ public class ManaSpendRules {
         return pool.setPaymentAcceptance(acceptedFor(gameData, playerId, pool, paidFor));
     }
 
-    /** Casting {@code card} face down: restrictions see only the face-down spell's characteristics (CR 708.4). */
+    /**
+     * Casting {@code card} face down: restrictions see only the face-down spell's characteristics (CR 708.4), which
+     * have no mana cost (CR 708.2a), so no kicker and no X.
+     */
     public static ManaPaidFor.Spell faceDownSpell(Card card) {
-        return new ManaPaidFor.Spell(CastingPermissionService.faceDownSpellCharacteristics(card), true, false);
+        return new ManaPaidFor.Spell(CastingPermissionService.faceDownSpellCharacteristics(card), true, false, 0);
     }
 
     /** A payment of {@code paidFor}'s kind that may spend the mana units of {@code playerId}'s pool it meets. */
@@ -120,7 +123,7 @@ public class ManaSpendRules {
         return switch (predicate) {
             case ManaPaymentPredicate.Spells spells -> paidFor instanceof ManaPaidFor.Spell spell
                     && (spells.spell() == null || predicateEvaluationService.matchesCardPredicate(spell.card(),
-                    spells.spell(), null, gameData, playerId));
+                    spells.spell(), null, gameData, playerId, null, null, spell.xValue()));
             case ManaPaymentPredicate.FaceDownSpells ignored -> paidFor instanceof ManaPaidFor.Spell spell
                     && spell.faceDown();
             case ManaPaymentPredicate.CommanderSpells ignored -> paidFor instanceof ManaPaidFor.Spell spell
@@ -130,6 +133,9 @@ public class ManaSpendRules {
                     && (abilities.source() == null || ability.sourcePermanent() != null
                     && predicateEvaluationService.matchesPermanentPredicate(gameData, ability.sourcePermanent(),
                     abilities.source()));
+            case ManaPaymentPredicate.CreatureSourceAbilities ignored -> paidFor instanceof ManaPaidFor.Ability ability
+                    && (ability.sourcePermanent() != null ? gameQueryService.isCreature(gameData, ability.sourcePermanent())
+                    : ability.source() != null && isCreature(gameData, playerId, ability.source()));
             case ManaPaymentPredicate.SpecialActions ignored -> paidFor instanceof ManaPaidFor.SpecialAction;
             case ManaPaymentPredicate.TurnFaceUp turnFaceUp -> paidFor instanceof ManaPaidFor.SpecialAction action
                     && action.kind() == ManaPaidFor.SpecialActionKind.TURN_FACE_UP

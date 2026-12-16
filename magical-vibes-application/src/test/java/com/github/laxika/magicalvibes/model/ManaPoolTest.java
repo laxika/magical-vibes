@@ -134,14 +134,14 @@ class ManaPoolTest {
         }
 
         @Test
-        @DisplayName("Spends mana usable only for colorless spells or colorless permanents' abilities")
-        void removesColorlessSpellOrPermanentAbilityMana() {
+        @DisplayName("Holds mana usable only for colorless spells or colorless permanents' abilities apart from plain mana")
+        void holdsColorlessSpellOrPermanentAbilityMana() {
             ManaPool pool = new ManaPool();
-            pool.addColorlessSpellOrPermanentAbilityMana(2);
+            new ManaRestriction.ColorlessSpellsOrPermanentAbilities().applyTo(pool, ManaColor.COLORLESS, 2);
 
-            pool.removeColorlessSpellOrPermanentAbilityMana(1);
-
-            assertThat(pool.getColorlessSpellOrPermanentAbilityMana()).isEqualTo(1);
+            assertThat(pool.getColorlessSpellOrPermanentAbilityMana()).isEqualTo(2);
+            assertThat(pool.get(ManaColor.COLORLESS)).isZero();
+            assertThat(pool.getTotalAllMana()).isEqualTo(2);
         }
     }
 
@@ -896,6 +896,52 @@ class ManaPoolTest {
             new ManaRestriction.Spells().applyTo(pool, ManaColor.RED, 1);
 
             assertThat(new ManaCost("{1}").canPayResolutionCost(pool)).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("Mana restricted by a spell's characteristics")
+    class SpellCharacteristicRestrictions {
+
+        @Test
+        @DisplayName("Monocolored-spell mana is restricted to spells of the mana's own color")
+        void monocoloredManaKeepsItsColor() {
+            ManaPool pool = new ManaPool();
+            new ManaRestriction.MonocoloredSpells().applyTo(pool, ManaColor.RED, 2);
+            new ManaRestriction.MonocoloredSpells().applyTo(pool, ManaColor.COLORLESS, 1);
+
+            assertThat(pool.getUnitRestrictions()).containsExactlyInAnyOrder(
+                    new ManaRestriction.MonocoloredSpells(CardColor.RED), new ManaRestriction.MonocoloredSpells());
+            assertThat(pool.getMonocoloredSpellOnlyMana(ManaColor.RED)).isEqualTo(2);
+            assertThat(pool.get(ManaColor.RED)).isZero();
+        }
+
+        @Test
+        @DisplayName("Instant-and-sorcery mana counts its units and the foretell mana that may pay instants too")
+        void instantSorceryManaCountsUnitsAndStagedMana() {
+            ManaPool pool = new ManaPool();
+            new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))
+                    .applyTo(pool, ManaColor.RED, 2);
+            new ManaRestriction.SpellTypes(Set.of(CardType.CREATURE, CardType.ARTIFACT))
+                    .applyTo(pool, ManaColor.RED, 4);
+            pool.addForetellOrInstantSorceryOnlyColored(ManaColor.RED, 1);
+
+            assertThat(pool.getInstantSorceryOnlyColored(ManaColor.RED)).isEqualTo(3);
+            assertThat(pool.getInstantSorceryOnlyColoredTotal()).isEqualTo(3);
+            assertThat(pool.getRestrictedRed()).isEqualTo(4);
+        }
+
+        @Test
+        @DisplayName("A copy keeps creature-spell mana with the creature provenance of its source")
+        void copyKeepsCreatureSpellManaProvenance() {
+            ManaPool pool = new ManaPool();
+            new ManaRestriction.CreatureSpells().applyTo(pool, ManaColor.GREEN, 2,
+                    ManaProvenance.of(ManaSourceTrait.CREATURE));
+
+            ManaPool copy = new ManaPool(pool);
+
+            assertThat(copy.getCreatureSpellOnlyMana(ManaColor.GREEN)).isEqualTo(2);
+            assertThat(copy.getUnits().keySet()).allMatch(unit -> unit.has(ManaSourceTrait.CREATURE));
         }
     }
 }

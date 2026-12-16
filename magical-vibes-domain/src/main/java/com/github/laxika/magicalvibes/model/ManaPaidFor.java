@@ -17,17 +17,24 @@ public sealed interface ManaPaidFor {
      *                 restriction sees (CR 708.4)
      * @param faceDown whether the spell is cast face down
      * @param kicked   whether the spell is kicked (CR 702.33d)
+     * @param xValue   the X announced for the spell ({@code 0} when its cost has no X or X isn't announced yet), which
+     *                 its mana value counts while it is on the stack (CR 202.3e)
      */
-    record Spell(Card card, boolean faceDown, boolean kicked) implements ManaPaidFor {
+    record Spell(Card card, boolean faceDown, boolean kicked, int xValue) implements ManaPaidFor {
 
-        /** Casting {@code card} face up and unkicked. */
+        /** Casting {@code card} face up and unkicked, with no X announced. */
         public Spell(Card card) {
-            this(card, false, false);
+            this(card, false, false, 0);
         }
 
-        /** Casting {@code card} face up, kicked or not. */
+        /** Casting {@code card} face up, kicked or not, with no X announced. */
         public static Spell kicked(Card card, boolean kicked) {
-            return new Spell(card, false, kicked);
+            return new Spell(card, false, kicked, 0);
+        }
+
+        /** Casting {@code card} face up, kicked or not, with X announced as {@code xValue}. */
+        public static Spell of(Card card, boolean kicked, int xValue) {
+            return new Spell(card, false, kicked, xValue);
         }
 
         @Override
@@ -97,7 +104,12 @@ public sealed interface ManaPaidFor {
 
     /** Activating {@code permanent}'s ability, a power-up ability when {@code powerUp}. */
     static ManaPaidFor ability(Permanent permanent, boolean powerUp) {
-        return new Ability(permanent.getCard(), permanent, powerUp ? AbilityKind.POWER_UP : AbilityKind.ACTIVATED);
+        return ability(permanent, powerUp ? AbilityKind.POWER_UP : AbilityKind.ACTIVATED);
+    }
+
+    /** Activating {@code permanent}'s ability of kind {@code kind}. */
+    static ManaPaidFor ability(Permanent permanent, AbilityKind kind) {
+        return new Ability(permanent.getCard(), permanent, kind);
     }
 
     /** What kind of activated ability a payment is for. */
@@ -105,7 +117,9 @@ public sealed interface ManaPaidFor {
         /** Any activated ability not listed below. */
         ACTIVATED,
         /** A power-up ability (CR 702.193). */
-        POWER_UP
+        POWER_UP,
+        /** The activated ability of a class level bar, which gains a Class a level (CR 717.2c). */
+        CLASS_LEVEL
     }
 
     /** Which special action a payment is for. */

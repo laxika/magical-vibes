@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.t.TravelPreparations;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -51,7 +52,7 @@ class SomberwaldSageTest extends BaseCardTest {
     void manaCanCastCreatureSpell() {
         harness.addToBattlefield(player1, new SomberwaldSage());
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addCreatureSpellOnlyMana(ManaColor.GREEN, 3);
+        new ManaRestriction.CreatureSpells().applyTo(pool, ManaColor.GREEN, 3);
 
         SomberwaldSage beast = new SomberwaldSage();
         harness.setHand(player1, List.of(beast));
@@ -68,7 +69,7 @@ class SomberwaldSageTest extends BaseCardTest {
     void manaCannotCastNonCreatureSpell() {
         harness.addToBattlefield(player1, new SomberwaldSage());
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addCreatureSpellOnlyMana(ManaColor.GREEN, 3);
+        new ManaRestriction.CreatureSpells().applyTo(pool, ManaColor.GREEN, 3);
 
         harness.setHand(player1, List.of(new TravelPreparations()));
 

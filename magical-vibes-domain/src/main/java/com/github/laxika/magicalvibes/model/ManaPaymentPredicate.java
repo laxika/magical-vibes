@@ -91,6 +91,22 @@ public sealed interface ManaPaymentPredicate {
         }
     }
 
+    /**
+     * Activating any ability of a creature source (CR 109.2): a creature on the battlefield, or a creature card
+     * anywhere else.
+     */
+    record CreatureSourceAbilities() implements ManaPaymentPredicate {
+        @Override
+        public boolean acceptsEvery(Purpose purpose) {
+            return false;
+        }
+
+        @Override
+        public boolean acceptsNone(Purpose purpose) {
+            return purpose != Purpose.ABILITY;
+        }
+    }
+
     /** Taking a special action (CR 116.2). */
     record SpecialActions() implements ManaPaymentPredicate {
         @Override

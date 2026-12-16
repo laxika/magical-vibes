@@ -109,7 +109,6 @@ public class GameViewProjectionFactory {
     private final GameActionAvailabilityService actionAvailabilityService;
     private final SecretMissionService secretMissionService;
     private final CastCosts castCosts;
-    private final ManaSpendRules manaSpendRules;
 
     /**
      * The game state message of each of {@code recipientIds}, each with {@code newLogEntries} rendered for that
@@ -930,35 +929,7 @@ public class GameViewProjectionFactory {
                     cardPool = new ManaPool(cardPool);
                     cardPool.setSnowManaSpendableAsAnyColor(true);
                 }
-                if (!card.hasType(CardType.CREATURE) && cardPool.getNoncreatureSpellOnlyManaTotal() > 0) {
-                    cardPool = new ManaPool(cardPool);
-                    cardPool.promoteNoncreatureSpellOnlyMana();
-                }
-                if (card.hasType(CardType.CREATURE) && card.getCardText() == null && card.getKeywords().isEmpty()
-                        && cardPool.getCreatureSpellWithoutAbilitiesOnlyManaTotal() > 0) {
-                    cardPool = new ManaPool(cardPool);
-                    cardPool.promoteCreatureSpellWithoutAbilitiesOnlyMana();
-                }
-                if (card.hasType(CardType.CREATURE)
-                        && gameQueryService.getEffectiveCardColors(gameData, card).contains(CardColor.BLUE)
-                        && cardPool.getBlueCreatureSpellOnlyManaTotal() > 0) {
-                    cardPool = new ManaPool(cardPool);
-                    cardPool.promoteBlueCreatureSpellOnlyMana();
-                }
-                if (gameQueryService.getEffectiveCardColors(gameData, card).size() == 3
-                        && cardPool.getExactlyThreeColorSpellOnlyManaTotal() > 0) {
-                    cardPool = new ManaPool(cardPool);
-                    cardPool.promoteExactlyThreeColorSpellOnlyMana();
-                }
-                if ((card.hasType(CardType.CREATURE) || card.hasType(CardType.ENCHANTMENT))
-                        && cardPool.getCreatureOrEnchantmentSpellOnlyManaTotal() > 0) {
-                    cardPool = new ManaPool(cardPool);
-                    cardPool.promoteCreatureOrEnchantmentSpellOnlyMana();
-                }
-                if (cardPool.getPaymentAcceptance() == null && !cardPool.getUnitRestrictions().isEmpty()) {
-                    cardPool = new ManaPool(cardPool);
-                    manaSpendRules.openPayment(gameData, playerId, cardPool, new ManaPaidFor.Spell(card));
-                }
+                cardPool = actionAvailabilityService.withSpellPaymentOpen(gameData, playerId, cardPool, card);
                 ExiledCardEntry exiledEntry = gameData.findExiledCard(card.getId());
                 boolean fromOutsideGame = exiledEntry == null
                         && gameData.mayPlayFromOutsideGame(card.getId());
@@ -1168,7 +1139,7 @@ public class GameViewProjectionFactory {
         if (!free && !forLife) {
             ManaPool spellPool = new ManaPool(pool);
             spellPool.promoteExiledSpellOnlyMana();
-            spellPool.promoteNoncreatureSpellOnlyMana();
+            spellPool = actionAvailabilityService.withSpellPaymentOpen(gameData, playerId, spellPool, adventure);
             ManaCost cost = castingCostService.applyColoredManaCostReductions(
                     gameData, playerId, adventure, new ManaCost(gameData.baseManaCostOf(adventure)));
             int additionalCost = castingCostService.getCastCostModifier(gameData, playerId, adventure, 0, Zone.EXILE);
@@ -1339,8 +1310,8 @@ public class GameViewProjectionFactory {
             Card faceDown = CastingPermissionService.faceDownSpellCharacteristics(topCard);
             int faceDownCost = castingCostService.getCastCostModifierForFaceDownSpell(
                     gameData, playerId, faceDown, Zone.LIBRARY);
-            ManaPool faceDownPool = new ManaPool(gameData.playerManaPools.get(playerId));
-            manaSpendRules.openPayment(gameData, playerId, faceDownPool, ManaSpendRules.faceDownSpell(topCard));
+            ManaPool faceDownPool = actionAvailabilityService.withSpellPaymentOpen(gameData, playerId,
+                    gameData.playerManaPools.get(playerId), ManaSpendRules.faceDownSpell(topCard));
             if (castingPermissionService.canCastFromTopOfLibraryNormally(gameData, playerId, faceDown)
                     && new ManaCost("{3}").canPay(faceDownPool, faceDownCost)) {
                 topCard = faceDown;
@@ -1475,32 +1446,8 @@ public class GameViewProjectionFactory {
                     gameData, playerId, topCard, castFaceDown ? new ManaCost("{3}") : new ManaCost(gameData.baseManaCostOf(topCard)));
             ManaPool pool = gameData.playerManaPools.get(playerId);
             ManaPool cardPool = pool;
-            if (castFaceDown) {
-                cardPool = new ManaPool(pool);
-                manaSpendRules.openPayment(gameData, playerId, cardPool,
-                        ManaSpendRules.faceDownSpell(topCard));
-            }
-            if (!topCard.hasType(CardType.CREATURE) && pool.getNoncreatureSpellOnlyManaTotal() > 0) {
-                cardPool = new ManaPool(pool);
-                cardPool.promoteNoncreatureSpellOnlyMana();
-            }
-            if (topCard.hasType(CardType.CREATURE) && topCard.getCardText() == null
-                    && topCard.getKeywords().isEmpty()
-                    && cardPool.getCreatureSpellWithoutAbilitiesOnlyManaTotal() > 0) {
-                cardPool = new ManaPool(cardPool);
-                cardPool.promoteCreatureSpellWithoutAbilitiesOnlyMana();
-            }
-            if (topCard.hasType(CardType.CREATURE)
-                    && gameQueryService.getEffectiveCardColors(gameData, topCard).contains(CardColor.BLUE)
-                    && cardPool.getBlueCreatureSpellOnlyManaTotal() > 0) {
-                cardPool = new ManaPool(cardPool);
-                cardPool.promoteBlueCreatureSpellOnlyMana();
-            }
-            if (gameQueryService.getEffectiveCardColors(gameData, topCard).size() == 3
-                    && cardPool.getExactlyThreeColorSpellOnlyManaTotal() > 0) {
-                cardPool = new ManaPool(cardPool);
-                cardPool.promoteExactlyThreeColorSpellOnlyMana();
-            }
+            cardPool = actionAvailabilityService.withSpellPaymentOpen(gameData, playerId, cardPool,
+                    castFaceDown ? ManaSpendRules.faceDownSpell(topCard) : new ManaPaidFor.Spell(topCard));
             int additionalCost = castFaceDown
                     ? castingCostService.getCastCostModifierForFaceDownSpell(gameData, playerId, topCard, Zone.LIBRARY)
                     : castingCostService.getCastCostModifier(gameData, playerId, topCard, 0, Zone.LIBRARY);

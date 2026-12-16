@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.c.CourtHomunculus;
 import com.github.laxika.magicalvibes.cards.d.DragonsoulKnight;
 import com.github.laxika.magicalvibes.cards.m.ManaforceMace;
@@ -67,7 +68,7 @@ class AncientZigguratTest extends BaseCardTest {
     void manaCanCastCreatureSpell() {
         harness.addToBattlefield(player1, new AncientZiggurat());
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addCreatureSpellOnlyMana(ManaColor.WHITE, 1);
+        new ManaRestriction.CreatureSpells().applyTo(pool, ManaColor.WHITE, 1);
 
         Card bird = createCreature("Test Bird", "{W}", CardColor.WHITE, CardSubtype.BIRD);
         harness.setHand(player1, List.of(bird));
@@ -84,7 +85,7 @@ class AncientZigguratTest extends BaseCardTest {
     void manaCanCastSubtypelessCreature() {
         harness.addToBattlefield(player1, new AncientZiggurat());
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addCreatureSpellOnlyMana(ManaColor.GREEN, 1);
+        new ManaRestriction.CreatureSpells().applyTo(pool, ManaColor.GREEN, 1);
 
         Card creature = createCreature("Test Beast", "{G}", CardColor.GREEN);
         harness.setHand(player1, List.of(creature));
@@ -100,7 +101,7 @@ class AncientZigguratTest extends BaseCardTest {
     void manaCannotCastNonCreatureSpell() {
         harness.addToBattlefield(player1, new AncientZiggurat());
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addCreatureSpellOnlyMana(ManaColor.RED, 1);
+        new ManaRestriction.CreatureSpells().applyTo(pool, ManaColor.RED, 1);
 
         Card bolt = new Card();
         bolt.setName("Test Bolt");
@@ -119,7 +120,7 @@ class AncientZigguratTest extends BaseCardTest {
         harness.addToBattlefield(player1, new AncientZiggurat());
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         pool.add(ManaColor.GREEN, 1);
-        pool.addCreatureSpellOnlyMana(ManaColor.BLUE, 1);
+        new ManaRestriction.CreatureSpells().applyTo(pool, ManaColor.BLUE, 1);
 
         Card creature = createCreature("Test Elf", "{1}{G}", CardColor.GREEN, CardSubtype.ELF);
         harness.setHand(player1, List.of(creature));

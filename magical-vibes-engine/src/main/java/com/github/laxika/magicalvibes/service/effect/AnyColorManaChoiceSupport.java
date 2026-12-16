@@ -216,7 +216,8 @@ public final class AnyColorManaChoiceSupport {
             ManaColor effectiveColor = ManaProductionSupport.effectiveColor(gameData, playerId, allowedColors.get(0));
             if (effect.restriction() == ManaSpendRestriction.CREATURE_COLORS_ABILITIES
                     || effect.restriction() == ManaSpendRestriction.CREATURE_ABILITIES) {
-                manaPool.addCreatureAbilityOnlyMana(effectiveColor, amount);
+                new ManaRestriction.CreatureAbilities(effect.restriction() == ManaSpendRestriction.CREATURE_ABILITIES)
+                        .applyTo(manaPool, effectiveColor, amount);
             } else if (effect.restriction() == ManaSpendRestriction.KICKED_SPELLS) {
                 new ManaRestriction.KickedCosts().applyTo(manaPool, effectiveColor, amount);
             } else if (effect.restriction() == ManaSpendRestriction.COMMANDER_ONLY) {

@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import java.util.Set;
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.c.CopperMyr;
 import com.github.laxika.magicalvibes.cards.f.FlamebornViron;
@@ -115,7 +118,7 @@ class GeosurgeTest extends BaseCardTest {
 
         // Directly set restricted mana in pool instead of casting Geosurge
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addRestrictedRed(7);
+        new ManaRestriction.SpellTypes(Set.of(CardType.CREATURE, CardType.ARTIFACT)).applyTo(pool, ManaColor.RED, 7);
 
         // A creature that costs red mana — use Geosurge's restricted red
         // GoblinEliteInfantry costs {1}{R}
@@ -132,7 +135,7 @@ class GeosurgeTest extends BaseCardTest {
     @DisplayName("Restricted red mana is cleared on mana pool clear")
     void restrictedManaIsCleared() {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addRestrictedRed(7);
+        new ManaRestriction.SpellTypes(Set.of(CardType.CREATURE, CardType.ARTIFACT)).applyTo(pool, ManaColor.RED, 7);
 
         pool.clear();
 

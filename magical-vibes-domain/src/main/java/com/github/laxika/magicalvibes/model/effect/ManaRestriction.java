@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.model.effect;
 
+import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaExpiry;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
@@ -13,14 +15,25 @@ import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.ManaUnit;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardHasExactlyNColorsPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardHasNoAbilitiesPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardHasXInManaCostPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardIsColorlessPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardIsMulticoloredPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardKeywordPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardMinManaValuePredicate;
+import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardSupertypePredicate;
+import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsColorlessPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 
@@ -152,29 +165,20 @@ public sealed interface ManaRestriction {
     }
 
     /**
-     * Mana spendable only on spells of the given card types. Instant+sorcery-only mana routes to the
-     * instant/sorcery bucket (per-color or colorless); red creature-or-artifact-only mana (Geosurge)
-     * routes to the restricted-red bucket; any other combination is added as plain mana.
+     * Mana spendable only to cast spells of one of the given card types: instants and sorceries (Vodalian Arcanist),
+     * creatures and artifacts (Geosurge).
      */
-    record SpellTypes(Set<CardType> allowedSpellTypes) implements ManaRestriction {
+    record SpellTypes(Set<CardType> allowedSpellTypes) implements SpellRestriction {
+        public SpellTypes {
+            allowedSpellTypes = Set.copyOf(allowedSpellTypes);
+        }
+
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            if (allowedSpellTypes.contains(CardType.INSTANT)
-                    && allowedSpellTypes.contains(CardType.SORCERY)
-                    && !allowedSpellTypes.contains(CardType.CREATURE)
-                    && !allowedSpellTypes.contains(CardType.ARTIFACT)) {
-                if (color == ManaColor.COLORLESS) {
-                    pool.addInstantSorceryOnlyColorless(amount);
-                } else {
-                    pool.addInstantSorceryOnlyColored(color, amount);
-                }
-            } else if (color == ManaColor.RED
-                    && allowedSpellTypes.contains(CardType.CREATURE)
-                    && allowedSpellTypes.contains(CardType.ARTIFACT)) {
-                pool.addRestrictedRed(amount);
-            } else {
-                pool.add(color, amount);
-            }
+        public CardPredicate spellPredicate() {
+            return new CardAnyOfPredicate(allowedSpellTypes.stream()
+                    .sorted()
+                    .<CardPredicate>map(CardTypePredicate::new)
+                    .toList());
         }
 
         @Override
@@ -183,22 +187,26 @@ public sealed interface ManaRestriction {
         }
     }
 
-    /** Mana spendable only to cast noncreature spells. */
-    record InstantSorceryOrClassLevel() implements ManaRestriction {
+    /** Mana spendable only to cast instant or sorcery spells or to gain a Class level (Sorcerer Class). */
+    record InstantSorceryOrClassLevel() implements UnitRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addInstantSorceryOrClassLevelOnlyMana(color, amount);
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.AnyOf(List.of(
+                    new SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY)).payments(),
+                    new ManaPaymentPredicate.Abilities(ManaPaidFor.AbilityKind.CLASS_LEVEL, null)));
         }
+
         @Override
         public String description() {
             return "instant or sorcery spells or Class levels only";
         }
     }
 
-    record NoncreatureSpells() implements ManaRestriction {
+    /** Mana spendable only to cast noncreature spells (Narset of the Ancient Way). */
+    record NoncreatureSpells() implements SpellRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addNoncreatureSpellOnlyMana(color, amount);
+        public CardPredicate spellPredicate() {
+            return new CardNotPredicate(new CardTypePredicate(CardType.CREATURE));
         }
 
         @Override
@@ -207,11 +215,11 @@ public sealed interface ManaRestriction {
         }
     }
 
-    /** Mana spendable only to cast spells with exactly three colors. */
-    record ExactlyThreeColorSpells() implements ManaRestriction {
+    /** Mana spendable only to cast spells with exactly three colors (Meeting of the Five). */
+    record ExactlyThreeColorSpells() implements SpellRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addExactlyThreeColorSpellOnlyMana(color, amount);
+        public CardPredicate spellPredicate() {
+            return new CardHasExactlyNColorsPredicate(3);
         }
 
         @Override
@@ -220,11 +228,42 @@ public sealed interface ManaRestriction {
         }
     }
 
-    /** Mana spendable only to cast monocolored spells of the produced color. */
-    record MonocoloredSpells() implements ManaRestriction {
+    /** Mana spendable only to cast multicolored spells. */
+    record MulticoloredSpells() implements SpellRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addMonocoloredSpellOnlyMana(color, amount);
+        public CardPredicate spellPredicate() {
+            return new CardIsMulticoloredPredicate();
+        }
+
+        @Override
+        public String description() {
+            return "multicolored spells only";
+        }
+    }
+
+    /**
+     * Mana spendable only to cast monocolored spells of {@code color}, the color of the mana (Throne of Eldraine). Its
+     * producer names no color; each unit added carries the restriction for its own color, and colorless mana, which
+     * has none, can't be spent on any spell.
+     */
+    record MonocoloredSpells(CardColor color) implements SpellRestriction {
+        /** The restriction a producer names, which takes its color from the mana it is put on. */
+        public MonocoloredSpells() {
+            this(null);
+        }
+
+        @Override
+        public CardPredicate spellPredicate() {
+            return color == null ? new CardNotPredicate(new CardTruePredicate())
+                    : new CardAllOfPredicate(List.of(new CardHasExactlyNColorsPredicate(1),
+                    new CardColorPredicate(color)));
+        }
+
+        @Override
+        public void applyTo(ManaPool pool, ManaColor manaColor, int amount, ManaProvenance provenance) {
+            CardColor unitColor = manaColor == ManaColor.COLORLESS ? null : CardColor.valueOf(manaColor.name());
+            pool.add(new ManaUnit(manaColor, new MonocoloredSpells(unitColor), riders(), provenance,
+                    ManaExpiry.STEP), amount);
         }
 
         @Override
@@ -233,10 +272,11 @@ public sealed interface ManaRestriction {
         }
     }
 
-    record CreatureSpells() implements ManaRestriction {
+    /** Mana spendable only to cast creature spells (Ancient Ziggurat, the Villages). */
+    record CreatureSpells() implements SpellRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addCreatureSpellOnlyMana(color, amount);
+        public CardPredicate spellPredicate() {
+            return new CardTypePredicate(CardType.CREATURE);
         }
 
         @Override
@@ -245,11 +285,15 @@ public sealed interface ManaRestriction {
         }
     }
 
-    /** Mana spendable only to cast creature spells with no abilities (Jasmine Boreal of the Seven). */
-    record CreatureSpellsWithoutAbilities() implements ManaRestriction {
+    /**
+     * Mana spendable only to cast creature spells with no abilities (Jasmine Boreal of the Seven). An ability an
+     * effect gives the spell counts.
+     */
+    record CreatureSpellsWithoutAbilities() implements SpellRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addCreatureSpellWithoutAbilitiesOnlyMana(color, amount);
+        public CardPredicate spellPredicate() {
+            return new CardAllOfPredicate(List.of(new CardTypePredicate(CardType.CREATURE),
+                    new CardHasNoAbilitiesPredicate()));
         }
 
         @Override
@@ -259,15 +303,78 @@ public sealed interface ManaRestriction {
     }
 
     /** Mana spendable only to cast blue creature spells (Oyaminartok, Polar Werebear). */
-    record BlueCreatureSpells() implements ManaRestriction {
+    record BlueCreatureSpells() implements SpellRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addBlueCreatureSpellOnlyMana(color, amount);
+        public CardPredicate spellPredicate() {
+            return new CardAllOfPredicate(List.of(new CardTypePredicate(CardType.CREATURE),
+                    new CardColorPredicate(CardColor.BLUE)));
         }
 
         @Override
         public String description() {
             return "blue creature spells only";
+        }
+    }
+
+    /** Mana spendable only to cast creature or enchantment spells. */
+    record CreatureOrEnchantmentSpells() implements SpellRestriction {
+        @Override
+        public CardPredicate spellPredicate() {
+            return new SpellTypes(Set.of(CardType.CREATURE, CardType.ENCHANTMENT)).spellPredicate();
+        }
+
+        @Override
+        public String description() {
+            return "creature or enchantment spells only";
+        }
+    }
+
+    /**
+     * Mana spendable only to activate abilities of creatures (Tazri, Stalwart Survivor), or of creature sources, creature
+     * cards in any zone included, when {@code creatureSources} (Shang-Chi, Master of Kung Fu; CR 109.2).
+     */
+    record CreatureAbilities(boolean creatureSources) implements UnitRestriction {
+        public CreatureAbilities() {
+            this(false);
+        }
+
+        @Override
+        public ManaPaymentPredicate payments() {
+            return creatureSources ? new ManaPaymentPredicate.CreatureSourceAbilities()
+                    : new ManaPaymentPredicate.Abilities(null, new PermanentIsCreaturePredicate());
+        }
+
+        @Override
+        public String description() {
+            return "creature abilities only";
+        }
+    }
+
+    /** Mana spendable only to cast spells with mana value 4 or greater, X counted on the stack. */
+    record ManaValueAtLeastFourSpells() implements SpellRestriction {
+        @Override
+        public CardPredicate spellPredicate() {
+            return new CardMinManaValuePredicate(4, true);
+        }
+
+        @Override
+        public String description() {
+            return "spells with mana value 4 or greater only";
+        }
+    }
+
+    /** Mana spendable only to cast creature spells with mana value 4 or greater or with {X} in their mana costs. */
+    record CreatureSpellsManaValueAtLeastFourOrX() implements SpellRestriction {
+        @Override
+        public CardPredicate spellPredicate() {
+            return new CardAllOfPredicate(List.of(new CardTypePredicate(CardType.CREATURE),
+                    new CardAnyOfPredicate(List.of(new CardMinManaValuePredicate(4, true),
+                            new CardHasXInManaCostPredicate()))));
+        }
+
+        @Override
+        public String description() {
+            return "creature spells with mana value 4 or greater or {X} in their mana costs only";
         }
     }
 
@@ -300,15 +407,18 @@ public sealed interface ManaRestriction {
         }
     }
 
-    /** Mana spendable only to cast instant/sorcery spells or spells with one of the given subtypes. */
-    record InstantSorceryOrSubtypes(Set<CardSubtype> subtypes) implements ManaRestriction {
+    /** Mana spendable only to cast instant/sorcery spells or spells with one of the given subtypes (Séance Board). */
+    record InstantSorceryOrSubtypes(Set<CardSubtype> subtypes) implements SpellRestriction {
         public InstantSorceryOrSubtypes {
             subtypes = Set.copyOf(subtypes);
         }
 
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addInstantSorceryOrSubtypeSpellOnlyMana(subtypes, color, amount);
+        public CardPredicate spellPredicate() {
+            List<CardPredicate> options = new ArrayList<>(List.of(new CardTypePredicate(CardType.INSTANT),
+                    new CardTypePredicate(CardType.SORCERY)));
+            subtypes.stream().sorted().map(CardSubtypePredicate::new).forEach(options::add);
+            return new CardAnyOfPredicate(options);
         }
 
         @Override
@@ -485,11 +595,19 @@ public sealed interface ManaRestriction {
         }
     }
 
-    /** Mana spendable only to cast creature spells or activate abilities of creatures (Lukka, Bound to Ruin). */
-    record CreatureSpellsOrAbilities() implements ManaRestriction {
+    /**
+     * Mana spendable only to cast creature spells or activate abilities of creatures (Lukka, Bound to Ruin), or of
+     * creature sources when {@code creatureSources} (Gwenna, Eyes of Gaea; CR 109.2).
+     */
+    record CreatureSpellsOrAbilities(boolean creatureSources) implements UnitRestriction {
+        public CreatureSpellsOrAbilities() {
+            this(false);
+        }
+
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addCreatureSpellOrAbilityMana(color, amount);
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.AnyOf(List.of(new CreatureSpells().payments(),
+                    new CreatureAbilities(creatureSources).payments()));
         }
 
         @Override
@@ -668,10 +786,10 @@ public sealed interface ManaRestriction {
     }
 
     /** Mana spendable only to cast spells with devoid. */
-    record DevoidSpells() implements ManaRestriction {
+    record DevoidSpells() implements SpellRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addDevoidSpellOnlyMana(color, amount);
+        public CardPredicate spellPredicate() {
+            return new CardKeywordPredicate(Keyword.DEVOID);
         }
 
         @Override
@@ -680,11 +798,15 @@ public sealed interface ManaRestriction {
         }
     }
 
-    /** Mana spendable only to cast colorless spells, activate colorless permanent abilities, or pay costs containing {C}. */
-    record ColorlessSpellsOrPermanentAbilities() implements ManaRestriction {
+    /**
+     * Mana spendable only to cast colorless spells, activate abilities of colorless permanents, or pay costs
+     * containing {C} (Cultivator Drone). The last is judged by the cost being paid, any cost with a {C} symbol.
+     */
+    record ColorlessSpellsOrPermanentAbilities() implements UnitRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addColorlessSpellOrPermanentAbilityMana(amount);
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.AnyOf(List.of(new ColorlessSpells().payments(),
+                    new ManaPaymentPredicate.Abilities(null, new PermanentIsColorlessPredicate())));
         }
 
         @Override
@@ -693,11 +815,11 @@ public sealed interface ManaRestriction {
         }
     }
 
-    /** Mana spendable only to cast colorless spells. */
-    record ColorlessSpells() implements ManaRestriction {
+    /** Mana spendable only to cast colorless spells (Shrine of the Forsaken Gods). */
+    record ColorlessSpells() implements SpellRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addColorlessSpellOnlyMana(amount);
+        public CardPredicate spellPredicate() {
+            return new CardIsColorlessPredicate();
         }
 
         @Override
@@ -801,11 +923,12 @@ public sealed interface ManaRestriction {
         }
     }
 
-    /** Mana spendable only to cast spells with mana value 5 or greater or with {X} in their costs. */
-    record ManaValueAtLeastFiveOrXCosts() implements ManaRestriction {
+    /** Mana spendable only to cast spells with mana value 5 or greater or with {X} in their mana costs (Troyan). */
+    record ManaValueAtLeastFiveOrXCosts() implements SpellRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addManaValueAtLeastFiveOrXOnlyMana(color, amount);
+        public CardPredicate spellPredicate() {
+            return new CardAnyOfPredicate(List.of(new CardMinManaValuePredicate(5, true),
+                    new CardHasXInManaCostPredicate()));
         }
 
         @Override
@@ -890,11 +1013,12 @@ public sealed interface ManaRestriction {
         }
     }
 
-    /** Mana spendable only to cast colored spells whose mana cost does not contain {X}. */
-    record ColoredSpellsWithoutX() implements ManaRestriction {
+    /** Mana spendable only to cast colored spells whose mana cost does not contain {X} (Titans' Nest). */
+    record ColoredSpellsWithoutX() implements SpellRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addColoredSpellWithoutXOnlyColorless(amount);
+        public CardPredicate spellPredicate() {
+            return new CardAllOfPredicate(List.of(new CardNotPredicate(new CardIsColorlessPredicate()),
+                    new CardNotPredicate(new CardHasXInManaCostPredicate())));
         }
 
         @Override

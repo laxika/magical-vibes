@@ -1587,6 +1587,11 @@ public class ChoiceHandlerService {
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
+    /** The provenance of mana from a creature when {@code fromCreature}, of mana from no tracked source otherwise. */
+    private static ManaProvenance creatureProvenance(boolean fromCreature) {
+        return fromCreature ? ManaProvenance.of(ManaSourceTrait.CREATURE) : ManaProvenance.NONE;
+    }
+
     private void handleMulticoloredSpellManaColorChosen(
             GameData gameData, Player player, String colorName,
             ChoiceContext.MulticoloredSpellManaColorChoice ctx) {
@@ -1597,7 +1602,7 @@ public class ChoiceHandlerService {
         UUID manaRecipientId = ctx.recipientPlayerId() != null ? ctx.recipientPlayerId() : ctx.playerId();
         ManaPool manaPool = gameData.playerManaPools.get(manaRecipientId);
         int amount = ctx.anyColorCombination() ? 1 : ctx.amount();
-        manaPool.addMulticoloredSpellOnlyMana(manaColor, amount);
+        new ManaRestriction.MulticoloredSpells().applyTo(manaPool, manaColor, amount);
 
         int remaining = ctx.amount() - 1;
         if (ctx.anyColorCombination() && remaining > 0) {
@@ -1784,7 +1789,7 @@ public class ChoiceHandlerService {
         ManaPool manaPool = gameData.playerManaPools.get(manaRecipientId);
         int amount = ctx.amount();
         if (ctx.abilityOnly() && ctx.fixedColorOptions() != null) {
-            manaPool.addCreatureAbilityOnlyMana(manaColor, 1);
+            new ManaRestriction.CreatureAbilities().applyTo(manaPool, manaColor, 1, creatureProvenance(ctx.fromCreature()));
 
             String logEntry = player.getUsername() + " adds one " + colorName.toLowerCase()
                     + " mana (creature abilities only).";
@@ -1805,7 +1810,8 @@ public class ChoiceHandlerService {
             }
         } else if (ctx.creatureSpellOrAbilityOnly()) {
             // "Any combination of colors" means each mana gets its own color choice.
-            manaPool.addCreatureSpellOrAbilityMana(manaColor, 1);
+            new ManaRestriction.CreatureSpellsOrAbilities(true).applyTo(manaPool, manaColor, 1,
+                    creatureProvenance(ctx.fromCreature()));
 
             String logEntry = player.getUsername() + " adds one " + colorName.toLowerCase()
                     + " mana (creature spells or creature abilities only).";
@@ -1944,11 +1950,7 @@ public class ChoiceHandlerService {
                 return;
             }
         } else if (ctx.creatureSpellOnly() && ctx.fixedColorOptions() != null) {
-            if (ctx.fromCreature()) {
-                manaPool.addCreatureSourceCreatureSpellOnlyMana(manaColor, 1);
-            } else {
-                manaPool.addCreatureSpellOnlyMana(manaColor, 1);
-            }
+            new ManaRestriction.CreatureSpells().applyTo(manaPool, manaColor, 1, creatureProvenance(ctx.fromCreature()));
 
             String logEntry = player.getUsername() + " adds one " + colorName.toLowerCase()
                     + " mana (creature spells only).";
@@ -2047,12 +2049,14 @@ public class ChoiceHandlerService {
                 resolveProducedManaTriggers(gameData, manaColor);
             }
         } else if (ctx.creatureSpellManaValueAtLeastFourOrXOnly()) {
-            manaPool.addCreatureSpellManaValueAtLeastFourOrXOnlyMana(manaColor, amount);
+            new ManaRestriction.CreatureSpellsManaValueAtLeastFourOrX().applyTo(manaPool, manaColor, amount,
+                    creatureProvenance(ctx.fromCreature()));
             gameLogService.append(gameData, GameLog.text(player.getUsername() + " adds "
                     + (amount == 1 ? "one" : String.valueOf(amount)) + " "
                     + colorName.toLowerCase() + " mana (qualifying creature spells only)."));
         } else if (ctx.manaValueAtLeastFour()) {
-            manaPool.addManaValueAtLeastFourOnlyMana(manaColor, amount);
+            new ManaRestriction.ManaValueAtLeastFourSpells().applyTo(manaPool, manaColor, amount,
+                    creatureProvenance(ctx.fromCreature()));
 
             String logEntry = player.getUsername() + " adds " + (amount == 1 ? "one" : String.valueOf(amount))
                     + " " + colorName.toLowerCase() + " mana (spells with mana value 4 or greater only).";
@@ -2076,11 +2080,8 @@ public class ChoiceHandlerService {
         } else if (ctx.restrictedToCreatureSubtype() != null) {
             manaPool.addSubtypeCreatureMana(ctx.restrictedToCreatureSubtype(), manaColor, amount, ctx.grantsUncounterable());
         } else if (ctx.creatureSpellOnly()) {
-            if (ctx.fromCreature()) {
-                manaPool.addCreatureSourceCreatureSpellOnlyMana(manaColor, amount);
-            } else {
-                manaPool.addCreatureSpellOnlyMana(manaColor, amount);
-            }
+            new ManaRestriction.CreatureSpells().applyTo(manaPool, manaColor, amount,
+                    creatureProvenance(ctx.fromCreature()));
 
             String logEntry = player.getUsername() + " adds " + (amount == 1 ? "one" : String.valueOf(amount))
                     + " " + colorName.toLowerCase() + " mana (creature spells only).";
@@ -2115,7 +2116,8 @@ public class ChoiceHandlerService {
             gameLogService.append(gameData, GameLog.text(logEntry));
             log.info("Game {} - {} adds {} {} counter-granting mana", gameData.id, player.getUsername(), amount, colorName.toLowerCase());
         } else if (ctx.instantSorceryOnly()) {
-            manaPool.addInstantSorceryOnlyColored(manaColor, amount);
+            new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY)).applyTo(manaPool, manaColor,
+                    amount, creatureProvenance(ctx.fromCreature()));
         } else if (ctx.abilityOnly()) {
             new ManaRestriction.Abilities().applyTo(manaPool, manaColor, amount);
 
@@ -2587,7 +2589,7 @@ public class ChoiceHandlerService {
         gameData.interaction.clearAwaitingInput();
 
         ManaPool manaPool = gameData.playerManaPools.get(ctx.playerId());
-        manaPool.addCreatureOrEnchantmentSpellOnlyMana(manaColor, ctx.amount());
+        new ManaRestriction.CreatureOrEnchantmentSpells().applyTo(manaPool, manaColor, ctx.amount());
 
         if (ctx.firstColor() == null) {
             List<String> remainingColors = ManaColor.COLORS.stream()
@@ -2636,7 +2638,7 @@ public class ChoiceHandlerService {
 
         UUID manaRecipientId = ctx.recipientPlayerId() != null ? ctx.recipientPlayerId() : ctx.playerId();
         ManaPool manaPool = gameData.playerManaPools.get(manaRecipientId);
-        manaPool.addCreatureAbilityOnlyMana(manaColor, ctx.amount());
+        new ManaRestriction.CreatureAbilities(true).applyTo(manaPool, manaColor, ctx.amount());
 
         String manaWord = ctx.amount() == 1 ? "one" : String.valueOf(ctx.amount());
         gameLogService.append(gameData, GameLog.text(player.getUsername() + " adds " + manaWord + " "

@@ -619,14 +619,9 @@ public class ManaCost {
         return ManaSpendContext.NONE
                 .acceptingIf(artifactContext, ManaSpendContext.Bucket.ARTIFACT)
                 .acceptingIf(myrContext, ManaSpendContext.Bucket.MYR)
-                .acceptingIf(restrictedRedContext, ManaSpendContext.Bucket.RESTRICTED_RED)
                 .acceptingIf(instantSorceryOnlyColorlessContext, ManaSpendContext.Bucket.INSTANT_SORCERY)
-                .acceptingIf(creatureSpellOnlyContext, ManaSpendContext.Bucket.CREATURE_SPELL)
                 .acceptingIf(artifactAbilityOnlyContext, ManaSpendContext.Bucket.ARTIFACT_ABILITY)
-                .acceptingIf(manaValueAtLeastFourContext, ManaSpendContext.Bucket.MANA_VALUE_AT_LEAST_FOUR)
                 .acceptingIf(powerstoneContext, ManaSpendContext.Bucket.POWERSTONE)
-                .acceptingIf(colorlessSpellOrPermanentAbilityContext,
-                        ManaSpendContext.Bucket.COLORLESS_SPELL_OR_PERMANENT_ABILITY)
                 .acceptingRestrictions(legacyRestrictions(legendarySpellOnlyContext, subtypeCreatureContext,
                         kickedOnlyGreenContext, instantSorceryOnlyColorlessContext))
                 .withSubtypes(subtypeSpellOrAbilityContext, subtypeSpellOnlyContext,
@@ -1601,7 +1596,7 @@ public class ManaCost {
         for (Map.Entry<ManaUnit, Integer> entry : pool.getUnits().entrySet()) {
             ManaUnit unit = entry.getKey();
             if (!unit.isUnrestricted()) {
-                if (source == PlainSource.ALL && pool.accepts(context, unit.restriction())) {
+                if (source == PlainSource.ALL && accepts(pool, context, unit.restriction())) {
                     addRestrictedUnit(pool, unit, entry.getValue(), firing, restrictedUnits);
                 }
                 continue;
@@ -1663,6 +1658,16 @@ public class ManaCost {
         return new ManaSpendContext.CostShape(hasX() || paysAnnouncedX, cumulativeUpkeepPayment);
     }
 
+    /**
+     * Whether this payment may spend mana units carrying {@code restriction}: when the pool accepts them for it
+     * ({@link ManaPool#accepts}), or, for mana that may pay any cost containing {C} (Cultivator Drone), when this cost
+     * contains {C}.
+     */
+    private boolean accepts(ManaPool pool, ManaSpendContext context, ManaRestriction restriction) {
+        return pool.accepts(context, restriction)
+                || restriction instanceof ManaRestriction.ColorlessSpellsOrPermanentAbilities && hasColorlessCost();
+    }
+
     /** Spend rank of unrestricted mana: after every restricted mana the payment accepts. */
     private static final int PLAIN_RANK = 40;
 
@@ -1676,6 +1681,9 @@ public class ManaCost {
             case ManaRestriction.CumulativeUpkeepCosts ignored -> 2;
             case ManaRestriction.SubtypeCreatureSpells ignored -> 4;
             case ManaRestriction.CommanderSpells ignored -> 5;
+            case ManaRestriction.CreatureSpellsManaValueAtLeastFourOrX ignored -> 9;
+            case ManaRestriction.CreatureSpells ignored -> 10;
+            case ManaRestriction.ManaValueAtLeastFourSpells ignored -> 11;
             case ManaRestriction.LegendarySpells ignored -> 12;
             case ManaRestriction.XSpellCosts ignored -> 12;
             case ManaRestriction.PowerUpAbilities ignored -> 13;
@@ -1683,6 +1691,10 @@ public class ManaCost {
             case ManaRestriction.KickedCosts ignored -> 26;
             case ManaRestriction.KickedOrInstantSorceryCosts ignored -> 27;
             case ManaRestriction.XCosts ignored -> 28;
+            case ManaRestriction.SpellTypes ignored -> 23;
+            case ManaRestriction.InstantSorceryOrClassLevel ignored -> 24;
+            case ManaRestriction.ColorlessSpellsOrPermanentAbilities ignored -> 28;
+            case ManaRestriction.CreatureSpellsOrAbilities ignored -> 29;
             case ManaRestriction.Abilities ignored -> 30;
             case ManaRestriction.SpellsProhibited ignored -> 33;
             case ManaRestriction.Spells ignored -> 36;
@@ -1797,19 +1809,6 @@ public class ManaCost {
             addPerColor(list, 8, any, color -> pool.getSubtypeOrPlaneswalkerSpellManaForColor(orPlaneswalker, color),
                     (color, n) -> pool.removeSubtypeOrPlaneswalkerSpellMana(orPlaneswalker, color, n));
         }
-        boolean creatureSpell = context.accepts(ManaSpendContext.Bucket.CREATURE_SPELL);
-        boolean manaValueAtLeastFour = context.accepts(ManaSpendContext.Bucket.MANA_VALUE_AT_LEAST_FOUR);
-        if (creatureSpell && (manaValueAtLeastFour || hasX())) {
-            addPerColor(list, 9, any, pool::getCreatureSpellManaValueAtLeastFourOrXOnlyMana,
-                    pool::removeCreatureSpellManaValueAtLeastFourOrXOnlyMana);
-        }
-        if (creatureSpell) {
-            addPerColor(list, 10, any, pool::getCreatureSpellOnlyMana, pool::removeCreatureSpellOnlyMana);
-        }
-        if (manaValueAtLeastFour) {
-            addPerColor(list, 11, any, pool::getManaValueAtLeastFourOnlyMana,
-                    pool::removeManaValueAtLeastFourOnlyMana);
-        }
         if (context.accepts(ManaSpendContext.Bucket.MYR)) {
             addOne(list, ManaColor.COLORLESS, 14, any, pool.getMyrOnlyColorless(), pool::removeMyrOnlyColorless);
         }
@@ -1836,16 +1835,9 @@ public class ManaCost {
                     pool::removeArtifactSpellOrAbilityOnlyMana);
         }
         if (context.accepts(ManaSpendContext.Bucket.INSTANT_SORCERY)) {
-            addOne(list, ManaColor.COLORLESS, 23, any, pool.getInstantSorceryOnlyColorless(),
+            addOne(list, ManaColor.COLORLESS, 23, any, pool.stagedInstantSorceryColorless(),
                     pool::removeInstantSorceryOnlyColorless);
-            addPerColor(list, 24, any, pool::getInstantSorceryOnlyColored, pool::removeInstantSorceryOnlyColored);
-        }
-        if (context.accepts(ManaSpendContext.Bucket.RESTRICTED_RED)) {
-            addOne(list, ManaColor.RED, 25, any, pool.getRestrictedRed(), pool::removeRestrictedRed);
-        }
-        if (context.accepts(ManaSpendContext.Bucket.COLORLESS_SPELL_OR_PERMANENT_ABILITY) || hasColorlessCost()) {
-            addOne(list, ManaColor.COLORLESS, 28, any, pool.getColorlessSpellOrPermanentAbilityMana(),
-                    pool::removeColorlessSpellOrPermanentAbilityMana);
+            addPerColor(list, 24, any, pool::stagedInstantSorceryColored, pool::removeInstantSorceryOnlyColored);
         }
     }
 

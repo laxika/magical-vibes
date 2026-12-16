@@ -156,4 +156,19 @@ before/after diffs), with the rules behaviour unchanged unless a bug is found (t
   mana paid a cloaked card's disguise cost (CR 701.58d); face-down casts judged by face-down characteristics for every
   unit restriction; Tin Street Gossip's face-up mana checks the permanent is a creature. Follow-ups: the non-hand
   face-down path's other promotions and riders still read the real card (CR 708.4).
-  Merge note: `ManaPaidFor.Spell(card, faceDown, kicked)` (no two-argument constructor; `Spell.kicked(card, k)`).
+  Merge note: `ManaPaidFor.Spell(card, faceDown, kicked, xValue)` (no two-argument constructor; `Spell.kicked(card, k)`,
+  `Spell.of(card, kicked, xValue)`, `ManaSpendRules.faceDownSpell`).
+- **Step 7.** Card-characteristics family (~110 ManaPool members) are units: spell predicates over effective
+  characteristics with the announced X (`ManaPaidFor.Spell` xValue, CR 202.3e); `AbilityKind.CLASS_LEVEL`;
+  `ManaPaymentPredicate.CreatureSourceAbilities`; `MonocoloredSpells(CardColor)` per unit colour;
+  `GameActionAvailabilityService.withSpellPaymentOpen` judges a spell's affordability against restricted units.
+  Bucket constants RESTRICTED_RED, CREATURE_SPELL, MANA_VALUE_AT_LEAST_FOUR, COLORLESS_SPELL_OR_PERMANENT_ABILITY
+  deleted; INSTANT_SORCERY stays as foretell/disturb staging (step 10). Fixes: "abilities of creature sources"
+  (Shang-Chi, Gwenna: cards in hand too) vs "abilities of creatures" (Tazri, Lukka: battlefield only), CR 109.2;
+  mana value with X judged with the announced X; effective types/colours; a kicker and other parts of the total cost
+  accept every restricted unit the spell meets (CR 601.2f); other SpellTypes combinations no longer turn into plain
+  mana; Geosurge red pays {R/P} without the lend/return hack. Follow-ups: dead legacy positional flags and
+  `colorlessPermanentContext` (step 13); `PlainSource.CREATURE` (Myr Superion) excludes restricted units.
+  Merged after 9 and 11: one open payment per spell payment carrying kicked and X; alternative-cost payments now
+  open one too (restricted units weren't accepted there);  is the single helper for
+  affordability and the view. Follow-up: the kicker payment opens with X 0.

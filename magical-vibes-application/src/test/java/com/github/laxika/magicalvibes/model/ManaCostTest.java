@@ -1206,7 +1206,7 @@ class ManaCostTest {
         @DisplayName("Mana for colorless spells or colorless permanents' abilities pays a cost with {C}")
         void colorlessSpellOrAbilityManaPaysCostWithColorlessSymbol() {
             ManaPool pool = new ManaPool();
-            pool.addColorlessSpellOrPermanentAbilityMana(1);
+            new ManaRestriction.ColorlessSpellsOrPermanentAbilities().applyTo(pool, ManaColor.COLORLESS, 1);
             pool.add(ManaColor.RED, 1);
             ManaCost cost = new ManaCost("{C}{R}");
 
@@ -1220,7 +1220,7 @@ class ManaCostTest {
 
         private ManaPool withColorlessSpellOrAbilityMana() {
             ManaPool pool = new ManaPool();
-            pool.addColorlessSpellOrPermanentAbilityMana(1);
+            new ManaRestriction.ColorlessSpellsOrPermanentAbilities().applyTo(pool, ManaColor.COLORLESS, 1);
             return pool;
         }
 
@@ -1679,6 +1679,34 @@ class ManaCostTest {
 
             assertThat(new ManaCost("{X}{U}").canPay(pool, 0)).isFalse();
             assertThat(new ManaCost("{U}", true).canPayResolutionCost(pool)).isTrue();
+        }
+    }
+
+    @Nested
+    @DisplayName("Mana restricted by a spell's characteristics")
+    class SpellCharacteristicRestrictions {
+
+        @Test
+        @DisplayName("Creature-spell mana can't pay a cost while no payment for a creature spell is open")
+        void creatureSpellManaNeedsAnOpenPayment() {
+            ManaPool pool = new ManaPool();
+            new ManaRestriction.CreatureSpells().applyTo(pool, ManaColor.GREEN, 1);
+
+            assertThat(new ManaCost("{G}").canPay(pool)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A payment that accepts creature-spell mana spends it before plain mana")
+        void acceptedCreatureSpellManaIsSpentFirst() {
+            ManaPool pool = new ManaPool();
+            new ManaRestriction.CreatureSpells().applyTo(pool, ManaColor.GREEN, 1);
+            pool.add(ManaColor.GREEN, 1);
+            pool.setPaymentAcceptance(Set.of(new ManaRestriction.CreatureSpells()));
+
+            new ManaCost("{G}").pay(pool);
+
+            assertThat(pool.getCreatureSpellOnlyMana(ManaColor.GREEN)).isZero();
+            assertThat(pool.get(ManaColor.GREEN)).isEqualTo(1);
         }
     }
 }

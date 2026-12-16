@@ -71,16 +71,8 @@ public record ManaSpendContext(Purpose purpose,
         MYR,
         /** Powerstone mana, which can't be spent on nonartifact spells. */
         POWERSTONE,
-        /** Red mana for creature or artifact spells only (Geosurge). */
-        RESTRICTED_RED,
-        /** Mana for instant and sorcery spells only. */
+        /** Foretell or disturb mana that may also pay instant and sorcery spells. */
         INSTANT_SORCERY,
-        /** Mana for creature spells only; with mana value four or more or {X}, also that bucket. */
-        CREATURE_SPELL,
-        /** Mana for spells with mana value four or greater only. */
-        MANA_VALUE_AT_LEAST_FOUR,
-        /** Mana for colorless spells, abilities of colorless permanents, or costs containing {C}. */
-        COLORLESS_SPELL_OR_PERMANENT_ABILITY,
         /** Mana for spells cast with flashback only. */
         FLASHBACK
     }

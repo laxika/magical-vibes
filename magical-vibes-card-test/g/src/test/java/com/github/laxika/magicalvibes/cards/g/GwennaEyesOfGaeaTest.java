@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.a.ArgothianSprite;
 import com.github.laxika.magicalvibes.cards.b.BoulderbranchGolem;
 import com.github.laxika.magicalvibes.cards.e.EnergyRefractor;
@@ -49,7 +50,7 @@ class GwennaEyesOfGaeaTest extends BaseCardTest {
     @DisplayName("Gwenna mana pays for creature spells and creature-source abilities")
     void manaPaysForCreaturesAndCreatureAbilities() {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addCreatureSpellOrAbilityMana(ManaColor.RED, 1);
+        new ManaRestriction.CreatureSpellsOrAbilities().applyTo(pool, ManaColor.RED, 1);
         Card creature = createCreature("Test Creature", "{R}", CardColor.RED, 5);
         harness.setHand(player1, List.of(creature));
 
@@ -59,7 +60,7 @@ class GwennaEyesOfGaeaTest extends BaseCardTest {
 
         Card creatureWithAbility = createCreatureWithRedAbility("Creature Source");
         harness.addToBattlefield(player1, creatureWithAbility);
-        pool.addCreatureSpellOrAbilityMana(ManaColor.RED, 1);
+        new ManaRestriction.CreatureSpellsOrAbilities().applyTo(pool, ManaColor.RED, 1);
         int lifeBefore = gd.getLife(player1.getId());
 
         harness.activateAbility(player1, 0, null, null);
@@ -81,7 +82,7 @@ class GwennaEyesOfGaeaTest extends BaseCardTest {
         harness.addToBattlefield(player1, artifact);
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addCreatureSpellOrAbilityMana(ManaColor.RED, 1);
+        new ManaRestriction.CreatureSpellsOrAbilities().applyTo(pool, ManaColor.RED, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class);

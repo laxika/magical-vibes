@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 
 import com.github.laxika.magicalvibes.model.*;
 import com.github.laxika.magicalvibes.model.effect.*;
-import com.github.laxika.magicalvibes.model.filter.CardHasNoAbilitiesPredicate;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
@@ -38,8 +37,6 @@ import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
  */
 @Service
 public class GameActionAvailabilityService {
-
-    private static final Set<CardSubtype> SEANCE_BOARD_SUBTYPES = Set.of(CardSubtype.DEMON, CardSubtype.SPIRIT);
 
     private final GameQueryService gameQueryService;
     private final ValidTargetService validTargetService;
@@ -97,13 +94,6 @@ public class GameActionAvailabilityService {
      */
     public PotentialManaService potentialManaService() {
         return potentialManaService;
-    }
-
-    private boolean isSeanceBoardSpell(GameData gameData, UUID playerId, Card card) {
-        return card.hasType(CardType.INSTANT)
-                || card.hasType(CardType.SORCERY)
-                || gameQueryService.getCardSubtypes(card, gameData, playerId).stream()
-                .anyMatch(SEANCE_BOARD_SUBTYPES::contains);
     }
 
     public List<Integer> getPlayableCardIndices(GameData gameData, UUID playerId) {
@@ -587,37 +577,31 @@ public class GameActionAvailabilityService {
                 additionalGenericCost, ctx, false);
     }
 
+    /**
+     * {@code pool}, or a copy of it with a payment for casting {@code card} opened, so it may spend the restricted
+     * mana units {@code card} meets.
+     */
+    public ManaPool withSpellPaymentOpen(GameData gameData, UUID playerId, ManaPool pool, Card card) {
+        return withSpellPaymentOpen(gameData, playerId, pool, new ManaPaidFor.Spell(card));
+    }
+
+    /**
+     * {@code pool}, or a copy of it with a payment for {@code spell} opened, so it may spend the restricted mana units
+     * that spell meets: a face-down spell by its face-down characteristics (CR 708.4), a kicked spell as kicked.
+     */
+    public ManaPool withSpellPaymentOpen(GameData gameData, UUID playerId, ManaPool pool, ManaPaidFor.Spell spell) {
+        if (pool.getUnitRestrictions().isEmpty()) {
+            return pool;
+        }
+        ManaPool opened = pool instanceof VirtualManaPool virtual ? new VirtualManaPool(virtual) : new ManaPool(pool);
+        manaSpendRules.openPayment(gameData, playerId, opened, spell);
+        return opened;
+    }
+
     private boolean isCardPlayableForFace(GameData gameData, UUID playerId, Card card, ManaPool pool,
                                           int extraConvokeMana, int additionalGenericCost,
                                           SpellPlayabilityContext ctx, boolean targetsAlreadyDeclared) {
         if (card.getType() != null && card.getType().isPlanar()) return false;
-        if (!card.hasType(CardType.LAND)
-                && gameQueryService.getEffectiveCardColors(gameData, card).isEmpty()
-                && pool.getColorlessSpellOnlyMana() > 0) {
-            pool = pool instanceof VirtualManaPool virtual
-                    ? new VirtualManaPool(virtual) : new ManaPool(pool);
-            pool.promoteColorlessSpellOnlyMana();
-        }
-        if (card.hasType(CardType.CREATURE)
-                && predicateEvaluationService.matchesCardPredicate(card, new CardHasNoAbilitiesPredicate(), null, gameData)
-                && pool.getCreatureSpellWithoutAbilitiesOnlyManaTotal() > 0) {
-            pool = pool instanceof VirtualManaPool virtual
-                    ? new VirtualManaPool(virtual) : new ManaPool(pool);
-            pool.promoteCreatureSpellWithoutAbilitiesOnlyMana();
-        }
-        if (card.hasType(CardType.CREATURE)
-                && gameQueryService.getEffectiveCardColors(gameData, card).contains(CardColor.BLUE)
-                && pool.getBlueCreatureSpellOnlyManaTotal() > 0) {
-            pool = pool instanceof VirtualManaPool virtual
-                    ? new VirtualManaPool(virtual) : new ManaPool(pool);
-            pool.promoteBlueCreatureSpellOnlyMana();
-        }
-        boolean instantOrSorcery = card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY);
-        if (instantOrSorcery && !pool.isInstantSorceryOrClassLevelManaUsableForInstantSorcery()) {
-            pool = pool instanceof VirtualManaPool virtual
-                    ? new VirtualManaPool(virtual) : new ManaPool(pool);
-            pool.setInstantSorceryOrClassLevelManaUsableForInstantSorcery(true);
-        }
         if (card.getCastingOption(ForetellCast.class).isPresent()
                 && pool.getForetellSpellOnlyManaTotal() > 0) {
             pool = pool instanceof VirtualManaPool virtual
@@ -651,11 +635,7 @@ public class GameActionAvailabilityService {
             pool = pool instanceof VirtualManaPool virtual ? new VirtualManaPool(virtual) : new ManaPool(pool);
             pool.promoteNonOwnedSpellOnlyMana();
         }
-        if (gameData.playerCommanders.getOrDefault(playerId, List.of()).stream()
-                .anyMatch(commander -> commander.getId().equals(card.getId()))) {
-            pool = pool instanceof VirtualManaPool virtual ? new VirtualManaPool(virtual) : new ManaPool(pool);
-            manaSpendRules.openPayment(gameData, playerId, pool, new ManaPaidFor.Spell(card));
-        }
+        pool = withSpellPaymentOpen(gameData, playerId, pool, card);
         // Sunglasses of Urza: reflect the "spend white as red" permission for affordability without
         // mutating the caller's pool. Only copy when the player actually has the permission (rare).
         if (gameQueryService.canSpendWhiteManaAsRed(gameData, playerId) && !pool.isWhiteSpendableAsRed()) {
@@ -685,63 +665,6 @@ public class GameActionAvailabilityService {
                     ? new VirtualManaPool(virtual) : new ManaPool(pool);
             flagged.setAllManaSpendableAsAnyColor(true);
             pool = flagged;
-        }
-        var effectiveCardColors = gameQueryService.getEffectiveCardColors(gameData, card);
-        if (effectiveCardColors.size() >= 2 && pool.getMulticoloredSpellOnlyManaTotal() > 0
-                || effectiveCardColors.size() == 1 && pool.getMonocoloredSpellOnlyManaTotal() > 0) {
-            pool = pool instanceof VirtualManaPool virtual
-                    ? new VirtualManaPool(virtual) : new ManaPool(pool);
-            if (effectiveCardColors.size() >= 2) {
-                pool.promoteMulticoloredSpellOnlyMana();
-            } else {
-                pool.promoteMonocoloredSpellOnlyMana(ManaColor.valueOf(
-                        effectiveCardColors.iterator().next().name()));
-            }
-        }
-        if (!card.hasType(CardType.CREATURE) && pool.getNoncreatureSpellOnlyManaTotal() > 0) {
-            pool = pool instanceof VirtualManaPool virtual
-                    ? new VirtualManaPool(virtual) : new ManaPool(pool);
-            pool.promoteNoncreatureSpellOnlyMana();
-        }
-        if (gameQueryService.getEffectiveCardColors(gameData, card).size() == 3
-                && pool.getExactlyThreeColorSpellOnlyManaTotal() > 0) {
-            pool = pool instanceof VirtualManaPool virtual
-                    ? new VirtualManaPool(virtual) : new ManaPool(pool);
-            pool.promoteExactlyThreeColorSpellOnlyMana();
-        }
-        if (card.hasType(CardType.CREATURE) && pool.getCreatureSpellOrAbilityManaTotal() > 0) {
-            pool = pool instanceof VirtualManaPool virtual
-                    ? new VirtualManaPool(virtual)
-                    : new ManaPool(pool);
-            pool.promoteCreatureSpellOrAbilityMana();
-        }
-        if ((card.hasType(CardType.CREATURE) || card.hasType(CardType.ENCHANTMENT))
-                && pool.getCreatureOrEnchantmentSpellOnlyManaTotal() > 0) {
-            pool = pool instanceof VirtualManaPool virtual
-                    ? new VirtualManaPool(virtual)
-                    : new ManaPool(pool);
-            pool.promoteCreatureOrEnchantmentSpellOnlyMana();
-        }
-        if (pool.getPaymentAcceptance() == null && !pool.getUnitRestrictions().isEmpty()) {
-            pool = pool instanceof VirtualManaPool virtual ? new VirtualManaPool(virtual) : new ManaPool(pool);
-            manaSpendRules.openPayment(gameData, playerId, pool, new ManaPaidFor.Spell(card));
-        }
-        ManaCost ownManaCost = gameData.manaCostOf(card);
-        if ((gameData.manaValueOf(card) >= 5
-                || ownManaCost != null && ownManaCost.hasX())
-                && pool.getManaValueAtLeastFiveOrXOnlyManaTotal() > 0) {
-            pool = pool instanceof VirtualManaPool virtual
-                    ? new VirtualManaPool(virtual)
-                    : new ManaPool(pool);
-            pool.promoteManaValueAtLeastFiveOrXOnlyMana();
-        }
-        if (ownManaCost != null && ownManaCost.hasX()
-                && pool.getXSpellOnlyManaTotal() > 0) {
-            pool = pool instanceof VirtualManaPool virtual
-                    ? new VirtualManaPool(virtual)
-                    : new ManaPool(pool);
-            manaSpendRules.openPayment(gameData, playerId, pool,
-                    ManaPaidFor.Spell.kicked(card, gameData.kickerOf(card) != null));
         }
         boolean landPlayable = card.hasType(CardType.LAND)
                 && ctx.isActivePlayer()
@@ -948,18 +871,7 @@ public class GameActionAvailabilityService {
             return false;
         }
 
-        ManaPool paymentPool = pool;
-        if (isColoredSpellWithoutX(gameData, card) && pool.getColoredSpellWithoutXOnlyColorless() > 0) {
-            paymentPool = new ManaPool(pool);
-            paymentPool.promoteColoredSpellWithoutXOnlyMana();
-        }
-        if (isSeanceBoardSpell(gameData, playerId, card)
-                && paymentPool.getInstantSorceryOrSubtypeSpellOnlyManaTotal(SEANCE_BOARD_SUBTYPES) > 0) {
-            if (paymentPool == pool) {
-                paymentPool = new ManaPool(pool);
-            }
-            paymentPool.promoteInstantSorceryOrSubtypeSpellOnlyMana(SEANCE_BOARD_SUBTYPES);
-        }
+        ManaPool paymentPool = withSpellPaymentOpen(gameData, playerId, pool, ManaPaidFor.Spell.kicked(card, true));
 
         String combinedManaCost = ownManaCost + kicker.cost();
         if (additionalGenericCost > 0) {
@@ -984,7 +896,6 @@ public class GameActionAvailabilityService {
         boolean isArtifact = card.hasType(CardType.ARTIFACT);
         boolean powerstoneContext = isArtifact && paymentPool.getPowerstoneOnlyColorless() > 0;
         boolean isMyr = gameQueryService.cardHasSubtype(card, CardSubtype.MYR, gameData, playerId);
-        boolean hasRestrictedRedContext = isArtifact || card.hasType(CardType.CREATURE);
         boolean kickedOnlyGreen = paymentPool.getKickedOnlyManaTotal() > 0
                 || paymentPool.getKickedOrInstantSorceryOnlyManaTotal() > 0;
         boolean instantSorceryOnlyColorless = (card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY))
@@ -1029,10 +940,7 @@ public class GameActionAvailabilityService {
             subtypeOrPlaneswalkerSpellContext.add(ManaRestriction.SubtypeOrPlaneswalkerSpells.auraOrEquipmentSpells());
         }
         Set<CardSubtype> subtypeCreatureSourceSpellOrAbilityContext = subtypeCreatureContext;
-        boolean creatureSpellOnly = card.hasType(CardType.CREATURE);
         boolean legendarySpellOnly = gameData.supertypesOf(card).contains(CardSupertype.LEGENDARY);
-        boolean manaValueAtLeastFour = gameData.manaValueOf(card) >= 4;
-        boolean colorlessSpellOrPermanentAbilityContext = gameQueryService.getEffectiveCardColors(gameData, card).isEmpty();
         if (!subtypeOrLegendaryCreatureContext.isEmpty()
                 && paymentPool.getSubtypeOrLegendaryCreatureManaTotal(subtypeOrLegendaryCreatureContext) > 0) {
             ManaPool promoted = new ManaPool(paymentPool);
@@ -1042,29 +950,21 @@ public class GameActionAvailabilityService {
             }
             paymentPool = promoted;
         }
-        if (card.hasKeyword(Keyword.DEVOID) && pool.getDevoidSpellOnlyManaTotal() > 0) {
-            if (paymentPool == pool) {
-                paymentPool = new ManaPool(pool);
-            }
-            for (ManaColor color : ManaColor.values()) {
-                paymentPool.add(color, pool.getDevoidSpellOnlyMana(color));
-            }
-        }
-        boolean hasRestricted = isArtifact || isMyr || hasRestrictedRedContext || kickedOnlyGreen
-                || instantSorceryOnlyColorless || creatureSpellOnly || legendarySpellOnly || manaValueAtLeastFour
+        boolean hasRestricted = isArtifact || isMyr || kickedOnlyGreen
+                || instantSorceryOnlyColorless || legendarySpellOnly
                 || !subtypeCreatureContext.isEmpty() || !subtypeSpellOrAbilityContext.isEmpty()
                 || !subtypeSpellOnlyContext.isEmpty()
                 || !subtypeOrPlaneswalkerSpellContext.isEmpty()
                 || !subtypeCreatureSourceSpellOrAbilityContext.isEmpty()
                 || !subtypeOrLegendaryCreatureContext.isEmpty()
-                || powerstoneContext || colorlessSpellOrPermanentAbilityContext;
+                || powerstoneContext;
         return hasRestricted
-                ? totalCost.canPay(paymentPool, kickerXValue, isArtifact, isMyr, hasRestrictedRedContext, kickedOnlyGreen,
+                ? totalCost.canPay(paymentPool, kickerXValue, isArtifact, isMyr, false, kickedOnlyGreen,
                 instantSorceryOnlyColorless, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnly, false, legendarySpellOnly, manaValueAtLeastFour,
+                false, false, legendarySpellOnly, false,
                 subtypeOrPlaneswalkerSpellContext, subtypeCreatureSourceSpellOrAbilityContext, powerstoneContext,
-                subtypeSpellOnlyContext, colorlessSpellOrPermanentAbilityContext)
-                : totalCost.canPay(pool, kickerXValue);
+                subtypeSpellOnlyContext, false)
+                : totalCost.canPay(paymentPool, kickerXValue);
     }
 
     /**
@@ -1195,18 +1095,7 @@ public class GameActionAvailabilityService {
         int delveReduction = castingCostService.maximumDelveReduction(
                 gameData, playerId, card, 0, additionalCost);
         int effectiveAdditionalCost = additionalCost - delveReduction;
-        ManaPool paymentPool = pool;
-        if (isColoredSpellWithoutX(gameData, card) && pool.getColoredSpellWithoutXOnlyColorless() > 0) {
-            paymentPool = new ManaPool(pool);
-            paymentPool.promoteColoredSpellWithoutXOnlyMana();
-        }
-        if (isSeanceBoardSpell(gameData, playerId, card)
-                && paymentPool.getInstantSorceryOrSubtypeSpellOnlyManaTotal(SEANCE_BOARD_SUBTYPES) > 0) {
-            if (paymentPool == pool) {
-                paymentPool = new ManaPool(pool);
-            }
-            paymentPool.promoteInstantSorceryOrSubtypeSpellOnlyMana(SEANCE_BOARD_SUBTYPES);
-        }
+        ManaPool paymentPool = withSpellPaymentOpen(gameData, playerId, pool, card);
         if (!gameData.startingDeckCardIds.getOrDefault(playerId, Set.of()).contains(card.getId())
                 && paymentPool.getOutsideStartingDeckSpellOnlyManaTotal() > 0) {
             if (paymentPool == pool) {
@@ -1239,8 +1128,6 @@ public class GameActionAvailabilityService {
         boolean isArtifact = card.hasType(CardType.ARTIFACT);
         boolean powerstoneContext = isArtifact && pool.getPowerstoneOnlyColorless() > 0;
         boolean isMyr = gameQueryService.cardHasSubtype(card, CardSubtype.MYR, gameData, playerId);
-        boolean hasRestrictedRedContext = isArtifact
-                || card.hasType(CardType.CREATURE);
         boolean hasKicker = gameData.kickerOf(card) != null;
         boolean kickedOnlyGreen = hasKicker && (pool.getKickedOnlyManaTotal() > 0
                 || pool.getKickedOrInstantSorceryOnlyManaTotal() > 0);
@@ -1287,12 +1174,8 @@ public class GameActionAvailabilityService {
             subtypeOrPlaneswalkerSpellContext.add(ManaRestriction.SubtypeOrPlaneswalkerSpells.auraOrEquipmentSpells());
         }
         Set<CardSubtype> subtypeCreatureSourceSpellOrAbilityContext = subtypeCreatureContext;
-        // Creature-spell-only mana (e.g. Ancient Ziggurat) can pay for any creature spell.
-        boolean creatureSpellOnly = card.hasType(CardType.CREATURE);
         // Legendary-spell-only mana (Untaidake, the Cloud Keeper) can pay for any legendary spell.
         boolean legendarySpellOnly = gameData.supertypesOf(card).contains(CardSupertype.LEGENDARY);
-        boolean manaValueAtLeastFour = gameData.manaValueOf(card) >= 4;
-        boolean colorlessSpellOrPermanentAbilityContext = gameQueryService.getEffectiveCardColors(gameData, card).isEmpty();
         if (!subtypeOrLegendaryCreatureContext.isEmpty()
                 && paymentPool.getSubtypeOrLegendaryCreatureManaTotal(subtypeOrLegendaryCreatureContext) > 0) {
             ManaPool promoted = new ManaPool(paymentPool);
@@ -1302,21 +1185,12 @@ public class GameActionAvailabilityService {
             }
             paymentPool = promoted;
         }
-        if (card.hasKeyword(Keyword.DEVOID) && pool.getDevoidSpellOnlyManaTotal() > 0) {
-            if (paymentPool == pool) {
-                paymentPool = new ManaPool(pool);
-            }
-            for (ManaColor color : ManaColor.values()) {
-                paymentPool.add(color, pool.getDevoidSpellOnlyMana(color));
-            }
-        }
-        boolean hasRestricted = isArtifact || isMyr || hasRestrictedRedContext || kickedOnlyGreen || instantSorceryOnlyColorless || creatureSpellOnly || legendarySpellOnly || manaValueAtLeastFour
+        boolean hasRestricted = isArtifact || isMyr || kickedOnlyGreen || instantSorceryOnlyColorless || legendarySpellOnly
                 || !subtypeCreatureContext.isEmpty() || !subtypeSpellOrAbilityContext.isEmpty()
                 || !subtypeSpellOnlyContext.isEmpty()
                 || !subtypeOrPlaneswalkerSpellContext.isEmpty()
                 || !subtypeCreatureSourceSpellOrAbilityContext.isEmpty()
-                || !subtypeOrLegendaryCreatureContext.isEmpty() || powerstoneContext
-                || colorlessSpellOrPermanentAbilityContext;
+                || !subtypeOrLegendaryCreatureContext.isEmpty() || powerstoneContext;
         for (ManaCost cost : candidateCosts) {
             cost = castingCostService.applyColoredManaCostReductions(
                     gameData, playerId, card, cost, ctx.costSnapshot(), false, possibleColoredReductionTargets);
@@ -1325,11 +1199,11 @@ public class GameActionAvailabilityService {
             }
             boolean canAfford = !card.isRequiresNoMana() && (hasRestricted
                     ? cost.canPayWithAdditionalGenericCost(paymentPool, 0, effectiveAdditionalCost,
-                    isArtifact, isMyr, hasRestrictedRedContext, kickedOnlyGreen,
+                    isArtifact, isMyr, false, kickedOnlyGreen,
                 instantSorceryOnlyColorless, subtypeCreatureContext, subtypeSpellOrAbilityContext,
-                creatureSpellOnly, false, legendarySpellOnly, manaValueAtLeastFour,
+                false, false, legendarySpellOnly, false,
                     subtypeOrPlaneswalkerSpellContext, subtypeCreatureSourceSpellOrAbilityContext,
-                    powerstoneContext, subtypeSpellOnlyContext, colorlessSpellOrPermanentAbilityContext)
+                    powerstoneContext, subtypeSpellOnlyContext, false)
                     : cost.canPayWithAdditionalGenericCost(paymentPool, 0, effectiveAdditionalCost));
             if (canAfford && card.isRequiresCreatureMana()) {
                 canAfford = cost.canPayCreatureOnly(pool, effectiveAdditionalCost);
@@ -1564,11 +1438,6 @@ public class GameActionAvailabilityService {
         candidates.addAll(validTargets.validGraveyardCardIds());
         candidates.addAll(validTargets.validExiledCardIds());
         return candidates;
-    }
-
-    private boolean isColoredSpellWithoutX(GameData gameData, Card card) {
-        return !gameQueryService.getEffectiveCardColors(gameData, card).isEmpty()
-                && (gameData.manaCostOf(card) == null || !gameData.manaCostOf(card).hasX());
     }
 
     private List<ManaColor> availableConvokeContributions(GameData gameData, List<Permanent> battlefield,
@@ -2037,12 +1906,7 @@ public class GameActionAvailabilityService {
                     instanceof PayLifeEqualToSpellManaValueCost;
             // Flashback-only mana and graveyard-only mana are exposed only for their matching
             // graveyard cast paths.
-            ManaPool paymentPool = pool;
-            if (isColoredSpellWithoutX(gameData, castHalf)
-                    && pool.getColoredSpellWithoutXOnlyColorless() > 0) {
-                paymentPool = new ManaPool(pool);
-                paymentPool.promoteColoredSpellWithoutXOnlyMana();
-            }
+            ManaPool paymentPool = withSpellPaymentOpen(gameData, playerId, pool, castHalf);
             if (isGrantedCyclingGraveyardCast
                     && filteredGraveyardPermission.get().permission().requiresLifeLossAbilityMana()) {
                 paymentPool = pool.lifeLossAbilityManaPool();

@@ -87,10 +87,12 @@ class ManaSpendRulesTest {
             legendary.applyTo(pool, ManaColor.WHITE, 1);
             elves.applyTo(pool, ManaColor.GREEN, 1);
             when(predicateEvaluationService.matchesCardPredicate(eq(spell),
-                    eq(((ManaRestriction.SpellRestriction) legendary).spellPredicate()), any(), eq(gd), eq(playerId)))
+                    eq(((ManaRestriction.SpellRestriction) legendary).spellPredicate()), any(), eq(gd), eq(playerId),
+                    any(), any(), eq(0)))
                     .thenReturn(true);
             when(predicateEvaluationService.matchesCardPredicate(eq(spell),
-                    eq(((ManaRestriction.SpellRestriction) elves).spellPredicate()), any(), eq(gd), eq(playerId)))
+                    eq(((ManaRestriction.SpellRestriction) elves).spellPredicate()), any(), eq(gd), eq(playerId),
+                    any(), any(), eq(0)))
                     .thenReturn(false);
 
             assertThat(rules.acceptedForSpell(gd, playerId, spell)).containsExactly(legendary);
@@ -186,7 +188,7 @@ class ManaSpendRulesTest {
         void faceDownManaPaysOnlyFaceDownSpells() {
             ManaRestriction faceDown = new ManaRestriction.FaceDownSpellsOrTurnCreaturesFaceUp();
 
-            assertThat(rules.accepts(gd, playerId, faceDown, new ManaPaidFor.Spell(spell, true, false))).isTrue();
+            assertThat(rules.accepts(gd, playerId, faceDown, new ManaPaidFor.Spell(spell, true, false, 0))).isTrue();
             assertThat(rules.accepts(gd, playerId, faceDown, new ManaPaidFor.Spell(spell))).isFalse();
             assertThat(rules.accepts(gd, playerId, faceDown, activatedAbility)).isFalse();
         }
@@ -240,7 +242,8 @@ class ManaSpendRulesTest {
         @DisplayName("Room mana pays a spell only when the spell is a Room")
         void roomManaPaysRoomSpells() {
             ManaRestriction room = new ManaRestriction.RoomSpellsOrUnlocks();
-            when(predicateEvaluationService.matchesCardPredicate(eq(spell), any(), any(), eq(gd), eq(playerId)))
+            when(predicateEvaluationService.matchesCardPredicate(eq(spell), any(), any(), eq(gd), eq(playerId),
+                    any(), any(), eq(0)))
                     .thenReturn(true, false);
 
             assertThat(rules.accepts(gd, playerId, room, new ManaPaidFor.Spell(spell))).isTrue();
@@ -258,7 +261,7 @@ class ManaSpendRulesTest {
             }
             assertThat(rules.accepts(gd, playerId, faceUp, ManaPaidFor.unlockDoor(permanent))).isFalse();
             assertThat(rules.accepts(gd, playerId, faceUp, new ManaPaidFor.SpecialAction())).isFalse();
-            assertThat(rules.accepts(gd, playerId, faceUp, new ManaPaidFor.Spell(spell, true, false))).isFalse();
+            assertThat(rules.accepts(gd, playerId, faceUp, new ManaPaidFor.Spell(spell, true, false, 0))).isFalse();
         }
 
         @Test
@@ -287,9 +290,11 @@ class ManaSpendRulesTest {
         void kickedOrInstantSorceryMana() {
             ManaRestriction restriction = new ManaRestriction.KickedOrInstantSorceryCosts();
             Card creature = new Card();
-            when(predicateEvaluationService.matchesCardPredicate(eq(spell), any(), any(), eq(gd), eq(playerId)))
+            when(predicateEvaluationService.matchesCardPredicate(eq(spell), any(), any(), eq(gd), eq(playerId),
+                    any(), any(), eq(0)))
                     .thenReturn(true);
-            when(predicateEvaluationService.matchesCardPredicate(eq(creature), any(), any(), eq(gd), eq(playerId)))
+            when(predicateEvaluationService.matchesCardPredicate(eq(creature), any(), any(), eq(gd), eq(playerId),
+                    any(), any(), eq(0)))
                     .thenReturn(false);
 
             assertThat(rules.accepts(gd, playerId, restriction, new ManaPaidFor.Spell(spell))).isTrue();
@@ -307,6 +312,61 @@ class ManaSpendRulesTest {
             assertThat(rules.accepts(gd, playerId, new ManaRestriction.ColoredCosts(), activatedAbility)).isTrue();
             assertThat(rules.accepts(gd, playerId, new ManaRestriction.ColoredCosts(),
                     new ManaPaidFor.ResolutionCost())).isTrue();
+        }
+
+        @Test
+        @DisplayName("Judges a spell's mana value with the X chosen for it")
+        void judgesSpellWithItsX() {
+            ManaRestriction.SpellRestriction manaValueFour = new ManaRestriction.ManaValueAtLeastFourSpells();
+            when(predicateEvaluationService.matchesCardPredicate(eq(spell), eq(manaValueFour.spellPredicate()),
+                    any(), eq(gd), eq(playerId), any(), any(), eq(3))).thenReturn(true);
+
+            assertThat(rules.accepts(gd, playerId, manaValueFour, ManaPaidFor.Spell.of(spell, false, 3))).isTrue();
+            assertThat(rules.accepts(gd, playerId, manaValueFour, new ManaPaidFor.Spell(spell))).isFalse();
+        }
+
+        @Test
+        @DisplayName("Instant-sorcery-or-Class-level mana pays a class level bar's ability and no other ability")
+        void classLevelManaPaysOnlyClassLevelAbilities() {
+            ManaRestriction classLevel = new ManaRestriction.InstantSorceryOrClassLevel();
+
+            assertThat(rules.accepts(gd, playerId, classLevel, new ManaPaidFor.Ability(new Card(), null,
+                    ManaPaidFor.AbilityKind.CLASS_LEVEL))).isTrue();
+            assertThat(rules.accepts(gd, playerId, classLevel, activatedAbility)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Creature-ability mana pays abilities of creatures on the battlefield, not of creature cards")
+        void creatureAbilityManaNeedsACreaturePermanent() {
+            ManaRestriction creatureAbilities = new ManaRestriction.CreatureAbilities();
+            Card creatureCard = new Card();
+            Permanent creature = new Permanent(creatureCard);
+            when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(creature), any())).thenReturn(true);
+            lenient().when(gameQueryService.cardHasType(creatureCard, CardType.CREATURE, gd, playerId))
+                    .thenReturn(true);
+
+            assertThat(rules.accepts(gd, playerId, creatureAbilities, ManaPaidFor.ability(creature, false))).isTrue();
+            assertThat(rules.accepts(gd, playerId, creatureAbilities, new ManaPaidFor.Ability(creatureCard, null,
+                    ManaPaidFor.AbilityKind.ACTIVATED))).isFalse();
+        }
+
+        @Test
+        @DisplayName("Creature-source ability mana pays abilities of creature cards outside the battlefield too")
+        void creatureSourceAbilityManaPaysCreatureCards() {
+            ManaRestriction creatureSources = new ManaRestriction.CreatureAbilities(true);
+            Card creatureCard = new Card();
+            Card sorceryCard = new Card();
+            Permanent creature = new Permanent(new Card());
+            when(gameQueryService.isCreature(gd, creature)).thenReturn(true);
+            when(gameQueryService.cardHasType(creatureCard, CardType.CREATURE, gd, playerId)).thenReturn(true);
+            when(gameQueryService.cardHasType(sorceryCard, CardType.CREATURE, gd, playerId)).thenReturn(false);
+
+            assertThat(rules.accepts(gd, playerId, creatureSources, ManaPaidFor.ability(creature, false))).isTrue();
+            assertThat(rules.accepts(gd, playerId, creatureSources, new ManaPaidFor.Ability(creatureCard, null,
+                    ManaPaidFor.AbilityKind.ACTIVATED))).isTrue();
+            assertThat(rules.accepts(gd, playerId, creatureSources, new ManaPaidFor.Ability(sorceryCard, null,
+                    ManaPaidFor.AbilityKind.ACTIVATED))).isFalse();
+            assertThat(rules.accepts(gd, playerId, creatureSources, new ManaPaidFor.Spell(spell))).isFalse();
         }
 
         @Test

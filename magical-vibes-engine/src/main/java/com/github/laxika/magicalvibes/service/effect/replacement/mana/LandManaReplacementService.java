@@ -265,11 +265,7 @@ public class LandManaReplacementService {
         }
         Map<ManaUnit, Integer> before = event.spellOnly() ? new HashMap<>(pool.getUnits()) : Map.of();
         if (production.creatureSpellOnly()) {
-            if (production.fromCreature()) {
-                pool.addCreatureSourceCreatureSpellOnlyMana(color, amount);
-            } else {
-                pool.addCreatureSpellOnlyMana(color, amount);
-            }
+            new ManaRestriction.CreatureSpells().applyTo(pool, color, amount, provenance);
         } else {
             pool.add(color, amount, provenance);
         }
