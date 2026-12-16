@@ -32,7 +32,7 @@ class LeoninArbiterTest extends BaseCardTest {
     @DisplayName("Powerstone mana can pay the search tax, which is a special action rather than a spell")
     void powerstoneManaPaysSearchTax() {
         harness.addToBattlefield(player1, new LeoninArbiter());
-        gd.playerManaPools.get(player2.getId()).addPowerstoneOnlyColorless(2);
+        new ManaRestriction.Powerstone().applyTo(gd.playerManaPools.get(player2.getId()), ManaColor.COLORLESS, 2);
         harness.forceActivePlayer(player2);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.s.Skullcrack;
@@ -61,7 +62,7 @@ class ErrantMinionTest extends BaseCardTest {
         attachErrantMinion(creature);
 
         advanceToUpkeep(player2);
-        gd.playerManaPools.get(player2.getId()).addPowerstoneOnlyColorless(2);
+        new ManaRestriction.Powerstone().applyTo(gd.playerManaPools.get(player2.getId()), ManaColor.COLORLESS, 2);
         int lifeBefore = gd.playerLifeTotals.get(player2.getId());
 
         harness.passBothPriorities();

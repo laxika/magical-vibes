@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.b.BloodPet;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -183,7 +184,7 @@ class CollectiveVoyageTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
 
         harness.castSorcery(player1, 0);
-        gd.playerManaPools.get(player1.getId()).addPowerstoneOnlyColorless(2);
+        new ManaRestriction.Powerstone().applyTo(gd.playerManaPools.get(player1.getId()), ManaColor.COLORLESS, 2);
         harness.passBothPriorities();
 
         PendingInteraction.XValueChoice choice = gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class);

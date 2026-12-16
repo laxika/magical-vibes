@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -60,6 +61,7 @@ class ShangChiMasterOfKungFuTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A summoning-sick creature's mana ability with a tap cost can be activated")
     void summoningSickCreatureCanPayTapCost() {
         harness.addToBattlefield(player1, new ShangChiMasterOfKungFu());
         Permanent helper = harness.addToBattlefieldAndReturn(player1, new HydraulicHelper());
@@ -67,7 +69,7 @@ class ShangChiMasterOfKungFuTest extends BaseCardTest {
         harness.activateAbility(player1, 1, null, null);
 
         assertThat(helper.isTapped()).isTrue();
-        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE))
+        assertThat(gd.playerManaPools.get(player1.getId()).getNonartifactSpellProhibitedMana(ManaColor.BLUE))
                 .isEqualTo(1);
         assertThat(gd.stack).isEmpty();
     }

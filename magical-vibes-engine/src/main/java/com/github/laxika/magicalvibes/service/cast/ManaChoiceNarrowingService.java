@@ -133,7 +133,6 @@ public class ManaChoiceNarrowingService {
         if (source == null) {
             return null;
         }
-        pool.promoteArtifactSpellOrAbilityOnlyMana();
         List<ActivatedAbility> abilities = source.getCard().getActivatedAbilities(Zone.BATTLEFIELD);
         int index = intent.abilityIndex();
         if (index < 0 || index >= abilities.size()) {
@@ -147,10 +146,8 @@ public class ManaChoiceNarrowingService {
         }
         // Mirrors the affordability call in GameActionAvailabilityService.getPotentialPayableAbilityIndices
         // so an ability payment is priced exactly as its "potentially payable" highlight was.
-        boolean artifactContext = gameQueryService.isArtifact(gameData, source);
-        boolean myrContext = source.getCard().getSubtypes().contains(CardSubtype.MYR);
-        return new ManaCost(abilityCost).canPay(pool, 0, artifactContext, myrContext, false, false,
-                false, null, Set.of(), false, artifactContext);
+        return new ManaCost(abilityCost).canPay(pool, 0, false, false, false, false,
+                false, null, Set.of(), false, false);
     }
 
     /**

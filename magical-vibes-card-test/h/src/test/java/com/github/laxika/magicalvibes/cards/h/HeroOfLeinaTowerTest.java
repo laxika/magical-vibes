@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.r.RenownedWeaponsmith;
@@ -160,7 +161,7 @@ class HeroOfLeinaTowerTest extends BaseCardTest {
         harness.addToBattlefield(player1, new HeroOfLeinaTower());
         harness.setHand(player1, List.of(new GiantGrowth()));
         harness.addMana(player1, ManaColor.GREEN, 1);
-        gd.playerManaPools.get(player1.getId()).addPowerstoneOnlyColorless(2);
+        new ManaRestriction.Powerstone().applyTo(gd.playerManaPools.get(player1.getId()), ManaColor.COLORLESS, 2);
 
         harness.castAndResolveInstant(player1, 0, harness.getPermanentId(player1, "Hero of Leina Tower"));
         harness.passBothPriorities();

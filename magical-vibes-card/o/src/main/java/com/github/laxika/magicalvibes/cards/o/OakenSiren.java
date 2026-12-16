@@ -16,7 +16,7 @@ public class OakenSiren extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(new AwardRestrictedManaEffect(ManaColor.BLUE, 1, new ManaRestriction.ArtifactSpells())),
+                List.of(new AwardRestrictedManaEffect(ManaColor.BLUE, 1, new ManaRestriction.ArtifactSpells(true))),
                 "{T}: Add {U}. Spend this mana only to cast an artifact spell or activate an ability of an artifact source."
         ));
     }

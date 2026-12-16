@@ -360,18 +360,15 @@ public class SpellCastingService {
 
     // --- Helper records ---
 
-    private record ManaRestrictionFlags(boolean isArtifact, boolean isMyr, boolean instantSorceryOnlyColorless, Set<ManaRestriction> acceptedRestrictions) {
-        /** The payment for casting {@code card} with these flags, Powerstone mana included when {@code powerstone}. */
-        ManaSpendContext toSpendContext(Card card, boolean powerstone) {
+    private record ManaRestrictionFlags(boolean instantSorceryOnlyColorless, Set<ManaRestriction> acceptedRestrictions) {
+        /** The payment for casting {@code card} with these flags. */
+        ManaSpendContext toSpendContext(Card card) {
             return ManaSpendContext.spell(card)
-                    .acceptingIf(isArtifact, ManaSpendContext.Bucket.ARTIFACT)
-                    .acceptingIf(isMyr, ManaSpendContext.Bucket.MYR)
-                    .acceptingIf(powerstone, ManaSpendContext.Bucket.POWERSTONE)
                     .acceptingRestrictions(acceptedRestrictions);
         }
 
         boolean hasRestricted() {
-            return isArtifact || isMyr || instantSorceryOnlyColorless
+            return instantSorceryOnlyColorless
                     || !acceptedRestrictions.isEmpty();
         }
     }
@@ -2150,10 +2147,8 @@ public class SpellCastingService {
 
     private ManaRestrictionFlags computeManaRestrictionFlags(GameData gameData, UUID playerId, Card card,
                                                             boolean kicked, int xValue) {
-        boolean isArtifact = gameQueryService.cardHasType(card, CardType.ARTIFACT, gameData, playerId);
-        boolean isMyr = gameQueryService.cardHasSubtype(card, CardSubtype.MYR, gameData, playerId);
         boolean instantSorceryOnlyColorless = card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY);
-        return new ManaRestrictionFlags(isArtifact, isMyr, instantSorceryOnlyColorless,
+        return new ManaRestrictionFlags(instantSorceryOnlyColorless,
                 manaSpendRules.acceptedFor(gameData, playerId,
                         ManaPaidFor.Spell.of(card, kicked && !card.hasKeyword(Keyword.BARGAIN), xValue)));
     }
@@ -4786,7 +4781,7 @@ public class SpellCastingService {
                                 throw new IllegalStateException("Not enough mana to pay for X=" + castFaceXValue);
                             }
                         } else if (flags.hasRestricted()) {
-                            if (!cost.canPay(pool, flags.toSpendContext(castFace, false), castFaceXValue,
+                            if (!cost.canPay(pool, flags.toSpendContext(castFace), castFaceXValue,
                                     totalAdditionalCost - selectedDelveReduction)) {
                                 throw new IllegalStateException("Not enough mana to pay for X=" + castFaceXValue);
                             }
@@ -10838,10 +10833,8 @@ public class SpellCastingService {
         ManaPool pool = gameData.playerManaPools.get(playerId);
         ManaCost freeCost = new ManaCost("{0}" + manaSuffix);
         ManaRestrictionFlags flags = computeManaRestrictionFlags(gameData, playerId, card, false, effectiveXValue);
-        boolean powerstoneContext = gameQueryService.cardHasType(card, CardType.ARTIFACT, gameData, playerId)
-                && pool.getPowerstoneOnlyColorless() > 0;
         int manaSpent = withSpellPaymentOpen(gameData, playerId, ManaPaidFor.Spell.of(card, false, effectiveXValue), () -> {
-            ManaSpendContext spendContext = flags.toSpendContext(card, powerstoneContext);
+            ManaSpendContext spendContext = flags.toSpendContext(card);
             if (!freeCost.canPay(pool, spendContext, 0, additionalCost)) {
                 throw new IllegalStateException("Not enough mana to pay spell cost increase");
             }
@@ -13867,9 +13860,7 @@ public class SpellCastingService {
     }
 
         ManaRestrictionFlags flags = computeManaRestrictionFlags(gameData, playerId, card, kicked, effectiveXValue);
-        boolean powerstoneContext = gameQueryService.cardHasType(card, CardType.ARTIFACT, gameData, playerId)
-                && pool.getPowerstoneOnlyColorless() > 0;
-        ManaSpendContext spendContext = flags.toSpendContext(card, powerstoneContext);
+        ManaSpendContext spendContext = flags.toSpendContext(card);
 
         // Check if we should use a non-zero alternative cost from the battlefield (e.g. Jodah)
         // Use the alternative cost if the normal cost can't be paid but the alternative can

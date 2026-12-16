@@ -25,7 +25,7 @@ public class SteelswarmOperator extends Card {
                 true,
                 null,
                 List.of(new AwardRestrictedManaEffect(
-                        ManaColor.BLUE, 2, new ManaRestriction.ArtifactAbilities())),
+                        ManaColor.BLUE, 2, new ManaRestriction.ArtifactAbilities(true))),
                 "{T}: Add {U}{U}. Spend this mana only to activate abilities of artifact sources."
         ));
     }

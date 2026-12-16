@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.planar;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
@@ -422,7 +423,7 @@ class PlanechaseServiceTest extends BaseCardTest {
         faceUp(new Panopticon());
         gd.planechase.recordSpecialAction(player1.getId(), gd.turnNumber);
         gd.planechase.recordSpecialAction(player1.getId(), gd.turnNumber);
-        gd.playerManaPools.get(player1.getId()).addPowerstoneOnlyColorless(1);
+        new ManaRestriction.Powerstone().applyTo(gd.playerManaPools.get(player1.getId()), ManaColor.COLORLESS, 1);
         Card powerstone = fixture("Powerstone", CardType.ARTIFACT);
         powerstone.addActivatedAbility(new ActivatedAbility(true, null,
                 List.of(new AwardRestrictedManaEffect(ManaColor.COLORLESS, 1, new ManaRestriction.Powerstone())), "Add mana."));

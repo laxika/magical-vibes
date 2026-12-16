@@ -2084,7 +2084,8 @@ public class ChoiceHandlerService {
             log.info("Game {} - {} adds {} {} activated-ability-only mana", gameData.id,
                     player.getUsername(), amount, colorName.toLowerCase());
         } else if (ctx.artifactSpellOrAbilityOnly()) {
-            manaPool.addArtifactOnlyMana(manaColor, amount);
+            new ManaRestriction.ArtifactSpells().applyTo(manaPool, manaColor, amount,
+                    creatureProvenance(ctx.fromCreature()));
 
             String logEntry = player.getUsername() + " adds " + (amount == 1 ? "one" : String.valueOf(amount))
                     + " " + colorName.toLowerCase() + " mana (artifact spells or abilities only).";

@@ -189,7 +189,7 @@ class PanopticonTest extends BaseCardTest {
         new ManaRestriction.CreatureSpells().applyTo(pool, ManaColor.GREEN, 1);
         assertThatThrownBy(() -> planar.rollSpecialAction(gd, player1.getId()))
                 .isInstanceOf(IllegalStateException.class);
-        pool.addPowerstoneOnlyColorless(1);
+        new ManaRestriction.Powerstone().applyTo(pool, ManaColor.COLORLESS, 1);
         harness.inMutationScope(() -> planar.rollSpecialAction(gd, player1.getId()));
         assertThat(gd.planechase.rollCost(player1.getId(), gd.turnNumber)).isEqualTo(2);
         assertThat(pool.getAbilityOnlyMana(ManaColor.RED)).isEqualTo(1);

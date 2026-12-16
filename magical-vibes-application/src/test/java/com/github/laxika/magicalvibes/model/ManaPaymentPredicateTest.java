@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.ManaSpendContext.Purpose;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.filter.CardSupertypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import org.junit.jupiter.api.DisplayName;
@@ -34,6 +35,29 @@ class ManaPaymentPredicateTest {
                 .acceptsEvery(Purpose.ABILITY)).isFalse();
         assertThat(new ManaPaymentPredicate.Abilities(null, new PermanentIsLandPredicate())
                 .acceptsNone(Purpose.SPECIAL_ACTION)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Abilities of artifact sources are never every ability, and no other kind of payment")
+    void sourceAbilities() {
+        ManaPaymentPredicate artifactSources = new ManaRestriction.ArtifactAbilities(true).payments();
+
+        assertThat(artifactSources.acceptsEvery(Purpose.ABILITY)).isFalse();
+        assertThat(artifactSources.acceptsNone(Purpose.ABILITY)).isFalse();
+        assertThat(artifactSources.acceptsNone(Purpose.SPELL)).isTrue();
+        assertThat(artifactSources.acceptsNone(Purpose.SPECIAL_ACTION)).isTrue();
+    }
+
+    @Test
+    @DisplayName("Mana barred from nonartifact spells accepts every payment that isn't a spell")
+    void nonartifactSpellsProhibited() {
+        ManaPaymentPredicate powerstone = new ManaRestriction.NonartifactSpellsProhibited().payments();
+
+        assertThat(powerstone.acceptsEvery(Purpose.ABILITY)).isTrue();
+        assertThat(powerstone.acceptsEvery(Purpose.SPECIAL_ACTION)).isTrue();
+        assertThat(powerstone.acceptsEvery(Purpose.RESOLUTION_COST)).isTrue();
+        assertThat(powerstone.acceptsEvery(Purpose.SPELL)).isFalse();
+        assertThat(powerstone.acceptsNone(Purpose.SPELL)).isFalse();
     }
 
     @Test

@@ -247,7 +247,6 @@ public class GameActionAvailabilityService {
         }
         PotentialManaService.SourceChecks sourceChecks = new PotentialManaService.SourceChecks();
         VirtualManaPool fullPool = potentialManaService.buildVirtualManaPool(gameData, playerId, null, sourceChecks);
-        fullPool.promoteArtifactSpellOrAbilityOnlyMana();
         if (gameQueryService.canSpendManaAsAnyColor(gameData, playerId)) {
             fullPool = new VirtualManaPool(fullPool);
             fullPool.setAllManaSpendableAsAnyColor(true);
@@ -303,7 +302,6 @@ public class GameActionAvailabilityService {
                     if (poolWithoutSource == null) {
                         poolWithoutSource = potentialManaService.buildVirtualManaPool(gameData, playerId, perm.getId(),
                                 sourceChecks);
-                        poolWithoutSource.promoteArtifactSpellOrAbilityOnlyMana();
                         if (gameQueryService.canSpendManaAsAnyColor(gameData, playerId)) {
                             poolWithoutSource.setAllManaSpendableAsAnyColor(true);
                         }
@@ -319,13 +317,10 @@ public class GameActionAvailabilityService {
                 if (gameQueryService.canPayBlackManaWithLife(gameData, playerId)) {
                     manaCost = manaCost.withBlackManaAsPhyrexian();
                 }
-                boolean artifactCtx = gameQueryService.isArtifact(gameData, perm);
-                boolean myrCtx = perm.getCard().getSubtypes().contains(CardSubtype.MYR);
-                boolean powerstoneCtx = pool.getPowerstoneOnlyColorless() > 0;
                 boolean colorlessPermanentContext = gameQueryService.getEffectiveColors(gameData, perm).isEmpty();
-                if (manaCost.canPay(pool, 0, artifactCtx, myrCtx, false, false, false, null,
-                        Set.of(), false, artifactCtx, false, false, Set.of(), Set.of(),
-                        powerstoneCtx, colorlessPermanentContext)) {
+                if (manaCost.canPay(pool, 0, false, false, false, false, false, null,
+                        Set.of(), false, false, false, false, Set.of(), Set.of(),
+                        false, colorlessPermanentContext)) {
                     payable.add(i);
                 }
             }
@@ -884,9 +879,6 @@ public class GameActionAvailabilityService {
             }
             kickerXValue = Math.min(maxByColor, maxDistinct);
         }
-        boolean isArtifact = card.hasType(CardType.ARTIFACT);
-        boolean powerstoneContext = isArtifact && paymentPool.getPowerstoneOnlyColorless() > 0;
-        boolean isMyr = gameQueryService.cardHasSubtype(card, CardSubtype.MYR, gameData, playerId);
         boolean kickedOnlyGreen = paymentPool.getKickedOnlyManaTotal() > 0
                 || paymentPool.getKickedOrInstantSorceryOnlyManaTotal() > 0;
         boolean instantSorceryOnlyColorless = (card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY))
@@ -894,15 +886,14 @@ public class GameActionAvailabilityService {
         Set<CardSubtype> subtypeCreatureContext = card.hasType(CardType.CREATURE)
                 ? gameQueryService.getCardSubtypes(card, gameData, playerId) : Set.of();
         boolean legendarySpellOnly = gameData.supertypesOf(card).contains(CardSupertype.LEGENDARY);
-        boolean hasRestricted = isArtifact || isMyr || kickedOnlyGreen
+        boolean hasRestricted = kickedOnlyGreen
                 || instantSorceryOnlyColorless || legendarySpellOnly
-                || !subtypeCreatureContext.isEmpty()
-                || powerstoneContext;
+                || !subtypeCreatureContext.isEmpty();
         return hasRestricted
-                ? totalCost.canPay(paymentPool, kickerXValue, isArtifact, isMyr, false, kickedOnlyGreen,
+                ? totalCost.canPay(paymentPool, kickerXValue, false, false, false, kickedOnlyGreen,
                 instantSorceryOnlyColorless, subtypeCreatureContext, Set.of(),
                 false, false, legendarySpellOnly, false,
-                Set.of(), Set.of(), powerstoneContext,
+                Set.of(), Set.of(), false,
                 Set.of(), false)
                 : totalCost.canPay(paymentPool, kickerXValue);
     }
@@ -1057,9 +1048,6 @@ public class GameActionAvailabilityService {
                         && canPayWaterbendCost(gameData, playerId, card, initialPaymentPool, c, effectiveAdditionalCost))) {
             return true;
         }
-        boolean isArtifact = card.hasType(CardType.ARTIFACT);
-        boolean powerstoneContext = isArtifact && pool.getPowerstoneOnlyColorless() > 0;
-        boolean isMyr = gameQueryService.cardHasSubtype(card, CardSubtype.MYR, gameData, playerId);
         boolean hasKicker = gameData.kickerOf(card) != null;
         boolean kickedOnlyGreen = hasKicker && (pool.getKickedOnlyManaTotal() > 0
                 || pool.getKickedOrInstantSorceryOnlyManaTotal() > 0);
@@ -1069,8 +1057,8 @@ public class GameActionAvailabilityService {
         Set<CardSubtype> subtypeCreatureContext = card.hasType(CardType.CREATURE) ? gameQueryService.getCardSubtypes(card, gameData, playerId) : Set.of();
         // Legendary-spell-only mana (Untaidake, the Cloud Keeper) can pay for any legendary spell.
         boolean legendarySpellOnly = gameData.supertypesOf(card).contains(CardSupertype.LEGENDARY);
-        boolean hasRestricted = isArtifact || isMyr || kickedOnlyGreen || instantSorceryOnlyColorless || legendarySpellOnly
-                || !subtypeCreatureContext.isEmpty() || powerstoneContext;
+        boolean hasRestricted = kickedOnlyGreen || instantSorceryOnlyColorless || legendarySpellOnly
+                || !subtypeCreatureContext.isEmpty();
         for (ManaCost cost : candidateCosts) {
             cost = castingCostService.applyColoredManaCostReductions(
                     gameData, playerId, card, cost, ctx.costSnapshot(), false, possibleColoredReductionTargets);
@@ -1079,11 +1067,11 @@ public class GameActionAvailabilityService {
             }
             boolean canAfford = !card.isRequiresNoMana() && (hasRestricted
                     ? cost.canPayWithAdditionalGenericCost(paymentPool, 0, effectiveAdditionalCost,
-                    isArtifact, isMyr, false, kickedOnlyGreen,
+                    false, false, false, kickedOnlyGreen,
                 instantSorceryOnlyColorless, subtypeCreatureContext, Set.of(),
                 false, false, legendarySpellOnly, false,
                     Set.of(), Set.of(),
-                    powerstoneContext, Set.of(), false)
+                    false, Set.of(), false)
                     : cost.canPayWithAdditionalGenericCost(paymentPool, 0, effectiveAdditionalCost));
             if (canAfford && card.isRequiresCreatureMana()) {
                 canAfford = cost.canPayCreatureOnly(pool, effectiveAdditionalCost);

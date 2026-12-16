@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.l;
 
+import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
 import com.github.laxika.magicalvibes.cards.w.WrathOfGod;
 import com.github.laxika.magicalvibes.cards.w.WoodlandChampion;
@@ -127,8 +129,8 @@ class LiegeOfTheHollowsTest extends BaseCardTest {
     void restrictedColorlessManaIsNotPayable() {
         killLiege();
         var pool = gd.playerManaPools.get(player1.getId());
-        pool.addArtifactOnlyColorless(1);
-        pool.addMyrOnlyColorless(1);
+        new ManaRestriction.ArtifactSpells().applyTo(pool, ManaColor.COLORLESS, 1);
+        new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.MYR).applyTo(pool, ManaColor.COLORLESS, 1);
 
         harness.passBothPriorities();
 

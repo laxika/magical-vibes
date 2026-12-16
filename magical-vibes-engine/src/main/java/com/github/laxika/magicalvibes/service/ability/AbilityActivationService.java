@@ -427,7 +427,7 @@ public class AbilityActivationService {
             Set<ManaRestriction> previousAcceptance = manaSpendRules.openPayment(gameData, playerId, taxPool,
                     ManaPaidFor.ability(permanent, ManaPaidFor.AbilityKind.ACTIVATED));
             try {
-                payManaCostForSourceCard(gameData, playerId, permanent.getCard(), "{0}", 0, false, false,
+                payManaCostForSourceCard(gameData, playerId, permanent.getCard(), "{0}", 0,
                         manaAbilityTax);
             } finally {
                 taxPool.setPaymentAcceptance(previousAcceptance);
@@ -1356,7 +1356,7 @@ public class AbilityActivationService {
         int activationTax = castingCostService.getActivatedAbilityActivationTax(
                 gameData, player.getId(), new Permanent(sourceEntry.getCard()), ability, isManaAbility(ability));
         if (activationTax > 0) {
-            payManaCostForSourceCard(gameData, player.getId(), sourceEntry.getCard(), "{0}", 0, false, false,
+            payManaCostForSourceCard(gameData, player.getId(), sourceEntry.getCard(), "{0}", 0,
                     activationTax);
         }
         if (discardCost != null) {
@@ -1438,7 +1438,6 @@ public class AbilityActivationService {
         Set<ManaRestriction> previousAcceptance = pool == null ? null : manaSpendRules.openPayment(gameData,
                 player.getId(), pool, new ManaPaidFor.Ability(graveyardCard(gameData, player.getId(),
                         graveyardCardIndex), null, ManaPaidFor.AbilityKind.ACTIVATED));
-        boolean promotedArtifactSpellOrAbilityMana = pool != null && pool.promoteArtifactSpellOrAbilityOnlyMana() > 0;
         try {
             undoingCostSacrificeChoicesOnFailure(gameData, () -> activateGraveyardAbilityImpl(gameData, player,
                     graveyardCardIndex, abilityIndex, xValue != null ? xValue : 0, targetId, graveyardTargetIds,
@@ -1446,9 +1445,6 @@ public class AbilityActivationService {
         } finally {
             if (pool != null) {
                 pool.setPaymentAcceptance(previousAcceptance);
-            }
-            if (promotedArtifactSpellOrAbilityMana) {
-                pool.restorePromotedArtifactSpellOrAbilityOnlyMana();
             }
         }
     }
@@ -1661,13 +1657,13 @@ public class AbilityActivationService {
                     }
                 }
             }
-            payManaCostForSourceCard(gameData, playerId, card, abilityCost, xValue, false, false,
+            payManaCostForSourceCard(gameData, playerId, card, abilityCost, xValue,
                     additionalGenericCost);
         } else if (unearthCostReplaced) {
             int activationTax = castingCostService.getActivatedAbilityActivationTax(
                     gameData, playerId, new Permanent(card), ability, isManaAbility(ability));
             if (activationTax > 0) {
-                payManaCostForSourceCard(gameData, playerId, card, "{0}", xValue, false, false,
+                payManaCostForSourceCard(gameData, playerId, card, "{0}", xValue,
                         activationTax);
             }
         }
@@ -2267,7 +2263,7 @@ public class AbilityActivationService {
         validateNotBlockedByNonManaAbilityLock(gameData, playerId, ability);
 
         if (ability.getManaCost() != null) {
-            payManaCost(gameData, playerId, ability.getManaCost(), effectiveXValue, false, false);
+            payManaCost(gameData, playerId, ability.getManaCost(), effectiveXValue);
         }
 
         List<CardEffect> snapshotEffects = ability.getEffects().stream()
@@ -2499,7 +2495,7 @@ public class AbilityActivationService {
             int handXValue = effectiveXValue;
             int handCostModifier = activationCostModifier;
             handUnitsSpent = handManaPool.recordSpending(() -> payManaCostForSourceCard(gameData, playerId, card,
-                    handAbilityCost, handXValue, false, false, handCostModifier));
+                    handAbilityCost, handXValue, handCostModifier));
         }
         gameData.abilityActivationUsedTreasureMana.put(card.getId(),
                 handUnitsSpent.count(ManaSourceTrait.TREASURE) > 0);
@@ -2862,7 +2858,7 @@ public class AbilityActivationService {
             int ninjutsuReduction = Math.min(
                     castingCostService.getNinjutsuAbilityCostReduction(gameData, playerId), genericCost);
             payManaCostForSourceCard(gameData, playerId, card, ability.getManaCost(), 0,
-                    false, false, -ninjutsuReduction);
+                    -ninjutsuReduction);
         }
         permanentRemovalService.removePermanentToHand(gameData, attacker);
         gameLogService.append(gameData, GameLog.cardThen(attacker.getCard(), " is returned to its owner's hand."));
@@ -2915,7 +2911,7 @@ public class AbilityActivationService {
         int ninjutsuReduction = Math.min(
                 castingCostService.getNinjutsuAbilityCostReduction(gameData, playerId), genericCost);
         payManaCostForSourceCard(gameData, playerId, card, manaCost, 0,
-                false, false, -ninjutsuReduction);
+                -ninjutsuReduction);
         permanentRemovalService.removePermanentToLibraryShuffled(gameData, attacker);
 
         LibraryNinjutsuEffect resolutionEffect = new LibraryNinjutsuEffect(manaCost, attackTargetId);
@@ -3028,7 +3024,7 @@ public class AbilityActivationService {
                 gameData, playerId, card, ability, effectiveXValue, 0);
         if (abilityCost != null || activationCostModifier > 0) {
             payManaCostForSourceCard(gameData, playerId, card, abilityCost == null ? "{0}" : abilityCost, effectiveXValue,
-                    false, false, activationCostModifier);
+                    activationCostModifier);
         }
 
         // Pay the intrinsic source-card cost. Forecast reveals the source instead of discarding it.
@@ -3936,8 +3932,6 @@ public class AbilityActivationService {
         // stays out of its payment; the special-action payment adds Powerstone-style mana instead.
         boolean abilityManaApplies = pool != null
                 && !isSpecialActionAbility(gameData, player.getId(), permanentIndex, abilityIndex, preResolvedSource);
-        boolean promotedArtifactSpellOrAbilityMana = abilityManaApplies
-                && pool.promoteArtifactSpellOrAbilityOnlyMana() > 0;
         int pendingCostSacrificesBefore = gameData.pendingActivationCostSacrificeIds.size();
         try {
             activateAbilityInternalImpl(gameData, player, permanentIndex, abilityIndex, xValue, targetId, targetZone,
@@ -3958,9 +3952,6 @@ public class AbilityActivationService {
                 pool.setAllManaSpendableAsAnyColorForActivatedAbilities(previousAllManaSpendPermission);
                 pool.setFiringRiders(Set.of());
                 pool.setPaymentAcceptance(previousAcceptance);
-            }
-            if (promotedArtifactSpellOrAbilityMana) {
-                pool.restorePromotedArtifactSpellOrAbilityOnlyMana();
             }
         }
     }
@@ -4960,15 +4951,13 @@ public class AbilityActivationService {
             gameData.playerManaPools.get(playerId).removeMulticoloredSourceMana();
         }
         if (abilityCost != null) {
-            boolean artifactContext = gameQueryService.isArtifact(gameData, permanent);
-            boolean myrContext = gameQueryService.hasEffectiveSubtype(gameData, permanent, CardSubtype.MYR);
             boolean colorlessPermanentContext = gameQueryService.getEffectiveColors(gameData, permanent).isEmpty();
             ManaPool payingPool = gameData.playerManaPools.get(playerId);
             EnumMap<ManaColor, Integer> manaBefore = payingPool.getAllManaTotals();
             payingPool.beginSpendLog();
             ManaPayment unitsSpent;
             try {
-                payManaCost(effectiveManaCost, gameData, playerId, effectiveXValue, artifactContext, myrContext,
+                payManaCost(effectiveManaCost, gameData, playerId, effectiveXValue,
                         additionalGenericCost - creatureManaPaymentCount, ability.getXColorRestrictions(),
                         colorlessPermanentContext);
             } finally {
@@ -7136,9 +7125,6 @@ public class AbilityActivationService {
                 affordabilityPool = copyManaPool(affordabilityPool);
                 affordabilityPool.setAllManaSpendableAsAnyColorForActivatedAbilities(true);
             }
-            boolean artifactCtx = gameQueryService.isArtifact(gameData, permanent);
-            boolean myrCtx = gameQueryService.hasEffectiveSubtype(gameData, permanent, CardSubtype.MYR);
-            boolean powerstoneCtx = manaPool != null && manaPool.getPowerstoneOnlyColorless() > 0;
             int effectiveAdditionalGenericCost = additionalGenericCost - creatureManaPaymentCount;
             boolean colorlessPermanentContext = gameQueryService.getEffectiveColors(gameData, permanent).isEmpty();
             if (preCheck.hasPhyrexianMana()) {
@@ -7153,8 +7139,7 @@ public class AbilityActivationService {
                     throw new IllegalStateException("Not enough life to activate ability");
                 }
             }
-            ManaSpendContext spendContext = abilitySpendContext(permanent.getCard(), artifactCtx, myrCtx,
-                    powerstoneCtx, colorlessPermanentContext);
+            ManaSpendContext spendContext = abilitySpendContext(permanent.getCard(), colorlessPermanentContext);
             int checkedX = preCheck.hasX() ? xValue : 0;
             if (preCheck.hasX() && ability.getXColorRestrictions() != null) {
                 if (!preCheck.canPay(affordabilityPool, spendContext, xValue, ability.getXColorRestrictions(),
@@ -8899,12 +8884,7 @@ public class AbilityActivationService {
             affordabilityPool = copyManaPool(affordabilityPool);
             manaSpendRules.openPayment(gameData, playerId, affordabilityPool, abilityPaidFor(source, ability));
         }
-        boolean artifactContext = gameQueryService.isArtifact(gameData, source);
-        boolean myrContext = gameQueryService.hasEffectiveSubtype(gameData, source, CardSubtype.MYR);
-        boolean powerstoneContext = manaPool.getPowerstoneOnlyColorless() > 0;
-        return new ManaCost("{" + amount + "}").canPay(affordabilityPool, 0,
-                artifactContext, myrContext, false, false, false, null,
-                Set.of(), false, artifactContext, false, false, Set.of(), Set.of(), powerstoneContext);
+        return new ManaCost("{" + amount + "}").canPay(affordabilityPool, 0);
     }
 
     private void payWaterbendCost(GameData gameData, UUID playerId, Permanent source,
@@ -8933,9 +8913,7 @@ public class AbilityActivationService {
 
         int remaining = amount - tapCount;
         if (remaining > 0) {
-            boolean artifactContext = gameQueryService.isArtifact(gameData, source);
-            boolean myrContext = gameQueryService.hasEffectiveSubtype(gameData, source, CardSubtype.MYR);
-            payManaCost(gameData, playerId, "{" + remaining + "}", 0, artifactContext, myrContext, 0, null);
+            payManaCost(gameData, playerId, "{" + remaining + "}", 0, 0, null);
         }
         ActionEvents.bent(gameData, playerId, BendingType.WATERBEND);
         if (gameData.stack.size() > stackBeforeWaterbendTriggers) {
@@ -9021,8 +8999,8 @@ public class AbilityActivationService {
         return ManaPaidFor.ability(permanent, ability);
     }
 
-    private void payManaCost(GameData gameData, UUID playerId, String abilityCost, int effectiveXValue, boolean artifactContext, boolean myrContext) {
-        payManaCost(gameData, playerId, abilityCost, effectiveXValue, artifactContext, myrContext, 0, null);
+    private void payManaCost(GameData gameData, UUID playerId, String abilityCost, int effectiveXValue) {
+        payManaCost(gameData, playerId, abilityCost, effectiveXValue, 0, null);
     }
 
     /**
@@ -9031,15 +9009,13 @@ public class AbilityActivationService {
      */
     private void payManaCostForSourceCard(GameData gameData, UUID playerId, Card sourceCard,
                                            String abilityCost, int effectiveXValue,
-                                           boolean artifactContext, boolean myrContext,
                                            int additionalCost) {
         ManaPool pool = gameData.playerManaPools.get(playerId);
         boolean openHere = pool != null && pool.getPaymentAcceptance() == null;
         Set<ManaRestriction> previousAcceptance = openHere ? manaSpendRules.openPayment(gameData, playerId, pool,
                 new ManaPaidFor.Ability(sourceCard, null, ManaPaidFor.AbilityKind.ACTIVATED)) : null;
         try {
-            payManaCost(gameData, playerId, abilityCost, effectiveXValue, artifactContext, myrContext,
-                    additionalCost, null);
+            payManaCost(gameData, playerId, abilityCost, effectiveXValue, additionalCost, null);
         } finally {
             if (openHere) {
                 pool.setPaymentAcceptance(previousAcceptance);
@@ -9048,21 +9024,18 @@ public class AbilityActivationService {
     }
 
     private void payManaCost(GameData gameData, UUID playerId, String abilityCost, int effectiveXValue,
-                             boolean artifactContext, boolean myrContext,
                              int additionalCost, Set<ManaColor> xColorRestrictions) {
-        payManaCost(new ManaCost(abilityCost), gameData, playerId, effectiveXValue, artifactContext, myrContext,
+        payManaCost(new ManaCost(abilityCost), gameData, playerId, effectiveXValue,
                 additionalCost, xColorRestrictions, false);
     }
 
     private void payManaCost(ManaCost cost, GameData gameData, UUID playerId, int effectiveXValue,
-                             boolean artifactContext, boolean myrContext,
                              int additionalCost, Set<ManaColor> xColorRestrictions, boolean colorlessPermanentContext) {
         if (gameQueryService.canPayBlackManaWithLife(gameData, playerId)) {
             cost = cost.withBlackManaAsPhyrexian();
         }
         ManaPool pool = gameData.playerManaPools.get(playerId);
-        ManaSpendContext context = abilitySpendContext(null, artifactContext, myrContext,
-                pool.getPowerstoneOnlyColorless() > 0, colorlessPermanentContext);
+        ManaSpendContext context = abilitySpendContext(null, colorlessPermanentContext);
         if (cost.hasX() && xColorRestrictions != null) {
             if (!cost.canPay(pool, context, effectiveXValue, xColorRestrictions, additionalCost)) {
                 throw new IllegalStateException("Not enough mana to activate ability");
@@ -9095,18 +9068,9 @@ public class AbilityActivationService {
         }
     }
 
-    /**
-     * What an ability payment may spend: artifact mana for an artifact's ability (and mana only for artifact
-     * abilities), Myr mana for a Myr's, Powerstone mana, and colorless permanents' mana for a colorless source.
-     */
-    private static ManaSpendContext abilitySpendContext(Card source, boolean artifactContext, boolean myrContext,
-                                                        boolean powerstoneContext,
-                                                        boolean colorlessPermanentContext) {
-        return ManaSpendContext.ability(source)
-                .acceptingIf(artifactContext, ManaSpendContext.Bucket.ARTIFACT)
-                .acceptingIf(artifactContext, ManaSpendContext.Bucket.ARTIFACT_ABILITY)
-                .acceptingIf(myrContext, ManaSpendContext.Bucket.MYR)
-                .acceptingIf(powerstoneContext, ManaSpendContext.Bucket.POWERSTONE);
+    /** What an ability payment may spend: the open payment's restricted mana, judged by {@link ManaSpendRules}. */
+    private static ManaSpendContext abilitySpendContext(Card source, boolean colorlessPermanentContext) {
+        return ManaSpendContext.ability(source);
     }
 
     /**

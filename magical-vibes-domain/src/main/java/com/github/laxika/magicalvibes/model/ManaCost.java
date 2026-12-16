@@ -13,7 +13,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.IntConsumer;
 import java.util.function.IntPredicate;
 import java.util.function.Predicate;
 import java.util.regex.Matcher;
@@ -617,10 +616,6 @@ public class ManaCost {
                                                   Set<CardSubtype> subtypeSpellOnlyContext,
                                                   boolean colorlessSpellOrPermanentAbilityContext) {
         return ManaSpendContext.NONE
-                .acceptingIf(artifactContext, ManaSpendContext.Bucket.ARTIFACT)
-                .acceptingIf(myrContext, ManaSpendContext.Bucket.MYR)
-                .acceptingIf(artifactAbilityOnlyContext, ManaSpendContext.Bucket.ARTIFACT_ABILITY)
-                .acceptingIf(powerstoneContext, ManaSpendContext.Bucket.POWERSTONE)
                 .acceptingRestrictions(legacyRestrictions(legendarySpellOnlyContext, subtypeCreatureContext,
                         kickedOnlyGreenContext, instantSorceryOnlyColorlessContext))
                 .acceptingRestrictions(legacySubtypeRestrictions(subtypeSpellOrAbilityContext, subtypeSpellOnlyContext,
@@ -1510,12 +1505,12 @@ public class ManaCost {
         };
         Set<ManaRider> firing = pool.getFiringRiders();
         int[][][][] counts = new int[ManaColor.values().length][RIDER_TIERS][2][2];
-        List<ManaPaymentSolver.Supply> restrictedUnits = new ArrayList<>();
+        Map<ManaUnit, Integer> restrictedKinds = new LinkedHashMap<>();
         for (Map.Entry<ManaUnit, Integer> entry : pool.getUnits().entrySet()) {
             ManaUnit unit = entry.getKey();
             if (!unit.isUnrestricted()) {
                 if (source == PlainSource.ALL && accepts(pool, context, unit.restriction())) {
-                    addRestrictedUnit(pool, unit, entry.getValue(), firing, restrictedUnits);
+                    restrictedKinds.merge(unit.withExpiry(ManaExpiry.STEP), entry.getValue(), Integer::sum);
                 }
                 continue;
             }
@@ -1561,10 +1556,7 @@ public class ManaCost {
             case BASIC_LAND -> rawTotal;
             default -> Math.min(rawTotal, pool.getTotal());
         });
-        list.addAll(restrictedUnits);
-        if (source == PlainSource.ALL) {
-            addRestrictedSupplies(pool, context, list);
-        }
+        restrictedKinds.forEach((unit, amount) -> addRestrictedUnit(pool, unit, amount, firing, list));
         return new Supplies(list, hubCap, colorCaps, permissions(pool, context));
     }
 
@@ -1613,6 +1605,10 @@ public class ManaCost {
             case ManaRestriction.XSpellCosts ignored -> 12;
             case ManaRestriction.PowerUpAbilities ignored -> 13;
             case ManaRestriction.LandAbilities ignored -> 14;
+            case ManaRestriction.ArtifactAbilities ignored -> 15;
+            case ManaRestriction.ArtifactSpellsOnly ignored -> 18;
+            case ManaRestriction.ArtifactSpells ignored -> 20;
+            case ManaRestriction.ArtifactSpellsOrAbilities ignored -> 22;
             case ManaRestriction.KickedCosts ignored -> 26;
             case ManaRestriction.KickedOrInstantSorceryCosts ignored -> 27;
             case ManaRestriction.XCosts ignored -> 28;
@@ -1622,6 +1618,7 @@ public class ManaCost {
             case ManaRestriction.CreatureSpellsOrAbilities ignored -> 29;
             case ManaRestriction.Abilities ignored -> 30;
             case ManaRestriction.SpellsProhibited ignored -> 33;
+            case ManaRestriction.NonartifactSpellsProhibited ignored -> 34;
             case ManaRestriction.Spells ignored -> 36;
             case ManaRestriction.ExiledCardSpell ignored -> 1;
             case ManaRestriction.FlashbackSpellsFromGraveyard ignored -> 1;
@@ -1652,10 +1649,10 @@ public class ManaCost {
         return supply.rank() / RIDER_TIER_RANK;
     }
 
-    /** Rider tier of restricted mana still kept in pool buckets, which carries no riders. */
-    private static final int BUCKET_RIDER_TIER = 1;
-
-    /** Adds one kind of restricted mana unit the payment accepts, spent exactly as that unit. */
+    /**
+     * Adds one kind of restricted mana unit the payment accepts, whatever its expiry; the units that expire soonest are
+     * spent first.
+     */
     private static void addRestrictedUnit(ManaPool pool, ManaUnit unit, int amount, Set<ManaRider> firing,
                                           List<ManaPaymentSolver.Supply> list) {
         int rank = ManaUnitStore.riderTier(unit, firing) * RIDER_TIER_RANK + restrictionRank(unit.restriction());
@@ -1688,64 +1685,6 @@ public class ManaCost {
                 pool.isSnowManaSpendableAsAnyColor(),
                 pool.isBlueSpendableAsAnyColorForActivatedAbilities(),
                 context.spending() == AnyManaSpending.ANY_TYPE);
-    }
-
-    /** Reads one color of a restricted bucket. */
-    @FunctionalInterface
-    private interface BucketAmount {
-        int of(ManaColor color);
-    }
-
-    /** Spends some of one color of a restricted bucket. */
-    @FunctionalInterface
-    private interface BucketSpend {
-        void spend(ManaColor color, int amount);
-    }
-
-    private static void addPerColor(List<ManaPaymentSolver.Supply> list, int rank, ManaPaymentSolver.Scope scope,
-                                    BucketAmount amount, BucketSpend spend) {
-        for (ManaColor color : ManaColor.values()) {
-            addOne(list, color, rank, scope, amount.of(color), n -> spend.spend(color, n));
-        }
-    }
-
-    private static void addOne(List<ManaPaymentSolver.Supply> list, ManaColor color, int rank,
-                               ManaPaymentSolver.Scope scope, int amount, IntConsumer spend) {
-        if (amount > 0) {
-            list.add(new ManaPaymentSolver.Supply(color, amount, false, false, false, scope,
-                    BUCKET_RIDER_TIER * RIDER_TIER_RANK + rank, null, spend));
-        }
-    }
-
-    /** Adds the restricted mana the payment may spend, narrowest restriction first. */
-    private void addRestrictedSupplies(ManaPool pool, ManaSpendContext context,
-                                       List<ManaPaymentSolver.Supply> list) {
-        ManaPaymentSolver.Scope any = ManaPaymentSolver.Scope.ANY;
-        if (context.accepts(ManaSpendContext.Bucket.MYR)) {
-            addOne(list, ManaColor.COLORLESS, 14, any, pool.getMyrOnlyColorless(), pool::removeMyrOnlyColorless);
-        }
-        boolean artifactAbility = context.accepts(ManaSpendContext.Bucket.ARTIFACT_ABILITY);
-        if (artifactAbility) {
-            addOne(list, ManaColor.COLORLESS, 15, any, pool.getArtifactAbilityOnlyColorless(),
-                    pool::removeArtifactAbilityOnlyColorless);
-            addPerColor(list, 16, any, pool::getArtifactAbilityOnlyMana, pool::removeArtifactAbilityOnlyMana);
-        }
-        if (context.accepts(ManaSpendContext.Bucket.POWERSTONE)) {
-            addOne(list, ManaColor.COLORLESS, 17, any, pool.getPowerstoneOnlyColorless(),
-                    pool::removePowerstoneOnlyColorless);
-        }
-        if (context.accepts(ManaSpendContext.Bucket.ARTIFACT)) {
-            if (!artifactAbility) {
-                addPerColor(list, 18, any, pool::getArtifactSpellOnlyMana, pool::removeArtifactSpellOnlyMana);
-                addOne(list, ManaColor.COLORLESS, 19, any, pool.getArtifactSpellOnlyColorless(),
-                        pool::removeArtifactSpellOnlyColorless);
-            }
-            addPerColor(list, 20, any, pool::getArtifactOnlyMana, pool::removeArtifactOnlyMana);
-            addOne(list, ManaColor.COLORLESS, 21, any, pool.getArtifactOnlyColorless(),
-                    pool::removeArtifactOnlyColorless);
-            addPerColor(list, 22, any, pool::getArtifactSpellOrAbilityOnlyMana,
-                    pool::removeArtifactSpellOrAbilityOnlyMana);
-        }
     }
 
     public boolean canPay(ManaPool pool, int xValue, boolean artifactContext) {

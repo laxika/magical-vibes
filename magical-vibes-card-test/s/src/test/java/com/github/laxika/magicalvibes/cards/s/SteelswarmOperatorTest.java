@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -16,7 +17,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({SteelswarmOperator.class, CopperMyr.class, IcyManipulator.class, GrizzlyBears.class, TemporalAdept.class})
+@CardUsed({SteelswarmOperator.class, CopperMyr.class, IcyManipulator.class, GrizzlyBears.class, TemporalAdept.class,
+        ScrapworkMutt.class})
 class SteelswarmOperatorTest extends BaseCardTest {
 
     @Test
@@ -177,6 +179,22 @@ class SteelswarmOperatorTest extends BaseCardTest {
                 .hasMessageContaining("Not enough mana");
         assertThat(adept.isTapped()).isFalse();
         assertThat(gd.playerManaPools.get(player1.getId()).getArtifactAbilityOnlyMana(ManaColor.BLUE)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Second ability's mana pays the unearth cost of an artifact card in the graveyard")
+    void secondAbilityManaPaysArtifactCardAbilityInGraveyard() {
+        addReadyOperator();
+        harness.setGraveyard(player1, List.of(new ScrapworkMutt()));
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.activateGraveyardAbility(player1, 0);
+        harness.passBothPriorities();
+
+        harness.assertNotInGraveyard(player1, "Scrapwork Mutt");
+        assertThat(findPermanent(player1, "Scrapwork Mutt")).isNotNull();
+        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactAbilityOnlyMana(ManaColor.BLUE)).isEqualTo(1);
     }
 
     private void addReadyOperator() {

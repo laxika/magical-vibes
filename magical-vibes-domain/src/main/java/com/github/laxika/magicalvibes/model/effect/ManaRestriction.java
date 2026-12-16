@@ -33,6 +33,7 @@ import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsColorlessPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
@@ -347,7 +348,8 @@ public sealed interface ManaRestriction {
 
         @Override
         public ManaPaymentPredicate payments() {
-            return creatureSources ? new ManaPaymentPredicate.CreatureSourceAbilities()
+            return creatureSources ? new ManaPaymentPredicate.SourceAbilities(new PermanentIsCreaturePredicate(),
+                    new CardTypePredicate(CardType.CREATURE))
                     : new ManaPaymentPredicate.Abilities(null, new PermanentIsCreaturePredicate());
         }
 
@@ -577,16 +579,33 @@ public sealed interface ManaRestriction {
         }
     }
 
-    /** Mana spendable only to cast artifact spells or activate abilities of artifacts (Grand Architect). */
-    /** Mana spendable only to cast artifact spells or activate abilities of artifacts (Grand Architect, Slobad). */
-    record ArtifactSpells() implements ManaRestriction {
+    /**
+     * Mana spendable only to cast artifact spells or activate abilities of artifacts (Grand Architect, Slobad), or of
+     * artifact sources when {@code artifactSources} (Oaken Siren, Cargo Ship: an artifact card in a hand or graveyard
+     * too, per their rulings; CR 109.2).
+     */
+    record ArtifactSpells(boolean artifactSources) implements UnitRestriction {
+        public ArtifactSpells() {
+            this(false);
+        }
+
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            if (color == ManaColor.COLORLESS) {
-                pool.addArtifactOnlyColorless(amount);
-            } else {
-                pool.addArtifactOnlyMana(color, amount);
-            }
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.AnyOf(List.of(new ArtifactSpellsOnly().payments(),
+                    new ArtifactAbilities(artifactSources).payments()));
+        }
+
+        @Override
+        public String description() {
+            return "artifact spells or artifact abilities only";
+        }
+    }
+
+    /** Mana spendable only to cast artifact spells (Mishra's Workshop, Castle Doom). */
+    record ArtifactSpellsOnly() implements SpellRestriction {
+        @Override
+        public CardPredicate spellPredicate() {
+            return new CardTypePredicate(CardType.ARTIFACT);
         }
 
         @Override
@@ -595,28 +614,15 @@ public sealed interface ManaRestriction {
         }
     }
 
-    /** Mana spendable only to cast artifact spells. */
-    record ArtifactSpellsOnly() implements ManaRestriction {
+    /**
+     * Mana spendable only to cast artifact spells or activate any ability (Guidelight Optimizer, whose rulings allow
+     * any activated ability, not only an artifact's).
+     */
+    record ArtifactSpellsOrAbilities() implements UnitRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            if (color == ManaColor.COLORLESS) {
-                pool.addArtifactSpellOnlyColorless(amount);
-            } else {
-                pool.addArtifactSpellOnlyMana(color, amount);
-            }
-        }
-
-        @Override
-        public String description() {
-            return "artifact spells only";
-        }
-    }
-
-    /** Mana spendable only to cast artifact spells or activate any activated ability (Guidelight Optimizer). */
-    record ArtifactSpellsOrAbilities() implements ManaRestriction {
-        @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addArtifactSpellOrAbilityOnlyMana(color, amount);
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.AnyOf(List.of(new ArtifactSpellsOnly().payments(),
+                    new ManaPaymentPredicate.Abilities(null, null)));
         }
 
         @Override
@@ -627,13 +633,14 @@ public sealed interface ManaRestriction {
 
     /**
      * Mana that can't be spent to cast a nonartifact spell (Hydraulic Helper). Broader than
-     * {@link ArtifactSpellsOrAbilities}: besides artifact spells and abilities, it can pay costs that
-     * aren't spell costs, such as Mana Leak's during resolution.
+     * {@link ArtifactSpellsOrAbilities}: besides artifact spells and abilities, it can pay special actions and costs
+     * paid while a spell or ability resolves, such as a ward cost (Karn, Legacy Reforged's rulings).
      */
-    record NonartifactSpellsProhibited() implements ManaRestriction {
+    record NonartifactSpellsProhibited() implements UnitRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addNonartifactSpellProhibitedMana(color, amount);
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.Not(new ManaPaymentPredicate.Spells(
+                    new CardNotPredicate(new CardTypePredicate(CardType.ARTIFACT))));
         }
 
         @Override
@@ -643,17 +650,20 @@ public sealed interface ManaRestriction {
     }
 
     /**
-     * Mana spendable only to activate abilities of artifacts (Soldevi Machinist, Steelswarm Operator).
-     * Narrower than {@link ArtifactSpells}: cannot pay artifact spell costs.
+     * Mana spendable only to activate abilities of artifacts (Soldevi Machinist), or of artifact sources when
+     * {@code artifactSources} (Steelswarm Operator: an artifact card in a hand or graveyard too, per its rulings;
+     * CR 109.2). Narrower than {@link ArtifactSpells}: it can't pay for artifact spells.
      */
-    record ArtifactAbilities() implements ManaRestriction {
+    record ArtifactAbilities(boolean artifactSources) implements UnitRestriction {
+        public ArtifactAbilities() {
+            this(false);
+        }
+
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            if (color == ManaColor.COLORLESS) {
-                pool.addArtifactAbilityOnlyColorless(amount);
-            } else {
-                pool.addArtifactAbilityOnlyMana(color, amount);
-            }
+        public ManaPaymentPredicate payments() {
+            return artifactSources ? new ManaPaymentPredicate.SourceAbilities(new PermanentIsArtifactPredicate(),
+                    new CardTypePredicate(CardType.ARTIFACT))
+                    : new ManaPaymentPredicate.Abilities(null, new PermanentIsArtifactPredicate());
         }
 
         @Override
@@ -844,14 +854,30 @@ public sealed interface ManaRestriction {
         }
     }
 
-    /** Mana that can't be spent to cast nonartifact spells (Powerstone tokens and Karn). */
-    record Powerstone(boolean persistsUntilEndOfTurn) implements ManaRestriction {
+    /**
+     * Mana that can't be spent to cast nonartifact spells (Powerstone tokens, The Mightstone and Weakstone), which
+     * lasts until end of turn when {@code persistsUntilEndOfTurn} (Karn, Legacy Reforged). Its units carry
+     * {@link NonartifactSpellsProhibited}; how long they last is their expiry.
+     */
+    record Powerstone(boolean persistsUntilEndOfTurn) implements UnitRestriction {
         public Powerstone() {
             this(false);
         }
+
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addPowerstoneOnlyColorless(amount, persistsUntilEndOfTurn);
+        public ManaPaymentPredicate payments() {
+            return new NonartifactSpellsProhibited().payments();
+        }
+
+        @Override
+        public UnitRestriction unitRestriction() {
+            return new NonartifactSpellsProhibited();
+        }
+
+        @Override
+        public void applyTo(ManaPool pool, ManaColor color, int amount, ManaProvenance provenance) {
+            pool.add(new ManaUnit(color, unitRestriction(), riders(), provenance,
+                    persistsUntilEndOfTurn ? ManaExpiry.END_OF_TURN : ManaExpiry.STEP), amount);
         }
 
         @Override
@@ -899,19 +925,6 @@ public sealed interface ManaRestriction {
         @Override
         public String description() {
             return "legendary spells only, and that spell can't be countered";
-        }
-    }
-
-    /** Colorless mana spendable only to cast spells / activate abilities of Myr. */
-    record SubtypeSpells(CardSubtype subtype) implements ManaRestriction {
-        @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addMyrOnlyColorless(amount);
-        }
-
-        @Override
-        public String description() {
-            return subtype + " spells only";
         }
     }
 
@@ -999,7 +1012,7 @@ public sealed interface ManaRestriction {
      * Mana spendable only to cast creature spells of the given subtype (Gnarlroot Trapper: "Add
      * {G}. Spend this mana only to cast an Elf creature spell."). Routes into the per-subtype
      * creature-spell bucket shared with {@link AwardAnyColorChosenSubtypeCreatureManaEffect}, so â€”
-     * unlike {@link SubtypeSpells} â€” it cannot pay for noncreature spells of that subtype or for
+     * unlike {@link SubtypeSpellsOrAbilities} â€” it cannot pay for noncreature spells of that subtype or for
      * activated abilities.
      */
     record SubtypeCreatureSpells(CardSubtype subtype) implements SpellRestriction {

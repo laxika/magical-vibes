@@ -93,22 +93,6 @@ public sealed interface ManaPaymentPredicate {
     }
 
     /**
-     * Activating any ability of a creature source (CR 109.2): a creature on the battlefield, or a creature card
-     * anywhere else.
-     */
-    record CreatureSourceAbilities() implements ManaPaymentPredicate {
-        @Override
-        public boolean acceptsEvery(Purpose purpose) {
-            return false;
-        }
-
-        @Override
-        public boolean acceptsNone(Purpose purpose) {
-            return purpose != Purpose.ABILITY;
-        }
-    }
-
-    /**
      * Activating an ability of a source matching a description that names a "source" (CR 109.2): a permanent on the
      * battlefield matching {@code permanent}, or a card in any other zone matching {@code card}.
      */

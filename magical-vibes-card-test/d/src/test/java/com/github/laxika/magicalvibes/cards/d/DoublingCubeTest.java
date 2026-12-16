@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.m.ManaReflection;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -58,7 +59,7 @@ class DoublingCubeTest extends BaseCardTest {
     void addsUnrestrictedManaForRestrictedPoolMana() {
         harness.addToBattlefield(player1, new DoublingCube());
         ManaPool pool = gd.playerManaPools.get(player1.getId());
-        pool.addArtifactOnlyMana(ManaColor.BLUE, 4);
+        new ManaRestriction.ArtifactSpells().applyTo(pool, ManaColor.BLUE, 4);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.activateAbility(player1, 0, null, null);

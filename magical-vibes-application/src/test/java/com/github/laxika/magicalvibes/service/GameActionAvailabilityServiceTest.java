@@ -1008,11 +1008,11 @@ class GameActionAvailabilityServiceTest {
             gd.playerBattlefields.get(player1Id).add(source);
             ManaPool pool = gd.playerManaPools.get(player1Id);
             new ManaRestriction.Abilities().applyTo(pool, com.github.laxika.magicalvibes.model.ManaColor.COLORLESS, 1);
-            pool.addArtifactSpellOrAbilityOnlyMana(com.github.laxika.magicalvibes.model.ManaColor.GREEN, 1);
+            new ManaRestriction.ArtifactSpellsOrAbilities().applyTo(pool, com.github.laxika.magicalvibes.model.ManaColor.GREEN, 1);
 
             assertThat(svc.getPotentialPayableAbilityIndices(gd, player1Id)).isEmpty();
 
-            pool.addPowerstoneOnlyColorless(1);
+            new ManaRestriction.Powerstone().applyTo(pool, ManaColor.COLORLESS, 1);
             assertThat(svc.getPotentialPayableAbilityIndices(gd, player1Id))
                     .containsExactly(java.util.Map.entry(source.getId(), List.of(0)));
         }

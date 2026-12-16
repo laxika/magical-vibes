@@ -23,7 +23,7 @@ public class FabricationFoundry extends Card {
         addActivatedAbility(new ActivatedAbility(
                 true,
                 null,
-                List.of(new AwardRestrictedManaEffect(ManaColor.WHITE, 1, new ManaRestriction.ArtifactSpells())),
+                List.of(new AwardRestrictedManaEffect(ManaColor.WHITE, 1, new ManaRestriction.ArtifactSpells(true))),
                 "{T}: Add {W}. Spend this mana only to cast an artifact spell or activate an ability of an artifact source."
         ));
 

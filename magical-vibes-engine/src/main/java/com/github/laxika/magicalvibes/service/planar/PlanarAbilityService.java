@@ -137,16 +137,12 @@ public class PlanarAbilityService {
         ManaPool pool = game.playerManaPools.get(playerId);
         Set<ManaRestriction> previousAcceptance = manaSpendRules.openPayment(game, playerId, pool,
                 new ManaPaidFor.Ability(source.getCard(), null, ManaPaidFor.AbilityKind.ACTIVATED));
-        pool.promoteArtifactSpellOrAbilityOnlyMana();
         try {
-            if (!cost.canPay(new ManaPool(pool), x, false, false, false, false, false,
-                    null, null, false, false, false, false, null, true)) {
+            if (!cost.canPay(new ManaPool(pool), x)) {
                 throw new IllegalStateException("Not enough mana");
             }
-            cost.pay(pool, x, false, false, false, false, false,
-                    null, null, false, false, false, false, null, true);
+            cost.pay(pool, x);
         } finally {
-            pool.restorePromotedArtifactSpellOrAbilityOnlyMana();
             pool.setPaymentAcceptance(previousAcceptance);
         }
         List<HandCardCost> handCosts = handCardCosts(ability);

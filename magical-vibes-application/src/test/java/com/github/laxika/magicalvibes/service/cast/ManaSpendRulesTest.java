@@ -25,6 +25,11 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.ClassLevelUpEffect;
 import com.github.laxika.magicalvibes.model.effect.EquipEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
+import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import org.junit.jupiter.api.BeforeEach;
@@ -457,9 +462,12 @@ class ManaSpendRulesTest {
             Card creatureCard = new Card();
             Card sorceryCard = new Card();
             Permanent creature = new Permanent(new Card());
-            when(gameQueryService.isCreature(gd, creature)).thenReturn(true);
-            when(gameQueryService.cardHasType(creatureCard, CardType.CREATURE, gd, playerId)).thenReturn(true);
-            when(gameQueryService.cardHasType(sorceryCard, CardType.CREATURE, gd, playerId)).thenReturn(false);
+            when(predicateEvaluationService.matchesPermanentPredicate(gd, creature, new PermanentIsCreaturePredicate()))
+                    .thenReturn(true);
+            when(predicateEvaluationService.matchesCardPredicate(creatureCard, new CardTypePredicate(CardType.CREATURE),
+                    null, gd, playerId)).thenReturn(true);
+            when(predicateEvaluationService.matchesCardPredicate(sorceryCard, new CardTypePredicate(CardType.CREATURE),
+                    null, gd, playerId)).thenReturn(false);
 
             assertThat(rules.accepts(gd, playerId, creatureSources, ManaPaidFor.ability(creature, false))).isTrue();
             assertThat(rules.accepts(gd, playerId, creatureSources, new ManaPaidFor.Ability(creatureCard, null,
@@ -809,6 +817,143 @@ class ManaSpendRulesTest {
             rules.applySpellRiders(gd, playerId, spell, spent(new ManaRider.CommanderCounters(), 3));
 
             assertThat(gd.spellAdditionalEnterCounters).doesNotContainKey(spell.getId());
+        }
+    }
+
+    @Nested
+    @DisplayName("Artifact, Powerstone and Myr restricted mana")
+    class ArtifactRestrictedMana {
+
+        private final Card artifactCard = new Card();
+        private final Permanent artifact = new Permanent(artifactCard);
+        private final Permanent creature = new Permanent(new Card());
+
+        private void spellIsArtifact(boolean artifactSpell) {
+            CardPredicate artifactType = new CardTypePredicate(CardType.ARTIFACT);
+            lenient().when(predicateEvaluationService.matchesCardPredicate(eq(spell), eq(artifactType), any(),
+                    eq(gd), eq(playerId), any(), any(), eq(0))).thenReturn(artifactSpell);
+            lenient().when(predicateEvaluationService.matchesCardPredicate(eq(spell),
+                    eq(new CardNotPredicate(artifactType)), any(), eq(gd), eq(playerId), any(), any(), eq(0)))
+                    .thenReturn(!artifactSpell);
+        }
+
+        private void artifactPermanentIs(Permanent permanent, boolean isArtifact) {
+            lenient().when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(permanent), any()))
+                    .thenReturn(isArtifact);
+        }
+
+        @Test
+        @DisplayName("Artifact-spell-only mana pays an artifact spell but not a nonartifact spell or any ability")
+        void artifactSpellOnlyMana() {
+            ManaRestriction artifactSpells = new ManaRestriction.ArtifactSpellsOnly();
+            spellIsArtifact(true);
+            artifactPermanentIs(artifact, true);
+
+            assertThat(rules.accepts(gd, playerId, artifactSpells, new ManaPaidFor.Spell(spell))).isTrue();
+            assertThat(rules.accepts(gd, playerId, artifactSpells,
+                    ManaPaidFor.ability(artifact, ManaPaidFor.AbilityKind.ACTIVATED))).isFalse();
+            assertThat(rules.accepts(gd, playerId, artifactSpells, new ManaPaidFor.ResolutionCost())).isFalse();
+        }
+
+        @Test
+        @DisplayName("Mana for abilities of artifacts pays an artifact permanent's ability, not an artifact card's")
+        void artifactAbilityManaNeedsPermanent() {
+            ManaRestriction artifactAbilities = new ManaRestriction.ArtifactAbilities();
+            artifactPermanentIs(artifact, true);
+            artifactPermanentIs(creature, false);
+
+            assertThat(rules.accepts(gd, playerId, artifactAbilities,
+                    ManaPaidFor.ability(artifact, ManaPaidFor.AbilityKind.ACTIVATED))).isTrue();
+            assertThat(rules.accepts(gd, playerId, artifactAbilities,
+                    ManaPaidFor.ability(creature, ManaPaidFor.AbilityKind.ACTIVATED))).isFalse();
+            assertThat(rules.accepts(gd, playerId, artifactAbilities,
+                    new ManaPaidFor.Ability(artifactCard, null, ManaPaidFor.AbilityKind.ACTIVATED))).isFalse();
+            assertThat(rules.accepts(gd, playerId, artifactAbilities, new ManaPaidFor.Spell(spell))).isFalse();
+        }
+
+        @Test
+        @DisplayName("Mana for abilities of artifact sources also pays an artifact card's ability off the battlefield")
+        void artifactSourceAbilityManaPaysCardAbility() {
+            ManaRestriction artifactSources = new ManaRestriction.ArtifactAbilities(true);
+            Card nonartifactCard = new Card();
+            when(predicateEvaluationService.matchesCardPredicate(artifactCard, new CardTypePredicate(CardType.ARTIFACT),
+                    null, gd, playerId)).thenReturn(true);
+            when(predicateEvaluationService.matchesCardPredicate(nonartifactCard,
+                    new CardTypePredicate(CardType.ARTIFACT), null, gd, playerId)).thenReturn(false);
+            when(predicateEvaluationService.matchesPermanentPredicate(gd, artifact, new PermanentIsArtifactPredicate()))
+                    .thenReturn(true);
+
+            assertThat(rules.accepts(gd, playerId, artifactSources,
+                    new ManaPaidFor.Ability(artifactCard, null, ManaPaidFor.AbilityKind.ACTIVATED))).isTrue();
+            assertThat(rules.accepts(gd, playerId, artifactSources,
+                    new ManaPaidFor.Ability(nonartifactCard, null, ManaPaidFor.AbilityKind.ACTIVATED))).isFalse();
+            assertThat(rules.accepts(gd, playerId, artifactSources,
+                    ManaPaidFor.ability(artifact, ManaPaidFor.AbilityKind.ACTIVATED))).isTrue();
+        }
+
+        @Test
+        @DisplayName("Artifact spell or artifact ability mana pays both, but no other spell")
+        void artifactSpellOrArtifactAbilityMana() {
+            ManaRestriction artifactOnly = new ManaRestriction.ArtifactSpells();
+            spellIsArtifact(false);
+            artifactPermanentIs(artifact, true);
+
+            assertThat(rules.accepts(gd, playerId, artifactOnly,
+                    ManaPaidFor.ability(artifact, ManaPaidFor.AbilityKind.ACTIVATED))).isTrue();
+            assertThat(rules.accepts(gd, playerId, artifactOnly, new ManaPaidFor.Spell(spell))).isFalse();
+            assertThat(rules.accepts(gd, playerId, artifactOnly, new ManaPaidFor.SpecialAction())).isFalse();
+        }
+
+        @Test
+        @DisplayName("Artifact spell or ability mana pays any activated ability, but not a special action")
+        void artifactSpellOrAnyAbilityMana() {
+            ManaRestriction optimizer = new ManaRestriction.ArtifactSpellsOrAbilities();
+
+            assertThat(rules.accepts(gd, playerId, optimizer,
+                    ManaPaidFor.ability(creature, ManaPaidFor.AbilityKind.ACTIVATED))).isTrue();
+            assertThat(rules.accepts(gd, playerId, optimizer, new ManaPaidFor.SpecialAction())).isFalse();
+            assertThat(rules.accepts(gd, playerId, optimizer, new ManaPaidFor.ResolutionCost())).isFalse();
+        }
+
+        @Test
+        @DisplayName("Powerstone mana pays an artifact spell, any ability, a special action and a resolution cost")
+        void powerstoneManaPaysAllButNonartifactSpells() {
+            ManaRestriction powerstone = new ManaRestriction.NonartifactSpellsProhibited();
+            spellIsArtifact(true);
+
+            assertThat(rules.accepts(gd, playerId, powerstone, new ManaPaidFor.Spell(spell))).isTrue();
+            assertThat(rules.accepts(gd, playerId, powerstone,
+                    ManaPaidFor.ability(creature, ManaPaidFor.AbilityKind.ACTIVATED))).isTrue();
+            assertThat(rules.accepts(gd, playerId, powerstone, new ManaPaidFor.SpecialAction())).isTrue();
+            assertThat(rules.accepts(gd, playerId, powerstone, new ManaPaidFor.ResolutionCost())).isTrue();
+        }
+
+        @Test
+        @DisplayName("Powerstone mana can't pay a nonartifact spell")
+        void powerstoneManaRejectsNonartifactSpell() {
+            spellIsArtifact(false);
+
+            assertThat(rules.accepts(gd, playerId, new ManaRestriction.NonartifactSpellsProhibited(),
+                    new ManaPaidFor.Spell(spell))).isFalse();
+        }
+
+        @Test
+        @DisplayName("Myr mana pays a Myr spell and a Myr permanent's ability, not a Myr card's ability")
+        void myrMana() {
+            ManaRestriction myr = new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.MYR);
+            Card myrCard = new Card();
+            Permanent myrPermanent = new Permanent(myrCard);
+            when(predicateEvaluationService.matchesCardPredicate(eq(spell), any(), any(), eq(gd), eq(playerId),
+                    any(), any(), eq(0))).thenReturn(true);
+            when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(myrPermanent), any()))
+                    .thenReturn(true);
+
+            assertThat(rules.accepts(gd, playerId, myr, new ManaPaidFor.Spell(spell))).isTrue();
+            assertThat(rules.accepts(gd, playerId, myr,
+                    ManaPaidFor.ability(myrPermanent, ManaPaidFor.AbilityKind.ACTIVATED))).isTrue();
+            assertThat(rules.accepts(gd, playerId, myr,
+                    new ManaPaidFor.Ability(myrCard, null, ManaPaidFor.AbilityKind.ACTIVATED))).isFalse();
+            assertThat(rules.accepts(gd, playerId, myr, new ManaPaidFor.ResolutionCost())).isFalse();
         }
     }
 }

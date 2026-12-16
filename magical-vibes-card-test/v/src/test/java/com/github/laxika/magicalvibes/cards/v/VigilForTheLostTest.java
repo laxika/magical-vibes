@@ -131,7 +131,7 @@ class VigilForTheLostTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.BLACK, 2);
         harness.castSorcery(player2, 0, player1.getId());
 
-        gd.playerManaPools.get(player1.getId()).addPowerstoneOnlyColorless(2);
+        new ManaRestriction.Powerstone().applyTo(gd.playerManaPools.get(player1.getId()), ManaColor.COLORLESS, 2);
         new ManaRestriction.SpellsProhibited().applyTo(gd.playerManaPools.get(player1.getId()), ManaColor.COLORLESS, 1);
         int lifeBefore = gd.playerLifeTotals.get(player1.getId());
 

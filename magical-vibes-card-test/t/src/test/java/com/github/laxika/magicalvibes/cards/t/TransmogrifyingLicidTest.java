@@ -179,7 +179,7 @@ class TransmogrifyingLicidTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, host.getId());
         harness.passBothPriorities();
-        gd.playerManaPools.get(player1.getId()).addPowerstoneOnlyColorless(1);
+        new ManaRestriction.Powerstone().applyTo(gd.playerManaPools.get(player1.getId()), ManaColor.COLORLESS, 1);
 
         harness.activateAbility(player1, 0, null, null);
 
@@ -216,7 +216,7 @@ class TransmogrifyingLicidTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, host.getId());
         harness.passBothPriorities();
-        gd.playerManaPools.get(player1.getId()).addArtifactSpellOrAbilityOnlyMana(ManaColor.GREEN, 1);
+        new ManaRestriction.ArtifactSpellsOrAbilities().applyTo(gd.playerManaPools.get(player1.getId()), ManaColor.GREEN, 1);
 
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)

@@ -26,14 +26,14 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class HydraulicHelperTest extends BaseCardTest {
 
     @Test
-    @DisplayName("Tapping Hydraulic Helper adds blue artifact-spell-or-ability-restricted mana")
+    @DisplayName("Tapping Hydraulic Helper adds blue mana that can't be spent on nonartifact spells")
     void addsRestrictedBlueMana() {
         addReadyHelper();
 
         harness.activateAbility(player1, 0, null, null);
 
         var pool = gd.playerManaPools.get(player1.getId());
-        assertThat(pool.getArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getNonartifactSpellProhibitedMana(ManaColor.BLUE)).isEqualTo(1);
         assertThat(pool.get(ManaColor.BLUE)).isZero();
     }
 
@@ -51,7 +51,7 @@ class HydraulicHelperTest extends BaseCardTest {
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE)).isZero();
+                .getNonartifactSpellProhibitedMana(ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -66,7 +66,7 @@ class HydraulicHelperTest extends BaseCardTest {
 
         assertThat(gqs.hasKeyword(gd, whale, Keyword.FLYING)).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE)).isZero();
+                .getNonartifactSpellProhibitedMana(ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -83,7 +83,7 @@ class HydraulicHelperTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("not playable");
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE)).isEqualTo(1);
+                .getNonartifactSpellProhibitedMana(ManaColor.BLUE)).isEqualTo(1);
     }
 
     @Test
@@ -115,7 +115,7 @@ class HydraulicHelperTest extends BaseCardTest {
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         harness.assertNotInGraveyard(player1, "Grizzly Bears");
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE)).isZero();
+                .getNonartifactSpellProhibitedMana(ManaColor.BLUE)).isZero();
     }
 
     @Test
@@ -177,7 +177,7 @@ class HydraulicHelperTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(findPermanent(player1, "Hydraulic Helper").isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE)).isEqualTo(1);
+                .getNonartifactSpellProhibitedMana(ManaColor.BLUE)).isEqualTo(1);
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("already tapped");
@@ -195,7 +195,7 @@ class HydraulicHelperTest extends BaseCardTest {
 
         assertThat(helper.isTapped()).isFalse();
         assertThat(gd.playerManaPools.get(player1.getId())
-                .getArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE)).isZero();
+                .getNonartifactSpellProhibitedMana(ManaColor.BLUE)).isZero();
     }
 
     private void addReadyHelper() {

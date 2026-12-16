@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.b.Bombard;
 import com.github.laxika.magicalvibes.cards.s.SunCollaredRaptor;
 import com.github.laxika.magicalvibes.cards.s.SecretsOfTheGoldenCity;
@@ -168,7 +169,7 @@ class AzorTheLawbringerTest extends BaseCardTest {
         addCreatureReady(player2, new SunCollaredRaptor());
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.BLUE, 2);
-        gd.playerManaPools.get(player1.getId()).addPowerstoneOnlyColorless(2);
+        new ManaRestriction.Powerstone().applyTo(gd.playerManaPools.get(player1.getId()), ManaColor.COLORLESS, 2);
         int lifeBefore = gd.getLife(player1.getId());
 
         declareAttackers(player1, List.of(0));

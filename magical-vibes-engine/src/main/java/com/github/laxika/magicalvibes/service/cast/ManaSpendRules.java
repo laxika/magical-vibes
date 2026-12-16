@@ -171,9 +171,6 @@ public class ManaSpendRules {
                     && (abilities.source() == null || ability.sourcePermanent() != null
                     && predicateEvaluationService.matchesPermanentPredicate(gameData, ability.sourcePermanent(),
                     abilities.source()));
-            case ManaPaymentPredicate.CreatureSourceAbilities ignored -> paidFor instanceof ManaPaidFor.Ability ability
-                    && (ability.sourcePermanent() != null ? gameQueryService.isCreature(gameData, ability.sourcePermanent())
-                    : ability.source() != null && isCreature(gameData, playerId, ability.source()));
             case ManaPaymentPredicate.SourceAbilities sources -> paidFor instanceof ManaPaidFor.Ability ability
                     && (ability.sourcePermanent() != null
                     ? predicateEvaluationService.matchesPermanentPredicate(gameData, ability.sourcePermanent(),

@@ -23,15 +23,15 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ManaCostTest {
 
     @Test
+    @DisplayName("Artifact-restricted mana pays colored and generic costs with a cost increase when accepted")
     void artifactRestrictedManaPaysColoredAndGenericCostsWithModifiers() {
         ManaPool pool = new ManaPool();
-        pool.addArtifactOnlyMana(ManaColor.BLUE, 3);
+        new ManaRestriction.ArtifactSpells().applyTo(pool, ManaColor.BLUE, 3);
         ManaCost cost = new ManaCost("{1}{U}");
+        pool.setPaymentAcceptance(Set.of(new ManaRestriction.ArtifactSpells()));
 
-        assertThat(cost.canPayWithAdditionalGenericCost(pool, 0, 1,
-                true, false, false, false, false)).isTrue();
-        cost.payWithAdditionalGenericCost(pool, 0, 1,
-                true, false, false, false, false);
+        assertThat(cost.canPayWithAdditionalGenericCost(pool, 0, 1)).isTrue();
+        cost.payWithAdditionalGenericCost(pool, 0, 1);
 
         assertThat(pool.getTotalAllMana()).isZero();
     }
@@ -73,7 +73,7 @@ class ManaCostTest {
         @DisplayName("Pays a resolution-time cost, which plain spell payment can't")
         void paysResolutionCost() {
             ManaPool pool = new ManaPool();
-            pool.addNonartifactSpellProhibitedMana(ManaColor.BLUE, 1);
+            new ManaRestriction.NonartifactSpellsProhibited().applyTo(pool, ManaColor.BLUE, 1);
             pool.add(ManaColor.COLORLESS, 2);
             ManaCost cost = new ManaCost("{3}");
 
@@ -87,23 +87,23 @@ class ManaCostTest {
         }
 
         @Test
-        @DisplayName("Unspent mana returns to its restricted bucket after a resolution-time payment")
+        @DisplayName("Unspent mana stays restricted after a resolution-time payment")
         void unspentManaStaysRestricted() {
             ManaPool pool = new ManaPool();
-            pool.addNonartifactSpellProhibitedMana(ManaColor.BLUE, 2);
+            new ManaRestriction.NonartifactSpellsProhibited().applyTo(pool, ManaColor.BLUE, 2);
 
             new ManaCost("{1}").payResolutionCost(pool);
 
             assertThat(pool.get(ManaColor.BLUE)).isZero();
-            assertThat(pool.getArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE)).isEqualTo(1);
             assertThat(pool.getNonartifactSpellProhibitedMana(ManaColor.BLUE)).isEqualTo(1);
+            assertThat(new ManaCost("{1}").canPay(pool)).isFalse();
         }
 
         @Test
         @DisplayName("Artifact-spell-or-ability-only mana can't pay a resolution-time cost")
         void artifactSpellOrAbilityManaCannotPayResolutionCost() {
             ManaPool pool = new ManaPool();
-            pool.addArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE, 1);
+            new ManaRestriction.ArtifactSpellsOrAbilities().applyTo(pool, ManaColor.BLUE, 1);
 
             assertThat(new ManaCost("{1}").canPayResolutionCost(pool)).isFalse();
         }
@@ -112,27 +112,30 @@ class ManaCostTest {
         @DisplayName("An artifact spell spends artifact-spell-or-ability-only mana before the broader mana")
         void artifactSpellSpendsNarrowerManaFirst() {
             ManaPool pool = new ManaPool();
-            pool.addArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE, 1);
-            pool.addNonartifactSpellProhibitedMana(ManaColor.BLUE, 1);
+            new ManaRestriction.ArtifactSpellsOrAbilities().applyTo(pool, ManaColor.BLUE, 1);
+            new ManaRestriction.NonartifactSpellsProhibited().applyTo(pool, ManaColor.BLUE, 1);
 
-            new ManaCost("{1}").pay(pool, 0, true);
+            pool.setPaymentAcceptance(Set.of(new ManaRestriction.ArtifactSpellsOrAbilities(),
+                    new ManaRestriction.NonartifactSpellsProhibited()));
 
-            assertThat(pool.getArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE)).isEqualTo(1);
+            new ManaCost("{1}").pay(pool);
+
+            assertThat(pool.getArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE)).isZero();
             assertThat(pool.getNonartifactSpellProhibitedMana(ManaColor.BLUE)).isEqualTo(1);
         }
 
         @Test
-        @DisplayName("An ability payment keeps the broader mana when only part of the bucket is spent")
+        @DisplayName("An ability payment spends the narrower mana and keeps the mana that also pays other costs")
         void abilityPaymentKeepsBroaderMana() {
             ManaPool pool = new ManaPool();
-            pool.addArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE, 1);
-            pool.addNonartifactSpellProhibitedMana(ManaColor.BLUE, 1);
+            new ManaRestriction.ArtifactSpellsOrAbilities().applyTo(pool, ManaColor.BLUE, 1);
+            new ManaRestriction.NonartifactSpellsProhibited().applyTo(pool, ManaColor.BLUE, 1);
 
-            pool.promoteArtifactSpellOrAbilityOnlyMana();
+            pool.setPaymentAcceptance(pool.acceptedByEvery(ManaSpendContext.Purpose.ABILITY));
             new ManaCost("{1}").pay(pool);
-            pool.restorePromotedArtifactSpellOrAbilityOnlyMana();
+            pool.setPaymentAcceptance(null);
 
-            assertThat(pool.getArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE)).isEqualTo(1);
+            assertThat(pool.getArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE)).isZero();
             assertThat(pool.getNonartifactSpellProhibitedMana(ManaColor.BLUE)).isEqualTo(1);
         }
     }
@@ -145,7 +148,7 @@ class ManaCostTest {
         @DisplayName("Powerstone and Thran Turbine mana pay a resolution-time cost")
         void powerstoneAndSpellProhibitedManaPay() {
             ManaPool pool = new ManaPool();
-            pool.addPowerstoneOnlyColorless(1, true);
+            new ManaRestriction.Powerstone(true).applyTo(pool, ManaColor.COLORLESS, 1);
             new ManaRestriction.SpellsProhibited().applyTo(pool, ManaColor.COLORLESS, 2);
             ManaCost cost = new ManaCost("{3}");
 
@@ -173,7 +176,7 @@ class ManaCostTest {
         void xPaymentUsesPowerstoneMana() {
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.COLORLESS, 1);
-            pool.addPowerstoneOnlyColorless(2);
+            new ManaRestriction.Powerstone().applyTo(pool, ManaColor.COLORLESS, 2);
             new ManaRestriction.Abilities().applyTo(pool, ManaColor.COLORLESS, 1);
             ManaCost cost = new ManaCost("{X}");
 
@@ -195,9 +198,9 @@ class ManaCostTest {
         @DisplayName("Mana barred only from casting (nonartifact) spells pays a special action")
         void spellProhibitedManaPaysSpecialAction() {
             ManaPool pool = new ManaPool();
-            pool.addNonartifactSpellProhibitedMana(ManaColor.BLUE, 1);
+            new ManaRestriction.NonartifactSpellsProhibited().applyTo(pool, ManaColor.BLUE, 1);
             new ManaRestriction.SpellsProhibited().applyTo(pool, ManaColor.COLORLESS, 1);
-            pool.addPowerstoneOnlyColorless(1);
+            new ManaRestriction.Powerstone().applyTo(pool, ManaColor.COLORLESS, 1);
             ManaCost cost = new ManaCost("{3}");
 
             assertThat(cost.canPay(pool)).isFalse();
@@ -213,7 +216,7 @@ class ManaCostTest {
         void narrowerRestrictedManaCannotPaySpecialAction() {
             ManaPool pool = new ManaPool();
             new ManaRestriction.Abilities().applyTo(pool, ManaColor.COLORLESS, 1);
-            pool.addArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE, 1);
+            new ManaRestriction.ArtifactSpellsOrAbilities().applyTo(pool, ManaColor.BLUE, 1);
 
             assertThat(new ManaCost("{1}").canPayForSpecialAction(pool)).isFalse();
         }
@@ -237,8 +240,8 @@ class ManaCostTest {
         @DisplayName("Persistent Powerstone mana is kept over Powerstone mana that drains")
         void persistentPowerstoneManaKept() {
             ManaPool pool = new ManaPool();
-            pool.addPowerstoneOnlyColorless(1, false);
-            pool.addPowerstoneOnlyColorless(1, true);
+            new ManaRestriction.Powerstone(false).applyTo(pool, ManaColor.COLORLESS, 1);
+            new ManaRestriction.Powerstone(true).applyTo(pool, ManaColor.COLORLESS, 1);
 
             new ManaCost("{1}").payForSpecialAction(pool);
 
@@ -1150,7 +1153,7 @@ class ManaCostTest {
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.WHITE, 1);
             pool.addSnowMana(ManaColor.BLUE, 2);
-            pool.addArtifactOnlyColorless(1);
+            new ManaRestriction.ArtifactSpells().applyTo(pool, ManaColor.COLORLESS, 1);
 
             new ManaCost("{S}{W/U}{2}").canPay(pool);
 
@@ -1169,9 +1172,9 @@ class ManaCostTest {
         void restrictedManaIsSpentFirst() {
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.COLORLESS, 1);
-            pool.addArtifactOnlyColorless(1);
+            new ManaRestriction.ArtifactSpells().applyTo(pool, ManaColor.COLORLESS, 1);
             ManaSpendContext artifact = ManaSpendContext.of(ManaSpendContext.Purpose.SPELL)
-                    .accepting(ManaSpendContext.Bucket.ARTIFACT);
+                    .acceptingRestrictions(Set.of(new ManaRestriction.ArtifactSpells()));
 
             new ManaCost("{1}").pay(pool, artifact, 0, 0);
 
@@ -1183,21 +1186,21 @@ class ManaCostTest {
         @DisplayName("Mana restricted to artifacts can't pay for a payment that doesn't accept it")
         void restrictedManaNeedsItsContext() {
             ManaPool pool = new ManaPool();
-            pool.addArtifactOnlyColorless(2);
+            new ManaRestriction.ArtifactSpells().applyTo(pool, ManaColor.COLORLESS, 2);
             ManaCost cost = new ManaCost("{2}");
 
             assertThat(cost.canPay(pool, ManaSpendContext.NONE, 0, 0)).isFalse();
-            assertThat(cost.canPay(pool, ManaSpendContext.NONE.accepting(ManaSpendContext.Bucket.ARTIFACT), 0, 0))
-                    .isTrue();
+            assertThat(cost.canPay(pool, ManaSpendContext.NONE.acceptingRestrictions(
+                    Set.of(new ManaRestriction.ArtifactSpells())), 0, 0)).isTrue();
         }
 
         @Test
         @DisplayName("Powerstone mana can pay a {C} symbol of an artifact spell")
         void powerstoneManaPaysColorlessSymbol() {
             ManaPool pool = new ManaPool();
-            pool.addPowerstoneOnlyColorless(1);
+            new ManaRestriction.Powerstone().applyTo(pool, ManaColor.COLORLESS, 1);
             ManaSpendContext artifact = ManaSpendContext.of(ManaSpendContext.Purpose.SPELL)
-                    .accepting(ManaSpendContext.Bucket.ARTIFACT, ManaSpendContext.Bucket.POWERSTONE);
+                    .acceptingRestrictions(Set.of(new ManaRestriction.NonartifactSpellsProhibited()));
             ManaCost cost = new ManaCost("{C}");
 
             assertThat(cost.canPay(pool, artifact, 0, 0)).isTrue();
@@ -1232,9 +1235,10 @@ class ManaCostTest {
         @DisplayName("Mana that may be spent as though it were any color pays restricted-bucket mana's color too")
         void spendingPermissionAppliesToRestrictedMana() {
             ManaPool pool = new ManaPool();
-            pool.addArtifactOnlyColorless(1);
+            new ManaRestriction.ArtifactSpells().applyTo(pool, ManaColor.COLORLESS, 1);
             pool.setAllManaSpendableAsAnyColor(true);
-            ManaSpendContext artifact = ManaSpendContext.NONE.accepting(ManaSpendContext.Bucket.ARTIFACT);
+            ManaSpendContext artifact = ManaSpendContext.NONE.acceptingRestrictions(
+                    Set.of(new ManaRestriction.ArtifactSpells()));
 
             assertThat(new ManaCost("{U}").canPay(pool, artifact, 0, 0)).isTrue();
         }

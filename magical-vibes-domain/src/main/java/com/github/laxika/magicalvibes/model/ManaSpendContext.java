@@ -54,14 +54,6 @@ public record ManaSpendContext(Purpose purpose,
      * being paid for meets the mana's restriction.
      */
     public enum Bucket {
-        /** Artifact-only mana: artifact spells and artifact abilities (Vedalken Engineer, Guidelight Optimizer). */
-        ARTIFACT,
-        /** Mana for abilities of artifacts only (Soldevi Machinist); excludes artifact-spell-only mana. */
-        ARTIFACT_ABILITY,
-        /** Mana for Myr spells and abilities only. */
-        MYR,
-        /** Powerstone mana, which can't be spent on nonartifact spells. */
-        POWERSTONE,
     }
 
     /**

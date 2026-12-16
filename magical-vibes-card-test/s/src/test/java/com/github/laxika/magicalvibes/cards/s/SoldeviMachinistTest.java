@@ -17,7 +17,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({SoldeviMachinist.class, IcyManipulator.class, ArcticFoxes.class, BarbedSextant.class, ZuranEnchanter.class})
+@CardUsed({SoldeviMachinist.class, IcyManipulator.class, ArcticFoxes.class, BarbedSextant.class, ZuranEnchanter.class,
+        ScrapworkMutt.class})
 class SoldeviMachinistTest extends BaseCardTest {
 
     private Permanent machinistOnBattlefield() {
@@ -91,6 +92,23 @@ class SoldeviMachinistTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class);
 
+        assertThat(gd.playerManaPools.get(player1.getId()).getArtifactAbilityOnlyColorless()).isEqualTo(2);
+    }
+
+    @Test
+    @CardUsed(ScrapworkMutt.class)
+    @DisplayName("Restricted mana cannot pay the ability of an artifact card in a graveyard, which isn't an artifact")
+    void cannotPayArtifactCardAbilityInGraveyard() {
+        machinistOnBattlefield();
+        harness.setGraveyard(player1, List.of(new ScrapworkMutt()));
+
+        activateManaAbility();
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        assertThatThrownBy(() -> harness.activateGraveyardAbility(player1, 0))
+                .isInstanceOf(IllegalStateException.class);
+
+        harness.assertInGraveyard(player1, "Scrapwork Mutt");
         assertThat(gd.playerManaPools.get(player1.getId()).getArtifactAbilityOnlyColorless()).isEqualTo(2);
     }
 

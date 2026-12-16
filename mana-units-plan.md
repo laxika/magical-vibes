@@ -192,3 +192,14 @@ before/after diffs), with the rules behaviour unchanged unless a bug is found (t
   Archaeomancer's Spade mana also pays special actions and resolution costs (Oracle: only "can't be spent to cast
   spells from your hand"); Karfell/Niko foretell mana judged as a real foretell payment. Follow-up: 12 test-only view
   getters.
+- **Step 6.** Artifact family (13 stores, Bucket ARTIFACT/ARTIFACT_ABILITY/MYR/POWERSTONE) are units.
+  `ArtifactSpells(artifactSources)`, `ArtifactSpellsOnly`, `ArtifactAbilities(artifactSources)`,
+  `ArtifactSpellsOrAbilities`, `NonartifactSpellsProhibited` (= Powerstone's unit restriction; Karn's persisting
+  Powerstone mana is END_OF_TURN expiry), `SubtypeSpells` (Myr Reservoir). Restricted supplies group units ignoring
+  expiry and spend the soonest-expiring first. `promoteSpecialActionMana` only opens an acceptance. Fixes: "abilities
+  of artifact sources" mana (Steelswarm Operator, Oaken Siren, Cargo Ship, Fabrication Foundry) pays abilities of
+  artifact cards in any zone (CR 109.2), "abilities of artifacts" (Soldevi Machinist, Myr Reservoir) only
+  permanents; artifact restrictions judge a face-down spell by its face-down characteristics (CR 708.4).
+  Follow-ups: rename promote/restoreSpecialActionMana; overlapping getter views (Powerstone vs nonartifact-prohibited).
+  Layered last: `SourceAbilities(PermanentPredicate, CardPredicate)` is the only source predicate (`CreatureSourceAbilities` and
+  step 6's `SubtypeSpells` folded in); ManaCost has no bucket supplies left and `ManaSpendContext.Bucket` is empty.

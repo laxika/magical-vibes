@@ -956,7 +956,7 @@ class ResolutionCostPaymentServiceTest {
         @DisplayName("The most X counts Powerstone mana (not a spell) and stops at the limit")
         void mostXCountsPowerstoneManaUpToTheLimit() {
             gd.playerManaPools.get(payerId).add(ManaColor.RED, 1);
-            gd.playerManaPools.get(payerId).addPowerstoneOnlyColorless(3);
+            new ManaRestriction.Powerstone().applyTo(gd.playerManaPools.get(payerId), ManaColor.COLORLESS, 3);
 
             assertThat(service.mostXPayable(gd, payerId, new PayXManaCost("{X}{R}"))).isEqualTo(3);
             assertThat(service.mostXPayable(gd, payerId, new PayXManaCost("{X}{R}", new Fixed(2)))).isEqualTo(2);
@@ -966,7 +966,7 @@ class ResolutionCostPaymentServiceTest {
         @DisplayName("The cost with its X chosen is paid as resolution-time mana, recorded as PAY_MANA")
         void paidWithItsXAsResolutionMana() {
             gd.playerManaPools.get(payerId).add(ManaColor.RED, 1);
-            gd.playerManaPools.get(payerId).addPowerstoneOnlyColorless(2);
+            new ManaRestriction.Powerstone().applyTo(gd.playerManaPools.get(payerId), ManaColor.COLORLESS, 2);
             StackEntry entry = new StackEntry(new GrizzlyBears(), payerId);
 
             assertThat(service.pay(gd, new Player(payerId, "Payer"),

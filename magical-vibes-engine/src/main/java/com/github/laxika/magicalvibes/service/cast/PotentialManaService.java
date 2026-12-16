@@ -285,13 +285,7 @@ public class PotentialManaService {
 
         ManaPool current = gameData.playerManaPools.get(playerId);
         if (current != null) {
-            if (specialAction) virtual.addPowerstoneOnlyColorless(current.getPowerstoneOnlyColorless());
             current.getUnits().forEach(virtual::add);
-            if (specialAction) {
-                for (ManaColor color : ManaColor.values()) {
-                    virtual.addNonartifactSpellProhibitedMana(color, current.getNonartifactSpellProhibitedMana(color));
-                }
-            }
         }
 
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);

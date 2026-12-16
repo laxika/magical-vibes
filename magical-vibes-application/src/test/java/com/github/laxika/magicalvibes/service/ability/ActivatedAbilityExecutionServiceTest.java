@@ -475,7 +475,7 @@ class ActivatedAbilityExecutionServiceTest {
         void myrReservoirAddsMyrOnlyMana() {
             Card card = createCard("Myr Reservoir", CardType.ARTIFACT);
             Permanent perm = addReadyPermanent(player1Id, card);
-            List<CardEffect> effects = List.of(new AwardRestrictedManaEffect(ManaColor.COLORLESS, 2, new ManaRestriction.SubtypeSpells(CardSubtype.MYR)));
+            List<CardEffect> effects = List.of(new AwardRestrictedManaEffect(ManaColor.COLORLESS, 2, new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.MYR)));
             ActivatedAbility ability = new ActivatedAbility(true, null, effects, "{T}: Add {C}{C} (Myr only).");
 
             stubIsCreature(perm, false);

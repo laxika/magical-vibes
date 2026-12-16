@@ -19,7 +19,7 @@ public class CargoShip extends Card {
                 true,
                 null,
                 List.of(new AwardRestrictedManaEffect(
-                        ManaColor.COLORLESS, 1, new ManaRestriction.ArtifactSpells())),
+                        ManaColor.COLORLESS, 1, new ManaRestriction.ArtifactSpells(true))),
                 "{T}: Add {C}. Spend this mana only to cast an artifact spell or activate an ability of an artifact."
         ));
 

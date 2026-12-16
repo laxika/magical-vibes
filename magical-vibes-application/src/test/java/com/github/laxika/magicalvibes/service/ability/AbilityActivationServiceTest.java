@@ -499,7 +499,6 @@ class AbilityActivationServiceTest {
             // Do NOT add any mana
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
-            when(gameQueryService.isArtifact(gameData, perm)).thenReturn(true);
 
             assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
@@ -514,7 +513,6 @@ class AbilityActivationServiceTest {
             gameData.playerManaPools.get(player1Id).add(ManaColor.COLORLESS, 1);
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
-            when(gameQueryService.isArtifact(gameData, perm)).thenReturn(true);
 
             service.activateAbility(gameData, player1, 0, null, null, null, null);
 
@@ -605,7 +603,6 @@ class AbilityActivationServiceTest {
 
             when(amountEvaluationService.evaluate(eq(gameData), any(), any())).thenReturn(2);
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
-            when(gameQueryService.isArtifact(gameData, perm)).thenReturn(true);
 
             service.activateAbility(gameData, player1, 0, null, null, null, null);
 
@@ -1935,7 +1932,6 @@ class AbilityActivationServiceTest {
             // Player's actual pool is empty
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
-            when(gameQueryService.isArtifact(gameData, perm)).thenReturn(true);
 
             ManaPool hypotheticalPool = new ManaPool();
             hypotheticalPool.add(ManaColor.COLORLESS, 2);
@@ -1954,7 +1950,6 @@ class AbilityActivationServiceTest {
             Permanent perm = addReadyPermanent(player1Id, card);
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
-            when(gameQueryService.isArtifact(gameData, perm)).thenReturn(true);
             when(castingCostService.getActivatedAbilityActivationTax(
                     eq(gameData), eq(player1Id), eq(perm), any(), anyBoolean())).thenReturn(3);
 
@@ -1977,7 +1972,6 @@ class AbilityActivationServiceTest {
             UUID targetId = UUID.randomUUID();
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
-            when(gameQueryService.isArtifact(gameData, perm)).thenReturn(true);
             when(castingCostService.getTargetingSubtypeTax(
                     gameData, player1Id, targetId, null, true)).thenReturn(2);
 

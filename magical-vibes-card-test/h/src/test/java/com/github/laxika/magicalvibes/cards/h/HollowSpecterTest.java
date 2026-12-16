@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Card;
@@ -80,7 +82,7 @@ class HollowSpecterTest extends BaseCardTest {
         harness.setHand(player2, List.of(new GrizzlyBears()));
         Permanent specter = addCreatureReady(player1, new HollowSpecter());
         specter.setAttacking(true);
-        gd.playerManaPools.get(player1.getId()).addMyrOnlyColorless(1);
+        new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.MYR).applyTo(gd.playerManaPools.get(player1.getId()), ManaColor.COLORLESS, 1);
 
         harness.resolveCombatDamage();
         harness.passBothPriorities();

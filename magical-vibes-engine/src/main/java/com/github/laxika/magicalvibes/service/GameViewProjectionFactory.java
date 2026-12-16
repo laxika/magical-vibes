@@ -1048,14 +1048,11 @@ public class GameViewProjectionFactory {
                         } else {
                             int additionalCost = castingCostService.getCastCostModifier(
                                     gameData, playerId, card, 0, Zone.EXILE);
-                            boolean isArtifact = card.hasType(CardType.ARTIFACT);
-                            boolean powerstoneContext = isArtifact && cardPool.getPowerstoneOnlyColorless() > 0;
-                            boolean isMyr = gameQueryService.cardHasSubtype(card, CardSubtype.MYR, gameData, playerId);
-                            boolean hasRestrictedRedContext = isArtifact
+                            boolean hasRestrictedRedContext = card.hasType(CardType.ARTIFACT)
                                     || card.hasType(CardType.CREATURE);
-                            canAfford = (isArtifact || isMyr || hasRestrictedRedContext || powerstoneContext)
-                                    ? cost.canPay(cardPool, additionalCost, isArtifact, isMyr, hasRestrictedRedContext,
-                                    false, false, null, null, false, false, false, false, Set.of(), powerstoneContext)
+                            canAfford = hasRestrictedRedContext
+                                    ? cost.canPay(cardPool, additionalCost, false, false, hasRestrictedRedContext,
+                                    false, false, null, null, false, false, false, false, Set.of(), false)
                                     : cost.canPay(cardPool, additionalCost);
                             // Check non-zero alternative cost from battlefield (e.g. Jodah)
                             if (!foretellPermission && !canAfford) {

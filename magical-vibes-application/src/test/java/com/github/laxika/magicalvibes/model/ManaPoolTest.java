@@ -5,6 +5,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -1056,6 +1057,91 @@ class ManaPoolTest {
             assertThat(pool.getSubtypeSpellOnlyManaForColor(Set.of(CardSubtype.EQUIPMENT), ManaColor.WHITE))
                     .isEqualTo(2);
             assertThat(pool.getSubtypeSpellOnlyManaTotal(Set.of(CardSubtype.VEHICLE))).isZero();
+        }
+    }
+
+    @Nested
+    @DisplayName("Artifact, Powerstone and Myr restricted mana")
+    class ArtifactRestrictedMana {
+
+        @Test
+        @DisplayName("Each restriction is its own unit, outside the mana any payment may spend")
+        void restrictionsAreUnits() {
+            ManaPool pool = new ManaPool();
+            new ManaRestriction.ArtifactSpells().applyTo(pool, ManaColor.COLORLESS, 2);
+            new ManaRestriction.ArtifactSpellsOnly().applyTo(pool, ManaColor.COLORLESS, 3);
+            new ManaRestriction.ArtifactAbilities(true).applyTo(pool, ManaColor.BLUE, 2);
+            new ManaRestriction.ArtifactSpellsOrAbilities().applyTo(pool, ManaColor.RED, 1);
+            new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.MYR).applyTo(pool, ManaColor.COLORLESS, 2);
+
+            assertThat(pool.getArtifactOnlyColorless()).isEqualTo(2);
+            assertThat(pool.getArtifactSpellOnlyColorless()).isEqualTo(3);
+            assertThat(pool.getArtifactAbilityOnlyMana(ManaColor.BLUE)).isEqualTo(2);
+            assertThat(pool.getArtifactSpellOrAbilityOnlyMana(ManaColor.RED)).isEqualTo(1);
+            assertThat(pool.getMyrOnlyColorless()).isEqualTo(2);
+            assertThat(pool.getTotal()).isZero();
+            assertThat(pool.getTotalAllMana()).isEqualTo(10);
+        }
+
+        @Test
+        @DisplayName("Powerstone mana carries the nonartifact-spell restriction, as Hydraulic Helper's mana does")
+        void powerstoneManaSharesTheRestriction() {
+            ManaPool pool = new ManaPool();
+            new ManaRestriction.Powerstone().applyTo(pool, ManaColor.COLORLESS, 1);
+            new ManaRestriction.NonartifactSpellsProhibited().applyTo(pool, ManaColor.COLORLESS, 1);
+
+            assertThat(pool.getUnitRestrictions()).containsExactly(new ManaRestriction.NonartifactSpellsProhibited());
+            assertThat(pool.getPowerstoneOnlyColorless()).isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("Karn's Powerstone mana lasts until end of turn, a Powerstone token's until the step ends")
+        void persistentPowerstoneManaLastsTheTurn() {
+            ManaPool pool = new ManaPool();
+            new ManaRestriction.Powerstone().applyTo(pool, ManaColor.COLORLESS, 1);
+            new ManaRestriction.Powerstone(true).applyTo(pool, ManaColor.COLORLESS, 2);
+
+            pool.drainNonPersistent();
+
+            assertThat(pool.getPowerstoneOnlyColorless()).isEqualTo(2);
+            assertThat(pool.getPersistentPowerstoneOnlyColorless()).isEqualTo(2);
+
+            pool.clearPersistentMana();
+            pool.drainNonPersistent();
+
+            assertThat(pool.getPowerstoneOnlyColorless()).isZero();
+        }
+
+        @Test
+        @DisplayName("A payment spends the Powerstone mana that drains sooner and keeps Karn's")
+        void paymentKeepsPersistentPowerstoneMana() {
+            ManaPool pool = new ManaPool();
+            new ManaRestriction.Powerstone(true).applyTo(pool, ManaColor.COLORLESS, 1);
+            new ManaRestriction.Powerstone().applyTo(pool, ManaColor.COLORLESS, 1);
+            pool.setPaymentAcceptance(pool.acceptedByEvery(ManaSpendContext.Purpose.ABILITY));
+
+            new ManaCost("{1}").pay(pool);
+
+            assertThat(pool.getPersistentPowerstoneOnlyColorless()).isEqualTo(1);
+            assertThat(pool.getPowerstoneOnlyColorless()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("A copy and a merge keep the restriction and the expiry")
+        void copyAndMergeKeepRestrictionAndExpiry() {
+            ManaPool pool = new ManaPool();
+            new ManaRestriction.Powerstone(true).applyTo(pool, ManaColor.COLORLESS, 1);
+            new ManaRestriction.ArtifactSpells(true).applyTo(pool, ManaColor.BLUE, 1);
+
+            ManaPool copy = new ManaPool(pool);
+            ManaPool merged = new ManaPool();
+            merged.addManaFrom(pool);
+
+            for (ManaPool result : List.of(copy, merged)) {
+                assertThat(result.getPersistentPowerstoneOnlyColorless()).isEqualTo(1);
+                assertThat(result.getArtifactOnlyMana(ManaColor.BLUE)).isEqualTo(1);
+                assertThat(result.getUnitRestrictions()).contains(new ManaRestriction.ArtifactSpells(true));
+            }
         }
     }
 }

@@ -20,7 +20,7 @@ public class MyrReservoir extends Card {
         // {T}: Add {C}{C}. Spend this mana only to cast Myr spells or activate abilities of Myr.
         addActivatedAbility(new ActivatedAbility(
                 true, null,
-                List.of(new AwardRestrictedManaEffect(ManaColor.COLORLESS, 2, new ManaRestriction.SubtypeSpells(CardSubtype.MYR))),
+                List.of(new AwardRestrictedManaEffect(ManaColor.COLORLESS, 2, new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.MYR))),
                 "{T}: Add {C}{C}. Spend this mana only to cast Myr spells or activate abilities of Myr."
         ));
 

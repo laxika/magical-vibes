@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.e.EmpyrialPlate;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
 import com.github.laxika.magicalvibes.cards.s.SigilOfDistinction;
@@ -140,7 +142,7 @@ class TajNarSwordsmithTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new LeoninScimitar()));
         castSwordsmithWithMana(4);
         resolveEnterAbility();
-        gd.playerManaPools.get(player1.getId()).addArtifactOnlyColorless(3);
+        new ManaRestriction.ArtifactSpells().applyTo(gd.playerManaPools.get(player1.getId()), ManaColor.COLORLESS, 3);
 
         harness.handleMayAbilityChosen(player1, true);
 
@@ -154,7 +156,7 @@ class TajNarSwordsmithTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new LeoninScimitar()));
         castSwordsmithWithMana(4);
         resolveEnterAbility();
-        gd.playerManaPools.get(player1.getId()).addMyrOnlyColorless(2);
+        new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.MYR).applyTo(gd.playerManaPools.get(player1.getId()), ManaColor.COLORLESS, 2);
 
         harness.handleMayAbilityChosen(player1, true);
 

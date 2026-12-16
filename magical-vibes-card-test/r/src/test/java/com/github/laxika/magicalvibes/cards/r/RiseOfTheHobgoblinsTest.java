@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.e.EliteVanguard;
 import com.github.laxika.magicalvibes.cards.f.FugitiveWizard;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
@@ -203,7 +204,7 @@ class RiseOfTheHobgoblinsTest extends BaseCardTest {
         setupPlayer1Active();
         harness.setHand(player1, java.util.List.of(new RiseOfTheHobgoblins()));
         harness.addMana(player1, ManaColor.RED, 2);
-        gd.playerManaPools.get(player1.getId()).addPowerstoneOnlyColorless(2);
+        new ManaRestriction.Powerstone().applyTo(gd.playerManaPools.get(player1.getId()), ManaColor.COLORLESS, 2);
 
         harness.castEnchantment(player1, 0);
         resolveAllTriggers();
