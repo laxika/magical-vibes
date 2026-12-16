@@ -723,7 +723,7 @@ public class CombatDamageTriggers {
                 continue;
             }
             if (filter != null && !predicateEvaluationService.matchesPermanentPredicate(
-                    creature, filter, triggerContext)) {
+                    creature, filter, triggerContext.withGainLink(ability.gainLink()))) {
                 continue;
             }
             // "One or more ... deal combat damage" is a single event for the whole batch,

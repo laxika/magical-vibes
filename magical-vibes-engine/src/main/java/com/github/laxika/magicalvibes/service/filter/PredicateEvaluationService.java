@@ -703,8 +703,22 @@ public class PredicateEvaluationService {
                                         GameData gameData, UUID cardOwnerId, UUID sourcePermanentId,
                                         Integer sourcePowerAtTrigger, Integer xValue,
                                         Permanent sourcePermanentSnapshot, Integer eventValue) {
+        return matchesCardPredicate(card, predicate, sourceCardId, gameData, cardOwnerId, sourcePermanentId,
+                sourcePowerAtTrigger, xValue, sourcePermanentSnapshot, eventValue, null);
+    }
+
+    /**
+     * As the overload above, judged for an ability of the source that it gained through {@code gainLink}
+     * ({@code null}: one of its own or a spell), so "the chosen color / name / type / card type" is what was chosen
+     * for that ability's linked abilities, and nothing for a gained ability whose choice wasn't gained with it
+     * (CR 607.5a).
+     */
+    public boolean matchesCardPredicate(Card card, CardPredicate predicate, UUID sourceCardId,
+                                        GameData gameData, UUID cardOwnerId, UUID sourcePermanentId,
+                                        Integer sourcePowerAtTrigger, Integer xValue,
+                                        Permanent sourcePermanentSnapshot, Integer eventValue, String gainLink) {
         return matchesCardPredicateInternal(card, bindEventValue(predicate, eventValue), sourceCardId, gameData,
-                cardOwnerId, sourcePermanentId, sourcePowerAtTrigger, xValue, sourcePermanentSnapshot, null);
+                cardOwnerId, sourcePermanentId, sourcePowerAtTrigger, xValue, sourcePermanentSnapshot, gainLink);
     }
 
     /**

@@ -844,7 +844,7 @@ public class ValidTargetService {
             if (positionFilter instanceof GraveyardCardPredicateTargetFilter graveyardFilter) {
                 validGraveyardCardIds.addAll(computeValidGraveyardTargetsForFilter(
                         gameData, sourceCard, graveyardFilter, controllerId, excludeIds,
-                        ability.getMultiTargetConstraint(), xValue));
+                        ability.getMultiTargetConstraint(), xValue, ability.getGainLink()));
                 restrictToSharedGraveyard(gameData, ability, positionIndex, alreadySelectedIds,
                         validGraveyardCardIds);
                 return new ValidTargetsResponse(validPermanentIds, validPlayerIds, validGraveyardCardIds,
@@ -874,16 +874,17 @@ public class ValidTargetService {
                     if (excludeIds.contains(playerId)) continue;
                     if (opponentSelectionOnly
                             ? matchesPlayerPredicateFilter(gameData, positionFilter, playerId, controllerId,
-                            abilitySourcePermanentId)
+                            abilitySourcePermanentId, ability.getGainLink())
                             : isValidPlayerTarget(gameData, positionFilter, playerId, controllerId,
-                            abilitySourcePermanentId, sourceCard)) {
+                            abilitySourcePermanentId, sourceCard, controllerId, null, ability.getGainLink())) {
                         validPlayerIds.add(playerId);
                     }
                 }
                 }
             } else if (positionFilter instanceof GraveyardCardPredicateTargetFilter graveyardFilter) {
                 validGraveyardCardIds.addAll(computeValidGraveyardTargetsForFilter(
-                        gameData, sourceCard, graveyardFilter, controllerId, excludeIds));
+                        gameData, sourceCard, graveyardFilter, controllerId, excludeIds,
+                        sourceCard.getMultiTargetConstraint(), null, ability.getGainLink()));
                 restrictToSharedGraveyard(gameData, ability, positionIndex, alreadySelectedIds,
                         validGraveyardCardIds);
             } else if (positionFilter instanceof AnyTargetPredicateTargetFilter anyFilter) {
@@ -894,7 +895,7 @@ public class ValidTargetService {
                 for (UUID playerId : gameData.playerIds) {
                     if (excludeIds.contains(playerId)) continue;
                     if (isValidPlayerTarget(gameData, anyFilter, playerId, controllerId,
-                            abilitySourcePermanentId, sourceCard)) {
+                            abilitySourcePermanentId, sourceCard, controllerId, null, ability.getGainLink())) {
                         validPlayerIds.add(playerId);
                     }
                 }
@@ -934,7 +935,7 @@ public class ValidTargetService {
                     for (UUID playerId : gameData.playerIds) {
                         if (excludeIds.contains(playerId)) continue;
                         if (isValidPlayerTarget(gameData, ability.getTargetFilter(), playerId, controllerId,
-                                abilitySourcePermanentId, sourceCard)) {
+                                abilitySourcePermanentId, sourceCard, controllerId, null, ability.getGainLink())) {
                             validPlayerIds.add(playerId);
                         }
                     }
@@ -944,7 +945,8 @@ public class ValidTargetService {
                     if (excludeIds.contains(perm.getId())) return;
                     if (declared != null && !targetPredicateEvaluationService.matchesPermanent(
                             TargetPredicates.permanents(declared), perm,
-                            targetFilterContext(gameData, sourceCard.getId(), controllerId, xValue))) {
+                            targetFilterContext(gameData, sourceCard.getId(), controllerId, xValue)
+                                    .withGainLink(ability.getGainLink()))) {
                         return;
                     }
                     if (isValidAbilityPermanentTarget(gameData, sourceCard, ability, perm, controllerId, false, permanentIndex, positionFilter)) {
@@ -1121,7 +1123,7 @@ public class ValidTargetService {
         if (targetsPlayer && !gameQueryService.isPeaceTalksActive(gameData)) {
             for (UUID playerId : gameData.playerIds) {
                 if (isValidPlayerTarget(gameData, ability.getTargetFilter(), playerId, controllerId,
-                        abilitySourcePermanentId, sourceCard)) {
+                        abilitySourcePermanentId, sourceCard, controllerId, null, ability.getGainLink())) {
                     validPlayerIds.add(playerId);
                 }
             }
@@ -1294,7 +1296,8 @@ public class ValidTargetService {
         if (sourcePermanent == null) {
             return List.of();
         }
-        FilterContext context = targetFilterContext(gameData, sourceCard.getId(), controllerId, xValue);
+        FilterContext context = targetFilterContext(gameData, sourceCard.getId(), controllerId, xValue)
+                .withGainLink(ability.getGainLink());
         Set<UUID> validIds = new java.util.LinkedHashSet<>();
         for (CardEffect effect : ability.getEffects()) {
             if (!effect.targetSpec().admits(TargetPredicate.Kind.EXILED_CARD)) {
@@ -1318,7 +1321,8 @@ public class ValidTargetService {
                         && targetValidationService.checkEffectTargets(List.of(effect),
                                 new TargetValidationContext(gameData, exiledCard.getId(),
                                         com.github.laxika.magicalvibes.model.Zone.EXILE, sourceCard, xValue,
-                                        controllerId, sourcePermanent)).isEmpty();
+                                        controllerId, sourcePermanent).withGainLink(ability.getGainLink()))
+                                .isEmpty();
                 if (valid) {
                     validIds.add(exiledCard.getId());
                 }
@@ -1627,6 +1631,17 @@ public class ValidTargetService {
     private boolean isValidPlayerTarget(GameData gameData, TargetFilter targetFilter, UUID playerId, UUID controllerId,
                                         UUID sourcePermanentId, Card sourceCard, UUID abilityControllerId,
                                         UUID triggeringPlayerId) {
+        return isValidPlayerTarget(gameData, targetFilter, playerId, controllerId, sourcePermanentId, sourceCard,
+                abilityControllerId, triggeringPlayerId, null);
+    }
+
+    /**
+     * As above, for an ability the source gained through {@code gainLink} ({@code null}: one of its own or a spell),
+     * whose player filter reads "the chosen player" chosen for that ability's linked abilities (CR 607.5a).
+     */
+    private boolean isValidPlayerTarget(GameData gameData, TargetFilter targetFilter, UUID playerId, UUID controllerId,
+                                        UUID sourcePermanentId, Card sourceCard, UUID abilityControllerId,
+                                        UUID triggeringPlayerId, String gainLink) {
         if (targetFilter != null && !targetFilterAllowsPlayer(targetFilter)) {
             return false;
         }
@@ -1654,7 +1669,7 @@ public class ValidTargetService {
         if (targetFilter instanceof PlayerPredicateTargetFilter playerFilter
                 && !targetLegalityService.matchesPlayerPredicate(
                         gameData, controllerId, playerId, playerFilter.predicate(), sourcePermanentId,
-                        triggeringPlayerId)) {
+                        triggeringPlayerId, gainLink)) {
             return false;
         }
 
@@ -1662,7 +1677,7 @@ public class ValidTargetService {
         if (targetFilter instanceof AnyTargetPredicateTargetFilter anyFilter
                 && !targetLegalityService.matchesPlayerPredicate(
                         gameData, controllerId, playerId, anyFilter.playerPredicate(), sourcePermanentId,
-                        triggeringPlayerId)) {
+                        triggeringPlayerId, gainLink)) {
             return false;
         }
 
@@ -1675,10 +1690,10 @@ public class ValidTargetService {
      * is picked, not targeted, so their protection from targeting does not apply (CR 115.1).
      */
     private boolean matchesPlayerPredicateFilter(GameData gameData, TargetFilter targetFilter, UUID playerId,
-                                                 UUID controllerId, UUID sourcePermanentId) {
+                                                 UUID controllerId, UUID sourcePermanentId, String gainLink) {
         return !(targetFilter instanceof PlayerPredicateTargetFilter playerFilter)
                 || targetLegalityService.matchesPlayerPredicate(
-                gameData, controllerId, playerId, playerFilter.predicate(), sourcePermanentId);
+                gameData, controllerId, playerId, playerFilter.predicate(), sourcePermanentId, null, gainLink);
     }
 
     private boolean targetFilterAllowsPlayer(TargetFilter targetFilter) {
@@ -1775,7 +1790,8 @@ public class ValidTargetService {
         }
 
         // TargetFilter from ability
-        if (!passesTargetFilter(gameData, ability.getTargetFilter(), perm, sourceCard.getId(), controllerId)) {
+        if (!passesTargetFilter(gameData, ability.getTargetFilter(), perm, sourceCard.getId(), controllerId, null,
+                ability.getGainLink())) {
             return false;
         }
 
@@ -1804,7 +1820,8 @@ public class ValidTargetService {
         }
 
         // Per-position filter for multi-target abilities
-        if (!passesTargetFilter(gameData, positionFilter, perm, sourceCard.getId(), controllerId)) {
+        if (!passesTargetFilter(gameData, positionFilter, perm, sourceCard.getId(), controllerId, null,
+                ability.getGainLink())) {
             return false;
         }
 
@@ -1820,7 +1837,8 @@ public class ValidTargetService {
                         new TargetValidationContext(gameData, perm.getId(), null, sourceCard,
                                 0, controllerId, null, false,
                                 targetLegalityService.findSourcePermanentIdByCardId(
-                                        gameData, sourceCard.getId()), null)).isPresent()) {
+                                        gameData, sourceCard.getId()), null)
+                                .withGainLink(ability.getGainLink())).isPresent()) {
             return false;
         }
 
@@ -2006,6 +2024,19 @@ public class ValidTargetService {
                                                              GraveyardCardPredicateTargetFilter filter,
                                                              UUID controllerId, Set<UUID> excludeIds,
                                                              MultiTargetConstraint constraint, Integer xValue) {
+        return computeValidGraveyardTargetsForFilter(gameData, card, filter, controllerId, excludeIds, constraint,
+                xValue, null);
+    }
+
+    /**
+     * As above, for an ability the source gained through {@code gainLink} ({@code null}: one of its own or a spell),
+     * whose card filter reads the choices made for that ability's linked abilities (CR 607.5a).
+     */
+    private List<UUID> computeValidGraveyardTargetsForFilter(GameData gameData, Card card,
+                                                             GraveyardCardPredicateTargetFilter filter,
+                                                             UUID controllerId, Set<UUID> excludeIds,
+                                                             MultiTargetConstraint constraint, Integer xValue,
+                                                             String gainLink) {
         if (!gameQueryService.canGraveyardCardsBeTargeted(gameData)) {
             return List.of();
         }
@@ -2040,7 +2071,7 @@ public class ValidTargetService {
                 if (filter.predicate() != null
                         && !predicateEvaluationService.matchesCardPredicate(c, filter.predicate(), card.getId(),
                         gameData, gameQueryService.findGraveyardOwnerById(gameData, c.getId()),
-                        null, null, xValue)) {
+                        null, null, xValue, null, null, gainLink)) {
                     continue;
                 }
                 if (constraint == MultiTargetConstraint.AT_MOST_ONE_INSTANT_AND_ONE_SORCERY
@@ -2467,12 +2498,21 @@ public class ValidTargetService {
      */
     private boolean passesTargetFilter(GameData gameData, TargetFilter filter, Permanent perm, UUID sourceCardId,
                                        UUID controllerId, Integer xValue) {
+        return passesTargetFilter(gameData, filter, perm, sourceCardId, controllerId, xValue, null);
+    }
+
+    /**
+     * As above, for an ability the source gained through {@code gainLink} ({@code null}: one of its own or a spell),
+     * whose filter reads the choices made for that ability's linked abilities (CR 607.5a).
+     */
+    private boolean passesTargetFilter(GameData gameData, TargetFilter filter, Permanent perm, UUID sourceCardId,
+                                       UUID controllerId, Integer xValue, String gainLink) {
         if (filter == null) {
             return true;
         }
         try {
             predicateEvaluationService.validateTargetFilter(filter, perm,
-                    targetFilterContext(gameData, sourceCardId, controllerId, xValue));
+                    targetFilterContext(gameData, sourceCardId, controllerId, xValue).withGainLink(gainLink));
             return true;
         } catch (IllegalStateException e) {
             return false;

@@ -545,7 +545,7 @@ public class TriggerTargetCollector {
                                             sourcePermanentSnapshot == null ? null : sourcePermanentSnapshot.getId(),
                                             null, defendingPlayerId, triggeringPermanentId)
                                             .withTriggeringPlayerId(triggeringPlayerId)
-                                            .withEventValue(eventValue)).isPresent()) {
+                                            .withEventValue(eventValue).withGainLink(gainLink)).isPresent()) {
                         continue;
                     }
 
@@ -575,7 +575,7 @@ public class TriggerTargetCollector {
                                         0, controllerId, sourcePermanentSnapshot,
                                         sourcePermanentSnapshot == null ? null : sourcePermanentSnapshot.getId(),
                                         null, defendingPlayerId).withTriggeringPlayerId(triggeringPlayerId)
-                                        .withStepResults(stepResults))
+                                        .withStepResults(stepResults).withGainLink(gainLink))
                                 .isEmpty());
                 if (valid) {
                     validTargets.add(cardId);
@@ -595,7 +595,8 @@ public class TriggerTargetCollector {
                             targetValidationService.checkEffectTargets(
                                     List.of(effect),
                                     new TargetValidationContext(gameData, card.getId(), Zone.GRAVEYARD,
-                                            sourceCard, 0, controllerId, sourcePermanentSnapshot)).isEmpty());
+                                            sourceCard, 0, controllerId, sourcePermanentSnapshot)
+                                            .withGainLink(gainLink)).isEmpty());
                     if (valid) {
                         validGraveyardCardIds.add(card.getId());
                     }
@@ -628,7 +629,7 @@ public class TriggerTargetCollector {
                 if (spellEffects.stream().anyMatch(effect -> declaredSpellMatches(gameData, effect, spell,
                         controllerId) && targetValidationService.checkEffectTargets(
                         List.of(effect), new TargetValidationContext(gameData, spellId, Zone.STACK, sourceCard, 0,
-                                controllerId, sourcePermanentSnapshot)).isEmpty())) {
+                                controllerId, sourcePermanentSnapshot).withGainLink(gainLink)).isEmpty())) {
                     validTargets.add(spellId);
                 }
             }

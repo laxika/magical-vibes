@@ -173,6 +173,16 @@ class ValidTargetServiceTest {
                                 invocation.getArgument(0), invocation.getArgument(1), invocation.getArgument(2),
                                 invocation.getArgument(3), invocation.getArgument(4), invocation.getArgument(5),
                                 invocation.getArgument(6), invocation.getArgument(7)));
+        lenient().when(predicateEvaluationService.matchesCardPredicate(
+                        any(Card.class), any(CardPredicate.class), nullable(UUID.class), eq(gameData),
+                        any(UUID.class), nullable(UUID.class), nullable(Integer.class), nullable(Integer.class),
+                        nullable(Permanent.class), nullable(Integer.class), nullable(String.class)))
+                .thenAnswer(invocation -> new PredicateEvaluationService(gameQueryService)
+                        .matchesCardPredicate(
+                                invocation.getArgument(0), invocation.getArgument(1), invocation.getArgument(2),
+                                invocation.getArgument(3), invocation.getArgument(4), invocation.getArgument(5),
+                                invocation.getArgument(6), invocation.getArgument(7), invocation.getArgument(8),
+                                invocation.getArgument(9), invocation.<String>getArgument(10)));
         lenient().when(gameQueryService.isArtifact(eq(gameData), any(Permanent.class)))
                 .thenAnswer(invocation -> invocation.<Permanent>getArgument(1).getCard().hasType(CardType.ARTIFACT));
         lenient().when(gameQueryService.isLand(eq(gameData), any(Permanent.class)))

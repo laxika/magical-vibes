@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.k;
 import com.github.laxika.magicalvibes.cards.d.DayOfJudgment;
 import com.github.laxika.magicalvibes.cards.d.DiamondKnight;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.p.PentarchPaladin;
 import com.github.laxika.magicalvibes.cards.p.PhenomenonInvestigators;
 import com.github.laxika.magicalvibes.cards.p.ProdigalSorcerer;
 import com.github.laxika.magicalvibes.cards.r.Riftsweeper;
@@ -30,7 +31,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({KohTheFaceStealer.class, GrizzlyBears.class, ProdigalSorcerer.class,
         Shock.class, SoulWarden.class, DayOfJudgment.class, Riftsweeper.class,
         SistersOfStoneDeath.class, TalionTheKindlyLord.class, DiamondKnight.class,
-        PhenomenonInvestigators.class})
+        PhenomenonInvestigators.class, PentarchPaladin.class})
 class KohTheFaceStealerTest extends BaseCardTest {
 
     @Test
@@ -292,6 +293,23 @@ class KohTheFaceStealerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
         assertThat(findPermanents(player1, "Horror")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A gained \"target permanent of the chosen color\" ability can't target by Koh's own chosen color")
+    void gainedChosenColorTargetFilterReadsNoColor() {
+        Permanent koh = addCreatureReady(player1, new KohTheFaceStealer());
+        koh.setChosenColor(CardColor.GREEN);
+        gd.addToExile(player1.getId(), new PentarchPaladin(), koh.getId());
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        harness.addMana(player1, ManaColor.WHITE, 2);
+
+        assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, bears.getId()))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
+        assertThat(koh.isTapped()).isFalse();
     }
 
     private void addKohMana() {

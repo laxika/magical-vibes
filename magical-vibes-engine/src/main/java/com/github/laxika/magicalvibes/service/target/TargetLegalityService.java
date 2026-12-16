@@ -1006,7 +1006,7 @@ public class TargetLegalityService {
         boolean allSlotsOptional = hasAllOptionalTargetSlots(ability, xValue);
         List<Integer> optionalSlots = allSlotsOptional
                 ? targetGroupAssignmentService.assignOptionalSlots(gameData, perPositionFilters, targetIds,
-                        filterContext(gameData, sourceCard.getId(), playerId)).orElse(null)
+                        abilityFilterContext(gameData, ability, sourceCard.getId(), playerId)).orElse(null)
                 : null;
         for (int i = 0; i < targetIds.size(); i++) {
             UUID targetId = targetIds.get(i);
@@ -1044,7 +1044,7 @@ public class TargetLegalityService {
                     validatePlayerTargetable(gameData, targetId, playerId, sourceCard);
                 }
                 validatePlayerPredicate(gameData, playerId, targetId, playerFilter.predicate(), playerFilter.errorMessage(),
-                        findSourcePermanentIdByCardId(gameData, sourceCard.getId()));
+                        findSourcePermanentIdByCardId(gameData, sourceCard.getId()), ability.getGainLink());
                 continue;
             }
 
@@ -1058,18 +1058,19 @@ public class TargetLegalityService {
                 }
                 validatePlayerTargetable(gameData, targetId, playerId, sourceCard);
                 validatePlayerPredicate(gameData, playerId, targetId, anyFilter.playerPredicate(), anyFilter.errorMessage(),
-                        findSourcePermanentIdByCardId(gameData, sourceCard.getId()));
+                        findSourcePermanentIdByCardId(gameData, sourceCard.getId()), ability.getGainLink());
                 continue;
             }
 
             if (positionFilter instanceof GraveyardCardPredicateTargetFilter graveyardFilter) {
-                validateGraveyardCardTarget(gameData, sourceCard, graveyardFilter, targetId, playerId, xValue);
+                validateGraveyardCardTarget(gameData, sourceCard, graveyardFilter, targetId, playerId, xValue,
+                        ability.getGainLink());
                 continue;
             }
 
             if (positionFilter instanceof ExiledCardPredicateTargetFilter exiledFilter) {
                 validateExiledCardTarget(gameData, sourceCard, abilityEffects, exiledFilter,
-                        targetId, playerId, xValue);
+                        targetId, playerId, xValue, ability.getGainLink());
                 continue;
             }
 
@@ -1086,7 +1087,7 @@ public class TargetLegalityService {
             validatePermanentTargetable(gameData, target, playerId);
             if (positionFilter == null && declaredRestriction != null
                     && !predicateEvaluationService.matchesPermanentPredicate(target, declaredRestriction,
-                            filterContext(gameData, sourceCard.getId(), playerId))) {
+                            abilityFilterContext(gameData, ability, sourceCard.getId(), playerId))) {
                 throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, target),
                         " is not a legal target"));
             }
@@ -1105,7 +1106,7 @@ public class TargetLegalityService {
 
             // Per-position filter
             if (positionFilter != null) {
-                var targetFilterContext = filterContext(gameData, sourceCard.getId(), playerId);
+                var targetFilterContext = abilityFilterContext(gameData, ability, sourceCard.getId(), playerId);
                 try {
                     predicateEvaluationService.validateTargetFilter(positionFilter, target, targetFilterContext);
                 } catch (IllegalStateException wrongPosition) {
@@ -1155,7 +1156,7 @@ public class TargetLegalityService {
     public boolean fitsOptionalTargetSlots(GameData gameData, ActivatedAbility ability, Card sourceCard,
                                            UUID controllerId, List<UUID> targetIds) {
         return targetGroupAssignmentService.assignOptionalSlots(gameData, ability.getMultiTargetFilters(),
-                targetIds, filterContext(gameData, sourceCard.getId(), controllerId)).isPresent();
+                targetIds, abilityFilterContext(gameData, ability, sourceCard.getId(), controllerId)).isPresent();
     }
 
     private boolean skippedOptionalSlotAccepts(ActivatedAbility ability, int xValue, List<TargetFilter> filters,
@@ -1293,23 +1294,23 @@ public class TargetLegalityService {
                                 abilitySourceTextReplacements(gameData,
                                         findSourcePermanentIdByCardId(gameData, sourceCard.getId()))),
                         target,
-                        filterContext(gameData, sourceCard.getId(), playerId).withXValue(xValue)
+                        abilityFilterContext(gameData, ability, sourceCard.getId(), playerId).withXValue(xValue)
                                 .withTriggeringPlayerId(triggeringPlayerId));
             } else if (gameData.playerIds.contains(targetId)
                     && ability.getTargetFilter() instanceof PlayerPredicateTargetFilter playerFilter) {
                 validatePlayerPredicate(gameData, playerId, targetId, playerFilter.predicate(), playerFilter.errorMessage(),
-                        findSourcePermanentIdByCardId(gameData, sourceCard.getId()));
+                        findSourcePermanentIdByCardId(gameData, sourceCard.getId()), ability.getGainLink());
             } else if (gameData.playerIds.contains(targetId)
                     && ability.getTargetFilter() instanceof AnyTargetPredicateTargetFilter anyFilter) {
                 validatePlayerPredicate(gameData, playerId, targetId, anyFilter.playerPredicate(), anyFilter.errorMessage(),
-                        findSourcePermanentIdByCardId(gameData, sourceCard.getId()));
+                        findSourcePermanentIdByCardId(gameData, sourceCard.getId()), ability.getGainLink());
             }
         } else if (!ability.getMultiTargetFilters().isEmpty()) {
             Permanent target = gameQueryService.findPermanentById(gameData, targetId);
             if (target != null) {
                 predicateEvaluationService.validateTargetFilter(ability.getMultiTargetFilters().getFirst(),
                         target,
-                        filterContext(gameData, sourceCard.getId(), playerId).withXValue(xValue)
+                        abilityFilterContext(gameData, ability, sourceCard.getId(), playerId).withXValue(xValue)
                                 .withTriggeringPlayerId(triggeringPlayerId));
             }
         }
@@ -1320,7 +1321,8 @@ public class TargetLegalityService {
                 new TargetValidationContext(gameData, targetId, targetZone, sourceCard, xValue,
                         playerId, null, deferCostDerivedXValueChecks,
                         findSourcePermanentIdByCardId(gameData, sourceCard.getId()), null)
-                        .withTriggeringPlayerId(triggeringPlayerId));
+                        .withTriggeringPlayerId(triggeringPlayerId)
+                        .withGainLink(ability.getGainLink()));
 
         if (targetId != null && gameData.playerIds.contains(targetId)) {
             validatePlayerTargetable(gameData, targetId, playerId, sourceCard);
@@ -1908,12 +1910,12 @@ public class TargetLegalityService {
         }
         if (targetFilter instanceof PlayerPredicateTargetFilter playerFilter
                 && !matchesPlayerPredicate(gameData, playerId, candidate, playerFilter.predicate(),
-                findSourcePermanentIdByCardId(gameData, sourceCard.getId()))) {
+                findSourcePermanentIdByCardId(gameData, sourceCard.getId()), null, ability.getGainLink())) {
             return false;
         }
         if (targetFilter instanceof AnyTargetPredicateTargetFilter anyFilter
                 && !matchesPlayerPredicate(gameData, playerId, candidate, anyFilter.playerPredicate(),
-                findSourcePermanentIdByCardId(gameData, sourceCard.getId()))) {
+                findSourcePermanentIdByCardId(gameData, sourceCard.getId()), null, ability.getGainLink())) {
             return false;
         }
         if (targetFilter != null && !targetFilterAllowsPlayer(targetFilter)) {
@@ -1922,7 +1924,8 @@ public class TargetLegalityService {
         return targetValidationService.checkEffectTargets(abilityEffects,
                 new TargetValidationContext(gameData, candidate, Zone.BATTLEFIELD,
                         sourceCard, xValue, playerId, null, false,
-                        findSourcePermanentIdByCardId(gameData, sourceCard.getId()), null)).isEmpty();
+                        findSourcePermanentIdByCardId(gameData, sourceCard.getId()), null)
+                        .withGainLink(ability.getGainLink())).isEmpty();
     }
 
     private boolean isLegalFlagbearerAbilityTarget(GameData gameData, UUID playerId,
@@ -1960,7 +1963,8 @@ public class TargetLegalityService {
         if (targetFilter != null
                 && predicateEvaluationService.checkTargetFilter(
                         targetFilter, candidate,
-                        filterContext(gameData, sourceCard.getId(), playerId).withXValue(xValue)).isPresent()) {
+                        abilityFilterContext(gameData, ability, sourceCard.getId(), playerId).withXValue(xValue))
+                .isPresent()) {
             return false;
         }
         if (targetFilter == null) {
@@ -1968,14 +1972,16 @@ public class TargetLegalityService {
                     .declaredPermanentRestriction(abilityEffects).orElse(null);
             if (declaredRestriction != null
                     && !predicateEvaluationService.matchesPermanentPredicate(
-                            candidate, declaredRestriction, filterContext(gameData, sourceCard.getId(), playerId))) {
+                            candidate, declaredRestriction,
+                            abilityFilterContext(gameData, ability, sourceCard.getId(), playerId))) {
                 return false;
             }
         }
         return targetValidationService.checkEffectTargets(abilityEffects,
                 new TargetValidationContext(gameData, candidate.getId(), Zone.BATTLEFIELD,
                         sourceCard, xValue, playerId, null, false,
-                        findSourcePermanentIdByCardId(gameData, sourceCard.getId()), null)).isEmpty();
+                        findSourcePermanentIdByCardId(gameData, sourceCard.getId()), null)
+                        .withGainLink(ability.getGainLink())).isEmpty();
     }
 
     private void validateFlagbearerTargetChoiceForMultiAbility(GameData gameData, UUID playerId,
@@ -3072,6 +3078,13 @@ public class TargetLegalityService {
     private void validateGraveyardCardTarget(GameData gameData, Card card,
                                              GraveyardCardPredicateTargetFilter filter,
                                              UUID targetId, UUID controllerId, Integer xValue) {
+        validateGraveyardCardTarget(gameData, card, filter, targetId, controllerId, xValue, null);
+    }
+
+    /** As above, for an ability the source gained through {@code gainLink} ({@code null}: its own or a spell). */
+    private void validateGraveyardCardTarget(GameData gameData, Card card,
+                                             GraveyardCardPredicateTargetFilter filter,
+                                             UUID targetId, UUID controllerId, Integer xValue, String gainLink) {
         Card graveyardCard = gameQueryService.findCardInGraveyardById(gameData, targetId);
         UUID graveyardOwnerId = graveyardCard == null
                 ? null
@@ -3101,7 +3114,7 @@ public class TargetLegalityService {
         }
         if (filter.predicate() != null
                 && !predicateEvaluationService.matchesCardPredicate(graveyardCard, filter.predicate(), card.getId(),
-                gameData, graveyardOwnerId, null, null, xValue)) {
+                gameData, graveyardOwnerId, null, null, xValue, null, null, gainLink)) {
             throw new IllegalStateException("Target must be a "
                     + CardPredicateUtils.describeFilter(filter.predicate()));
         }
@@ -3110,7 +3123,7 @@ public class TargetLegalityService {
     private void validateExiledCardTarget(GameData gameData, Card sourceCard,
                                           List<CardEffect> abilityEffects,
                                           ExiledCardPredicateTargetFilter filter,
-                                          UUID targetId, UUID controllerId, int xValue) {
+                                          UUID targetId, UUID controllerId, int xValue, String gainLink) {
         ExiledCardEntry exiled = gameData.findExiledCard(targetId);
         if (exiled == null || exiled.faceDown()) {
             throw new IllegalStateException("Target card not found face up in exile");
@@ -3121,7 +3134,7 @@ public class TargetLegalityService {
         if (filter.predicate() != null
                 && !predicateEvaluationService.matchesCardPredicate(
                 exiled.card(), filter.predicate(), sourceCard.getId(), gameData,
-                exiled.ownerId(), sourcePermanentId, null, xValue)) {
+                exiled.ownerId(), sourcePermanentId, null, xValue, null, null, gainLink)) {
             throw new IllegalStateException(filter.errorMessage());
         }
 
@@ -3131,7 +3144,7 @@ public class TargetLegalityService {
         if (exiledEffects.isEmpty()
                 || targetValidationService.checkEffectTargets(exiledEffects,
                 new TargetValidationContext(gameData, targetId, Zone.EXILE, sourceCard, xValue,
-                        controllerId, sourcePermanent, sourcePermanentId, null)).isPresent()) {
+                        controllerId, sourcePermanent, sourcePermanentId, null).withGainLink(gainLink)).isPresent()) {
             throw new IllegalStateException(filter.errorMessage());
         }
     }
@@ -3939,7 +3952,8 @@ public class TargetLegalityService {
                             || predicateEvaluationService.matchesCardPredicate(
                             exiled.card(), exiledFilter.predicate(), entry.getCard().getId(), gameData,
                             exiled.ownerId(), entry.getSourcePermanentId(),
-                            entry.getTriggeringPermanentPowerAtTrigger(), entry.getXValue()))
+                            entry.getTriggeringPermanentPowerAtTrigger(), entry.getXValue(), null, null,
+                            entry.getGainLink()))
                             && !exiledTargetEffects.isEmpty()
                             && isExiledCardLegalOnResolution(gameData, entry, targetId, exiledTargetEffects);
                 } else if (!exiledTargetEffects.isEmpty()
@@ -3969,7 +3983,8 @@ public class TargetLegalityService {
                                     .contains(colorPredicate.color());
                         } else {
                             legal = predicateEvaluationService.matchesCardPredicate(
-                                    graveyardCard, graveyardFilter.predicate(), entry.getCard().getId(), gameData);
+                                    graveyardCard, graveyardFilter.predicate(), entry.getCard().getId(), gameData,
+                                    graveyardCard.getOwnerId(), null, null, null, null, null, entry.getGainLink());
                         }
                     }
                 } else if (targetFilter == null && entry.getTargetCardIds().contains(targetId)) {
@@ -3991,7 +4006,8 @@ public class TargetLegalityService {
                         effectiveTargetFilter = null;
                     }
                     legal = checkSpellTargetOnStack(gameData, targetId, effectiveTargetFilter,
-                            entry.getControllerId(), entry.getSourcePermanentSnapshot(), entry.getXValue(), false)
+                            entry.getControllerId(), entry.getSourcePermanentSnapshot(), entry.getXValue(), false,
+                            entry.getGainLink())
                             .isEmpty();
                 } else {
                     legal = isBattlefieldTargetLegalOnResolution(gameData, entry, targetId, targetFilter)
@@ -4195,7 +4211,7 @@ public class TargetLegalityService {
                                     entry.getSourcePermanentSnapshot(), entry.getSourcePermanentId(),
                                     entry.getTriggeringPermanentPowerAtTrigger())
                                     .withTriggeringPlayerId(entry.getTriggeringPlayerId())
-                                    .withStepResults(entry.getResolutionResults()),
+                                    .withStepResults(entry.getResolutionResults()).withGainLink(entry.getGainLink()),
                             entry.isTeamworkCostPaid()).isPresent();
                 }
             } else if (entry.getTargetZone() == Zone.GRAVEYARD) {
@@ -4210,7 +4226,8 @@ public class TargetLegalityService {
                                     entry.getCard(), entry.getXValue(), entry.getControllerId(),
                                     entry.getSourcePermanentSnapshot(), entry.getSourcePermanentId(),
                                     entry.getTriggeringPermanentPowerAtTrigger(), defendingPlayerId(gameData, entry))
-                                    .withEventValue(eventValueOf(entry)), entry.isTeamworkCostPaid()).isPresent();
+                                    .withEventValue(eventValueOf(entry))
+                                    .withGainLink(entry.getGainLink()), entry.isTeamworkCostPaid()).isPresent();
                 }
             } else if (entry.getTargetZone() == Zone.HAND) {
                 targetFizzled = !isHandTargetLegalOnResolution(gameData, entry, entry.getTargetId());
@@ -4288,7 +4305,8 @@ public class TargetLegalityService {
                                                 .withTriggeringPlayerId(entry.getTriggeringPlayerId())
                                                 .withActivatedAbilitySource(
                                                         entry.getEntryType() == StackEntryType.ACTIVATED_ABILITY)
-                                                .withMadness(entry.isMadness()));
+                                                .withMadness(entry.isMadness())
+                                                .withGainLink(entry.getGainLink()));
                             } catch (IllegalStateException e) {
                                 targetFizzled = true;
                             }
@@ -4302,7 +4320,7 @@ public class TargetLegalityService {
                                         entry.getTriggeringPermanentPowerAtTrigger(), defendingPlayerId(gameData, entry),
                                         entry.getTriggeringPermanentId())
                                         .withTriggeringPlayerId(entry.getTriggeringPlayerId())
-                                        .withEventValue(eventValueOf(entry)),
+                                        .withEventValue(eventValueOf(entry)).withGainLink(entry.getGainLink()),
                                         entry.isTeamworkCostPaid()).isPresent()) {
                             targetFizzled = true;
                         }
@@ -4365,7 +4383,7 @@ public class TargetLegalityService {
                         entry.getSourcePermanentSnapshot(), entry.getSourcePermanentId(),
                         entry.getTriggeringPermanentPowerAtTrigger())
                         .withTriggeringPlayerId(entry.getTriggeringPlayerId())
-                        .withStepResults(entry.getResolutionResults()))
+                        .withStepResults(entry.getResolutionResults()).withGainLink(entry.getGainLink()))
                 .isEmpty();
     }
 
@@ -4487,7 +4505,8 @@ public class TargetLegalityService {
                                         entry.getCard(), entry.getXValue(), entry.getControllerId(),
                                         entry.getSourcePermanentSnapshot(), entry.getSourcePermanentId(),
                                         entry.getTriggeringPermanentPowerAtTrigger())
-                                        .withEventValue(eventValueOf(entry)), entry.isTeamworkCostPaid())
+                                        .withEventValue(eventValueOf(entry))
+                                        .withGainLink(entry.getGainLink()), entry.isTeamworkCostPaid())
                                 .isEmpty());
             }
 
@@ -4503,7 +4522,7 @@ public class TargetLegalityService {
                     && targets.scope().graveyardOwners(gameData.orderedPlayerIds, entry.getControllerId()).contains(ownerId)
                     && (targets.filter() == null || predicateEvaluationService.matchesCardPredicate(card,
                     targets.filter(), entry.getCard().getId(), gameData, ownerId, null, null, entry.getXValue(),
-                    entry.getSourcePermanentSnapshot()));
+                    entry.getSourcePermanentSnapshot(), null, entry.getGainLink()));
         }
 
         Permanent permanent = findPermanentByCardId(gameData, cardId);
@@ -4565,7 +4584,7 @@ public class TargetLegalityService {
                             entry.getSourcePermanentSnapshot(), entry.getSourcePermanentId(),
                             entry.getTriggeringPermanentPowerAtTrigger())
                             .withTriggeringPlayerId(entry.getTriggeringPlayerId())
-                            .withStepResults(entry.getResolutionResults()),
+                            .withStepResults(entry.getResolutionResults()).withGainLink(entry.getGainLink()),
                     entry.isTeamworkCostPaid()).isEmpty();
         }
         if (entry.getTargetZone() == Zone.GRAVEYARD) {
@@ -4581,7 +4600,8 @@ public class TargetLegalityService {
                             entry.getCard(), entry.getXValue(), entry.getControllerId(),
                             entry.getSourcePermanentSnapshot(), entry.getSourcePermanentId(),
                             entry.getTriggeringPermanentPowerAtTrigger())
-                            .withEventValue(eventValueOf(entry)), entry.isTeamworkCostPaid()).isEmpty();
+                            .withEventValue(eventValueOf(entry))
+                            .withGainLink(entry.getGainLink()), entry.isTeamworkCostPaid()).isEmpty();
         }
         if (entry.getTargetZone() == Zone.HAND) {
             return isHandTargetLegalOnResolution(gameData, entry, targetId);
@@ -4622,7 +4642,8 @@ public class TargetLegalityService {
         TargetFilter filter = primaryTargetFilter(entry);
         if (filter instanceof HandCardPredicateTargetFilter handFilter) {
             return predicateEvaluationService.matchesCardPredicate(
-                    target, handFilter.predicate(), entry.getCard().getId(), gameData, entry.getControllerId());
+                    target, handFilter.predicate(), entry.getCard().getId(), gameData, entry.getControllerId(),
+                    null, null, null, null, null, entry.getGainLink());
         }
         return true;
     }
@@ -4639,7 +4660,8 @@ public class TargetLegalityService {
         if (target == null) {
             return true;
         }
-        FilterContext context = FilterContext.of(gameData).withSourceControllerId(entry.getControllerId());
+        FilterContext context = FilterContext.of(gameData).withSourceControllerId(entry.getControllerId())
+                .withGainLink(entry.getGainLink());
         for (CardEffect effect : entry.getEffectsToResolve()) {
             if (effect instanceof DistributeCountersAmongTargetsEffect distribution
                     && distribution.targetRestriction() != null
@@ -4724,11 +4746,11 @@ public class TargetLegalityService {
             }
             if (targetFilter instanceof PlayerPredicateTargetFilter playerFilter) {
                 return matchesPlayerPredicateAtResolution(gameData, targetPredicateController(entry), targetId, playerFilter.predicate(),
-                        entry.getSourcePermanentId(), entry.getTriggeringPlayerId());
+                        entry.getSourcePermanentId(), entry.getTriggeringPlayerId(), entry.getGainLink());
             }
             if (targetFilter instanceof AnyTargetPredicateTargetFilter anyFilter) {
                 return matchesPlayerPredicateAtResolution(gameData, targetPredicateController(entry), targetId, anyFilter.playerPredicate(),
-                        entry.getSourcePermanentId(), entry.getTriggeringPlayerId());
+                        entry.getSourcePermanentId(), entry.getTriggeringPlayerId(), entry.getGainLink());
             }
             return true;
         }
@@ -4770,7 +4792,8 @@ public class TargetLegalityService {
                                 .withMadness(entry.isMadness())
                                 .withTriggeringPermanentId(entry.getTriggeringPermanentId())
                                 .withTriggeringPermanentSnapshot(entry.getTriggeringPermanentSnapshot())
-                                .withTriggeringPlayerId(entry.getTriggeringPlayerId()));
+                                .withTriggeringPlayerId(entry.getTriggeringPlayerId())
+                                .withGainLink(entry.getGainLink()));
             } catch (IllegalStateException e) {
                 return false;
             }
@@ -4781,7 +4804,7 @@ public class TargetLegalityService {
                         entry.getControllerId(), entry.getSourcePermanentSnapshot(), false, entry.getSourcePermanentId(),
                         entry.getTriggeringPermanentPowerAtTrigger(), defendingPlayerId(gameData, entry),
                         entry.getTriggeringPermanentId()).withTriggeringPlayerId(entry.getTriggeringPlayerId())
-                        .withEventValue(eventValueOf(entry)),
+                        .withEventValue(eventValueOf(entry)).withGainLink(entry.getGainLink()),
                         entry.isTeamworkCostPaid())
                 .isPresent()) {
             return false;
@@ -5672,7 +5695,16 @@ public class TargetLegalityService {
 
     private void validatePlayerPredicate(GameData gameData, UUID controllerId, UUID targetPlayerId,
                                          PlayerPredicate predicate, String errorMessage, UUID sourcePermanentId) {
-        if (!matchesPlayerPredicate(gameData, controllerId, targetPlayerId, predicate, sourcePermanentId)) {
+        validatePlayerPredicate(gameData, controllerId, targetPlayerId, predicate, errorMessage, sourcePermanentId,
+                null);
+    }
+
+    /** As above, judged for an ability the source gained through {@code gainLink} (CR 607.5a). */
+    private void validatePlayerPredicate(GameData gameData, UUID controllerId, UUID targetPlayerId,
+                                         PlayerPredicate predicate, String errorMessage, UUID sourcePermanentId,
+                                         String gainLink) {
+        if (!matchesPlayerPredicate(gameData, controllerId, targetPlayerId, predicate, sourcePermanentId, null,
+                gainLink)) {
             throw new IllegalStateException(errorMessage);
         }
     }
@@ -5681,6 +5713,16 @@ public class TargetLegalityService {
         return FilterContext.of(gameData)
                 .withSourceCardId(sourceCardId)
                 .withSourceControllerId(controllerId);
+    }
+
+    /**
+     * The filter context of {@code ability}'s target restrictions, which read the choices made for the abilities
+     * linked to it: under its gain link when the source gained it, so a gained ability whose linked "choose" ability
+     * wasn't gained with it reads no choice (CR 607.5a).
+     */
+    private FilterContext abilityFilterContext(GameData gameData, ActivatedAbility ability, UUID sourceCardId,
+                                               UUID controllerId) {
+        return filterContext(gameData, sourceCardId, controllerId).withGainLink(ability.getGainLink());
     }
 
     private FilterContext filterContext(GameData gameData, UUID sourceCardId, UUID controllerId,
@@ -6792,7 +6834,8 @@ public class TargetLegalityService {
 
     private boolean matchesPlayerPredicateAtResolution(GameData gameData, UUID controllerId,
                                                         UUID targetPlayerId, PlayerPredicate predicate,
-                                                        UUID sourcePermanentId, UUID triggeringPlayerId) {
+                                                        UUID sourcePermanentId, UUID triggeringPlayerId,
+                                                        String gainLink) {
         if (predicate instanceof PlayerHasMoreLifeThanControllerPredicate lifePredicate) {
             return controllerId != null && targetPlayerId != null && !controllerId.equals(targetPlayerId)
                     && (!lifePredicate.recheckAtResolution()
@@ -6824,7 +6867,7 @@ public class TargetLegalityService {
                     + graveyardPredicate.minimumDifference();
         }
         return matchesPlayerPredicate(gameData, controllerId, targetPlayerId, predicate, sourcePermanentId,
-                triggeringPlayerId);
+                triggeringPlayerId, gainLink);
     }
 
     private int countCreatureCardsInGraveyard(GameData gameData, UUID playerId) {

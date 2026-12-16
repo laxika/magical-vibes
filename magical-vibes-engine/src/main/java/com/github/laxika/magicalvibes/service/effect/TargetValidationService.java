@@ -210,8 +210,8 @@ public class TargetValidationService {
                     PredicateEvaluationService.bindTriggeringPlayerOwner(restriction.inner(), ctx.triggeringPlayerId(),
                             exiled.ownerId()), ctx.gameData(), ctx.stepResults(), exiled.card().getId());
             if (!predicateEvaluationService.matchesCardPredicate(exiled.card(), bound, sourceCardId, ctx.gameData(),
-                    exiled.ownerId(),
-                    ctx.sourcePermanentId(), ctx.sourcePowerAtTrigger(), ctx.xValue(), ctx.sourcePermanentSnapshot())) {
+                    exiled.ownerId(), ctx.sourcePermanentId(), ctx.sourcePowerAtTrigger(), ctx.xValue(),
+                    ctx.sourcePermanentSnapshot(), null, ctx.gainLink())) {
                 throw new IllegalStateException("Target card does not match the required predicate ("
                         + CardPredicateUtils.describeFilter(restriction.inner()) + ")");
             }
@@ -229,7 +229,8 @@ public class TargetValidationService {
                 UUID sourceCardId = ctx.sourceCard() == null ? null : ctx.sourceCard().getId();
                 if (!predicateEvaluationService.matchesCardPredicate(
                         target, restriction.inner(), sourceCardId, ctx.gameData(), controllerId,
-                        ctx.sourcePermanentId(), ctx.sourcePowerAtTrigger(), ctx.xValue(), ctx.sourcePermanentSnapshot())) {
+                        ctx.sourcePermanentId(), ctx.sourcePowerAtTrigger(), ctx.xValue(),
+                        ctx.sourcePermanentSnapshot(), null, ctx.gainLink())) {
                     throw new IllegalStateException("Target card does not match the required predicate");
                 }
                 if (!predicate.admits(TargetPredicate.Kind.PERMANENT)
@@ -309,13 +310,14 @@ public class TargetValidationService {
                 && ctx.sourceCard().getTargetFilter() instanceof GraveyardCardPredicateTargetFilter filter
                 && !predicateEvaluationService.matchesCardPredicate(target, filter.predicate(),
                 sourceCardId, ctx.gameData(), graveyardOwnerId, ctx.sourcePermanentId(),
-                ctx.sourcePowerAtTrigger(), ctx.xValue(), ctx.sourcePermanentSnapshot(), ctx.eventValue())) {
+                ctx.sourcePowerAtTrigger(), ctx.xValue(), ctx.sourcePermanentSnapshot(), ctx.eventValue(),
+                ctx.gainLink())) {
             throw new IllegalStateException("Target card no longer matches the required predicate");
         }
         if (!predicateEvaluationService.matchesCardPredicate(
                 target, restriction.inner(), sourceCardId, ctx.gameData(), graveyardOwnerId,
                 ctx.sourcePermanentId(), ctx.sourcePowerAtTrigger(), ctx.xValue(), ctx.sourcePermanentSnapshot(),
-                ctx.eventValue())) {
+                ctx.eventValue(), ctx.gainLink())) {
             String description = CardPredicateUtils.describeFilter(restriction.inner());
             throw new IllegalStateException(description.equals("card")
                     ? "Target card does not match the required predicate"
@@ -436,8 +438,7 @@ public class TargetValidationService {
         if (ctx.triggeringPlayerId() != null) {
             filterContext = filterContext.withTriggeringPlayerId(ctx.triggeringPlayerId());
         }
-        filterContext = filterContext.withXValue(ctx.xValue()).withEventValue(ctx.eventValue());
-        return filterContext;
+        return filterContext.withXValue(ctx.xValue()).withEventValue(ctx.eventValue()).withGainLink(ctx.gainLink());
     }
 
     public void validateEffectTargets(List<CardEffect> effects, TargetValidationContext context) {

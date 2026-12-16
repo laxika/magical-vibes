@@ -1086,6 +1086,45 @@ class TargetLegalityServiceTest {
     class ValidateActivatedAbilityTargeting {
 
         @Test
+        @DisplayName("Judges a gained ability's target filter and declared targets under its gain link")
+        void judgesGainedAbilityTargetsUnderItsGainLink() {
+            Permanent target = addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
+            Card sourceCard = createCreature("Source", CardColor.RED);
+            String gainLink = LinkedScope.gainLink(UUID.randomUUID());
+            ActivatedAbility ability = new ActivatedAbility(true, "{R}", List.of(), "test",
+                    new PermanentPredicateTargetFilter(new PermanentIsCreaturePredicate(), "Creature"))
+                    .withGainLink(gainLink);
+
+            sut.validateActivatedAbilityTargeting(gd, player1Id, ability, List.of(),
+                    target.getId(), null, sourceCard, 0);
+
+            verify(predicateEvaluationService).validateTargetFilter(any(), eq(target),
+                    org.mockito.ArgumentMatchers.argThat(context -> gainLink.equals(context.gainLink())));
+            verify(targetValidationService).validateEffectTargets(eq(List.of()),
+                    org.mockito.ArgumentMatchers.argThat(context -> gainLink.equals(context.gainLink())));
+        }
+
+        @Test
+        @DisplayName("Judges a gained ability's player filter under its gain link")
+        void judgesGainedAbilityPlayerFilterUnderItsGainLink() {
+            Card sourceCard = createCreature("Source", CardColor.RED);
+            Permanent source = addPermanent(player1Id, sourceCard);
+            source.recordAsEntersPlayerChoice(null, List.of(player2Id));
+            String gainLink = LinkedScope.gainLink(UUID.randomUUID());
+            lenient().when(gameQueryService.findPermanentById(gd, source.getId())).thenReturn(source);
+            ActivatedAbility ability = new ActivatedAbility(true, "{R}", List.of(), "test",
+                    new com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter(
+                            new PlayerChosenBySourcePredicate(), "Target must be the chosen player"));
+
+            sut.validateActivatedAbilityTargeting(gd, player1Id, ability, List.of(),
+                    player2Id, null, sourceCard, 0);
+            assertThatThrownBy(() -> sut.validateActivatedAbilityTargeting(gd, player1Id,
+                    ability.withGainLink(gainLink), List.of(), player2Id, null, sourceCard, 0))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Target must be the chosen player");
+        }
+
+        @Test
         @DisplayName("passes with valid permanent target")
         void passesWithValidTarget() {
             Permanent target = addPermanent(player2Id, createCreature("Bear", CardColor.GREEN));
@@ -2225,7 +2264,7 @@ class TargetLegalityServiceTest {
             when(gameQueryService.findGraveyardOwnerById(gd, first.getId())).thenReturn(player1Id);
             when(gameQueryService.findGraveyardOwnerById(gd, second.getId())).thenReturn(player1Id);
             when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any(), any(), any(), any(),
-                    any())).thenReturn(stillMatching);
+                    any(), any(), any())).thenReturn(stillMatching);
             return entry;
         }
 
@@ -2455,6 +2494,26 @@ class TargetLegalityServiceTest {
 
             verify(targetValidationService).checkEffectTargets(eq(List.of(effect)),
                     org.mockito.ArgumentMatchers.argThat(context -> player2Id.equals(context.defendingPlayerId())), eq(false));
+        }
+
+        @Test
+        @DisplayName("A gained ability's target filter and declared targets are rechecked under its gain link")
+        void gainedAbilityTargetsAreRecheckedUnderItsGainLink() {
+            Permanent target = addPermanent(player2Id, createCreature("Target", CardColor.GREEN));
+            Card source = createCreature("Source", CardColor.GREEN);
+            CardEffect effect = new DestroyTargetPermanentEffect();
+            String gainLink = LinkedScope.gainLink(UUID.randomUUID());
+            StackEntry entry = TestStackDoor.triggered(source, player1Id,
+                    "Gained ability", List.of(effect), target.getId(), UUID.randomUUID());
+            entry.setTargetFilter(new PermanentPredicateTargetFilter(new PermanentIsCreaturePredicate(), "Creature"));
+            entry.setGainLink(gainLink);
+
+            assertThat(sut.isTargetIllegalOnResolution(gd, entry)).isFalse();
+
+            verify(predicateEvaluationService).validateTargetFilter(any(), eq(target),
+                    org.mockito.ArgumentMatchers.argThat(context -> gainLink.equals(context.gainLink())));
+            verify(targetValidationService).checkEffectTargets(eq(List.of(effect)),
+                    org.mockito.ArgumentMatchers.argThat(context -> gainLink.equals(context.gainLink())), eq(false));
         }
 
         @Test

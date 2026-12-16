@@ -445,7 +445,8 @@ public class StackedModalTriggerService {
         ConditionContext context = source == null
                 ? ConditionContext.forCard(entry.getCard(), entry.getControllerId())
                 : ConditionContext.forPermanent(source, entry.getControllerId());
-        return conditionEvaluationService.isMet(gameData, conditional.condition(), context);
+        return conditionEvaluationService.isMet(gameData, conditional.condition(),
+                context.withGainLink(entry.getGainLink()));
     }
 
     private static boolean announceableMode(ChooseOneEffect.ChooseOneOption mode) {

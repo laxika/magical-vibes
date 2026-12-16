@@ -88,7 +88,7 @@ public class GraveyardTargetValidators {
                 && !predicateEvaluationService.matchesCardPredicate(
                 graveyardCard, effect.filter(), sourceCardId, ctx.gameData(), graveyardOwnerId,
                 ctx.sourcePermanentId(), ctx.sourcePowerAtTrigger(), ctx.xValue(),
-                ctx.sourcePermanentSnapshot(), ctx.eventValue())) {
+                ctx.sourcePermanentSnapshot(), ctx.eventValue(), ctx.gainLink())) {
             String label = CardPredicateUtils.describeFilter(effect.filter());
             throw new IllegalStateException("Target card must be a " + label);
         }
@@ -253,7 +253,7 @@ public class GraveyardTargetValidators {
                 graveyardCard, effect.filter(), sourceCardId, ctx.gameData(),
                 gameQueryService.findGraveyardOwnerById(ctx.gameData(), ctx.targetId()),
                 ctx.sourcePermanentId(), ctx.sourcePowerAtTrigger(), ctx.xValue(),
-                ctx.sourcePermanentSnapshot(), ctx.eventValue())) {
+                ctx.sourcePermanentSnapshot(), ctx.eventValue(), ctx.gainLink())) {
             throw new IllegalStateException("Target must be a " + CardPredicateUtils.describeFilter(effect.filter()));
         }
     }

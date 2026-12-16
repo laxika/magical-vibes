@@ -422,7 +422,7 @@ public class CounterTriggers {
             // "When the [Nth] counter is put on this" is the event (CR 603.2); an intervening "if" about the counters
             // is the state as they are put (CR 603.4), judged by the door.
             if (!counterTriggerConditionMet(gameData, ability.options().eventCondition(), target, controllerId,
-                    counterType, previousCount, currentCount)) {
+                    counterType, previousCount, currentCount, ability.gainLink())) {
                 continue;
             }
             Card card = target.getCard();
@@ -1204,11 +1204,11 @@ public class CounterTriggers {
     /**
      * Whether {@code condition}, an ability's event condition ({@code null} for none), holds as counters are put on
      * {@code target}: a counter threshold ("when the [Nth] counter is put on this") holds only for the counters that
-     * cross it, any other condition as it is now.
+     * cross it, any other condition as it is now, judged under the ability's {@code gainLink} (CR 607.5a).
      */
     private boolean counterTriggerConditionMet(GameData gameData, Condition condition, Permanent target,
                                                UUID controllerId, CounterType counterType, int previousCount,
-                                               int currentCount) {
+                                               int currentCount, String gainLink) {
         if (condition == null) {
             return true;
         }
@@ -1216,7 +1216,8 @@ public class CounterTriggers {
             return threshold.counterType() == counterType && previousCount < threshold.threshold()
                     && currentCount >= threshold.threshold();
         }
-        return conditionEvaluationService.isMet(gameData, condition, ConditionContext.forPermanent(target, controllerId));
+        return conditionEvaluationService.isMet(gameData, condition,
+                ConditionContext.forPermanent(target, controllerId).withGainLink(gainLink));
     }
 
     /** Whether only the ability's controller puts the counters ("you put one or more counters on …"). */
