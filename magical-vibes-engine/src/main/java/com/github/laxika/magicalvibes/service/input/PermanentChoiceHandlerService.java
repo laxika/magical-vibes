@@ -644,8 +644,8 @@ public class PermanentChoiceHandlerService {
             splitCardCastSupport.handleTarget(gameData, permanentId, splitTarget);
         } else if (context instanceof PermanentChoiceContext.ExileCastSpellTarget ect) {
             spellHandler.handleExileCastSpellTarget(gameData, permanentId, ect);
-        } else if (context instanceof PermanentChoiceContext.PaidExileCastSpellTarget pct) {
-            spellHandler.handlePaidExileCastSpellTarget(gameData, permanentId, pct);
+        } else if (context instanceof PermanentChoiceContext.CastStepTargets cst) {
+            spellHandler.handleCastStepTarget(gameData, permanentId, cst);
         } else if (context instanceof PermanentChoiceContext.GraveyardCastSpellTarget gct) {
             spellHandler.handleGraveyardCastSpellTarget(gameData, permanentId, gct);
         } else if (context instanceof PermanentChoiceContext.HandCastSpellTarget hct) {

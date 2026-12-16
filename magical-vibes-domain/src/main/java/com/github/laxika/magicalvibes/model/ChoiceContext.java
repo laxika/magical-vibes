@@ -94,6 +94,27 @@ public sealed interface ChoiceContext {
     record CastAlternativeCostChoice(GameData.SpellCastReplay cast, Card face) implements ChoiceContext {}
 
     /**
+     * A step of a cast its caster announces as the engine asks for it ({@link CastStep}, CR 601.2b): {@code cast} is
+     * that cast, stopped before anything was paid and made again with the answer; {@code step} the step asked;
+     * {@code face} the face cast (the card itself while its face is asked); {@code answers} the value each option
+     * stands for (a {@link SpellFace} ordinal, a mode index or {@link #FINISH_MODES}, 1 for paying the kicker), or for
+     * X whether it is announced as {@link #MODAL_X}; {@code chosenModes} the modes already chosen while the next one is
+     * asked.
+     */
+    record CastStepChoice(GameData.SpellCastReplay cast, CastStep step, Card face, Map<String, Integer> answers,
+                          List<Integer> chosenModes) implements ChoiceContext {
+        /** The answer that stops choosing modes. */
+        public static final int FINISH_MODES = -1;
+        /** The key of an X step's answers that says X is the modal X value ({@link CastRequest#modalXValue()}). */
+        public static final String MODAL_X = "MODAL_X";
+
+        public CastStepChoice {
+            answers = answers == null ? Map.of() : Map.copyOf(answers);
+            chosenModes = chosenModes == null ? List.of() : List.copyOf(chosenModes);
+        }
+    }
+
+    /**
      * Announces the cost a spell an effect casts while it resolves, paying its mana cost, pays (CR 601.2b, 118.9a): the
      * mana cost ({@link HandAlternativeCost#MANA_COST_ID}) or, by its {@link HandAlternativeCost#id()}, an alternative
      * cost a permanent or a "next spell" permission offers it, paid through its mana payment. {@code card} is the face
@@ -455,20 +476,6 @@ public sealed interface ChoiceContext {
                                       boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard,
                                       Map<String, Boolean> faces) implements ChoiceContext {
         public ExileReducedCastFaceChoice {
-            faces = Map.copyOf(faces);
-        }
-    }
-
-    /**
-     * Chooses whether an exiled card a resolving "you may cast that card. If you don't, X" lets its controller cast for
-     * its mana cost ({@code CastCardEffect.ifNotCast}) is cast as the card or as its other face, both being castable:
-     * an adventurer card's Adventure (CR 716.3) or a modal double-faced card's back face (CR 712.8b). {@code faces}
-     * maps each label to whether it is the other face; {@code ifNotCastEffect} resolves next if the cast can't be
-     * finished.
-     */
-    record PaidExileCastFaceChoice(UUID cardId, CardEffect ifNotCastEffect,
-                                   Map<String, Boolean> faces) implements ChoiceContext {
-        public PaidExileCastFaceChoice {
             faces = Map.copyOf(faces);
         }
     }

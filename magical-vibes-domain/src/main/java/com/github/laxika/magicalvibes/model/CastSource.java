@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.model;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -27,11 +28,26 @@ public sealed interface CastSource {
      * timing of its own to meet and no player getting priority after it, and the resolution goes on afterwards.
      * {@code copy} casts a copy of a card the effect made in exile, which ceases to exist if it isn't cast
      * (CR 707.10a); {@code putOnBottomOfOwnersLibrary} puts the spell on the bottom of its owner's library instead of
-     * into a graveyard; {@code followUp} is what happens if it is cast or isn't ("if you do", "if you don't").
+     * into a graveyard; {@code followUp} is what happens if it is cast or isn't ("if you do", "if you don't");
+     * {@code faces} are the faces the effect lets the card be cast as, each judged by its own characteristics
+     * (CR 716.3a, 712.8b), empty for any.
      */
-    record ResolutionCast(boolean copy, boolean putOnBottomOfOwnersLibrary, GameData.ResolutionCastFollowUp followUp) {
+    record ResolutionCast(boolean copy, boolean putOnBottomOfOwnersLibrary, GameData.ResolutionCastFollowUp followUp,
+                          Set<SpellFace> faces) {
         public ResolutionCast {
             Objects.requireNonNull(followUp, "followUp");
+            faces = faces == null ? Set.of() : Set.copyOf(faces);
+        }
+
+        /** One that lets the card be cast as any face. */
+        public ResolutionCast(boolean copy, boolean putOnBottomOfOwnersLibrary,
+                              GameData.ResolutionCastFollowUp followUp) {
+            this(copy, putOnBottomOfOwnersLibrary, followUp, Set.of());
+        }
+
+        /** Whether the effect lets the card be cast as {@code face}. */
+        public boolean allows(SpellFace face) {
+            return faces.isEmpty() || faces.contains(face);
         }
     }
 

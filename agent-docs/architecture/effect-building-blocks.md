@@ -789,7 +789,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   `.of(revealedThisWay(nonland)).byPayingRatherThanManaCost(1)` + `PutCardsOntoBattlefieldEffect(revealedThisWay(land))`; `.ifNotCast(X)`, entry 16 C10: "you may
   cast it. If you don't, X" over an exiled card, offered for its mana cost (CR 601.2h, 608.2g), X put next when nothing was cast, a
   land, a decline, no legal target or an unpaid cost: `ExileTopCardOfOwnLibraryEffect.of(p)` + `.of(cardsThisWay(EXILE)).ifNotCast(X)`,
-  Chandra, Torch of Defiance and Vaan, Street Thief; `ExileResolutionCastSupport` answers it; entry 16 C17: any cast records CAST,
+  Chandra, Torch of Defiance and Vaan, Street Thief; `ExileResolutionCastSupport` answers it, the caster announcing face, modes, kicker, X and targets as `CastSessionService` asks; entry 16 C17: any cast records CAST,
   so "if you don't cast it" after a library cast is `ConditionalEffect(NotCondition(HappenedThisWay.cast()), X)`, Yennett; "up to two
   … from among them" is a second offer, in a `ConditionalEffect` for spell mastery, the caster choosing the order, CR 608.2g, Talent of the
   Telepath, whose rest go to the graveyard by `PutExiledCardsIntoOwnersGraveyardEffect(revealedThisWay())`), `CastCardWithoutPayingManaCostIfAbleEffect`,

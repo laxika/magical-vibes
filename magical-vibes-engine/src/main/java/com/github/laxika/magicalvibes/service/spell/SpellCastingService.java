@@ -338,7 +338,11 @@ public class SpellCastingService {
 
     @org.springframework.beans.factory.annotation.Autowired
     @Lazy
-    private com.github.laxika.magicalvibes.service.effect.normalfx.ExileResolutionCastSupport exileResolutionCastSupport;
+    private CastSessionService castSessionService;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    @Lazy
+    private CastAnnouncer castAnnouncer;
 
     @org.springframework.beans.factory.annotation.Autowired
     private com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry interactionHandlerRegistry;
@@ -2979,12 +2983,24 @@ public class SpellCastingService {
         Card attempted = sourceCards != null && cardIndex >= 0 && cardIndex < sourceCards.size()
                 ? sourceCards.get(cardIndex) : null;
         try {
+            if (!request.openSteps().isEmpty()) {
+                request = castAnnouncer.announceModes(gameData, player.getId(), attempted,
+                        castFace(gameData, player.getId(), request, attempted), request);
+            }
             playCardInternalOnce(gameData, player, request);
             forgetResolutionCastCost(gameData, attempted);
             return true;
         } catch (IllegalArgumentException | IllegalStateException e) {
             forgetResolutionCastCost(gameData, attempted);
             throw e;
+        } catch (CastStepStop stopped) {
+            restoreAttemptedCardAfterFailedCast(gameData, sourceCards, attempted, cardIndex);
+            if (stopped.question == null) {
+                return playCardInternal(gameData, player, stopped.request);
+            }
+            stopped.question.accept(announcedCast(gameData, player, stopped.request, attempted));
+            mutationCoordinator.invalidateAllPlayerViews(gameData);
+            return false;
         } catch (CastStoppedForCounterKind stopped) {
             restoreAttemptedCardAfterFailedCast(gameData, sourceCards, attempted, cardIndex);
             CounterKindStep step = stopped.step;
@@ -3162,7 +3178,7 @@ public class SpellCastingService {
      */
     public void completeCastAfterCostSacrificeAnswers(GameData gameData, GameData.SpellCastReplay replay) {
         if (replay.castSource() != null && replay.castSource().resolution() != null) {
-            exileResolutionCastSupport.completeStoppedCast(gameData, replay);
+            castSessionService.completeResolutionCast(gameData, replay);
             return;
         }
         if (replay.castSource() != null) {
@@ -3759,6 +3775,13 @@ public class SpellCastingService {
                 handCardForTiming, castingFaceDown, sourceUse != null && sourceUse.freePlay(),
                 chosenAlternativeCost)) {
             throw new CastStoppedForAlternativeCost(handCardForTiming, castSourceZone);
+        }
+        if (!castRequest.openSteps().isEmpty()) {
+            String resolutionCastCostId = gameData.resolutionCastAlternativeCostIds.get(physicalHandCard.getId());
+            castAnnouncer.announceCosts(gameData, playerId, castSourceZone, physicalHandCard, handCardForTiming,
+                    castRequest, !castingFaceDown && (sourceUse == null || !sourceUse.freePlay())
+                            && chosenAlternativeCost == null && (resolutionCastCostId == null
+                            || HandAlternativeCost.MANA_COST_ID.equals(resolutionCastCostId)));
         }
         if (castSource != null && !castingFaceDown) {
             UnnamedCastCost unnamed = unnamedSourceCastCost(gameData, playerId, handCardForTiming, castRequest);
@@ -10722,36 +10745,61 @@ public class SpellCastingService {
                                                      GameData.ResolutionCastFollowUp followUp) {
         int x = xValue == null ? 0 : xValue;
         List<UUID> targets = targetIds == null ? List.of() : targetIds;
-        ExiledCardEntry entry = gameData.findExiledCard(exileCardId);
-        Card card = entry != null ? entry.card() : outsideGameCard(gameData, player.getId(), exileCardId);
-        if (card == null) {
-            throw new IllegalStateException("Card not found in exile");
-        }
-        if (castAsModalBackFace && CastingPermissionService.modalBackFaceSpellCharacteristics(card) == null) {
-            throw new IllegalStateException("Card does not have a castable back face");
+        if (castAsModalBackFace) {
+            ExiledCardEntry entry = gameData.findExiledCard(exileCardId);
+            Card card = entry != null ? entry.card() : outsideGameCard(gameData, player.getId(), exileCardId);
+            if (card != null && CastingPermissionService.modalBackFaceSpellCharacteristics(card) == null) {
+                throw new IllegalStateException("Card does not have a castable back face");
+            }
         }
         // A modal double-faced card's back face is selected with X = 1, its own X announced beside it.
         CastRequest request = CastRequest.forCard(exileCardId).xValue(castAsModalBackFace ? 1 : x)
                 .modalXValue(castAsModalBackFace && x != 0 ? x : null).targetId(targetId)
                 .targetIds(targets).adventure(castAsAdventure).build();
-        if (exileCastFace(card, request).hasType(CardType.LAND)) {
-            throw new IllegalStateException("A land can't be cast");
-        }
-        CastSource.ResolutionCast resolution = new CastSource.ResolutionCast(copy,
+        return castDuringResolution(gameData, player, request, new CastSource.ResolutionCast(copy,
                 putOnBottomOfOwnersLibraryInsteadOfGraveyard,
-                followUp == null ? GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST : followUp);
+                followUp == null ? GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST : followUp));
+    }
+
+    /**
+     * Casts the exiled card, or card outside the game, {@code request} names while something resolves (CR 608.2g), as
+     * {@code resolution} lets it be cast, through the hand's cast pipeline from exile ({@link CastSource.Exile}) or from
+     * outside the game ({@link CastSource.OutsideGame}). A request that leaves its face open has it announced first,
+     * before the card moves (CR 712.8b, {@link CastAnnouncer#announceFace}); the steps it leaves open after that are
+     * asked as the pipeline reaches them. A cast that stops before paying anything to ask a question is kept as a
+     * {@link GameData.SpellCastReplay}, the paused resolution waiting.
+     *
+     * @return whether the spell was cast, false when it stopped to ask something first
+     * @throws IllegalStateException when it can't be cast
+     */
+    public boolean castDuringResolution(GameData gameData, Player player, CastRequest request,
+                                        CastSource.ResolutionCast resolution) {
+        UUID exileCardId = request.cardId();
+        ExiledCardEntry entry = gameData.findExiledCard(exileCardId);
+        Card card = entry != null ? entry.card() : outsideGameCard(gameData, player.getId(), exileCardId);
+        if (card == null) {
+            throw new IllegalStateException("Card not found in exile");
+        }
         CastSource source = entry != null
                 ? new CastSource.Exile(exileCardId, gameData.exileCastZone(exileCardId), resolution)
                 : new CastSource.OutsideGame(exileCardId, resolution);
+        CastRequest announced = request.openSteps().isEmpty() ? request
+                : castAnnouncer.announceFace(gameData, player, card, request, source);
+        if (announced == null) {
+            return false;
+        }
+        if (exileCastFace(card, announced).hasType(CardType.LAND)) {
+            throw new IllegalStateException("A land can't be cast");
+        }
         boolean[] cast = {false};
         String previousAnnouncement = gameData.announcedAlternativeCostId;
         try {
             castFromSource(gameData, player.getId(), source, () -> {
                 // A permission's life payment or a foretold card's foretell cost is the one cost it allows.
                 gameData.announcedAlternativeCostId = entry == null ? null
-                        : forcedExileAlternativeCostId(gameData, player.getId(), entry, request);
+                        : forcedExileAlternativeCostId(gameData, player.getId(), entry, announced);
                 cast[0] = castFromSourceSlot(gameData, player,
-                        exileHandRequest(gameData, player.getId(), card, request));
+                        exileHandRequest(gameData, player.getId(), card, announced));
             });
         } finally {
             gameData.announcedAlternativeCostId = previousAnnouncement;

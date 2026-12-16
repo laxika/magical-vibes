@@ -2,9 +2,11 @@ package com.github.laxika.magicalvibes.model;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -45,6 +47,10 @@ import java.util.UUID;
  * ({@link CastCostChoices}). {@code chosenCounterTypes} are the kinds of counter a counter-removal cost removes, one
  * per permanent the permission's counter-removal cost names (its {@link CostKey.Group#PERMISSION} part) in order, as far as they are chosen: a cast stopped to ask for the
  * next kind is made again with it added (CR 601.2h).
+ *
+ * <p>{@code openSteps} are the choices the request leaves for the engine to ask its caster ({@link CastStep}): none by
+ * default, a request announcing everything itself. A cast an effect makes while it resolves opens the steps its caster
+ * still has to announce, and each answer closes one as the cast is made again with it.
  */
 public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalXValue, UUID targetId,
                           List<UUID> targetIds, Map<UUID, Integer> damageAssignments,
@@ -54,7 +60,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
                           List<String> repeatedAdditionalCosts, boolean buyback, CardSubtype beholdChosenSubtype,
                           CardSubtype chosenCreatureType, UUID chosenAdditionalCostObjectId, boolean giftPromised, CardType chosenGraveyardType,
                           List<CostPayment> costPayments, CastCostChoices costChoices,
-                          List<CounterType> chosenCounterTypes) {
+                          List<CounterType> chosenCounterTypes, Set<CastStep> openSteps) {
 
     public CastRequest {
         targetIds = copyOrEmpty(targetIds);
@@ -65,6 +71,23 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
         costPayments = CostPayment.normalize(costPayments);
         costChoices = costChoices == null ? CastCostChoices.NONE : costChoices;
         chosenCounterTypes = copyOrEmpty(chosenCounterTypes);
+        openSteps = openSteps == null || openSteps.isEmpty() ? Set.of()
+                : Collections.unmodifiableSet(EnumSet.copyOf(openSteps));
+    }
+
+    /** Whether the request leaves {@code step} for the engine to ask its caster. */
+    public boolean isOpen(CastStep step) {
+        return openSteps.contains(step);
+    }
+
+    /** This request with {@code step} answered: its caster is no longer asked it. */
+    public CastRequest answering(CastStep step) {
+        if (!openSteps.contains(step)) {
+            return this;
+        }
+        EnumSet<CastStep> open = EnumSet.copyOf(openSteps);
+        open.remove(step);
+        return toBuilder().openSteps(open).build();
     }
 
     /** A request to cast the card at {@code cardIndex} of the hand, or of the graveyard for a cast from there. */
@@ -134,6 +157,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
         private List<CostPayment> costPayments = List.of();
         private CastCostChoices costChoices = CastCostChoices.NONE;
         private List<CounterType> chosenCounterTypes = List.of();
+        private Set<CastStep> openSteps = Set.of();
 
         private Builder() {
         }
@@ -166,6 +190,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
             costPayments = request.costPayments;
             costChoices = request.costChoices;
             chosenCounterTypes = request.chosenCounterTypes;
+            openSteps = request.openSteps;
         }
 
         public Builder cardIndex(int cardIndex) {
@@ -328,13 +353,19 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
             return this;
         }
 
+        /** The choices left for the engine to ask the caster ({@link CastStep}); none by default. */
+        public Builder openSteps(Set<CastStep> openSteps) {
+            this.openSteps = openSteps;
+            return this;
+        }
+
         public CastRequest build() {
             return new CastRequest(cardIndex, cardId, xValue, modalXValue, targetId, targetIds, damageAssignments,
                     forceAlternateCost, adventure, overloaded, castFaceDown, flashforwardCast,
                     libraryOwnerId, convokeCreatureIds, phyrexianLifeCount, waterbendPaid, kicked,
                     repeatedAdditionalCosts, buyback, beholdChosenSubtype, chosenCreatureType,
                     chosenAdditionalCostObjectId, giftPromised, chosenGraveyardType,
-                    costPayments, costChoices, chosenCounterTypes);
+                    costPayments, costChoices, chosenCounterTypes, openSteps);
         }
     }
 }

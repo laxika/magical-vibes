@@ -1,12 +1,16 @@
 package com.github.laxika.magicalvibes.service.interaction;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CastStep;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.effect.MayCastExiledCardWithCostReductionEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileReducedCastSupport;
 import org.springframework.beans.factory.ObjectProvider;
+import com.github.laxika.magicalvibes.service.spell.CastSessionService;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.networking.message.InteractionPromptMessage;
@@ -21,6 +25,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -174,7 +179,7 @@ class XValueChoiceInteractionHandlerTest {
             ObjectProvider<ExileReducedCastSupport> provider = mock(ObjectProvider.class);
             when(provider.getObject()).thenReturn(reducedCastSupport);
             XValueChoiceInteractionHandler reducedCastHandler = new XValueChoiceInteractionHandler(
-                    inputCompletionService, null, null, null, null, null, provider, null, null);
+                    inputCompletionService, null, null, null, null, null, provider, null, null, null);
             Card card = new Card();
             PendingMayAbility ability = new PendingMayAbility(card, PLAYER1_ID,
                     List.of(new MayCastExiledCardWithCostReductionEffect(2, true, true)),
@@ -186,6 +191,34 @@ class XValueChoiceInteractionHandlerTest {
             reducedCastHandler.handleAnswer(gd, player, xChoice, new InteractionAnswer.NumberChosen(3));
 
             verify(reducedCastSupport).resumeCastWithX(gd, player, card.getId(), 2, 3, true, true);
+        }
+    }
+
+    @Nested
+    @DisplayName("Announcing the X of a cast the engine asks")
+    class AnnouncesCastStepX {
+
+        @Test
+        @DisplayName("Hands the X chosen to the cast session for the cast the prompt names")
+        @SuppressWarnings("unchecked")
+        void handsXToCastSession() {
+            CastSessionService session = mock(CastSessionService.class);
+            ObjectProvider<CastSessionService> provider = mock(ObjectProvider.class);
+            when(provider.getObject()).thenReturn(session);
+            XValueChoiceInteractionHandler castStepHandler = new XValueChoiceInteractionHandler(
+                    inputCompletionService, null, null, null, null, null, null, null, null, provider);
+            Player player = new Player(PLAYER1_ID, "Player1");
+            Card card = new Card();
+            ChoiceContext.CastStepChoice step = new ChoiceContext.CastStepChoice(
+                    new GameData.SpellCastReplay(player, CastRequest.forCard(card.getId()).build(), card.getId(),
+                            null, null, null, null, null, false, null),
+                    CastStep.X, card, Map.of(), List.of());
+            PendingInteraction.XValueChoice xChoice = PendingInteraction.XValueChoice.forCastStep(PLAYER1_ID, 0, 4,
+                    GameText.plain("Choose X"), GameText.plain("Blaze"), "{X}{R}", step);
+
+            castStepHandler.handleAnswer(gd, player, xChoice, new InteractionAnswer.NumberChosen(3));
+
+            verify(session).answerX(gd, player, 3, step);
         }
     }
 }

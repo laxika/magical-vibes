@@ -2,7 +2,11 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.MorbidPlunder;
+import com.github.laxika.magicalvibes.cards.b.Blaze;
 import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
+import com.github.laxika.magicalvibes.cards.b.BurstLightning;
+import com.github.laxika.magicalvibes.cards.f.FieryIntervention;
+import com.github.laxika.magicalvibes.cards.m.Millstone;
 import com.github.laxika.magicalvibes.cards.d.DeathsDuet;
 import com.github.laxika.magicalvibes.cards.g.GladecoverScout;
 import com.github.laxika.magicalvibes.cards.g.GorillaWarCry;
@@ -472,6 +476,122 @@ class ChandraTorchOfDefianceTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(bears);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(3);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore - 2);
+    }
+
+    @Test
+    @CardUsed({FieryIntervention.class, Millstone.class})
+    @DisplayName("First +1 casts an exiled modal spell with the mode its caster chooses")
+    void firstPlusOneCastsModalSpellWithChosenMode() {
+        addReadyChandra(player1, 4);
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        Permanent millstone = harness.addToBattlefieldAndReturn(player2, new Millstone());
+        harness.setLibrary(player1, List.of(new FieryIntervention()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        int lifeBefore = gd.playerLifeTotals.get(player2.getId());
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(harness.optionLabels(player1)).containsExactly(
+                "Fiery Intervention deals 5 damage to target creature", "Destroy target artifact");
+        harness.handleListChoice(player1, "Destroy target artifact");
+        PendingInteraction.PermanentChoice targets =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(targets.validIds()).contains(millstone.getId()).doesNotContain(bears.getId());
+        harness.handlePermanentChosen(player1, millstone.getId());
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Millstone");
+        harness.assertOnBattlefield(player2, "Grizzly Bears");
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore);
+    }
+
+    @Test
+    @CardUsed({FieryIntervention.class})
+    @DisplayName("First +1 doesn't ask for the mode of an exiled modal spell when only one mode has a legal target")
+    void firstPlusOneTakesTheOnlyModeWithALegalTarget() {
+        addReadyChandra(player1, 4);
+        Permanent bears = addCreatureReady(player2, new GrizzlyBears());
+        harness.setLibrary(player1, List.of(new FieryIntervention()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, bears.getId());
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+    }
+
+    @Test
+    @CardUsed({BurstLightning.class})
+    @DisplayName("First +1 offers an exiled spell's kicker when its caster can pay it, and casts the spell kicked")
+    void firstPlusOneCastsExiledSpellKicked() {
+        addReadyChandra(player1, 4);
+        harness.setLibrary(player1, List.of(new BurstLightning()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        int lifeBefore = gd.playerLifeTotals.get(player2.getId());
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(harness.optionLabels(player1))
+                .containsExactly("Pay the kicker cost ({4})", "Don't pay the kicker cost");
+        harness.handleListChoice(player1, "Pay the kicker cost ({4})");
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore - 4);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @CardUsed({BurstLightning.class})
+    @DisplayName("First +1 casts an exiled spell unkicked without asking when its caster can't pay the kicker")
+    void firstPlusOneDoesNotOfferAnUnpayableKicker() {
+        addReadyChandra(player1, 4);
+        harness.setLibrary(player1, List.of(new BurstLightning()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        int lifeBefore = gd.playerLifeTotals.get(player2.getId());
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore - 2);
+    }
+
+    @Test
+    @CardUsed({Blaze.class})
+    @DisplayName("First +1 asks the X of an exiled X spell, up to what its caster's mana can pay, and casts it with that X")
+    void firstPlusOneCastsExiledXSpellWithChosenX() {
+        addReadyChandra(player1, 4);
+        harness.setLibrary(player1, List.of(new Blaze()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        int lifeBefore = gd.playerLifeTotals.get(player2.getId());
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        PendingInteraction.XValueChoice x = gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class);
+        assertThat(x.maxValue()).isEqualTo(3);
+        harness.handleXValueChosen(player1, 3);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore - 3);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
     }
 
     private Permanent addReadyChandra(Player player, int loyalty) {

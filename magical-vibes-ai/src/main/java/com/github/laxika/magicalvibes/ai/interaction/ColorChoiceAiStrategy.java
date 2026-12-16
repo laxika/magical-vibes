@@ -152,6 +152,18 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
             return;
         }
 
+        if (context instanceof ChoiceContext.CastStepChoice step) {
+            // A step of a cast the engine asks: the first face, mode or the kicker it can pay, and once a mode is
+            // chosen and the spell may stop, no more.
+            String chosen = !step.chosenModes().isEmpty() && interaction.keys().contains(
+                    com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.FINISH_MODE_SELECTION)
+                    ? com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.FINISH_MODE_SELECTION
+                    : interaction.keys().getFirst();
+            log.info("AI: Choosing \"{}\" for the {} step of a cast in game {}", chosen, step.step(), gameId);
+            answerWith(ctx, interaction, chosen);
+            return;
+        }
+
         if (context instanceof ChoiceContext.ExileFreeCastModeChoice modeChoice) {
             String chosenMode = modeChoice.chosenModeIndices().size() >= modeChoice.effect().choicesRequired()
                     && interaction.keys().contains(

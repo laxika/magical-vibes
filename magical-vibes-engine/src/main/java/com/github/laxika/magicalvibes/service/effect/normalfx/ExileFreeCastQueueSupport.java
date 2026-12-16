@@ -693,9 +693,13 @@ public class ExileFreeCastQueueSupport {
         return mana;
     }
 
-    private List<Integer> legalNextModeIndices(GameData gameData, Card card, UUID controllerId,
-                                               ChooseOneEffect modal, List<Integer> chosenModeIndices,
-                                               int maximumChoices) {
+    /**
+     * The modes a cast of the modal {@code card} from exile may choose next after {@code chosenModeIndices}, each
+     * with a legal selection of targets (CR 601.2c, 700.2).
+     */
+    public List<Integer> legalNextModeIndices(GameData gameData, Card card, UUID controllerId,
+                                              ChooseOneEffect modal, List<Integer> chosenModeIndices,
+                                              int maximumChoices) {
         // Queued spells are cast from exile, never from a hand, so a split card can't be fused. A modal double-faced
         // card's mode casts one face, which the zone restrictions judge alone (CR 712.8c).
         return legalNextModeIndices(gameData, card, controllerId, modal, chosenModeIndices, maximumChoices,

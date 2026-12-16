@@ -1281,14 +1281,10 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     }
 
     /**
-     * The next target of an exiled card cast for its mana cost during a resolution ({@code CastCardEffect.ifNotCast}),
-     * {@code chosenTargets} those chosen so far; {@code ifNotCastEffect} resolves next if the cast can't be finished.
-     * Cast as an Adventure or as a modal double-faced card's back face, {@code cardToCast} carries that face's
-     * characteristics and {@code physicalCard} is the card that goes on the stack (CR 716.3b, 712.8c); otherwise
-     * {@code physicalCard} is {@code null}.
+     * The targets of a cast its caster announces as the engine asks for them ({@link CastStep#TARGETS}, CR 601.2c):
+     * {@code cast} is that cast, stopped before anything was paid and made again with the targets chosen.
      */
-    record PaidExileCastSpellTarget(Card cardToCast, UUID controllerId, CardEffect ifNotCastEffect,
-                                    List<UUID> chosenTargets, Card physicalCard) implements PermanentChoiceContext {}
+    record CastStepTargets(GameData.SpellCastReplay cast) implements PermanentChoiceContext {}
 
     /**
      * The target of a card cast from a graveyard during a resolution. {@code withoutPayingManaCost} casts it without its

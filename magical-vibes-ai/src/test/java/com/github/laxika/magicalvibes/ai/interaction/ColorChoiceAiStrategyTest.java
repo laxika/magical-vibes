@@ -309,6 +309,46 @@ class ColorChoiceAiStrategyTest {
     }
 
     @Test
+    @DisplayName("A cast's mode step stops once a mode is chosen and the spell may stop")
+    void answersCastStepModesWithDoneAfterAMode() {
+        PendingInteraction.ColorChoice interaction = castStepChoice(com.github.laxika.magicalvibes.model.CastStep.MODES,
+                List.of(0), List.of("second mode", ChooseOneEffect.FINISH_MODE_SELECTION));
+
+        strategy.answer(interaction, new AiInteractionContext(
+                gameData, gameData.id, aiPlayerId, gameQueryService, gameActions));
+
+        ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
+        verify(gameActions).answerInteraction(captor.capture());
+        assertThat(captor.getValue()).isEqualTo(
+                new InteractionAnswer.ListOptionChosen(ChooseOneEffect.FINISH_MODE_SELECTION));
+    }
+
+    @Test
+    @DisplayName("A cast's kicker step pays the kicker it is offered")
+    void answersCastStepKickerWithTheFirstOption() {
+        PendingInteraction.ColorChoice interaction = castStepChoice(
+                com.github.laxika.magicalvibes.model.CastStep.KICKER, List.of(),
+                List.of("Pay the kicker cost ({4})", "Don't pay the kicker cost"));
+
+        strategy.answer(interaction, new AiInteractionContext(
+                gameData, gameData.id, aiPlayerId, gameQueryService, gameActions));
+
+        ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
+        verify(gameActions).answerInteraction(captor.capture());
+        assertThat(captor.getValue()).isEqualTo(new InteractionAnswer.ListOptionChosen("Pay the kicker cost ({4})"));
+    }
+
+    private PendingInteraction.ColorChoice castStepChoice(com.github.laxika.magicalvibes.model.CastStep step,
+                                                          List<Integer> chosenModes, List<String> options) {
+        java.util.Map<String, Integer> answers = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < options.size(); i++) {
+            answers.put(options.get(i), i);
+        }
+        return new PendingInteraction.ColorChoice(aiPlayerId, null, null,
+                new ChoiceContext.CastStepChoice(null, step, null, answers, chosenModes), options, "Choose.");
+    }
+
+    @Test
     @DisplayName("Library free-cast modal choice stops once it has the modes it must choose")
     void answersLibraryFreeCastModalChoiceWithDoneAfterRequiredMode() throws Exception {
         ChooseOneEffect effect = ChooseOneEffect.oneOrMore(List.of(

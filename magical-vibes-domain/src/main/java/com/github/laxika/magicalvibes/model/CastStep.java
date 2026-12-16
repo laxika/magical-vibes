@@ -1,0 +1,23 @@
+package com.github.laxika.magicalvibes.model;
+
+/**
+ * A choice a spell's caster announces as it is cast (CR 601.2b, 601.2c), in the order the cast asks for it. A cast
+ * whose {@link CastRequest} leaves a step open ({@link CastRequest#openSteps}) has the engine ask its caster for it
+ * ({@code CastAnnouncer}); a cast that announces every choice up front, as a client's, the AI's or a test's does,
+ * leaves none open and is asked nothing.
+ */
+public enum CastStep {
+    /**
+     * Which face of the card is cast: the card, its Adventure (CR 716.3) or a modal double-faced card's back face,
+     * chosen before the card is put onto the stack (CR 712.8b).
+     */
+    FACE,
+    /** The modes of a modal spell (CR 601.2b, 700.2). */
+    MODES,
+    /** Whether its kicker is paid (CR 601.2b, 702.33). */
+    KICKER,
+    /** The value of the X in its cost (CR 601.2b, 107.3). */
+    X,
+    /** Its targets (CR 601.2c). */
+    TARGETS
+}

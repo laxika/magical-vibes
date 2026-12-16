@@ -1057,7 +1057,8 @@ public class GameSimulator {
                         || ccCtx.context() instanceof ChoiceContext.GraveyardArrangement
                         || ccCtx.context() instanceof ChoiceContext.StackedModalTriggerModeChoice
                         || ccCtx.context() instanceof ChoiceContext.DeathExileReplacementChoice
-                        || ccCtx.context() instanceof ChoiceContext.GraveyardExileReplacementChoice) {
+                        || ccCtx.context() instanceof ChoiceContext.GraveyardExileReplacementChoice
+                        || ccCtx.context() instanceof ChoiceContext.CastStepChoice) {
                     gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.ListOptionChosen(ccCtx.keys().getFirst()));
                 } else {
                     gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.ListOptionChosen("RED"));

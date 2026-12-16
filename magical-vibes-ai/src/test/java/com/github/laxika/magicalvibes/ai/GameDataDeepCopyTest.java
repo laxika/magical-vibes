@@ -1731,6 +1731,36 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps an open cast step's stopped cast, its answers and the modes already chosen")
+    void deepCopyKeepsOpenCastStep() {
+        Card card = new GrizzlyBears();
+        com.github.laxika.magicalvibes.model.CastRequest request =
+                com.github.laxika.magicalvibes.model.CastRequest.forCard(card.getId())
+                        .openSteps(java.util.EnumSet.of(com.github.laxika.magicalvibes.model.CastStep.MODES,
+                                com.github.laxika.magicalvibes.model.CastStep.TARGETS))
+                        .build();
+        GameData.SpellCastReplay cast = new GameData.SpellCastReplay(player1, request, card.getId(), null, null,
+                null, null, null, false, null);
+        gd.interaction.beginInteraction(new PendingInteraction.ColorChoice(player1.getId(), null, null,
+                new com.github.laxika.magicalvibes.model.ChoiceContext.CastStepChoice(cast,
+                        com.github.laxika.magicalvibes.model.CastStep.MODES, card,
+                        java.util.Map.of("Second mode", 1), List.of(0)),
+                List.of("Second mode"), "Choose modes, or Done."));
+
+        GameData copy = gd.simulationCopy();
+        var copied = (com.github.laxika.magicalvibes.model.ChoiceContext.CastStepChoice)
+                copy.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context();
+
+        assertThat(copied.step()).isEqualTo(com.github.laxika.magicalvibes.model.CastStep.MODES);
+        assertThat(copied.answers()).containsExactlyEntriesOf(java.util.Map.of("Second mode", 1));
+        assertThat(copied.chosenModes()).containsExactly(0);
+        assertThat(copied.cast().castCardId()).isEqualTo(card.getId());
+        assertThat(copied.cast().request().openSteps()).containsExactlyInAnyOrder(
+                com.github.laxika.magicalvibes.model.CastStep.MODES,
+                com.github.laxika.magicalvibes.model.CastStep.TARGETS);
+    }
+
+    @Test
     @DisplayName("Deep copy keeps the last-known keywords of a triggering permanent")
     void deepCopyKeepsLastKnownKeywordsOfTriggeringPermanent() {
         Permanent dying = new Permanent(new GrizzlyBears());

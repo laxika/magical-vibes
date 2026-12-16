@@ -249,20 +249,33 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * the CR 605.3a window so the player may tap mana sources while the prompt is up.
      * {@code lifePayment} marks "pay any amount of life" prompts, whose number is life the player pays
      * ({@link #lifePayment(UUID, int, String, String)}). {@code divisionRecipientId} names the permanent the number is
-     * for in a division made as an effect resolves ({@link #forResolutionDivision}). The prompt and the card name are
+     * for in a division made as an effect resolves ({@link #forResolutionDivision}). {@code castStep} names the cast
+     * whose X this announces, its caster asked by the engine ({@link #forCastStep}). The prompt and the card name are
      * {@link GameText}, rendered for the player they are sent to, so a face-down object they name is named only to a
      * player who may look at it (CR 708.5, 708.6).
      */
     record XValueChoice(UUID playerId, int minValue, int maxValue, GameText prompt, GameText cardName,
                         boolean manaPayment, String manaCost, PendingMayAbility graveyardCastAbility,
                         ChoiceContext.CounterDistributionAssignment distribution, boolean lifePayment,
-                        UUID divisionRecipientId)
+                        UUID divisionRecipientId, ChoiceContext.CastStepChoice castStep)
             implements PendingInteraction {
 
         public XValueChoice(UUID playerId, int minValue, int maxValue, GameText prompt, GameText cardName,
                             boolean manaPayment, String manaCost, PendingMayAbility graveyardCastAbility) {
             this(playerId, minValue, maxValue, prompt, cardName, manaPayment, manaCost, graveyardCastAbility, null,
-                    false, null);
+                    false, null, null);
+        }
+
+        /**
+         * The X of the cast {@code castStep} names, from {@code minValue} to {@code maxValue}, asked while mana
+         * abilities may be activated to pay its cost {@code manaCost} (CR 601.2b, 605.3a).
+         */
+        public static XValueChoice forCastStep(UUID playerId, int minValue, int maxValue, GameText prompt,
+                                               GameText cardName, String manaCost,
+                                               ChoiceContext.CastStepChoice castStep) {
+            return new XValueChoice(playerId, minValue, maxValue, prompt, cardName, true, manaCost, null, null, false,
+                    null,
+                    java.util.Objects.requireNonNull(castStep, "castStep"));
         }
 
         public XValueChoice(UUID playerId, int minValue, int maxValue, String prompt, String cardName,
@@ -284,7 +297,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         /** "Pay any amount of life" (CR 119.4): a number from 0 to {@code maxValue}, the life the player pays. */
         public static XValueChoice lifePayment(UUID playerId, int maxValue, String prompt, String cardName) {
             return new XValueChoice(playerId, 0, maxValue, plainText(prompt), plainText(cardName), false, null,
-                    null, null, true, null);
+                    null, null, true, null, null);
         }
 
         /**
@@ -295,7 +308,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                                                    String cardName,
                                                    ChoiceContext.CounterDistributionAssignment distribution) {
             return new XValueChoice(playerId, minValue, maxValue, plainText(prompt), plainText(cardName), false,
-                    null, null, distribution, false, null);
+                    null, null, distribution, false, null, null);
         }
 
         /**
@@ -305,7 +318,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         public static XValueChoice forResolutionDivision(UUID playerId, int remaining, GameText prompt,
                                                          GameText cardName, UUID recipientId) {
             return new XValueChoice(playerId, 0, remaining, prompt, cardName, false, null, null, null, false,
-                    java.util.Objects.requireNonNull(recipientId, "recipientId"));
+                    java.util.Objects.requireNonNull(recipientId, "recipientId"), null);
         }
 
         /** Non-mana number pick (discard counts, life payments, bids). */

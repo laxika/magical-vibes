@@ -52,52 +52,176 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 73. The legacy "cast during resolution" routes re-implement casting beside the main pipeline
+## 73. One engine cast session for every cast; the legacy "cast during resolution" routes move onto it
 
-**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (casting)
+**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (casting) · **Rescoped:** 2026-12-16, stage 1
+of the server-driven cast flow (stages 2–4 are entries 73a–73c)
 
-**Problem.** Player-initiated casts from every zone already share one pipeline (`castFromSource` → `playCardInternal`,
-with a sealed `SourceCastUse` per zone), and it can do resolution casts (`CastSource.ResolutionCast`,
-`playCardFromExileAsResolutionCast`). Only 12 call sites in 6 files use it. The other resolution casts still cast by
-themselves (`MayCastHandlerService`, `PermanentChoiceSpellHandlerService`, `LibraryChoiceHandlerService`,
-`ExileFreeCastQueueSupport`, `ExileFreeCastSupport`, `SplitCardCastSupport`,
-`CastCardWithoutPayingManaCostIfAbleEffectHandler`, `ParadigmCastSupport`); only their last step, the spell becoming
-cast, is shared (`SpellCastFinalizer`). On the way they re-implement CR 601.2's steps:
-- Mode choice, three more times: `MayCastHandlerService.nextModes/legalNextModes`,
-  `LibraryChoiceHandlerService.legalModalOptions/legalNextModes`, `ExileFreeCastQueueSupport.legalNextModeIndices`.
-- Targets: `FreeCastTargetSupport`, `ExileCastTargetSupport`.
-- Announcements and cost increases: `FreeCastCostAnnouncementSupport` (904 lines), `FreeCastCostIncreaseSupport` (420).
-- Additional costs: their own dispatcher, `ExileFreeCastQueueSupport.beginOneCost`.
-- Scratch state: 21 `freeCast*` / `pendingFreeCast*` fields on `GameData`.
+**Problem.** Player-initiated casts from every zone share one pipeline (`castFromSource` → `playCardInternal`, with a
+`CastSource` per zone), but that pipeline only checks a cast that is already fully announced: the client builds the
+whole `CastRequest` (modes, targets, X, kicker, cost objects, alternative cost) in `targeting-choice.service.ts`
+(5,288 lines) and sends one `PlayCardRequest`. A cast an effect makes while it resolves (CR 608.2g) has no client to
+announce it, so each handler family announces it itself and only shares the last step (`SpellCastFinalizer`).
+`CastSource.ResolutionCast` exists, but only `Exile` and `OutsideGame` carry one and it has no price (free, its mana
+cost, "{N}", "if able"); its callers other than `ExileResolutionCastSupport` (`PermanentChoiceSpellHandlerService` and
+four exile or outside-game supports, through `playCardFromExileAsResolutionCast`) still ask for targets and modes
+themselves and pass them in.
 
-The files involved total about 12.6k lines.
+Inventory of the legacy routes (2026-12-16):
 
-**Why it matters.** A resolution cast can do less than a normal cast.
-- `ExileFreeCastQueueSupport.preparedCostPayable` whitelists 11 cost types; any other cost reaches
-  `skipCardWithUnsupportedCost` and the card is reported uncastable. Cascading into Scaleguard Sentinels (or Orator of
-  Ojutai, Silumgar's Scorn, Foul-Tongue Invocation) puts it on the bottom: its optional "reveal a Dragon card" cost is
-  "an additional cast cost that can't be paid", so it is never cast.
+| Family | Entry points | Re-implements | `GameData` fields only it uses |
+|---|---|---|---|
+| A. Library: `LibraryChoiceHandlerService` (5.8k lines), `SpellCastingService.castCardFromLibraryWhileSearching` | cascade, discover, Sunbird's Invocation, search destinations `CAST_WITHOUT_PAYING` / `EXILE_AND_MAY_CAST_WITHOUT_PAYING`, the paid cast while searching, `ReverseMiracleSupport` | modes (`legalModalOptions`, `legalNextModes`, `nextModes`, `LibraryCastModeChoice`), targets (`FreeCastTargetSupport`, `LibraryCastSpellTarget`), announcements, cost increases, additional costs through the queue; prohibitions `freeCastRefusal`, `canCastRevealedFromHandWithoutPaying` | `freeCastEscalateModeCounts` (with C) |
+| B. May-cast: `MayCastHandlerService` (3.8k lines) | Word of Command, library-top, revealed/ripple, graveyard and opponent-graveyard, imprinted, miracle, madness (convoke), sideboard, hand without paying, suspend cost, command zone, artifact for life | modes (`nextModes`, `legalNextModes`, queue's `modeCount`), targets (`FreeCastTargetSupport`, graveyard/hand target contexts), announcements, cost increases, alternative cost after targets (`AlternativeCostPaymentSupport`); prohibition `resolutionCastProhibited` | `freeCastCostIncreasesAfterTargets`, `alternativeCostPaymentsAfterTargets`, `freeCastTargetsChosenBeforePayment` |
+| C. Exile queue: `ExileFreeCastQueueSupport` (2.4k lines) | Brilliant Ultimatum, Eye of the Storm, Improvisation Capstone, copy-and-cast effects, `MayPlayExiledCardWithoutPayingManaCost` | modes (`modeCount`, `legalNextModeIndices`, `prepareModalCast`, mode mana), targets (`ExileCastTargetSupport`), announcements, cost increases, its own cost dispatcher (`beginOneCost`) behind an 11-type whitelist (`preparedCostPayable`, `skipCardWithUnsupportedCost`); prohibition `castableFromExile` | the ten `pendingFreeCast*` fields, `freeCastCostsLeftToPay`, `freeCastRevealedCardsToBottom`, `freeCastKickerDecidedIds`, `freeCastKickerXValues`, `freeCastAnnouncedCostWays`, `freeCastCopyRiders` |
+| D. Single exile: `ExileFreeCastSupport`, `ParadigmCastSupport` | cast an exiled or transformed card free, with a mana value limit, as an admitted spell; Paradigm | targets (`ExileCastTargetSupport`, `FreeCastTargetSupport`), announcements, cost increases, costs through the queue | — |
+| E. Split cards: `SplitCardCastSupport` (1k lines) | called by A–D and by four pipeline resolution casts | half and fuse choice, targets, alternative cost question, cost increases | — |
+| F. Hand "if able": `CastCardWithoutPayingManaCostIfAbleEffectHandler` | "cast it without paying its mana cost if able" | targets, announcements, cost increases, costs through the queue | — |
+
+**Progress.** Run 1 (2026-12-16): the session skeleton. `CastRequest.openSteps` (`CastStep`: face, modes, kicker, X,
+targets), `CastAnnouncer` (asks each open step with only legal answers; closes the rest silently), `CastSessionService`
+(answers, replay, reversal with "if you don't", "if you do" riders; every pipeline resolution replay now finishes
+there), `SpellCastingService.castDuringResolution` (face before the card moves, CR 712.8b),
+`CastSource.ResolutionCast.faces`. `ExileResolutionCastSupport` (Chandra, Torch of Defiance; Vaan, Street Thief) moved
+onto it; `PaidExileCastFaceChoice` and `PaidExileCastSpellTarget` are gone. This fixed its modal spells (always mode 0)
+and its kicker and X (never offered). Left for later runs: the price on `ResolutionCast` (run 1 only casts for the mana
+cost); a mana-ability window step (601.2g) before payment, which still fails and reverses when the pool can't pay;
+kicker announced before modes when it changes the mode count (`kickerChangesModeCount`); kickers with non-mana costs or
+{X} (not offered, as before); modes of a modal double-faced card's back face (its X selects the face); a cancel option
+in mid-cast. The other pipeline resolution callers (`PermanentChoiceSpellHandlerService`, `ExileReducedCastSupport`,
+`ExileNormalCostCopySupport`, `OutsideGameNormalCostCastSupport`, `CopyImprintedCardAndMayCastCopyHandler`) still send
+fully announced requests.
+
+`freeCastKickedIds` and `freeCastModeManaPaidIds` are shared by A–D and F; `resolutionCastAlternativeCostIds` is also
+read by the pipeline. The shared supports are `FreeCastTargetSupport` (259 lines), `ExileCastTargetSupport` (271),
+`FreeCastCostAnnouncementSupport` (904) and `FreeCastCostIncreaseSupport` (420); about 12.6k lines in all.
+
+**Why it matters.** A resolution cast can do less than a hand cast, and each route refuses different things.
+- Only the hand pipeline knows `RevealCardFromHandCost`: a cascaded or otherwise free-cast Scaleguard Sentinels (Orator
+  of Ojutai, Silumgar's Scorn, Foul-Tongue Invocation) is never offered its optional reveal, and the exile queue's
+  whitelist refuses the card as uncastable. Any other cost type outside the whitelist is refused the same way.
 - `castCardFromLibraryWhileSearching` throws "additional cast cost is not supported" and stacks the spell with no
   targets.
-- Each route checks a different set of cast prohibitions: `resolutionCastProhibited`, `freeCastRefusal`,
+- Each route asks a different set of cast prohibitions: `resolutionCastProhibited`, `freeCastRefusal`,
   `canCastDuringResolution`, `canCastRevealedFromHandWithoutPaying`.
+- A new cast option has to be added to the client and to five engine copies.
 
-**Proposed direction.** Each handler describes its cast as a `CastSource` with a `ResolutionCast` follow-up (free or
-alternative cost) and calls `castFromSourceSlot`; pauses go through the existing `SpellCastReplay`. Migrate one handler
-family at a time, cascade and library casts first. Then delete the free-cast support classes, the duplicated
-mode/target/cost code and the `freeCast*` fields. Estimated net deletion is 6–9k lines; the offer prompts in
-`MayCastHandlerService` and `LibraryChoiceHandlerService` stay.
+**Proposed direction.** A cast session in the engine walks CR 601.2 for every cast: the card moves to the stack
+(601.2a); face or split half; modes, alternative and additional costs, X, hybrid and Phyrexian choices (601.2b);
+targets (601.2c); division (601.2d); the legality check (601.2e); the total cost (601.2f); the mana-ability window
+(601.2g); payment (601.2h); then `SpellCastFinalizer.becomesCast` (601.2i). Each step offers only legal choices, looking
+ahead so that no choice leads to a dead end, and a cancelled or illegal cast is reversed (CR 734.1, the existing
+put-back code).
+- A step the `CastRequest` already answers is validated and passed, a step it leaves open becomes a prompt. Tests
+  (about 64.8k cast calls), the AI and today's client keep sending fully announced requests and change nothing.
+- `ResolutionCast` gains a price (free, its mana cost, generic {N}, "if able") and `LibraryTop`, `Graveyard`, the hand
+  and the command zone gain a resolution; a card picked mid-search gets `CastSource.Library(ownerId, cardId)`. A "you
+  may" cast offers a decline, an "if able" cast doesn't while a legal cast exists.
+- Pauses the pipeline already has (`SpellCastReplay`) and the legacy paused-cast records become session state.
+
+Order, one run each: the session skeleton, proven by moving the existing pipeline resolution casts onto it (`ExileResolutionCastSupport`
+first); A (library and
+cascade); C + D; B + F; E; then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
+`FreeCastCostAnnouncementSupport`, `FreeCastCostIncreaseSupport`, the duplicated mode code and the `freeCast*` fields,
+collapse the prohibitions into `canCastDuringResolution`, and rewrite the free-cast entries of `casting-stack.md`.
+Estimated net deletion 6–9k lines. Players see the same prompts as today; no wire or frontend change (that is 73a, 73b).
 
 **Prompt to start it:**
 
 ```
-Do refactors-to-do.md entry 73: move the legacy cast-during-resolution routes onto castFromSource. Read AGENTS.md,
-agent-docs/ARCHITECTURE.md and agent-docs/architecture/casting-stack.md and resolution.md. Inventory every route
-that casts a spell during a resolution without castFromSource / CastSource.ResolutionCast, group them by handler family,
-and for each list what it re-implements (modes, targets, announcements, cost increases, additional costs, prohibitions)
-and which GameData freeCast* fields it uses. Show me the inventory and the migration order before changing
-code. Then migrate one family per run (cascade/library first), deleting the support code and fields it alone used, with a
-test for each cost or mode shape the old route refused. Run only the touched test classes by FQCN. Don't commit.
+Do refactors-to-do.md entry 73, the next unfinished step of its order. Read AGENTS.md, agent-docs/ARCHITECTURE.md,
+agent-docs/architecture/casting-stack.md and resolution.md, and the entry's inventory. First run: design the cast
+session (where it lives, its state on GameData and the simulation copy, how a pre-answered CastRequest step is
+validated and skipped, how an open step prompts, how cancel reverses per CR 734.1) and show it to me before writing
+code; then build it and move ExileResolutionCastSupport onto it. Later runs: migrate one handler family per run, writing
+first a failing test for each cost, mode or target shape the old route refused (cascade into Scaleguard Sentinels, a
+paid search cast with an additional cost and a target, a cascaded modal spell), and delete the support code and fields
+that family alone used. Keep the entry's inventory up to date. Run only the touched test classes by FQCN. Don't commit.
+```
+
+---
+
+## 73a. The wire protocol has no way to start a cast and answer its steps
+
+**Status:** open (after 73) · **Found:** 2026-12-16, server-driven cast flow, stage 2
+
+**Problem.** The only way a client casts is one fully announced `PlayCardRequest`, handled by
+`PlayCardRequestDispatchService`. Once entry 73's cast session can prompt for any open step, there is still no message
+to begin a cast with nothing announced, no generic cast-step prompt the client can render, and no message to cancel a
+cast in progress.
+
+**Why it matters.** Without it the session's prompts reach only resolution casts, and the client keeps building hand
+casts itself (entry 73b cannot start).
+
+**Proposed direction.** Add a "begin cast" message naming the card and the zone or permission it is cast from, cast-step
+prompts (face, half, modes, cost announcements, X, targets, division, payment) carrying their legal options and the
+spell's current stack view, and a "cancel cast" message that the session reverses (CR 734.1). The full
+`PlayCardRequest` stays as the pre-announced form for the AI and tests. Prompt texts are `GameText`.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 73a: the wire messages for a server-driven cast. Entry 73's cast session must be done.
+Read AGENTS.md, agent-docs/ARCHITECTURE.md and agent-docs/architecture/casting-stack.md. Propose the message records
+(begin cast, cast-step prompts with legal options, cancel cast), how GameMessageHandler and GameService route them, and
+how reconnection resends an open cast step; show me before writing code. Then implement them with service tests, keeping
+PlayCardRequest working unchanged. Run only the touched test classes by FQCN. Don't commit.
+```
+
+---
+
+## 73b. The client builds whole casts instead of answering the engine's cast steps
+
+**Status:** open (after 73a) · **Found:** 2026-12-16, server-driven cast flow, stage 3
+
+**Problem.** `targeting-choice.service.ts` (5,288 lines, spec 3,026) assembles every hand, graveyard, exile, library-top
+and command-zone cast in the browser from server-supplied hints (valid targets, modal options, alternative costs, cost
+parts) and sends one `PlayCardRequest`. Resolution casts are asked by the engine instead, so the same spell is cast
+through two different UIs.
+
+**Why it matters.** Players get a different flow for a cascaded spell than for the same spell from hand, the client has
+to mirror engine legality, and every new cast option is built twice.
+
+**Proposed direction.** Every cast starts with entry 73a's "begin cast" and renders the session's step prompts: legal
+choices highlighted, a cancel button, the spell shown on the stack from the first step (CR 601.2a). Resolution casts
+use the same component with a decline button when the cast is optional. Delete the client-side cast assembly once all
+zones are switched.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 73b: switch the frontend to the server-driven cast flow. Entries 73 and 73a must be done.
+Read AGENTS.md and agent-docs/ARCHITECTURE.md (frontend notes). Map what targeting-choice.service.ts does per cast zone
+and which of it the cast-step prompts replace; show me the plan. Then build the cast-step UI (legal choices, cancel,
+decline for optional resolution casts), switch one zone at a time starting with the hand, and delete the client-side
+assembly each switched zone no longer needs, keeping the spec green. Don't commit.
+```
+
+---
+
+## 73c. The AI can only cast by sending a fully announced request
+
+**Status:** open (after 73a, optional) · **Found:** 2026-12-16, server-driven cast flow, stage 4
+
+**Problem.** The AI builds whole `PlayCardRequest`s and checks afterwards whether the cast happened (entry 79). Once
+entry 73's session prompts for each open step with its legal options, an agent can cast by answering steps instead.
+
+**Why it matters.** A step-by-step decision with a legal-option list is the action space a learning agent (MCTS or a
+reinforcement-learning policy) needs: no combinatorial cast actions and no illegal proposals to learn away. Pre-filling
+requests keeps a second view of cast legality in the AI.
+
+**Proposed direction.** Give the AI a cast-step answering interface over the session's prompts, used by MCTS and a
+future learning agent; the rule-based AIs may keep pre-filling requests. Coordinate with entries 77 (`legalCasts()`) and
+79 (one cost planner) so the step answers and the planner share candidates.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 73c: let the AI cast by answering cast-session steps. Entries 73 and 73a must be done; read
+entries 77 and 79 first. Read AGENTS.md and agent-docs/ARCHITECTURE.md (magical-vibes-ai notes). Propose the
+cast-step decision interface for MCTS (and later a learning agent) and how it shares candidates with AiCostPlanner;
+show me before writing code. Then move GameSimulator's casting onto it, checking with an MCTS test that it never
+proposes an illegal cast. Run only the touched AI test classes by FQCN. Don't commit.
 ```
 
 ---

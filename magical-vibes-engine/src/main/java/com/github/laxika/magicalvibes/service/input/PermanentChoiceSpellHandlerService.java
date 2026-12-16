@@ -20,7 +20,7 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSuppo
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileCastTargetSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExileResolutionCastSupport;
+import com.github.laxika.magicalvibes.service.spell.CastSessionService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DealDividedDamageSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CopySupport;
@@ -76,7 +76,7 @@ public class PermanentChoiceSpellHandlerService {
     private final InputCompletionService inputCompletionService;
     private final PsychicBattleSupport psychicBattleSupport;
     private final SpellCastingService spellCastingService;
-    private final ExileResolutionCastSupport exileResolutionCastSupport;
+    private final CastSessionService castSessionService;
     private final TargetLegalityService targetLegalityService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final CopySupport copySupport;
@@ -104,7 +104,7 @@ public class PermanentChoiceSpellHandlerService {
                                               @Lazy InputCompletionService inputCompletionService,
                                               PsychicBattleSupport psychicBattleSupport,
                                               @Lazy SpellCastingService spellCastingService,
-                                              @Lazy ExileResolutionCastSupport exileResolutionCastSupport,
+                                              @Lazy CastSessionService castSessionService,
                                               TargetLegalityService targetLegalityService,
                                               InteractionHandlerRegistry interactionHandlerRegistry,
                                               CopySupport copySupport,
@@ -121,7 +121,7 @@ public class PermanentChoiceSpellHandlerService {
         this.inputCompletionService = inputCompletionService;
         this.psychicBattleSupport = psychicBattleSupport;
         this.spellCastingService = spellCastingService;
-        this.exileResolutionCastSupport = exileResolutionCastSupport;
+        this.castSessionService = castSessionService;
         this.targetLegalityService = targetLegalityService;
         this.interactionHandlerRegistry = interactionHandlerRegistry;
         this.copySupport = copySupport;
@@ -272,8 +272,8 @@ public class PermanentChoiceSpellHandlerService {
                 }
                 completeExileCast(gameData, ect, targets.chosenTargets(), targets.groupSizes(), targets, null);
             }
-            case PermanentChoiceContext.PaidExileCastSpellTarget pct ->
-                    exileResolutionCastSupport.completeTargets(gameData, targets.chosenTargets(), pct);
+            case PermanentChoiceContext.CastStepTargets cst ->
+                    castSessionService.answerTargets(gameData, targets.chosenTargets(), false, cst);
             case PermanentChoiceContext.LibraryCastSpellTarget lct -> completeLibraryCast(gameData, null, targets, lct);
             case PermanentChoiceContext.GraveyardCastSpellTarget gct ->
                     completeGraveyardCast(gameData, null, targets, gct);
@@ -671,9 +671,10 @@ public class PermanentChoiceSpellHandlerService {
                 && ect.physicalCard().getBackFaceCard().getName().equals(ect.cardToCast().getName());
     }
 
-    public void handlePaidExileCastSpellTarget(GameData gameData, UUID permanentId,
-                                               PermanentChoiceContext.PaidExileCastSpellTarget context) {
-        exileResolutionCastSupport.completeTarget(gameData, permanentId, context);
+    /** Takes the one target of a spell its caster announces as the engine asks ({@link CastSessionService}). */
+    public void handleCastStepTarget(GameData gameData, UUID targetId,
+                                     PermanentChoiceContext.CastStepTargets context) {
+        castSessionService.answerTargets(gameData, List.of(targetId), true, context);
     }
 
     /**

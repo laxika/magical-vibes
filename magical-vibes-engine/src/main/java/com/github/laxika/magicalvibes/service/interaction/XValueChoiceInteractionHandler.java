@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.MayCastHandlerService;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
+import com.github.laxika.magicalvibes.service.spell.CastSessionService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -44,6 +45,7 @@ public class XValueChoiceInteractionHandler implements InteractionHandler<Pendin
     private final ObjectProvider<ExileReducedCastSupport> exileReducedCastSupport;
     private final ObjectProvider<OutsideGameNormalCostCastSupport> outsideGameNormalCostCastSupport;
     private final ObjectProvider<ChoiceHandlerService> choiceHandlerService;
+    private final ObjectProvider<CastSessionService> castSessionService;
 
     @Autowired
     public XValueChoiceInteractionHandler(InputCompletionService inputCompletionService,
@@ -54,8 +56,10 @@ public class XValueChoiceInteractionHandler implements InteractionHandler<Pendin
                                           ObjectProvider<AsEntersDiscardSupport> asEntersDiscardSupport,
                                           ObjectProvider<ExileReducedCastSupport> exileReducedCastSupport,
                                           ObjectProvider<OutsideGameNormalCostCastSupport> outsideGameNormalCostCastSupport,
-                                          ObjectProvider<ChoiceHandlerService> choiceHandlerService) {
+                                          ObjectProvider<ChoiceHandlerService> choiceHandlerService,
+                                          ObjectProvider<CastSessionService> castSessionService) {
         this.choiceHandlerService = choiceHandlerService;
+        this.castSessionService = castSessionService;
         this.outsideGameNormalCostCastSupport = outsideGameNormalCostCastSupport;
         this.exileReducedCastSupport = exileReducedCastSupport;
         this.asEntersDiscardSupport = asEntersDiscardSupport;
@@ -90,6 +94,10 @@ public class XValueChoiceInteractionHandler implements InteractionHandler<Pendin
                     + " and " + maxAllowed);
         }
 
+        if (interaction.castStep() != null) {
+            castSessionService.getObject().answerX(gameData, player, chosenValue, interaction.castStep());
+            return;
+        }
         if (interaction.distribution() != null) {
             choiceHandlerService.getObject().applyCounterDistributionAssignment(
                     gameData, player, chosenValue, interaction.distribution());

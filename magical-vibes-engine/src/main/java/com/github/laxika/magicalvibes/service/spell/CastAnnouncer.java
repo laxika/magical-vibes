@@ -1,0 +1,338 @@
+package com.github.laxika.magicalvibes.service.spell;
+
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CastSource;
+import com.github.laxika.magicalvibes.model.CastStep;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.EffectResolution;
+import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
+import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.SpellFace;
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.effect.KickerEffect;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.FaceDownVisibility;
+import com.github.laxika.magicalvibes.service.cast.CastingCostService;
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
+import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
+import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
+import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
+import com.github.laxika.magicalvibes.service.effect.normalfx.ExileCastTargetSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport;
+import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+/**
+ * Asks the caster of a cast whose {@link CastRequest} leaves steps open ({@link CastRequest#openSteps}) for each of
+ * them, in the order a cast announces them (CR 601.2b, 601.2c): its face before the card moves (CR 712.8b), then its
+ * modes, whether it pays its kicker, its X, and its targets. A step that doesn't apply to the face cast closes without
+ * a question, and so does one with a single legal answer, other than a target. Each question offers only the legal
+ * answers; the answer closes the step and the cast is made again with it ({@link CastSessionService}).
+ */
+@Component
+public class CastAnnouncer {
+
+    @Autowired @Lazy private SpellCastingService spellCastingService;
+    @Autowired @Lazy private ExileFreeCastQueueSupport exileFreeCastQueueSupport;
+    @Autowired @Lazy private FreeCastCostAnnouncementSupport freeCastCostAnnouncementSupport;
+    @Autowired @Lazy private FreeCastTargetSupport freeCastTargetSupport;
+    @Autowired @Lazy private ExileCastTargetSupport exileCastTargetSupport;
+    @Autowired @Lazy private AdditionalSpellCostService additionalSpellCostService;
+    @Autowired @Lazy private CastingCostService castingCostService;
+    @Autowired @Lazy private PotentialManaService potentialManaService;
+    @Autowired(required = false) @Lazy private ManaSpendRules manaSpendRules;
+    @Autowired @Lazy private InteractionHandlerRegistry interactionHandlerRegistry;
+
+    /**
+     * Announces the face {@code card} is cast as, before it moves (CR 712.8b): of the faces the effect lets it be cast
+     * as ({@link CastSource.ResolutionCast#faces}), those that are nonland spells. With one, the request casts it; with
+     * two, its caster is asked and nothing is returned.
+     *
+     * @return the request with its face announced, or {@code null} when its caster is asked
+     * @throws IllegalStateException when no face can be cast
+     */
+    public CastRequest announceFace(GameData gameData, Player player, Card card, CastRequest request,
+                                    CastSource source) {
+        if (!request.isOpen(CastStep.FACE)) {
+            return request;
+        }
+        CastSource.ResolutionCast resolution = source.resolution();
+        Map<String, Integer> faces = new LinkedHashMap<>();
+        for (SpellFace face : SpellFace.values()) {
+            Card characteristics = characteristics(card, face);
+            if (characteristics != null && !characteristics.hasType(CardType.LAND)
+                    && (resolution == null || resolution.allows(face))) {
+                faces.put("Cast " + characteristics.getName(), face.ordinal());
+            }
+        }
+        if (faces.isEmpty()) {
+            throw new IllegalStateException("No face of the card can be cast");
+        }
+        if (faces.size() == 1) {
+            return withFace(request, SpellFace.values()[faces.values().iterator().next()]);
+        }
+        GameData.SpellCastReplay cast = new GameData.SpellCastReplay(player, request, card.getId(), null, null, null,
+                source, null, false, null);
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(player.getId(), null, null,
+                new ChoiceContext.CastStepChoice(cast, CastStep.FACE, card, faces, List.of()),
+                new ArrayList<>(faces.keySet()), "Choose which spell to cast."));
+        return null;
+    }
+
+    /** {@code request} casting {@code face} of its card, the face step closed. */
+    static CastRequest withFace(CastRequest request, SpellFace face) {
+        CastRequest.Builder builder = request.answering(CastStep.FACE).toBuilder();
+        switch (face) {
+            case ADVENTURE -> builder.adventure(true);
+            case BACK_FACE -> builder.xValue(1);
+            case CARD -> { }
+        }
+        return builder.build();
+    }
+
+    /** The characteristics {@code card} is cast with as {@code face}, or {@code null} when it has no such face. */
+    public static Card characteristics(Card card, SpellFace face) {
+        return switch (face) {
+            case CARD -> card;
+            case ADVENTURE -> CastingPermissionService.adventureSpellCharacteristics(card);
+            case BACK_FACE -> CastingPermissionService.modalBackFaceSpellCharacteristics(card);
+        };
+    }
+
+    /**
+     * Announces the modes of the modal spell {@code face} (CR 601.2b, 700.2), the cast still in its first step: with
+     * a single legal selection the request names it, else the cast stops to ask the first mode. A face that isn't
+     * modal, or a modal double-faced card's back face (its X selects the face), closes the step.
+     *
+     * @return the request with its modes announced
+     * @throws CastStepStop when its caster is asked
+     * @throws IllegalStateException when no mode can be chosen
+     */
+    CastRequest announceModes(GameData gameData, UUID playerId, Card physicalCard, Card face, CastRequest request) {
+        if (!request.isOpen(CastStep.MODES)) {
+            return request;
+        }
+        ChooseOneEffect modal = face == null ? null : modalOf(face);
+        if (modal == null || face != physicalCard && physicalCard.isModalDoubleFaced()) {
+            return request.answering(CastStep.MODES);
+        }
+        ModeQuestion question = modeQuestion(gameData, playerId, physicalCard.getId(), face, modal, List.of());
+        if (question.offered().isEmpty()) {
+            throw new IllegalStateException("No mode of the spell can be chosen");
+        }
+        if (question.offered().size() == 1 && !question.mayStop() && question.maximumChoices() == 1) {
+            return withModes(request, modal, question.maximumChoices(), List.copyOf(question.offered().values()));
+        }
+        throw new CastStepStop(request, cast -> askModes(gameData, cast, face, question, List.of()));
+    }
+
+    /**
+     * Asks the next mode of the cast {@code cast} of {@code face} after {@code chosen}, or, when its caster stopped
+     * ({@code finished}) or none is left to choose, closes the step with the modes chosen.
+     *
+     * @return the request with its modes announced, or {@code null} when its caster is asked
+     * @throws IllegalStateException when the modes chosen are too few and no other can be chosen
+     */
+    CastRequest nextMode(GameData gameData, GameData.SpellCastReplay cast, Card face, List<Integer> chosen,
+                         boolean finished) {
+        ChooseOneEffect modal = modalOf(face);
+        ModeQuestion question = modeQuestion(gameData, cast.player().getId(), cast.castCardId(), face, modal,
+                chosen);
+        if (finished || chosen.size() >= question.maximumChoices() || question.offered().isEmpty()) {
+            if (!question.mayStop()) {
+                throw new IllegalStateException("Too few modes of the spell can be chosen");
+            }
+            return withModes(cast.request(), modal, question.maximumChoices(), chosen);
+        }
+        askModes(gameData, cast, face, question, chosen);
+        return null;
+    }
+
+    /** {@code request} with the modes {@code chosen} of {@code modal}, the modes step closed. */
+    static CastRequest withModes(CastRequest request, ChooseOneEffect modal, int maximumChoices,
+                                 List<Integer> chosen) {
+        int[] indices = chosen.stream().mapToInt(Integer::intValue).toArray();
+        int encoding = modal.modesMayRepeat() ? modal.encodeRepeatedSelection(indices)
+                : ChooseOneEffect.encodeModeSelection(modal.choicesRequired(), maximumChoices, indices);
+        return request.answering(CastStep.MODES).toBuilder().xValue(encoding).build();
+    }
+
+    private void askModes(GameData gameData, GameData.SpellCastReplay cast, Card face, ModeQuestion question,
+                          List<Integer> chosen) {
+        Map<String, Integer> answers = new LinkedHashMap<>(question.offered());
+        if (question.mayStop()) {
+            answers.put(ChooseOneEffect.FINISH_MODE_SELECTION, ChoiceContext.CastStepChoice.FINISH_MODES);
+        }
+        String prompt = question.maximumChoices() > 1
+                ? face.getName() + " - Choose modes, or Done." : face.getName() + " - Choose one.";
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(cast.player().getId(), null,
+                null, new ChoiceContext.CastStepChoice(cast, CastStep.MODES, face, answers, chosen),
+                new ArrayList<>(answers.keySet()), prompt));
+    }
+
+    /**
+     * The modes the cast may choose next after {@code chosen}, by label, and whether it may stop choosing: how many
+     * modes it chooses comes from {@code ExileFreeCastQueueSupport.modeCount}, which modes are legal from
+     * {@code ExileFreeCastQueueSupport.legalNextModeIndices} (each needs a legal target, CR 601.2c).
+     */
+    private ModeQuestion modeQuestion(GameData gameData, UUID playerId, UUID cardId, Card face,
+                                      ChooseOneEffect modal, List<Integer> chosen) {
+        ExileFreeCastQueueSupport.ModeCount count = exileFreeCastQueueSupport.modeCount(gameData, playerId, face,
+                cardId, modal);
+        if (count == null) {
+            throw new IllegalStateException("The spell's modes can't be chosen");
+        }
+        Map<String, Integer> offered = new LinkedHashMap<>();
+        for (int modeIndex : exileFreeCastQueueSupport.legalNextModeIndices(gameData, face.createRuntimeCopy(),
+                playerId, count.modeChoice(), chosen, count.maximumChoices())) {
+            offered.put(modal.options().get(modeIndex).label(), modeIndex);
+        }
+        int size = chosen.size();
+        boolean mayStop = size >= count.modeChoice().choicesRequired() && (!count.requiredOrAllModes()
+                || size == count.modeChoice().choicesRequired() || size >= count.maximumChoices());
+        return new ModeQuestion(offered, count.maximumChoices(), mayStop);
+    }
+
+    private record ModeQuestion(Map<String, Integer> offered, int maximumChoices, boolean mayStop) {
+    }
+
+    /** The modal of {@code face} its caster chooses modes from as it is cast, or {@code null}. */
+    static ChooseOneEffect modalOf(Card face) {
+        return face.getCastingCostsAndSpellEffects().stream()
+                .filter(ChooseOneEffect::isCastersModal)
+                .map(ChooseOneEffect.class::cast)
+                .findFirst()
+                .orElse(null);
+    }
+
+    /**
+     * Announces whether the spell pays its kicker, its X and its targets (CR 601.2b, 601.2c), once the cost it pays
+     * is known. Does nothing when none is open; otherwise the cast stops, to ask the first that has a choice to make,
+     * or, when none has, to be made again with each closed.
+     *
+     * @param paysManaCost whether the cast pays {@code face}'s mana cost: a kicker or X is announced only then
+     * @throws CastStepStop whenever a step was open
+     * @throws IllegalStateException when the spell has no legal target
+     */
+    void announceCosts(GameData gameData, UUID playerId, Zone zone, Card physicalCard, Card face,
+                       CastRequest request, boolean paysManaCost) {
+        if (!request.isOpen(CastStep.KICKER) && !request.isOpen(CastStep.X) && !request.isOpen(CastStep.TARGETS)) {
+            return;
+        }
+        if (request.isOpen(CastStep.KICKER)) {
+            KickerEffect kicker = gameData.kickerOf(face);
+            if (paysManaCost && kicker != null && offersKicker(gameData, playerId, zone, face, kicker)) {
+                Map<String, Integer> answers = new LinkedHashMap<>();
+                answers.put("Pay the kicker cost (" + kicker.cost() + ")", 1);
+                answers.put("Don't pay the kicker cost", 0);
+                throw new CastStepStop(request, cast -> interactionHandlerRegistry.begin(gameData,
+                        new PendingInteraction.ColorChoice(playerId, null, null,
+                                new ChoiceContext.CastStepChoice(cast, CastStep.KICKER, face, answers, List.of()),
+                                new ArrayList<>(answers.keySet()), "Pay the kicker cost of " + face.getName() + "?")));
+            }
+            request = request.answering(CastStep.KICKER);
+        }
+        if (request.isOpen(CastStep.X)) {
+            ManaCost manaCost = gameData.manaCostOf(face);
+            // A modal spell's X, and a modal double-faced card's back face's, is announced beside the X that
+            // selects its modes or its face.
+            boolean modalX = modalOf(face) != null || physicalCard.isModalDoubleFaced() && face != physicalCard;
+            if (paysManaCost && manaCost != null && manaCost.hasX()) {
+                int minimum = Math.max(0, face.getMinimumXValue());
+                int maximum = maxX(gameData, playerId, zone, face, request.kicked());
+                if (maximum > minimum) {
+                    CastRequest asked = request;
+                    Map<String, Integer> answers = Map.of(ChoiceContext.CastStepChoice.MODAL_X, modalX ? 1 : 0);
+                    throw new CastStepStop(asked, cast -> interactionHandlerRegistry.begin(gameData,
+                            PendingInteraction.XValueChoice.forCastStep(playerId, minimum, maximum,
+                                    GameText.builder().text("Choose a value for X to cast ")
+                                            .ref(FaceDownVisibility.ref(gameData, face)).text(".").build(),
+                                    GameText.of(FaceDownVisibility.ref(gameData, face)),
+                                    gameData.baseManaCostOf(face),
+                                    new ChoiceContext.CastStepChoice(cast, CastStep.X, face, answers, List.of()))));
+                }
+                request = withX(request, minimum, modalX);
+            } else {
+                request = request.answering(CastStep.X);
+            }
+        }
+        if (request.isOpen(CastStep.TARGETS)) {
+            Card prepared = face.createRuntimeCopy();
+            List<CardEffect> effects = new ArrayList<>(prepared.getCastingCostsAndSpellEffects());
+            int xValue = request.xValue();
+            if (modalOf(face) != null) {
+                additionalSpellCostService.extractAndRemove(gameData, playerId, prepared, effects, false);
+                xValue = spellCastingService.prepareModalSpellCast(gameData, playerId, prepared, effects,
+                        request.xValue(), false, request.kicked());
+            }
+            if (needsTarget(prepared, effects)) {
+                List<UUID> candidates = exileCastTargetSupport.firstSlotCandidates(gameData, prepared, effects,
+                        playerId);
+                boolean hasLegalTargets = prepared.getMaxTargets() > 1
+                        ? exileCastTargetSupport.hasLegalTargetSet(gameData, prepared, playerId)
+                        : !candidates.isEmpty();
+                if (!hasLegalTargets) {
+                    throw new IllegalStateException("The spell has no legal target");
+                }
+                int targetX = xValue;
+                throw new CastStepStop(request, cast -> freeCastTargetSupport.begin(gameData, playerId,
+                        new PermanentChoiceContext.CastStepTargets(cast), prepared, effects, targetX,
+                        cast.request().kicked(), candidates, "Choose a target for " + face.getName() + "."));
+            }
+            request = request.answering(CastStep.TARGETS);
+        }
+        throw new CastStepStop(request, null);
+    }
+
+    /**
+     * Whether the cast is offered {@code kicker}: a kicker of mana alone, with no {X}, that its caster could pay with
+     * the spell's mana cost (CR 601.2b, 702.33), and, when kicking the spell asks for targets, with those targets.
+     */
+    private boolean offersKicker(GameData gameData, UUID playerId, Zone zone, Card face, KickerEffect kicker) {
+        return kicker.hasManaCost() && !new ManaCost(kicker.cost()).hasX()
+                && FreeCastCostAnnouncementSupport.nonManaKickerCosts(kicker).isEmpty()
+                && freeCastCostAnnouncementSupport.kickerPayableWithManaCost(gameData, playerId, face, zone, kicker)
+                && freeCastTargetSupport.kickedTargetsExist(gameData, face, playerId);
+    }
+
+    /** The greatest X its caster's mana could pay for {@code face}'s mana cost, with its kicker when it is kicked. */
+    private int maxX(GameData gameData, UUID playerId, Zone zone, Card face, boolean kicked) {
+        KickerEffect kicker = kicked ? gameData.kickerOf(face) : null;
+        String cost = gameData.baseManaCostOf(face) + (kicker != null && kicker.hasManaCost() ? kicker.cost() : "");
+        int tax = castingCostService.getCastCostModifier(gameData, playerId, face, 0, zone);
+        ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
+        return new ManaCost(cost).calculateMaxX(potential, ManaSpendRules.contextFor(manaSpendRules, gameData,
+                playerId, potential, new ManaPaidFor.Spell(face)), tax);
+    }
+
+    /** {@code request} with X {@code x}, the modal X when {@code modalX}, the X step closed. */
+    static CastRequest withX(CastRequest request, int x, boolean modalX) {
+        CastRequest.Builder builder = request.answering(CastStep.X).toBuilder();
+        return (modalX ? builder.modalXValue(x) : builder.xValue(x)).build();
+    }
+
+    private static boolean needsTarget(Card card, List<CardEffect> effects) {
+        return EffectResolution.needsTarget(effects, List.of(), card.isAuraThatRequiresAttachment(),
+                card.isEnchantPlayer())
+                || EffectResolution.requiresTargetOnlyThroughTargetGroup(card, effects, card.getTargetFilter());
+    }
+}

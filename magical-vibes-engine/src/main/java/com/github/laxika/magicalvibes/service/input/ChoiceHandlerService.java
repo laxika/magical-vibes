@@ -158,7 +158,7 @@ public class ChoiceHandlerService {
     private final org.springframework.beans.factory.ObjectProvider<com.github.laxika.magicalvibes.service.effect.normalfx.VentureIntoDungeonEffectHandler> ventureHandlerProvider;
     private final org.springframework.beans.factory.ObjectProvider<com.github.laxika.magicalvibes.service.GameService> gameServiceProvider;
     private final org.springframework.beans.factory.ObjectProvider<com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport> exileFreeCastSupportProvider;
-    private final org.springframework.beans.factory.ObjectProvider<com.github.laxika.magicalvibes.service.effect.normalfx.ExileResolutionCastSupport> exileResolutionCastSupportProvider;
+    private final org.springframework.beans.factory.ObjectProvider<com.github.laxika.magicalvibes.service.spell.CastSessionService> castSessionServiceProvider;
     private final org.springframework.beans.factory.ObjectProvider<com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport> freeCastCostAnnouncementSupportProvider;
     private final org.springframework.beans.factory.ObjectProvider<com.github.laxika.magicalvibes.service.effect.mayfx.CopyImprintedCardAndMayCastCopyHandler> exileCopyCastHandlerProvider;
     private final org.springframework.beans.factory.ObjectProvider<MayCastHandlerService> mayCastHandlerServiceProvider;
@@ -854,8 +854,8 @@ public class ChoiceHandlerService {
             exileReducedCastSupport.completeFaceChoice(gameData, player, colorName, ctx);
             return;
         }
-        if (colorChoice.context() instanceof ChoiceContext.PaidExileCastFaceChoice ctx) {
-            exileResolutionCastSupportProvider.getObject().completeFaceChoice(gameData, player, colorName, ctx);
+        if (colorChoice.context() instanceof ChoiceContext.CastStepChoice ctx) {
+            castSessionServiceProvider.getObject().answerChoice(gameData, player, colorName, ctx);
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.FreeCastQueueFaceChoice ctx) {
