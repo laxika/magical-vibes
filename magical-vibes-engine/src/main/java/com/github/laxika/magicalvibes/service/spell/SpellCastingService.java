@@ -8883,7 +8883,8 @@ public class SpellCastingService {
             payments++;
         }
         if (paysManaCost && gameData.baseManaCostOf(card) != null && phyrexianLifePayment(gameData, player.getId(),
-                gameData.baseManaCostOf(card) + additionalManaCost, phyrexianLifeCount, xValue, additionalGenericCost) > 0) {
+                new ManaPaidFor.Spell(card), gameData.baseManaCostOf(card) + additionalManaCost, phyrexianLifeCount,
+                xValue, additionalGenericCost) > 0) {
             payments++;
         }
         if (paysManaCost && paysLifeEqualToManaValueInsteadOfManaCost(gameData, player.getId(), card,
@@ -8901,7 +8902,8 @@ public class SpellCastingService {
     public int nonHandManaCostLifePayments(GameData gameData, UUID playerId, Card card, int xValue,
                                            String replacementManaCost) {
         String manaCost = replacementManaCost != null ? replacementManaCost : gameData.baseManaCostOf(card);
-        return manaCost != null && phyrexianLifePayment(gameData, playerId, manaCost, null, xValue,
+        return manaCost != null && phyrexianLifePayment(gameData, playerId, new ManaPaidFor.Spell(card), manaCost,
+                null, xValue,
                 castingCostService.getCastCostModifier(gameData, playerId, card)) > 0 ? 1 : 0;
     }
 
@@ -8931,14 +8933,14 @@ public class SpellCastingService {
      * the cost and {@code additionalGenericCost} need. Leaving out cost reductions the payment applies later only
      * makes this pay more with life, so a Lich's Duel Mastery question it predicts may go unused, never unasked.
      */
-    private int phyrexianLifePayment(GameData gameData, UUID playerId, String manaCost, Integer phyrexianLifeCount,
-                                     int xValue, int additionalGenericCost) {
-        return manaCost == null ? 0 : phyrexianLifePayment(gameData, playerId, new ManaCost(manaCost),
+    private int phyrexianLifePayment(GameData gameData, UUID playerId, ManaPaidFor paidFor, String manaCost,
+                                     Integer phyrexianLifeCount, int xValue, int additionalGenericCost) {
+        return manaCost == null ? 0 : phyrexianLifePayment(gameData, playerId, paidFor, new ManaCost(manaCost),
                 phyrexianLifeCount, xValue, additionalGenericCost);
     }
 
-    private int phyrexianLifePayment(GameData gameData, UUID playerId, ManaCost manaCost, Integer phyrexianLifeCount,
-                                     int xValue, int additionalGenericCost) {
+    private int phyrexianLifePayment(GameData gameData, UUID playerId, ManaPaidFor paidFor, ManaCost manaCost,
+                                     Integer phyrexianLifeCount, int xValue, int additionalGenericCost) {
         ManaCost cost = manaCost;
         if (gameQueryService.canPayBlackManaWithLife(gameData, playerId)) {
             cost = cost.withBlackManaAsPhyrexian();
@@ -8955,7 +8957,7 @@ public class SpellCastingService {
         }
         int restDemand = Math.max(0, (cost.hasX() ? xValue : 0) + additionalGenericCost);
         return cost.payPhyrexianManaAuto(manaSpendRules.openedForQuestion(gameData, playerId, new ManaPool(pool),
-                new ManaPaidFor.Other()), restDemand);
+                paidFor), restDemand);
     }
 
     /**
@@ -8983,7 +8985,8 @@ public class SpellCastingService {
                                                String faceUpManaCost, int xValue) {
         int payments = (lifeCost != null && lifeCost.amount() > 0 ? 1 : 0)
                 + (faceUpManaCost != null
-                        && phyrexianLifePayment(gameData, player.getId(), faceUpManaCost, null, xValue, 0) > 0 ? 1 : 0);
+                        && phyrexianLifePayment(gameData, player.getId(), ManaPaidFor.turnFaceUp(null, null),
+                        faceUpManaCost, null, xValue, 0) > 0 ? 1 : 0);
         Set<UUID> asked = withLifePaymentSacrifice(gameData, player, Set.of(), payments);
         return !asked.isEmpty() && askCostSacrificesFirst(gameData, player, asked);
     }
@@ -13209,7 +13212,8 @@ public class SpellCastingService {
         if (pool == null) {
             throw new IllegalStateException("Not enough mana to play land");
         }
-        manaSpendRules.withPermissions(gameData, playerId, pool, new ManaPaidFor.Other(), () -> {
+        // Playing a land is a special action (CR 116.2a).
+        manaSpendRules.withPermissions(gameData, playerId, pool, new ManaPaidFor.SpecialAction(), () -> {
             if (!cost.canPay(pool)) {
                 throw new IllegalStateException("Not enough mana to play land");
             }
@@ -13274,7 +13278,13 @@ public class SpellCastingService {
             spent = lifeLossPool.endSpendLog();
             gameData.playerManaPools.put(playerId, pool);
         }
-        pool.spendUnits(spent);
+        ManaPool.OpenPayment previousPayment = manaSpendRules.openPayment(gameData, playerId, pool,
+                new ManaPaidFor.Spell(castFace));
+        try {
+            pool.spendUnits(spent);
+        } finally {
+            pool.openPayment(previousPayment);
+        }
         return paid;
     }
 
@@ -13303,7 +13313,6 @@ public class SpellCastingService {
                 kicked, collectEvidenceCostPaid, castTargetIds);
         gameData.addSpellCastManaSpent(card.getId(), payment.manaSpent());
         recordSpentManaSources(gameData, card, unitsSpent);
-        manaSpendRules.applySpellRiders(gameData, playerId, card, unitsSpent);
         return payment.phyrexianManaPaidWithLife();
     }
 
@@ -13407,7 +13416,6 @@ public class SpellCastingService {
         notifyTaxPayment(gameData, playerId, card, effectiveXValue, sourceZone, false, false);
         gameData.addSpellCastManaSpent(card.getId(), payment.manaSpent());
         recordSpentManaSources(gameData, card, unitsSpent);
-        manaSpendRules.applySpellRiders(gameData, playerId, card, unitsSpent);
         return payment.phyrexianManaPaidWithLife();
     }
 
@@ -13657,7 +13665,8 @@ public class SpellCastingService {
                                         boolean anyManaType, boolean collectEvidenceCostPaid,
                                         String replacementManaCost, List<UUID> castTargetIds, boolean castFaceDown) {
         ManaPool pool = gameData.playerManaPools.get(playerId);
-        Set<ManaRider> previousFiringRiders = manaSpendRules.spendFiringRidersFirst(gameData, playerId, card);
+        Set<ManaRider> previousFiringRiders = manaSpendRules.spendFiringRidersFirst(gameData, playerId,
+                castFaceDown ? CastingPermissionService.faceDownSpellCharacteristics(card) : card);
         final Zone effectiveSourceZone = playerId.equals(gameData.commandCastPlayerId) ? Zone.COMMAND : sourceZone;
         // Every payment made for this spell may spend the restricted mana units it meets.
         ManaPool.OpenPayment previousPayment = manaSpendRules.openPayment(gameData, playerId, pool,
@@ -14921,8 +14930,10 @@ public class SpellCastingService {
             }
             ManaPool pool = gameData.playerManaPools.get(playerId);
             int before = pool.getTotalAllMana();
+            // The kicker is part of the spell's total cost (CR 601.2f): its mana is judged against the kicked spell
+            // with the X announced for it, which its mana value counts on the stack (CR 202.3e).
             ManaPool.OpenPayment previousPayment = manaSpendRules.openPayment(gameData, playerId, pool,
-                    ManaPaidFor.Spell.kicked(card, true));
+                    ManaPaidFor.Spell.of(card, true, kickerXValue));
             try {
                 if (kickerCost.hasX() && kickerEffect.hasXColorRestriction()) {
                     if (kickerEffect.xUsesEachColorAtMostOnce()

@@ -857,7 +857,17 @@ public sealed interface ChoiceContext {
 
     }
 
-    record KickedSpellManaColorChoice(UUID playerId, int amount) implements ChoiceContext {}
+    /** Choosing the color of mana spendable only on kicked spells, produced by a source with {@code provenance}. */
+    record KickedSpellManaColorChoice(UUID playerId, int amount, ManaProvenance provenance) implements ChoiceContext {
+
+        public KickedSpellManaColorChoice {
+            provenance = provenance == null ? ManaProvenance.NONE : provenance;
+        }
+
+        public KickedSpellManaColorChoice(UUID playerId, int amount) {
+            this(playerId, amount, ManaProvenance.NONE);
+        }
+    }
 
     record PersistentManaColorChoice(UUID playerId, int amount) implements ChoiceContext {}
     record PersistentSpellOnlyManaColorChoice(UUID playerId, int amount, boolean anyColorCombination)
@@ -1494,17 +1504,41 @@ public sealed interface ChoiceContext {
         }
     }
 
+    /** Choosing two different colors of restricted mana, produced by a source with {@code provenance}. */
     record DifferentColorManaChoice(UUID playerId, int amount, ManaSpendRestriction restriction,
-                                    ManaColor firstColor) implements ChoiceContext {}
+                                    ManaColor firstColor, ManaProvenance provenance) implements ChoiceContext {
 
+        public DifferentColorManaChoice {
+            provenance = provenance == null ? ManaProvenance.NONE : provenance;
+        }
+
+        public DifferentColorManaChoice(UUID playerId, int amount, ManaSpendRestriction restriction,
+                                        ManaColor firstColor) {
+            this(playerId, amount, restriction, firstColor, ManaProvenance.NONE);
+        }
+    }
+
+    /** Choosing the color of mana spendable only on creatures' abilities, produced by a source with {@code provenance}. */
     record CreatureAbilityManaColorChoice(UUID playerId, int amount, List<ManaColor> fixedColorOptions,
-                                           UUID recipientPlayerId) implements ChoiceContext {
+                                           UUID recipientPlayerId, ManaProvenance provenance)
+            implements ChoiceContext {
+
+        public CreatureAbilityManaColorChoice {
+            provenance = provenance == null ? ManaProvenance.NONE : provenance;
+        }
+
         public CreatureAbilityManaColorChoice(UUID playerId, int amount, List<ManaColor> fixedColorOptions) {
-            this(playerId, amount, fixedColorOptions, null);
+            this(playerId, amount, fixedColorOptions, null, ManaProvenance.NONE);
         }
 
         public CreatureAbilityManaColorChoice withRecipientPlayerId(UUID recipientPlayerId) {
-            return new CreatureAbilityManaColorChoice(playerId, amount, fixedColorOptions, recipientPlayerId);
+            return new CreatureAbilityManaColorChoice(playerId, amount, fixedColorOptions, recipientPlayerId,
+                    provenance);
+        }
+
+        public CreatureAbilityManaColorChoice withProvenance(ManaProvenance newProvenance) {
+            return new CreatureAbilityManaColorChoice(playerId, amount, fixedColorOptions, recipientPlayerId,
+                    newProvenance);
         }
     }
 

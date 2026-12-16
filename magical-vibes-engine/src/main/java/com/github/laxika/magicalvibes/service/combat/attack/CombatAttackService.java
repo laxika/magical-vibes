@@ -15,7 +15,11 @@ import com.github.laxika.magicalvibes.model.rules.AttackEvent;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSpendContext;
+import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -155,6 +159,9 @@ public class CombatAttackService {
     private com.github.laxika.magicalvibes.service.trigger.pipeline.AttackTriggers attackTriggers;
     @Autowired @Lazy
     private LifeSupport lifeSupport;
+
+    @Autowired @Lazy
+    private ManaSpendRules manaSpendRules;
 
     @Autowired @Lazy
     private DepartureService departureService;
@@ -718,12 +725,8 @@ public class CombatAttackService {
         }
         List<ManaColor> phyrexianPayments = phyrexianPaymentsByDefender.values().stream()
                 .flatMap(List::stream).toList();
-        int phyrexianTaxedAttackerCount = 1;
-        if (totalTax > 0) {
-            ManaPool pool = gameData.playerManaPools.get(playerId);
-            if (pool.getTotal() < totalTax) {
-                throw new IllegalStateException("Not enough mana to pay attack tax (" + totalTax + " required)");
-            }
+        if (totalTax > 0 && !canPayCombatMana(gameData, playerId, gameData.playerManaPools.get(playerId), totalTax)) {
+            throw new IllegalStateException("Not enough mana to pay attack tax (" + totalTax + " required)");
         }
 
         // Validate the Phyrexian portion before paying any attack costs. Costs must be
@@ -732,11 +735,8 @@ public class CombatAttackService {
         int phyrexianLifeCost = 0;
         if (!phyrexianPayments.isEmpty()) {
             ManaPool simulatedPool = new ManaPool(gameData.playerManaPools.get(playerId));
-            if (totalTax > 0) {
-                payGenericManaPreservingPhyrexianColors(
-                        simulatedPool, totalTax, phyrexianPayments, phyrexianTaxedAttackerCount);
-            }
-            phyrexianLifeCost = payPhyrexianAttackTax(simulatedPool, phyrexianPayments, phyrexianTaxedAttackerCount);
+            phyrexianLifeCost = 2 * payCombatMana(gameData, playerId, simulatedPool, totalTax,
+                    phyrexianPaymentsByDefender).values().stream().mapToInt(Integer::intValue).sum();
             // A player who can't lose life can't pay life (CR 119.8).
             if (phyrexianLifeCost > 0 && !gameQueryService.canPlayerLoseLife(gameData, playerId)) {
                 throw new IllegalStateException("Can't lose life to pay Phyrexian attack tax");
@@ -775,24 +775,23 @@ public class CombatAttackService {
                 .map(battlefield::get)
                 .toList();
 
-        // Pay attack tax (uniform per-attacker + per-creature aura taxes)
-        if (totalTax > 0) {
-            payGenericManaPreservingPhyrexianColors(
-                    gameData.playerManaPools.get(playerId), totalTax, phyrexianPayments, phyrexianTaxedAttackerCount);
-        }
+        // Pay attack tax (uniform per-attacker + per-creature aura taxes) and Phyrexian attack tax (e.g. Norn's
+        // Annex — {W/P} per attacker)
+        Map<UUID, Integer> lifeSymbolsByDefender = totalTax > 0 || !phyrexianPayments.isEmpty()
+                ? payCombatMana(gameData, playerId, gameData.playerManaPools.get(playerId), totalTax,
+                phyrexianPaymentsByDefender)
+                : Map.of();
         defenderTaxByTaxingPlayer.forEach((taxingPlayerId, manaPaid) ->
                 ActionEvents.taxPaid(gameData, playerId, taxingPlayerId, manaPaid));
 
-        // Pay Phyrexian attack tax (e.g. Norn's Annex — {W/P} per attacker)
         if (!phyrexianPayments.isEmpty()) {
-            ManaPool pool = gameData.playerManaPools.get(playerId);
             int lifeCost = 0;
             for (Map.Entry<UUID, List<ManaColor>> defenderPayments : phyrexianPaymentsByDefender.entrySet()) {
-                int defenderLifeCost = payPhyrexianAttackTax(pool, defenderPayments.getValue(), 1);
-                lifeCost += defenderLifeCost;
+                int lifeSymbols = lifeSymbolsByDefender.getOrDefault(defenderPayments.getKey(), 0);
+                lifeCost += 2 * lifeSymbols;
                 // Each {W/P} symbol paid with life is unpaid mana and costs 2 life, so the mana actually paid is
                 // the symbol count minus the symbols paid with life (Tax Taker counts only that mana).
-                int manaPaid = defenderPayments.getValue().size() - defenderLifeCost / 2;
+                int manaPaid = defenderPayments.getValue().size() - lifeSymbols;
                 if (manaPaid > 0) {
                     ActionEvents.taxPaid(gameData, playerId, defenderPayments.getKey(), manaPaid);
                 }
@@ -2020,77 +2019,54 @@ public class CombatAttackService {
         return result;
     }
 
-    public void payGenericMana(ManaPool pool, int amount) {
-        int remaining = amount;
-        while (remaining > 0) {
-            ManaColor highestColor = null;
-            int highestCount = 0;
-            for (ManaColor color : ManaColor.values()) {
-                int count = pool.get(color);
-                if (count > highestCount) {
-                    highestCount = count;
-                    highestColor = color;
-                }
-            }
-            if (highestColor != null) {
-                pool.remove(highestColor);
-                remaining--;
-            } else {
-                break;
-            }
-        }
+    /**
+     * Whether {@code playerId} can pay {@code amount} generic mana from {@code pool} as a cost to attack or block
+     * (CR 508.1h, 509.1d): mana restricted to other payments, such as spells, doesn't count.
+     */
+    public boolean canPayCombatMana(GameData gameData, UUID playerId, ManaPool pool, int amount) {
+        return pool != null && combatManaCost(amount, "").canPay(pool, combatCostContext(gameData, playerId), 0, 0);
     }
 
-    private void payGenericManaPreservingPhyrexianColors(ManaPool pool, int amount,
-                                                          List<ManaColor> paymentsPerAttacker,
-                                                          int attackerCount) {
-        if (paymentsPerAttacker.isEmpty()) {
-            payGenericMana(pool, amount);
-            return;
-        }
-
-        EnumMap<ManaColor, Integer> reserved = new EnumMap<>(ManaColor.class);
-        for (ManaColor color : paymentsPerAttacker) {
-            reserved.merge(color, attackerCount, Integer::sum);
-        }
-
-        int remaining = amount;
-        while (remaining > 0) {
-            ManaColor bestColor = null;
-            int bestSurplus = Integer.MIN_VALUE;
-            int bestCount = 0;
-            for (ManaColor color : ManaColor.values()) {
-                int count = pool.get(color);
-                if (count <= 0) {
-                    continue;
-                }
-                int surplus = count - reserved.getOrDefault(color, 0);
-                if (surplus > bestSurplus || (surplus == bestSurplus && count > bestCount)) {
-                    bestColor = color;
-                    bestSurplus = surplus;
-                    bestCount = count;
-                }
-            }
-            if (bestColor == null) {
-                return;
-            }
-            pool.remove(bestColor);
-            remaining--;
-        }
-    }
-
-    private int payPhyrexianAttackTax(ManaPool pool, List<ManaColor> paymentsPerAttacker, int attackerCount) {
-        int lifeCost = 0;
-        for (int i = 0; i < attackerCount; i++) {
-            for (ManaColor color : paymentsPerAttacker) {
-                if (pool.get(color) > 0) {
-                    pool.remove(color);
+    /**
+     * Pays from {@code pool} {@code playerId}'s mana costs to attack or block (CR 508.1h, 509.1d, 508.1j): {@code generic}
+     * generic mana and, per attacked player, the Phyrexian symbols of {@code phyrexianByDefender} (one colour per
+     * symbol), each paid with mana while that leaves the rest of the payment payable, otherwise left for 2 life. The
+     * payment spends only mana it may be spent on, as the payer's spending permissions let it.
+     *
+     * @return how many Phyrexian symbols are left to be paid with life, per attacked player
+     * @throws IllegalStateException if the mana can't be paid
+     */
+    public Map<UUID, Integer> payCombatMana(GameData gameData, UUID playerId, ManaPool pool, int generic,
+                                            Map<UUID, List<ManaColor>> phyrexianByDefender) {
+        ManaSpendContext context = combatCostContext(gameData, playerId);
+        StringBuilder paidWithMana = new StringBuilder();
+        Map<UUID, Integer> lifeSymbols = new LinkedHashMap<>();
+        phyrexianByDefender.forEach((defenderId, colors) -> {
+            int paidWithLife = 0;
+            for (ManaColor color : colors) {
+                String symbol = "{" + color.getCode() + "}";
+                if (combatManaCost(generic, paidWithMana + symbol).canPay(pool, context, 0, 0)) {
+                    paidWithMana.append(symbol);
                 } else {
-                    lifeCost += 2;
+                    paidWithLife++;
                 }
             }
+            lifeSymbols.put(defenderId, paidWithLife);
+        });
+        ManaCost cost = combatManaCost(generic, paidWithMana.toString());
+        if (!cost.canPay(pool, context, 0, 0)) {
+            throw new IllegalStateException("Not enough mana to pay combat costs");
         }
-        return lifeCost;
+        cost.pay(pool, context, 0, 0);
+        return lifeSymbols;
+    }
+
+    private static ManaCost combatManaCost(int generic, String coloredSymbols) {
+        return new ManaCost((generic > 0 ? "{" + generic + "}" : "") + coloredSymbols);
+    }
+
+    private ManaSpendContext combatCostContext(GameData gameData, UUID playerId) {
+        return ManaSpendRules.contextFor(manaSpendRules, gameData, playerId, new ManaPaidFor.CombatCost());
     }
 
     /**

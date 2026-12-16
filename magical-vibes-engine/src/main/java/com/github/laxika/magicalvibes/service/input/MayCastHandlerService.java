@@ -2528,8 +2528,9 @@ public class MayCastHandlerService {
                 costStr, 0, costModifier, Zone.EXILE).withLife(madnessLifeCost, cardToCast.getName() + "'s madness cost");
 
         if (cardToCast.hasType(CardType.LAND)) {
-            ManaSpendRules.withPermissions(manaSpendRules, gameData, player.getId(), pool, new ManaPaidFor.Other(),
-                    () -> cost.pay(pool));
+            // Playing a land is a special action (CR 116.2a).
+            ManaSpendRules.withPermissions(manaSpendRules, gameData, player.getId(), pool,
+                    new ManaPaidFor.SpecialAction(), () -> cost.pay(pool));
             if (madnessLifeCost > 0) {
                 lifeSupport.applyLifePayment(gameData, player.getId(), madnessLifeCost, madnessPayment.lifeSource());
             }

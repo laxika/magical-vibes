@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -147,6 +148,33 @@ class PropagandaTest extends BaseCardTest {
 
         declareAttackers(player2, List.of(0));
 
+        assertThat(gd.getLife(player1.getId())).isEqualTo(18);
+    }
+
+    @Test
+    @DisplayName("Mana spendable only to cast spells can't pay the attack cost")
+    void spellOnlyManaCannotPayAttackCost() {
+        harness.addToBattlefield(player1, new Propaganda());
+        addCreatureReady(player2, new GrizzlyBears());
+        new ManaRestriction.Spells().applyTo(gd.playerManaPools.get(player2.getId()), ManaColor.COLORLESS, 2);
+
+        assertThatThrownBy(() -> declareAttackers(player2, List.of(0)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Not enough mana to pay attack tax");
+        assertThat(gd.getLife(player1.getId())).isEqualTo(20);
+    }
+
+    @Test
+    @DisplayName("Mana that can't be spent to cast spells pays the attack cost")
+    void manaThatCannotCastSpellsPaysAttackCost() {
+        harness.addToBattlefield(player1, new Propaganda());
+        addCreatureReady(player2, new GrizzlyBears());
+        new ManaRestriction.SpellsProhibited().applyTo(gd.playerManaPools.get(player2.getId()), ManaColor.COLORLESS, 1);
+        new ManaRestriction.Powerstone().applyTo(gd.playerManaPools.get(player2.getId()), ManaColor.COLORLESS, 1);
+
+        declareAttackers(player2, List.of(0));
+
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotalAllMana()).isZero();
         assertThat(gd.getLife(player1.getId())).isEqualTo(18);
     }
 

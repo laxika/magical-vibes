@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.service.effect.mayfx;
 
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -25,6 +28,8 @@ public class AddRestrictedManaWhenLandTappedForManaMayHandler implements MayEffe
 
     private final GameLogService gameLogService;
     private final InputCompletionService inputCompletionService;
+    private final GameQueryService gameQueryService;
+    private final ManaAbilityManaSupport manaAbilityManaSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -39,7 +44,11 @@ public class AddRestrictedManaWhenLandTappedForManaMayHandler implements MayEffe
         if (!accepted || pool == null) {
             gameLogService.append(gameData, GameLog.playerDeclinesAbility(player.getUsername(), ability.sourceCard()));
         } else {
-            mana.restriction().applyTo(pool, mana.color(), amount);
+            // The mana's source is the triggered ability's source (CR 106.3), not the land tapped.
+            Permanent source = ability.sourcePermanentId() != null
+                    ? gameQueryService.findPermanentById(gameData, ability.sourcePermanentId()) : null;
+            mana.restriction().applyTo(pool, mana.color(), amount, manaAbilityManaSupport.provenanceOf(gameData,
+                    source != null ? source : ability.sourcePermanentSnapshot()));
             gameLogService.append(gameData, GameLog.cardThen(ability.sourceCard(),
                     " — " + gameData.playerIdToName.get(ability.choicePlayerId())
                             + " adds " + amount + " additional " + mana.color().name().toLowerCase()

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -32,6 +33,7 @@ public class AwardRestrictedManaOfColorsEffectHandler implements NormalEffectHan
     private final AmountEvaluationService amountEvaluationService;
     private final GameLogService gameLogService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
+    private final ManaAbilityManaSupport manaAbilityManaSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -56,7 +58,8 @@ public class AwardRestrictedManaOfColorsEffectHandler implements NormalEffectHan
         if (e.colors().size() == 1) {
             ManaColor manaColor = ManaProductionSupport.effectiveColor(
                     gameData, controllerId, e.colors().getFirst());
-            e.restriction().applyTo(gameData.playerManaPools.get(controllerId), manaColor, picks);
+            e.restriction().applyTo(gameData.playerManaPools.get(controllerId), manaColor, picks,
+                    manaAbilityManaSupport.provenanceOf(gameData, source));
             appendLog(gameData, controllerId, picks, manaColor, e);
             return;
         }

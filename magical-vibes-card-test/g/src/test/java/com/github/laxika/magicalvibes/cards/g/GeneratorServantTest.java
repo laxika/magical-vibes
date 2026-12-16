@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.cards.g;
 
 import com.github.laxika.magicalvibes.cards.d.Divination;
+import com.github.laxika.magicalvibes.cards.d.Duskwalker;
 import com.github.laxika.magicalvibes.cards.m.ManaReflection;
 import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -18,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({GeneratorServant.class, RuneclawBear.class, Divination.class, ManaReflection.class})
+@CardUsed({GeneratorServant.class, RuneclawBear.class, Divination.class, ManaReflection.class, Duskwalker.class})
 class GeneratorServantTest extends BaseCardTest {
 
     @Test
@@ -46,6 +48,23 @@ class GeneratorServantTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, findPermanent(player1, "Runeclaw Bear"), Keyword.HASTE)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A creature spell whose kicker is paid for with Generator Servant's mana gains haste")
+    void creatureWhoseKickerIsPaidWithServantManaGainsHaste() {
+        addCreatureReady(player1, new GeneratorServant());
+        harness.activateAbility(player1, 0, null, null);
+
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.setHand(player1, List.of(new Duskwalker()));
+        harness.castKickedCreature(player1, 0);
+        harness.passBothPriorities();
+
+        Permanent duskwalker = findPermanent(player1, "Duskwalker");
+        assertThat(duskwalker.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        assertThat(gqs.hasKeyword(gd, duskwalker, Keyword.HASTE)).isTrue();
     }
 
     @Test

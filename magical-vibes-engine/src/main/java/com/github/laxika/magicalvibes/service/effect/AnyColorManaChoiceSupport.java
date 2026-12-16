@@ -170,6 +170,19 @@ public final class AnyColorManaChoiceSupport {
                     && choiceContext instanceof ChoiceContext.MulticoloredSpellManaColorChoice multicoloredChoice) {
             choiceContext = multicoloredChoice.withCaveSource(true);
         }
+        ManaProvenance sourceProvenance = ManaProvenance.NONE
+                .withIf(fromSnowSource, ManaSourceTrait.SNOW)
+                .withIf(fromCaveSource, ManaSourceTrait.CAVE)
+                .withIf(fromDesertSource, ManaSourceTrait.DESERT)
+                .withIf(fromCreature, ManaSourceTrait.CREATURE)
+                .withIf(isNonTreasureArtifactSource(sourceCard), ManaSourceTrait.ARTIFACT)
+                .withIf(fromTreasureSource, ManaSourceTrait.TREASURE);
+        if (choiceContext instanceof ChoiceContext.KickedSpellManaColorChoice kickedChoice) {
+            choiceContext = new ChoiceContext.KickedSpellManaColorChoice(kickedChoice.playerId(),
+                    kickedChoice.amount(), sourceProvenance);
+        } else if (choiceContext instanceof ChoiceContext.CreatureAbilityManaColorChoice creatureAbilityChoice) {
+            choiceContext = creatureAbilityChoice.withProvenance(sourceProvenance);
+        }
         if (fromDesertSource && choiceContext instanceof ChoiceContext.ManaColorChoice manaColorChoice) {
             choiceContext = manaColorChoice.withDesertSource(true);
         } else if (fromDesertSource
@@ -207,29 +220,28 @@ public final class AnyColorManaChoiceSupport {
             UUID manaRecipientId = recipientPlayerId != null ? recipientPlayerId : playerId;
             ManaPool manaPool = gameData.playerManaPools.get(manaRecipientId);
             ManaColor effectiveColor = ManaProductionSupport.effectiveColor(gameData, playerId, allowedColors.get(0));
+            ManaProvenance provenance = ManaProvenance.NONE
+                    .withIf(fromSnowSource, ManaSourceTrait.SNOW)
+                    .withIf(fromCaveSource, ManaSourceTrait.CAVE)
+                    .withIf(fromDesertSource, ManaSourceTrait.DESERT)
+                    .withIf(fromCreature, ManaSourceTrait.CREATURE)
+                    .withIf(isNonTreasureArtifactSource(sourceCard), ManaSourceTrait.ARTIFACT)
+                    .withIf(fromTreasureSource, ManaSourceTrait.TREASURE);
+            if (effect.tracksProducingSourceForSpellCastTriggers() && sourcePermanentId != null) {
+                provenance = provenance.withSpellCastTriggerSource(sourcePermanentId);
+            }
             if (effect.restriction() == ManaSpendRestriction.CREATURE_COLORS_ABILITIES
                     || effect.restriction() == ManaSpendRestriction.CREATURE_ABILITIES) {
                 new ManaRestriction.CreatureAbilities(effect.restriction() == ManaSpendRestriction.CREATURE_ABILITIES)
-                        .applyTo(manaPool, effectiveColor, amount);
+                        .applyTo(manaPool, effectiveColor, amount, provenance);
             } else if (effect.restriction() == ManaSpendRestriction.KICKED_SPELLS) {
-                new ManaRestriction.KickedCosts().applyTo(manaPool, effectiveColor, amount);
+                new ManaRestriction.KickedCosts().applyTo(manaPool, effectiveColor, amount, provenance);
             } else if (effect.restriction() == ManaSpendRestriction.COMMANDER_ONLY) {
-                new ManaRestriction.CommanderSpells().applyTo(manaPool, effectiveColor, amount);
+                new ManaRestriction.CommanderSpells().applyTo(manaPool, effectiveColor, amount, provenance);
             } else if (effect.restriction() == ManaSpendRestriction.COMMANDER_COLOR_IDENTITY_WITH_ENTRY_COUNTERS) {
-                manaPool.add(effectiveColor, amount,
-                        ManaProvenance.NONE.withIf(fromTreasureSource, ManaSourceTrait.TREASURE));
+                manaPool.add(effectiveColor, amount, provenance);
                 manaPool.addRider(effectiveColor, amount, new ManaRider.CommanderCounters());
             } else {
-                ManaProvenance provenance = ManaProvenance.NONE
-                        .withIf(fromSnowSource, ManaSourceTrait.SNOW)
-                        .withIf(fromCaveSource, ManaSourceTrait.CAVE)
-                        .withIf(fromDesertSource, ManaSourceTrait.DESERT)
-                        .withIf(fromCreature, ManaSourceTrait.CREATURE)
-                        .withIf(isNonTreasureArtifactSource(sourceCard), ManaSourceTrait.ARTIFACT)
-                        .withIf(fromTreasureSource, ManaSourceTrait.TREASURE);
-                if (effect.tracksProducingSourceForSpellCastTriggers() && sourcePermanentId != null) {
-                    provenance = provenance.withSpellCastTriggerSource(sourcePermanentId);
-                }
                 manaPool.add(effectiveColor, amount, provenance);
                 if (effect.grantsCommanderCounter()) {
                     manaPool.addRider(effectiveColor, amount, new ManaRider.CommanderCounters());

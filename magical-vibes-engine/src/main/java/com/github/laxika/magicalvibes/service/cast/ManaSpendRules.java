@@ -112,7 +112,7 @@ public class ManaSpendRules {
     public ManaPool.OpenPayment openPayment(GameData gameData, UUID playerId, ManaPool pool, ManaPaidFor paidFor,
                                             ManaSpendPermissions extra) {
         return pool.openPayment(new ManaPool.OpenPayment(acceptedFor(gameData, playerId, pool, paidFor),
-                permissionsFor(gameData, playerId, paidFor).or(extra)));
+                permissionsFor(gameData, playerId, paidFor).or(extra), paidFor instanceof ManaPaidFor.Spell));
     }
 
     /**
@@ -124,7 +124,7 @@ public class ManaSpendRules {
     public ManaPool.OpenPayment openPermissions(GameData gameData, UUID playerId, ManaPool pool, ManaPaidFor paidFor) {
         ManaPool.OpenPayment open = pool.getOpenPayment();
         return pool.openPayment(new ManaPool.OpenPayment(open == null ? null : open.accepted(),
-                permissionsFor(gameData, playerId, paidFor)));
+                permissionsFor(gameData, playerId, paidFor), paidFor instanceof ManaPaidFor.Spell));
     }
 
     /**
@@ -132,7 +132,8 @@ public class ManaSpendRules {
      * {@link com.github.laxika.magicalvibes.model.ManaCost} call that takes no {@link ManaSpendContext}, with the
      * permissions that apply to it ({@link #permissionsFor}) open on the pool as well as the open payment's, so it may
      * spend mana as they let it be however it was reached (CR 609.4b: the payer's own apply to every cost they pay).
-     * The restricted mana it may spend stays as the open payment says; the open payment is put back afterwards. A
+     * The restricted mana it may spend stays as the open payment says (with none judged, the units whose restriction
+     * {@code paidFor} meets); the open payment is put back afterwards. A
      * {@code null} pool runs {@code payment} as it is.
      */
     public <T> T withPermissions(GameData gameData, UUID playerId, ManaPool pool, ManaPaidFor paidFor,
@@ -150,14 +151,18 @@ public class ManaSpendRules {
 
     /**
      * Opens on {@code pool} the permissions that apply to {@code playerId}'s payment for {@code paidFor}
-     * ({@link #permissionsFor}) as well as the open payment's, keeping the restricted mana it may spend, for the
-     * payments that follow until the caller restores, with {@link ManaPool#openPayment}, the payment this returns, the
-     * one open before ({@link #withPermissions(GameData, UUID, ManaPool, ManaPaidFor, Supplier)} for one payment).
+     * ({@link #permissionsFor}) as well as the open payment's, keeping the restricted mana it may spend (with none
+     * judged, the units whose restriction {@code paidFor} meets), for the payments that follow until the caller
+     * restores, with {@link ManaPool#openPayment}, the payment this returns, the one open before
+     * ({@link #withPermissions(GameData, UUID, ManaPool, ManaPaidFor, Supplier)} for one payment).
      */
     public ManaPool.OpenPayment addPermissions(GameData gameData, UUID playerId, ManaPool pool, ManaPaidFor paidFor) {
         ManaPool.OpenPayment open = pool.getOpenPayment();
-        pool.openPayment(new ManaPool.OpenPayment(open == null ? null : open.accepted(),
-                permissionsFor(gameData, playerId, paidFor).or(open == null ? null : open.permissions())));
+        Set<ManaRestriction> accepted = open != null && open.accepted() != null ? open.accepted()
+                : acceptedFor(gameData, playerId, pool, paidFor);
+        pool.openPayment(new ManaPool.OpenPayment(accepted,
+                permissionsFor(gameData, playerId, paidFor).or(open == null ? null : open.permissions()),
+                open != null && open.spell() || paidFor instanceof ManaPaidFor.Spell));
         return open;
     }
 
@@ -322,6 +327,15 @@ public class ManaSpendRules {
     }
 
     /**
+     * {@link #contextFor(GameData, UUID, ManaPaidFor)} by {@code rules}, for a service that may have been built
+     * without them (a unit test's): with no {@code rules}, a payment of {@code paidFor}'s kind with no permission.
+     */
+    public static ManaSpendContext contextFor(ManaSpendRules rules, GameData gameData, UUID playerId,
+                                              ManaPaidFor paidFor) {
+        return rules == null ? ManaSpendContext.of(paidFor.purpose()) : rules.contextFor(gameData, playerId, paidFor);
+    }
+
+    /**
      * Whether mana carrying {@code restriction} may be spent on a payment by {@code playerId} for {@code paidFor}
      * (CR 106.6). Spells, abilities and special actions are judged in full; any other payment only by its kind
      * ({@link ManaPaymentPredicate#acceptsEvery}). The shape of the cost being paid (it contains {X}, it is a
@@ -480,7 +494,7 @@ public class ManaSpendRules {
         if (riot) {
             gameData.spellsGrantedRiotOnEntry.add(spellId);
         }
-        int counters = additionalCounters + commanderCounterUnits * commandZoneCasts(gameData, playerId, spell);
+        int counters = additionalCounters + commanderCounterUnits * commandZoneCasts(gameData, spell);
         if (counters > 0) {
             gameData.spellAdditionalEnterCounters.merge(spellId, counters, Integer::sum);
         }
@@ -531,11 +545,11 @@ public class ManaSpendRules {
                 .anyMatch(commander -> commander.getId().equals(spell.getId()));
     }
 
-    /** How many times {@code spell}, a commander, has been cast from the command zone, this cast included. */
-    private static int commandZoneCasts(GameData gameData, UUID playerId, Card spell) {
-        int previousCommandZoneCasts = gameData.commanderTaxByCardId.getOrDefault(spell.getId(), 0) / 2;
-        boolean castFromCommandZone = playerId.equals(gameData.commandCastPlayerId)
-                && spell.getId().equals(gameData.commandCastCardId);
-        return previousCommandZoneCasts + (castFromCommandZone ? 1 : 0);
+    /**
+     * How many times {@code spell}, a commander, has been cast from the command zone, this cast included: the riders
+     * apply as it becomes cast, when the cast has already added its {2} to the commander tax.
+     */
+    private static int commandZoneCasts(GameData gameData, Card spell) {
+        return gameData.commanderTaxByCardId.getOrDefault(spell.getId(), 0) / 2;
     }
 }

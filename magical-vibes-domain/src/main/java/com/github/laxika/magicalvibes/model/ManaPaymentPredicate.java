@@ -12,8 +12,7 @@ import java.util.UUID;
  * The payments mana carrying a restriction may be spent on (CR 106.6), as a predicate over what a payment pays for
  * ({@link ManaPaidFor}). The engine's {@code ManaSpendRules} judges it against a payment it knows in full. A payment
  * that only says what kind it is is judged by {@link #acceptsEvery}: the mana may be spent on it only when the
- * predicate accepts every payment of that kind. A payment of kind {@link Purpose#OTHER} doesn't say what it pays for
- * and is judged as a spell, since nearly all of them are.
+ * predicate accepts every payment of that kind.
  */
 public sealed interface ManaPaymentPredicate {
 
@@ -32,21 +31,16 @@ public sealed interface ManaPaymentPredicate {
         return false;
     }
 
-    /** {@code purpose}, with a payment that doesn't say what it pays for judged as a spell. */
-    private static Purpose judged(Purpose purpose) {
-        return purpose == Purpose.OTHER ? Purpose.SPELL : purpose;
-    }
-
     /** Casting a spell matching {@code spell}, or any spell when it is {@code null}. */
     record Spells(CardPredicate spell) implements ManaPaymentPredicate {
         @Override
         public boolean acceptsEvery(Purpose purpose) {
-            return judged(purpose) == Purpose.SPELL && spell == null;
+            return purpose == Purpose.SPELL && spell == null;
         }
 
         @Override
         public boolean acceptsNone(Purpose purpose) {
-            return judged(purpose) != Purpose.SPELL;
+            return purpose != Purpose.SPELL;
         }
     }
 
@@ -59,7 +53,7 @@ public sealed interface ManaPaymentPredicate {
 
         @Override
         public boolean acceptsNone(Purpose purpose) {
-            return judged(purpose) != Purpose.SPELL;
+            return purpose != Purpose.SPELL;
         }
     }
 
@@ -72,7 +66,7 @@ public sealed interface ManaPaymentPredicate {
 
         @Override
         public boolean acceptsNone(Purpose purpose) {
-            return judged(purpose) != Purpose.SPELL;
+            return purpose != Purpose.SPELL;
         }
     }
 
@@ -195,7 +189,7 @@ public sealed interface ManaPaymentPredicate {
 
         @Override
         public boolean acceptsNone(Purpose purpose) {
-            return judged(purpose) != Purpose.SPELL;
+            return purpose != Purpose.SPELL;
         }
     }
 
@@ -229,7 +223,8 @@ public sealed interface ManaPaymentPredicate {
 
         @Override
         public boolean acceptsNone(Purpose purpose) {
-            return purpose == Purpose.SPELL || purpose == Purpose.ABILITY || purpose == Purpose.SPECIAL_ACTION;
+            return purpose == Purpose.SPELL || purpose == Purpose.ABILITY || purpose == Purpose.SPECIAL_ACTION
+                    || purpose == Purpose.COMBAT_COST;
         }
 
         @Override
@@ -250,7 +245,7 @@ public sealed interface ManaPaymentPredicate {
 
         @Override
         public boolean acceptsNone(Purpose purpose) {
-            return judged(purpose) != Purpose.SPELL;
+            return purpose != Purpose.SPELL;
         }
     }
 
@@ -263,7 +258,7 @@ public sealed interface ManaPaymentPredicate {
 
         @Override
         public boolean acceptsNone(Purpose purpose) {
-            return judged(purpose) != Purpose.SPELL;
+            return purpose != Purpose.SPELL;
         }
     }
 
@@ -276,7 +271,7 @@ public sealed interface ManaPaymentPredicate {
 
         @Override
         public boolean acceptsNone(Purpose purpose) {
-            return judged(purpose) != Purpose.SPELL;
+            return purpose != Purpose.SPELL;
         }
     }
 
@@ -289,7 +284,7 @@ public sealed interface ManaPaymentPredicate {
 
         @Override
         public boolean acceptsNone(Purpose purpose) {
-            return judged(purpose) != Purpose.SPELL;
+            return purpose != Purpose.SPELL;
         }
     }
 
@@ -315,7 +310,7 @@ public sealed interface ManaPaymentPredicate {
 
         @Override
         public boolean acceptsNone(Purpose purpose) {
-            return judged(purpose) != Purpose.SPELL;
+            return purpose != Purpose.SPELL;
         }
     }
 
@@ -328,7 +323,7 @@ public sealed interface ManaPaymentPredicate {
 
         @Override
         public boolean acceptsNone(Purpose purpose) {
-            return judged(purpose) != Purpose.SPELL;
+            return purpose != Purpose.SPELL;
         }
     }
 
@@ -341,7 +336,7 @@ public sealed interface ManaPaymentPredicate {
 
         @Override
         public boolean acceptsNone(Purpose purpose) {
-            return judged(purpose) != Purpose.SPELL;
+            return purpose != Purpose.SPELL;
         }
     }
 

@@ -825,6 +825,17 @@ class ManaSpendRulesTest {
 
             assertThat(gd.spellAdditionalEnterCounters).doesNotContainKey(spell.getId());
         }
+
+        @Test
+        @DisplayName("Commander counter mana gives a counter per unit per command-zone cast, the cast that paid it included")
+        void commanderCountersCountCommandZoneCastsIncludingThisOne() {
+            gd.playerCommanders.put(playerId, List.of(spell));
+            gd.commanderTaxByCardId.put(spell.getId(), 4);
+
+            rules.applySpellRiders(gd, playerId, spell, spent(new ManaRider.CommanderCounters(), 1));
+
+            assertThat(gd.spellAdditionalEnterCounters).containsEntry(spell.getId(), 2);
+        }
     }
 
     @Nested
@@ -990,7 +1001,7 @@ class ManaSpendRulesTest {
             when(gameQueryService.canSpendWhiteManaAsAnyColor(gd, playerId)).thenReturn(true);
             when(gameQueryService.canSpendWhiteManaAsAnyColorWithoutRestriction(gd, playerId)).thenReturn(true);
 
-            assertThat(rules.permissionsFor(gd, playerId, new ManaPaidFor.Other())).isEqualTo(
+            assertThat(rules.permissionsFor(gd, playerId, new ManaPaidFor.ResolutionCost())).isEqualTo(
                     new ManaSpendPermissions(false, true, true, AnyManaSpending.NONE, false, false));
         }
 
@@ -1102,14 +1113,18 @@ class ManaSpendRulesTest {
         }
 
         @Test
-        @DisplayName("With no payment open, a payment made with permissions judges restricted mana as before")
+        @DisplayName("With no payment open, a payment made with permissions judges restricted mana by what it pays for")
         void withPermissionsWithNothingOpen() {
             when(gameQueryService.canSpendWhiteManaAsRed(gd, playerId)).thenReturn(true);
 
-            ManaPool.OpenPayment during = rules.withPermissions(gd, playerId, pool, new ManaPaidFor.Other(),
+            new ManaRestriction.Spells().applyTo(pool, ManaColor.RED, 1);
+            new ManaRestriction.SpellsProhibited().applyTo(pool, ManaColor.RED, 1);
+
+            ManaPool.OpenPayment during = rules.withPermissions(gd, playerId, pool, new ManaPaidFor.ResolutionCost(),
                     pool::getOpenPayment);
 
-            assertThat(during.accepted()).isNull();
+            assertThat(during.accepted()).containsExactly(new ManaRestriction.SpellsProhibited());
+            assertThat(during.spell()).isFalse();
             assertThat(during.permissions().whiteAsRed()).isTrue();
             assertThat(pool.getOpenPayment()).isNull();
         }
@@ -1122,7 +1137,7 @@ class ManaSpendRulesTest {
             };
 
             assertThatThrownBy(() -> rules.withPermissions(gd, playerId, pool,
-                    new ManaPaidFor.Other(), failing)).isInstanceOf(IllegalStateException.class);
+                    new ManaPaidFor.ResolutionCost(), failing)).isInstanceOf(IllegalStateException.class);
 
             assertThat(pool.getOpenPayment()).isNull();
         }
@@ -1130,10 +1145,10 @@ class ManaSpendRulesTest {
         @Test
         @DisplayName("Without rules, or without a pool, the payment runs as it is")
         void withPermissionsWithoutRulesOrPool() {
-            assertThat(ManaSpendRules.withPermissions(null, gd, playerId, pool, new ManaPaidFor.Other(),
+            assertThat(ManaSpendRules.withPermissions(null, gd, playerId, pool, new ManaPaidFor.ResolutionCost(),
                     pool::getOpenPayment)).isNull();
-            assertThat(rules.withPermissions(gd, playerId, null, new ManaPaidFor.Other(), () -> true)).isTrue();
-            assertThat(ManaSpendRules.openedForQuestion(null, gd, playerId, pool, new ManaPaidFor.Other()))
+            assertThat(rules.withPermissions(gd, playerId, null, new ManaPaidFor.ResolutionCost(), () -> true)).isTrue();
+            assertThat(ManaSpendRules.openedForQuestion(null, gd, playerId, pool, new ManaPaidFor.ResolutionCost()))
                     .isSameAs(pool);
             assertThat(pool.getOpenPayment()).isNull();
         }
@@ -1143,7 +1158,7 @@ class ManaSpendRulesTest {
         void openedForQuestionKeepsPermissions() {
             when(gameQueryService.canSpendManaAsAnyColor(gd, playerId)).thenReturn(true);
 
-            ManaPool question = rules.openedForQuestion(gd, playerId, new ManaPool(pool), new ManaPaidFor.Other());
+            ManaPool question = rules.openedForQuestion(gd, playerId, new ManaPool(pool), new ManaPaidFor.ResolutionCost());
 
             assertThat(question.getOpenPermissions()).isEqualTo(AS_THOUGH_ANY_COLOR);
             assertThat(pool.getOpenPayment()).isNull();

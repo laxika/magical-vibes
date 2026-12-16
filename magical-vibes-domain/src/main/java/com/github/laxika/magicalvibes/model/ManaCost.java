@@ -1083,15 +1083,18 @@ public class ManaCost {
         return execute(pool, new Request(context, extraGeneric, null, Map.of(), PlainSource.ALL)).payment();
     }
 
-    /** Which unrestricted mana of the pool a payment may spend. */
+    /** Which mana of the pool a payment may spend. */
     private enum PlainSource {
         /** Every unit, plus the restricted mana the payment accepts. */
         ALL,
         /** Every unit and no restricted mana. */
         PLAIN_ONLY,
-        /** Only units produced by creatures, read through the pool's creature-mana totals. */
+        /**
+         * Only units produced by creatures, read through the pool's creature-mana totals, restricted ones the payment
+         * accepts included (Myr Superion).
+         */
         CREATURE,
-        /** Only units produced by basic lands. */
+        /** Only units produced by basic lands, restricted ones the payment accepts included. */
         BASIC_LAND
     }
 
@@ -1510,7 +1513,8 @@ public class ManaCost {
         for (Map.Entry<ManaUnit, Integer> entry : pool.getUnits().entrySet()) {
             ManaUnit unit = entry.getKey();
             if (!unit.isUnrestricted()) {
-                if (source == PlainSource.ALL && accepts(pool, context, unit.restriction())) {
+                if (source != PlainSource.PLAIN_ONLY && (sourceFilter == null || sourceFilter.test(unit))
+                        && accepts(pool, context, unit.restriction())) {
                     restrictedKinds.merge(unit.withExpiry(ManaExpiry.STEP), entry.getValue(), Integer::sum);
                 }
                 continue;

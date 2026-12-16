@@ -1041,10 +1041,10 @@ public class GameActionAvailabilityService {
                     false, Set.of(), false)
                     : cost.canPayWithAdditionalGenericCost(paymentPool, 0, effectiveAdditionalCost));
             if (canAfford && card.isRequiresCreatureMana()) {
-                canAfford = cost.canPayCreatureOnly(pool, effectiveAdditionalCost);
+                canAfford = cost.canPayCreatureOnly(paymentPool, effectiveAdditionalCost);
             }
             if (canAfford && card.isRequiresBasicLandMana()) {
-                canAfford = cost.canPayBasicLandOnly(pool, 0, effectiveAdditionalCost);
+                canAfford = cost.canPayBasicLandOnly(paymentPool, 0, effectiveAdditionalCost);
             }
             if (canAfford && canPayWaterbendCost(
                     gameData, playerId, card, paymentPool, cost, effectiveAdditionalCost)) {

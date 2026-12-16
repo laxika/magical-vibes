@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.ManaPayment;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -22,6 +23,8 @@ import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
+import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.event.VisualCueService;
@@ -54,6 +57,7 @@ public class SpellEvents {
     private final ObjectProvider<VisualCueService> visualCueService;
     private final DurationClock durationClock;
     private final AdditionalSpellCostService additionalSpellCostService;
+    private final ManaSpendRules manaSpendRules;
 
     public SpellEvents(@Lazy GameQueryService gameQueryService,
                        @Lazy PredicateEvaluationService predicateEvaluationService,
@@ -61,7 +65,8 @@ public class SpellEvents {
                        @Lazy TriggeredAbilityQueueService triggeredAbilityQueueService,
                        ObjectProvider<VisualCueService> visualCueService,
                        @Lazy DurationClock durationClock,
-                       @Lazy AdditionalSpellCostService additionalSpellCostService) {
+                       @Lazy AdditionalSpellCostService additionalSpellCostService,
+                       @Lazy ManaSpendRules manaSpendRules) {
         this.gameQueryService = gameQueryService;
         this.predicateEvaluationService = predicateEvaluationService;
         this.playerInputService = playerInputService;
@@ -69,6 +74,7 @@ public class SpellEvents {
         this.visualCueService = visualCueService;
         this.durationClock = durationClock;
         this.additionalSpellCostService = additionalSpellCostService;
+        this.manaSpendRules = manaSpendRules;
     }
 
     /** {@code spellCard} became cast by {@code castingPlayerId} from their hand. */
@@ -120,6 +126,7 @@ public class SpellEvents {
     public void cast(GameData gameData, Card spellCard, UUID castingPlayerId, Zone castZone,
                      ExiledCardEntry exiledFrom, boolean castFaceDown) {
         recordCastDuringResolution(gameData, spellCard, castingPlayerId);
+        applyManaRiders(gameData, spellCard, castingPlayerId, castFaceDown);
         applyNextSpellRiders(gameData, spellCard, castingPlayerId, castFaceDown);
         emitSpellCastCue(gameData, spellCard);
         gameData.initializeCardIntensity(spellCard);
@@ -247,6 +254,23 @@ public class SpellEvents {
             }
         }
         return false;
+    }
+
+    /**
+     * Applies to {@code spellCard} as it becomes cast (CR 601.2i), its total cost paid, the riders of the mana units its
+     * payments spent, one effect per unit (CR 106.6, 106.6a), judged by the spell's characteristics: a face-down spell's
+     * are only those of a face-down spell (CR 708.4). Copy riders are delayed triggers the cast claims below.
+     */
+    private void applyManaRiders(GameData gameData, Card spellCard, UUID castingPlayerId, boolean castFaceDown) {
+        ManaPool pool = gameData.playerManaPools.get(castingPlayerId);
+        if (pool == null) {
+            return;
+        }
+        ManaPayment spent = pool.takeSpentSpellRiderMana();
+        if (spent.total() > 0) {
+            manaSpendRules.applySpellRiders(gameData, castingPlayerId, castFaceDown
+                    ? CastingPermissionService.faceDownSpellCharacteristics(spellCard) : spellCard, spent);
+        }
     }
 
     /**

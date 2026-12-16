@@ -402,6 +402,37 @@ class ManaPoolTest {
         }
 
         @Test
+        @DisplayName("Rider mana spent on a spell's payment is kept, once per unit, until the spell claims it")
+        void spentSpellRiderManaIsKeptUntilClaimed() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.RED, 2);
+            pool.addRider(ManaColor.RED, 2, riot);
+            pool.addRider(ManaColor.RED, 2, new ManaRider.CantBeCountered(false));
+            ManaUnit riderUnit = pool.getUnits().keySet().iterator().next();
+
+            pool.openPayment(new ManaPool.OpenPayment(null, null, true));
+            pool.remove(ManaColor.RED);
+            ManaPool copy = new ManaPool(pool);
+
+            assertThat(pool.takeSpentSpellRiderMana().units()).containsExactly(Map.entry(riderUnit, 1));
+            assertThat(pool.takeSpentSpellRiderMana().units()).isEmpty();
+            assertThat(copy.takeSpentSpellRiderMana().units()).containsExactly(Map.entry(riderUnit, 1));
+        }
+
+        @Test
+        @DisplayName("Rider mana spent on a payment that isn't a spell's is not kept for a spell")
+        void spentRiderManaOutsideSpellPaymentIsNotKept() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.RED, 1);
+            pool.addRider(ManaColor.RED, 1, riot);
+
+            pool.openPayment(new ManaPool.OpenPayment(null, null));
+            pool.remove(ManaColor.RED);
+
+            assertThat(pool.takeSpentSpellRiderMana().units()).isEmpty();
+        }
+
+        @Test
         @DisplayName("Mana that becomes colorless keeps its restriction and riders")
         void colorChangeKeepsRestrictionAndRiders() {
             ManaPool pool = new ManaPool();
@@ -761,7 +792,13 @@ class ManaPoolTest {
             assertThat(pool.accepts(ManaSpendContext.of(ManaSpendContext.Purpose.SPELL),
                     new ManaRestriction.Spells())).isTrue();
             assertThat(pool.accepts(ManaSpendContext.of(ManaSpendContext.Purpose.OTHER),
-                    new ManaRestriction.Spells())).isTrue();
+                    new ManaRestriction.Spells())).isFalse();
+            assertThat(pool.accepts(ManaSpendContext.of(ManaSpendContext.Purpose.COMBAT_COST),
+                    new ManaRestriction.Spells())).isFalse();
+            assertThat(pool.accepts(ManaSpendContext.of(ManaSpendContext.Purpose.COMBAT_COST),
+                    new ManaRestriction.SpellsProhibited())).isTrue();
+            assertThat(pool.accepts(ManaSpendContext.of(ManaSpendContext.Purpose.OTHER),
+                    new ManaRestriction.SpellsProhibited())).isFalse();
             assertThat(pool.accepts(ManaSpendContext.of(ManaSpendContext.Purpose.ABILITY),
                     new ManaRestriction.Spells())).isFalse();
             assertThat(pool.accepts(ManaSpendContext.of(ManaSpendContext.Purpose.ABILITY),

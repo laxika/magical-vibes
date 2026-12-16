@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.b.BloodrockCyclops;
 import com.github.laxika.magicalvibes.cards.k.KarnLiberated;
 import com.github.laxika.magicalvibes.cards.i.InvasionOfZendikar;
+import com.github.laxika.magicalvibes.cards.m.MycosynthLattice;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -26,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({NornsAnnex.class, GrizzlyBears.class, BloodrockCyclops.class, KarnLiberated.class,
-        InvasionOfZendikar.class})
+        InvasionOfZendikar.class, MycosynthLattice.class})
 class NornsAnnexTest extends BaseCardTest {
 
     @Test
@@ -311,5 +312,20 @@ class NornsAnnexTest extends BaseCardTest {
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
         assertThat(bears.isAttacking()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Mana spent as though it were any color (Mycosynth Lattice) pays the white part of the attack cost")
+    void manaOfAnyColorPermissionPaysWhite() {
+        harness.setLife(player2, 20);
+        harness.addToBattlefield(player1, new NornsAnnex());
+        harness.addToBattlefield(player1, new MycosynthLattice());
+        addCreatureReady(player2, new GrizzlyBears());
+        harness.addMana(player2, ManaColor.RED, 1);
+
+        declareAttackers(player2, List.of(0));
+
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
     }
 }

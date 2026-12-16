@@ -3982,8 +3982,9 @@ public class AbilityActivationService {
      *
      * @return {@code true} when the activation stopped to ask
      */
-    private boolean askPhyrexianLifeFirst(GameData gameData, UUID playerId, ManaCost cost, int xValue,
-                                          int additionalGenericCost, GameData.ActivationRequestReplay replay) {
+    private boolean askPhyrexianLifeFirst(GameData gameData, UUID playerId, ManaPaidFor paidFor, ManaCost cost,
+                                          int xValue, int additionalGenericCost,
+                                          GameData.ActivationRequestReplay replay) {
         ManaCost payable = gameQueryService.canPayBlackManaWithLife(gameData, playerId)
                 ? cost.withBlackManaAsPhyrexian() : cost;
         ManaPool pool = gameData.playerManaPools.get(playerId);
@@ -3992,7 +3993,7 @@ public class AbilityActivationService {
         }
         int restDemand = Math.max(0, (payable.hasX() ? xValue : 0) + additionalGenericCost);
         if (payable.payPhyrexianManaAuto(manaSpendRules.openedForQuestion(gameData, playerId, new ManaPool(pool),
-                new ManaPaidFor.Other()), restDemand) <= 0) {
+                paidFor), restDemand) <= 0) {
             return false;
         }
         List<com.github.laxika.magicalvibes.model.DepartureIntent> sacrifices =
@@ -4899,7 +4900,8 @@ public class AbilityActivationService {
         validateImprintedCopyXValue(gameData, permanent, abilityEffects, effectiveXValue);
 
         if (effectiveManaCost != null && activationStart.equals(ActivationStartState.of(gameData, playerId))
-                && askPhyrexianLifeFirst(gameData, playerId, effectiveManaCost, effectiveXValue,
+                && askPhyrexianLifeFirst(gameData, playerId, abilityPaidFor(permanent, ability), effectiveManaCost,
+                effectiveXValue,
                 additionalGenericCost - creatureManaPaymentIds.size(),
                 new GameData.ActivationRequestReplay(player, permanent.getId(), preResolvedSource != null,
                         permanentIndex, abilityIndex, xValue, targetId, targetZone, discardCardIndex,
@@ -4948,7 +4950,9 @@ public class AbilityActivationService {
             // No base mana cost but targeting tax applies — pay generic mana for the tax
             ManaPool pool = gameData.playerManaPools.get(playerId);
             ManaCost taxCost = new ManaCost("{" + (additionalGenericCost - creatureManaPaymentCount) + "}");
-            ManaPayment unitsSpent = pool.recordSpending(() -> taxCost.pay(pool));
+            ManaSpendContext taxContext = manaSpendRules.contextFor(gameData, playerId,
+                    abilityPaidFor(permanent, ability));
+            ManaPayment unitsSpent = pool.recordSpending(() -> taxCost.pay(pool, taxContext, 0, 0));
             gameData.abilityActivationUsedTreasureMana.put(permanent.getCard().getId(),
                     unitsSpent.count(ManaSourceTrait.TREASURE) > 0);
         } else {

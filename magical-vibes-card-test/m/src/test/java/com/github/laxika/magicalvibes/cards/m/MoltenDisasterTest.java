@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.Test;
@@ -152,5 +153,22 @@ class MoltenDisasterTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         assertThatThrownBy(() -> harness.castInstant(player2, 0, player1.getId()))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("Kicked with X 2, mana spendable only on spells with mana value 4 or greater pays for it, kicker included")
+    void kickedWithXPaysWithManaValueRestrictedMana() {
+        harness.setLife(player2, 20);
+        harness.setHand(player1, List.of(new MoltenDisaster()));
+        new ManaRestriction.ManaValueAtLeastFourSpells().applyTo(gd.playerManaPools.get(player1.getId()),
+                ManaColor.RED, 5);
+        harness.ensurePriority(player1);
+
+        gs.playCard(gd, player1, CastRequest.forCard(0).xValue(2).kicked(true).build());
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        harness.passBothPriorities();
+        harness.assertLife(player2, 18);
     }
 }

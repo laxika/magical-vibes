@@ -15,13 +15,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 class ManaPaymentPredicateTest {
 
     @Test
-    @DisplayName("Spells accepts every spell payment, and other payments that aren't classified, only without a filter")
+    @DisplayName("Spells accepts every spell payment only without a filter, and no payment that doesn't say it is a spell")
     void spellsAcceptsEverySpellPayment() {
         ManaPaymentPredicate anySpell = new ManaPaymentPredicate.Spells(null);
         ManaPaymentPredicate legendary = new ManaPaymentPredicate.Spells(new CardSupertypePredicate(CardSupertype.LEGENDARY));
 
         assertThat(anySpell.acceptsEvery(Purpose.SPELL)).isTrue();
-        assertThat(anySpell.acceptsEvery(Purpose.OTHER)).isTrue();
+        assertThat(anySpell.acceptsNone(Purpose.OTHER)).isTrue();
+        assertThat(anySpell.acceptsNone(Purpose.COMBAT_COST)).isTrue();
         assertThat(anySpell.acceptsNone(Purpose.ABILITY)).isTrue();
         assertThat(legendary.acceptsEvery(Purpose.SPELL)).isFalse();
         assertThat(legendary.acceptsNone(Purpose.SPELL)).isFalse();

@@ -41,7 +41,9 @@ public record ManaSpendContext(Purpose purpose,
         SPECIAL_ACTION,
         /** A cost paid while a spell or ability resolves, such as Mana Leak's or an echo cost. */
         RESOLUTION_COST,
-        /** Any other payment. */
+        /** A cost to attack or to block (CR 508.1h, 509.1d). */
+        COMBAT_COST,
+        /** A payment that doesn't say what it pays for: it spends no mana restricted to some payments. */
         OTHER
     }
 

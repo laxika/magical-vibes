@@ -66,6 +66,33 @@ public class ManaAbilityManaSupport {
     }
 
     /**
+     * What mana produced by an ability of {@code source}, or by a spell with it as its source, records about its
+     * source (CR 106.3: the source of mana an ability produces is the ability's source), as {@code source} is now:
+     * snow, a Cave, a Desert, a basic land, a creature, legendary, an artifact or a Treasure, able to produce two or
+     * more colors. {@link ManaProvenance#NONE} when there is no source.
+     */
+    public ManaProvenance provenanceOf(GameData gameData, Permanent source) {
+        if (source == null) {
+            return ManaProvenance.NONE;
+        }
+        Source facts = sourceOf(gameData, source);
+        boolean artifact = gameQueryService.isArtifact(gameData, source);
+        boolean treasure = GameQueryService.permanentHasSubtype(source, CardSubtype.TREASURE);
+        return ManaProvenance.NONE
+                .withIf(facts.snow(), ManaSourceTrait.SNOW)
+                .withIf(facts.cave(), ManaSourceTrait.CAVE)
+                .withIf(facts.desert(), ManaSourceTrait.DESERT)
+                .withIf(facts.basicLand(), ManaSourceTrait.BASIC_LAND)
+                .withIf(facts.creature(), ManaSourceTrait.CREATURE)
+                .withIf(gameQueryService.hasEffectiveSupertype(gameData, source, CardSupertype.LEGENDARY),
+                        ManaSourceTrait.LEGENDARY)
+                .withIf(artifact && !treasure, ManaSourceTrait.ARTIFACT)
+                .withIf(artifact && treasure, ManaSourceTrait.TREASURE)
+                .withIf(manaSourceColorSupport.canProduceMultipleColors(gameData, source),
+                        ManaSourceTrait.MULTICOLORED);
+    }
+
+    /**
      * Adds {@code amount} mana of {@code award}'s colour (as an effect changing mana types makes it) to
      * {@code playerId}'s pool from {@code permanent}; nothing when {@code amount} isn't positive. A counted amount is
      * logged with the number it came to.

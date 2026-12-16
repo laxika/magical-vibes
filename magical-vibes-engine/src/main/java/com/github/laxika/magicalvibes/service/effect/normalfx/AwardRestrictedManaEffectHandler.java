@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -25,6 +26,7 @@ public class AwardRestrictedManaEffectHandler implements NormalEffectHandlerBean
     private final GameQueryService gameQueryService;
     private final AmountEvaluationService amountEvaluationService;
     private final GameLogService gameLogService;
+    private final ManaAbilityManaSupport manaAbilityManaSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -47,7 +49,7 @@ public class AwardRestrictedManaEffectHandler implements NormalEffectHandlerBean
         }
         UUID controllerId = entry.getControllerId();
         ManaPool pool = gameData.playerManaPools.get(controllerId);
-        e.restriction().applyTo(pool, e.color(), amount,
+        e.restriction().applyTo(pool, e.color(), amount, manaAbilityManaSupport.provenanceOf(gameData, source),
                 source != null ? source.getChosenSubtype() : null);
 
         String playerName = gameData.playerIdToName.get(controllerId);

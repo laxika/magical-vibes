@@ -215,3 +215,12 @@ before/after diffs), with the rules behaviour unchanged unless a bug is found (t
   extras). Follow-ups: the AI's affordability checks open no permissions (needs `ManaSpendRules` in the AI, on copied
   pools); combat taxes bypass `ManaCost` (direct pool removal); move firing riders off the pool and delete the
   `OpenPayment` slot once every call passes a context.
+- **Step 13a, part A.** Every payment says what it pays for: combat taxes are `ManaPaidFor.CombatCost` (CR 508.1h,
+  509.1d) paid through `ManaCost` by `CombatAttackService.canPayCombatMana`/`payCombatMana`; `ManaPaidFor.Other` is
+  deleted and Purpose OTHER accepts no restricted mana. Non-copy riders are collected from the units spent under a
+  spell payment (`ManaPool.spentSpellRiderMana`) and applied once at `SpellEvents.cast` (CR 601.2i, 106.6a), judged
+  by face-down characteristics when cast face down; the kicker payment carries its X. Effect-added restricted mana
+  records provenance (`ManaAbilityManaSupport.provenanceOf`). CREATURE/BASIC_LAND source filters spend restricted
+  units the payment accepts. Fixes: spell-only mana no longer pays attack/block taxes; Powerstone/Thran Turbine mana
+  and Lattice/Celestial Dawn permissions apply to them; riders of mana spent on kicker/alternative costs apply;
+  Myr Superion accepts restricted creature mana and creature-trigger mana (ruling).

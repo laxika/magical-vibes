@@ -5,8 +5,8 @@ import com.github.laxika.magicalvibes.model.effect.EquipEffect;
 
 /**
  * What a mana payment pays for, as a restriction on the mana judges it (CR 106.6): a spell being cast, an
- * activated ability, a special action (CR 116.2), a cost paid while a spell or ability resolves, or a payment
- * whose caller doesn't say.
+ * activated ability, a special action (CR 116.2), a cost paid while a spell or ability resolves, a cost to attack or
+ * block, or a payment whose caller doesn't say.
  */
 public sealed interface ManaPaidFor {
 
@@ -142,11 +142,14 @@ public sealed interface ManaPaidFor {
         }
     }
 
-    /** A payment whose caller doesn't say what it pays for. */
-    record Other() implements ManaPaidFor {
+    /**
+     * A cost to attack or to block (CR 508.1h, 509.1d), such as Propaganda's or Ghostly Prison's: neither a spell nor
+     * an ability.
+     */
+    record CombatCost() implements ManaPaidFor {
         @Override
         public ManaSpendContext.Purpose purpose() {
-            return ManaSpendContext.Purpose.OTHER;
+            return ManaSpendContext.Purpose.COMBAT_COST;
         }
     }
 

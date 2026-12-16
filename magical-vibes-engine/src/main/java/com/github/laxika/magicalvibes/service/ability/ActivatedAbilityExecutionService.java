@@ -2051,7 +2051,8 @@ public class ActivatedAbilityExecutionService {
             if (entry.getValue() <= 0) {
                 continue;
             }
-            new ManaRestriction.ExiledCardSpell(exiledCard.getId()).applyTo(pool, entry.getKey(), entry.getValue());
+            new ManaRestriction.ExiledCardSpell(exiledCard.getId()).applyTo(pool, entry.getKey(), entry.getValue(),
+                    manaAbilityManaSupport.provenanceOf(gameData, permanent));
             added.append(("{" + entry.getKey().getCode() + "}").repeat(entry.getValue()));
         }
 

@@ -4,8 +4,11 @@ import com.github.laxika.magicalvibes.cards.a.AlloyMyr;
 import com.github.laxika.magicalvibes.cards.p.PriestOfUrabrask;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -16,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({MyrSuperion.class, AlloyMyr.class, PriestOfUrabrask.class})
+@CardUsed({MyrSuperion.class, AlloyMyr.class, PriestOfUrabrask.class, MagusOfTheVineyard.class})
 class MyrSuperionTest extends BaseCardTest {
 
     @Test
@@ -42,6 +45,51 @@ class MyrSuperionTest extends BaseCardTest {
         harness.castCreature(player1, 0);
 
         assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Myr Superion can be cast with creature-produced mana spendable only on creature spells")
+    void canCastWithRestrictedCreatureMana() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player1, List.of(new MyrSuperion()));
+        new ManaRestriction.CreatureSpells().applyTo(gd.playerManaPools.get(player1.getId()), ManaColor.GREEN, 2,
+                ManaProvenance.of(ManaSourceTrait.CREATURE));
+
+        harness.castCreature(player1, 0);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @DisplayName("Myr Superion can be cast with mana a creature's triggered ability adds")
+    void canCastWithManaFromCreatureTrigger() {
+        harness.addToBattlefield(player1, new MagusOfTheVineyard());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DRAW);
+        harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);
+        harness.passBothPriorities();
+        harness.setHand(player1, List.of(new MyrSuperion()));
+
+        harness.castCreature(player1, 0);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("Myr Superion can't be cast with creature-produced mana that can't be spent on spells")
+    void cannotCastWithCreatureManaThatCannotCastSpells() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player1, List.of(new MyrSuperion()));
+        new ManaRestriction.Abilities().applyTo(gd.playerManaPools.get(player1.getId()), ManaColor.GREEN, 2,
+                ManaProvenance.of(ManaSourceTrait.CREATURE));
+
+        assertThatThrownBy(() -> harness.castCreature(player1, 0))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
     }
 
     @Test

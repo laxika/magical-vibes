@@ -20,7 +20,6 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.rules.BlockEvent;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
@@ -539,8 +538,8 @@ public class CombatBlockService {
 
         // Block tax (e.g. Hipparion): the block is legal only if its additional cost can be paid.
         if (blockTaxTotal > 0) {
-            ManaPool pool = gameData.playerManaPools.get(defenderId);
-            if (pool.getTotal() < blockTaxTotal) {
+            if (!combatAttackService.canPayCombatMana(gameData, defenderId, gameData.playerManaPools.get(defenderId),
+                    blockTaxTotal)) {
                 throw new IllegalStateException("Not enough mana to pay block cost (" + blockTaxTotal + " required)");
             }
         }
@@ -587,7 +586,8 @@ public class CombatBlockService {
 
         // Pay the block tax now that all validation has passed.
         if (blockTaxTotal > 0) {
-            combatAttackService.payGenericMana(gameData.playerManaPools.get(defenderId), blockTaxTotal);
+            combatAttackService.payCombatMana(gameData, defenderId, gameData.playerManaPools.get(defenderId),
+                    blockTaxTotal, Map.of());
         }
         if (blockLifeTaxTotal > 0) {
             Map<Integer, Permanent> blockersByIndex = new HashMap<>();

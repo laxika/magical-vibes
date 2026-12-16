@@ -38,6 +38,11 @@ public class ManaPool {
      * ({@link #takeSpentCopyGrantingMana}). Each unit is its own delayed trigger (CR 106.6a).
      */
     private final EnumMap<ManaCopyRider, Integer> spentCopyRiderMana = new EnumMap<>(ManaCopyRider.class);
+    /**
+     * The units carrying a rider other than a copy rider spent on a spell's payment ({@link OpenPayment#spell}) since
+     * the spell that became cast last claimed them ({@link #takeSpentSpellRiderMana}).
+     */
+    private final LinkedHashMap<ManaUnit, Integer> spentSpellRiderMana = new LinkedHashMap<>();
     /** Traits whose mana the payment in progress spends last, keeping it for a later part of the cost. */
     private final EnumSet<ManaSourceTrait> keptTraits = EnumSet.noneOf(ManaSourceTrait.class);
     /** The spend logs open on this pool, innermost last; every spent unit is recorded in each. */
@@ -72,6 +77,7 @@ public class ManaPool {
         firingRiders = source.firingRiders;
         openPayment = source.openPayment;
         spentCopyRiderMana.putAll(source.spentCopyRiderMana);
+        spentSpellRiderMana.putAll(source.spentSpellRiderMana);
     }
 
     public void add(ManaColor color) {
@@ -170,7 +176,7 @@ public class ManaPool {
             }
         });
         if (openPayment != null) {
-            copy.openPayment = new OpenPayment(null, openPayment.permissions());
+            copy.openPayment = new OpenPayment(openPayment.accepted(), openPayment.permissions());
         }
         copy.firingRiders = firingRiders;
         return copy;
@@ -307,11 +313,28 @@ public class ManaPool {
         for (SpendLog log : openSpendLogs) {
             spent.forEach(log::spent);
         }
-        spent.forEach((unit, amount) -> unit.riders().forEach(rider -> {
-            if (rider instanceof ManaRider.Copy copy) {
-                spentCopyRiderMana.merge(copy.kind(), amount, Integer::sum);
+        boolean forSpell = openPayment != null && openPayment.spell();
+        spent.forEach((unit, amount) -> {
+            for (ManaRider rider : unit.riders()) {
+                if (rider instanceof ManaRider.Copy copy) {
+                    spentCopyRiderMana.merge(copy.kind(), amount, Integer::sum);
+                }
             }
-        }));
+            if (forSpell && unit.riders().stream().anyMatch(rider -> !(rider instanceof ManaRider.Copy))) {
+                spentSpellRiderMana.merge(unit, amount, Integer::sum);
+            }
+        });
+    }
+
+    /**
+     * Returns the units carrying a rider other than a copy rider spent on the payments of a spell
+     * ({@link OpenPayment#spell}) since the last claim, and forgets them. The spell claims them as it becomes cast,
+     * once every part of its total cost is paid, and its riders apply to it, one effect per unit (CR 106.6a).
+     */
+    public ManaPayment takeSpentSpellRiderMana() {
+        ManaPayment spent = new ManaPayment(spentSpellRiderMana);
+        spentSpellRiderMana.clear();
+        return spent;
     }
 
     /**
@@ -396,10 +419,7 @@ public class ManaPool {
     public void clear() {
         units.clear();
         spentCopyRiderMana.clear();
-        for (ManaColor color : ManaColor.values()) {
-        }
-        for (ManaColor color : ManaColor.values()) {
-        }
+        spentSpellRiderMana.clear();
     }
 
     public int get(ManaColor color) {
@@ -1195,12 +1215,19 @@ public class ManaPool {
      *                    accepts every payment of the context's kind are spendable
      * @param permissions the permissions to spend mana as though it were mana of another color or type that apply to
      *                    the payment (CR 609.4b)
+     * @param spell       whether the payment pays for casting a spell, so the riders of the units it spends are kept
+     *                    for that spell ({@link #takeSpentSpellRiderMana})
      */
-    public record OpenPayment(Set<ManaRestriction> accepted, ManaSpendPermissions permissions) {
+    public record OpenPayment(Set<ManaRestriction> accepted, ManaSpendPermissions permissions, boolean spell) {
 
         public OpenPayment {
             accepted = accepted == null ? null : Set.copyOf(accepted);
             permissions = permissions == null ? ManaSpendPermissions.NONE : permissions;
+        }
+
+        /** A payment in progress that doesn't pay for casting a spell. */
+        public OpenPayment(Set<ManaRestriction> accepted, ManaSpendPermissions permissions) {
+            this(accepted, permissions, false);
         }
     }
 
@@ -1231,7 +1258,8 @@ public class ManaPool {
      * context accepts it, when the restriction accepts any payment of a cost of the context's shape (see
      * {@link ManaPaymentPredicate#acceptsCost}), when the open payment ({@link #openPayment}) does, or, when no
      * payment is open or the open one judged no restrictions, when the restriction accepts every payment of the
-     * context's kind (see {@link ManaPaymentPredicate#acceptsEvery}).
+     * context's kind (see {@link ManaPaymentPredicate#acceptsEvery}); a payment that doesn't say what it pays for
+     * ({@link ManaSpendContext.Purpose#OTHER}) is of no kind.
      */
     public boolean accepts(ManaSpendContext context, ManaRestriction restriction) {
         if (context.accepts(restriction)) {
@@ -1244,13 +1272,17 @@ public class ManaPool {
         if (openPayment != null && openPayment.accepted() != null) {
             return openPayment.accepted().contains(restriction);
         }
-        return restriction instanceof ManaRestriction.UnitRestriction unit
+        return context.purpose() != ManaSpendContext.Purpose.OTHER
+                && restriction instanceof ManaRestriction.UnitRestriction unit
                 && unit.payments().acceptsEvery(context.purpose());
     }
 
     /** The restrictions of the units in this pool that accept every payment of kind {@code purpose}. */
     public Set<ManaRestriction> acceptedByEvery(ManaSpendContext.Purpose purpose) {
         Set<ManaRestriction> accepted = new HashSet<>();
+        if (purpose == ManaSpendContext.Purpose.OTHER) {
+            return accepted;
+        }
         for (ManaRestriction restriction : getUnitRestrictions()) {
             if (restriction instanceof ManaRestriction.UnitRestriction unit
                     && unit.payments().acceptsEvery(purpose)) {

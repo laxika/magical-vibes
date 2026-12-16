@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -16,6 +19,8 @@ import org.springframework.stereotype.Component;
 public class AwardTwoDifferentColorManaEffectHandler implements NormalEffectHandlerBean {
 
     private final InteractionHandlerRegistry interactionHandlerRegistry;
+    private final GameQueryService gameQueryService;
+    private final ManaAbilityManaSupport manaAbilityManaSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -25,8 +30,12 @@ public class AwardTwoDifferentColorManaEffectHandler implements NormalEffectHand
     @Override
     public void resolve(GameData gameData, StackEntry entry, CardEffect effect) {
         AwardTwoDifferentColorManaEffect manaEffect = (AwardTwoDifferentColorManaEffect) effect;
+        Permanent source = entry.getSourcePermanentId() != null
+                ? gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId()) : null;
         ChoiceContext.DifferentColorManaChoice context = new ChoiceContext.DifferentColorManaChoice(
-                entry.getControllerId(), manaEffect.amount(), manaEffect.restriction(), null);
+                entry.getControllerId(), manaEffect.amount(), manaEffect.restriction(), null,
+                manaAbilityManaSupport.provenanceOf(gameData,
+                        source != null ? source : entry.getSourcePermanentSnapshot()));
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                 entry.getControllerId(), null, null, context,
                 ManaColor.COLORS.stream().map(Enum::name).toList(),

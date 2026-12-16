@@ -244,6 +244,17 @@ public class LandManaReplacementService {
         }
     }
 
+    /** What the mana {@code event}'s land adds records about the land that produced it. */
+    public static ManaProvenance provenanceOf(LandManaEvent event) {
+        ChoiceContext.ManaColorChoice production = event.production();
+        return ManaProvenance.NONE
+                .withIf(production.fromSnowSource(), ManaSourceTrait.SNOW)
+                .withIf(production.fromCaveSource(), ManaSourceTrait.CAVE)
+                .withIf(production.fromDesertSource(), ManaSourceTrait.DESERT)
+                .withIf(production.fromBasicLandSource(), ManaSourceTrait.BASIC_LAND)
+                .withIf(production.fromCreature(), ManaSourceTrait.CREATURE);
+    }
+
     private void addOrAskForColor(GameData gameData, LandManaEvent event) {
         if (event.colors().size() != 1) {
             askForColor(gameData, event);
@@ -253,12 +264,7 @@ public class LandManaReplacementService {
         ManaColor color = event.colors().iterator().next();
         int amount = event.amount();
         ManaPool pool = gameData.playerManaPools.get(event.playerId());
-        ManaProvenance provenance = ManaProvenance.NONE
-                .withIf(production.fromSnowSource(), ManaSourceTrait.SNOW)
-                .withIf(production.fromCaveSource(), ManaSourceTrait.CAVE)
-                .withIf(production.fromDesertSource(), ManaSourceTrait.DESERT)
-                .withIf(production.fromBasicLandSource(), ManaSourceTrait.BASIC_LAND)
-                .withIf(production.fromCreature(), ManaSourceTrait.CREATURE);
+        ManaProvenance provenance = provenanceOf(event);
         if (event.restriction() != null) {
             event.restriction().applyTo(pool, color, amount, provenance);
             return;
