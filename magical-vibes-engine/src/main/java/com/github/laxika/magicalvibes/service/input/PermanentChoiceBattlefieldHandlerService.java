@@ -71,7 +71,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport
 import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileSelfAndReturnUnderOpponentControlEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GainControlOfDefendingPlayerCreatureAndAttackEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PopulateSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PreventCombatDamageByTargetCreatureIfSharesColorWithChosenPermanentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PutCounterOnEitherTargetPermanentEffectHandler;
@@ -158,7 +157,6 @@ public class PermanentChoiceBattlefieldHandlerService {
 
     private final PlayerInputService playerInputService;
 
-    private final GraveyardReturnSupport graveyardReturnSupport;
 
     private final BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
 
@@ -1510,13 +1508,6 @@ public class PermanentChoiceBattlefieldHandlerService {
     }
 
     public void handlePendingAuraPlacement(GameData gameData, UUID playerId, UUID permanentId) {
-        if (gameData.retetherOperation.isActive()) {
-            if (graveyardReturnSupport.completeRetetherAuraChoice(gameData, playerId, permanentId)) {
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-            }
-            return;
-        }
-
         Card auraCard = gameData.interaction.consumePendingAuraCard();
         Card auraOriginalCard = gameData.interaction.consumePendingAuraOriginalCard();
         UUID auraOwnerId = gameData.interaction.consumePendingAuraOwnerId();

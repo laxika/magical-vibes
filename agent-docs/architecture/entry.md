@@ -15,13 +15,13 @@ Owner: `BattlefieldPlacementService.restoreHiddenBattlefields`.
 Why: list order is the timestamp tiebreak, the trigger order and the wire index.
 
 ### Choose everything, then move everything (CR 603.6a, 303.4f)
-Multi-card puts collect every pick and every as-enters choice before any card leaves its zone, then enter as one batch; an answered choice resumes the batch, never one member. Every "return all [cards] to the battlefield" and every targeted "return up to N target cards to the battlefield" takes this path, its riders carried on each member (next entry). Auras choose among objects already on the battlefield; a return that limits what they may enchant (Retether's "only creatures can be enchanted this way") leaves the choice to the rule among those (`GraveyardReturnRiders.hostRestriction`), while `BattlefieldEntryCard.hosts` is an effect's own choice.
+Multi-card puts collect every pick and every as-enters choice before any card leaves its zone, then enter as one batch; an answered choice resumes the batch, never one member. Every graveyard return to the battlefield takes this path: return-alls, targeted "return up to N target cards", and chosen-card returns (`GraveyardReturnSupport.returnOwnGraveyardCardsTogether`, and `returnChosenGraveyardCardsTogether` for a `PendingGraveyardReturnBatch`, whose chosen cards stay in their graveyards, offered to no later choice, until the last choice), its riders carried on each member (next entry). Auras choose among objects already on the battlefield; a return that limits what they may enchant (Retether's "only creatures can be enchanted this way") leaves the choice to the rule among those (`GraveyardReturnRiders.hostRestriction`), while `BattlefieldEntryCard.hosts` is an effect's own choice.
 Owner: `BattlefieldEntryBatchSupport`; `GameData.pendingAnyNumberHandPutCardIds`.
 Why: each entrant's triggers see the others, and zone indices stay stable while choosing.
 
 ### A graveyard return's riders travel with its batch members (CR 611.2e)
 Each member carries `BattlefieldEntryCard.returnRiders`: what the return gives it as it enters is applied before its own pre-entry choices, the rest once the batch is on the battlefield, so a paused member still gets them.
-Owner: `GraveyardReturnSupport` (`prepareReturnedEntry`, `finishReturnedEntries`), called by `BattlefieldEntryBatchSupport`; a targeted return's riders are `ReturnTargetCardsFromGraveyardToBattlefieldEffectHandler`'s, dispatched there.
+Owner: `GraveyardReturnSupport` (`prepareReturnedEntry`, `finishReturnedEntries`), called by `BattlefieldEntryBatchSupport`; another return's riders are its handler's, a `GraveyardReturnRidersHandler` found by the riders' effect class.
 Why: a per-card loop let a second paused choice replace the first, and that card never entered.
 
 ### Batch members ask their as-enters choices in turn (CR 614.12)

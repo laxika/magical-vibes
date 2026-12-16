@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -19,6 +20,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class EerieUltimatumTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Returns any number of permanent cards with different names at the same time")
     void returnsAnyNumberOfPermanentCardsWithDifferentNamesSimultaneously() {
         Card bears = new GrizzlyBears();
         Card duplicateBears = new GrizzlyBears();
@@ -44,6 +46,7 @@ class EerieUltimatumTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("May return no cards")
     void mayReturnZeroCards() {
         Card bears = new GrizzlyBears();
         harness.setGraveyard(player1, List.of(bears));
@@ -61,6 +64,7 @@ class EerieUltimatumTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("May stop after choosing one card")
     void mayStopAfterChoosingOneCard() {
         Card bears = new GrizzlyBears();
         Card forest = new Forest();
@@ -77,6 +81,7 @@ class EerieUltimatumTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Does not return an opponent's cards or nonpermanent cards")
     void doesNotReturnOpponentsCardsOrNonpermanentCards() {
         Card instant = new HolyDay();
         Card opposingForest = new Forest();
@@ -93,6 +98,7 @@ class EerieUltimatumTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Resolves with an empty graveyard")
     void resolvesWithAnEmptyGraveyard() {
         harness.setGraveyard(player1, List.of());
         castEerieUltimatum();
@@ -103,8 +109,32 @@ class EerieUltimatumTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A chosen card stays in the graveyard, offered no more, until every card is chosen")
+    void chosenCardStaysInGraveyardUntilEveryCardIsChosen() {
+        Card bears = new GrizzlyBears();
+        Card forest = new Forest();
+        harness.setGraveyard(player1, List.of(bears, forest));
+        castEerieUltimatum();
+
+        harness.handleGraveyardCardChosen(player1, 0);
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(bears, forest);
+        assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class).cardPool())
+                .containsExactly(forest);
+
+        harness.handleGraveyardCardChosen(player1, 0);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).extracting(p -> p.getCard().getId())
+                .containsExactlyInAnyOrder(bears.getId(), forest.getId());
+        assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(bears, forest);
+    }
+
+    @Test
+    @DisplayName("A returned Aura enchants the creature its controller chooses")
     void returnedAuraChoosesAnExistingCreatureToEnchant() {
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.addToBattlefield(player2, new GrizzlyBears());
         harness.setGraveyard(player1, List.of(new Pacifism()));
         castEerieUltimatum();
 

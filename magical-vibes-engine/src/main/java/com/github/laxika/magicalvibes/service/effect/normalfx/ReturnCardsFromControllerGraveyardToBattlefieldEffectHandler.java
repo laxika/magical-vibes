@@ -13,7 +13,6 @@ import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
-import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -30,7 +29,6 @@ public class ReturnCardsFromControllerGraveyardToBattlefieldEffectHandler implem
     private final AmountEvaluationService amountEvaluationService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final GraveyardReturnSupport graveyardReturnSupport;
-    private final GraveyardService graveyardService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
 
     @Override
@@ -107,22 +105,8 @@ public class ReturnCardsFromControllerGraveyardToBattlefieldEffectHandler implem
 
         if (matching.size() <= maxCount && (e.mandatory() || e.manaValueEqualsX())) {
             // Auto-return all matching cards — no choice needed
-            List<Card> cardsToReturn = new ArrayList<>();
-            graveyardService.beginGraveyardLeaveBatch(gameData);
-            try {
-                for (Card card : matching) {
-                    if (graveyard.remove(card)) {
-                        graveyardService.notifyCardsLeftGraveyard(gameData, controllerId, card);
-                        cardsToReturn.add(card);
-                    }
-                }
-            } finally {
-                graveyardService.endGraveyardLeaveBatch(gameData);
-            }
-            if (!cardsToReturn.isEmpty()) {
-                graveyardReturnSupport.putCardsOntoBattlefieldSimultaneously(
-                        gameData, Map.of(controllerId, cardsToReturn), e.enterTapped(), null);
-            }
+            graveyardReturnSupport.returnOwnGraveyardCardsTogether(
+                    gameData, controllerId, matching, e.enterTapped(), null);
             return;
         }
 

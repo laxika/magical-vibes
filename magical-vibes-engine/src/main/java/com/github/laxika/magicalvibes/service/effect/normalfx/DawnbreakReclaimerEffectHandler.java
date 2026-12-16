@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.model.effect.DawnbreakReclaimerEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -34,7 +33,6 @@ public class DawnbreakReclaimerEffectHandler implements NormalEffectHandlerBean 
 
     private final GameQueryService gameQueryService;
     private final PredicateEvaluationService predicateEvaluationService;
-    private final PermanentRemovalService permanentRemovalService;
     private final GraveyardReturnSupport graveyardReturnSupport;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final PlayerInputService playerInputService;
@@ -226,13 +224,12 @@ public class DawnbreakReclaimerEffectHandler implements NormalEffectHandlerBean 
             if (cardId.equals(effect.ownCardId()) && !graveyardOwnerId.equals(controllerId)) {
                 continue;
             }
-            permanentRemovalService.removeCardFromGraveyardById(gameData, cardId);
             selectedCards.add(card);
             graveyardOwners.put(cardId, graveyardOwnerId);
         }
 
         if (!selectedCards.isEmpty()) {
-            graveyardReturnSupport.putCardsOntoBattlefieldSimultaneouslyUnderController(gameData,
+            graveyardReturnSupport.returnChosenGraveyardCardsTogether(gameData,
                     new PendingGraveyardReturnBatch(controllerId, selectedCards, graveyardOwners, true));
         }
     }

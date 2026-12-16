@@ -21,6 +21,8 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.PendingGraveyardReturnBatch;
+import com.github.laxika.magicalvibes.model.PendingGraveyardReturnChoice;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -56,6 +58,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -414,6 +417,92 @@ class ReturnCardFromGraveyardEffectHandlerTest {
         }).extracting(BattlefieldEntryCard::card).containsExactly(firstAura, secondAura);
         assertThat(gd.playerGraveyards.get(player1Id)).containsExactly(firstAura, creature, secondAura);
         verifyNoInteractions(battlefieldEntryService);
+    }
+
+    @Test
+    @DisplayName("A chosen-card batch enters through one entry batch, each card under the player who chose it, tapped and with the counter")
+    void chosenCardBatchEntersAsOneBatch() {
+        Card mine = createCard("My creature");
+        mine.setOwnerId(player1Id);
+        Card theirs = createCard("Their creature");
+        theirs.setOwnerId(player2Id);
+        gd.playerGraveyards.get(player1Id).add(mine);
+        gd.playerGraveyards.get(player2Id).add(theirs);
+        PendingGraveyardReturnBatch batch = new PendingGraveyardReturnBatch(player1Id, List.of(mine, theirs),
+                Map.of(mine.getId(), player1Id, theirs.getId(), player2Id), false, true, true,
+                CounterType.PLUS_ONE_PLUS_ONE);
+
+        support.returnChosenGraveyardCardsTogether(gd, batch);
+
+        assertThat(enteringBatch()).allSatisfy(entering -> {
+            assertThat(entering.origin()).isEqualTo(Zone.GRAVEYARD);
+            assertThat(entering.tapped()).isTrue();
+            assertThat(entering.entering().counter()).isEqualTo(CounterType.PLUS_ONE_PLUS_ONE);
+            assertThat(entering.entering().counterCount()).isEqualTo(1);
+        }).extracting(BattlefieldEntryCard::card, BattlefieldEntryCard::controllerId, BattlefieldEntryCard::zoneOwnerId)
+                .containsExactly(tuple(mine, player1Id, player1Id), tuple(theirs, player2Id, player2Id));
+        assertThat(gd.playerGraveyards.get(player1Id)).containsExactly(mine);
+        assertThat(gd.playerGraveyards.get(player2Id)).containsExactly(theirs);
+    }
+
+    @Test
+    @DisplayName("A chosen-card batch the controller takes puts another player's card under the controller")
+    void chosenCardBatchTakesAnotherPlayersCardUnderTheController() {
+        Card theirs = createCard("Their creature");
+        theirs.setOwnerId(player2Id);
+        gd.playerGraveyards.get(player2Id).add(theirs);
+
+        support.returnChosenGraveyardCardsTogether(gd, new PendingGraveyardReturnBatch(
+                player1Id, List.of(theirs), Map.of(theirs.getId(), player2Id)));
+
+        assertThat(enteringBatch()).singleElement().satisfies(entering -> {
+            assertThat(entering.controllerId()).isEqualTo(player1Id);
+            assertThat(entering.zoneOwnerId()).isEqualTo(player2Id);
+            assertThat(entering.tapped()).isFalse();
+            assertThat(entering.entering().counterCount()).isZero();
+        });
+    }
+
+    @Test
+    @DisplayName("A card already chosen for the batch is not offered to the next choice")
+    void cardChosenForTheBatchIsNotOfferedAgain() {
+        Card chosen = createCard("Chosen creature");
+        Card other = createCard("Other creature");
+        gd.playerGraveyards.get(player1Id).addAll(List.of(chosen, other));
+        CardPredicate filter = new CardTypePredicate(CardType.CREATURE);
+        gd.pendingGraveyardReturnBatch = new PendingGraveyardReturnBatch(
+                player1Id, List.of(chosen), Map.of(chosen.getId(), player1Id));
+        gd.pendingGraveyardReturnQueue.add(new PendingGraveyardReturnChoice(player1Id, 1, filter,
+                GraveyardChoiceDestination.BATTLEFIELD, true, false, false));
+        when(predicateEvaluationService.matchesCardPredicate(any(Card.class), eq(filter), isNull(), eq(gd),
+                eq(player1Id))).thenReturn(true);
+
+        support.beginNextGraveyardReturnFromQueue(gd);
+
+        verify(interactionHandlerRegistry).begin(eq(gd), argThat(interaction ->
+                interaction instanceof PendingInteraction.GraveyardChoice choice
+                        && choice.cardPool().equals(List.of(other))));
+    }
+
+    @Test
+    @DisplayName("Cards returned from their owner's graveyard together enter through one entry batch, carrying the return")
+    void ownGraveyardCardsEnterAsOneBatchCarryingTheReturn() {
+        Card first = createCard("First card");
+        Card second = createCard("Second card");
+        gd.playerGraveyards.get(player1Id).addAll(List.of(first, second));
+        ReturnCardFromGraveyardEffect effect = ReturnCardFromGraveyardEffect.builder()
+                .destination(GraveyardChoiceDestination.BATTLEFIELD)
+                .build();
+
+        support.returnOwnGraveyardCardsTogether(gd, player1Id, List.of(first, second), true, effect);
+
+        assertThat(enteringBatch()).allSatisfy(entering -> {
+            assertThat(entering.controllerId()).isEqualTo(player1Id);
+            assertThat(entering.zoneOwnerId()).isEqualTo(player1Id);
+            assertThat(entering.tapped()).isTrue();
+            assertThat(entering.returnRiders()).isEqualTo(GraveyardReturnRiders.of(effect));
+        }).extracting(BattlefieldEntryCard::card).containsExactly(first, second);
+        assertThat(gd.playerGraveyards.get(player1Id)).containsExactly(first, second);
     }
 
     @SuppressWarnings("unchecked")

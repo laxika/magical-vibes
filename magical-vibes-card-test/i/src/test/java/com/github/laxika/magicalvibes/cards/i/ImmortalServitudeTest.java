@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.cards.f.FanaticOfXenagos;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
@@ -17,7 +19,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({ImmortalServitude.class, GrizzlyBears.class, HillGiant.class, LlanowarElves.class,
+@CardUsed({ImmortalServitude.class, FanaticOfXenagos.class, GrizzlyBears.class, HillGiant.class, LlanowarElves.class,
         Ornithopter.class, Plains.class, Smite.class})
 class ImmortalServitudeTest extends BaseCardTest {
 
@@ -114,5 +116,28 @@ class ImmortalServitudeTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId()))
                 .extracting(Card::getName).containsExactly("Immortal Servitude");
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Two returned tribute creatures are each asked about before either enters, and both enter")
+    void twoTributeCreaturesAreBothAskedAndBothEnter() {
+        harness.setGraveyard(player1, List.of(new FanaticOfXenagos(), new FanaticOfXenagos()));
+        harness.setHand(player1, List.of(new ImmortalServitude()));
+        harness.addMana(player1, ManaColor.WHITE, 6);
+
+        harness.castAndResolveSorcery(player1, 0, 3);
+        harness.handleMayAbilityChosen(player2, true);
+
+        assertThat(findPermanents(player1, "Fanatic of Xenagos")).isEmpty();
+        assertThat(gd.pendingMayAbilities).isNotEmpty();
+
+        harness.handleMayAbilityChosen(player2, false);
+
+        assertThat(findPermanents(player1, "Fanatic of Xenagos"))
+                .extracting(fanatic -> fanatic.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .containsExactlyInAnyOrder(1, 0);
+        assertThat(gd.playerGraveyards.get(player1.getId()))
+                .extracting(Card::getName)
+                .containsExactly("Immortal Servitude");
     }
 }

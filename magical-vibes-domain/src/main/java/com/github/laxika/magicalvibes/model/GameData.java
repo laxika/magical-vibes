@@ -1249,7 +1249,6 @@ public class GameData {
     /** The next permanent-auction pick, held while an as-enters choice or Aura host choice for the previous pick is answered. */
     public PendingInteraction.PermanentAuctionChoice pendingAuctionNext;
     public final WarpWorldOperationState warpWorldOperation = new WarpWorldOperationState();
-    public final RetetherOperationState retetherOperation = new RetetherOperationState();
     public boolean cleanupDiscardPending;
     /** Tracks exile-until-source-leaves connections (O-ring style).
      *  Maps source permanent UUID to the exiled cards + owner info.
@@ -10844,13 +10843,6 @@ public class GameData {
         copy.warpWorldOperation.enterTappedTypesSnapshot.addAll(this.warpWorldOperation.enterTappedTypesSnapshot);
         copy.warpWorldOperation.needsLegendChecks = this.warpWorldOperation.needsLegendChecks;
         copy.warpWorldOperation.sourceName = this.warpWorldOperation.sourceName;
-
-        this.retetherOperation.pendingAuraChoices.stream().map(RetetherAuraChoiceRequest::deepCopy)
-                .forEach(copy.retetherOperation.pendingAuraChoices::addLast);
-        this.retetherOperation.pendingPlacements.stream().map(RetetherAuraPlacement::deepCopy)
-                .forEach(copy.retetherOperation.pendingPlacements::add);
-        copy.retetherOperation.activeChoice = this.retetherOperation.activeChoice == null ? null
-                : this.retetherOperation.activeChoice.deepCopy();
 
         // --- Map<UUID, Map<Integer, Integer>> (activated ability uses) ---
         this.activatedAbilityUsesThisTurn.forEach((k, v) ->

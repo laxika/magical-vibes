@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.cards.f.FanaticOfXenagos;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.r.RagingGoblin;
@@ -17,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({TwilightsCall.class, GrizzlyBears.class, Island.class, RagingGoblin.class, SnapcasterMage.class})
+@CardUsed({TwilightsCall.class, FanaticOfXenagos.class, GrizzlyBears.class, Island.class, RagingGoblin.class, SnapcasterMage.class})
 class TwilightsCallTest extends BaseCardTest {
 
     @Test
@@ -134,5 +136,33 @@ class TwilightsCallTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
         harness.assertNotInGraveyard(player1, "Twilight's Call");
         assertThat(gd.getPlayerExiledCards(player1.getId())).contains(spell);
+    }
+
+    @Test
+    @DisplayName("Two returned tribute creatures are each asked about before either enters, and both enter")
+    void twoTributeCreaturesAreBothAskedAndBothEnter() {
+        Card first = new FanaticOfXenagos();
+        Card second = new FanaticOfXenagos();
+        harness.setGraveyard(player1, List.of(first, second));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setHand(player1, List.of(new TwilightsCall()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        harness.castSorcery(player1, 0, 0);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, true);
+
+        assertThat(findPermanents(player1, "Fanatic of Xenagos")).isEmpty();
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(first, second);
+        assertThat(gd.pendingMayAbilities).isNotEmpty();
+
+        harness.handleMayAbilityChosen(player2, false);
+
+        assertThat(findPermanents(player1, "Fanatic of Xenagos"))
+                .extracting(fanatic -> fanatic.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .containsExactlyInAnyOrder(1, 0);
+        assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(first, second);
     }
 }

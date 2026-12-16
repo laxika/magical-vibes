@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -36,7 +35,6 @@ public class EachPlayerReturnsCardsFromGraveyardToBattlefieldEffectHandler imple
     private final PredicateEvaluationService predicateEvaluationService;
     private final GameLogService gameLogService;
     private final GraveyardReturnSupport graveyardReturnSupport;
-    private final GraveyardService graveyardService;
     private final SubjectResolutionService subjectResolutionService;
 
     @Override
@@ -54,53 +52,43 @@ public class EachPlayerReturnsCardsFromGraveyardToBattlefieldEffectHandler imple
                 entry.getControllerId(), List.of(), Map.of(), e.underOwnersControl(),
                 true, e.enterTapped(), e.enterWithCounter());
         Map<UUID, List<String>> returnedNamesByPlayer = new LinkedHashMap<>();
-        graveyardService.beginGraveyardLeaveBatch(gameData);
-        try {
-            for (UUID playerId : subjectResolutionService.players(gameData, entry, effect, e.players())) {
-                List<Card> graveyard = gameData.playerGraveyards.get(playerId);
-                if (graveyard == null || graveyard.isEmpty()) {
-                    continue;
-                }
+        for (UUID playerId : subjectResolutionService.players(gameData, entry, effect, e.players())) {
+            List<Card> graveyard = gameData.playerGraveyards.get(playerId);
+            if (graveyard == null || graveyard.isEmpty()) {
+                continue;
+            }
 
-                Set<UUID> trackedIds = e.fromBattlefieldThisTurn()
-                        ? com.github.laxika.magicalvibes.model.rules.DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(gameData.turnHistory())
-                        : null;
-                List<Card> matching = new ArrayList<>();
-                for (Card card : graveyard) {
-                    if ((trackedIds == null || trackedIds.contains(card.getId()))
-                            && predicateEvaluationService.matchesCardPredicate(card, filter, null, gameData)) {
-                        matching.add(card);
-                    }
-                }
-
-                if (matching.isEmpty()) {
-                    String playerName = gameData.playerIdToName.get(playerId);
-                    String filterLabel = CardPredicateUtils.describeFilter(filter);
-                    gameLogService.append(gameData,
-                            GameLog.text(playerName + " has no " + filterLabel + "s in their graveyard."));
-                    continue;
-                }
-
-                if (matching.size() <= e.maxCount()) {
-                    List<Card> removed = new ArrayList<>();
-                    for (Card card : matching) {
-                        graveyard.remove(card);
-                        graveyardService.notifyCardsLeftGraveyard(gameData, playerId, card);
-                        removed.add(card);
-                    }
-                    for (Card card : removed) {
-                        gameData.pendingGraveyardReturnBatch = gameData.pendingGraveyardReturnBatch.add(card, playerId);
-                    }
-                    returnedNamesByPlayer.put(playerId, removed.stream().map(Card::getName).toList());
-                } else {
-                    gameData.pendingGraveyardReturnQueue.add(
-                            new PendingGraveyardReturnChoice(playerId, e.maxCount(), filter,
-                                    GraveyardChoiceDestination.BATTLEFIELD, true,
-                                    e.mandatory(), e.fromBattlefieldThisTurn()));
+            Set<UUID> trackedIds = e.fromBattlefieldThisTurn()
+                    ? com.github.laxika.magicalvibes.model.rules.DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(gameData.turnHistory())
+                    : null;
+            List<Card> matching = new ArrayList<>();
+            for (Card card : graveyard) {
+                if ((trackedIds == null || trackedIds.contains(card.getId()))
+                        && predicateEvaluationService.matchesCardPredicate(card, filter, null, gameData)) {
+                    matching.add(card);
                 }
             }
-        } finally {
-            graveyardService.endGraveyardLeaveBatch(gameData);
+
+            if (matching.isEmpty()) {
+                String playerName = gameData.playerIdToName.get(playerId);
+                String filterLabel = CardPredicateUtils.describeFilter(filter);
+                gameLogService.append(gameData,
+                        GameLog.text(playerName + " has no " + filterLabel + "s in their graveyard."));
+                continue;
+            }
+
+            if (matching.size() <= e.maxCount()) {
+                // They stay in the graveyard until every player's cards are chosen, then all enter together.
+                for (Card card : matching) {
+                    gameData.pendingGraveyardReturnBatch = gameData.pendingGraveyardReturnBatch.add(card, playerId);
+                }
+                returnedNamesByPlayer.put(playerId, matching.stream().map(Card::getName).toList());
+            } else {
+                gameData.pendingGraveyardReturnQueue.add(
+                        new PendingGraveyardReturnChoice(playerId, e.maxCount(), filter,
+                                GraveyardChoiceDestination.BATTLEFIELD, true,
+                                e.mandatory(), e.fromBattlefieldThisTurn()));
+            }
         }
 
         for (Map.Entry<UUID, List<String>> returned : returnedNamesByPlayer.entrySet()) {

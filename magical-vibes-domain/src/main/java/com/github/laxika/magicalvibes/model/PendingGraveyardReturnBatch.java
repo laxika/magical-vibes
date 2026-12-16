@@ -1,39 +1,28 @@
 package com.github.laxika.magicalvibes.model;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 /**
- * Cards selected by a controller before they enter the battlefield simultaneously.
+ * Graveyard cards chosen to enter the battlefield together once every choice is made. Each stays in the graveyard it
+ * was chosen from until then ({@code graveyardOwnerByCardId}), and is offered to no later choice.
  */
 public record PendingGraveyardReturnBatch(UUID controllerId, List<Card> cards,
                                           Map<UUID, UUID> graveyardOwnerByCardId,
                                           boolean underOwnersControl, boolean eachPlayerChooses,
-                                          boolean enterTapped, CounterType enterWithCounter,
-                                          CardColor grantColor, CardSubtype grantSubtype,
-                                          Set<Keyword> grantKeywords) {
+                                          boolean enterTapped, CounterType enterWithCounter) {
 
     public PendingGraveyardReturnBatch {
         cards = List.copyOf(cards);
         graveyardOwnerByCardId = Map.copyOf(graveyardOwnerByCardId);
-        grantKeywords = grantKeywords == null ? Set.of() : Set.copyOf(grantKeywords);
-    }
-
-    public PendingGraveyardReturnBatch(UUID controllerId, List<Card> cards,
-                                       Map<UUID, UUID> graveyardOwnerByCardId,
-                                       boolean underOwnersControl, boolean eachPlayerChooses,
-                                       boolean enterTapped, CounterType enterWithCounter) {
-        this(controllerId, cards, graveyardOwnerByCardId, underOwnersControl, eachPlayerChooses,
-                enterTapped, enterWithCounter, null, null, Set.of());
     }
 
     public PendingGraveyardReturnBatch(UUID controllerId, List<Card> cards,
                                        Map<UUID, UUID> graveyardOwnerByCardId, boolean underOwnersControl) {
-        this(controllerId, cards, graveyardOwnerByCardId, underOwnersControl, false, false, null,
-                null, null, Set.of());
+        this(controllerId, cards, graveyardOwnerByCardId, underOwnersControl, false, false, null);
     }
 
     public PendingGraveyardReturnBatch(UUID controllerId, List<Card> cards,
@@ -44,9 +33,9 @@ public record PendingGraveyardReturnBatch(UUID controllerId, List<Card> cards,
     public PendingGraveyardReturnBatch add(Card card, UUID graveyardOwnerId) {
         List<Card> updatedCards = new ArrayList<>(cards);
         updatedCards.add(card);
-        Map<UUID, UUID> updatedOwners = new java.util.HashMap<>(graveyardOwnerByCardId);
+        Map<UUID, UUID> updatedOwners = new HashMap<>(graveyardOwnerByCardId);
         updatedOwners.put(card.getId(), graveyardOwnerId);
         return new PendingGraveyardReturnBatch(controllerId, updatedCards, updatedOwners, underOwnersControl,
-                eachPlayerChooses, enterTapped, enterWithCounter, grantColor, grantSubtype, grantKeywords);
+                eachPlayerChooses, enterTapped, enterWithCounter);
     }
 }

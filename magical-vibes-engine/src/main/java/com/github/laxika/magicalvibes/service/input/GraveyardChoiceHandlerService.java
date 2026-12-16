@@ -360,6 +360,9 @@ public class GraveyardChoiceHandlerService {
                 if (destination == GraveyardChoiceDestination.BATTLEFIELD
                         && gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.GRAVEYARD)) {
                     blockedFromEntering = true;
+                } else if (destination == GraveyardChoiceDestination.BATTLEFIELD
+                        && gameData.pendingGraveyardReturnBatch != null) {
+                    // Stays in its graveyard until every card of the batch is chosen, then they enter together.
                 } else if (destination == GraveyardChoiceDestination.EXILE) {
                     exiledAsInGraveyard = gameQueryService.asInGraveyard(gameData, List.of(card));
                     permanentRemovalService.removeCardFromGraveyardByIdForExile(gameData, card.getId());
@@ -1011,19 +1014,12 @@ public class GraveyardChoiceHandlerService {
         if (gameData.graveyardTargetOperation.resolutionTimeReturnCardsToBattlefieldResume) {
             gameData.graveyardTargetOperation.resolutionTimeReturnCardsToBattlefieldResume = false;
             gameData.interaction.clearAwaitingInput();
-            List<Card> cardsToReturn = new ArrayList<>();
-            for (UUID cardId : cardIds) {
-                Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
-                // A card Grafdigger's Cage (etc.) bars from entering stays in the graveyard it is in.
-                if (card != null && !gameQueryService.isCardBlockedFromEnteringFromZone(gameData, card, Zone.GRAVEYARD)) {
-                    permanentRemovalService.removeCardFromGraveyardById(gameData, cardId);
-                    cardsToReturn.add(card);
-                }
-            }
-            if (!cardsToReturn.isEmpty()) {
-                graveyardReturnSupport.putCardsOntoBattlefieldSimultaneously(
-                        gameData, Map.of(player.getId(), cardsToReturn), false, null);
-            }
+            // A card Grafdigger's Cage (etc.) bars from entering stays in the graveyard it is in.
+            List<Card> cardsToReturn = cardIds.stream()
+                    .map(cardId -> gameQueryService.findCardInGraveyardById(gameData, cardId))
+                    .filter(java.util.Objects::nonNull)
+                    .toList();
+            graveyardReturnSupport.returnOwnGraveyardCardsTogether(gameData, player.getId(), cardsToReturn, false, null);
             if (gameData.pendingEffectResolutionEntry != null && !gameData.interaction.isAwaitingInput()) {
                 effectResolutionService.resolveEffectsFrom(gameData,
                         gameData.pendingEffectResolutionEntry, gameData.pendingEffectResolutionIndex);

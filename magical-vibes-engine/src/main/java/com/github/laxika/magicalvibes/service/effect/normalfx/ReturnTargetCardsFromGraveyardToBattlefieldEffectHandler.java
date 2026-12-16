@@ -42,7 +42,8 @@ import java.util.concurrent.ThreadLocalRandom;
 
 @Component
 @RequiredArgsConstructor
-public class ReturnTargetCardsFromGraveyardToBattlefieldEffectHandler implements NormalEffectHandlerBean {
+public class ReturnTargetCardsFromGraveyardToBattlefieldEffectHandler
+        implements NormalEffectHandlerBean, GraveyardReturnRidersHandler {
 
     private final BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
     private final GameQueryService gameQueryService;
@@ -225,8 +226,10 @@ public class ReturnTargetCardsFromGraveyardToBattlefieldEffectHandler implements
      * batch calls this, through {@link GraveyardReturnSupport#prepareReturnedEntry}, once for each member before its
      * own pre-entry choices are asked; it returns the riders marked as given.
      */
-    GraveyardReturnRiders prepareReturnedEntry(GameData gameData, BattlefieldEntryCard entering, Permanent permanent,
-                                               ReturnTargetCardsFromGraveyardToBattlefieldEffect effect) {
+    @Override
+    public GraveyardReturnRiders prepareReturnedEntry(GameData gameData, BattlefieldEntryCard entering,
+                                                      Permanent permanent) {
+        var effect = (ReturnTargetCardsFromGraveyardToBattlefieldEffect) entering.returnRiders().effect();
         StackEntry entry = GraveyardReturnSupport.resolvingEntry(gameData);
         UUID grantingPlayerId = entry != null ? entry.getControllerId() : entering.controllerId();
         graveyardReturnSupport.applyPermanentGrants(gameData, grantingPlayerId, permanent,
@@ -246,8 +249,10 @@ public class ReturnTargetCardsFromGraveyardToBattlefieldEffectHandler implements
      * schedules its sacrifice when the return says so, and records how many it returned as the event value. Called by
      * the entry batch, through {@link GraveyardReturnSupport#finishReturnedEntries}, with this return's members.
      */
-    void finishReturnedEntries(GameData gameData, ReturnTargetCardsFromGraveyardToBattlefieldEffect effect,
-                               List<GraveyardReturnSupport.ReturnedEntry> returned) {
+    @Override
+    public void finishReturnedEntries(GameData gameData, CardEffect returnEffect,
+                                      List<GraveyardReturnSupport.ReturnedEntry> returned) {
+        var effect = (ReturnTargetCardsFromGraveyardToBattlefieldEffect) returnEffect;
         StackEntry entry = GraveyardReturnSupport.resolvingEntry(gameData);
         if (entry == null) {
             return;

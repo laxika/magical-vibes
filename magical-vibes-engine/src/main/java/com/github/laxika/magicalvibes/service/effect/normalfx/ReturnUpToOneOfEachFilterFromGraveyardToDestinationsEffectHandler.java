@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.BattlefieldEntryCard;
+import com.github.laxika.magicalvibes.model.GraveyardReturnRiders;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
@@ -9,24 +12,21 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.model.effect.ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffect;
-import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 @Component
 @RequiredArgsConstructor
 public class ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffectHandler
-        implements NormalEffectHandlerBean {
+        implements NormalEffectHandlerBean, GraveyardReturnRidersHandler {
 
     private final GraveyardReturnSupport graveyardReturnSupport;
     private final PredicateEvaluationService predicateEvaluationService;
-    private final PermanentRemovalService permanentRemovalService;
     private final AnimationSupport animationSupport;
     private final AmountEvaluationService amountEvaluationService;
 
@@ -101,24 +101,38 @@ public class ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffectHandler
                         .stream().filter(card -> card.getId().equals(targetId)).findFirst().orElse(null))
                 .filter(card -> card != null)
                 .toList();
-        if (!battlefieldCards.isEmpty()) {
-            returnedCount += battlefieldCards.size();
-            for (Card card : battlefieldCards) {
-                permanentRemovalService.removeCardFromGraveyardById(gameData, card.getId());
-            }
-            AnimatePermanentsEffect animation = returnEffect.entersAnimatedAs();
-            graveyardReturnSupport.putCardsOntoBattlefieldSimultaneously(
-                    gameData, Map.of(entry.getControllerId(), battlefieldCards), returnEffect.enterTapped(), null,
-                    animation == null ? null : permanent -> {
-                        AmountContext context = AmountContext.forStackEntry(entry, null);
-                        int power = animation.power() == null ? 0
-                                : amountEvaluationService.evaluate(gameData, animation.power(), context);
-                        int toughness = animation.toughness() == null ? 0
-                                : amountEvaluationService.evaluate(gameData, animation.toughness(), context);
-                        animationSupport.animatePermanently(gameData, permanent, animation, power, toughness,
-                                entry.getCard().getName(), entry.getSourcePermanentId(), entry.getControllerId());
-                    });
-        }
+        returnedCount += battlefieldCards.size();
+        graveyardReturnSupport.returnOwnGraveyardCardsTogether(gameData, entry.getControllerId(), battlefieldCards,
+                returnEffect.enterTapped(), returnEffect.entersAnimatedAs() == null ? null : returnEffect);
         entry.setEventValue(returnedCount);
+    }
+
+    /**
+     * Makes a land this return puts onto the battlefield the creature it "is" as it enters ("they're 0/0 Elemental
+     * creatures with haste"), so its own entry abilities and the replacements that check it see that creature. Called
+     * by the entry batch, through {@link GraveyardReturnSupport#prepareReturnedEntry}, once for each member.
+     */
+    @Override
+    public GraveyardReturnRiders prepareReturnedEntry(GameData gameData, BattlefieldEntryCard entering,
+                                                      Permanent permanent) {
+        var returnEffect = (ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffect) entering.returnRiders().effect();
+        AnimatePermanentsEffect animation = returnEffect.entersAnimatedAs();
+        StackEntry entry = GraveyardReturnSupport.resolvingEntry(gameData);
+        if (animation != null && entry != null) {
+            AmountContext context = AmountContext.forStackEntry(entry, null);
+            int power = animation.power() == null ? 0
+                    : amountEvaluationService.evaluate(gameData, animation.power(), context);
+            int toughness = animation.toughness() == null ? 0
+                    : amountEvaluationService.evaluate(gameData, animation.toughness(), context);
+            animationSupport.animatePermanently(gameData, permanent, animation, power, toughness,
+                    entry.getCard().getName(), entry.getSourcePermanentId(), entry.getControllerId());
+        }
+        return entering.returnRiders().preparedWith(false);
+    }
+
+    /** Nothing more: what this return gives its lands applies as they enter. */
+    @Override
+    public void finishReturnedEntries(GameData gameData, CardEffect effect,
+                                      List<GraveyardReturnSupport.ReturnedEntry> returned) {
     }
 }
