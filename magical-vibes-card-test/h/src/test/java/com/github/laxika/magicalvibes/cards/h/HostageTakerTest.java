@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.h;
 import com.github.laxika.magicalvibes.cards.g.GoblinPiker;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.r.RodOfRuin;
+import com.github.laxika.magicalvibes.cards.u.UnderwaterTunnelSlimyAquarium;
 import com.github.laxika.magicalvibes.cards.u.Unsummon;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -18,7 +19,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({HostageTaker.class, GoblinPiker.class, LightningBolt.class, RodOfRuin.class, Unsummon.class, Hijack.class})
+@CardUsed({HostageTaker.class, GoblinPiker.class, LightningBolt.class, RodOfRuin.class, Unsummon.class, Hijack.class,
+        UnderwaterTunnelSlimyAquarium.class})
 class HostageTakerTest extends BaseCardTest {
 
     /**
@@ -150,6 +152,27 @@ class HostageTakerTest extends BaseCardTest {
 
         // Goblin Piker should be on the battlefield under player1's control
         harness.assertOnBattlefield(player1, "Goblin Piker");
+    }
+
+    @Test
+    @DisplayName("Mana spent as any type on the exiled card can't pay a later colored cost (CR 609.4b)")
+    void anyManaTypePermissionEndsWithTheCast() {
+        harness.addToBattlefield(player2, new GoblinPiker());
+        UUID creatureId = harness.getPermanentId(player2, "Goblin Piker");
+        castAndExileTarget(creatureId);
+        resetForFollowUpSpell();
+        Card exiledPiker = gd.getPlayerExiledCards(player2.getId()).stream()
+                .filter(c -> c.getName().equals("Goblin Piker"))
+                .findFirst().orElseThrow();
+        harness.addMana(player1, ManaColor.WHITE, 3);
+        harness.castFromExile(player1, exiledPiker.getId());
+        harness.passBothPriorities();
+        harness.addToBattlefield(player1, new UnderwaterTunnelSlimyAquarium());
+        int roomIndex = gd.playerBattlefields.get(player1.getId()).size() - 1;
+
+        assertThatThrownBy(() -> harness.unlockRoomDoor(player1, roomIndex, 0))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isEqualTo(1);
     }
 
     @Test

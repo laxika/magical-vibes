@@ -392,7 +392,8 @@ public class GameService {
         ManaPool pool = gameData.playerManaPools.get(player.getId());
         com.github.laxika.magicalvibes.model.ManaCost cost = chosen == null ? null : gameData.manaCostOf(chosen);
         if (cost != null && pool != null) {
-            if (!cost.hasX() && cost.canPay(pool)) {
+            if (!cost.hasX() && ManaSpendRules.withPermissions(manaSpendRules, gameData, player.getId(), pool,
+                    new ManaPaidFor.Spell(chosen), () -> cost.canPay(pool))) {
                 throw new IllegalStateException(
                         "Mana can only be produced to be spent on " + chosen.getName());
             }
@@ -1224,7 +1225,10 @@ public class GameService {
                     }
                     if (cost.hasX() && xValue == null) {
                         ManaPool potentialPool = potentialManaService != null
-                                ? potentialManaService.buildManaWindowPool(gameData, player.getId()) : pool;
+                                ? ManaSpendRules.openedForQuestion(manaSpendRules, gameData, player.getId(),
+                                potentialManaService.buildManaWindowPool(gameData, player.getId()),
+                                ManaPaidFor.turnFaceUp(permanent, faceUpCost(permanent, !manifestedOrCloaked)))
+                                : pool;
                         int maxX = cost.calculateMaxX(potentialPool);
                         if (maxX <= 0 && !cost.canPay(pool, 0)) {
                             throw new IllegalStateException("Not enough mana to turn the permanent face up");
@@ -1235,7 +1239,10 @@ public class GameService {
                     int effectiveXValue = xValue != null ? xValue : 0;
                     if (effectiveXValue < 0 || !cost.canPay(pool, effectiveXValue)) {
                         ManaPool potentialPool = potentialManaService != null
-                                ? potentialManaService.buildManaWindowPool(gameData, player.getId()) : pool;
+                                ? ManaSpendRules.openedForQuestion(manaSpendRules, gameData, player.getId(),
+                                potentialManaService.buildManaWindowPool(gameData, player.getId()),
+                                ManaPaidFor.turnFaceUp(permanent, faceUpCost(permanent, !manifestedOrCloaked)))
+                                : pool;
                         if (cost.canPay(potentialPool, effectiveXValue)) {
                             beginTurnFaceUpXChoice(gameData, player, permanent, faceUpCost,
                                     cost.calculateMaxX(potentialPool));

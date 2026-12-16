@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
 import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -15,6 +16,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ForgottenLoreEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
+import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import java.util.ArrayList;
@@ -49,6 +51,9 @@ public class ForgottenLoreEffectHandler implements NormalEffectHandlerBean {
     @Autowired
     @Lazy
     private PotentialManaService potentialManaService;
+    @Autowired
+    @Lazy
+    private ManaSpendRules manaSpendRules;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -139,8 +144,11 @@ public class ForgottenLoreEffectHandler implements NormalEffectHandlerBean {
             String repeatManaCost) {
         ManaPool pool = gameData.playerManaPools.get(controllerId);
         ManaCost repeatCost = new ManaCost(repeatManaCost);
-        boolean affordable = (pool != null && repeatCost.canPayResolutionCost(pool))
-                || repeatCost.canPay(potentialManaService.buildManaWindowPool(gameData, controllerId));
+        ManaPaidFor paidFor = new ManaPaidFor.ResolutionCost();
+        boolean affordable = (pool != null && ManaSpendRules.withPermissions(manaSpendRules, gameData, controllerId,
+                pool, paidFor, () -> repeatCost.canPayResolutionCost(pool)))
+                || repeatCost.canPay(ManaSpendRules.openedForQuestion(manaSpendRules, gameData, controllerId,
+                potentialManaService.buildManaWindowPool(gameData, controllerId), paidFor));
         if (!affordable) {
             finish(gameData, controllerId, sourceName);
             return;

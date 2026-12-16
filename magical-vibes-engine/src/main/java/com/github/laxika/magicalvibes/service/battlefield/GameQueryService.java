@@ -3374,8 +3374,8 @@ public class GameQueryService {
 
     /**
      * Returns {@code true} if the given player may spend white mana as though it were red mana (i.e.
-     * they control a permanent with {@link SpendWhiteManaAsRedEffect}, e.g. Sunglasses of Urza). Set
-     * onto the player's {@code ManaPool} at the payment/affordability sites so {@code ManaCost} honors it.
+     * they control a permanent with {@link SpendWhiteManaAsRedEffect}, e.g. Sunglasses of Urza). Read by
+     * {@code ManaSpendRules#permissionsFor} for each of the player's payments (CR 609.4b).
      */
     public boolean canSpendWhiteManaAsRed(GameData gameData, UUID playerId) {
         return playerBattlefieldHasStaticEffect(gameData, playerId, SpendWhiteManaAsRedEffect.class);
@@ -3384,8 +3384,8 @@ public class GameQueryService {
     /**
      * Returns {@code true} if the given player may spend white mana as though it were mana of any
      * color and other mana only as though it were colorless (i.e. they control a permanent with
-     * {@link SpendWhiteManaAsAnyColorEffect}, e.g. Celestial Dawn). Set onto the player's
-     * {@code ManaPool} at the payment/affordability sites so {@code ManaCost} honors it.
+     * {@link SpendWhiteManaAsAnyColorEffect}, e.g. Celestial Dawn). Read by
+     * {@code ManaSpendRules#permissionsFor} for each of the player's payments (CR 609.4b).
      */
     public boolean canSpendWhiteManaAsAnyColor(GameData gameData, UUID playerId) {
         return playerBattlefieldHasStaticEffect(gameData, playerId, SpendWhiteManaAsAnyColorEffect.class);

@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.DepartureResult;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.PendingBendOrBreak;
@@ -31,6 +32,7 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
+import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.combat.CombatResult;
 import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
@@ -56,6 +58,8 @@ import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 /**
@@ -182,6 +186,9 @@ public class MultiPermanentChoiceHandlerService {
             exileForEachLifeLostEffectHandler;
     private final org.springframework.beans.factory.ObjectProvider<PermanentChoiceHandlerService>
             permanentChoiceHandlerServiceProvider;
+    @Autowired
+    @Lazy
+    private ManaSpendRules manaSpendRules;
 
     public void handleMultiplePermanentsChosen(GameData gameData, Player player, List<UUID> permanentIds) {
         if (gameData.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class) == null) {
@@ -1994,7 +2001,8 @@ public class MultiPermanentChoiceHandlerService {
             com.github.laxika.magicalvibes.model.ManaPool pool = gameData.playerManaPools.get(actingPlayerId);
             boolean canPay = pool != null;
             com.github.laxika.magicalvibes.model.ManaPool remaining = canPay
-                    ? new com.github.laxika.magicalvibes.model.ManaPool(pool) : null;
+                    ? ManaSpendRules.openedForQuestion(manaSpendRules, gameData, actingPlayerId,
+                    new com.github.laxika.magicalvibes.model.ManaPool(pool), new ManaPaidFor.ResolutionCost()) : null;
             for (int i = 0; canPay && i < permanentIds.size(); i++) {
                 canPay = cost.canPayResolutionCost(remaining);
                 if (canPay) {

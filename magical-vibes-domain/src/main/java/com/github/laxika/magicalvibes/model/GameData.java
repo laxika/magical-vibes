@@ -8159,6 +8159,12 @@ public class GameData {
      * ({@link #castAnnouncesManaCost}). Set only around a cast request.
      */
     public String announcedAlternativeCostId;
+    /**
+     * While a player's entry is set, the spell that player is casting may be paid for with mana spent as these
+     * permissions let it be (CR 609.4b): the ones the permission it is cast with gives (an exiled card's, a graveyard
+     * grant's, the top of a library's) or the effect casting it during its resolution. Set only around that cast.
+     */
+    public final Map<UUID, ManaSpendPermissions> castSpendPermissions = new ConcurrentHashMap<>();
 
     /** Whether the cast in progress announced that it pays its mana cost ({@link HandAlternativeCost#MANA_COST_ID}). */
     public boolean castAnnouncesManaCost() {
@@ -10051,6 +10057,7 @@ public class GameData {
         copy.castSourceGraveyardOwnerId = this.castSourceGraveyardOwnerId;
         copy.castSourceGraveyardIndex = this.castSourceGraveyardIndex;
         copy.announcedAlternativeCostId = this.announcedAlternativeCostId;
+        copy.castSpendPermissions.putAll(this.castSpendPermissions);
         copy.announcedCastPermissionId = this.announcedCastPermissionId;
         copy.announcedGrantedAdventure = this.announcedGrantedAdventure;
         copy.announcedHandCastGraveyardTargets = this.announcedHandCastGraveyardTargets;

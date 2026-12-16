@@ -137,7 +137,8 @@ class CastingCostServiceTest {
                 new com.github.laxika.magicalvibes.service.target.TargetPredicateEvaluationService(
                         predicateEvaluationService, targetLegalityService),
                 new com.github.laxika.magicalvibes.service.cast.ManaSpendRules(
-                        gameQueryService, predicateEvaluationService));
+                        gameQueryService, predicateEvaluationService,
+                        org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.cast.CastingPermissionService.class)));
 
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();

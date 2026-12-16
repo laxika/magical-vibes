@@ -2,8 +2,6 @@ package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 
-import java.util.Collections;
-import java.util.EnumSet;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
@@ -13,27 +11,25 @@ import java.util.Set;
  * {@code canPay}/{@code pay}. It says which restricted mana the payment may spend and how mana may be spent
  * on it; {@link ManaCost} needs no engine services to read it.
  *
- * @param purpose                             what kind of payment this is
- * @param source                              the spell's card or the ability's source card, or {@code null}
- *                                            when the payment has none
- * @param buckets                             the restricted-mana buckets of the pool this payment may spend
- * @param acceptedRestrictions                the restrictions of restricted mana units this payment may spend,
- *                                            because what is paid for meets them (CR 106.6)
- * @param spending                            a permission to spend mana as though it were mana of any
- *                                            color or type for this payment (CR 609.4b)
- * @param cost                                the shape of the cost being paid, which mana restricted to costs
- *                                            of a shape is judged by
+ * @param purpose              what kind of payment this is
+ * @param source               the spell's card or the ability's source card, or {@code null} when the payment has
+ *                             none
+ * @param acceptedRestrictions the restrictions of restricted mana units this payment may spend, because what is paid
+ *                             for meets them (CR 106.6)
+ * @param permissions          the permissions to spend mana as though it were mana of another color or type that
+ *                             apply to this payment (CR 609.4b)
+ * @param cost                 the shape of the cost being paid, which mana restricted to costs of a shape is judged
+ *                             by
  */
 public record ManaSpendContext(Purpose purpose,
                                Card source,
-                               Set<Bucket> buckets,
                                Set<ManaRestriction> acceptedRestrictions,
-                               AnyManaSpending spending,
+                               ManaSpendPermissions permissions,
                                CostShape cost) {
 
-    /** A payment with no restricted mana and no spending permission beyond the pool's own. */
+    /** A payment with no restricted mana and no spending permission. */
     public static final ManaSpendContext NONE = new ManaSpendContext(Purpose.OTHER, null, Set.of(),
-            Set.of(), AnyManaSpending.NONE, CostShape.NONE);
+            ManaSpendPermissions.NONE, CostShape.NONE);
 
     /** What kind of payment is being made. */
     public enum Purpose {
@@ -47,13 +43,6 @@ public record ManaSpendContext(Purpose purpose,
         RESOLUTION_COST,
         /** Any other payment. */
         OTHER
-    }
-
-    /**
-     * A restricted-mana bucket of the {@link ManaPool} whose mana a payment may spend because what is
-     * being paid for meets the mana's restriction.
-     */
-    public enum Bucket {
     }
 
     /**
@@ -75,10 +64,9 @@ public record ManaSpendContext(Purpose purpose,
 
     public ManaSpendContext {
         Objects.requireNonNull(purpose, "purpose");
-        buckets = buckets.isEmpty() ? Set.of() : Collections.unmodifiableSet(EnumSet.copyOf(buckets));
         acceptedRestrictions = acceptedRestrictions == null || acceptedRestrictions.isEmpty() ? Set.of()
                 : Set.copyOf(acceptedRestrictions);
-        spending = spending == null ? AnyManaSpending.NONE : spending;
+        permissions = permissions == null ? ManaSpendPermissions.NONE : permissions;
         cost = cost == null ? CostShape.NONE : cost;
     }
 
@@ -99,31 +87,7 @@ public record ManaSpendContext(Purpose purpose,
 
     /** This context for a payment of {@code newPurpose} for {@code newSource}. */
     public ManaSpendContext withPurpose(Purpose newPurpose, Card newSource) {
-        return new ManaSpendContext(newPurpose, newSource, buckets, acceptedRestrictions, spending, cost);
-    }
-
-    /** Whether this payment may spend the mana of {@code bucket}. */
-    public boolean accepts(Bucket bucket) {
-        return buckets.contains(bucket);
-    }
-
-    /** This context also accepting {@code bucket} when {@code condition} holds. */
-    public ManaSpendContext acceptingIf(boolean condition, Bucket bucket) {
-        if (!condition || accepts(bucket)) {
-            return this;
-        }
-        EnumSet<Bucket> more = EnumSet.of(bucket);
-        more.addAll(buckets);
-        return new ManaSpendContext(purpose, source, more, acceptedRestrictions, spending, cost);
-    }
-
-    /** This context also accepting every one of {@code more}. */
-    public ManaSpendContext accepting(Bucket... more) {
-        ManaSpendContext context = this;
-        for (Bucket bucket : more) {
-            context = context.acceptingIf(true, bucket);
-        }
-        return context;
+        return new ManaSpendContext(newPurpose, newSource, acceptedRestrictions, permissions, cost);
     }
 
     /** Whether this payment may spend mana units carrying {@code restriction}. */
@@ -138,18 +102,25 @@ public record ManaSpendContext(Purpose purpose,
         }
         Set<ManaRestriction> more = new HashSet<>(acceptedRestrictions);
         more.addAll(restrictions);
-        return new ManaSpendContext(purpose, source, buckets, more, spending, cost);
+        return new ManaSpendContext(purpose, source, more, permissions, cost);
     }
 
     /** This context paying a cost of {@code newCost}'s shape as well as its own. */
     public ManaSpendContext withCost(CostShape newCost) {
         CostShape combined = cost.or(newCost);
-        return combined.equals(cost) ? this : new ManaSpendContext(purpose, source, buckets, acceptedRestrictions,
-                spending, combined);
+        return combined.equals(cost) ? this : new ManaSpendContext(purpose, source, acceptedRestrictions,
+                permissions, combined);
     }
 
-    /** This context with mana spendable as {@code newSpending} allows. */
-    public ManaSpendContext withSpending(AnyManaSpending newSpending) {
-        return new ManaSpendContext(purpose, source, buckets, acceptedRestrictions, newSpending, cost);
+    /** This context with every mana also spendable as {@code spending} allows. */
+    public ManaSpendContext withSpending(AnyManaSpending spending) {
+        return withPermissions(ManaSpendPermissions.of(spending));
+    }
+
+    /** This context with {@code more} permissions as well as its own. */
+    public ManaSpendContext withPermissions(ManaSpendPermissions more) {
+        ManaSpendPermissions combined = permissions.or(more);
+        return combined == permissions ? this : new ManaSpendContext(purpose, source, acceptedRestrictions,
+                combined, cost);
     }
 }

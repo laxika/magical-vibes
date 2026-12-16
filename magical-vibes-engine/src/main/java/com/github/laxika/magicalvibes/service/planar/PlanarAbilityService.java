@@ -135,7 +135,7 @@ public class PlanarAbilityService {
                 zone, source.getCard(), x);
         ManaCost cost = new ManaCost(ability.getManaCost() == null ? "{0}" : ability.getManaCost());
         ManaPool pool = game.playerManaPools.get(playerId);
-        Set<ManaRestriction> previousAcceptance = manaSpendRules.openPayment(game, playerId, pool,
+        ManaPool.OpenPayment previousPayment = manaSpendRules.openPayment(game, playerId, pool,
                 new ManaPaidFor.Ability(source.getCard(), null, ManaPaidFor.AbilityKind.ACTIVATED));
         try {
             if (!cost.canPay(new ManaPool(pool), x)) {
@@ -143,7 +143,7 @@ public class PlanarAbilityService {
             }
             cost.pay(pool, x);
         } finally {
-            pool.setPaymentAcceptance(previousAcceptance);
+            pool.openPayment(previousPayment);
         }
         List<HandCardCost> handCosts = handCardCosts(ability);
         if (!handCosts.isEmpty()) {

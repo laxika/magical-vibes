@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.InteractionOptions;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingKnowledgePoolCast;
@@ -31,6 +32,7 @@ import com.github.laxika.magicalvibes.networking.model.InteractionShape;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.input.ChoiceHandlerService;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -42,6 +44,7 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 /**
@@ -59,6 +62,9 @@ public class InteractionPromptProjectionRegistry {
 
     private final CardViewFactory cardViewFactory;
     private final GameQueryService gameQueryService;
+    @Autowired
+    @Lazy
+    private ManaSpendRules manaSpendRules;
     private final Map<Class<? extends PendingInteraction>, RecipientProjectionStrategy<?>> strategies =
             new LinkedHashMap<>();
 
@@ -469,7 +475,9 @@ public class InteractionPromptProjectionRegistry {
         if (interaction.manaCost() != null) {
             ManaCost cost = new ManaCost(interaction.manaCost());
             ManaPool pool = gameData.playerManaPools.get(interaction.playerId());
-            canPay = cost.hasX() ? cost.calculateMaxX(pool) > 0 : cost.canPayResolutionCost(pool);
+            canPay = ManaSpendRules.withPermissions(manaSpendRules, gameData, interaction.playerId(), pool,
+                    new ManaPaidFor.ResolutionCost(),
+                    () -> cost.hasX() ? cost.calculateMaxX(pool) > 0 : cost.canPayResolutionCost(pool));
         }
         return InteractionPromptMessage.acceptDecline(
                 interaction.description().renderFor(recipientId), canPay, interaction.manaCost());

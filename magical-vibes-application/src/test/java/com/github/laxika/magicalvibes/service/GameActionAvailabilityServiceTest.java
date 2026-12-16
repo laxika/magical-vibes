@@ -142,7 +142,8 @@ class GameActionAvailabilityServiceTest {
                 new com.github.laxika.magicalvibes.service.target.TargetPredicateEvaluationService(
                         predicateEvaluationService, targetLegalityService),
                 new com.github.laxika.magicalvibes.service.cast.ManaSpendRules(
-                        gameQueryService, predicateEvaluationService));
+                        gameQueryService, predicateEvaluationService,
+                        org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.cast.CastingPermissionService.class)));
         CastingPermissionService castingPermissionService =
                 new CastingPermissionService(gameQueryService, predicateEvaluationService, conditionEvaluationService);
         svc = new GameActionAvailabilityService(
@@ -898,6 +899,40 @@ class GameActionAvailabilityServiceTest {
             gd.playerBattlefields.get(player1Id).add(manaLand(com.github.laxika.magicalvibes.model.ManaColor.GREEN));
 
             assertThat(svc.getPotentialPayableAbilityIndices(gd, player1Id)).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Ability is listed when the player may spend white mana as though it were red (CR 609.4b)")
+        void abilityPayableUnderPlayerSpendingPermission() {
+            when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
+            when(gameQueryService.canActivateManaAbility(same(gd), any())).thenReturn(true);
+            when(gameQueryService.canSpendWhiteManaAsRed(gd, player1Id)).thenReturn(true);
+
+            Permanent source = abilitySource("Firebreather",
+                    new com.github.laxika.magicalvibes.model.ActivatedAbility(
+                            false, "{R}", List.of(), "gets +1/+0"));
+            gd.playerBattlefields.get(player1Id).add(source);
+            gd.playerBattlefields.get(player1Id).add(manaLand(com.github.laxika.magicalvibes.model.ManaColor.WHITE));
+
+            assertThat(svc.getPotentialPayableAbilityIndices(gd, player1Id))
+                    .containsExactly(java.util.Map.entry(source.getId(), List.of(0)));
+        }
+
+        @Test
+        @DisplayName("Ability is listed when its source lets blue mana pay its costs as any color (CR 609.4b)")
+        void abilityPayableUnderSourceSpendingPermission() {
+            when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
+            when(gameQueryService.canActivateManaAbility(same(gd), any())).thenReturn(true);
+
+            Permanent source = abilitySource("Quicksilver Elemental",
+                    new com.github.laxika.magicalvibes.model.ActivatedAbility(
+                            false, "{R}", List.of(), "gets +1/+0"));
+            when(gameQueryService.canSpendBlueManaAsAnyColorForActivatedAbilities(gd, source)).thenReturn(true);
+            gd.playerBattlefields.get(player1Id).add(source);
+            gd.playerBattlefields.get(player1Id).add(manaLand(com.github.laxika.magicalvibes.model.ManaColor.BLUE));
+
+            assertThat(svc.getPotentialPayableAbilityIndices(gd, player1Id))
+                    .containsExactly(java.util.Map.entry(source.getId(), List.of(0)));
         }
 
         @Test

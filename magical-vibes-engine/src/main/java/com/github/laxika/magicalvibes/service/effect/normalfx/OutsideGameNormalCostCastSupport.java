@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -27,6 +28,7 @@ import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastCardFromOutsideGameWithNormalCostEffect;
+import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -34,6 +36,7 @@ import org.springframework.stereotype.Component;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 
 /**
  * Starts a normal-cost instant or sorcery cast from a sideboard during resolution. A split card is
@@ -62,6 +65,9 @@ public class OutsideGameNormalCostCastSupport {
     @org.springframework.beans.factory.annotation.Autowired
     @Lazy
     private com.github.laxika.magicalvibes.service.cast.CastingPermissionService castingPermissionService;
+    @Autowired
+    @Lazy
+    private ManaSpendRules manaSpendRules;
 
     public OutsideGameNormalCostCastSupport(GameLogService gameLogService,
                                             @Lazy PlayerInputService playerInputService,
@@ -218,8 +224,9 @@ public class OutsideGameNormalCostCastSupport {
 
     private void beginXValueChoice(GameData gameData, Player player, UUID cardId, Card card) {
         int tax = castingCostService.getCastCostModifier(gameData, player.getId(), card, 0, Zone.OUTSIDE_GAME);
-        int maxX = gameData.manaCostOf(card).calculateMaxX(
-                potentialManaService.buildManaWindowPool(gameData, player.getId()), tax);
+        int maxX = gameData.manaCostOf(card).calculateMaxX(ManaSpendRules.openedForQuestion(manaSpendRules,
+                gameData, player.getId(), potentialManaService.buildManaWindowPool(gameData, player.getId()),
+                new ManaPaidFor.Spell(card)), tax);
         PendingMayAbility ability = new PendingMayAbility(card, player.getId(),
                 List.<CardEffect>of(new MayCastCardFromOutsideGameWithNormalCostEffect(UUID.randomUUID())),
                 GameText.builder()

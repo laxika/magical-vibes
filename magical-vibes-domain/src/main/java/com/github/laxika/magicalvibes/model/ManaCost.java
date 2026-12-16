@@ -1130,7 +1130,7 @@ public class ManaCost {
 
     /** The mana a payment may use, with the caps on the pool's unrestricted mana. */
     private record Supplies(List<ManaPaymentSolver.Supply> list, int hubCap, int[] colorCaps,
-                            ManaPaymentSolver.Permissions permissions) {
+                            ManaSpendPermissions permissions) {
     }
 
     private boolean feasible(ManaPool pool, Request request) {
@@ -1292,7 +1292,7 @@ public class ManaCost {
      * Picks the unrestricted mana for the hybrid symbols the plan pays with it: the most constrained symbols
      * first, each with the color the player has the most of that keeps the rest of the payment possible.
      */
-    private static void payHybridsFromPlain(ManaPool pool, ManaPaymentSolver.Permissions permissions,
+    private static void payHybridsFromPlain(ManaPool pool, ManaSpendPermissions permissions,
                                             ManaPaymentSolver.Demand demand, int[] hybridOwed, int genericOwed,
                                             PlainLeft remaining) {
         List<Integer> order = new ArrayList<>();
@@ -1337,7 +1337,7 @@ public class ManaCost {
      * spending permission, then the color with the most mana left, then the earlier color, then the supply spent
      * first.
      */
-    private static List<Integer> hybridCandidates(Set<ManaColor> colors, ManaPaymentSolver.Permissions permissions,
+    private static List<Integer> hybridCandidates(Set<ManaColor> colors, ManaSpendPermissions permissions,
                                                   PlainLeft remaining) {
         List<ManaPaymentSolver.Supply> supplies = remaining.supplies;
         List<Integer> candidates = new ArrayList<>();
@@ -1358,7 +1358,7 @@ public class ManaCost {
     }
 
     private static boolean restStaysPayable(ManaPaymentSolver.Demand demand, int[] hybridOwed, int genericOwed,
-                                            PlainLeft remaining, ManaPaymentSolver.Permissions permissions) {
+                                            PlainLeft remaining, ManaSpendPermissions permissions) {
         List<ManaPaymentSolver.HybridGroup> hybrids = new ArrayList<>();
         for (int h = 0; h < hybridOwed.length; h++) {
             if (hybridOwed[h] > 0) {
@@ -1377,7 +1377,7 @@ public class ManaCost {
      * repeatedly the color with the most mana left, ties going to a color in {@code preferredColors} and then to
      * the earlier color.
      */
-    private static void payGenericFromPlain(ManaPool pool, ManaPaymentSolver.Permissions permissions,
+    private static void payGenericFromPlain(ManaPool pool, ManaSpendPermissions permissions,
                                             int genericOwed, PlainLeft remaining,
                                             Set<ManaColor> preferredColors) {
         for (int i = 0; i < genericOwed; i++) {
@@ -1494,8 +1494,9 @@ public class ManaCost {
      * needs last.
      */
     private Supplies supplies(ManaPool pool, Request request) {
-        ManaSpendContext context = request.context().withCost(costShape());
-        boolean splitSnow = snowCost > 0 || pool.isSnowManaSpendableAsAnyColor();
+        ManaSpendContext context = request.context().withCost(costShape())
+                .withPermissions(pool.getOpenPermissions());
+        boolean splitSnow = snowCost > 0 || context.permissions().snowAsAnyColor();
         boolean splitLegendary = legendarySourceCost > 0;
         PlainSource source = request.plainSource();
         Predicate<ManaUnit> sourceFilter = switch (source) {
@@ -1557,7 +1558,7 @@ public class ManaCost {
             default -> Math.min(rawTotal, pool.getTotal());
         });
         restrictedKinds.forEach((unit, amount) -> addRestrictedUnit(pool, unit, amount, firing, list));
-        return new Supplies(list, hubCap, colorCaps, permissions(pool, context));
+        return new Supplies(list, hubCap, colorCaps, context.permissions());
     }
 
     /**
@@ -1672,19 +1673,6 @@ public class ManaCost {
                 && (!splitSnow || unit.has(ManaSourceTrait.SNOW) == snow)
                 && (!splitLegendary || unit.has(ManaSourceTrait.LEGENDARY) == legendary)
                 && (sourceFilter == null || sourceFilter.test(unit));
-    }
-
-    /** The spending permissions the pool grants for this payment, plus the context's own (CR 609.4b). */
-    private static ManaPaymentSolver.Permissions permissions(ManaPool pool, ManaSpendContext context) {
-        return new ManaPaymentSolver.Permissions(
-                pool.isWhiteSpendableAsRed(),
-                pool.isWhiteSpendableAsAnyColor(),
-                pool.isWhiteSpendableAsAnyColorWithoutRestriction(),
-                pool.isAllManaSpendableAsAnyColor() || pool.isAllManaSpendableAsAnyColorForActivatedAbilities()
-                        || context.spending() == AnyManaSpending.AS_THOUGH_ANY_COLOR,
-                pool.isSnowManaSpendableAsAnyColor(),
-                pool.isBlueSpendableAsAnyColorForActivatedAbilities(),
-                context.spending() == AnyManaSpending.ANY_TYPE);
     }
 
     public boolean canPay(ManaPool pool, int xValue, boolean artifactContext) {
@@ -2433,12 +2421,7 @@ public class ManaCost {
         return pool != null
                 && (pool.getClass() == ManaPool.class || pool instanceof VirtualManaPool)
                 && pool.getTotalAllMana() == pool.getTotal()
-                && !pool.isWhiteSpendableAsRed()
-                && !pool.isWhiteSpendableAsAnyColor()
-                && !pool.isWhiteSpendableAsAnyColorWithoutRestriction()
-                && !pool.isAllManaSpendableAsAnyColor()
-                && !pool.isAllManaSpendableAsAnyColorForActivatedAbilities()
-                && !pool.isBlueSpendableAsAnyColorForActivatedAbilities();
+                && pool.getOpenPermissions().isNone();
     }
 
     private ManaCost findConvokePaymentPlan(ManaPool pool, List<ManaColor> contributions, int index,

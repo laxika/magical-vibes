@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.AnyManaSpending;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -11,7 +12,9 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSpendPermissions;
 import com.github.laxika.magicalvibes.model.OracleData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -32,6 +35,7 @@ import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.OutsideGameCards;
+import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.MayCastHandlerService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -50,6 +54,7 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.stream.IntStream;
+import org.springframework.beans.factory.annotation.Autowired;
 
 /**
  * Casts a split card from a hand, graveyard, library or exile, or a revealed split card held outside
@@ -97,6 +102,9 @@ public class SplitCardCastSupport {
     @org.springframework.beans.factory.annotation.Autowired
     @Lazy
     private FreeCastCostAnnouncementSupport freeCastCostAnnouncementSupport;
+    @Autowired
+    @Lazy
+    private ManaSpendRules manaSpendRules;
 
     public SplitCardCastSupport(GameLogService gameLogService,
                                 PlayerInputService playerInputService,
@@ -463,9 +471,11 @@ public class SplitCardCastSupport {
     private ManaPool castingPool(GameData gameData, SplitCardCast cast) {
         ManaPool pool = potentialManaService.buildManaWindowPool(gameData, cast.controllerId());
         if (cast.anyManaType()) {
-            pool.setAllManaSpendableAsAnyColor(true);
+            pool.openPayment(new ManaPool.OpenPayment(null,
+                    ManaSpendPermissions.of(AnyManaSpending.AS_THOUGH_ANY_COLOR)));
         }
-        return pool;
+        return ManaSpendRules.openedForQuestion(manaSpendRules, gameData, cast.controllerId(), pool,
+                new ManaPaidFor.Spell(cast.physicalCard()));
     }
 
     private int costModifier(GameData gameData, SplitCardCast cast, Card half) {

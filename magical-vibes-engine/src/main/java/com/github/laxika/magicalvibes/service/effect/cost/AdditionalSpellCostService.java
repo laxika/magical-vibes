@@ -66,6 +66,7 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CostKey;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
@@ -75,9 +76,12 @@ import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
+import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import org.springframework.beans.factory.ObjectProvider;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -155,6 +159,9 @@ public class AdditionalSpellCostService {
     private final PredicateEvaluationService predicateEvaluationService;
     private final ObjectProvider<CastingCostService> castingCostService;
     private final ObjectProvider<AmountEvaluationService> amountEvaluationService;
+    @Autowired
+    @Lazy
+    private ManaSpendRules manaSpendRules;
 
     /**
      * Compatibility constructor for isolated additional-cost queries without a casting-cost service. Without an amount
@@ -1004,7 +1011,8 @@ public class AdditionalSpellCostService {
             case PayManaCost cost -> {
                 ManaPool pool = gameData.playerManaPools.get(playerId);
                 boolean canPayMana = withoutManaCost
-                        ? pool != null && new ManaCost(cost.manaCost()).canPay(pool)
+                        ? pool != null && ManaSpendRules.withPermissions(manaSpendRules, gameData, playerId, pool,
+                        new ManaPaidFor.Spell(card), () -> new ManaCost(cost.manaCost()).canPay(pool))
                         : canAffordManaOption(gameData, playerId, card, cost.manaCost());
                 if (!canPayMana) {
                     return false;
@@ -2081,7 +2089,9 @@ public class AdditionalSpellCostService {
         } else if (genericAdjustment > 0) {
             totalCost = totalCost.increasedBy(new ManaCost("{" + genericAdjustment + "}"));
         }
-        return totalCost.canPay(pool);
+        ManaCost payable = totalCost;
+        return ManaSpendRules.withPermissions(manaSpendRules, gameData, playerId, pool, new ManaPaidFor.Spell(card),
+                () -> payable.canPay(pool));
     }
 
     /**

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -13,9 +14,12 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PayAnyAmountOfColorManaToDealDamageToAnyTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.QueueReflexiveAbilityEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -26,6 +30,9 @@ public class PayAnyAmountOfColorManaToDealDamageToAnyTargetEffectHandler impleme
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final PotentialManaService potentialManaService;
     private final QueueReflexiveAbilityEffectHandler queueReflexiveAbilityEffectHandler;
+    @Autowired
+    @Lazy
+    private ManaSpendRules manaSpendRules;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -45,7 +52,9 @@ public class PayAnyAmountOfColorManaToDealDamageToAnyTargetEffectHandler impleme
         if (gameData.chosenXValue != null) {
             int amount = gameData.chosenXValue;
             gameData.chosenXValue = null;
-            if (amount < 0 || !xCost.canPay(pool, amount, payEffect.color(), 0)) {
+            ManaPaidFor paidFor = new ManaPaidFor.ResolutionCost();
+            if (amount < 0 || !ManaSpendRules.withPermissions(manaSpendRules, gameData, controllerId, pool, paidFor,
+                    () -> xCost.canPay(pool, amount, payEffect.color(), 0))) {
                 beginChoice(gameData, entry, xCost, payEffect.color());
                 return;
             }
@@ -56,7 +65,8 @@ public class PayAnyAmountOfColorManaToDealDamageToAnyTargetEffectHandler impleme
                 return;
             }
 
-            xCost.pay(pool, amount, payEffect.color(), 0);
+            ManaSpendRules.withPermissions(manaSpendRules, gameData, controllerId, pool, paidFor,
+                    () -> xCost.pay(pool, amount, payEffect.color(), 0));
             gameLogService.append(gameData, GameLog.text(
                     playerName + " pays {" + amount + "}" + payEffect.color().getCode()
                             + " for " + cardName + "."));
@@ -67,8 +77,9 @@ public class PayAnyAmountOfColorManaToDealDamageToAnyTargetEffectHandler impleme
         }
 
         ManaColor color = payEffect.color();
-        int maxAmount = xCost.calculateMaxX(
-                potentialManaService.buildManaWindowPool(gameData, controllerId), color, 0);
+        int maxAmount = xCost.calculateMaxX(ManaSpendRules.openedForQuestion(manaSpendRules, gameData, controllerId,
+                potentialManaService.buildManaWindowPool(gameData, controllerId), new ManaPaidFor.ResolutionCost()),
+                color, 0);
         if (maxAmount <= 0) {
             return;
         }
@@ -76,8 +87,9 @@ public class PayAnyAmountOfColorManaToDealDamageToAnyTargetEffectHandler impleme
     }
 
     private void beginChoice(GameData gameData, StackEntry entry, ManaCost xCost, ManaColor color) {
-        int maxAmount = xCost.calculateMaxX(
-                potentialManaService.buildManaWindowPool(gameData, entry.getControllerId()), color, 0);
+        int maxAmount = xCost.calculateMaxX(ManaSpendRules.openedForQuestion(manaSpendRules, gameData,
+                entry.getControllerId(), potentialManaService.buildManaWindowPool(gameData, entry.getControllerId()),
+                new ManaPaidFor.ResolutionCost()), color, 0);
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.XValueChoice(
                 entry.getControllerId(), maxAmount,
                 "You may pay any amount of {" + color.getCode() + "} for "

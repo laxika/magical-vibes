@@ -22,13 +22,18 @@ import static org.assertj.core.api.Assertions.assertThat;
  */
 class ManaCostTest {
 
+    private static final ManaSpendContext ANY_COLOR = ManaSpendContext.NONE
+            .withSpending(AnyManaSpending.AS_THOUGH_ANY_COLOR);
+    private static final ManaSpendContext WHITE_AS_RED = ManaSpendContext.NONE.withPermissions(
+            new ManaSpendPermissions(true, false, false, AnyManaSpending.NONE, false, false));
+
     @Test
     @DisplayName("Artifact-restricted mana pays colored and generic costs with a cost increase when accepted")
     void artifactRestrictedManaPaysColoredAndGenericCostsWithModifiers() {
         ManaPool pool = new ManaPool();
         new ManaRestriction.ArtifactSpells().applyTo(pool, ManaColor.BLUE, 3);
         ManaCost cost = new ManaCost("{1}{U}");
-        pool.setPaymentAcceptance(Set.of(new ManaRestriction.ArtifactSpells()));
+        pool.openPayment(new ManaPool.OpenPayment(Set.of(new ManaRestriction.ArtifactSpells()), null));
 
         assertThat(cost.canPayWithAdditionalGenericCost(pool, 0, 1)).isTrue();
         cost.payWithAdditionalGenericCost(pool, 0, 1);
@@ -115,8 +120,8 @@ class ManaCostTest {
             new ManaRestriction.ArtifactSpellsOrAbilities().applyTo(pool, ManaColor.BLUE, 1);
             new ManaRestriction.NonartifactSpellsProhibited().applyTo(pool, ManaColor.BLUE, 1);
 
-            pool.setPaymentAcceptance(Set.of(new ManaRestriction.ArtifactSpellsOrAbilities(),
-                    new ManaRestriction.NonartifactSpellsProhibited()));
+            pool.openPayment(new ManaPool.OpenPayment(Set.of(new ManaRestriction.ArtifactSpellsOrAbilities(),
+                    new ManaRestriction.NonartifactSpellsProhibited()), null));
 
             new ManaCost("{1}").pay(pool);
 
@@ -131,9 +136,9 @@ class ManaCostTest {
             new ManaRestriction.ArtifactSpellsOrAbilities().applyTo(pool, ManaColor.BLUE, 1);
             new ManaRestriction.NonartifactSpellsProhibited().applyTo(pool, ManaColor.BLUE, 1);
 
-            pool.setPaymentAcceptance(pool.acceptedByEvery(ManaSpendContext.Purpose.ABILITY));
+            pool.openPayment(new ManaPool.OpenPayment(pool.acceptedByEvery(ManaSpendContext.Purpose.ABILITY), null));
             new ManaCost("{1}").pay(pool);
-            pool.setPaymentAcceptance(null);
+            pool.openPayment(null);
 
             assertThat(pool.getArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE)).isZero();
             assertThat(pool.getNonartifactSpellProhibitedMana(ManaColor.BLUE)).isEqualTo(1);
@@ -256,9 +261,9 @@ class ManaCostTest {
             new ManaRestriction.Abilities().applyTo(pool, ManaColor.COLORLESS, 1);
             new ManaRestriction.SpellsProhibited().applyTo(pool, ManaColor.COLORLESS, 1);
 
-            pool.setPaymentAcceptance(pool.acceptedByEvery(ManaSpendContext.Purpose.ABILITY));
+            pool.openPayment(new ManaPool.OpenPayment(pool.acceptedByEvery(ManaSpendContext.Purpose.ABILITY), null));
             new ManaCost("{1}").pay(pool);
-            pool.setPaymentAcceptance(null);
+            pool.openPayment(null);
 
             assertThat(pool.getAbilityOnlyMana(ManaColor.COLORLESS)).isEqualTo(1);
             assertThat(pool.getSpellProhibitedMana(ManaColor.COLORLESS)).isEqualTo(1);
@@ -273,12 +278,13 @@ class ManaCostTest {
         void snowColorlessManaCanPayAColoredAndGenericCostWhenPermitted() {
             ManaPool pool = new ManaPool();
             pool.addSnowMana(ManaColor.COLORLESS, 2);
-            pool.setSnowManaSpendableAsAnyColor(true);
+            ManaSpendContext snowAsAnyColor = ManaSpendContext.NONE
+                    .withPermissions(ManaSpendPermissions.snowManaAsAnyColor());
             ManaCost cost = new ManaCost("{1}{G}");
 
-            assertThat(cost.canPayWithAdditionalGenericCost(pool, 0, 0)).isTrue();
+            assertThat(cost.canPay(pool, snowAsAnyColor, 0, 0)).isTrue();
 
-            cost.payWithAdditionalGenericCost(pool, 0, 0);
+            cost.pay(pool, snowAsAnyColor, 0, 0);
 
             assertThat(pool.getTotalAllMana()).isZero();
         }
@@ -370,10 +376,8 @@ class ManaCostTest {
         void whiteSpentAsRedIsRecordedAsWhite() {
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.WHITE, 1, ManaProvenance.of(ManaSourceTrait.TREASURE));
-            pool.setWhiteSpendableAsRed(true);
-
             pool.beginSpendLog();
-            new ManaCost("{R}").pay(pool, 0);
+            new ManaCost("{R}").pay(pool, WHITE_AS_RED, 0, 0);
             ManaPayment spent = pool.endSpendLog();
 
             assertThat(spent.units()).containsExactly(Map.entry(
@@ -660,7 +664,8 @@ class ManaCostTest {
             ManaCost cost = new ManaCost("{X}{X}{R}");
             ManaPool pool = new ManaPool();
             new ManaRestriction.FlashbackSpellsFromGraveyard().applyTo(pool, ManaColor.RED, 6);
-            pool.setPaymentAcceptance(Set.of(new ManaRestriction.FlashbackSpellsFromGraveyard()));
+            pool.openPayment(new ManaPool.OpenPayment(
+                    Set.of(new ManaRestriction.FlashbackSpellsFromGraveyard()), null));
 
             assertThat(cost.canPay(pool, 2)).isTrue();
             cost.pay(pool, 2);
@@ -673,7 +678,8 @@ class ManaCostTest {
             ManaCost cost = new ManaCost("{X}{X}{R}");
             ManaPool pool = new ManaPool();
             new ManaRestriction.FlashbackSpellsFromGraveyard().applyTo(pool, ManaColor.RED, 4);
-            pool.setPaymentAcceptance(Set.of(new ManaRestriction.FlashbackSpellsFromGraveyard()));
+            pool.openPayment(new ManaPool.OpenPayment(
+                    Set.of(new ManaRestriction.FlashbackSpellsFromGraveyard()), null));
 
             assertThat(cost.canPay(pool, 2)).isFalse();
         }
@@ -1236,8 +1242,7 @@ class ManaCostTest {
         void spendingPermissionAppliesToRestrictedMana() {
             ManaPool pool = new ManaPool();
             new ManaRestriction.ArtifactSpells().applyTo(pool, ManaColor.COLORLESS, 1);
-            pool.setAllManaSpendableAsAnyColor(true);
-            ManaSpendContext artifact = ManaSpendContext.NONE.acceptingRestrictions(
+            ManaSpendContext artifact = ANY_COLOR.acceptingRestrictions(
                     Set.of(new ManaRestriction.ArtifactSpells()));
 
             assertThat(new ManaCost("{U}").canPay(pool, artifact, 0, 0)).isTrue();
@@ -1380,11 +1385,10 @@ class ManaCostTest {
         void allManaAsAnyColor() {
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.COLORLESS, 2);
-            pool.setAllManaSpendableAsAnyColor(true);
             ManaCost cost = new ManaCost("{U}{B}");
 
-            assertThat(cost.canPay(pool)).isTrue();
-            cost.pay(pool);
+            assertThat(cost.canPay(pool, ANY_COLOR, 0, 0)).isTrue();
+            cost.pay(pool, ANY_COLOR, 0, 0);
 
             assertThat(pool.getTotalAllMana()).isZero();
         }
@@ -1394,13 +1398,14 @@ class ManaCostTest {
         void celestialDawn() {
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.BLUE, 1);
-            pool.setWhiteSpendableAsAnyColor(true);
+            ManaSpendContext celestialDawn = ManaSpendContext.NONE.withPermissions(new ManaSpendPermissions(
+                    false, true, false, AnyManaSpending.NONE, false, false));
 
-            assertThat(new ManaCost("{U}").canPay(pool)).isFalse();
-            assertThat(new ManaCost("{1}").canPay(pool)).isTrue();
+            assertThat(new ManaCost("{U}").canPay(pool, celestialDawn, 0, 0)).isFalse();
+            assertThat(new ManaCost("{1}").canPay(pool, celestialDawn, 0, 0)).isTrue();
 
             pool.add(ManaColor.WHITE, 1);
-            assertThat(new ManaCost("{U}{1}").canPay(pool)).isTrue();
+            assertThat(new ManaCost("{U}{1}").canPay(pool, celestialDawn, 0, 0)).isTrue();
         }
 
         @Test
@@ -1408,9 +1413,8 @@ class ManaCostTest {
         void spentManaKeepsItsColor() {
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.COLORLESS, 1);
-            pool.setAllManaSpendableAsAnyColor(true);
 
-            ManaPayment payment = new ManaCost("{B}").pay(pool, ManaSpendContext.NONE, 0, 0);
+            ManaPayment payment = new ManaCost("{B}").pay(pool, ANY_COLOR, 0, 0);
 
             assertThat(payment.units()).containsOnlyKeys(ManaUnit.plain(ManaColor.COLORLESS));
             assertThat(pool.get(ManaColor.BLACK)).isZero();
@@ -1422,11 +1426,10 @@ class ManaCostTest {
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.COLORLESS, 1);
             pool.add(ManaColor.RED, 1);
-            pool.setAllManaSpendableAsAnyColor(true);
             ManaCost cost = new ManaCost("{X}{R}");
 
-            assertThat(cost.canPay(pool, 1, Set.of(ManaColor.BLACK, ManaColor.RED), 0)).isTrue();
-            Map<ManaColor, Integer> spentOnX = cost.pay(pool, 1, Set.of(ManaColor.BLACK, ManaColor.RED),
+            assertThat(cost.canPay(pool, ANY_COLOR, 1, Set.of(ManaColor.BLACK, ManaColor.RED), 0)).isTrue();
+            Map<ManaColor, Integer> spentOnX = cost.pay(pool, ANY_COLOR, 1, Set.of(ManaColor.BLACK, ManaColor.RED),
                     0, false);
 
             assertThat(pool.getTotalAllMana()).isZero();
@@ -1440,10 +1443,67 @@ class ManaCostTest {
             ManaPool pool = new ManaPool();
             pool.addSnowMana(ManaColor.GREEN, 1);
             pool.add(ManaColor.RED, 1);
-            pool.setSnowManaSpendableAsAnyColor(true);
+            ManaSpendContext snowAsAnyColor = ManaSpendContext.NONE
+                    .withPermissions(ManaSpendPermissions.snowManaAsAnyColor());
 
-            assertThat(new ManaCost("{U}{R}").canPay(pool)).isTrue();
-            assertThat(new ManaCost("{U}{B}").canPay(pool)).isFalse();
+            assertThat(new ManaCost("{U}{R}").canPay(pool, snowAsAnyColor, 0, 0)).isTrue();
+            assertThat(new ManaCost("{U}{B}").canPay(pool, snowAsAnyColor, 0, 0)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Blue mana spendable as any color pays every colored symbol but not {C}")
+        void blueAsAnyColor() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.BLUE, 2);
+            ManaSpendContext blueAsAnyColor = ManaSpendContext.NONE
+                    .withPermissions(ManaSpendPermissions.blueManaAsAnyColor());
+
+            assertThat(new ManaCost("{R}{G}").canPay(pool, blueAsAnyColor, 0, 0)).isTrue();
+            assertThat(new ManaCost("{C}").canPay(pool, blueAsAnyColor, 0, 0)).isFalse();
+            assertThat(new ManaCost("{R}").canPay(pool, ManaSpendContext.NONE, 0, 0)).isFalse();
+        }
+
+        @Test
+        @DisplayName("White mana spendable as any color pays every colored symbol while other mana keeps its color")
+        void whiteAsAnyColorKeepsOtherColors() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.WHITE, 1);
+            pool.add(ManaColor.GREEN, 1);
+            ManaSpendContext falseDawn = ManaSpendContext.NONE.withPermissions(new ManaSpendPermissions(
+                    false, false, true, AnyManaSpending.NONE, false, false));
+
+            assertThat(new ManaCost("{B}{G}").canPay(pool, falseDawn, 0, 0)).isTrue();
+            assertThat(new ManaCost("{B}{R}").canPay(pool, falseDawn, 0, 0)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A permission of the payment open on the pool applies to payments that don't name it")
+        void openPaymentPermissionApplies() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.WHITE, 1);
+            ManaCost cost = new ManaCost("{R}");
+
+            assertThat(cost.canPay(pool)).isFalse();
+
+            pool.openPayment(new ManaPool.OpenPayment(null, WHITE_AS_RED.permissions()));
+            assertThat(cost.canPay(pool)).isTrue();
+            cost.pay(pool);
+
+            assertThat(pool.getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("A payment's permissions join the open payment's")
+        void contextAndOpenPaymentPermissionsCombine() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.WHITE, 1);
+            pool.addSnowMana(ManaColor.GREEN, 1);
+            pool.openPayment(new ManaPool.OpenPayment(null, WHITE_AS_RED.permissions()));
+            ManaSpendContext snowAsAnyColor = ManaSpendContext.NONE
+                    .withPermissions(ManaSpendPermissions.snowManaAsAnyColor());
+
+            assertThat(new ManaCost("{R}{U}").canPay(pool, snowAsAnyColor, 0, 0)).isTrue();
+            assertThat(new ManaCost("{R}{U}").canPay(pool, ManaSpendContext.NONE, 0, 0)).isFalse();
         }
     }
 
@@ -1709,7 +1769,7 @@ class ManaCostTest {
             ManaPool pool = new ManaPool();
             new ManaRestriction.CreatureSpells().applyTo(pool, ManaColor.GREEN, 1);
             pool.add(ManaColor.GREEN, 1);
-            pool.setPaymentAcceptance(Set.of(new ManaRestriction.CreatureSpells()));
+            pool.openPayment(new ManaPool.OpenPayment(Set.of(new ManaRestriction.CreatureSpells()), null));
 
             new ManaCost("{G}").pay(pool);
 

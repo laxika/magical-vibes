@@ -1,12 +1,17 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.d.DragonTyrant;
 import com.github.laxika.magicalvibes.cards.d.DragonWhelp;
+import com.github.laxika.magicalvibes.cards.f.FieryTemper;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
+import com.github.laxika.magicalvibes.cards.u.Unhinge;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -18,7 +23,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({SunglassesOfUrza.class, DragonWhelp.class, GrizzlyBears.class, LightningBolt.class})
+@CardUsed({SunglassesOfUrza.class, DragonWhelp.class, GrizzlyBears.class, LightningBolt.class, DragonTyrant.class,
+        FieryTemper.class, Unhinge.class})
 class SunglassesOfUrzaTest extends BaseCardTest {
 
     @Test
@@ -160,5 +166,47 @@ class SunglassesOfUrzaTest extends BaseCardTest {
                 .hasMessageContaining("Not enough mana");
         assertThat(gqs.getEffectivePower(gd, dragonWhelp)).isEqualTo(3);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("White mana can pay an upkeep \"unless you pay {R}{R}{R}{R}\" cost")
+    void paysUnlessCostWithWhite() {
+        giveManaSource(player1);
+        giveManaSource(player2);
+        harness.addToBattlefield(player1, new SunglassesOfUrza());
+        harness.addToBattlefield(player1, new DragonTyrant());
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.WHITE, 4);
+        harness.handleMayAbilityChosen(player1, true);
+
+        harness.assertOnBattlefield(player1, "Dragon Tyrant");
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("White mana can pay a madness cost of {R}")
+    void paysMadnessCostWithWhite() {
+        harness.addToBattlefield(player1, new SunglassesOfUrza());
+        harness.setLife(player2, 20);
+        harness.setHand(player1, List.of(new FieryTemper()));
+        harness.setHand(player2, List.of(new Unhinge()));
+        harness.addMana(player2, ManaColor.BLACK, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.castAndResolveSorcery(player2, 0, player1.getId());
+        harness.handleCardChosen(player1, 0);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(17);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
     }
 }

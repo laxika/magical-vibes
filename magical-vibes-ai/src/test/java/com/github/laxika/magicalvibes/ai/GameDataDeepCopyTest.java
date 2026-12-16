@@ -68,6 +68,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaExpiry;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSpendPermissions;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.ManaRider;
@@ -1335,24 +1336,39 @@ class GameDataDeepCopyTest {
     }
 
     @Test
-    @DisplayName("Deep copy keeps ability-restricted mana and the open payment's acceptance, independently")
-    void deepCopyKeepsAbilityRestrictedManaAndPaymentAcceptance() {
+    @DisplayName("Deep copy keeps ability-restricted mana and the open payment, independently")
+    void deepCopyKeepsAbilityRestrictedManaAndOpenPayment() {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         new ManaRestriction.LandAbilities().applyTo(pool, ManaColor.GREEN, 2);
         new ManaRestriction.Spells().applyTo(pool, ManaColor.RED, 1);
-        pool.setPaymentAcceptance(Set.of(new ManaRestriction.LandAbilities()));
+        ManaPool.OpenPayment open = new ManaPool.OpenPayment(Set.of(new ManaRestriction.LandAbilities()),
+                ManaSpendPermissions.snowManaAsAnyColor());
+        pool.openPayment(open);
 
         GameData copy = gd.simulationCopy();
         ManaPool copiedPool = copy.playerManaPools.get(player1.getId());
 
         assertThat(copiedPool.getLandAbilityOnlyMana(ManaColor.GREEN)).isEqualTo(2);
         assertThat(copiedPool.getSpellOnlyMana(ManaColor.RED)).isEqualTo(1);
-        assertThat(copiedPool.getPaymentAcceptance()).containsExactly(new ManaRestriction.LandAbilities());
-        copiedPool.setPaymentAcceptance(null);
+        assertThat(copiedPool.getOpenPayment()).isEqualTo(open);
+        copiedPool.openPayment(null);
         copiedPool.clear();
 
-        assertThat(pool.getPaymentAcceptance()).containsExactly(new ManaRestriction.LandAbilities());
+        assertThat(pool.getOpenPayment()).isEqualTo(open);
         assertThat(pool.getLandAbilityOnlyMana(ManaColor.GREEN)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Deep copy keeps the spending permissions of a cast in progress, independently")
+    void deepCopyKeepsCastSpendPermissions() {
+        gd.castSpendPermissions.put(player1.getId(), ManaSpendPermissions.snowManaAsAnyColor());
+
+        GameData copy = gd.simulationCopy();
+
+        assertThat(copy.castSpendPermissions).containsEntry(player1.getId(), ManaSpendPermissions.snowManaAsAnyColor());
+        copy.castSpendPermissions.clear();
+
+        assertThat(gd.castSpendPermissions).containsKey(player1.getId());
     }
 
     @Test

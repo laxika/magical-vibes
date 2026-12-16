@@ -67,8 +67,16 @@ public sealed interface ManaPaidFor {
      * @param source          the ability's source card, or {@code null} when it has none
      * @param sourcePermanent the source when it is a permanent on the battlefield, otherwise {@code null}
      * @param kind            what kind of activated ability it is
+     * @param ability         the ability activated, or {@code null} when the payment doesn't say which
      */
-    record Ability(Card source, Permanent sourcePermanent, AbilityKind kind) implements ManaPaidFor {
+    record Ability(Card source, Permanent sourcePermanent, AbilityKind kind, ActivatedAbility ability)
+            implements ManaPaidFor {
+
+        /** Activating an ability of {@code kind} of {@code source} that the payment doesn't name. */
+        public Ability(Card source, Permanent sourcePermanent, AbilityKind kind) {
+            this(source, sourcePermanent, kind, null);
+        }
+
         @Override
         public ManaSpendContext.Purpose purpose() {
             return ManaSpendContext.Purpose.ABILITY;
@@ -167,11 +175,12 @@ public sealed interface ManaPaidFor {
      * ability (CR 702.6a) or any other.
      */
     static ManaPaidFor ability(Permanent permanent, ActivatedAbility ability) {
-        return ability(permanent, ability.getEffects().stream().anyMatch(ClassLevelUpEffect.class::isInstance)
-                ? AbilityKind.CLASS_LEVEL
-                : ability.isPowerUpAbility() ? AbilityKind.POWER_UP
-                : ability.getEffects().stream().anyMatch(EquipEffect.class::isInstance) ? AbilityKind.EQUIP
-                : AbilityKind.ACTIVATED);
+        return new Ability(permanent.getCard(), permanent,
+                ability.getEffects().stream().anyMatch(ClassLevelUpEffect.class::isInstance)
+                        ? AbilityKind.CLASS_LEVEL
+                        : ability.isPowerUpAbility() ? AbilityKind.POWER_UP
+                        : ability.getEffects().stream().anyMatch(EquipEffect.class::isInstance) ? AbilityKind.EQUIP
+                        : AbilityKind.ACTIVATED, ability);
     }
 
     /** Activating {@code permanent}'s ability of kind {@code kind}. */

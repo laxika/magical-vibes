@@ -164,7 +164,7 @@ class ResolutionCostPaymentServiceTest {
     @DisplayName("Spell-only mana can't pay a cost while a spell or ability resolves, mana barred from spells can (CR 106.6)")
     void onlyManaAResolutionCostAcceptsPays() {
         ReflectionTestUtils.setField(service, "manaSpendRules",
-                new com.github.laxika.magicalvibes.service.cast.ManaSpendRules(gameQueryService, null));
+                new com.github.laxika.magicalvibes.service.cast.ManaSpendRules(gameQueryService, null, null));
         ManaPool pool = gd.playerManaPools.get(payerId);
         new ManaRestriction.Spells().applyTo(pool, ManaColor.RED, 2);
 

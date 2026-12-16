@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingFreeCastLifeLoss;
@@ -45,6 +46,7 @@ import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
+import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import java.util.ArrayList;
@@ -56,6 +58,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
@@ -116,6 +119,9 @@ public class ExileFreeCastQueueSupport {
     @org.springframework.beans.factory.annotation.Autowired
     @Lazy
     private com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService conditionEvaluationService;
+    @Autowired
+    @Lazy
+    private ManaSpendRules manaSpendRules;
 
     // @Lazy mirrors ExileFreeCastSupport: breaks the cycle back through the input services.
     public ExileFreeCastQueueSupport(GameLogService gameLogService,
@@ -665,10 +671,13 @@ public class ExileFreeCastQueueSupport {
         com.github.laxika.magicalvibes.model.ManaPool pool = gameData.playerManaPools.get(player.getId());
         com.github.laxika.magicalvibes.model.ManaCost cost =
                 new com.github.laxika.magicalvibes.model.ManaCost(ability.manaCost());
-        if (!accepted || pool == null || !cost.canPay(pool, 0)) {
+        ManaPaidFor paidFor = new ManaPaidFor.Spell(ability.sourceCard());
+        if (!accepted || pool == null || !ManaSpendRules.withPermissions(manaSpendRules, gameData, player.getId(),
+                pool, paidFor, () -> cost.canPay(pool, 0))) {
             return false;
         }
-        cost.pay(pool, 0);
+        ManaSpendRules.withPermissions(manaSpendRules, gameData, player.getId(), pool, paidFor,
+                () -> cost.pay(pool, 0));
         gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " pays " + ability.manaCost()
                 + " for the modes chosen for ", ability.sourceCard(), "."));
         gameData.freeCastModeManaPaidIds.add(ability.sourceCard().getId());

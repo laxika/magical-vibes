@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.ExilePlayCostModifier;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -15,6 +16,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
+import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
@@ -24,6 +26,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
@@ -49,6 +52,9 @@ public class ExileNormalCostCopySupport {
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final SplitCardCastSupport splitCardCastSupport;
     private final ExileFreeCastQueueSupport exileFreeCastQueueSupport;
+    @Autowired
+    @Lazy
+    private ManaSpendRules manaSpendRules;
 
     public ExileNormalCostCopySupport(GameLogService gameLogService,
                                       @Lazy PlayerInputService playerInputService,
@@ -135,7 +141,8 @@ public class ExileNormalCostCopySupport {
         }
         int tax = castingCostService.getCastCostModifier(gameData, player.getId(), copy, 0,
                 gameData.exileCastZone(copy.getId()));
-        int maxX = cost.calculateMaxX(potentialManaService.buildManaWindowPool(gameData, player.getId()), tax);
+        int maxX = cost.calculateMaxX(ManaSpendRules.openedForQuestion(manaSpendRules, gameData, player.getId(),
+                potentialManaService.buildManaWindowPool(gameData, player.getId()), new ManaPaidFor.Spell(copy)), tax);
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.XValueChoice(
                 player.getId(), 0, Math.max(0, maxX), "Choose a value for X to cast "
                 + copy.getName() + ".", copy.getName(), true, costStr, ability));

@@ -4,13 +4,19 @@ import com.github.laxika.magicalvibes.cards.b.BlinkmothNexus;
 import com.github.laxika.magicalvibes.cards.c.CelestialDawn;
 import com.github.laxika.magicalvibes.cards.c.CrazedGoblin;
 import com.github.laxika.magicalvibes.cards.e.EchoingRuin;
+import com.github.laxika.magicalvibes.cards.f.FieryTemper;
 import com.github.laxika.magicalvibes.cards.l.LoxodonMystic;
 import com.github.laxika.magicalvibes.cards.n.NettleDrone;
+import com.github.laxika.magicalvibes.cards.q.QuenchableFire;
+import com.github.laxika.magicalvibes.cards.u.Unhinge;
+import com.github.laxika.magicalvibes.cards.v.VaporousDjinn;
 import com.github.laxika.magicalvibes.cards.v.VedalkenEngineer;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -22,7 +28,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({MycosynthLattice.class, CrazedGoblin.class, BlinkmothNexus.class, LoxodonMystic.class,
-        EchoingRuin.class, CelestialDawn.class, NettleDrone.class, VedalkenEngineer.class})
+        EchoingRuin.class, CelestialDawn.class, NettleDrone.class, VedalkenEngineer.class, VaporousDjinn.class,
+        FieryTemper.class, Unhinge.class, QuenchableFire.class})
 class MycosynthLatticeTest extends BaseCardTest {
 
     @Test
@@ -278,5 +285,67 @@ class MycosynthLatticeTest extends BaseCardTest {
         assertThat(target.isTapped()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).getArtifactOnlyMana(ManaColor.WHITE))
                 .isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Mana of any color can pay an upkeep \"unless you pay {U}{U}\" cost")
+    void paysUnlessCostWithAnyManaColor() {
+        giveManaSource(player1);
+        giveManaSource(player2);
+        harness.addToBattlefield(player1, new MycosynthLattice());
+        Permanent djinn = addCreatureReady(player1, new VaporousDjinn());
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(djinn);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("Mana of any color can pay a madness cost")
+    void paysMadnessCostWithAnyManaColor() {
+        harness.addToBattlefield(player1, new MycosynthLattice());
+        harness.setLife(player2, 20);
+        harness.setHand(player1, List.of(new FieryTemper()));
+        harness.setHand(player2, List.of(new Unhinge()));
+        harness.addMana(player2, ManaColor.BLACK, 1);
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.castAndResolveSorcery(player2, 0, player1.getId());
+        harness.handleCardChosen(player1, 0);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(17);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("Mana of any color can pay Quenchable Fire's {U} before the upkeep")
+    void paysDelayedTriggerCostWithAnyManaColor() {
+        harness.addToBattlefield(player1, new MycosynthLattice());
+        QuenchableFire fire = new QuenchableFire();
+        harness.setHand(player1, List.of(fire));
+        harness.addMana(player1, ManaColor.RED, 4);
+        harness.castSorcery(player1, 0, player2.getId());
+        harness.passBothPriorities();
+        harness.passPriority(player1);
+        harness.addMana(player2, ManaColor.RED, 1);
+
+        assertThat(harness.getGameActionAvailabilityService().getAvailableDelayedTriggerPayments(gd, player2.getId()))
+                .hasSize(1);
+        gs.payDelayedTriggerCost(gd, player2, fire.getId(), player2.getId());
+
+        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
     }
 }

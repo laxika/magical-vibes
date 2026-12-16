@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -11,6 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PayManaPerTappedCreatureToUntapEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -19,6 +21,8 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 /**
@@ -38,6 +42,9 @@ public class PayManaPerTappedCreatureToUntapEffectHandler implements NormalEffec
     private final PlayerInputService playerInputService;
     private final PotentialManaService potentialManaService;
     private final GameQueryService gameQueryService;
+    @Autowired
+    @Lazy
+    private ManaSpendRules manaSpendRules;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -69,7 +76,8 @@ public class PayManaPerTappedCreatureToUntapEffectHandler implements NormalEffec
         }
 
         ManaPool pool = potentialManaService.buildManaWindowPool(gameData, actingPlayerId);
-        int affordable = affordableCount(pool, new ManaCost(e.manaCost()), tappedMatchingIds.size());
+        int affordable = affordableCount(gameData, actingPlayerId, pool, new ManaCost(e.manaCost()),
+                tappedMatchingIds.size());
         int maxCount = Math.min(tappedMatchingIds.size(), affordable);
 
         if (maxCount <= 0) {
@@ -83,12 +91,14 @@ public class PayManaPerTappedCreatureToUntapEffectHandler implements NormalEffec
                 "Choose any number of tapped creatures to untap (pay " + e.manaCost() + " each).");
     }
 
-    private int affordableCount(ManaPool pool, ManaCost perCreatureCost, int candidateCount) {
+    private int affordableCount(GameData gameData, UUID playerId, ManaPool pool, ManaCost perCreatureCost,
+                                int candidateCount) {
         if (pool == null) {
             return 0;
         }
 
-        ManaPool remaining = new ManaPool(pool);
+        ManaPool remaining = ManaSpendRules.openedForQuestion(manaSpendRules, gameData, playerId, new ManaPool(pool),
+                new ManaPaidFor.ResolutionCost());
         int affordable = 0;
         while (affordable < candidateCount && perCreatureCost.canPayResolutionCost(remaining)) {
             perCreatureCost.payResolutionCost(remaining);

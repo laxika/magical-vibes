@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -13,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
@@ -68,6 +70,9 @@ public class AlternativeCostPaymentSupport {
     @Autowired
     @Lazy
     private SpellCastingService spellCastingService;
+    @Autowired
+    @Lazy
+    private ManaSpendRules manaSpendRules;
 
     public AlternativeCostPaymentSupport(GameQueryService gameQueryService, LifeSupport lifeSupport) {
         this.gameQueryService = gameQueryService;
@@ -100,7 +105,9 @@ public class AlternativeCostPaymentSupport {
         }
         gameData.alternativeCostPaymentsAfterTargets.remove(card.getId());
         List<Permanent> convokers = new ArrayList<>();
-        if (!payMana(gameData, casterId, card, payment, convokers)) {
+        if (!ManaSpendRules.withPermissions(manaSpendRules, gameData, casterId,
+                gameData.playerManaPools.get(casterId), new ManaPaidFor.Spell(card),
+                () -> payMana(gameData, casterId, card, payment, convokers))) {
             return new Paid(Status.UNPAYABLE, List.of());
         }
         if (payment.lifeCost() > 0) {

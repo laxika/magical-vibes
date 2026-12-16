@@ -203,3 +203,15 @@ before/after diffs), with the rules behaviour unchanged unless a bug is found (t
   Follow-ups: rename promote/restoreSpecialActionMana; overlapping getter views (Powerstone vs nonartifact-prohibited).
   Layered last: `SourceAbilities(PermanentPredicate, CardPredicate)` is the only source predicate (`CreatureSourceAbilities` and
   step 6's `SubtypeSpells` folded in); ManaCost has no bucket supplies left and `ManaSpendContext.Bucket` is empty.
+- **Step 12.** Spending permissions are `ManaSpendPermissions` in `ManaSpendContext`, worked out per payment by
+  `ManaSpendRules.permissionsFor` (the payer's own for every payment; perpetual, battlefield, library-top and
+  `GameData.castSpendPermissions` (`allowForCast`) for spells; a source's own for its abilities); the solver reads them
+  only from the context. ManaPool's 7 flags are gone; until the legacy overloads go, the pool holds one `OpenPayment`
+  (acceptance + permissions), and payments with nothing open go through `ManaSpendRules.withPermissions` /
+  `addPermissions` / `openedForQuestion`. `ManaSpendContext.Bucket` deleted. Fixes (CR 609.4b): cast-scoped
+  permissions (Hostage Taker, exile/graveyard grants, Xanathar, perpetual) no longer leak onto later payments; the
+  payable-abilities list sees Sunglasses/Celestial Dawn/False Dawn and source permissions; the payer's permissions
+  reach every colored cost (madness, miracle, unless-pays, delayed-trigger costs such as Quenchable Fire, free-cast
+  extras). Follow-ups: the AI's affordability checks open no permissions (needs `ManaSpendRules` in the AI, on copied
+  pools); combat taxes bypass `ManaCost` (direct pool removal); move firing riders off the pool and delete the
+  `OpenPayment` slot once every call passes a context.

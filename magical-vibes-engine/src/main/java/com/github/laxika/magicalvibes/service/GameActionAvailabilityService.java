@@ -84,7 +84,7 @@ public class GameActionAvailabilityService {
         this(gameQueryService, validTargetService, castingCostService, castingPermissionService,
                 potentialManaService, new AdditionalSpellCostService(gameQueryService, predicateEvaluationService),
                 predicateEvaluationService, abilityActivationService,
-                new ManaSpendRules(gameQueryService, predicateEvaluationService));
+                new ManaSpendRules(gameQueryService, predicateEvaluationService, castingPermissionService));
     }
 
     /**
@@ -247,10 +247,6 @@ public class GameActionAvailabilityService {
         }
         PotentialManaService.SourceChecks sourceChecks = new PotentialManaService.SourceChecks();
         VirtualManaPool fullPool = potentialManaService.buildVirtualManaPool(gameData, playerId, null, sourceChecks);
-        if (gameQueryService.canSpendManaAsAnyColor(gameData, playerId)) {
-            fullPool = new VirtualManaPool(fullPool);
-            fullPool.setAllManaSpendableAsAnyColor(true);
-        }
         Map<UUID, List<Integer>> result = new HashMap<>();
         List<Permanent> ownBattlefield = gameData.playerBattlefields.getOrDefault(playerId, List.of());
         for (Permanent perm : candidates) {
@@ -284,9 +280,8 @@ public class GameActionAvailabilityService {
                 if (ability.isSpecialAction()) {
                     if (specialActionPool == null) {
                         specialActionPool = potentialManaService.buildVirtualManaPoolForSpecialAction(gameData, playerId);
-                        if (gameQueryService.canSpendManaAsAnyColor(gameData, playerId)) {
-                            specialActionPool.setAllManaSpendableAsAnyColor(true);
-                        }
+                        manaSpendRules.openPermissions(gameData, playerId, specialActionPool,
+                                new ManaPaidFor.SpecialAction());
                     }
                     ManaCost specialActionCost = new ManaCost(abilityManaCost);
                     if (gameQueryService.canPayBlackManaWithLife(gameData, playerId)) {
@@ -297,22 +292,16 @@ public class GameActionAvailabilityService {
                     }
                     continue;
                 }
-                VirtualManaPool pool = fullPool;
+                ManaPool pool = fullPool;
                 if (ability.isRequiresTap()) {
                     if (poolWithoutSource == null) {
                         poolWithoutSource = potentialManaService.buildVirtualManaPool(gameData, playerId, perm.getId(),
                                 sourceChecks);
-                        if (gameQueryService.canSpendManaAsAnyColor(gameData, playerId)) {
-                            poolWithoutSource.setAllManaSpendableAsAnyColor(true);
-                        }
                     }
                     pool = poolWithoutSource;
                 }
-                if (!pool.getUnitRestrictions().isEmpty()) {
-                    pool = new VirtualManaPool(pool);
-                    manaSpendRules.openPayment(gameData, playerId, pool,
-                            ManaPaidFor.ability(perm, ability));
-                }
+                pool = manaSpendRules.withPaymentOpen(gameData, playerId, pool, ManaPaidFor.ability(perm, ability),
+                        ManaSpendPermissions.NONE);
                 ManaCost manaCost = new ManaCost(abilityManaCost);
                 if (gameQueryService.canPayBlackManaWithLife(gameData, playerId)) {
                     manaCost = manaCost.withBlackManaAsPhyrexian();
@@ -497,12 +486,15 @@ public class GameActionAvailabilityService {
         }
         List<DelayedTriggerPayment> owed = getDelayedTriggerPaymentsOwedBy(gameData, playerId);
         if (owed.isEmpty()) return List.of();
+        ManaPaidFor paidFor = new ManaPaidFor.SpecialAction();
         ManaPool pool = gameData.playerManaPools.get(playerId);
-        ManaPool potential = potentialManaService.buildVirtualManaPoolForSpecialAction(gameData, playerId);
+        ManaPool potential = manaSpendRules.openedForQuestion(gameData, playerId,
+                potentialManaService.buildVirtualManaPoolForSpecialAction(gameData, playerId), paidFor);
         return owed.stream()
                 .filter(payment -> {
                     ManaCost cost = new ManaCost(payment.manaCost());
-                    return (pool != null && cost.canPayForSpecialAction(pool))
+                    return (pool != null && manaSpendRules.withPermissions(gameData, playerId, pool, paidFor,
+                            () -> cost.canPayForSpecialAction(pool)))
                             || cost.canPayForSpecialAction(potential);
                 })
                 .toList();
@@ -588,16 +580,21 @@ public class GameActionAvailabilityService {
     }
 
     /**
+     * As {@link #withSpellPaymentOpen(GameData, UUID, ManaPool, ManaPaidFor.Spell)}, with the spending permissions
+     * {@code extra} the permission to cast {@code spell} gives as well (CR 609.4b).
+     */
+    public ManaPool withSpellPaymentOpen(GameData gameData, UUID playerId, ManaPool pool, ManaPaidFor.Spell spell,
+                                         ManaSpendPermissions extra) {
+        return manaSpendRules.withPaymentOpen(gameData, playerId, pool, spell, extra);
+    }
+
+    /**
      * {@code pool}, or a copy of it with a payment for {@code spell} opened, so it may spend the restricted mana units
-     * that spell meets: a face-down spell by its face-down characteristics (CR 708.4), a kicked spell as kicked.
+     * that spell meets, a face-down spell by its face-down characteristics (CR 708.4), a kicked spell as kicked, and
+     * spend mana as the permissions that apply to it let it be (CR 609.4b).
      */
     public ManaPool withSpellPaymentOpen(GameData gameData, UUID playerId, ManaPool pool, ManaPaidFor.Spell spell) {
-        if (pool.getUnitRestrictions().isEmpty()) {
-            return pool;
-        }
-        ManaPool opened = pool instanceof VirtualManaPool virtual ? new VirtualManaPool(virtual) : new ManaPool(pool);
-        manaSpendRules.openPayment(gameData, playerId, opened, spell);
-        return opened;
+        return withSpellPaymentOpen(gameData, playerId, pool, spell, ManaSpendPermissions.NONE);
     }
 
     private boolean isCardPlayableForFace(GameData gameData, UUID playerId, Card card, ManaPool pool,
@@ -622,36 +619,6 @@ public class GameActionAvailabilityService {
             return true;
         }
         pool = withSpellPaymentOpen(gameData, playerId, pool, card);
-        // Sunglasses of Urza: reflect the "spend white as red" permission for affordability without
-        // mutating the caller's pool. Only copy when the player actually has the permission (rare).
-        if (gameQueryService.canSpendWhiteManaAsRed(gameData, playerId) && !pool.isWhiteSpendableAsRed()) {
-            ManaPool flagged = new ManaPool(pool);
-            flagged.setWhiteSpendableAsRed(true);
-            pool = flagged;
-        }
-        // Celestial Dawn: same treatment for the "white as any color, everything else as colorless"
-        // permission — it changes affordability in both directions, so it must be reflected here.
-        if (gameQueryService.canSpendWhiteManaAsAnyColor(gameData, playerId) && !pool.isWhiteSpendableAsAnyColor()) {
-            ManaPool flagged = new ManaPool(pool);
-            flagged.setWhiteSpendableAsAnyColor(true);
-            pool = flagged;
-        }
-        if (gameQueryService.canSpendWhiteManaAsAnyColorWithoutRestriction(gameData, playerId)
-                && !pool.isWhiteSpendableAsAnyColorWithoutRestriction()) {
-            ManaPool flagged = pool instanceof VirtualManaPool virtual
-                    ? new VirtualManaPool(virtual) : new ManaPool(pool);
-            flagged.setWhiteSpendableAsAnyColorWithoutRestriction(true);
-            pool = flagged;
-        }
-        if ((gameQueryService.canSpendManaAsAnyColorToCastCard(gameData, playerId, card)
-                || castingPermissionService.canSpendManaAsAnyColorToCastFromBattlefield(gameData, playerId, card)
-                || castingPermissionService.spendsManaAsThoughAnyColorFromLibraryTop(gameData, playerId, card))
-                && !pool.isAllManaSpendableAsAnyColor()) {
-            ManaPool flagged = pool instanceof VirtualManaPool virtual
-                    ? new VirtualManaPool(virtual) : new ManaPool(pool);
-            flagged.setAllManaSpendableAsAnyColor(true);
-            pool = flagged;
-        }
         boolean landPlayable = card.hasType(CardType.LAND)
                 && ctx.isActivePlayer()
                 && (ctx.isMainPhase() || card.hasType(CardType.CREATURE)

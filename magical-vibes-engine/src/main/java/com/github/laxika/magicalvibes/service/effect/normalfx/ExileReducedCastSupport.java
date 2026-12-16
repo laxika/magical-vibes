@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.ExilePlayCostModifier;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -26,6 +27,7 @@ import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
@@ -35,6 +37,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
@@ -64,6 +67,9 @@ public class ExileReducedCastSupport {
     private final CastingCostService castingCostService;
     private final ExileFreeCastQueueSupport exileFreeCastQueueSupport;
     private final PredicateEvaluationService predicateEvaluationService;
+    @Autowired
+    @Lazy
+    private ManaSpendRules manaSpendRules;
 
     public ExileReducedCastSupport(GameLogService gameLogService,
                                    @Lazy PlayerInputService playerInputService,
@@ -265,8 +271,9 @@ public class ExileReducedCastSupport {
                                    int genericCostReduction, boolean asOtherFace,
                                    boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard) {
         int tax = castingCostService.getCastCostModifier(gameData, player.getId(), card, 0, Zone.EXILE);
-        int maxX = gameData.manaCostOf(card).calculateMaxX(
-                potentialManaService.buildManaWindowPool(gameData, player.getId()), tax);
+        int maxX = gameData.manaCostOf(card).calculateMaxX(ManaSpendRules.openedForQuestion(manaSpendRules,
+                gameData, player.getId(), potentialManaService.buildManaWindowPool(gameData, player.getId()),
+                new ManaPaidFor.Spell(card)), tax);
         PendingMayAbility ability = new PendingMayAbility(card, player.getId(),
                 List.<CardEffect>of(new MayCastExiledCardWithCostReductionEffect(genericCostReduction,
                         asOtherFace, putOnBottomOfOwnersLibraryInsteadOfGraveyard)),

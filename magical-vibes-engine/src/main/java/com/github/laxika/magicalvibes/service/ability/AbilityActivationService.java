@@ -35,6 +35,7 @@ import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaSpendContext;
+import com.github.laxika.magicalvibes.model.ManaSpendPermissions;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.ManaUnit;
@@ -424,13 +425,13 @@ public class AbilityActivationService {
         }
         if (manaAbilityTax > 0) {
             ManaPool taxPool = gameData.playerManaPools.get(playerId);
-            Set<ManaRestriction> previousAcceptance = manaSpendRules.openPayment(gameData, playerId, taxPool,
+            ManaPool.OpenPayment previousPayment = manaSpendRules.openPayment(gameData, playerId, taxPool,
                     ManaPaidFor.ability(permanent, ManaPaidFor.AbilityKind.ACTIVATED));
             try {
                 payManaCostForSourceCard(gameData, playerId, permanent.getCard(), "{0}", 0,
                         manaAbilityTax);
             } finally {
-                taxPool.setPaymentAcceptance(previousAcceptance);
+                taxPool.openPayment(previousPayment);
             }
         }
         payAdditionalTapAbilityCosts(gameData, playerId, permanent);
@@ -1128,11 +1129,17 @@ public class AbilityActivationService {
                 .orElseThrow(() -> new IllegalStateException("No unpaid delayed-trigger obligation to pay"));
         ManaPool pool = gameData.playerManaPools.get(playerId);
         ManaCost cost = new ManaCost(payment.manaCost());
-        if (pool == null || !cost.canPayForSpecialAction(pool)) {
+        if (pool == null) {
             throw new IllegalStateException("Not enough mana to pay " + payment.manaCost()
                     + " for " + payment.sourceCard().getName());
         }
-        cost.payForSpecialAction(pool);
+        manaSpendRules.withPermissions(gameData, playerId, pool, new ManaPaidFor.SpecialAction(), () -> {
+            if (!cost.canPayForSpecialAction(pool)) {
+                throw new IllegalStateException("Not enough mana to pay " + payment.manaCost()
+                        + " for " + payment.sourceCard().getName());
+            }
+            cost.payForSpecialAction(pool);
+        });
         removeFirstListed(gameData.temporaryGlobalTriggeredAbilities, payment.obligation());
         gameData.revertableManaActivations.clear();
         gameData.priorityPassedBy.clear();
@@ -1427,15 +1434,8 @@ public class AbilityActivationService {
             Integer xValue, UUID targetId, List<UUID> graveyardTargetIds,
             List<UUID> exileGraveyardCardIds) {
         ManaPool pool = gameData.playerManaPools.get(player.getId());
-        if (pool != null) {
-            pool.setWhiteSpendableAsRed(gameQueryService.canSpendWhiteManaAsRed(gameData, player.getId()));
-            pool.setWhiteSpendableAsAnyColor(gameQueryService.canSpendWhiteManaAsAnyColor(gameData, player.getId()));
-            pool.setWhiteSpendableAsAnyColorWithoutRestriction(
-                    gameQueryService.canSpendWhiteManaAsAnyColorWithoutRestriction(gameData, player.getId()));
-            pool.setAllManaSpendableAsAnyColor(gameQueryService.canSpendManaAsAnyColor(gameData, player.getId()));
-        }
         // The activation's payments may spend the restricted mana an ability of this card accepts, and no other.
-        Set<ManaRestriction> previousAcceptance = pool == null ? null : manaSpendRules.openPayment(gameData,
+        ManaPool.OpenPayment previousPayment = pool == null ? null : manaSpendRules.openPayment(gameData,
                 player.getId(), pool, new ManaPaidFor.Ability(graveyardCard(gameData, player.getId(),
                         graveyardCardIndex), null, ManaPaidFor.AbilityKind.ACTIVATED));
         try {
@@ -1444,7 +1444,7 @@ public class AbilityActivationService {
                     exileGraveyardCardIds));
         } finally {
             if (pool != null) {
-                pool.setPaymentAcceptance(previousAcceptance);
+                pool.openPayment(previousPayment);
             }
         }
     }
@@ -3914,20 +3914,7 @@ public class AbilityActivationService {
         // ability accepts, which activateAbilityInternalImpl opens once it knows the ability. Re-entrant callbacks
         // (discard/exile cost) call this method afresh, so each pass opens and closes the payment symmetrically.
         ManaPool pool = gameData.playerManaPools.get(player.getId());
-        boolean previousBlueSpendPermission = pool != null
-                && pool.isBlueSpendableAsAnyColorForActivatedAbilities();
-        boolean previousAllManaSpendPermission = pool != null
-                && pool.isAllManaSpendableAsAnyColorForActivatedAbilities();
-        if (pool != null) {
-            // Refresh the "spend white as red" permission (Sunglasses of Urza) so this ability's cost
-            // affordability check and payment honor it.
-            pool.setWhiteSpendableAsRed(gameQueryService.canSpendWhiteManaAsRed(gameData, player.getId()));
-            pool.setWhiteSpendableAsAnyColor(gameQueryService.canSpendWhiteManaAsAnyColor(gameData, player.getId()));
-            pool.setWhiteSpendableAsAnyColorWithoutRestriction(
-                    gameQueryService.canSpendWhiteManaAsAnyColorWithoutRestriction(gameData, player.getId()));
-            pool.setAllManaSpendableAsAnyColor(gameQueryService.canSpendManaAsAnyColor(gameData, player.getId()));
-        }
-        Set<ManaRestriction> previousAcceptance = pool == null ? null : pool.getPaymentAcceptance();
+        ManaPool.OpenPayment previousPayment = pool == null ? null : pool.getOpenPayment();
         // A special action isn't an activated ability (CR 116.2), so mana spendable only on abilities
         // stays out of its payment; the special-action payment adds Powerstone-style mana instead.
         boolean abilityManaApplies = pool != null
@@ -3948,10 +3935,8 @@ public class AbilityActivationService {
             throw e;
         } finally {
             if (pool != null) {
-                pool.setBlueSpendableAsAnyColorForActivatedAbilities(previousBlueSpendPermission);
-                pool.setAllManaSpendableAsAnyColorForActivatedAbilities(previousAllManaSpendPermission);
                 pool.setFiringRiders(Set.of());
-                pool.setPaymentAcceptance(previousAcceptance);
+                pool.openPayment(previousPayment);
             }
         }
     }
@@ -4006,7 +3991,8 @@ public class AbilityActivationService {
             return false;
         }
         int restDemand = Math.max(0, (payable.hasX() ? xValue : 0) + additionalGenericCost);
-        if (payable.payPhyrexianManaAuto(new ManaPool(pool), restDemand) <= 0) {
+        if (payable.payPhyrexianManaAuto(manaSpendRules.openedForQuestion(gameData, playerId, new ManaPool(pool),
+                new ManaPaidFor.Other()), restDemand) <= 0) {
             return false;
         }
         List<com.github.laxika.magicalvibes.model.DepartureIntent> sacrifices =
@@ -4060,12 +4046,6 @@ public class AbilityActivationService {
             throw new IllegalStateException("Invalid permanent index");
         }
         ManaPool activationPool = gameData.playerManaPools.get(playerId);
-        if (activationPool != null) {
-            activationPool.setBlueSpendableAsAnyColorForActivatedAbilities(
-                    gameQueryService.canSpendBlueManaAsAnyColorForActivatedAbilities(gameData, permanent));
-            activationPool.setAllManaSpendableAsAnyColorForActivatedAbilities(
-                    gameQueryService.canSpendManaAsAnyColorForActivatedAbilities(gameData, permanent));
-        }
         List<ActivatedAbility> abilities = getEffectiveActivatedAbilities(gameData, permanent);
         if (abilities.isEmpty()) {
             throw new IllegalStateException("Permanent has no activated ability");
@@ -4074,8 +4054,6 @@ public class AbilityActivationService {
         int effectiveIndex = effectiveAbilityIndex(abilityIndex);
         ActivatedAbility ability = resolveAbility(gameData, permanent, abilityIndex);
         if (activationPool != null) {
-            activationPool.setAllManaSpendableAsAnyColorForActivatedAbilities(
-                    gameQueryService.canSpendManaAsAnyColorForActivatedAbilities(gameData, permanent, ability));
             // Mana whose rider fires for this ability is spent first, mana whose riders can't fire last.
             activationPool.setFiringRiders(ManaSpendRules.firingForAbility(activationPool,
                     isManaAbility(ability, ability.getEffects())));
@@ -4096,8 +4074,9 @@ public class AbilityActivationService {
                 cost = cost.withBlackManaAsPhyrexian();
             }
             ManaPool specialActionPool = activationPool != null ? activationPool : new ManaPool();
-            specialActionPool.setBlueSpendableAsAnyColorForActivatedAbilities(false);
-            specialActionPool.setAllManaSpendableAsAnyColorForActivatedAbilities(false);
+            // A special action isn't an activated ability (CR 116.2), so its source's permissions for its abilities
+            // don't apply to it.
+            manaSpendRules.openPermissions(gameData, playerId, specialActionPool, new ManaPaidFor.SpecialAction());
             // Its timing ("Motivate only as a sorcery"), activation limit and who may take it are checked before
             // anything is paid, as for a special action with other costs.
             validateActivationLegality(gameData, playerId, permanent, ability, effectiveIndex, effectiveXValue,
@@ -7108,23 +7087,8 @@ public class AbilityActivationService {
             if (preCheck != null && gameQueryService.canPayBlackManaWithLife(gameData, playerId)) {
                 preCheck = preCheck.withBlackManaAsPhyrexian();
             }
-            ManaPool affordabilityPool = manaPool;
-            if (manaPool != null && !manaPool.getUnitRestrictions().isEmpty()) {
-                affordabilityPool = copyManaPool(affordabilityPool);
-                manaSpendRules.openPayment(gameData, playerId, affordabilityPool, abilityPaidFor(permanent, ability));
-            }
-            if (manaPool != null
-                    && gameQueryService.canSpendBlueManaAsAnyColorForActivatedAbilities(gameData, permanent)
-                    && !manaPool.isBlueSpendableAsAnyColorForActivatedAbilities()) {
-                affordabilityPool = copyManaPool(affordabilityPool);
-                affordabilityPool.setBlueSpendableAsAnyColorForActivatedAbilities(true);
-            }
-            if (manaPool != null
-                    && gameQueryService.canSpendManaAsAnyColorForActivatedAbilities(gameData, permanent, ability)
-                    && !manaPool.isAllManaSpendableAsAnyColorForActivatedAbilities()) {
-                affordabilityPool = copyManaPool(affordabilityPool);
-                affordabilityPool.setAllManaSpendableAsAnyColorForActivatedAbilities(true);
-            }
+            ManaPool affordabilityPool = manaPool == null ? null : manaSpendRules.withPaymentOpen(gameData, playerId,
+                    manaPool, abilityPaidFor(permanent, ability), ManaSpendPermissions.NONE);
             int effectiveAdditionalGenericCost = additionalGenericCost - creatureManaPaymentCount;
             boolean colorlessPermanentContext = gameQueryService.getEffectiveColors(gameData, permanent).isEmpty();
             if (preCheck.hasPhyrexianMana()) {
@@ -8874,16 +8838,8 @@ public class AbilityActivationService {
         if (manaPool == null) {
             return false;
         }
-        ManaPool affordabilityPool = manaPool;
-        if (gameQueryService.canSpendBlueManaAsAnyColorForActivatedAbilities(gameData, source)
-                && !manaPool.isBlueSpendableAsAnyColorForActivatedAbilities()) {
-            affordabilityPool = copyManaPool(manaPool);
-            affordabilityPool.setBlueSpendableAsAnyColorForActivatedAbilities(true);
-        }
-        if (!manaPool.getUnitRestrictions().isEmpty()) {
-            affordabilityPool = copyManaPool(affordabilityPool);
-            manaSpendRules.openPayment(gameData, playerId, affordabilityPool, abilityPaidFor(source, ability));
-        }
+        ManaPool affordabilityPool = manaSpendRules.withPaymentOpen(gameData, playerId, manaPool,
+                abilityPaidFor(source, ability), ManaSpendPermissions.NONE);
         return new ManaCost("{" + amount + "}").canPay(affordabilityPool, 0);
     }
 
@@ -9011,14 +8967,14 @@ public class AbilityActivationService {
                                            String abilityCost, int effectiveXValue,
                                            int additionalCost) {
         ManaPool pool = gameData.playerManaPools.get(playerId);
-        boolean openHere = pool != null && pool.getPaymentAcceptance() == null;
-        Set<ManaRestriction> previousAcceptance = openHere ? manaSpendRules.openPayment(gameData, playerId, pool,
+        boolean openHere = pool != null && pool.getOpenPayment() == null;
+        ManaPool.OpenPayment previousPayment = openHere ? manaSpendRules.openPayment(gameData, playerId, pool,
                 new ManaPaidFor.Ability(sourceCard, null, ManaPaidFor.AbilityKind.ACTIVATED)) : null;
         try {
             payManaCost(gameData, playerId, abilityCost, effectiveXValue, additionalCost, null);
         } finally {
             if (openHere) {
-                pool.setPaymentAcceptance(previousAcceptance);
+                pool.openPayment(previousPayment);
             }
         }
     }

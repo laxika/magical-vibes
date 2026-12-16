@@ -6,11 +6,9 @@ package com.github.laxika.magicalvibes.model.effect;
  * permission — the restriction on non-white mana is what makes the card a drawback as well as a
  * fixer, so they are modelled together.
  *
- * <p>Surfaced as a per-player flag on {@code ManaPool} (see
- * {@code ManaPool#isWhiteSpendableAsAnyColor}) that {@code ManaCost#canPay}/{@code pay} honor by
- * rewriting the pool before the ordinary payment path runs, set from
- * {@code GameQueryService.canSpendWhiteManaAsAnyColor(gameData, playerId)} at the
- * payment/affordability sites. Sibling of {@link SpendWhiteManaAsRedEffect}.
+ * <p>The engine gives it to each of the controller's payments as
+ * {@code ManaSpendPermissions#whiteAsAnyColorOtherColorless} (CR 609.4b). Sibling of
+ * {@link SpendWhiteManaAsRedEffect}.
  */
 public record SpendWhiteManaAsAnyColorEffect() implements CardEffect {
 }

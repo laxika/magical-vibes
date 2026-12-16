@@ -1910,7 +1910,8 @@ public class ResolutionCostPaymentService {
      */
     public boolean payManaFromPool(GameData gameData, UUID payerId, ManaCost cost, int xValue, UUID taxingPlayerId) {
         ManaPool pool = gameData.playerManaPools.get(payerId);
-        if (pool == null || cost.calculateMaxXForResolutionCost(pool) < xValue) {
+        if (pool == null || ManaSpendRules.withPermissions(manaSpendRules, gameData, payerId, pool,
+                new ManaPaidFor.ResolutionCost(), () -> cost.calculateMaxXForResolutionCost(pool)) < xValue) {
             return false;
         }
         int before = pool.getTotalAllMana();
@@ -1953,9 +1954,12 @@ public class ResolutionCostPaymentService {
     public int mostXPayable(GameData gameData, UUID payerId, PayXManaCost cost) {
         ManaCost mana = new ManaCost(cost.manaCost());
         ManaPool pool = gameData.playerManaPools.get(payerId);
-        int most = pool == null ? 0 : mana.calculateMaxXForResolutionCost(pool);
+        int most = pool == null ? 0 : ManaSpendRules.withPermissions(manaSpendRules, gameData, payerId, pool,
+                new ManaPaidFor.ResolutionCost(), () -> mana.calculateMaxXForResolutionCost(pool));
         if (potentialManaService != null) {
-            ManaPool potential = potentialManaService.buildManaWindowPoolForSpecialAction(gameData, payerId);
+            ManaPool potential = ManaSpendRules.openedForQuestion(manaSpendRules, gameData, payerId,
+                    potentialManaService.buildManaWindowPoolForSpecialAction(gameData, payerId),
+                    new ManaPaidFor.ResolutionCost());
             new ManaRestriction.XCosts().applyTo(potential, ManaColor.COLORLESS,
                     potentialManaService.potentialXCostOnlyMana(gameData, payerId));
             most = Math.max(most, mana.calculateMaxXForResolutionCost(potential));
@@ -1999,7 +2003,8 @@ public class ResolutionCostPaymentService {
             return -1;
         }
         int lifeForPhyrexian = cost != null && cost.hasPhyrexianMana()
-                ? cost.payPhyrexianManaAuto(new ManaPool(gameData.playerManaPools.get(payerId)), 0) : 0;
+                ? cost.payPhyrexianManaAuto(ManaSpendRules.openedForQuestion(manaSpendRules, gameData, payerId,
+                new ManaPool(gameData.playerManaPools.get(payerId)), new ManaPaidFor.ResolutionCost()), 0) : 0;
         int life = mana.lifeAmount() + lifeForPhyrexian;
         return canPayLife(gameData, payerId, life) ? life : -1;
     }
@@ -2054,7 +2059,8 @@ public class ResolutionCostPaymentService {
                 int before = pool.getTotalAllMana();
                 Map<ManaColor, Integer> typesBefore = pool.getAllManaTotals();
                 if (toPay.hasPhyrexianMana()) {
-                    toPay.payPhyrexianManaAuto(pool, 0);
+                    ManaSpendRules.withPermissions(manaSpendRules, gameData, payerId, pool,
+                            new ManaPaidFor.ResolutionCost(), () -> toPay.payPhyrexianManaAuto(pool, 0));
                 }
                 toPay.payResolutionCost(pool, resolutionCost(gameData, payerId), 0);
                 ActionEvents.taxPaid(gameData, payerId, payment.sourceControllerId(), before - pool.getTotalAllMana());

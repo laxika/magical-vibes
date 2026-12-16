@@ -29,10 +29,10 @@ public class ManaPool {
      */
     private Set<ManaRider> firingRiders = Set.of();
     /**
-     * The restrictions of the mana units the payment in progress may spend, as the engine judged them for what is
-     * being paid for (CR 106.6), or {@code null} outside such a payment; see {@link #accepts}.
+     * The payment in progress, as the engine judged it for the payer and what is being paid for, or {@code null}
+     * outside one; see {@link #openPayment}.
      */
-    private Set<ManaRestriction> paymentAcceptance;
+    private OpenPayment openPayment;
     /**
      * How many units carrying each copy rider were spent since the spell or ability they paid for last claimed them
      * ({@link #takeSpentCopyGrantingMana}). Each unit is its own delayed trigger (CR 106.6a).
@@ -42,30 +42,6 @@ public class ManaPool {
     private final EnumSet<ManaSourceTrait> keptTraits = EnumSet.noneOf(ManaSourceTrait.class);
     /** The spend logs open on this pool, innermost last; every spent unit is recorded in each. */
     private final List<SpendLog> openSpendLogs = new ArrayList<>();
-    private boolean snowManaSpendableAsAnyColor;
-    /**
-     * Permission flag (not mana): while set, white mana in this pool may additionally be spent to pay
-     * red mana costs (Sunglasses of Urza — "you may spend white mana as though it were red mana"). Set
-     * from board state at the payment/affordability sites; honored by {@link ManaCost#canPay}/{@code pay}.
-     */
-    private boolean whiteSpendableAsRed;
-    /**
-     * Permission flag (not mana): while set, white mana in this pool may be spent as mana of any
-     * color, and every other mana may be spent only as though it were colorless (Celestial Dawn).
-     * Set from board state at the payment/affordability sites; honored by
-     * {@link ManaCost#canPay}/{@code pay}, which rewrite the pool accordingly before paying.
-     */
-    private boolean whiteSpendableAsAnyColor;
-    /** Permission flag: white mana in this pool may additionally pay any colored requirement. */
-    private boolean whiteSpendableAsAnyColorWithoutRestriction;
-    /** Permission flag: all mana in this pool may be spent as though it were mana of any color. */
-    private boolean allManaSpendableAsAnyColor;
-    /** Permission flag (not mana): while set, blue mana in this pool may additionally pay any
-     * colored requirement of an activated ability of the current source creature. */
-    private boolean blueSpendableAsAnyColorForActivatedAbilities;
-    /** Permission flag (not mana): while set, all mana in this pool may pay colored requirements
-     * of an activated ability of the current source creature. */
-    private boolean allManaSpendableAsAnyColorForActivatedAbilities;
 
     public ManaPool() {
         units = new ManaUnitStore();
@@ -94,75 +70,8 @@ public class ManaPool {
         units = new ManaUnitStore(source.units);
         keptTraits.addAll(source.keptTraits);
         firingRiders = source.firingRiders;
-        paymentAcceptance = source.paymentAcceptance;
+        openPayment = source.openPayment;
         spentCopyRiderMana.putAll(source.spentCopyRiderMana);
-        this.whiteSpendableAsRed = source.whiteSpendableAsRed;
-        this.whiteSpendableAsAnyColor = source.whiteSpendableAsAnyColor;
-        this.whiteSpendableAsAnyColorWithoutRestriction = source.whiteSpendableAsAnyColorWithoutRestriction;
-        this.allManaSpendableAsAnyColor = source.allManaSpendableAsAnyColor;
-        this.snowManaSpendableAsAnyColor = source.snowManaSpendableAsAnyColor;
-        this.blueSpendableAsAnyColorForActivatedAbilities = source.blueSpendableAsAnyColorForActivatedAbilities;
-        this.allManaSpendableAsAnyColorForActivatedAbilities = source.allManaSpendableAsAnyColorForActivatedAbilities;
-    }
-
-    /** See {@link #whiteSpendableAsRed}. */
-    public boolean isWhiteSpendableAsRed() {
-        return whiteSpendableAsRed;
-    }
-
-    /** See {@link #whiteSpendableAsRed}. */
-    public void setWhiteSpendableAsRed(boolean whiteSpendableAsRed) {
-        this.whiteSpendableAsRed = whiteSpendableAsRed;
-    }
-
-    /** See {@link #whiteSpendableAsAnyColor}. */
-    public boolean isWhiteSpendableAsAnyColor() {
-        return whiteSpendableAsAnyColor;
-    }
-
-    /** See {@link #whiteSpendableAsAnyColor}. */
-    public void setWhiteSpendableAsAnyColor(boolean whiteSpendableAsAnyColor) {
-        this.whiteSpendableAsAnyColor = whiteSpendableAsAnyColor;
-    }
-
-    public boolean isWhiteSpendableAsAnyColorWithoutRestriction() {
-        return whiteSpendableAsAnyColorWithoutRestriction;
-    }
-
-    public void setWhiteSpendableAsAnyColorWithoutRestriction(boolean enabled) {
-        this.whiteSpendableAsAnyColorWithoutRestriction = enabled;
-    }
-
-    public boolean isAllManaSpendableAsAnyColor() {
-        return allManaSpendableAsAnyColor;
-    }
-
-    public void setAllManaSpendableAsAnyColor(boolean enabled) {
-        this.allManaSpendableAsAnyColor = enabled;
-    }
-
-    public boolean isSnowManaSpendableAsAnyColor() {
-        return snowManaSpendableAsAnyColor;
-    }
-
-    public void setSnowManaSpendableAsAnyColor(boolean enabled) {
-        this.snowManaSpendableAsAnyColor = enabled;
-    }
-
-    public boolean isBlueSpendableAsAnyColorForActivatedAbilities() {
-        return blueSpendableAsAnyColorForActivatedAbilities;
-    }
-
-    public void setBlueSpendableAsAnyColorForActivatedAbilities(boolean enabled) {
-        this.blueSpendableAsAnyColorForActivatedAbilities = enabled;
-    }
-
-    public boolean isAllManaSpendableAsAnyColorForActivatedAbilities() {
-        return allManaSpendableAsAnyColorForActivatedAbilities;
-    }
-
-    public void setAllManaSpendableAsAnyColorForActivatedAbilities(boolean enabled) {
-        this.allManaSpendableAsAnyColorForActivatedAbilities = enabled;
     }
 
     public void add(ManaColor color) {
@@ -249,7 +158,10 @@ public class ManaPool {
         return count(ManaSourceTrait.BASIC_LAND);
     }
 
-    /** A pool holding only this pool's units from a source with {@code trait}, plus its spending permissions. */
+    /**
+     * A pool holding only this pool's units from a source with {@code trait}, paid from with the spending permissions
+     * of the payment in progress.
+     */
     private ManaPool copyUnitsWith(ManaSourceTrait trait) {
         ManaPool copy = new ManaPool();
         units.asMap().forEach((unit, amount) -> {
@@ -257,13 +169,9 @@ public class ManaPool {
                 copy.units.add(unit, amount);
             }
         });
-        copy.setWhiteSpendableAsRed(whiteSpendableAsRed);
-        copy.setWhiteSpendableAsAnyColor(whiteSpendableAsAnyColor);
-        copy.setWhiteSpendableAsAnyColorWithoutRestriction(whiteSpendableAsAnyColorWithoutRestriction);
-        copy.setAllManaSpendableAsAnyColor(allManaSpendableAsAnyColor);
-        copy.setSnowManaSpendableAsAnyColor(snowManaSpendableAsAnyColor);
-        copy.setBlueSpendableAsAnyColorForActivatedAbilities(blueSpendableAsAnyColorForActivatedAbilities);
-        copy.setAllManaSpendableAsAnyColorForActivatedAbilities(allManaSpendableAsAnyColorForActivatedAbilities);
+        if (openPayment != null) {
+            copy.openPayment = new OpenPayment(null, openPayment.permissions());
+        }
         copy.firingRiders = firingRiders;
         return copy;
     }
@@ -662,21 +570,21 @@ public class ManaPool {
      * a cost paid while a spell or ability resolves.
      */
     public SpecialActionManaState promoteSpecialActionMana(ManaSpendContext.Purpose purpose) {
-        return new SpecialActionManaState(setPaymentAcceptance(acceptedByEvery(purpose)));
+        return new SpecialActionManaState(openPayment(new OpenPayment(acceptedByEvery(purpose), getOpenPermissions())));
     }
 
     /** Closes the payment {@link #promoteSpecialActionMana} opened. */
     public void restorePromotedSpecialActionMana(SpecialActionManaState state) {
-        setPaymentAcceptance(state.previousAcceptance());
+        openPayment(state.previous());
     }
 
     /**
      * The payment acceptance {@link #promoteSpecialActionMana} replaced, for {@link #restorePromotedSpecialActionMana}
      * to restore.
      *
-     * @param previousAcceptance the payment acceptance before it, {@code null} when none was set
+     * @param previous the payment open before it, {@code null} when none was
      */
-    public record SpecialActionManaState(Set<ManaRestriction> previousAcceptance) {
+    public record SpecialActionManaState(OpenPayment previous) {
     }
 
     /** Records a creature source on mana already in this pool (see {@link #tag}). */
@@ -1278,29 +1186,52 @@ public class ManaPool {
         return restrictions;
     }
 
-    /** The restrictions the payment in progress may spend; see {@link #setPaymentAcceptance}. */
-    public Set<ManaRestriction> getPaymentAcceptance() {
-        return paymentAcceptance;
+    /**
+     * A payment in progress, as the engine judged it for the payer and what is being paid for: every payment made from
+     * the pool while it is open is judged with it as well as with its own {@link ManaSpendContext}.
+     *
+     * @param accepted    the restrictions of the mana units the payment may spend because what is paid for meets them
+     *                    (CR 106.6), or {@code null} when the engine didn't judge them, so the units whose restriction
+     *                    accepts every payment of the context's kind are spendable
+     * @param permissions the permissions to spend mana as though it were mana of another color or type that apply to
+     *                    the payment (CR 609.4b)
+     */
+    public record OpenPayment(Set<ManaRestriction> accepted, ManaSpendPermissions permissions) {
+
+        public OpenPayment {
+            accepted = accepted == null ? null : Set.copyOf(accepted);
+            permissions = permissions == null ? ManaSpendPermissions.NONE : permissions;
+        }
+    }
+
+    /** The payment in progress, or {@code null} outside one; see {@link #openPayment}. */
+    public OpenPayment getOpenPayment() {
+        return openPayment;
+    }
+
+    /** The spending permissions of the payment in progress, none outside one. */
+    public ManaSpendPermissions getOpenPermissions() {
+        return openPayment == null ? ManaSpendPermissions.NONE : openPayment.permissions();
     }
 
     /**
-     * Opens a payment that may spend the mana units carrying one of {@code accepted}, as the engine judged them for
-     * what is being paid for, or closes it when {@code accepted} is {@code null}. Returns the previous acceptance so
-     * the caller can restore it. While it is open, it alone (with what each payment's {@link ManaSpendContext}
-     * accepts) decides which restricted units the pool's payments may spend; see {@link #accepts}.
+     * Opens {@code payment} on this pool, or closes the one open when it is {@code null}, and returns the payment open
+     * before for the caller to restore. While it is open, its restrictions alone (with what each payment's
+     * {@link ManaSpendContext} accepts) decide which restricted units the pool's payments may spend (see
+     * {@link #accepts}), and its permissions join each payment's own.
      */
-    public Set<ManaRestriction> setPaymentAcceptance(Set<ManaRestriction> accepted) {
-        Set<ManaRestriction> previous = paymentAcceptance;
-        paymentAcceptance = accepted == null ? null : Set.copyOf(accepted);
+    public OpenPayment openPayment(OpenPayment payment) {
+        OpenPayment previous = openPayment;
+        openPayment = payment;
         return previous;
     }
 
     /**
      * Whether a payment described by {@code context} may spend mana units carrying {@code restriction}: when the
      * context accepts it, when the restriction accepts any payment of a cost of the context's shape (see
-     * {@link ManaPaymentPredicate#acceptsCost}), when the open payment ({@link #setPaymentAcceptance}) does, or,
-     * with no payment open, when the restriction accepts every payment of the context's kind (see
-     * {@link ManaPaymentPredicate#acceptsEvery}).
+     * {@link ManaPaymentPredicate#acceptsCost}), when the open payment ({@link #openPayment}) does, or, when no
+     * payment is open or the open one judged no restrictions, when the restriction accepts every payment of the
+     * context's kind (see {@link ManaPaymentPredicate#acceptsEvery}).
      */
     public boolean accepts(ManaSpendContext context, ManaRestriction restriction) {
         if (context.accepts(restriction)) {
@@ -1310,8 +1241,8 @@ public class ManaPool {
                 && unit.payments().acceptsCost(context.cost())) {
             return true;
         }
-        if (paymentAcceptance != null) {
-            return paymentAcceptance.contains(restriction);
+        if (openPayment != null && openPayment.accepted() != null) {
+            return openPayment.accepted().contains(restriction);
         }
         return restriction instanceof ManaRestriction.UnitRestriction unit
                 && unit.payments().acceptsEvery(context.purpose());

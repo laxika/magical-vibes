@@ -428,7 +428,7 @@ class SpellCastingServiceTest {
                 new AdditionalSpellCostService(gameQueryService, predicateEvaluationService);
         svc = new SpellCastingService(cardRevealService, battlefieldEntryService, cloneService, graveyardTargetingService,
                 gameQueryService, predicateEvaluationService,
-                new ManaSpendRules(gameQueryService, predicateEvaluationService),
+                new ManaSpendRules(gameQueryService, predicateEvaluationService, castingPermissionService),
                 actionAvailabilityService, gameLogService,
                 castingCostService, castingPermissionService, turnProgressionService,
                 targetLegalityService, new TargetGroupAssignmentService(gameQueryService, predicateEvaluationService),

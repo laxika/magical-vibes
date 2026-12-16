@@ -34,6 +34,7 @@ import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSpendPermissions;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -82,6 +83,8 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 /**
@@ -109,6 +112,9 @@ public class GameViewProjectionFactory {
     private final GameActionAvailabilityService actionAvailabilityService;
     private final SecretMissionService secretMissionService;
     private final CastCosts castCosts;
+    @Autowired
+    @Lazy
+    private ManaSpendRules manaSpendRules;
 
     /**
      * The game state message of each of {@code recipientIds}, each with {@code newLogEntries} rendered for that
@@ -920,17 +926,14 @@ public class GameViewProjectionFactory {
                 if (playable.size() > playableBefore) {
                     break;
                 }
-                ManaPool cardPool = pool;
-                if (snowManaAsAnyColorIds.contains(card.getId())) {
-                    cardPool = new ManaPool(cardPool);
-                    cardPool.setSnowManaSpendableAsAnyColor(true);
-                }
                 ExiledCardEntry exiledEntry = gameData.findExiledCard(card.getId());
                 boolean fromOutsideGame = exiledEntry == null
                         && gameData.mayPlayFromOutsideGame(card.getId());
-                cardPool = actionAvailabilityService.withSpellPaymentOpen(gameData, playerId, cardPool,
+                ManaPool cardPool = actionAvailabilityService.withSpellPaymentOpen(gameData, playerId, pool,
                         new ManaPaidFor.Spell(card).withCast(ManaPaidFor.CastFacts.from(
-                                fromOutsideGame ? Zone.OUTSIDE_GAME : Zone.EXILE)));
+                                fromOutsideGame ? Zone.OUTSIDE_GAME : Zone.EXILE)),
+                        snowManaAsAnyColorIds.contains(card.getId()) ? ManaSpendPermissions.snowManaAsAnyColor()
+                                : ManaSpendPermissions.NONE);
                 ForetellCast foretellCast = card.getCastingOption(ForetellCast.class).orElse(null);
                 ManaCost foretoldCost = gameData.foretoldCardCosts.get(card.getId());
                 if (foretoldCost == null && foretellCast != null && foretellCast.manaCostString() != null) {
@@ -1166,7 +1169,10 @@ public class GameViewProjectionFactory {
             if (gameQueryService.canPayBlackManaWithLife(gameData, playerId)) {
                 abilityCost = abilityCost.withBlackManaAsPhyrexian();
             }
-            if (pool != null && abilityCost.canPay(pool, 0)) {
+            ManaCost payable = abilityCost;
+            if (pool != null && ManaSpendRules.withPermissions(manaSpendRules, gameData, playerId, pool,
+                    new ManaPaidFor.Ability(card, null, ManaPaidFor.AbilityKind.ACTIVATED),
+                    () -> payable.canPay(pool, 0))) {
                 return true;
             }
         }
@@ -1448,13 +1454,6 @@ public class GameViewProjectionFactory {
             boolean canAfford = cost.canPay(cardPool, additionalCost);
             if (!canAfford && castingPermissionService.canSpendAnyManaTypeToCast(gameData, playerId, topCard)) {
                 canAfford = cost.canPayAsGeneric(cardPool, 0, additionalCost);
-            }
-            if (!canAfford && (castingPermissionService.canSpendManaAsAnyColorToCastFromBattlefield(
-                    gameData, playerId, topCard)
-                    || castingPermissionService.spendsManaAsThoughAnyColorFromLibraryTop(gameData, playerId, topCard))) {
-                ManaPool anyColorPool = new ManaPool(cardPool);
-                anyColorPool.setAllManaSpendableAsAnyColor(true);
-                canAfford = cost.canPay(anyColorPool, additionalCost);
             }
             if (!canAfford && !castFaceDown) {
                 canAfford = castingCostService.canAffordAlternativeCostFromBattlefield(

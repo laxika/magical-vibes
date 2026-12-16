@@ -101,57 +101,6 @@ final class ManaPaymentSolver {
     }
 
     /**
-     * Ways mana may be spent other than as its own color (CR 609.4b): they change only which symbols it pays,
-     * never what mana was spent.
-     *
-     * @param whiteAsRed                  white mana may pay red symbols
-     * @param whiteAsAnyColorOtherColorless white mana pays any color and every other mana only as colorless
-     * @param whiteAsAnyColor             white mana pays any color
-     * @param anyAsAnyColor               every mana pays any color
-     * @param snowAsAnyColor              snow mana pays any color
-     * @param blueAsAnyColor              blue mana pays any color
-     * @param anyType                     every mana pays every symbol, {C} included (CR 118.14)
-     */
-    record Permissions(boolean whiteAsRed, boolean whiteAsAnyColorOtherColorless, boolean whiteAsAnyColor,
-                       boolean anyAsAnyColor, boolean snowAsAnyColor, boolean blueAsAnyColor, boolean anyType) {
-
-        static final Permissions NONE = new Permissions(false, false, false, false, false, false, false);
-
-        boolean isNone() {
-            return !whiteAsRed && !whiteAsAnyColorOtherColorless && !whiteAsAnyColor && !anyAsAnyColor
-                    && !snowAsAnyColor && !blueAsAnyColor && !anyType;
-        }
-
-        /** Whether mana of {@code color} (snow when {@code snow}) may pay a {@code target} symbol. */
-        boolean canPayAs(ManaColor color, boolean snow, ManaColor target) {
-            if (anyType) {
-                return true;
-            }
-            if (anyAsAnyColor) {
-                return target != ManaColor.COLORLESS || color == ManaColor.COLORLESS;
-            }
-            if (whiteAsAnyColorOtherColorless) {
-                return color == ManaColor.WHITE ? target != ManaColor.COLORLESS : target == ManaColor.COLORLESS;
-            }
-            if (color == target) {
-                return true;
-            }
-            if (target == ManaColor.COLORLESS) {
-                return false;
-            }
-            return whiteAsAnyColor && color == ManaColor.WHITE
-                    || whiteAsRed && color == ManaColor.WHITE && target == ManaColor.RED
-                    || snowAsAnyColor && snow
-                    || blueAsAnyColor && color == ManaColor.BLUE;
-        }
-
-        /** Whether mana of {@code color} pays generic costs as colorless mana rather than as its color. */
-        boolean paysGenericAsColorless(ManaColor color) {
-            return color == ManaColor.COLORLESS || whiteAsAnyColorOtherColorless && color != ManaColor.WHITE;
-        }
-    }
-
-    /**
      * An assignment of supplies to symbols.
      *
      * @param used how much of each supply pays each symbol slot: pips by color ordinal, then {@link #GENERIC},
@@ -176,7 +125,7 @@ final class ManaPaymentSolver {
      * @param colorCaps the most plain mana of each color that may be spent, by color ordinal
      */
     static boolean feasible(List<Supply> supplies, int hubCap, int[] colorCaps, Demand demand,
-                            Permissions permissions) {
+                            ManaSpendPermissions permissions) {
         int needed = demand.total();
         if (needed == 0) {
             return true;
@@ -190,7 +139,8 @@ final class ManaPaymentSolver {
     }
 
     /** The cheapest assignment paying {@code demand}, or {@code null} when it can't be paid. */
-    static Plan solve(List<Supply> supplies, int hubCap, int[] colorCaps, Demand demand, Permissions permissions) {
+    static Plan solve(List<Supply> supplies, int hubCap, int[] colorCaps, Demand demand,
+                      ManaSpendPermissions permissions) {
         int needed = demand.total();
         Network network = build(supplies, hubCap, colorCaps, demand, permissions, true);
         if (needed > 0 && network.minCostFlow(needed) != needed) {
@@ -241,7 +191,7 @@ final class ManaPaymentSolver {
     }
 
     private static Network build(List<Supply> supplies, int hubCap, int[] colorCaps, Demand demand,
-                                 Permissions permissions, boolean withCosts) {
+                                 ManaSpendPermissions permissions, boolean withCosts) {
         int hybridCount = demand.hybrids().size();
         int symbolSlots = HYBRID_FIRST + hybridCount;
         int source = 0;

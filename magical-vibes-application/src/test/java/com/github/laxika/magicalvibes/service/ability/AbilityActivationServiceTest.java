@@ -181,7 +181,8 @@ class AbilityActivationServiceTest {
         // The real spend rules judge which restricted mana an activation may spend.
         org.springframework.test.util.ReflectionTestUtils.setField(service, "manaSpendRules",
                 new com.github.laxika.magicalvibes.service.cast.ManaSpendRules(gameQueryService,
-                        predicateEvaluationService));
+                        predicateEvaluationService,
+                        org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.cast.CastingPermissionService.class)));
         // No land-mana replacements unless a test says otherwise.
         lenient().when(landManaReplacementService.produce(eq(gameData), any(), any(), any(), anyInt(), any()))
                 .thenReturn(new LandManaReplacementService.Resolution.Unchanged());

@@ -695,10 +695,10 @@ class ManaPoolTest {
         void convertedManaIsRecordedAsOriginal() {
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.WHITE, 1, treasure);
+            ManaSpendContext whiteAsRed = ManaSpendContext.NONE.withPermissions(
+                    new ManaSpendPermissions(true, false, false, AnyManaSpending.NONE, false, false));
 
-            pool.setWhiteSpendableAsRed(true);
-
-            ManaPayment payment = new ManaCost("{R}").pay(pool, ManaSpendContext.NONE, 0, 0);
+            ManaPayment payment = new ManaCost("{R}").pay(pool, whiteAsRed, 0, 0);
 
             assertThat(payment.units()).containsExactly(Map.entry(ManaUnit.of(ManaColor.WHITE, treasure), 1));
         }
@@ -774,7 +774,7 @@ class ManaPoolTest {
         @DisplayName("An open payment decides alone, unless the payment's context accepts the restriction")
         void openPaymentDecides() {
             ManaPool pool = new ManaPool();
-            pool.setPaymentAcceptance(Set.of(new ManaRestriction.LandAbilities()));
+            pool.openPayment(new ManaPool.OpenPayment(Set.of(new ManaRestriction.LandAbilities()), null));
             ManaSpendContext ability = ManaSpendContext.of(ManaSpendContext.Purpose.ABILITY);
 
             assertThat(pool.accepts(ability, new ManaRestriction.LandAbilities())).isTrue();
@@ -784,10 +784,48 @@ class ManaPoolTest {
         }
 
         @Test
+        @DisplayName("An open payment that judged no restrictions leaves them to the payment's kind")
+        void openPaymentWithoutJudgedRestrictions() {
+            ManaPool pool = new ManaPool();
+            pool.openPayment(new ManaPool.OpenPayment(null, ManaSpendPermissions.snowManaAsAnyColor()));
+
+            assertThat(pool.accepts(ManaSpendContext.of(ManaSpendContext.Purpose.SPELL),
+                    new ManaRestriction.Spells())).isTrue();
+            assertThat(pool.accepts(ManaSpendContext.of(ManaSpendContext.Purpose.ABILITY),
+                    new ManaRestriction.Spells())).isFalse();
+        }
+
+        @Test
+        @DisplayName("Opening a payment returns the one open before, and its permissions are the pool's open ones")
+        void openPaymentReturnsPrevious() {
+            ManaPool pool = new ManaPool();
+            ManaPool.OpenPayment first = new ManaPool.OpenPayment(null, ManaSpendPermissions.snowManaAsAnyColor());
+
+            assertThat(pool.getOpenPermissions()).isEqualTo(ManaSpendPermissions.NONE);
+            assertThat(pool.openPayment(first)).isNull();
+            assertThat(pool.getOpenPermissions()).isEqualTo(ManaSpendPermissions.snowManaAsAnyColor());
+            assertThat(pool.openPayment(null)).isEqualTo(first);
+            assertThat(pool.getOpenPayment()).isNull();
+        }
+
+        @Test
+        @DisplayName("A special action's payment keeps the permissions of the payment open before it")
+        void specialActionKeepsOpenPermissions() {
+            ManaPool pool = new ManaPool();
+            pool.openPayment(new ManaPool.OpenPayment(Set.of(), ManaSpendPermissions.blueManaAsAnyColor()));
+
+            ManaPool.SpecialActionManaState state = pool.promoteSpecialActionMana();
+
+            assertThat(pool.getOpenPermissions()).isEqualTo(ManaSpendPermissions.blueManaAsAnyColor());
+            pool.restorePromotedSpecialActionMana(state);
+            assertThat(pool.getOpenPayment().accepted()).isEmpty();
+        }
+
+        @Test
         @DisplayName("Mana restricted to costs of a shape pays a cost of that shape even while another payment is open")
         void acceptsByCostShape() {
             ManaPool pool = new ManaPool();
-            pool.setPaymentAcceptance(Set.of());
+            pool.openPayment(new ManaPool.OpenPayment(Set.of(), null));
             ManaSpendContext ability = ManaSpendContext.of(ManaSpendContext.Purpose.ABILITY);
             ManaSpendContext.CostShape withX = new ManaSpendContext.CostShape(true, false);
             ManaSpendContext.CostShape upkeep = new ManaSpendContext.CostShape(false, true);
@@ -853,7 +891,7 @@ class ManaPoolTest {
 
             assertThat(pool.getSpellOnlyMana(ManaColor.RED)).isEqualTo(1);
             assertThat(pool.getSpellProhibitedMana(ManaColor.COLORLESS)).isZero();
-            assertThat(pool.getPaymentAcceptance()).isNull();
+            assertThat(pool.getOpenPayment()).isNull();
         }
 
         @Test
@@ -884,7 +922,7 @@ class ManaPoolTest {
 
             assertThat(new ManaCost("{2}").canPayForSpecialAction(pool)).isFalse();
 
-            pool.setPaymentAcceptance(Set.of(new ManaRestriction.TurnPermanentsFaceUp()));
+            pool.openPayment(new ManaPool.OpenPayment(Set.of(new ManaRestriction.TurnPermanentsFaceUp()), null));
             new ManaCost("{1}{G}").pay(pool, 0);
 
             assertThat(pool.getTurnPermanentsFaceUpManaTotal()).isZero();
@@ -1118,7 +1156,7 @@ class ManaPoolTest {
             ManaPool pool = new ManaPool();
             new ManaRestriction.Powerstone(true).applyTo(pool, ManaColor.COLORLESS, 1);
             new ManaRestriction.Powerstone().applyTo(pool, ManaColor.COLORLESS, 1);
-            pool.setPaymentAcceptance(pool.acceptedByEvery(ManaSpendContext.Purpose.ABILITY));
+            pool.openPayment(new ManaPool.OpenPayment(pool.acceptedByEvery(ManaSpendContext.Purpose.ABILITY), null));
 
             new ManaCost("{1}").pay(pool);
 

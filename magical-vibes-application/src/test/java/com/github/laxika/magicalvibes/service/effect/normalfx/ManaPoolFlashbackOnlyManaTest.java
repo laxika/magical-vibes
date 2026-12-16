@@ -30,7 +30,7 @@ class ManaPoolFlashbackOnlyManaTest {
         ManaPool pool = new ManaPool();
         pool.add(ManaColor.RED, 1);
         new ManaRestriction.FlashbackSpellsFromGraveyard().applyTo(pool, ManaColor.RED, 2);
-        pool.setPaymentAcceptance(Set.of(new ManaRestriction.FlashbackSpellsFromGraveyard()));
+        pool.openPayment(new ManaPool.OpenPayment(Set.of(new ManaRestriction.FlashbackSpellsFromGraveyard()), null));
 
         new ManaCost("{R}").pay(pool);
 

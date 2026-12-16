@@ -2327,8 +2327,10 @@ public class CastingCostService {
             String alternativeCostString = altCost.manaCostFor(gameData.manaValueOf(card));
             ManaCost alternativeManaCost = applyColoredManaCostReductions(
                     gameData, playerId, card, new ManaCost(alternativeCostString));
-            if (alternativeManaCost.getManaValue() > 0
-                    && alternativeManaCost.canPay(pool, additionalCostFor.applyAsInt(alternativeCostString))) {
+            int additionalCost = additionalCostFor.applyAsInt(alternativeCostString);
+            if (alternativeManaCost.getManaValue() > 0 && ManaSpendRules.withPermissions(manaSpendRules, gameData,
+                    playerId, pool, new ManaPaidFor.Spell(card),
+                    () -> alternativeManaCost.canPay(pool, additionalCost))) {
                 return new AlternativeCostSelection(alternativeCostString, altCost.castsWithWarp(),
                         null, perm.getId(), altCost.oncePerTurn());
             }
@@ -2418,9 +2420,13 @@ public class CastingCostService {
         if (adventureCast.isPresent()) {
             Card adventureFace = card.getBackFaceCard() != null ? card.getBackFaceCard() : card;
             return adventureCast.get().getCost(ManaCastingCost.class)
-                    .map(cost -> applyColoredManaCostReductions(gameData, playerId, adventureFace,
-                            new ManaCost(cost.manaCost())).canPay(
-                            pool, getCastCostModifier(gameData, playerId, adventureFace)))
+                    .map(cost -> {
+                        ManaCost adventureCost = applyColoredManaCostReductions(gameData, playerId, adventureFace,
+                                new ManaCost(cost.manaCost()));
+                        int modifier = getCastCostModifier(gameData, playerId, adventureFace);
+                        return ManaSpendRules.withPermissions(manaSpendRules, gameData, playerId, pool,
+                                new ManaPaidFor.Spell(adventureFace), () -> adventureCost.canPay(pool, modifier));
+                    })
                     .orElse(false);
         }
         return false;
@@ -2445,9 +2451,11 @@ public class CastingCostService {
                 .flatMap(bestowCast -> bestowCast.getCost(ManaCastingCost.class))
                 .map(cost -> {
                     Card auraSpell = BestowCast.auraSpellCopy(card);
-                    return applyColoredManaCostReductions(gameData, playerId, auraSpell,
-                            new ManaCost(cost.manaCost())).canPay(pool,
-                            getCastCostModifier(gameData, playerId, auraSpell) + additionalGenericCost);
+                    ManaCost bestowCost = applyColoredManaCostReductions(gameData, playerId, auraSpell,
+                            new ManaCost(cost.manaCost()));
+                    int modifier = getCastCostModifier(gameData, playerId, auraSpell) + additionalGenericCost;
+                    return ManaSpendRules.withPermissions(manaSpendRules, gameData, playerId, pool,
+                            new ManaPaidFor.Spell(auraSpell), () -> bestowCost.canPay(pool, modifier));
                 })
                 .orElse(false);
     }
@@ -2558,6 +2566,14 @@ public class CastingCostService {
     private boolean canPayAlternateHandCast(GameData gameData, UUID playerId, Card card,
                                              AlternateHandCast altCast, boolean printed, int additionalGenericCost,
                                              ManaPool pool) {
+        return ManaSpendRules.withPermissions(manaSpendRules, gameData, playerId, pool, new ManaPaidFor.Spell(card),
+                () -> canPayAlternateHandCastFrom(gameData, playerId, card, altCast, printed, additionalGenericCost,
+                        pool));
+    }
+
+    private boolean canPayAlternateHandCastFrom(GameData gameData, UUID playerId, Card card,
+                                                AlternateHandCast altCast, boolean printed, int additionalGenericCost,
+                                                ManaPool pool) {
         if (altCast.sneak() && (gameData.currentStep != TurnStep.DECLARE_BLOCKERS
                 || !playerId.equals(gameData.activePlayerId))) {
             return false;
