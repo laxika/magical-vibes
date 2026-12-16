@@ -253,27 +253,4 @@ final class ManaUnitStore {
         counts.forEach((unit, amount) -> changed.merge(change.apply(unit), amount, Integer::sum));
         counts = changed;
     }
-
-    /**
-     * Rewrites up to {@code amount} units matching {@code filter}, newest unit kind first, with
-     * {@code change}. Used to record a property of mana that has just been added.
-     *
-     * @return how many units were rewritten
-     */
-    int rewriteNewest(Predicate<ManaUnit> filter, UnaryOperator<ManaUnit> change, int amount) {
-        List<ManaUnit> newestFirst = new ArrayList<>(counts.keySet());
-        Collections.reverse(newestFirst);
-        int remaining = Math.max(0, amount);
-        for (ManaUnit unit : newestFirst) {
-            if (remaining == 0) {
-                break;
-            }
-            if (filter.test(unit)) {
-                int taken = take(unit, remaining);
-                add(change.apply(unit), taken);
-                remaining -= taken;
-            }
-        }
-        return Math.max(0, amount) - remaining;
-    }
 }

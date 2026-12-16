@@ -74,6 +74,7 @@ import com.github.laxika.magicalvibes.model.ManaSpendPermissions;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.ManaRider;
+import com.github.laxika.magicalvibes.model.ManaUnit;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -1279,8 +1280,7 @@ class GameDataDeepCopyTest {
     void deepCopyKeepsManaRestrictionsAndRiders() {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         new ManaRestriction.LegendarySpellsUncounterable().applyTo(pool, ManaColor.WHITE, 1);
-        pool.add(ManaColor.RED, 1);
-        pool.addRider(ManaColor.RED, 1, new ManaRider.Riot());
+        pool.add(ManaUnit.plain(ManaColor.RED).withRider(new ManaRider.Riot()), 1);
 
         GameData copy = gd.simulationCopy();
         ManaPool copiedPool = copy.playerManaPools.get(player1.getId());
@@ -1303,10 +1303,8 @@ class GameDataDeepCopyTest {
         ManaRider copyRider = new ManaRider.Copy(ManaCopyRider.SPELL_OR_ABILITY);
         ManaRider riot = new ManaRider.Riot();
         Card spell = new Card();
-        pool.add(ManaColor.BLUE, 1);
-        pool.addRider(ManaColor.BLUE, 1, copyRider);
-        pool.add(ManaColor.RED, 1);
-        pool.addRider(ManaColor.RED, 1, riot);
+        pool.add(ManaUnit.plain(ManaColor.BLUE).withRider(copyRider), 1);
+        pool.add(ManaUnit.plain(ManaColor.RED).withRider(riot), 1);
         new ManaCost("{U}{R}").pay(pool, ManaSpendContext.spell(spell), 0);
 
         GameData copy = gd.simulationCopy();

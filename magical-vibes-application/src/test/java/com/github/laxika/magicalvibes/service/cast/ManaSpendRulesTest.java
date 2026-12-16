@@ -709,8 +709,7 @@ class ManaSpendRulesTest {
         @Test
         @DisplayName("A haste rider fires for a creature spell and not for a sorcery")
         void hasteFiresForCreatures() {
-            pool.add(ManaColor.RED, 1);
-            pool.addRider(ManaColor.RED, 1, new ManaRider.Haste(null, true));
+            pool.add(ManaUnit.plain(ManaColor.RED).withRider(new ManaRider.Haste(null, true)), 1);
 
             spellHasTypes(CardType.CREATURE);
             assertThat(rules.firingForSpell(gd, playerId, spell)).containsExactly(new ManaRider.Haste(null, true));
@@ -756,9 +755,8 @@ class ManaSpendRulesTest {
         @DisplayName("Only a spell-or-ability copy rider fires for an ability, and none for a mana ability")
         void abilityFiresOnlySpellOrAbilityCopies() {
             ManaRider copy = new ManaRider.Copy(ManaCopyRider.SPELL_OR_ABILITY);
-            pool.add(ManaColor.BLUE, 2);
-            pool.addRider(ManaColor.BLUE, 1, copy);
-            pool.addRider(ManaColor.BLUE, 1, new ManaRider.Riot());
+            pool.add(ManaColor.BLUE, 1);
+            pool.add(ManaUnit.plain(ManaColor.BLUE).withRider(copy).withRider(new ManaRider.Riot()), 1);
 
             assertThat(ManaSpendRules.firingForAbility(pool, false)).containsExactly(copy);
             assertThat(ManaSpendRules.firingForAbility(pool, true)).isEmpty();
@@ -769,8 +767,7 @@ class ManaSpendRulesTest {
         void spellContextCarriesFiringRiders() {
             ManaRider riot = new ManaRider.Riot();
             ManaPool copy = new ManaPool(pool);
-            copy.add(ManaColor.GREEN, 1);
-            copy.addRider(ManaColor.GREEN, 1, riot);
+            copy.add(ManaUnit.plain(ManaColor.GREEN).withRider(riot), 1);
             spellHasTypes(CardType.CREATURE);
 
             assertThat(rules.contextFor(gd, playerId, copy, new ManaPaidFor.Spell(spell)).firingRiders())

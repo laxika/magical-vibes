@@ -903,72 +903,88 @@ public sealed interface ChoiceContext {
     /**
      * @param replacementsApplied the mana's type is final: replacement effects that change it were
      *                            already applied, so the chosen color is added as is
+     * @param riders              the riders every unit of the mana carries, added with it: those a land-mana
+     *                            replacement keeps on the mana it makes (CR 106.6a). Never {@code null}
      */
     record SpellOnlyManaColorChoice(UUID playerId, boolean fromCreature, int amount,
                                     boolean anyColorCombination, UUID recipientPlayerId,
-                                    boolean replacementsApplied)
+                                    boolean replacementsApplied, Set<ManaRider> riders)
             implements ChoiceContext {
+
+        public SpellOnlyManaColorChoice {
+            riders = riders == null ? Set.of() : Set.copyOf(riders);
+        }
 
         public SpellOnlyManaColorChoice(UUID playerId, boolean fromCreature, int amount,
                                         boolean anyColorCombination) {
-            this(playerId, fromCreature, amount, anyColorCombination, null, false);
+            this(playerId, fromCreature, amount, anyColorCombination, null, false, Set.of());
         }
 
         public SpellOnlyManaColorChoice(UUID playerId, boolean fromCreature, int amount,
                                         boolean anyColorCombination, UUID recipientPlayerId) {
-            this(playerId, fromCreature, amount, anyColorCombination, recipientPlayerId, false);
+            this(playerId, fromCreature, amount, anyColorCombination, recipientPlayerId, false, Set.of());
         }
 
         public SpellOnlyManaColorChoice withRecipientPlayerId(UUID recipientPlayerId) {
             return new SpellOnlyManaColorChoice(playerId, fromCreature, amount,
-                    anyColorCombination, recipientPlayerId, replacementsApplied);
+                    anyColorCombination, recipientPlayerId, replacementsApplied, riders);
         }
 
         public SpellOnlyManaColorChoice withReplacementsApplied() {
             return new SpellOnlyManaColorChoice(playerId, fromCreature, amount,
-                    anyColorCombination, recipientPlayerId, true);
+                    anyColorCombination, recipientPlayerId, true, riders);
+        }
+
+        /** This choice with its mana carrying {@code newRiders}. */
+        public SpellOnlyManaColorChoice withRiders(Set<ManaRider> newRiders) {
+            return new SpellOnlyManaColorChoice(playerId, fromCreature, amount,
+                    anyColorCombination, recipientPlayerId, replacementsApplied, newRiders);
         }
     }
 
-    record MulticoloredSpellManaColorChoice(UUID playerId, boolean fromCreature, int amount,
-                                             boolean anyColorCombination, UUID recipientPlayerId,
-                                             boolean fromSnowSource, boolean fromCaveSource,
-                                             boolean fromDesertSource)
+    /**
+     * Choosing the color of mana spendable only on multicolored spells.
+     *
+     * @param amount              how much mana the choice adds; with {@code anyColorCombination}, how many picks remain
+     * @param anyColorCombination each mana is picked on its own ("in any combination of colors")
+     * @param recipientPlayerId   the player whose pool gets the mana, or {@code null} for {@code playerId}
+     * @param provenance          what the mana's source is (CR 106.3); never {@code null}
+     */
+    record MulticoloredSpellManaColorChoice(UUID playerId, int amount, boolean anyColorCombination,
+                                             UUID recipientPlayerId, ManaProvenance provenance)
             implements ChoiceContext {
 
-        public MulticoloredSpellManaColorChoice(UUID playerId, boolean fromCreature, int amount,
-                                                boolean anyColorCombination) {
-            this(playerId, fromCreature, amount, anyColorCombination, null, false, false, false);
+        public MulticoloredSpellManaColorChoice {
+            provenance = provenance == null ? ManaProvenance.NONE : provenance;
         }
 
         public MulticoloredSpellManaColorChoice withRecipientPlayerId(UUID recipientPlayerId) {
-            return new MulticoloredSpellManaColorChoice(playerId, fromCreature, amount,
-                    anyColorCombination, recipientPlayerId, fromSnowSource, fromCaveSource, fromDesertSource);
+            return new MulticoloredSpellManaColorChoice(playerId, amount, anyColorCombination, recipientPlayerId,
+                    provenance);
         }
 
-        public MulticoloredSpellManaColorChoice withSnowSource(boolean fromSnowSource) {
-            return new MulticoloredSpellManaColorChoice(playerId, fromCreature, amount,
-                    anyColorCombination, recipientPlayerId, fromSnowSource, fromCaveSource, fromDesertSource);
-        }
-
-        public MulticoloredSpellManaColorChoice withCaveSource(boolean fromCaveSource) {
-            return new MulticoloredSpellManaColorChoice(playerId, fromCreature, amount,
-                    anyColorCombination, recipientPlayerId, fromSnowSource, fromCaveSource, fromDesertSource);
-        }
-
-        public MulticoloredSpellManaColorChoice withDesertSource(boolean fromDesertSource) {
-            return new MulticoloredSpellManaColorChoice(playerId, fromCreature, amount,
-                    anyColorCombination, recipientPlayerId, fromSnowSource, fromCaveSource, fromDesertSource);
+        /** This choice with {@code newAmount} mana, or picks, left. */
+        public MulticoloredSpellManaColorChoice withAmount(int newAmount) {
+            return new MulticoloredSpellManaColorChoice(playerId, newAmount, anyColorCombination, recipientPlayerId,
+                    provenance);
         }
     }
 
     record ChosenPlayerManaColorChoice(UUID playerId, UUID sourceControllerId, UUID recipientPlayerId,
                                        boolean fromCreature, int amount) implements ChoiceContext {}
 
+    /**
+     * Choosing, one choice at a time, the colors of the mana an Aura adds for the mana symbols of a cost (Pentad
+     * Prism's enchanted-permanent cousins: "add mana equal to enchanted permanent's mana cost").
+     *
+     * @param choices    the symbols still to choose for, each its options
+     * @param provenance what the mana's source, the Aura, is (CR 106.3); never {@code null}
+     */
     record EnchantedManaCostChoice(UUID playerId, List<List<ManaCost.ManaProductionOption>> choices,
-                                   boolean fromCreature) implements ChoiceContext {
+                                   ManaProvenance provenance) implements ChoiceContext {
         public EnchantedManaCostChoice {
             choices = choices.stream().map(List::copyOf).toList();
+            provenance = provenance == null ? ManaProvenance.NONE : provenance;
         }
     }
 
@@ -1010,6 +1026,10 @@ public sealed interface ChoiceContext {
      * @param replacementsApplied                      the mana's type is final: replacement effects that change it,
      *                                                 such as "colored mana becomes white", were already applied
      *                                                 (CR 616.1), so the chosen color is added as is
+     * @param riders                                   the riders every unit of the ordinary mana the choice adds
+     *                                                 carries, added with it (CR 106.6): a mana ability's copy rider
+     *                                                 (Primal Wellspring) or the riders a land-mana replacement keeps
+     *                                                 on the mana it makes (CR 106.6a). Never {@code null}
      */
     @Builder(toBuilder = true)
     record ManaColorChoice(UUID playerId, int amount, ManaProvenance provenance, UUID sourcePermanentId,
@@ -1021,10 +1041,11 @@ public sealed interface ChoiceContext {
                            boolean creatureSpellManaValueAtLeastFourOrXOnly,
                            boolean grantsAdditionalPlusOneCounter, boolean grantsRiot,
                            boolean tracksSourceForSpellCastTriggers,
-                           boolean replacementsApplied) implements ChoiceContext {
+                           boolean replacementsApplied, Set<ManaRider> riders) implements ChoiceContext {
         public ManaColorChoice {
             provenance = provenance == null ? ManaProvenance.NONE : provenance;
             fixedColorOptions = fixedColorOptions == null ? null : List.copyOf(fixedColorOptions);
+            riders = riders == null ? Set.of() : Set.copyOf(riders);
         }
     }
 

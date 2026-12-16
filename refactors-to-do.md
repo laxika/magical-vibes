@@ -289,46 +289,39 @@ of the cards involved. Don't commit.
 
 ---
 
-## 70. Mana still described after it is in the pool
+## 71. Mana colour choices still carry a creature flag instead of a provenance
 
-**Status:** open · **Found:** 2026-12-16, entry 69 (producers add mana with its provenance)
+**Status:** open · **Found:** 2026-12-16, entry 70 (mana added with its riders, restriction and source)
 
-**Problem.** Entry 69 made every producer add its mana with its `ManaProvenance` and deleted `ManaPool.recordSource`,
-but two pool methods still describe mana after it has been added:
-- `ManaPool.addRider` puts a rider on the newest unrestricted units of a colour (`ManaUnitStore.rewriteNewest`):
-  `ActivatedAbilityExecutionService.tagCopyGrantingMana` (by pool diff), the Riot rider there and in
-  `AwardManaOfColorsEffectHandler`, the `CommanderCounters` rider in `ChoiceHandlerService` and
-  `AnyColorManaChoiceSupport`, the copy riders `LandManaReplacementService` adds, `AwardHasteGrantingManaEffect.tagRider`.
-- `ManaPool.restrictAddedSince` (Piracy's spell-only mana, `LandManaReplacementService`, `AbilityActivationService`)
-  restricts every unrestricted unit added since a snapshot.
+**Problem.** Entry 70 gave `ManaColorChoice`, `MulticoloredSpellManaColorChoice` and `EnchantedManaCostChoice` the
+`ManaProvenance` of their source, but other colour-choice contexts still carry only `fromCreature`, which
+`ChoiceHandlerService.creatureProvenance` turns into a provenance holding at most `CREATURE`:
+`SpellOnlyManaColorChoice` (a land tapped through Piracy whose mana needs a colour choice), `CommanderManaColorChoice`,
+`CreatureCounterManaColorChoice`, `NonHumanCreatureCounterManaColorChoice`, `ExiledSpellManaColorChoice`,
+`GraveyardManaColorChoice`, `OutsideStartingDeckSpellManaColorChoice`, `ChosenPlayerManaColorChoice`,
+`DevotionManaColorChoice`. `CommanderCounterManaColorChoice` adds Opal Palace's mana with no provenance at all, and
+`SubtypeSpellOrAbilityManaChoice` keeps snow, Cave and Desert booleans. A land-mana event that asks for its colour
+through a `RestrictedManaColorChoice` (a restricted land ability under a type-changing replacement) drops the event's
+riders; no printed card combines both yet.
 
-Some producers still build a partial provenance by hand rather than `ManaAbilityManaSupport.provenanceOf`:
-`AwardManaOfColorsEffectHandler`, `AwardManaOfChosenColorEffectHandler`, `ConditionalManaEffectHandler`,
-`AddManaEqualToEnchantedPermanentManaCostEffectHandler`, `AbilityActivationService.addForeignLandMana`, and the
-stack-resolved and triggered colour choices that have no source permanent id (`AwardManaOfColorsEffect` on the stack,
-`LookAtTopCardMayRevealForManaAndPutIntoHandHandler`, enchanted-land mana). `ChoiceContext.MulticoloredSpellManaColorChoice`
-still carries snow, Cave and Desert booleans instead of a `ManaProvenance`.
+**Why it matters.** Mana from those choices can't pay what its source's other traits pay for: a snow land tapped
+through Piracy under Harvest Mage doesn't make snow mana, and Opal Palace's commander mana doesn't record that its
+source can make more than one colour.
 
-**Why it matters.** A rider or restriction put on after the fact lands on another producer's mana of the same kind
-when the pool already held some (a copy rider on mana that wasn't the Goggles', Piracy's restriction on mana another
-ability made in between), and undercounts when same-kind units were spent in between. A partial provenance leaves out
-traits the source has (legendary, multicolored, basic land), so that mana can't pay what those traits pay for.
-
-**Proposed direction.** Add each unit with its riders and restriction in one `ManaUnit` as it is produced (a
-`ManaProduction` or the unit itself carried through the land-mana replacement path), then delete `addRider`,
-`restrictAddedSince` and `rewriteNewest`. Move the remaining producers to `provenanceOf`, passing the source permanent
-where a colour choice has one, and fold `MulticoloredSpellManaColorChoice`'s booleans into a `ManaProvenance`.
+**Proposed direction.** Replace each context's `fromCreature` (and the subtype choice's booleans) with a `ManaProvenance`
+built by `ManaAbilityManaSupport.provenanceOf`, as `MulticoloredSpellManaColorChoice` now does, delete
+`creatureProvenance`, and give `RestrictedManaColorChoice` the event's `riders`.
 
 **Prompt to start it:**
 
 ```
-Do refactors-to-do.md entry 70. Read AGENTS.md, agent-docs/ARCHITECTURE.md and the mana entries of
-agent-docs/architecture/casting-stack.md ("Mana is added with its source"). 1) Make every ManaPool.addRider and
-restrictAddedSince caller add its mana with its riders and restriction as it is produced, with a test per caller kind
-showing mana already in the pool is left alone, then delete addRider, restrictAddedSince and ManaUnitStore.rewriteNewest.
-2) Move the producers listed in the entry to ManaAbilityManaSupport.provenanceOf, checking each trait's readers before
-widening. 3) Give MulticoloredSpellManaColorChoice a ManaProvenance in place of its source booleans. Run only the touched
-test classes by FQCN plus the card tests of the producers changed. Don't commit.
+Do refactors-to-do.md entry 71. Read AGENTS.md, agent-docs/ARCHITECTURE.md and the mana entries of
+agent-docs/architecture/casting-stack.md ("Mana is added with its source, riders and restriction"). Give every colour-choice
+context the entry lists a ManaProvenance from ManaAbilityManaSupport.provenanceOf in place of fromCreature (and
+SubtypeSpellOrAbilityManaChoice's snow/Cave/Desert booleans), delete ChoiceHandlerService.creatureProvenance, and let a
+RestrictedManaColorChoice carry a land-mana event's riders. Check each trait's readers before widening, add a test per
+context showing the traits it now records, and run only the touched test classes by FQCN plus the card tests of the
+producers changed. Don't commit.
 ```
 
 ---

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.AddManaWhenTappedForManaEffect;
@@ -19,6 +20,7 @@ public class AddManaWhenTappedForManaEffectHandler implements NormalEffectHandle
 
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
+    private final ManaAbilityManaSupport manaAbilityManaSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -30,6 +32,7 @@ public class AddManaWhenTappedForManaEffectHandler implements NormalEffectHandle
         var mana = (AddManaWhenTappedForManaEffect) effect;
         TappedLandManaSupport.addAdditionalMana(gameData, gameLogService, entry, mana.toTappedPermanentController()
                 ? TappedLandManaSupport.tappedPermanentController(gameData, gameQueryService, entry)
-                : entry.getControllerId(), mana.color(), 1);
+                : entry.getControllerId(), mana.color(), 1, manaAbilityManaSupport.provenanceOf(gameData,
+                TappedLandManaSupport.sourcePermanent(gameData, gameQueryService, entry)));
     }
 }

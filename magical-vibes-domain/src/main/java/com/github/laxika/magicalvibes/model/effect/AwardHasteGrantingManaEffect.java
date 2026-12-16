@@ -72,14 +72,6 @@ public record AwardHasteGrantingManaEffect(ManaColor color, int amount, CardSubt
         pool.add(new ManaUnit(color, null, Set.of(manaRider()), provenance, ManaExpiry.STEP), amount);
     }
 
-    /**
-     * Puts this rider on {@code amount} mana of {@code manaColor} already in (or about to land in) the pool. A
-     * replacement that changes the mana's type or amount keeps the rider on all the mana produced (CR 106.6a).
-     */
-    public void tagRider(ManaPool pool, ManaColor manaColor, int manaAmount) {
-        pool.addRider(manaColor, manaAmount, manaRider());
-    }
-
     /** The rider each unit of this mana carries. */
     public ManaRider manaRider() {
         return switch (rider) {

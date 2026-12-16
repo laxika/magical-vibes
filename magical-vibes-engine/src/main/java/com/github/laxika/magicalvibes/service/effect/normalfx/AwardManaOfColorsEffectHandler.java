@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -8,6 +7,7 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaRider;
+import com.github.laxika.magicalvibes.model.ManaUnit;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.ManaProductionSupport;
+import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,7 +30,8 @@ import java.util.UUID;
 /**
  * Resolves {@link AwardManaOfColorsEffect} on the stack (e.g. Burnt Offering: "Add X mana in any
  * combination of {B} and/or {R}"), mirroring the mana-ability path in
- * {@code ActivatedAbilityExecutionService}.
+ * {@code ActivatedAbilityExecutionService}. The mana records its source as
+ * {@link ManaAbilityManaSupport#provenanceOf} describes it (CR 106.3).
  */
 @Slf4j
 @Component
@@ -40,6 +42,7 @@ public class AwardManaOfColorsEffectHandler implements NormalEffectHandlerBean {
     private final AmountEvaluationService amountEvaluationService;
     private final GameLogService gameLogService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
+    private final ManaAbilityManaSupport manaAbilityManaSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -63,17 +66,14 @@ public class AwardManaOfColorsEffectHandler implements NormalEffectHandlerBean {
         }
 
         UUID controllerId = entry.getControllerId();
-        boolean fromCreature = source != null && gameQueryService.isCreature(gameData, source);
+        ManaProvenance provenance = manaAbilityManaSupport.provenanceOf(gameData, source);
 
         if (e.colors().size() == 1) {
             ManaColor manaColor = e.colors().get(0);
             manaColor = ManaProductionSupport.effectiveColor(gameData, controllerId, manaColor);
             ManaPool pool = gameData.playerManaPools.get(controllerId);
-            pool.add(manaColor, picks,
-                    fromCreature ? ManaProvenance.of(ManaSourceTrait.CREATURE) : ManaProvenance.NONE);
-            if (e.grantsRiot()) {
-                pool.addRider(manaColor, picks, new ManaRider.Riot());
-            }
+            ManaUnit unit = ManaUnit.of(manaColor, provenance);
+            pool.add(e.grantsRiot() ? unit.withRider(new ManaRider.Riot()) : unit, picks);
             String playerName = gameData.playerIdToName.get(controllerId);
             String logEntry = playerName + " adds " + picks + " " + manaColor.getCode() + ".";
             gameLogService.append(gameData, GameLog.text(logEntry));
@@ -83,7 +83,7 @@ public class AwardManaOfColorsEffectHandler implements NormalEffectHandlerBean {
 
         ChoiceContext.ManaColorChoice choiceContext = ChoiceContext.ManaColorChoice.builder()
                 .playerId(controllerId).amount(picks).fixedColorOptions(e.colors())
-                .provenance(fromCreature ? ManaProvenance.of(ManaSourceTrait.CREATURE) : ManaProvenance.NONE)
+                .provenance(provenance)
                 .grantsRiot(e.grantsRiot()).build();
         List<String> colors = e.colors().stream().map(Enum::name).toList();
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(

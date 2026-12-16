@@ -6,6 +6,9 @@ import com.github.laxika.magicalvibes.cards.f.FreshFacedRecruit;
 import com.github.laxika.magicalvibes.cards.h.HitchclawRecluse;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaRider;
+import com.github.laxika.magicalvibes.model.ManaUnit;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -18,6 +21,23 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({GuildmagesForum.class, FreshFacedRecruit.class, BorosSwiftblade.class, HitchclawRecluse.class, SavageSummoning.class})
 class GuildmagesForumTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Only the mana the Forum adds carries its counter rider, not mana of that color already in the pool")
+    void counterRiderLeavesManaAlreadyInThePoolAlone() {
+        harness.addToBattlefield(player1, new GuildmagesForum());
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.activateAbility(player1, 0, 1, null, null);
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.handleListChoice(player1, "RED");
+
+        ManaPool pool = gd.playerManaPools.get(player1.getId());
+        assertThat(pool.get(ManaColor.RED)).isEqualTo(3);
+        assertThat(pool.getRiderMana(new ManaRider.AdditionalCounter(ManaRider.CounterSpells.MULTICOLORED_CREATURE),
+                ManaColor.RED)).isEqualTo(1);
+        assertThat(pool.getUnits()).containsEntry(ManaUnit.plain(ManaColor.RED), 2);
+    }
 
     @Test
     void manaCounterStacksWithSavageSummoningCounter() {

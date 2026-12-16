@@ -10,7 +10,10 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaRider;
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaUnit;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -52,6 +55,35 @@ class DomriChaosBringerTest extends BaseCardTest {
         assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gqs.hasKeyword(gd, bears, Keyword.HASTE)).isFalse();
         assertThat(domri.getCounterCount(CounterType.LOYALTY)).isEqualTo(6);
+    }
+
+    @Test
+    @DisplayName("+1's riot rider goes only on the mana it adds, not on mana of that color already in the pool")
+    void plusOneRiotRiderLeavesManaAlreadyInThePoolAlone() {
+        addReadyDomri(player1);
+        harness.addMana(player1, ManaColor.GREEN, 2);
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+
+        harness.handleListChoice(player1, "GREEN");
+
+        ManaPool pool = gd.playerManaPools.get(player1.getId());
+        assertThat(pool.get(ManaColor.GREEN)).isEqualTo(3);
+        assertThat(pool.getRiderMana(new ManaRider.Riot(), ManaColor.GREEN)).isEqualTo(1);
+        assertThat(pool.getUnits()).containsEntry(ManaUnit.plain(ManaColor.GREEN), 2);
+    }
+
+    @Test
+    @DisplayName("+1's mana records Domri as its source: a legendary source (CR 106.3)")
+    void plusOneManaRecordsALegendarySource() {
+        addReadyDomri(player1);
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+
+        harness.handleListChoice(player1, "RED");
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceMana(ManaSourceTrait.LEGENDARY, ManaColor.RED))
+                .isEqualTo(1);
     }
 
     @Test

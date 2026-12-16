@@ -1,27 +1,21 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardSupertype;
+import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
-import com.github.laxika.magicalvibes.model.ManaProvenance;
-import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ConditionalManaEffect;
-import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.ManaProductionSupport;
 import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityEffectHandler;
-import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -35,8 +29,7 @@ public class ConditionalManaEffectHandler implements NormalEffectHandlerBean, Ma
     private final AmountEvaluationService amountEvaluationService;
     private final AwardManaEffectHandler awardManaEffectHandler;
     private final ConditionEvaluationService conditionEvaluationService;
-    private final GameQueryService gameQueryService;
-    private final PredicateEvaluationService predicateEvaluationService;
+    private final ManaAbilityManaSupport manaAbilityManaSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -62,15 +55,7 @@ public class ConditionalManaEffectHandler implements NormalEffectHandlerBean, Ma
         ManaColor color = selectedColor(gameData, conditional, ConditionContext.forPermanent(permanent, playerId));
         ManaColor effectiveColor = ManaProductionSupport.effectiveColor(gameData, playerId, color);
         ManaPool pool = gameData.playerManaPools.get(playerId);
-        pool.add(effectiveColor, amount, ManaProvenance.NONE
-                .withIf(gameQueryService.hasEffectiveSupertype(gameData, permanent, CardSupertype.SNOW),
-                        ManaSourceTrait.SNOW)
-                .withIf(predicateEvaluationService.matchesPermanentPredicate(
-                        gameData, permanent, new PermanentHasSubtypePredicate(CardSubtype.CAVE)), ManaSourceTrait.CAVE)
-                .withIf(predicateEvaluationService.matchesPermanentPredicate(
-                        gameData, permanent, new PermanentHasSubtypePredicate(CardSubtype.DESERT)),
-                        ManaSourceTrait.DESERT)
-                .withIf(creatureSource, ManaSourceTrait.CREATURE));
+        pool.add(effectiveColor, amount, manaAbilityManaSupport.provenanceOf(gameData, permanent));
     }
 
     @Override

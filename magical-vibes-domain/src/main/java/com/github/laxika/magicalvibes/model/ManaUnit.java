@@ -82,6 +82,11 @@ public record ManaUnit(ManaColor color, ManaRestriction restriction, Set<ManaRid
         return new ManaUnit(color, newRestriction, riders, provenance, expiry);
     }
 
+    /** This unit with its riders replaced. */
+    public ManaUnit withRiders(Set<ManaRider> newRiders) {
+        return new ManaUnit(color, restriction, newRiders, provenance, expiry);
+    }
+
     /** This unit also carrying {@code rider}. */
     public ManaUnit withRider(ManaRider rider) {
         if (riders.contains(rider)) {

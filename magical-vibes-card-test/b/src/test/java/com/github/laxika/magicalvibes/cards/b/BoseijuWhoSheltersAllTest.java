@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaRider;
+import com.github.laxika.magicalvibes.model.ManaUnit;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -291,6 +292,46 @@ class BoseijuWhoSheltersAllTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Counsel of the Soratami");
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Under Contamination only the {B} Boseiju makes carries its rider, not {B} already in the pool")
+    void replacedManaRiderLeavesManaAlreadyInThePoolAlone() {
+        addBoseiju(1);
+        harness.addToBattlefield(player1, new Contamination());
+        harness.addMana(player1, ManaColor.BLACK, 2);
+
+        harness.activateAbility(player1, 0, null, null);
+
+        ManaPool pool = gd.playerManaPools.get(player1.getId());
+        assertThat(pool.get(ManaColor.BLACK)).isEqualTo(3);
+        assertThat(pool.getRiderMana(new ManaRider.CantBeCountered(true), ManaColor.BLACK)).isEqualTo(1);
+        assertThat(pool.getUnits()).containsEntry(ManaUnit.plain(ManaColor.BLACK), 2);
+    }
+
+    @Test
+    @DisplayName("Under Harvest Mage only the mana of the chosen color Boseiju makes carries its rider")
+    void chosenColorRiderLeavesManaAlreadyInThePoolAlone() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        addBoseiju(1);
+        Permanent mage = harness.addToBattlefieldAndReturn(player1, new HarvestMage());
+        mage.setSummoningSick(false);
+        harness.setHand(player1, List.of(new Mossdog()));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.activateAbility(player1, 1, null, null);
+        harness.handleCardChosen(player1, 0);
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleListChoice(player1, "BLUE");
+
+        ManaPool pool = gd.playerManaPools.get(player1.getId());
+        assertThat(pool.get(ManaColor.BLUE)).isEqualTo(3);
+        assertThat(pool.getRiderMana(new ManaRider.CantBeCountered(true), ManaColor.BLUE)).isEqualTo(1);
+        assertThat(pool.getUnits()).containsEntry(ManaUnit.plain(ManaColor.BLUE), 2);
     }
 
     @Test

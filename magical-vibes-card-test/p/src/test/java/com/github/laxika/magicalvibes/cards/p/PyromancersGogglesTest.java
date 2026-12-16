@@ -8,7 +8,9 @@ import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.m.ManaReflection;
 import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaRider;
+import com.github.laxika.magicalvibes.model.ManaUnit;
 import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -36,6 +38,20 @@ class PyromancersGogglesTest extends BaseCardTest {
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(1);
         assertThat(gogglesMana()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Only the {R} the Goggles add carries the copy rider, not {R} already in the pool")
+    void copyRiderLeavesManaAlreadyInThePoolAlone() {
+        Permanent goggles = addGoggles(player1);
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.activateAbility(player1, indexOf(player1, goggles), 0, null, null);
+
+        ManaPool pool = gd.playerManaPools.get(player1.getId());
+        assertThat(pool.get(ManaColor.RED)).isEqualTo(3);
+        assertThat(gogglesMana()).isEqualTo(1);
+        assertThat(pool.getUnits()).containsEntry(ManaUnit.plain(ManaColor.RED), 2);
     }
 
     @Test

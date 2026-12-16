@@ -1,14 +1,10 @@
 package com.github.laxika.magicalvibes.service.effect.replacement.mana;
 
-import java.util.Map;
-import java.util.HashMap;
-import com.github.laxika.magicalvibes.model.ManaUnit;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.ManaPool;
-import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport;
@@ -105,9 +101,9 @@ public class LandManaReplacementService {
 
     /**
      * {@link #produce(GameData, UUID, Permanent, Set, int, ChoiceContext.ManaColorChoice, boolean, ManaRestriction)}
-     * for a mana ability whose mana carries {@code copyRiders} (Sunken Palace). Mana added right away
-     * is tagged by the caller from the pool; mana that lands only after a prompt (the order of the
-     * replacements, or the color of the mana) is tagged here when it lands (CR 106.6a).
+     * for a mana ability whose mana carries {@code copyRiders} (Sunken Palace): every unit the replacements make
+     * carries them as it is added, also when it lands only after a prompt (the order of the replacements, or the
+     * color of the mana) (CR 106.6a).
      */
     public Resolution produce(GameData gameData, UUID playerId, Permanent land, Set<ManaColor> baseColors,
                               int baseAmount, ChoiceContext.ManaColorChoice production, boolean spellOnly,
@@ -213,42 +209,15 @@ public class LandManaReplacementService {
 
     /**
      * Finishes an event whose last replacement was chosen through a prompt. Returns the single
-     * color to add through the mana-color choice handler, or {@code null} after asking the player
-     * to choose among several colors. Either way the event's copy and spend riders go on the mana it adds:
-     * unrestricted mana the choice handler adds for the land picks them up as it lands; the caller puts them on
-     * other mana with {@link #tagRiders} once it is in the pool.
+     * color the caller adds, with the event's {@link LandManaEvent#manaProduction()} on it, or {@code null} after
+     * asking the player to choose among several colors, whose choice carries the event's riders.
      */
     public ManaColor finishAfterChoice(GameData gameData, LandManaEvent event) {
         if (event.colors().size() == 1) {
-            if (event.restriction() == null && !event.spellOnly()) {
-                markPendingRiders(gameData, event);
-            }
             return event.colors().iterator().next();
         }
         askForColor(gameData, event);
         return null;
-    }
-
-    /**
-     * Puts {@code event}'s copy and spend riders (CR 106.6) on the {@code color} mana it added, now in the pool: all
-     * the mana the replacements made carries them (CR 106.6a).
-     */
-    public void tagRiders(GameData gameData, LandManaEvent event, ManaColor color) {
-        ManaPool pool = gameData.playerManaPools.get(event.playerId());
-        for (ManaCopyRider rider : event.copyRiders()) {
-            pool.addRider(color, event.amount(), new ManaRider.Copy(rider));
-        }
-        tagSpendRiders(pool, event, color);
-    }
-
-    /** Leaves {@code event}'s riders for the mana its land adds after a color choice to pick up as it lands. */
-    private static void markPendingRiders(GameData gameData, LandManaEvent event) {
-        for (ManaCopyRider rider : event.copyRiders()) {
-            gameData.markPendingCopyRiderManaChoice(event.permanentId(), rider, event.amount());
-        }
-        for (AwardHasteGrantingManaEffect rider : event.spendRiders()) {
-            gameData.markPendingSpendRiderManaChoice(event.permanentId(), rider, event.amount());
-        }
     }
 
     /**
@@ -274,27 +243,15 @@ public class LandManaReplacementService {
         int amount = event.amount();
         ManaPool pool = gameData.playerManaPools.get(event.playerId());
         ManaProvenance provenance = provenanceOf(gameData, event);
-        if (event.restriction() != null) {
-            event.restriction().applyTo(pool, color, amount, provenance);
-            return;
-        }
-        Map<ManaUnit, Integer> before = event.spellOnly() ? new HashMap<>(pool.getUnits()) : Map.of();
-        if (production.creatureSpellOnly()) {
-            new ManaRestriction.CreatureSpells().applyTo(pool, color, amount, provenance);
-        } else {
-            pool.add(color, amount, provenance);
-        }
-        tagSpendRiders(pool, event, color);
-        if (event.spellOnly()) {
-            pool.restrictAddedSince(before, new ManaRestriction.Spells());
-        }
-    }
-
-    /** CR 106.6a: the mana ability's "if that mana is spent on ..." riders go on all the mana the replacements made. */
-    private static void tagSpendRiders(ManaPool pool, LandManaEvent event, ManaColor color) {
-        for (AwardHasteGrantingManaEffect rider : event.spendRiders()) {
-            rider.tagRider(pool, color, event.amount());
-        }
+        pool.producing(event.manaProduction(), () -> {
+            if (event.restriction() != null) {
+                event.restriction().applyTo(pool, color, amount, provenance);
+            } else if (production.creatureSpellOnly()) {
+                new ManaRestriction.CreatureSpells().applyTo(pool, color, amount, provenance);
+            } else {
+                pool.add(color, amount, provenance);
+            }
+        });
     }
 
     private void askForColor(GameData gameData, LandManaEvent event) {
@@ -318,15 +275,10 @@ public class LandManaReplacementService {
         if (event.spellOnly()) {
             context = new ChoiceContext.SpellOnlyManaColorChoice(event.playerId(),
                     event.production().provenance().has(ManaSourceTrait.CREATURE), event.amount(), false)
-                    .withReplacementsApplied();
+                    .withReplacementsApplied().withRiders(event.riders());
         } else {
-            ChoiceContext.ManaColorChoice.ManaColorChoiceBuilder production = event.production().toBuilder()
-                    .amount(event.amount()).replacementsApplied(true);
-            if (!event.copyRiders().isEmpty() || !event.spendRiders().isEmpty()) {
-                production.sourcePermanentId(event.permanentId());
-                markPendingRiders(gameData, event);
-            }
-            context = production.build();
+            context = event.production().toBuilder()
+                    .amount(event.amount()).replacementsApplied(true).riders(event.riders()).build();
         }
         PendingInteraction.ColorChoice choice = new PendingInteraction.ColorChoice(
                 event.playerId(), null, null, context, colors,

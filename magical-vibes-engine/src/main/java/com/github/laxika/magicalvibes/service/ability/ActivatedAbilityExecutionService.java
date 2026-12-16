@@ -26,6 +26,8 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaProduction;
+import com.github.laxika.magicalvibes.model.ManaUnit;
 import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -1012,16 +1014,18 @@ public class ActivatedAbilityExecutionService {
                     revertable ? AbilityActivationService.snapshotPoolColors(pool) : null;
             java.util.EnumMap<ManaColor, Integer> creatureManaBefore =
                     revertable ? AbilityActivationService.snapshotCreatureManaColors(pool) : null;
-            java.util.EnumMap<ManaColor, Integer> regularManaBefore = AbilityActivationService.snapshotPoolColors(pool);
             // Every trigger of this activation that waits in the queue, held as it triggered or moved there below.
             int pendingTriggersBefore = pendingTriggersBeforeActivation;
 
-            resolveManaAbility(gameData, playerId, player, permanent, snapshotEffects, effectiveXValue,
-                    ability.isRequiresTap());
+            Permanent source = permanent;
+            List<CardEffect> resolvedEffects = snapshotEffects;
+            int resolvedXValue = effectiveXValue;
+            pool.producing(copyRiderProduction(snapshotEffects),
+                    () -> resolveManaAbility(gameData, playerId, player, source, resolvedEffects, resolvedXValue,
+                            ability.isRequiresTap()));
             boolean manaTypeChoicePending = AbilityActivationService.isAwaitingOwnManaColorChoice(
                     gameData, playerId);
             if (!manaTypeChoicePending) {
-                tagCopyGrantingMana(snapshotEffects, pool, regularManaBefore);
                 int stackBeforeManaResolutionTriggers = gameData.stack.size();
                 int manaProduced = pool.getTotalAllMana() - totalManaBefore;
                 gameData.rulesEvents.separately(() -> gameData.rulesEvents.emit(new SpellEvent.ManaAbilityResolved(permanent, playerId, manaProduced)));
@@ -1259,20 +1263,14 @@ public class ActivatedAbilityExecutionService {
     }
 
     /**
-     * Sunken Palace, Pyromancer's Goggles: every unit of mana the ability produced carries its
-     * "when this mana is spent ... copy that spell" rider, including mana a replacement effect added
-     * or changed (CR 106.6a).
+     * Sunken Palace, Pyromancer's Goggles: every unit of mana the ability produces carries its "when this mana is
+     * spent ... copy that spell" riders as it is added, including mana a replacement effect added or changed
+     * (CR 106.6a); mana already in the pool keeps what it had.
      */
-    private static void tagCopyGrantingMana(List<CardEffect> effects, ManaPool pool,
-                                            Map<ManaColor, Integer> before) {
-        for (CardEffect effect : effects) {
-            if (effect instanceof ManaCopyRiderEffect copyRider) {
-                for (ManaColor color : ManaColor.values()) {
-                    pool.addRider(color, Math.max(0, pool.get(color) - before.getOrDefault(color, 0)),
-                            new ManaRider.Copy(copyRider.rider()));
-                }
-            }
-        }
+    private static ManaProduction copyRiderProduction(List<CardEffect> effects) {
+        Set<ManaRider> riders = new java.util.HashSet<>();
+        manaCopyRiders(effects).forEach(rider -> riders.add(new ManaRider.Copy(rider)));
+        return ManaProduction.withRiders(riders);
     }
 
     /** The copy riders a mana ability puts on its mana (Sunken Palace, Pyromancer's Goggles). */
@@ -1444,9 +1442,6 @@ public class ActivatedAbilityExecutionService {
     private void doResolveManaAbility(GameData gameData, UUID playerId, Player player, Permanent permanent, List<CardEffect> snapshotEffects, int xValue, boolean tappedForMana) {
         ManaAbilityManaSupport.Source manaSource = manaAbilityManaSupport.sourceOf(gameData, permanent);
         boolean isCreatureSource = manaSource.creature();
-        boolean snowSource = manaSource.snow();
-        boolean caveSource = manaSource.cave();
-        boolean desertSource = manaSource.desert();
         // Every mana the ability adds records its source as the ability resolves (CR 106.3).
         ManaProvenance sourceProvenance = manaAbilityManaSupport.provenanceOf(gameData, permanent);
 
@@ -1573,10 +1568,8 @@ public class ActivatedAbilityExecutionService {
                 int picks = amountEvaluationService.evaluate(gameData, anyColor.amount(),
                         AmountContext.forManaAbility(permanent, playerId, xValue)) * manaMultiplier;
                 boolean prompted = AnyColorManaChoiceSupport.beginColorChoice(interactionHandlerRegistry, gameQueryService, gameData,
-                        playerId, anyColor, picks, isCreatureSource, permanent.getChosenSubtype(), permanent.getCard(),
-                        permanent.getId(), null, snowSource,
-                        caveSource, gameQueryService.getEffectiveColors(gameData, permanent),
-                        GameQueryService.permanentHasSubtype(permanent, CardSubtype.TREASURE), desertSource);
+                        playerId, anyColor, picks, sourceProvenance, permanent.getChosenSubtype(), permanent.getCard(),
+                        permanent.getId(), null, gameQueryService.getEffectiveColors(gameData, permanent));
                 if (prompted) {
                     log.info("Game {} - Awaiting {} to choose a mana color ({}, amount={})",
                             gameData.id, player.getUsername(), anyColor.restriction(), picks);
@@ -1632,10 +1625,8 @@ public class ActivatedAbilityExecutionService {
                     if (gameQueryService.isArtifact(gameData, permanent)) {
                         provenance = provenance.withSpellCastTriggerSource(permanent.getId());
                     }
-                    pool.add(manaColor, picks, provenance);
-                    if (ofColors.grantsRiot()) {
-                        pool.addRider(manaColor, picks, new ManaRider.Riot());
-                    }
+                    ManaUnit unit = ManaUnit.of(manaColor, provenance);
+                    pool.add(ofColors.grantsRiot() ? unit.withRider(new ManaRider.Riot()) : unit, picks);
                 } else {
                     // Each of the `picks` mana is chosen individually from the fixed color list; the
                     // color-choice handler re-prompts per pick (filter lands: "{R}{R}, {R}{G}, or {G}{G}").

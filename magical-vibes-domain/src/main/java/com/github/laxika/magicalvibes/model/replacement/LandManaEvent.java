@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.model.replacement;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCopyRider;
+import com.github.laxika.magicalvibes.model.ManaProduction;
+import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.effect.AwardHasteGrantingManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 
@@ -60,6 +62,22 @@ public record LandManaEvent(UUID playerId, UUID permanentId, Set<ManaColor> colo
     public LandManaEvent(UUID playerId, UUID permanentId, Set<ManaColor> colors, int amount,
                          ChoiceContext.ManaColorChoice production, Set<String> appliedKeys, boolean spellOnly) {
         this(playerId, permanentId, colors, amount, production, appliedKeys, spellOnly, null, Set.of());
+    }
+
+    /** Every rider the mana carries: its copy riders and its spend riders (CR 106.6). */
+    public Set<ManaRider> riders() {
+        Set<ManaRider> riders = new HashSet<>();
+        copyRiders.forEach(rider -> riders.add(new ManaRider.Copy(rider)));
+        spendRiders.forEach(rider -> riders.add(rider.manaRider()));
+        return riders;
+    }
+
+    /**
+     * What every unit of the mana carries whatever its type and amount (CR 106.6a): its {@link #riders()} and, for a
+     * land tapped through Piracy, the spells-only restriction on mana its ability doesn't restrict otherwise.
+     */
+    public ManaProduction manaProduction() {
+        return new ManaProduction(riders(), spellOnly ? new ManaRestriction.Spells() : null);
     }
 
     @Override

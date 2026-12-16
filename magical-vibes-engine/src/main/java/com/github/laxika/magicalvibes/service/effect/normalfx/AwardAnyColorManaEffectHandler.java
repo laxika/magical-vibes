@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
@@ -30,6 +30,7 @@ public class AwardAnyColorManaEffectHandler implements NormalEffectHandlerBean {
     private final GameQueryService gameQueryService;
     private final AmountEvaluationService amountEvaluationService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
+    private final ManaAbilityManaSupport manaAbilityManaSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -54,15 +55,11 @@ public class AwardAnyColorManaEffectHandler implements NormalEffectHandlerBean {
         UUID colorChoicePlayerId = e.manaColorChosenByRecipient() && e.manaRecipientIsTargetPlayer()
                 && entry.getTargetId() != null ? entry.getTargetId() : entry.getControllerId();
         boolean prompted = AnyColorManaChoiceSupport.beginColorChoice(interactionHandlerRegistry, gameQueryService, gameData,
-                colorChoicePlayerId, e, amount, false, source == null ? null : source.getChosenSubtype(),
+                colorChoicePlayerId, e, amount, manaAbilityManaSupport.provenanceOf(gameData, source),
+                source == null ? null : source.getChosenSubtype(),
                 source == null ? null : source.getCard(), source == null ? null : source.getId(),
                 e.manaRecipientIsTargetPlayer() ? entry.getTargetId() : null,
-                source != null && gameQueryService.hasEffectiveSupertype(
-                        gameData, source, com.github.laxika.magicalvibes.model.CardSupertype.SNOW),
-                source != null && GameQueryService.permanentHasSubtype(source, CardSubtype.CAVE),
-                source == null ? null : gameQueryService.getEffectiveColors(gameData, source),
-                source != null && GameQueryService.permanentHasSubtype(source, CardSubtype.TREASURE),
-                source != null && GameQueryService.permanentHasSubtype(source, CardSubtype.DESERT));
+                source == null ? null : gameQueryService.getEffectiveColors(gameData, source));
         if (prompted) {
             String playerName = gameData.playerIdToName.get(colorChoicePlayerId);
             log.info("Game {} - Awaiting {} to choose a mana color ({})", gameData.id, playerName, e.restriction());

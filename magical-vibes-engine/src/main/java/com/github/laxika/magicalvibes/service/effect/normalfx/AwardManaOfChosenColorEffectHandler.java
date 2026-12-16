@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.ManaSourceTrait;
-import com.github.laxika.magicalvibes.model.ManaProvenance;
+import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -29,6 +28,7 @@ public class AwardManaOfChosenColorEffectHandler implements NormalEffectHandlerB
 
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
+    private final ManaAbilityManaSupport manaAbilityManaSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -52,8 +52,7 @@ public class AwardManaOfChosenColorEffectHandler implements NormalEffectHandlerB
         if (source == null) {
             source = entry.getSourcePermanentSnapshot();
         }
-        pool.add(manaColor, 1, source != null && gameQueryService.isCreature(gameData, source)
-                ? ManaProvenance.of(ManaSourceTrait.CREATURE) : ManaProvenance.NONE);
+        pool.add(manaColor, 1, manaAbilityManaSupport.provenanceOf(gameData, source));
         if (source != null && entry.getSourcePermanentId() != null
                 && gameQueryService.isLand(gameData, source)) {
             gameData.rulesEvents.occur(new TapEvent.LandTappedForMana(entry.getControllerId(),

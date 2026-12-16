@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -64,15 +65,16 @@ public final class TappedLandManaSupport {
 
     /**
      * Adds {@code amount} mana of {@code color} to {@code recipientId}'s pool for the triggered mana ability of
-     * {@code entry}, logging "adds N additional [color] mana"; nothing when the player has no pool.
+     * {@code entry}, logging "adds N additional [color] mana"; nothing when the player has no pool. The mana records
+     * the ability's source as {@code provenance} (CR 106.3).
      */
     public static void addAdditionalMana(GameData gameData, GameLogService gameLogService, StackEntry entry,
-                                         UUID recipientId, ManaColor color, int amount) {
+                                         UUID recipientId, ManaColor color, int amount, ManaProvenance provenance) {
         ManaPool pool = gameData.playerManaPools.get(recipientId);
         if (pool == null || amount <= 0) {
             return;
         }
-        pool.add(color, amount);
+        pool.add(color, amount, provenance);
         gameLogService.append(gameData, entry.getCard() == null
                 ? GameLog.text(gameData.playerIdToName.get(recipientId) + " adds " + amount + " additional "
                         + color.name().toLowerCase() + " mana.")

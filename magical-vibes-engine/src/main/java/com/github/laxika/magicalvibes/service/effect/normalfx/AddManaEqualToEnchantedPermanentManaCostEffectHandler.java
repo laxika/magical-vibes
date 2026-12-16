@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -30,6 +30,7 @@ public class AddManaEqualToEnchantedPermanentManaCostEffectHandler implements No
     private final GameQueryService gameQueryService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final GameLogService gameLogService;
+    private final ManaAbilityManaSupport manaAbilityManaSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -83,19 +84,19 @@ public class AddManaEqualToEnchantedPermanentManaCostEffectHandler implements No
         }
 
         UUID controllerId = entry.getControllerId();
-        boolean fromCreature = aura != null && gameQueryService.isCreature(gameData, aura);
+        ManaProvenance provenance = manaAbilityManaSupport.provenanceOf(gameData, aura);
         List<List<ManaCost.ManaProductionOption>> selectableChoices = choices.stream()
                 .filter(choice -> choice.size() > 1)
                 .toList();
         for (List<ManaCost.ManaProductionOption> choice : choices) {
             if (choice.size() == 1) {
                 ManaCost.ManaProductionOption option = choice.getFirst();
-                addMana(gameData, controllerId, option.color(), option.amount(), fromCreature);
+                addMana(gameData, controllerId, option.color(), option.amount(), provenance);
             }
         }
 
         if (!selectableChoices.isEmpty()) {
-            beginChoice(gameData, controllerId, selectableChoices, fromCreature);
+            beginChoice(gameData, controllerId, selectableChoices, provenance);
         }
     }
 
@@ -106,20 +107,19 @@ public class AddManaEqualToEnchantedPermanentManaCostEffectHandler implements No
     }
 
     private void beginChoice(GameData gameData, UUID controllerId,
-                             List<List<ManaCost.ManaProductionOption>> choices, boolean fromCreature) {
+                             List<List<ManaCost.ManaProductionOption>> choices, ManaProvenance provenance) {
         ChoiceContext.EnchantedManaCostChoice context =
-                new ChoiceContext.EnchantedManaCostChoice(controllerId, choices, fromCreature);
+                new ChoiceContext.EnchantedManaCostChoice(controllerId, choices, provenance);
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                 controllerId, null, null, context,
                 choices.getFirst().stream().map(option -> option.color().name()).toList(),
                 "Choose a color of mana to add."));
     }
 
-    private void addMana(GameData gameData, UUID playerId, ManaColor color, int amount, boolean fromCreature) {
+    private void addMana(GameData gameData, UUID playerId, ManaColor color, int amount, ManaProvenance provenance) {
         ManaColor effectiveColor = ManaProductionSupport.effectiveColor(gameData, playerId, color);
         ManaPool pool = gameData.playerManaPools.get(playerId);
-        pool.add(effectiveColor, amount,
-                fromCreature ? ManaProvenance.of(ManaSourceTrait.CREATURE) : ManaProvenance.NONE);
+        pool.add(effectiveColor, amount, provenance);
         String playerName = gameData.playerIdToName.get(playerId);
         String amountText = amount == 1 ? "one" : String.valueOf(amount);
         gameLogService.append(gameData, GameLog.text(playerName + " adds " + amountText + " "

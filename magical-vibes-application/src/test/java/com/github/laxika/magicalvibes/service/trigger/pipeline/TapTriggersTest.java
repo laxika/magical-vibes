@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.trigger.pipeline;
 
+import com.github.laxika.magicalvibes.model.ManaProvenance;
+import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -114,6 +116,9 @@ class TapTriggersTest {
     @Mock
     private TriggerTargetCollector triggerTargetCollector;
 
+    @Mock
+    private ManaAbilityManaSupport manaAbilityManaSupport;
+
     @Spy
     private EffectHandlerRegistry effectHandlerRegistry = new EffectHandlerRegistry();
 
@@ -140,9 +145,12 @@ class TapTriggersTest {
                 gameQueryService, gameLogService, interactionHandlerRegistry);
         effectHandlerRegistry.register(AddOneOfEachManaTypeProducedByLandEffect.class, addOneOfEachHandler);
         effectHandlerRegistry.register(AddManaOnEnchantedLandTapEffect.class, new AddManaOnEnchantedLandTapEffectHandler(
-                gameQueryService, gameLogService, amountEvaluationService, interactionHandlerRegistry));
+                gameQueryService, gameLogService, amountEvaluationService, interactionHandlerRegistry,
+                manaAbilityManaSupport));
         effectHandlerRegistry.register(AddManaWhenTappedForManaEffect.class,
-                new AddManaWhenTappedForManaEffectHandler(gameQueryService, gameLogService));
+                new AddManaWhenTappedForManaEffectHandler(gameQueryService, gameLogService, manaAbilityManaSupport));
+        org.mockito.Mockito.lenient().when(manaAbilityManaSupport.provenanceOf(any(),
+                org.mockito.ArgumentMatchers.nullable(Permanent.class))).thenReturn(ManaProvenance.NONE);
         effectHandlerRegistry.register(AddManaOfTypeProducedByTappedPermanentEffect.class,
                 new AddManaOfTypeProducedByTappedPermanentEffectHandler(gameQueryService, gameLogService,
                         interactionHandlerRegistry));

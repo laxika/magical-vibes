@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.BendingType;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
-import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -33,10 +32,10 @@ import com.github.laxika.magicalvibes.model.ManaPayment;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaProduction;
 import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
-import com.github.laxika.magicalvibes.model.ManaUnit;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingAbilityActivation;
 import com.github.laxika.magicalvibes.model.PendingAbilityCounterCostActivation;
@@ -835,10 +834,14 @@ public class AbilityActivationService {
             for (int i = 0; i < abilities.size(); i++) {
                 ActivatedAbility manaAbility = abilities.get(i);
                 if (!manaAbility.isRequiresTap() || !isManaAbility(manaAbility)) continue;
-                ManaPool pool = gameData.playerManaPools.get(playerId);
-                Map<ManaUnit, Integer> before = new HashMap<>(pool.getUnits());
-                activateAbilityInternal(gameData, player, -1, i, null, null, null,
-                        null, null, null, null, permanent, null);
+                int abilityIndex = i;
+                Permanent land = permanent;
+                // Every unit the land's ability adds can be spent only to cast spells, as it is added; mana a
+                // color choice adds later is spells-only through its choice below.
+                gameData.playerManaPools.get(playerId).producing(
+                        ManaProduction.restrictedTo(new ManaRestriction.Spells()),
+                        () -> activateAbilityInternal(gameData, player, -1, abilityIndex, null, null, null,
+                                null, null, null, null, land, null));
                 if (gameData.interaction.activeInteraction() instanceof PendingInteraction.ColorChoice pending
                         && pending.context() instanceof ChoiceContext.ManaColorChoice colorChoice) {
                     gameData.interaction.clearAwaitingInput();
@@ -851,7 +854,6 @@ public class AbilityActivationService {
                                     false),
                             pending.keys(), "Choose a color of mana to add (spells only)."));
                 }
-                pool.restrictAddedSince(before, new ManaRestriction.Spells());
                 mutationCoordinator.invalidateAllPlayerViews(gameData);
                 return;
             }
@@ -862,16 +864,12 @@ public class AbilityActivationService {
 
         ManaPool manaPool = gameData.playerManaPools.get(playerId);
         EnumMap<ManaColor, Integer> manaTypesBefore = manaPool.getAllManaTotals();
-        boolean snowSource = gameQueryService.hasEffectiveSupertype(gameData, permanent, CardSupertype.SNOW);
-        boolean caveSource = isCaveSource(gameData, permanent);
-        boolean desertSource = isDesertSource(gameData, permanent);
-        boolean basicLandSource = gameQueryService.hasEffectiveSupertype(gameData, permanent, CardSupertype.BASIC);
+        ManaProvenance landProvenance = manaAbilityManaSupport.provenanceOf(gameData, permanent);
         LandManaReplacementService.Resolution landManaReplacement = landManaReplacementService.produce(gameData,
                 playerId, permanent,
                 baseLandManaColors(overriddenManaColors, Set.of()),
                 1,
-                ChoiceContext.ManaColorChoice.builder().playerId(playerId)
-                        .provenance(manaAbilityManaSupport.provenanceOf(gameData, permanent)).build(),
+                ChoiceContext.ManaColorChoice.builder().playerId(playerId).provenance(landProvenance).build(),
                 true);
         if (landManaReplacement instanceof LandManaReplacementService.Resolution.Unchanged) {
             int manaMultiplier = gameQueryService.manaProductionMultiplier(gameData, playerId, permanent);
@@ -883,8 +881,7 @@ public class AbilityActivationService {
                         "Choose a color of mana to add (spells only)."));
             } else {
                 addForeignLandMana(manaPool, ManaProductionSupport.effectiveColor(gameData, playerId,
-                                permanent, overriddenManaColor), manaMultiplier,
-                        snowSource, basicLandSource, caveSource, desertSource);
+                                permanent, overriddenManaColor), manaMultiplier, landProvenance);
             }
         }
 
@@ -910,17 +907,16 @@ public class AbilityActivationService {
         mutationCoordinator.invalidateAllPlayerViews(gameData);
     }
 
-    /** Adds mana from a land tapped through Piracy, which can be spent only to cast spells. */
-    private static void addForeignLandMana(ManaPool manaPool, ManaColor color, int amount, boolean snowSource,
-                                           boolean basicLandSource, boolean caveSource, boolean desertSource) {
+    /**
+     * Adds mana from a land tapped through Piracy, which can be spent only to cast spells, recording the land as
+     * {@link ManaAbilityManaSupport#provenanceOf} describes it ({@code provenance}, CR 106.3).
+     */
+    private static void addForeignLandMana(ManaPool manaPool, ManaColor color, int amount,
+                                           ManaProvenance provenance) {
         if (amount <= 0) {
             return;
         }
-        new ManaRestriction.Spells().applyTo(manaPool, color, amount, ManaProvenance.NONE
-                .withIf(snowSource, ManaSourceTrait.SNOW)
-                .withIf(basicLandSource, ManaSourceTrait.BASIC_LAND)
-                .withIf(caveSource, ManaSourceTrait.CAVE)
-                .withIf(desertSource, ManaSourceTrait.DESERT));
+        new ManaRestriction.Spells().applyTo(manaPool, color, amount, provenance);
     }
 
     /**
@@ -10385,15 +10381,5 @@ public class AbilityActivationService {
                 || effect instanceof SearchLibraryEffect
                 || (effect instanceof HandCardCost handCardCost
                         && handCardCost.putsPaidCardsOnTopOfLibrary());
-    }
-
-    private boolean isCaveSource(GameData gameData, Permanent permanent) {
-        return predicateEvaluationService.matchesPermanentPredicate(
-                gameData, permanent, new PermanentHasSubtypePredicate(CardSubtype.CAVE));
-    }
-
-    private boolean isDesertSource(GameData gameData, Permanent permanent) {
-        return predicateEvaluationService.matchesPermanentPredicate(
-                gameData, permanent, new PermanentHasSubtypePredicate(CardSubtype.DESERT));
     }
 }

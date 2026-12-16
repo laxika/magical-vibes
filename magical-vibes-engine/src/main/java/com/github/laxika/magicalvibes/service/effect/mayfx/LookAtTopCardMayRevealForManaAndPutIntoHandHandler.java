@@ -1,6 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.mayfx;
 
-import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
@@ -33,6 +33,7 @@ public class LookAtTopCardMayRevealForManaAndPutIntoHandHandler implements MayEf
     private final GameQueryService gameQueryService;
     private final InputCompletionService inputCompletionService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
+    private final ManaAbilityManaSupport manaAbilityManaSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -70,21 +71,20 @@ public class LookAtTopCardMayRevealForManaAndPutIntoHandHandler implements MayEf
         }
         gameData.addCardToHand(controllerId, topCard);
 
-        boolean fromCreature = sourceIsCreature(gameData);
+        ManaProvenance provenance = sourceProvenance(gameData);
         if (!accepted || effect.colors().size() == 0) {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
         if (effect.colors().size() == 1) {
-            addMana(gameData, controllerId, effect.colors().getFirst(), 3, fromCreature);
+            addMana(gameData, controllerId, effect.colors().getFirst(), 3, provenance);
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
 
         ChoiceContext.ManaColorChoice choiceContext = ChoiceContext.ManaColorChoice.builder()
                 .playerId(controllerId).amount(3).fixedColorOptions(effect.colors())
-                .provenance(fromCreature ? ManaProvenance.of(ManaSourceTrait.CREATURE) : ManaProvenance.NONE)
-                .build();
+                .provenance(provenance).build();
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                 controllerId,
                 null,
@@ -94,18 +94,24 @@ public class LookAtTopCardMayRevealForManaAndPutIntoHandHandler implements MayEf
                 "Choose a color of mana to add."));
     }
 
-    private boolean sourceIsCreature(GameData gameData) {
+    /**
+     * What the resolving ability's source is (CR 106.3), as {@link ManaAbilityManaSupport#provenanceOf} describes it:
+     * the permanent on the battlefield, else as it last existed.
+     */
+    private ManaProvenance sourceProvenance(GameData gameData) {
         StackEntry entry = gameData.pendingEffectResolutionEntry;
-        if (entry == null || entry.getSourcePermanentId() == null) {
-            return false;
+        if (entry == null) {
+            return ManaProvenance.NONE;
         }
-        Permanent source = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-        return source != null && gameQueryService.isCreature(gameData, source);
+        Permanent source = entry.getSourcePermanentId() == null ? null
+                : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
+        return manaAbilityManaSupport.provenanceOf(gameData,
+                source != null ? source : entry.getSourcePermanentSnapshot());
     }
 
     private static void addMana(GameData gameData, UUID playerId, ManaColor color, int amount,
-                                boolean fromCreature) {
+                                ManaProvenance provenance) {
         ManaPool pool = gameData.playerManaPools.get(playerId);
-        pool.add(color, amount, fromCreature ? ManaProvenance.of(ManaSourceTrait.CREATURE) : ManaProvenance.NONE);
+        pool.add(color, amount, provenance);
     }
 }

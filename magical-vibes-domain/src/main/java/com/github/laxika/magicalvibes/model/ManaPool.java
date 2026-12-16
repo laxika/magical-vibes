@@ -41,6 +41,12 @@ public class ManaPool {
     private final EnumSet<ManaSourceTrait> keptTraits = EnumSet.noneOf(ManaSourceTrait.class);
     /** The spend logs open on this pool, innermost last; every spent unit is recorded in each. */
     private final List<SpendLog> openSpendLogs = new ArrayList<>();
+    /**
+     * The productions open on this pool ({@link #producing}), innermost last: every unit added while one is open is
+     * added as each makes it. A production is open only while its ability resolves synchronously, never across a
+     * prompt, so a simulation copy never holds one.
+     */
+    private final List<ManaProduction> openProductions = new ArrayList<>();
 
     public ManaPool() {
         units = new ManaUnitStore();
@@ -62,16 +68,38 @@ public class ManaPool {
     }
 
     public void add(ManaColor color) {
-        units.adjust(color, 1);
+        add(color, 1);
     }
 
+    /** Adds {@code amount} plain mana of {@code color}; a negative amount withdraws that much of it. */
     public void add(ManaColor color, int amount) {
-        units.adjust(color, amount);
+        if (amount > 0) {
+            add(ManaUnit.plain(color), amount);
+        } else {
+            units.adjust(color, amount);
+        }
     }
 
     /** Adds {@code amount} mana of {@code color} produced by a source with {@code provenance}. */
     public void add(ManaColor color, int amount, ManaProvenance provenance) {
-        units.add(ManaUnit.of(color, provenance), amount);
+        add(ManaUnit.of(color, provenance), amount);
+    }
+
+    /**
+     * Runs {@code producer}, every unit it adds to this pool carrying what {@code production} puts on it as the unit is
+     * added (CR 106.6, 106.6a). Mana already in the pool, and mana added once {@code producer} returns, are left alone.
+     */
+    public void producing(ManaProduction production, Runnable producer) {
+        if (production.isNone()) {
+            producer.run();
+            return;
+        }
+        openProductions.add(production);
+        try {
+            producer.run();
+        } finally {
+            openProductions.removeLast();
+        }
     }
 
     /** Spends one mana produced by a source that could produce two or more colors. */
@@ -379,9 +407,13 @@ public class ManaPool {
         return copyUnitsWith(ManaSourceTrait.LIFE_LOSS_ABILITY);
     }
 
-    /** Adds {@code amount} units of {@code unit} to the pool. */
+    /** Adds {@code amount} units of {@code unit} to the pool, as every open {@link #producing production} makes it. */
     public void add(ManaUnit unit, int amount) {
-        units.add(unit, amount);
+        ManaUnit produced = unit;
+        for (ManaProduction production : openProductions) {
+            produced = production.apply(produced);
+        }
+        units.add(produced, amount);
     }
 
     /**
@@ -393,20 +425,6 @@ public class ManaPool {
     void spend(ManaUnit unit, int amount) {
         ManaUnit kind = unit.withExpiry(ManaExpiry.STEP);
         spendMatching(candidate -> candidate.withExpiry(ManaExpiry.STEP).equals(kind), amount);
-    }
-
-    /**
-     * Puts {@code rider} on up to {@code amount} unrestricted units of {@code color} already in this pool that
-     * don't carry it, the most recently added kind first: for producers that add their mana first and describe
-     * its rider afterwards. A replacement effect that changes the mana produced keeps the rider on all of it
-     * (CR 106.6a).
-     */
-    public void addRider(ManaColor color, int amount, ManaRider rider) {
-        if (color == null || amount <= 0) {
-            return;
-        }
-        units.rewriteNewest(unit -> unit.color() == color && unit.isUnrestricted() && !unit.has(rider),
-                unit -> unit.withRider(rider), amount);
     }
 
     /** Units of mana in this pool carrying {@code rider}. */
@@ -435,25 +453,6 @@ public class ManaPool {
             }
         });
         return restrictions;
-    }
-
-    /**
-     * Puts {@code restriction} on the unrestricted units added to this pool since {@code before}, a copy of
-     * {@link #getUnits()} taken then, keeping every other property: for producers whose mana arrives through another
-     * ability and is restricted afterwards (a land tapped through Piracy).
-     */
-    public void restrictAddedSince(Map<ManaUnit, Integer> before, ManaRestriction restriction) {
-        Map<ManaUnit, Integer> added = new LinkedHashMap<>();
-        units.asMap().forEach((unit, amount) -> {
-            int increase = amount - before.getOrDefault(unit, 0);
-            if (increase > 0 && unit.isUnrestricted()) {
-                added.put(unit, increase);
-            }
-        });
-        added.forEach((unit, amount) -> {
-            units.take(unit, amount);
-            units.add(unit.withRestriction(restriction), amount);
-        });
     }
 
     /** Units of {@code color} mana in this pool that carry a restriction matching {@code restriction}. */

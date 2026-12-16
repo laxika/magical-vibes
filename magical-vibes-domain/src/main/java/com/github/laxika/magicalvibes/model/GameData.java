@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.model;
 
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.condition.CardsStillInZone;
-import com.github.laxika.magicalvibes.model.effect.AwardHasteGrantingManaEffect;
 import com.github.laxika.magicalvibes.model.effect.DeclarationReplacementEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventionScope;
@@ -1771,17 +1770,6 @@ public class GameData {
         return castCopyCreationZones.getOrDefault(cardId, Zone.EXILE);
     }
 
-
-    /** Mana choices awaiting completion whose chosen mana carries a {@link ManaCopyRider} (Primal
-     *  Wellspring's color choice; Sunken Palace's mana after a land-mana replacement prompt), keyed by
-     *  source permanent id, then by rider, to the number of units still to be tagged. */
-    public final Map<UUID, Map<ManaCopyRider, Integer>> pendingCopyRiderManaChoices = new ConcurrentHashMap<>();
-
-    /** Mana choices awaiting completion whose chosen mana carries an {@link AwardHasteGrantingManaEffect} rider
-     *  (Boseiju, Who Shelters All's mana after a land-mana replacement asks for its color), keyed by source
-     *  permanent id, then by the rider's effect, to the number of units still to be tagged. */
-    public final Map<UUID, Map<AwardHasteGrantingManaEffect, Integer>> pendingSpendRiderManaChoices =
-            new ConcurrentHashMap<>();
 
 
 
@@ -7130,68 +7118,6 @@ public class GameData {
         }
     }
 
-    /** Records that {@code amount} mana {@code sourcePermanentId} is about to add once its color is chosen carries {@code rider}. */
-    public void markPendingCopyRiderManaChoice(UUID sourcePermanentId, ManaCopyRider rider, int amount) {
-        if (sourcePermanentId != null && amount > 0) {
-            pendingCopyRiderManaChoices.computeIfAbsent(sourcePermanentId, ignored -> new ConcurrentHashMap<>())
-                    .merge(rider, amount, Integer::sum);
-        }
-    }
-
-    /** How much of the {@code amount} mana just chosen for {@code sourcePermanentId} carries {@code rider}. */
-    public int consumePendingCopyRiderManaChoice(UUID sourcePermanentId, ManaCopyRider rider, int amount) {
-        if (sourcePermanentId == null) {
-            return 0;
-        }
-        Map<ManaCopyRider, Integer> pending = pendingCopyRiderManaChoices.get(sourcePermanentId);
-        if (pending == null) {
-            return 0;
-        }
-        int consumed = consumePendingManaChoice(pending, rider, amount);
-        if (pending.isEmpty()) {
-            pendingCopyRiderManaChoices.remove(sourcePermanentId);
-        }
-        return consumed;
-    }
-
-    /** Records that {@code amount} mana {@code sourcePermanentId} is about to add once its color is chosen carries {@code rider}'s rider. */
-    public void markPendingSpendRiderManaChoice(UUID sourcePermanentId, AwardHasteGrantingManaEffect rider, int amount) {
-        if (sourcePermanentId != null && amount > 0) {
-            pendingSpendRiderManaChoices.computeIfAbsent(sourcePermanentId, ignored -> new ConcurrentHashMap<>())
-                    .merge(rider, amount, Integer::sum);
-        }
-    }
-
-    /** Tags the {@code amount} mana of {@code color} just chosen for {@code sourcePermanentId} with the riders marked for it. */
-    public void consumePendingSpendRiderManaChoice(UUID sourcePermanentId, ManaPool pool, ManaColor color, int amount) {
-        if (sourcePermanentId == null) {
-            return;
-        }
-        Map<AwardHasteGrantingManaEffect, Integer> pending = pendingSpendRiderManaChoices.get(sourcePermanentId);
-        if (pending == null) {
-            return;
-        }
-        for (AwardHasteGrantingManaEffect rider : List.copyOf(pending.keySet())) {
-            rider.tagRider(pool, color, consumePendingManaChoice(pending, rider, amount));
-        }
-        if (pending.isEmpty()) {
-            pendingSpendRiderManaChoices.remove(sourcePermanentId);
-        }
-    }
-
-    private static <K> int consumePendingManaChoice(Map<K, Integer> pendingChoices, K key, int amount) {
-        if (key == null || amount <= 0) {
-            return 0;
-        }
-        int[] consumed = {0};
-        pendingChoices.computeIfPresent(key, (ignored, pending) -> {
-            consumed[0] = Math.min(pending, amount);
-            int remaining = pending - consumed[0];
-            return remaining > 0 ? remaining : null;
-        });
-        return consumed[0];
-    }
-
     public void recordCounteredSpellManaCost(UUID spellTargetableId, int manaSpent, int manaValue) {
         counteredSpellManaCosts.put(spellTargetableId, new CounteredSpellManaCost(manaSpent, manaValue));
     }
@@ -10976,11 +10902,6 @@ public class GameData {
         copy.castCopyCreationZones.putAll(this.castCopyCreationZones);
         copy.casualtySpellCopyCounts.putAll(this.casualtySpellCopyCounts);
 
-        // --- Pending one-shot spell copy triggers (Primal Wellspring) ---
-        this.pendingCopyRiderManaChoices.forEach((sourceId, riders) ->
-                copy.pendingCopyRiderManaChoices.put(sourceId, new ConcurrentHashMap<>(riders)));
-        this.pendingSpendRiderManaChoices.forEach((sourceId, riders) ->
-                copy.pendingSpendRiderManaChoices.put(sourceId, new ConcurrentHashMap<>(riders)));
         copy.spellsPaidUsingPendingAnyManaTypeThisTurn.addAll(this.spellsPaidUsingPendingAnyManaTypeThisTurn);
 
         this.exileSpellTypePermissionHistory.forEach((groupId, history) ->

@@ -1,7 +1,8 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.ManaProvenance;
+import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport;
 import com.github.laxika.magicalvibes.model.CardColor;
-import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -44,6 +45,7 @@ public class AddManaOnEnchantedLandTapEffectHandler implements NormalEffectHandl
     private final GameLogService gameLogService;
     private final AmountEvaluationService amountEvaluationService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
+    private final ManaAbilityManaSupport manaAbilityManaSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -60,13 +62,12 @@ public class AddManaOnEnchantedLandTapEffectHandler implements NormalEffectHandl
         }
         String playerName = gameData.playerIdToName.get(recipientId);
         AmountContext amountContext = new AmountContext(recipientId, source, null, 0, 0);
+        ManaProvenance provenance = manaAbilityManaSupport.provenanceOf(gameData, source);
 
         if (mana instanceof AwardAnyColorManaEffect anyColor) {
             int amount = amountEvaluationService.evaluate(gameData, anyColor.amount(), amountContext);
-            boolean snowSource = source != null
-                    && gameQueryService.hasEffectiveSupertype(gameData, source, CardSupertype.SNOW);
             if (AnyColorManaChoiceSupport.beginTriggeredManaColorChoice(interactionHandlerRegistry, gameQueryService,
-                    gameData, recipientId, anyColor, amount, null, snowSource)) {
+                    gameData, recipientId, anyColor, amount, null, provenance)) {
                 gameLogService.append(gameData, GameLog.cardThen(entry.getCard(),
                         " triggers — " + playerName + " chooses a color of mana to add."));
                 log.info("Game {} - Awaiting {} to choose a mana color from {}", gameData.id, playerName,
@@ -77,7 +78,7 @@ public class AddManaOnEnchantedLandTapEffectHandler implements NormalEffectHandl
         if (mana instanceof AwardManaEffect award) {
             int amount = amountEvaluationService.evaluate(gameData, award.amount(), amountContext);
             TappedLandManaSupport.addAdditionalMana(gameData, gameLogService, entry, recipientId, award.color(),
-                    amount);
+                    amount, provenance);
             return;
         }
         if (mana instanceof AwardManaOfColorsEffect ofColors) {
@@ -87,11 +88,12 @@ public class AddManaOnEnchantedLandTapEffectHandler implements NormalEffectHandl
             }
             if (ofColors.colors().size() == 1) {
                 TappedLandManaSupport.addAdditionalMana(gameData, gameLogService, entry, recipientId,
-                        ofColors.colors().getFirst(), amount);
+                        ofColors.colors().getFirst(), amount, provenance);
                 return;
             }
             ChoiceContext.ManaColorChoice choiceContext = ChoiceContext.ManaColorChoice.builder()
-                    .playerId(recipientId).amount(amount).fixedColorOptions(ofColors.colors()).build();
+                    .playerId(recipientId).amount(amount).fixedColorOptions(ofColors.colors())
+                    .provenance(provenance).build();
             List<String> colors = ofColors.colors().stream().map(Enum::name).toList();
             AnyColorManaChoiceSupport.beginTriggeredManaChoice(interactionHandlerRegistry, gameData,
                     new PendingInteraction.ColorChoice(recipientId, null, null, choiceContext, colors,
@@ -104,7 +106,7 @@ public class AddManaOnEnchantedLandTapEffectHandler implements NormalEffectHandl
             CardColor chosenColor = source == null ? null : source.getChosenColor();
             if (chosenColor != null) {
                 TappedLandManaSupport.addAdditionalMana(gameData, gameLogService, entry, recipientId,
-                        ManaColor.valueOf(chosenColor.name()), 1);
+                        ManaColor.valueOf(chosenColor.name()), 1, provenance);
             }
             return;
         }

@@ -7,6 +7,10 @@ import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.m.ManaReflection;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaCopyRider;
+import com.github.laxika.magicalvibes.model.ManaUnit;
+import com.github.laxika.magicalvibes.model.ManaRider;
+import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -176,6 +180,22 @@ class PrimalAmuletTest extends BaseCardTest {
 
         assertThat(amulet.getCounterCount(CounterType.CHARGE)).isEqualTo(3);
         assertThat(amulet.isTransformed()).isFalse();
+    }
+
+    @Test
+    @DisplayName("Only the mana the Wellspring adds carries its copy rider, not mana of that color already in the pool")
+    void wellspringCopyRiderLeavesManaAlreadyInThePoolAlone() {
+        Permanent wellspring = addTransformedWellspring(player1);
+        harness.activateAbility(player1, indexOf(player1, wellspring), 0, null, null);
+        harness.addMana(player1, ManaColor.RED, 2);
+
+        harness.handleListChoice(player1, ManaColor.RED.name());
+
+        ManaPool pool = gd.playerManaPools.get(player1.getId());
+        assertThat(pool.get(ManaColor.RED)).isEqualTo(3);
+        assertThat(pool.getRiderMana(new ManaRider.Copy(ManaCopyRider.INSTANT_OR_SORCERY_SPELL), ManaColor.RED))
+                .isEqualTo(1);
+        assertThat(pool.getUnits()).containsEntry(ManaUnit.plain(ManaColor.RED), 2);
     }
 
     @Test

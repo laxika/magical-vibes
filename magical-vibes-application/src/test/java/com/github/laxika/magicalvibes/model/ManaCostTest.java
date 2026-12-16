@@ -1327,8 +1327,7 @@ class ManaCostTest {
         void firingRiderIsSpentFirst() {
             ManaPool pool = new ManaPool();
             pool.add(ManaColor.RED, 1);
-            pool.add(ManaColor.RED, 1);
-            pool.addRider(ManaColor.RED, 1, HASTE);
+            pool.add(ManaUnit.plain(ManaColor.RED).withRider(HASTE), 1);
             pool.add(ManaColor.RED, 1);
 
             ManaPayment payment = new ManaCost("{1}").pay(pool, ManaSpendContext.NONE.withFiringRiders(Set.of(HASTE)),
@@ -1342,8 +1341,7 @@ class ManaCostTest {
         @DisplayName("Mana whose riders can't fire for the payment is spent after every other mana")
         void riderThatCantFireIsSpentLast() {
             ManaPool pool = new ManaPool();
-            pool.add(ManaColor.RED, 1);
-            pool.addRider(ManaColor.RED, 1, RIOT);
+            pool.add(ManaUnit.plain(ManaColor.RED).withRider(RIOT), 1);
             pool.add(ManaColor.GREEN, 1);
 
             new ManaCost("{1}").pay(pool, ManaSpendContext.NONE.withFiringRiders(Set.of(HASTE)), 0, 0);
@@ -1356,8 +1354,7 @@ class ManaCostTest {
         @DisplayName("Mana whose riders can't fire still pays when nothing else can")
         void riderThatCantFireStillPays() {
             ManaPool pool = new ManaPool();
-            pool.add(ManaColor.RED, 1);
-            pool.addRider(ManaColor.RED, 1, RIOT);
+            pool.add(ManaUnit.plain(ManaColor.RED).withRider(RIOT), 1);
 
             new ManaCost("{R}").pay(pool, ManaSpendContext.NONE, 0, 0);
 

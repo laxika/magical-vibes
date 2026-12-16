@@ -343,25 +343,48 @@ class ManaPoolTest {
         }
 
         @Test
-        @DisplayName("A rider goes on mana already in the pool that doesn't carry it, up to the amount asked")
-        void addRiderTagsUnitsWithoutIt() {
+        @DisplayName("A production puts its riders on the mana added while it runs, not on mana already in the pool")
+        void productionRidersGoOnlyOnManaItAdds() {
             ManaPool pool = new ManaPool();
-            pool.add(ManaColor.RED, 3);
+            pool.add(ManaColor.RED, 2);
 
-            pool.addRider(ManaColor.RED, 2, riot);
-            pool.addRider(ManaColor.RED, 2, riot);
+            pool.producing(ManaProduction.withRiders(Set.of(riot)), () -> {
+                pool.add(ManaColor.RED, 1);
+                pool.add(ManaUnit.plain(ManaColor.RED).withRider(new ManaRider.CantBeCountered(false)), 1);
+            });
+            pool.add(ManaColor.RED, 1);
 
-            assertThat(pool.getRiderMana(riot, ManaColor.RED)).isEqualTo(3);
-            assertThat(pool.getRiders()).containsExactly(riot);
-            assertThat(pool.get(ManaColor.RED)).isEqualTo(3);
+            assertThat(pool.getUnits()).containsExactly(
+                    Map.entry(ManaUnit.plain(ManaColor.RED), 3),
+                    Map.entry(ManaUnit.plain(ManaColor.RED).withRider(riot), 1),
+                    Map.entry(ManaUnit.plain(ManaColor.RED).withRider(new ManaRider.CantBeCountered(false))
+                            .withRider(riot), 1));
+        }
+
+        @Test
+        @DisplayName("A restricted production restricts the unrestricted mana it adds; restricted mana keeps its own")
+        void productionRestrictionGoesOnlyOnUnrestrictedManaItAdds() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.GREEN, 1);
+            ManaRestriction spells = new ManaRestriction.Spells();
+
+            pool.producing(ManaProduction.restrictedTo(spells), () -> {
+                pool.add(ManaColor.GREEN, 1, ManaProvenance.of(ManaSourceTrait.BASIC_LAND));
+                legendary.applyTo(pool, ManaColor.GREEN, 1);
+            });
+
+            assertThat(pool.get(ManaColor.GREEN)).isEqualTo(1);
+            assertThat(pool.getUnits()).containsKeys(
+                    new ManaUnit(ManaColor.GREEN, spells, Set.of(), ManaProvenance.of(ManaSourceTrait.BASIC_LAND),
+                            ManaExpiry.STEP),
+                    new ManaUnit(ManaColor.GREEN, legendary, Set.of(), ManaProvenance.NONE, ManaExpiry.STEP));
         }
 
         @Test
         @DisplayName("Mana whose riders don't fire is spent last, and mana whose rider fires first")
         void spendOrderFollowsFiringRiders() {
             ManaPool pool = new ManaPool();
-            pool.add(ManaColor.RED, 1);
-            pool.addRider(ManaColor.RED, 1, riot);
+            pool.add(ManaUnit.plain(ManaColor.RED).withRider(riot), 1);
             pool.add(ManaColor.RED, 1);
 
             new ManaCost("{R}").pay(pool, ManaSpendContext.NONE, 0);
@@ -376,8 +399,7 @@ class ManaPoolTest {
         @DisplayName("Spent copy-rider mana is counted per rider until claimed or discarded")
         void spentCopyRiderManaIsCountedUntilClaimed() {
             ManaPool pool = new ManaPool();
-            pool.add(ManaColor.BLUE, 3);
-            pool.addRider(ManaColor.BLUE, 3, new ManaRider.Copy(ManaCopyRider.SPELL_OR_ABILITY));
+            pool.add(ManaUnit.plain(ManaColor.BLUE).withRider(new ManaRider.Copy(ManaCopyRider.SPELL_OR_ABILITY)), 3);
 
             pool.remove(ManaColor.BLUE);
             pool.remove(ManaColor.BLUE);
@@ -394,9 +416,7 @@ class ManaPoolTest {
         @DisplayName("Rider mana spent on a spell's payment is kept for that spell, once per unit, until it claims it")
         void spentSpellRiderManaIsKeptUntilClaimed() {
             ManaPool pool = new ManaPool();
-            pool.add(ManaColor.RED, 2);
-            pool.addRider(ManaColor.RED, 2, riot);
-            pool.addRider(ManaColor.RED, 2, new ManaRider.CantBeCountered(false));
+            pool.add(ManaUnit.plain(ManaColor.RED).withRider(riot).withRider(new ManaRider.CantBeCountered(false)), 2);
             ManaUnit riderUnit = pool.getUnits().keySet().iterator().next();
             Card spell = new Card();
 
@@ -413,8 +433,7 @@ class ManaPoolTest {
         @DisplayName("A spell claims the rider mana kept for each of its faces together")
         void spentSpellRiderManaIsClaimedForEveryFace() {
             ManaPool pool = new ManaPool();
-            pool.add(ManaColor.RED, 2);
-            pool.addRider(ManaColor.RED, 2, riot);
+            pool.add(ManaUnit.plain(ManaColor.RED).withRider(riot), 2);
             ManaUnit riderUnit = pool.getUnits().keySet().iterator().next();
             Card front = new Card();
             Card back = new Card();
@@ -430,8 +449,7 @@ class ManaPoolTest {
         @DisplayName("Rider mana kept for a cast that won't claim it is forgotten, and a cleared pool keeps none")
         void spentSpellRiderManaIsForgotten() {
             ManaPool pool = new ManaPool();
-            pool.add(ManaColor.RED, 2);
-            pool.addRider(ManaColor.RED, 2, riot);
+            pool.add(ManaUnit.plain(ManaColor.RED).withRider(riot), 2);
             Card forgotten = new Card();
             Card cleared = new Card();
 
@@ -448,8 +466,7 @@ class ManaPoolTest {
         @DisplayName("Rider mana kept for a cast that never claimed it is forgotten as the step's mana empties")
         void spentSpellRiderManaIsForgottenAtStepEnd() {
             ManaPool pool = new ManaPool();
-            pool.add(ManaColor.RED, 1);
-            pool.addRider(ManaColor.RED, 1, riot);
+            pool.add(ManaUnit.plain(ManaColor.RED).withRider(riot), 1);
             Card spell = new Card();
 
             new ManaCost("{R}").pay(pool, ManaSpendContext.spell(spell), 0);
@@ -462,8 +479,7 @@ class ManaPoolTest {
         @DisplayName("Rider mana spent on a payment that isn't a spell's is not kept for a spell")
         void spentRiderManaOutsideSpellPaymentIsNotKept() {
             ManaPool pool = new ManaPool();
-            pool.add(ManaColor.RED, 1);
-            pool.addRider(ManaColor.RED, 1, riot);
+            pool.add(ManaUnit.plain(ManaColor.RED).withRider(riot), 1);
             Card source = new Card();
 
             new ManaCost("{R}").pay(pool, ManaSpendContext.ability(source), 0);
@@ -476,8 +492,7 @@ class ManaPoolTest {
         void colorChangeKeepsRestrictionAndRiders() {
             ManaPool pool = new ManaPool();
             legendary.applyTo(pool, ManaColor.WHITE, 1);
-            pool.add(ManaColor.RED, 1);
-            pool.addRider(ManaColor.RED, 1, riot);
+            pool.add(ManaUnit.plain(ManaColor.RED).withRider(riot), 1);
 
             pool.convertNonPersistentManaToColorless(Set.of());
 
@@ -492,8 +507,7 @@ class ManaPoolTest {
             ManaPool pool = new ManaPool();
             legendary.applyTo(pool, ManaColor.WHITE, 1);
             pool.add(new ManaUnit(ManaColor.GREEN, new ManaRestriction.SubtypeCreatureSpells(CardSubtype.ELF), Set.of(new ManaRider.CantBeCountered(false)), ManaProvenance.NONE, ManaExpiry.STEP), 1);
-            pool.add(ManaColor.RED, 1);
-            pool.addRider(ManaColor.RED, 1, riot);
+            pool.add(ManaUnit.plain(ManaColor.RED).withRider(riot), 1);
 
             assertThat(pool.drainNonPersistent()).isTrue();
 
@@ -691,22 +705,6 @@ class ManaPoolTest {
 
             assertThat(pool.getSourceManaTotal(ManaSourceTrait.TREASURE)).isEqualTo(1);
             assertThat(copy.getSourceManaTotal(ManaSourceTrait.TREASURE)).isZero();
-        }
-
-        @Test
-        @DisplayName("Restricting the mana added since a snapshot keeps each unit's source")
-        void restrictingAddedManaKeepsItsSource() {
-            ManaPool pool = new ManaPool();
-            pool.add(ManaColor.RED, 1);
-            Map<ManaUnit, Integer> before = Map.copyOf(pool.getUnits());
-            pool.add(ManaColor.RED, 2, ManaProvenance.of(ManaSourceTrait.BASIC_LAND));
-
-            pool.restrictAddedSince(before, new ManaRestriction.Spells());
-
-            assertThat(pool.get(ManaColor.RED)).isEqualTo(1);
-            assertThat(pool.getRestrictedMana(ManaRestriction.Spells.class::isInstance, ManaColor.RED)).isEqualTo(2);
-            assertThat(pool.getUnits()).containsEntry(new ManaUnit(ManaColor.RED, new ManaRestriction.Spells(),
-                    Set.of(), ManaProvenance.of(ManaSourceTrait.BASIC_LAND), ManaExpiry.STEP), 2);
         }
 
         @Test

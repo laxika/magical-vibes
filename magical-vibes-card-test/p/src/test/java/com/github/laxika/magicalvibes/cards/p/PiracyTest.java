@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.cards.i.InfernalDarkness;
 import com.github.laxika.magicalvibes.cards.m.ManaReflection;
 import com.github.laxika.magicalvibes.cards.r.RealityTwist;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.MayTapLandsYouDontControlForSpellsUntilEndOfTurnEffect;
@@ -113,6 +114,34 @@ class PiracyTest extends BaseCardTest {
         assertThat(pool.get(ManaColor.COLORLESS)).isZero();
         assertThat(pool.getRestrictedMana(ManaRestriction.Spells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
         assertThat(gd.getLife(player1.getId())).isEqualTo(18);
+    }
+
+    @Test
+    @DisplayName("Mana already in the pool stays unrestricted when an opponent's land's mana ability adds spell-only mana")
+    void activatedManaAbilityLeavesManaAlreadyInThePoolUnrestricted() {
+        harness.setLife(player1, 20);
+        Permanent ancientTomb = harness.addToBattlefieldAndReturn(player2, new AncientTomb());
+        castPiracy();
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.tapForeignLandForMana(player1, ancientTomb.getId());
+
+        var pool = gd.playerManaPools.get(player1.getId());
+        assertThat(pool.get(ManaColor.COLORLESS)).isEqualTo(2);
+        assertThat(pool.getRestrictedMana(ManaRestriction.Spells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("Spell-only mana from an opponent's land creature is creature mana")
+    void foreignLandCreatureManaIsCreatureMana() {
+        Permanent arbor = harness.addToBattlefieldAndReturn(player2, new DryadArbor());
+        arbor.setSummoningSick(false);
+        castPiracy();
+
+        harness.tapForeignLandForMana(player1, arbor.getId());
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getSourceMana(ManaSourceTrait.CREATURE, ManaColor.GREEN))
+                .isEqualTo(1);
     }
 
     @Test
