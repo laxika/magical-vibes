@@ -128,6 +128,14 @@ public class CastSessionService {
             }
             case KICKER -> castAgain(gameData, cast.withRequest(cast.request().answering(CastStep.KICKER)
                     .toBuilder().kicked(answer == 1).build()));
+            case PAYMENT -> {
+                if (answer == 1) {
+                    // Still short, it is asked again while mana abilities could add more mana.
+                    castAgain(gameData, cast);
+                } else {
+                    castFailed(gameData, cast.player(), cast.castCardId(), cast.castSource().resolution());
+                }
+            }
             default -> throw new IllegalStateException("Not a step chosen from options: " + context.step());
         }
     }

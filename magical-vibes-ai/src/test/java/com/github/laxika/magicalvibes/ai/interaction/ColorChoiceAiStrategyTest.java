@@ -338,6 +338,23 @@ class ColorChoiceAiStrategyTest {
         assertThat(captor.getValue()).isEqualTo(new InteractionAnswer.ListOptionChosen("Pay the kicker cost ({4})"));
     }
 
+    @Test
+    @DisplayName("A cast's payment step isn't paid, as the AI doesn't activate mana abilities there")
+    void answersCastStepPaymentByNotCasting() {
+        PendingInteraction.ColorChoice interaction = castStepChoice(
+                com.github.laxika.magicalvibes.model.CastStep.PAYMENT, List.of(),
+                List.of(com.github.laxika.magicalvibes.service.spell.CastAnnouncer.PAY,
+                        com.github.laxika.magicalvibes.service.spell.CastAnnouncer.DONT_PAY));
+
+        strategy.answer(interaction, new AiInteractionContext(
+                gameData, gameData.id, aiPlayerId, gameQueryService, gameActions));
+
+        ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
+        verify(gameActions).answerInteraction(captor.capture());
+        assertThat(captor.getValue()).isEqualTo(new InteractionAnswer.ListOptionChosen(
+                com.github.laxika.magicalvibes.service.spell.CastAnnouncer.DONT_PAY));
+    }
+
     private PendingInteraction.ColorChoice castStepChoice(com.github.laxika.magicalvibes.model.CastStep step,
                                                           List<Integer> chosenModes, List<String> options) {
         java.util.Map<String, Integer> answers = new java.util.LinkedHashMap<>();

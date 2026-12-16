@@ -479,7 +479,7 @@ public class SpellCastingService {
             ManaCost extraCost = extra;
             ManaSpendContext context = spellContext(gameData, player.getId(), card);
             if (!extraCost.canPay(pool, context, 0)) {
-                throw new IllegalStateException(
+                throw new NotEnoughManaException(
                         "Not enough mana to pay " + cost.manaCost() + " for " + card.getName());
             }
             extraCost.pay(pool, context, 0);
@@ -2528,12 +2528,12 @@ public class SpellCastingService {
         int modifier = castingCostService.getPlotCostModifier(gameData, playerId, card);
         ManaPool pool = gameData.playerManaPools.get(playerId);
         if (pool == null) {
-            throw new IllegalStateException("Not enough mana to pay plot cost");
+            throw new NotEnoughManaException("Not enough mana to pay plot cost");
         }
         // Plotting is a special action (CR 116.2k).
         ManaSpendContext context = paymentContext(gameData, playerId, new ManaPaidFor.SpecialAction());
         if (!plotCost.canPay(pool, context, modifier)) {
-            throw new IllegalStateException("Not enough mana to pay plot cost");
+            throw new NotEnoughManaException("Not enough mana to pay plot cost");
         }
         if (plotCost.hasPhyrexianMana() && plotCost.payPhyrexianManaAuto(new ManaPool(pool), context, modifier) > 0
                 && askCostSacrificesFirst(gameData, player,
@@ -2990,6 +2990,17 @@ public class SpellCastingService {
             playCardInternalOnce(gameData, player, request);
             forgetResolutionCastCost(gameData, attempted);
             return true;
+        } catch (NotEnoughManaException e) {
+            if (!request.isOpen(com.github.laxika.magicalvibes.model.CastStep.PAYMENT)
+                    || !castAnnouncer.manaAbilitiesCouldAddMana(gameData, player.getId())) {
+                forgetResolutionCastCost(gameData, attempted);
+                throw e;
+            }
+            // Its caster may activate mana abilities before paying (CR 601.2g): the cast stops, nothing paid, to ask.
+            restoreAttemptedCardAfterFailedCast(gameData, sourceCards, attempted, cardIndex);
+            castAnnouncer.askPayment(gameData, announcedCast(gameData, player, request, attempted), attempted);
+            mutationCoordinator.invalidateAllPlayerViews(gameData);
+            return false;
         } catch (IllegalArgumentException | IllegalStateException e) {
             forgetResolutionCastCost(gameData, attempted);
             throw e;
@@ -3779,7 +3790,7 @@ public class SpellCastingService {
         if (!castRequest.openSteps().isEmpty()) {
             String resolutionCastCostId = gameData.resolutionCastAlternativeCostIds.get(physicalHandCard.getId());
             castAnnouncer.announceCosts(gameData, playerId, castSourceZone, physicalHandCard, handCardForTiming,
-                    castRequest, !castingFaceDown && (sourceUse == null || !sourceUse.freePlay())
+                    castRequest, castingFaceDown, !castingFaceDown && (sourceUse == null || !sourceUse.freePlay())
                             && chosenAlternativeCost == null && (resolutionCastCostId == null
                             || HandAlternativeCost.MANA_COST_ID.equals(resolutionCastCostId)));
         }
@@ -4304,7 +4315,7 @@ public class SpellCastingService {
                     : modeCost == null || modeCost.canPayWithConvoke(modePool, modeContext, modeAdditionalCost,
                             modePlannedConvoke);
             if (!modeAffordable) {
-                throw new IllegalStateException("Not enough mana to pay " + gameData.baseManaCostOf(castFace)
+                throw new NotEnoughManaException("Not enough mana to pay " + gameData.baseManaCostOf(castFace)
                         + " for " + castFace.getName());
             }
         }
@@ -4729,7 +4740,7 @@ public class SpellCastingService {
                                         computeEmergeManaReduction(gameData, altCast, alternativeObjects.sacrifices()))
                                         + faceDownCostReduction + alternateCostModifier);
                 if (!canPay) {
-                    throw new IllegalStateException("Not enough mana to pay alternate casting cost");
+                    throw new NotEnoughManaException("Not enough mana to pay alternate casting cost");
                 }
             }
             }
@@ -4849,16 +4860,16 @@ public class SpellCastingService {
                         // the colored cost and of X, so the plain pool check would reject it.
                         if (!cost.canPayWithConvoke(pool, spendContext, castFaceXValue + totalAdditionalCost,
                                 plannedConvoke)) {
-                            throw new IllegalStateException("Not enough mana to pay for X=" + castFaceXValue);
+                            throw new NotEnoughManaException("Not enough mana to pay for X=" + castFaceXValue);
                         }
                     } else if (castFace.hasXColorRestriction()) {
                         if (!cost.canPay(pool, spendContext, castFaceXValue, castFace.getXColorRestrictions(),
                                 totalAdditionalCost - selectedDelveReduction)) {
-                            throw new IllegalStateException("Not enough mana to pay for X=" + castFaceXValue);
+                            throw new NotEnoughManaException("Not enough mana to pay for X=" + castFaceXValue);
                         }
                     } else if (!cost.canPay(pool, spendContext, castFaceXValue,
                             totalAdditionalCost - selectedDelveReduction)) {
-                        throw new IllegalStateException("Not enough mana to pay for X=" + castFaceXValue);
+                        throw new NotEnoughManaException("Not enough mana to pay for X=" + castFaceXValue);
                     }
                 } else if (!escalateManaSuffix.isEmpty()) {
                     List<ManaColor> plannedConvoke = planConvokeContributions(
@@ -4867,7 +4878,7 @@ public class SpellCastingService {
                             ? cost.canPay(pool, spendContext, 0, additionalCost - selectedDelveReduction)
                             : cost.canPayWithConvoke(pool, spendContext, additionalCost, plannedConvoke);
                     if (!canPay) {
-                        throw new IllegalStateException("Not enough mana to pay additional cost");
+                        throw new NotEnoughManaException("Not enough mana to pay additional cost");
                     }
                 }
             }
@@ -4902,7 +4913,7 @@ public class SpellCastingService {
             if (!escalateOnly.canPay(pool, spellContext(gameData, playerId,
                     ManaPaidFor.Spell.of(castFace, kicked && !castFace.hasKeyword(Keyword.BARGAIN), castFaceXValue)),
                     0, additionalCost)) {
-                throw new IllegalStateException("Not enough mana to pay escalate cost");
+                throw new NotEnoughManaException("Not enough mana to pay escalate cost");
             }
         }
 
@@ -5584,7 +5595,7 @@ public class SpellCastingService {
                 if (!validationCost.canPay(pool, spellContext(gameData, playerId,
                         ManaPaidFor.Spell.of(card, kicked && !card.hasKeyword(Keyword.BARGAIN), effectiveXValue)),
                         costModifier)) {
-                    throw new IllegalStateException("Not enough mana — target does not qualify for cost reduction");
+                    throw new NotEnoughManaException("Not enough mana — target does not qualify for cost reduction");
                 }
             }
 
@@ -6028,7 +6039,7 @@ public class SpellCastingService {
                 if (!validationCost.canPay(pool, spellContext(gameData, playerId,
                         ManaPaidFor.Spell.of(card, kicked && !card.hasKeyword(Keyword.BARGAIN), effectiveXValue)),
                         costModifier)) {
-                    throw new IllegalStateException("Not enough mana — target does not qualify for cost reduction");
+                    throw new NotEnoughManaException("Not enough mana — target does not qualify for cost reduction");
                 }
             }
             // CR 601.2h: a cast either completes or leaves the game state untouched — reject an
@@ -7072,7 +7083,7 @@ public class SpellCastingService {
             ManaPool pool = gameData.playerManaPools.get(entry.getControllerId());
             ManaCost alternativeMana = new ManaCost(chosen.additionalManaCost().manaCost());
             if (!alternativeMana.canPay(pool, spellContext(gameData, entry.getControllerId(), entry.getCard()), 0)) {
-                throw new IllegalStateException("Not enough mana to pay the additional cost");
+                throw new NotEnoughManaException("Not enough mana to pay the additional cost");
             }
         } else {
             additionalSpellCostService.validateAll(gameData, player, entry.getCard(), costs, selection, entry.getXValue());
@@ -8242,7 +8253,7 @@ public class SpellCastingService {
             int before = pool.getTotalAllMana();
             ManaSpendContext context = spellContext(gameData, player.getId(), card);
             if (!extra.canPay(pool, context, 0)) {
-                throw new IllegalStateException(
+                throw new NotEnoughManaException(
                         "Not enough mana to pay " + payment.manaCost() + " for " + card.getName());
             }
             extra.pay(pool, context, 0);
@@ -10953,7 +10964,7 @@ public class SpellCastingService {
         ManaCost freeCost = new ManaCost("{0}" + manaSuffix);
         ManaSpendContext spendContext = spellContext(gameData, playerId, spell);
         if (!freeCost.canPay(pool, spendContext, 0, additionalCost)) {
-            throw new IllegalStateException("Not enough mana to pay spell cost increase");
+            throw new NotEnoughManaException("Not enough mana to pay spell cost increase");
         }
         if (!pay) {
             return;
@@ -11410,10 +11421,10 @@ public class SpellCastingService {
         ManaSpendContext context = paymentContext(gameData, playerId, new ManaPaidFor.SpecialAction());
         ManaCost plotCost = libraryTopPlotCost(gameData, playerId, card, pool, context);
         if (pool == null) {
-            throw new IllegalStateException("Not enough mana to pay plot cost");
+            throw new NotEnoughManaException("Not enough mana to pay plot cost");
         }
         if (!plotCost.canPay(pool, context, 0)) {
-            throw new IllegalStateException("Not enough mana to pay plot cost");
+            throw new NotEnoughManaException("Not enough mana to pay plot cost");
         }
         askCastCostSacrificesFirst(gameData, player, CastStartState.of(gameData, playerId), Set.of(),
                 plotCost.hasPhyrexianMana() && plotCost.payPhyrexianManaAuto(new ManaPool(pool), context, 0) > 0
@@ -12313,10 +12324,15 @@ public class SpellCastingService {
      * How a spell cast from outside the game uses what lets it be cast from there: {@code card}, the card in its
      * owner's sideboard, which leaves it as the cast completes. It pays its own costs.
      */
-    private record OutsideGameCastUse(Card card) implements SourceCastUse {
+    private record OutsideGameCastUse(Card card, String priceManaCost) implements SourceCastUse {
         @Override
         public boolean freePlay() {
-            return false;
+            return priceManaCost != null;
+        }
+
+        @Override
+        public String replacementManaCost() {
+            return priceManaCost;
         }
 
         @Override
@@ -12360,7 +12376,12 @@ public class SpellCastingService {
         if (!resolution && !canCastWithTimingFromSource(gameData, playerId, face, xValue)) {
             throw new IllegalStateException("Card is not playable");
         }
-        return new OutsideGameCastUse(card);
+        String priceManaCost = resolution ? source.resolution().replacementManaCost() : null;
+        if (priceManaCost != null && xValue != 0 && gameData.manaCostOf(face) != null
+                && gameData.manaCostOf(face).hasX()) {
+            throw new IllegalStateException("X must be 0 when the spell's mana cost isn't paid");
+        }
+        return new OutsideGameCastUse(card, priceManaCost);
     }
 
     /**
@@ -12449,13 +12470,19 @@ public class SpellCastingService {
                                 List<UUID> counterPermanentIds, List<CounterType> counterKinds,
                                 boolean foretell, Map<UUID, Integer> foretellTurnsTaken, boolean flashforward,
                                 boolean waterbend, List<UUID> waterbendPermanentIds, CounterType entryCounterType,
-                                boolean exileInsteadOfGraveyard, boolean putOnBottomOfOwnersLibrary)
+                                boolean exileInsteadOfGraveyard, boolean putOnBottomOfOwnersLibrary,
+                                String priceManaCost)
             implements SourceCastUse {
         private ExileCastUse {
             counterPermanentIds = List.copyOf(counterPermanentIds);
             counterKinds = List.copyOf(counterKinds);
             foretellTurnsTaken = Map.copyOf(foretellTurnsTaken);
             waterbendPermanentIds = List.copyOf(waterbendPermanentIds);
+        }
+
+        @Override
+        public String replacementManaCost() {
+            return priceManaCost != null ? priceManaCost : SourceCastUse.super.replacementManaCost();
         }
     }
 
@@ -12547,8 +12574,9 @@ public class SpellCastingService {
                 && !canCastWithTimingFromSource(gameData, playerId, face, xValue)) {
             throw new IllegalStateException("Cannot cast sorcery-speed spell from exile now");
         }
+        String priceManaCost = resolution == null ? null : resolution.replacementManaCost();
         boolean freePlay = chosenAlternativeCost == null && !gameData.castAnnouncesManaCost()
-                && (gameData.exilePlayWithoutPayingManaCost(cardId) || sourceFreeCast);
+                && (gameData.exilePlayWithoutPayingManaCost(cardId) || sourceFreeCast || priceManaCost != null);
         if ((freePlay || payingLife || waterbend) && xValue != 0 && gameData.manaCostOf(face) != null
                 && gameData.manaCostOf(face).hasX()) {
             throw new IllegalStateException("X must be 0 when the spell's mana cost isn't paid");
@@ -12584,7 +12612,8 @@ public class SpellCastingService {
                         .orElse(null),
                 gameData.exilesInsteadOfGraveyard(cardId),
                 resolution != null && resolution.putOnBottomOfOwnersLibrary()
-                        || castingPermissionService.putsExileCastOnBottomOfOwnersLibrary(gameData, playerId, cardId));
+                        || castingPermissionService.putsExileCastOnBottomOfOwnersLibrary(gameData, playerId, cardId),
+                freePlay ? priceManaCost : null);
     }
 
     /** Whether {@code playerId} may cast the foretold card of {@code entry} for its foretell cost now (CR 702.143a). */
@@ -13184,7 +13213,7 @@ public class SpellCastingService {
         ManaSpendContext context = spellContext(gameData, playerId, new ManaPaidFor.Spell(card)
                 .withCast(ManaSpendRules.castFacts(gameData, playerId, sourceZone)));
         if (!cost.canPay(pool, context, 0, additionalCost)) {
-            throw new IllegalStateException("Not enough mana to pay spell");
+            throw new NotEnoughManaException("Not enough mana to pay spell");
         }
         cost.pay(pool, context, 0, additionalCost);
         gameData.addSpellCastManaSpent(card.getId(), before - pool.getTotalAllMana());
@@ -13203,7 +13232,7 @@ public class SpellCastingService {
         ManaCost escalateOnly = new ManaCost(escalateManaSuffix);
         ManaSpendContext context = spellContext(gameData, playerId, card);
         if (!escalateOnly.canPay(pool, context, 0, additionalCost)) {
-            throw new IllegalStateException("Not enough mana to pay escalate cost");
+            throw new NotEnoughManaException("Not enough mana to pay escalate cost");
         }
         int before = pool.getTotalAllMana();
         escalateOnly.pay(pool, context, 0, additionalCost);
@@ -13253,12 +13282,12 @@ public class SpellCastingService {
         }
         ManaPool pool = gameData.playerManaPools.get(playerId);
         if (pool == null) {
-            throw new IllegalStateException("Not enough mana to play land");
+            throw new NotEnoughManaException("Not enough mana to play land");
         }
         // Playing a land is a special action (CR 116.2a).
         ManaSpendContext context = paymentContext(gameData, playerId, new ManaPaidFor.SpecialAction());
         if (!cost.canPay(pool, context, 0)) {
-            throw new IllegalStateException("Not enough mana to play land");
+            throw new NotEnoughManaException("Not enough mana to play land");
         }
         cost.pay(pool, context, 0);
     }
@@ -13776,12 +13805,12 @@ public class SpellCastingService {
                             gameData, playerId, card, new ManaCost(additionalCostsMana));
             if (additionalCostMana != null
                     && !additionalCostMana.canPay(pool, spendContext, 0, additionalCost)) {
-                throw new IllegalStateException("Not enough mana to pay additional spell costs");
+                throw new NotEnoughManaException("Not enough mana to pay additional spell costs");
             }
             if (additionalCostMana != null) {
                 additionalCostMana.pay(pool, spendContext, 0, additionalCost);
             } else if (!canPayAdditionalGenericCost(pool, additionalCost)) {
-                throw new IllegalStateException("Not enough mana to pay additional spell costs");
+                throw new NotEnoughManaException("Not enough mana to pay additional spell costs");
             } else if (additionalCost > 0) {
                 new ManaCost("{0}").pay(pool, spendContext, 0, additionalCost);
             }
@@ -13798,12 +13827,12 @@ public class SpellCastingService {
                             gameData, playerId, card, new ManaCost(additionalCostsMana));
             if (additionalCostMana != null
                     && !additionalCostMana.canPay(pool, spendContext, 0, additionalCost)) {
-                throw new IllegalStateException("Not enough mana to pay additional spell costs");
+                throw new NotEnoughManaException("Not enough mana to pay additional spell costs");
             }
             if (additionalCostMana != null) {
                 additionalCostMana.pay(pool, spendContext, 0, additionalCost);
             } else if (!canPayAdditionalGenericCost(pool, additionalCost)) {
-                throw new IllegalStateException("Not enough mana to pay additional spell costs");
+                throw new NotEnoughManaException("Not enough mana to pay additional spell costs");
             } else if (additionalCost > 0) {
                 new ManaCost("{0}").pay(pool, spendContext, 0, additionalCost);
             }
@@ -13824,7 +13853,7 @@ public class SpellCastingService {
             altCost = altCost.withBlackManaAsPhyrexian();
         }
         if (!altCost.canPay(pool, spendContext, 0, additionalCost)) {
-            throw new IllegalStateException("Not enough mana to pay additional spell costs");
+            throw new NotEnoughManaException("Not enough mana to pay additional spell costs");
         }
         altCost.pay(pool, spendContext, 0, additionalCost);
         castingCostService.consumeAlternativeCost(alternativeCost, gameData);
@@ -13885,7 +13914,7 @@ public class SpellCastingService {
                     gameData, playerId, card, new ManaCost(additionalCostsMana), castTargetIds);
             int freeCastAdditionalCost = additionalCostFor.applyAsInt("");
             if (!additionalCosts.canPay(pool, spendContext, 0, freeCastAdditionalCost)) {
-                throw new IllegalStateException("Not enough mana to pay additional spell costs");
+                throw new NotEnoughManaException("Not enough mana to pay additional spell costs");
             }
             additionalCosts.pay(pool, spendContext, 0, freeCastAdditionalCost);
             return new SpellManaPayment(before - pool.getTotalAllMana(), 0);
@@ -13958,7 +13987,7 @@ public class SpellCastingService {
                         additionalCostsMana, effectiveXValue, additionalCost, before, pool, spendContext);
             }
             if (!cost.canPayAsGeneric(pool, effectiveXValue, additionalCost)) {
-                throw new IllegalStateException("Not enough mana to pay spell");
+                throw new NotEnoughManaException("Not enough mana to pay spell");
             }
             cost.payAsGeneric(pool, spendContext, effectiveXValue, additionalCost);
             if (gameData.hasPendingAnyManaTypeForNextSpellThisTurn(playerId)) {
@@ -13983,21 +14012,21 @@ public class SpellCastingService {
         }
         if (!normallyPayable) {
             if (hasExileManaCostOverride) {
-                throw new IllegalStateException("Not enough mana to pay spell");
+                throw new NotEnoughManaException("Not enough mana to pay spell");
             }
             if (targetingTax > 0) {
-                throw new IllegalStateException("Not enough mana to pay targeting tax");
+                throw new NotEnoughManaException("Not enough mana to pay targeting tax");
             }
             if (additionalGenericCost > 0) {
-                throw new IllegalStateException("Not enough mana to pay additional generic cost");
+                throw new NotEnoughManaException("Not enough mana to pay additional generic cost");
             }
             if (!extraMana.isEmpty()) {
-                throw new IllegalStateException("Not enough mana to pay additional mana cost");
+                throw new NotEnoughManaException("Not enough mana to pay additional mana cost");
             }
             if (!suffix.isEmpty()) {
-                throw new IllegalStateException("Not enough mana to pay escalate cost");
+                throw new NotEnoughManaException("Not enough mana to pay escalate cost");
             }
-            throw new IllegalStateException("Not enough mana to pay spell");
+            throw new NotEnoughManaException("Not enough mana to pay spell");
         }
 
         // Pay Phyrexian mana first so colored mana is reserved for Phyrexian symbols before
@@ -14085,11 +14114,11 @@ public class SpellCastingService {
 
         ManaPool paymentPool = new ManaPool(pool);
         if (!additionalCostMana.canPay(paymentPool, spendContext, effectiveXValue)) {
-            throw new IllegalStateException("Not enough mana to pay spell");
+            throw new NotEnoughManaException("Not enough mana to pay spell");
         }
         additionalCostMana.pay(paymentPool, spendContext, effectiveXValue);
         if (!baseCost.canPayAsGeneric(paymentPool, effectiveXValue, additionalCost)) {
-            throw new IllegalStateException("Not enough mana to pay spell");
+            throw new NotEnoughManaException("Not enough mana to pay spell");
         }
 
         additionalCostMana.pay(pool, spendContext, effectiveXValue);
@@ -14429,7 +14458,7 @@ public class SpellCastingService {
                 int costModifier = castingCostService.getBuybackCostModifier(gameData, player.getId(), card);
                 ManaSpendContext context = spellContext(gameData, player.getId(), card);
                 if (!buybackCost.canPay(pool, context, costModifier)) {
-                    throw new IllegalStateException("Not enough mana to pay buyback cost");
+                    throw new NotEnoughManaException("Not enough mana to pay buyback cost");
                 }
                 int before = pool.getTotalAllMana();
                 buybackCost.pay(pool, context, costModifier);
@@ -14669,7 +14698,7 @@ public class SpellCastingService {
                         ManaPool pool = gameData.playerManaPools.get(playerId);
                         ManaSpendContext context = spellContext(gameData, playerId, hostSpell);
                         if (!mana.canPay(pool, context, 0)) {
-                            throw new IllegalStateException("Not enough mana to pay splice cost");
+                            throw new NotEnoughManaException("Not enough mana to pay splice cost");
                         }
                         int before = pool.getTotalAllMana();
                         mana.pay(pool, context, 0);
@@ -14994,19 +15023,19 @@ public class SpellCastingService {
                     throw new IllegalStateException("No more than one mana of each color may be spent on kicker X");
                 }
                 if (!kickerCost.canPay(pool, context, xValue, kickerEffect.xColorRestrictions(), 0)) {
-                    throw new IllegalStateException("Not enough colored mana to pay kicker X");
+                    throw new NotEnoughManaException("Not enough colored mana to pay kicker X");
                 }
                 kickerCost.pay(pool, context, xValue, kickerEffect.xColorRestrictions(), 0,
                         kickerEffect.xUsesEachColorAtMostOnce());
             } else if (!kickerCost.hasX() && gameData.unusedSpellCostReduction > 0) {
                 int unusedReduction = gameData.unusedSpellCostReduction;
                 if (!kickerCost.canPay(pool, context, 0, -unusedReduction)) {
-                    throw new IllegalStateException("Not enough mana to pay kicker cost");
+                    throw new NotEnoughManaException("Not enough mana to pay kicker cost");
                 }
                 kickerCost.pay(pool, context, 0, -unusedReduction);
             } else {
                 if (!kickerCost.canPay(pool, context, xValue)) {
-                    throw new IllegalStateException("Not enough mana to pay kicker cost");
+                    throw new NotEnoughManaException("Not enough mana to pay kicker cost");
                 }
                 kickerCost.pay(pool, context, xValue);
             }
@@ -15713,7 +15742,7 @@ public class SpellCastingService {
         int additionalCost = castingCostService.getCastCostModifier(gameData, playerId, card) + targetingTax;
         if (!cost.canPay(gameData.playerManaPools.get(playerId), spellContext(gameData, playerId, card),
                 additionalCost)) {
-            throw new IllegalStateException("Not enough mana to pay bestow cost");
+            throw new NotEnoughManaException("Not enough mana to pay bestow cost");
         }
     }
 

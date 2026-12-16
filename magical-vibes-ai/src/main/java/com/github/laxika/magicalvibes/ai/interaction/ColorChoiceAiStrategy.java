@@ -154,8 +154,11 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
 
         if (context instanceof ChoiceContext.CastStepChoice step) {
             // A step of a cast the engine asks: the first face, mode or the kicker it can pay, and once a mode is
-            // chosen and the spell may stop, no more.
-            String chosen = !step.chosenModes().isEmpty() && interaction.keys().contains(
+            // chosen and the spell may stop, no more. It doesn't activate mana abilities at a payment step, so it
+            // doesn't cast a spell its mana pool can't pay for.
+            String chosen = step.step() == com.github.laxika.magicalvibes.model.CastStep.PAYMENT
+                    ? com.github.laxika.magicalvibes.service.spell.CastAnnouncer.DONT_PAY
+                    : !step.chosenModes().isEmpty() && interaction.keys().contains(
                     com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.FINISH_MODE_SELECTION)
                     ? com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.FINISH_MODE_SELECTION
                     : interaction.keys().getFirst();

@@ -51,6 +51,11 @@ import java.util.UUID;
 @Component
 public class CastAnnouncer {
 
+    /** The payment step's answer that pays the total cost with the mana its caster now has. */
+    public static final String PAY = "Pay";
+    /** The payment step's answer that doesn't cast the spell. */
+    public static final String DONT_PAY = "Don't cast it";
+
     @Autowired @Lazy private SpellCastingService spellCastingService;
     @Autowired @Lazy private ExileFreeCastQueueSupport exileFreeCastQueueSupport;
     @Autowired @Lazy private FreeCastCostAnnouncementSupport freeCastCostAnnouncementSupport;
@@ -229,18 +234,20 @@ public class CastAnnouncer {
      * is known. Does nothing when none is open; otherwise the cast stops, to ask the first that has a choice to make,
      * or, when none has, to be made again with each closed.
      *
-     * @param paysManaCost whether the cast pays {@code face}'s mana cost: a kicker or X is announced only then
+     * @param faceDown     whether the card is cast face down, without its kicker
+     * @param paysManaCost whether the cast pays {@code face}'s mana cost: its X is announced only then (CR 107.3b);
+     *                     a kicker is announced either way, an additional cost (CR 702.33a)
      * @throws CastStepStop whenever a step was open
      * @throws IllegalStateException when the spell has no legal target
      */
     void announceCosts(GameData gameData, UUID playerId, Zone zone, Card physicalCard, Card face,
-                       CastRequest request, boolean paysManaCost) {
+                       CastRequest request, boolean faceDown, boolean paysManaCost) {
         if (!request.isOpen(CastStep.KICKER) && !request.isOpen(CastStep.X) && !request.isOpen(CastStep.TARGETS)) {
             return;
         }
         if (request.isOpen(CastStep.KICKER)) {
             KickerEffect kicker = gameData.kickerOf(face);
-            if (paysManaCost && kicker != null && offersKicker(gameData, playerId, zone, face, kicker)) {
+            if (!faceDown && kicker != null && offersKicker(gameData, playerId, zone, face, kicker, paysManaCost)) {
                 Map<String, Integer> answers = new LinkedHashMap<>();
                 answers.put("Pay the kicker cost (" + kicker.cost() + ")", 1);
                 answers.put("Don't pay the kicker cost", 0);
@@ -304,13 +311,42 @@ public class CastAnnouncer {
     }
 
     /**
-     * Whether the cast is offered {@code kicker}: a kicker of mana alone, with no {X}, that its caster could pay with
-     * the spell's mana cost (CR 601.2b, 702.33), and, when kicking the spell asks for targets, with those targets.
+     * Whether {@code playerId}'s mana abilities could add mana to what they have now (CR 605.3a): only then is a cast
+     * their mana can't pay stopped to let them activate those abilities before paying (CR 601.2g).
      */
-    private boolean offersKicker(GameData gameData, UUID playerId, Zone zone, Card face, KickerEffect kicker) {
+    boolean manaAbilitiesCouldAddMana(GameData gameData, UUID playerId) {
+        ManaPool pool = gameData.playerManaPools.get(playerId);
+        return potentialManaService.buildManaWindowPool(gameData, playerId).getTotalAllMana()
+                > (pool == null ? 0 : pool.getTotalAllMana());
+    }
+
+    /**
+     * Asks the caster of {@code cast}, whose mana can't pay its total cost, to activate mana abilities and pay, or not
+     * cast it (CR 601.2g, 601.2h); the question is a mana payment, so mana abilities may be activated while it is
+     * open (CR 605.3a).
+     */
+    void askPayment(GameData gameData, GameData.SpellCastReplay cast, Card card) {
+        Map<String, Integer> answers = new LinkedHashMap<>();
+        answers.put(PAY, 1);
+        answers.put(DONT_PAY, 0);
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(cast.player().getId(), null,
+                null, new ChoiceContext.CastStepChoice(cast, CastStep.PAYMENT, card, answers, List.of()),
+                new ArrayList<>(answers.keySet()),
+                "Activate mana abilities to pay for " + card.getName() + ", then pay, or don't cast it."));
+    }
+
+    /**
+     * Whether the cast is offered {@code kicker}: a kicker of mana alone, with no {X}, that its caster could pay, with
+     * the spell's mana cost when {@code paysManaCost} (CR 601.2b, 702.33a), and, when kicking the spell asks for
+     * targets, with those targets.
+     */
+    private boolean offersKicker(GameData gameData, UUID playerId, Zone zone, Card face, KickerEffect kicker,
+                                 boolean paysManaCost) {
         return kicker.hasManaCost() && !new ManaCost(kicker.cost()).hasX()
                 && FreeCastCostAnnouncementSupport.nonManaKickerCosts(kicker).isEmpty()
-                && freeCastCostAnnouncementSupport.kickerPayableWithManaCost(gameData, playerId, face, zone, kicker)
+                && (paysManaCost
+                ? freeCastCostAnnouncementSupport.kickerPayableWithManaCost(gameData, playerId, face, zone, kicker)
+                : freeCastCostAnnouncementSupport.kickerPayable(gameData, playerId, face, zone, kicker))
                 && freeCastTargetSupport.kickedTargetsExist(gameData, face, playerId);
     }
 

@@ -1059,7 +1059,11 @@ public class GameSimulator {
                         || ccCtx.context() instanceof ChoiceContext.DeathExileReplacementChoice
                         || ccCtx.context() instanceof ChoiceContext.GraveyardExileReplacementChoice
                         || ccCtx.context() instanceof ChoiceContext.CastStepChoice) {
-                    gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.ListOptionChosen(ccCtx.keys().getFirst()));
+                    String key = ccCtx.context() instanceof ChoiceContext.CastStepChoice step
+                            && step.step() == com.github.laxika.magicalvibes.model.CastStep.PAYMENT
+                            ? com.github.laxika.magicalvibes.service.spell.CastAnnouncer.DONT_PAY
+                            : ccCtx.keys().getFirst();
+                    gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.ListOptionChosen(key));
                 } else {
                     gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.ListOptionChosen("RED"));
                 }

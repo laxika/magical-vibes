@@ -30,19 +30,38 @@ public sealed interface CastSource {
      * (CR 707.10a); {@code putOnBottomOfOwnersLibrary} puts the spell on the bottom of its owner's library instead of
      * into a graveyard; {@code followUp} is what happens if it is cast or isn't ("if you do", "if you don't");
      * {@code faces} are the faces the effect lets the card be cast as, each judged by its own characteristics
-     * (CR 716.3a, 712.8b), empty for any.
+     * (CR 716.3a, 712.8b), empty for any; {@code genericCost} is what it is cast for instead of its mana cost: 0
+     * "without paying its mana cost", N "by paying {N} rather than paying its mana cost" (CR 118.9), {@code null} for
+     * its mana cost. Its X is then 0 (CR 107.3b), and its cost increases and additional costs are still paid
+     * (CR 601.2f).
      */
     record ResolutionCast(boolean copy, boolean putOnBottomOfOwnersLibrary, GameData.ResolutionCastFollowUp followUp,
-                          Set<SpellFace> faces) {
+                          Set<SpellFace> faces, Integer genericCost) {
         public ResolutionCast {
             Objects.requireNonNull(followUp, "followUp");
             faces = faces == null ? Set.of() : Set.copyOf(faces);
         }
 
-        /** One that lets the card be cast as any face. */
+        /** One for the card's mana cost, as any of {@code faces}. */
+        public ResolutionCast(boolean copy, boolean putOnBottomOfOwnersLibrary,
+                              GameData.ResolutionCastFollowUp followUp, Set<SpellFace> faces) {
+            this(copy, putOnBottomOfOwnersLibrary, followUp, faces, null);
+        }
+
+        /** One for the card's mana cost, as any face. */
         public ResolutionCast(boolean copy, boolean putOnBottomOfOwnersLibrary,
                               GameData.ResolutionCastFollowUp followUp) {
             this(copy, putOnBottomOfOwnersLibrary, followUp, Set.of());
+        }
+
+        /** This cast, made for {@code generic} mana instead of the card's mana cost; 0 for free. */
+        public ResolutionCast forGeneric(int generic) {
+            return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, generic);
+        }
+
+        /** The mana cost it pays instead of the card's ({@code {N}}), or {@code null} when it pays the card's. */
+        public String replacementManaCost() {
+            return genericCost == null ? null : "{" + genericCost + "}";
         }
 
         /** Whether the effect lets the card be cast as {@code face}. */

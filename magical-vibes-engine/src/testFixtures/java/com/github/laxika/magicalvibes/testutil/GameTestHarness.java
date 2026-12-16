@@ -3285,7 +3285,11 @@ public class GameTestHarness {
     /** True while {@code player} is answering a "may pay" prompt, where mana abilities are activated mid-prompt. */
     private boolean isPayingMayCost(Player player) {
         return gameData.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice mc
-                && mc.playerId().equals(player.getId()) && mc.manaCost() != null;
+                && mc.playerId().equals(player.getId()) && mc.manaCost() != null
+                || gameData.interaction.activeInteraction() instanceof PendingInteraction.ColorChoice cc
+                && cc.playerId().equals(player.getId())
+                && cc.context() instanceof com.github.laxika.magicalvibes.model.ChoiceContext.CastStepChoice step
+                && step.step() == com.github.laxika.magicalvibes.model.CastStep.PAYMENT;
     }
 
     public void ensurePriority(Player player) {

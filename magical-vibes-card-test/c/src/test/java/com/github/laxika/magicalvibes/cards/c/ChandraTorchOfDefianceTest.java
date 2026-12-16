@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
 import com.github.laxika.magicalvibes.cards.b.BurstLightning;
 import com.github.laxika.magicalvibes.cards.f.FieryIntervention;
 import com.github.laxika.magicalvibes.cards.m.Millstone;
+import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.d.DeathsDuet;
 import com.github.laxika.magicalvibes.cards.g.GladecoverScout;
 import com.github.laxika.magicalvibes.cards.g.GorillaWarCry;
@@ -592,6 +593,54 @@ class ChandraTorchOfDefianceTest extends BaseCardTest {
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore - 3);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @CardUsed({Mountain.class})
+    @DisplayName("First +1 lets its caster tap mana for the exiled spell when the mana they have can't pay for it")
+    void firstPlusOneLetsCasterTapManaToPay() {
+        addReadyChandra(player1, 4);
+        Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        Card shock = new Shock();
+        harness.setLibrary(player1, List.of(shock));
+        int lifeBefore = gd.playerLifeTotals.get(player2.getId());
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player2.getId());
+
+        assertThat(harness.optionLabels(player1)).containsExactly("Pay", "Don't cast it");
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain));
+        harness.handleListChoice(player1, "Pay");
+        assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(shock));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore - 2);
+        assertThat(gd.findExiledCard(shock.getId())).isNull();
+        assertThat(mountain.isTapped()).isTrue();
+    }
+
+    @Test
+    @CardUsed({Mountain.class})
+    @DisplayName("First +1's exiled spell not paid for at the payment step isn't cast, stays exiled and deals 2 damage")
+    void firstPlusOneDealsDamageWhenPaymentDeclined() {
+        addReadyChandra(player1, 4);
+        Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
+        Card shock = new Shock();
+        harness.setLibrary(player1, List.of(shock));
+        int lifeBefore = gd.playerLifeTotals.get(player2.getId());
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.handleListChoice(player1, "Don't cast it");
+
+        assertThat(gd.stack).isEmpty();
+        assertThat(gd.findExiledCard(shock.getId())).isNotNull();
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore - 2);
+        assertThat(mountain.isTapped()).isFalse();
     }
 
     private Permanent addReadyChandra(Player player, int loyalty) {

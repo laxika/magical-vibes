@@ -19,5 +19,10 @@ public enum CastStep {
     /** The value of the X in its cost (CR 601.2b, 107.3). */
     X,
     /** Its targets (CR 601.2c). */
-    TARGETS
+    TARGETS,
+    /**
+     * Its payment, asked only when the mana its caster has can't pay its total cost but their mana abilities could
+     * add more: they activate them, then pay or don't cast it (CR 601.2g, 601.2h, 605.3a).
+     */
+    PAYMENT
 }

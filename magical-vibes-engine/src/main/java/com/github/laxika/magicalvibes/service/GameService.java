@@ -341,8 +341,8 @@ public class GameService {
     /**
      * Returns true if the given player is being asked to pay mana mid-resolution — a
      * "may pay" ability prompt, a pay-{X} amount prompt, a choice of how much to pay (Forgotten Lore,
-     * Winter's Chill), or a choice of permanents to pay mana for
-     * ({@code ChoosePermanentsEffect.PaidFor}). Per CR 605.3a, mana abilities
+     * Winter's Chill), a choice of permanents to pay mana for
+     * ({@code ChoosePermanentsEffect.PaidFor}), or a cast's payment step (CR 601.2g). Per CR 605.3a, mana abilities
      * may be activated whenever a rule or effect asks for a mana payment, even in the
      * middle of resolving a spell or ability.
      */
@@ -359,7 +359,9 @@ public class GameService {
             case PendingInteraction.ColorChoice cc ->
                     cc.playerId().equals(player.getId())
                             && (cc.context() instanceof ChoiceContext.ForgottenLorePaymentChoice
-                            || cc.context() instanceof ChoiceContext.WintersChillPaymentChoice);
+                            || cc.context() instanceof ChoiceContext.WintersChillPaymentChoice
+                            || cc.context() instanceof ChoiceContext.CastStepChoice step
+                            && step.step() == com.github.laxika.magicalvibes.model.CastStep.PAYMENT);
             case PendingInteraction.MultiPermanentChoice mc ->
                     mc.playerId().equals(player.getId())
                             && (mc.context() instanceof com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext.PayManaPerCreatureUntap

@@ -84,13 +84,34 @@ targets), `CastAnnouncer` (asks each open step with only legal answers; closes t
 there), `SpellCastingService.castDuringResolution` (face before the card moves, CR 712.8b),
 `CastSource.ResolutionCast.faces`. `ExileResolutionCastSupport` (Chandra, Torch of Defiance; Vaan, Street Thief) moved
 onto it; `PaidExileCastFaceChoice` and `PaidExileCastSpellTarget` are gone. This fixed its modal spells (always mode 0)
-and its kicker and X (never offered). Left for later runs: the price on `ResolutionCast` (run 1 only casts for the mana
-cost); a mana-ability window step (601.2g) before payment, which still fails and reverses when the pool can't pay;
-kicker announced before modes when it changes the mode count (`kickerChangesModeCount`); kickers with non-mana costs or
+and its kicker and X (never offered). Left for later runs: the price on `ResolutionCast` and a mana-ability window
+step (601.2g) before payment (both done in run 2a); kicker announced before modes when it changes the mode count (`kickerChangesModeCount`); kickers with non-mana costs or
 {X} (not offered, as before); modes of a modal double-faced card's back face (its X selects the face); a cancel option
 in mid-cast. The other pipeline resolution callers (`PermanentChoiceSpellHandlerService`, `ExileReducedCastSupport`,
 `ExileNormalCostCopySupport`, `OutsideGameNormalCostCastSupport`, `CopyImprintedCardAndMayCastCopyHandler`) still send
 fully announced requests.
+
+Run 2a (2026-12-16): the session prerequisites for family A, part 1. `CastStep.PAYMENT` (CR 601.2g): a session cast
+whose total cost the mana its caster has can't pay (`NotEnoughManaException`, now thrown by every "Not enough mana"
+check of the pipeline and `AdditionalSpellCostService`) stops before paying anything and asks "Pay" / "Don't cast it"
+while mana abilities may be activated (`GameService.isMayCostManaPayment`); it is asked only while their mana abilities
+could add mana, again after a "Pay" that still falls short, and "Don't cast it" reverses the cast like any failed one.
+`ResolutionCast.genericCost` / `forGeneric(n)`: the price, free (0) or "by paying {N}" (CR 118.9), honoured by the
+exile and outside-game cast checks (X is 0, CR 107.3b). A kicker is now offered on a free or priced cast too
+(CR 702.33a), checked with `kickerPayable` there. The AI and the simulator answer a payment step "Don't cast it" (they
+don't tap mana there; as before, such a cast fails), see 73c. Tests: `CastSessionServiceTest`.
+
+Family A is too big for one run. Its order: **2a** the session prerequisites: done, the payment step, the price and
+kicker on free casts; left, `CastSource.Library(ownerId, cardId, resolution)` for a card still in its library (taken out
+as the cast begins, put back on a stop or a failure), kicker before modes when it changes the mode count, the "[A] or
+[B]" additional-cost way step, and a follow-up that carries family A's riders (the "if you don't" destination: library
+top, bottom, shuffled in, stays exiled, hand; haste; sacrifice at the end step; the owner override; discover triggers).
+**2b** move the four `LibraryChoiceHandlerService.castCardWithoutPaying` entries onto the session (the
+`CAST_WITHOUT_PAYING` search destination; `handleCastWithoutPayingChoice`, reached from Strago and Relm, the
+look-at-the-top effects, `CastCardEffectHandler.offerCastFromLibrary` with its "by paying {N}" and cascade's library
+casts; discover; Abstract Performance's cast-one choice) and delete `LibraryCastModeChoice`,
+`PayFreeCastCostIncreaseEffect.LibraryCast` and `LibraryFreeCastFaceChoice`. **2c** `castCardFromLibraryWhileSearching`
+(Panglacial Wurm, Sunimret through `ReverseMiracleSupport`).
 
 `freeCastKickedIds` and `freeCastModeManaPaidIds` are shared by A–D and F; `resolutionCastAlternativeCostIds` is also
 read by the pipeline. The shared supports are `FreeCastTargetSupport` (259 lines), `ExileCastTargetSupport` (271),
@@ -208,7 +229,9 @@ entry 73's session prompts for each open step with its legal options, an agent c
 
 **Why it matters.** A step-by-step decision with a legal-option list is the action space a learning agent (MCTS or a
 reinforcement-learning policy) needs: no combinatorial cast actions and no illegal proposals to learn away. Pre-filling
-requests keeps a second view of cast legality in the AI.
+requests keeps a second view of cast legality in the AI. Today the AI and `GameSimulator` answer the session's payment
+step (`CastStep.PAYMENT`, entry 73 run 2a) "Don't cast it", since they don't activate mana abilities there: a
+resolution cast its mana pool can't already pay is never made by the AI.
 
 **Proposed direction.** Give the AI a cast-step answering interface over the session's prompts, used by MCTS and a
 future learning agent; the rule-based AIs may keep pre-filling requests. Coordinate with entries 77 (`legalCasts()`) and

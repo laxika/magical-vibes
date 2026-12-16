@@ -1374,7 +1374,7 @@ public class AdditionalSpellCostService {
         if (costs.additionalManaCost() != null
                 && !canAffordManaOption(gameData, player.getId(), card, costs.additionalManaCost().manaCost(),
                         gameData.playerManaPools.get(player.getId()), ownManaCostUnpaid)) {
-            throw new IllegalStateException(costs.chosenFrom() == null
+            throw new com.github.laxika.magicalvibes.service.spell.NotEnoughManaException(costs.chosenFrom() == null
                     ? "Not enough mana to pay " + costs.additionalManaCost().manaCost() + " for " + card.getName()
                     : mustPayMessage(costs.chosenFrom(), card));
         }
