@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.ScopedChoices;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.DynamicAmount;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
@@ -93,7 +94,8 @@ public class LandManaTypeSupport {
                 types.add(EnchantedPermanentBecomesTypeEffect.manaColorForLandSubtype(subtype));
             }
             for (ActivatedAbility ability : abilities) {
-                addManaTypesFromEffects(gameData, ability.getEffects(), land, types, visited);
+                addManaTypesFromEffects(gameData, ability.getEffects(), land, land.choicesFor(ability.getGainLink()), types,
+                        visited);
                 amount = Math.max(amount, fixedManaAmount(ability.getEffects()));
             }
         }
@@ -130,8 +132,8 @@ public class LandManaTypeSupport {
         return effect instanceof ManaProducingEffect;
     }
 
-    private void addManaTypesFromEffects(GameData gameData, List<CardEffect> effects,
-                                         Permanent source, Set<ManaColor> types, Set<UUID> visited) {
+    private void addManaTypesFromEffects(GameData gameData, List<CardEffect> effects, Permanent source,
+                                         ScopedChoices choices, Set<ManaColor> types, Set<UUID> visited) {
         for (CardEffect effect : effects) {
             if (effect instanceof AwardManaEffect mana) {
                 if (producesAnyMana(gameData, source, mana.amount())) {
@@ -174,7 +176,7 @@ public class LandManaTypeSupport {
                     types.addAll(ManaProductionSupport.commanderColorIdentity(gameData,
                             gameQueryService.findPermanentController(gameData, source.getId())));
                 } else if (mana.restriction() == ManaSpendRestriction.CHOSEN_COLORS) {
-                    source.getChosenColors().stream()
+                    choices.colors().stream()
                             .map(color -> ManaColor.valueOf(color.name()))
                             .forEach(types::add);
                 } else if (mana.restriction().readsObjectColors()) {
@@ -187,8 +189,8 @@ public class LandManaTypeSupport {
             } else if (effect instanceof AwardManaOfColorsEffect mana) {
                 types.addAll(mana.colors());
             } else if (effect instanceof AwardChosenColorManaEffect) {
-                if (source.getChosenColor() != null) {
-                    types.add(ManaColor.valueOf(source.getChosenColor().name()));
+                if (choices.color() != null) {
+                    types.add(ManaColor.valueOf(choices.color().name()));
                 }
             } else if (effect instanceof AwardHasteGrantingManaEffect mana) {
                 addIfNonNull(types, mana.color());

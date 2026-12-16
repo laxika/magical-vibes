@@ -1346,8 +1346,11 @@ public class ActivatedAbilityExecutionService {
                 snapshotEffects.add(new MustBlockSourceEffect(permanent.getId(),
                         mustBlock.targetRestriction(), mustBlock.untilEndOfCombat(), Subjects.source(),
                         mustBlock.blockers()));
-            } else if (effect instanceof AwardChosenColorManaEffect chosen && permanent.getChosenColor() != null) {
-                ManaColor chosenColor = ManaColor.valueOf(permanent.getChosenColor().name());
+            } else if (effect instanceof AwardChosenColorManaEffect chosen
+                    && permanent.choicesFor(ability.getGainLink()).color() != null) {
+                // The color chosen for this ability's own linked "choose a color" (CR 607.5a: undefined, adding
+                // nothing, when its copy effect or gain didn't bring that choice with it).
+                ManaColor chosenColor = ManaColor.valueOf(permanent.choicesFor(ability.getGainLink()).color().name());
                 snapshotEffects.add(chosen.restriction() == null
                         ? new AwardManaEffect(chosenColor)
                         : new AwardRestrictedManaEffect(chosenColor, 1, chosen.restriction()));

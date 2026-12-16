@@ -614,7 +614,7 @@ public class SubjectResolutionService {
                     : new CardTypePredicate(entry.getChosenCardType());
             case CardHasSourceChosenSubtypePredicate chosen -> {
                 Permanent source = sourceAsItIsOrLastWas(gameData, entry);
-                CardSubtype subtype = source == null ? null : source.getChosenSubtype();
+                CardSubtype subtype = source == null ? null : source.choicesFor(entry.getGainLink()).subtype();
                 if (subtype == null) {
                     yield new CardNotPredicate(new CardTruePredicate());
                 }
@@ -626,7 +626,7 @@ public class SubjectResolutionService {
             }
             case CardHasSourceChosenCardTypePredicate ignored -> {
                 Permanent source = sourceAsItIsOrLastWas(gameData, entry);
-                CardType type = source == null ? null : source.getChosenCardType();
+                CardType type = source == null ? null : source.choicesFor(entry.getGainLink()).cardType();
                 yield type == null ? new CardNotPredicate(new CardTruePredicate()) : new CardTypePredicate(type);
             }
             case CardAllOfPredicate all -> new CardAllOfPredicate(all.predicates().stream()

@@ -65,7 +65,7 @@ public class PreventDamageFromChosenSourceEffectHandler implements NormalEffectH
                     ? null
                     : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
             if (source == null) source = entry.getSourcePermanentSnapshot();
-            CardColor chosenColor = source == null ? null : source.getChosenColor();
+            CardColor chosenColor = source == null ? null : source.choicesFor(entry.getGainLink()).color();
             if (chosenColor == null) {
                 preventionSupport.broadcastNoPermanentsForDamageSourceChoice(gameData);
                 return;

@@ -50,7 +50,7 @@ public class AwardRestrictedManaEffectHandler implements NormalEffectHandlerBean
         UUID controllerId = entry.getControllerId();
         ManaPool pool = gameData.playerManaPools.get(controllerId);
         e.restriction().applyTo(pool, e.color(), amount, manaAbilityManaSupport.provenanceOf(gameData, source),
-                source != null ? source.getChosenSubtype() : null);
+                source != null ? source.choicesFor(entry.getGainLink()).subtype() : null);
 
         String playerName = gameData.playerIdToName.get(controllerId);
         String logEntry = playerName + " adds " + amount + " " + e.color().getCode()

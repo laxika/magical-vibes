@@ -147,34 +147,41 @@ Run only the touched test classes by FQCN. Don't commit.
 
 ---
 
-## 60. "As this enters" choices outside `LinkedChoice` ignore copy effects and gains
+## 61. The rest of a permanent's "as this enters" choices ignore copy effects and gains
 
-**Status:** open · **Found:** 2026-12-13, doing entry 42 (gained abilities' linked choices keyed by gain link)
+**Status:** open · **Found:** 2026-12-16, doing entry 60 (chosen color, name, type, card type, number and parity kept
+per `LinkedScope` in `ScopedChoices`)
 
-**Problem.** Only `LinkedChoice` choices are kept per `LinkedScope` (copy effect, gain link). The other "as this enters,
-choose …" results are plain `Permanent` fields read by whatever ability refers to "the chosen …": `chosenColor` /
-`chosenColors`, `chosenName`, `chosenSubtype`, `chosenCardType`, `chosenNumber`, `chosenManaValueParity` and others.
-`ActivatedAbilityExecutionService.snapshotEffects` bakes `permanent.getChosenColor()` into a gained or copied
-`AwardChosenColorManaEffect`. Read from the code, not yet pinned by a test: Vesuvan Doppelganger that entered as Voice of
-All choosing blue, then copying Quirion Elves, adds blue with the Elves' "one mana of the chosen color" ability.
+**Problem.** Entry 60 moved the chosen color, name, subtype, card type, number and parity into `ScopedChoices`, keyed by
+`LinkedScope` like `LinkedChoice`. Other choices are still plain `Permanent` fields that every copy and gained ability
+reads: `chosenMode` / `chosenModeByPlayer` (Siege, "choose Khans or Dragons"), `chosenPlayerIds` /
+`asEntersPlayerChooserId` / `rememberedTargetPlayerId` ("as this enters, choose an opponent"), `chosenAttackDirection`,
+`chosenCard`, `chosenExiledCard`, `chosenNumberDigits` / `crossedNumberDigitPositions`, `toymakersTrapChosenNumbers`
+and `chosenSacrificed...`. Some readers of the scoped values still read the permanent's own scope where a gained
+ability could be reading:
+- `AnyColorManaChoiceSupport.chosenPermanentColors` (`CHOSEN_COLORS` any-color mana) has only the source's id.
+- Target filters and predicates naming "the chosen type/name" (`PredicateEvaluationService`, `TargetLegalityService`)
+  have no gain link.
 
-**Why it matters.** CR 607.5a (its second example is exactly that Doppelganger): an ability whose linked "choose" ability
-was not copied or gained with it, or for which no choice was made, refers to an undefined choice and does nothing. CR 707.7
-and 607.5 scope the choices of copied and gained pairs the same way.
+An undefined chosen number reads as 0 rather than doing nothing (`ScopedChoices.number` is an `int`).
 
-**Proposed direction.** Move those choices under the same `LinkedScope` key as `LinkedChoice`, either as more
-`LinkedChoice` pairs with typed values or as a scoped map per choice kind. Readers then pass the scope the way the
-`LinkedChoice` readers pass `entry.getGainLink()`.
+**Why it matters.** CR 607.5a and 707.7: a copied or gained ability whose linked "choose" ability wasn't copied or
+gained with it refers to an undefined choice and does nothing. With these fields, a Vesuvan Doppelganger that entered as one
+opponent-choosing permanent and later copies another reads the opponent chosen for the first.
+
+**Proposed direction.** Fold the remaining choices into `ScopedChoices` (or `LinkedChoice` for the id-valued ones).
+Thread the gain link into the predicate and any-color readers the way the mana snapshot passes
+`ability.getGainLink()`. Make the number nullable once its readers handle "undefined".
 
 **Prompt to start it:**
 
 ```
-Do refactors-to-do.md entry 60: "as this enters" choices other than LinkedChoice (chosen color, name, creature type, card
-type, number, parity) must be scoped by copy effect and gain like LinkedChoice (CR 607.5a, 707.7). Read AGENTS.md,
-agent-docs/ARCHITECTURE.md and the "linked choice" rule in agent-docs/architecture/effect-building-blocks.md first; verify CR
-numbers with get_rule. Start with a failing test (Vesuvan Doppelganger as Voice of All choosing blue, then copying Quirion
-Elves: its chosen-color mana ability adds nothing), then propose the keying and show me before changing the readers. Run
-only the touched test classes by FQCN. Don't commit.
+Do refactors-to-do.md entry 61: move the remaining "as this enters" choices on Permanent (chosen mode, chosen players,
+attack direction, chosen card, chosen exiled card, number digits, Toymaker's Trap numbers, sacrificed snapshot) under
+LinkedScope like ScopedChoices / LinkedChoice (CR 607.5a, 707.7). Read AGENTS.md, agent-docs/ARCHITECTURE.md and the
+"linked choice" rules in agent-docs/architecture/effect-building-blocks.md first; verify CR numbers with get_rule. Start
+with a failing card test for one of them, then propose which fields go where before changing readers. Run only the
+touched test classes by FQCN. Don't commit.
 ```
 
 ---

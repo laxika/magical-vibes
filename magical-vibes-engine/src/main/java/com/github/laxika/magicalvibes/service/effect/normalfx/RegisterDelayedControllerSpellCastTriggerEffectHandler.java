@@ -48,6 +48,6 @@ public class RegisterDelayedControllerSpellCastTriggerEffectHandler implements N
         if (source == null) {
             source = entry.getSourcePermanentSnapshot();
         }
-        return source == null ? null : source.getChosenName();
+        return source == null ? null : source.choicesFor(entry.getGainLink()).name();
     }
 }

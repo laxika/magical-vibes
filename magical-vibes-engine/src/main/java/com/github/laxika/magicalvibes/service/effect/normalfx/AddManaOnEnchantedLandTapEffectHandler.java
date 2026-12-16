@@ -103,7 +103,7 @@ public class AddManaOnEnchantedLandTapEffectHandler implements NormalEffectHandl
             return;
         }
         if (mana instanceof AwardChosenColorManaEffect) {
-            CardColor chosenColor = source == null ? null : source.getChosenColor();
+            CardColor chosenColor = source == null ? null : source.choicesFor(entry.getGainLink()).color();
             if (chosenColor != null) {
                 TappedLandManaSupport.addAdditionalMana(gameData, gameLogService, entry, recipientId,
                         ManaColor.valueOf(chosenColor.name()), 1, provenance);

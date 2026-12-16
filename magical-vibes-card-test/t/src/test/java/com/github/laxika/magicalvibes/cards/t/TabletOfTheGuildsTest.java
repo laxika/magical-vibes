@@ -62,7 +62,7 @@ class TabletOfTheGuildsTest extends BaseCardTest {
     void gainsOneLifeForEachChosenColorInSpell() {
         harness.addToBattlefield(player1, new TabletOfTheGuilds());
         Permanent tablet = findPermanent(player1, "Tablet of the Guilds");
-        tablet.getChosenColors().addAll(List.of(CardColor.WHITE, CardColor.BLUE));
+        tablet.setChosenColors(List.of(CardColor.WHITE, CardColor.BLUE));
 
         harness.setHand(player1, List.of(createCreature("White Blue Creature",
                 List.of(CardColor.WHITE, CardColor.BLUE))));
@@ -80,7 +80,7 @@ class TabletOfTheGuildsTest extends BaseCardTest {
     void doesNotTriggerForUnchosenColors() {
         harness.addToBattlefield(player1, new TabletOfTheGuilds());
         Permanent tablet = findPermanent(player1, "Tablet of the Guilds");
-        tablet.getChosenColors().addAll(List.of(CardColor.WHITE, CardColor.BLUE));
+        tablet.setChosenColors(List.of(CardColor.WHITE, CardColor.BLUE));
 
         harness.setHand(player1, List.of(createCreature("Red Creature", List.of(CardColor.RED))));
         harness.addMana(player1, ManaColor.COLORLESS, 2);

@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.a.AncientDen;
 import com.github.laxika.magicalvibes.cards.a.AuriokTransfixer;
 import com.github.laxika.magicalvibes.cards.c.CopperMyr;
 import com.github.laxika.magicalvibes.cards.d.Duskworker;
+import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -21,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({QuicksilverElemental.class, Duskworker.class, AuriokTransfixer.class,
-        AncientDen.class, CopperMyr.class, TurnToFrog.class})
+        AncientDen.class, CopperMyr.class, TurnToFrog.class, QuirionElves.class})
 class QuicksilverElementalTest extends BaseCardTest {
 
     @Test
@@ -207,5 +208,23 @@ class QuicksilverElementalTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 1, 0, null, ancientDen.getId()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(ancientDen.isTapped()).isFalse();
+    }
+
+    @Test
+    @DisplayName("A gained chosen-color mana ability adds nothing: its linked color choice wasn't gained with it")
+    void gainedChosenColorManaAbilityHasNoChosenColor() {
+        Permanent quicksilver = addCreatureReady(player1, new QuicksilverElemental());
+        quicksilver.setChosenColor(CardColor.RED);
+        Permanent elves = addCreatureReady(player1, new QuirionElves());
+        elves.setChosenColor(CardColor.BLUE);
+
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.activateAbility(player1, 0, 0, null, elves.getId());
+        harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
+
+        harness.activateAbility(player1, 0, 2, null, null);
+
+        assertThat(quicksilver.isTapped()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
     }
 }

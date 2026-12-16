@@ -40,14 +40,14 @@ public class CreateTokenOfChosenColorAndSubtypeEffectHandler implements NormalEf
         if (source == null) {
             source = entry.getSourcePermanentSnapshot();
         }
-        if (source == null || source.getChosenColor() == null) {
+        if (source == null || source.choicesFor(entry.getGainLink()).color() == null) {
             return;
         }
 
-        CardColor chosenColor = source.getChosenColor();
+        CardColor chosenColor = source.choicesFor(entry.getGainLink()).color();
         CardSubtype subtype = tokenEffect.subtypeByColor().get(chosenColor);
         if (subtype == null) {
-            subtype = source.getChosenSubtype();
+            subtype = source.choicesFor(entry.getGainLink()).subtype();
         }
         if (subtype == null) {
             return;

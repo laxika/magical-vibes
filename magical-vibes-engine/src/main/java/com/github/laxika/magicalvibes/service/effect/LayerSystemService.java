@@ -1048,7 +1048,6 @@ public class LayerSystemService {
         h = mix(h, System.identityHashCode(p));
         h = mix(h, p.getId().hashCode());
         h = mix(h, p.getTimestamp());
-        h = mix(h, p.getChosenColorTimestamp());
         h = hashCard(h, p.getCard());
         h = mix(h, System.identityHashCode(p.getOriginalCard()));
         h = mix(h, p.getOriginalCard().getColorIdentity().hashCode());
@@ -1084,11 +1083,9 @@ public class LayerSystemService {
         h = mix(h, p.getHostedByRealmIds().hashCode());
         h = mix(h, p.getHostedByRealmIds().size());
         h = mix(h, p.getPairedWithId() == null ? 0 : p.getPairedWithId().hashCode());
-        h = mix(h, enumOrdinal(p.getChosenColor()));
-        h = mix(h, enumOrdinal(p.getChosenSubtype()));
-        h = mix(h, enumOrdinal(p.getSecondChosenSubtype()));
-        h = mix(h, enumOrdinal(p.getChosenManaValueParity()));
-        h = mix(h, p.getChosenName() == null ? 0 : p.getChosenName().hashCode());
+        // Every scope's choices: the chosen color feeds layer 3 (Swirl the Mists rewrites every color word to it) and
+        // layers 5/6 (chosen-color protection, Shifting Sky), and a copy effect ending reads an earlier scope's again.
+        h = mix(h, p.scopedChoicesHash());
         h = mix(h, p.getClassLevel());
         long chosenModeByPlayerSum = 0;
         for (Map.Entry<UUID, String> choice : p.getChosenModeByPlayer().entrySet()) {
@@ -1120,11 +1117,6 @@ public class LayerSystemService {
         h = mix(h, p.getFaceDownToughness());
         h = hashEnums(h, p.getFaceDownCardTypes());
         h = hashEnums(h, p.getFaceDownSubtypes());
-
-        // A chosen color feeds layer 3 (Swirl the Mists rewrites every color word to it) and
-        // layers 5/6 (chosen-color protection, Shifting Sky), so it must invalidate the cache.
-        h = mix(h, enumOrdinal(p.getChosenColor()));
-        h = mix(h, p.getChosenName() == null ? 0 : p.getChosenName().hashCode());
         return h;
     }
 

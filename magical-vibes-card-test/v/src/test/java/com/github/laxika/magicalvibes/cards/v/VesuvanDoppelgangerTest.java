@@ -3,8 +3,10 @@ package com.github.laxika.magicalvibes.cards.v;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.q.QuirionElves;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -14,7 +16,8 @@ import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({VesuvanDoppelganger.class, AirElemental.class, Forest.class, GrizzlyBears.class})
+@CardUsed({VesuvanDoppelganger.class, AirElemental.class, Forest.class, GrizzlyBears.class, VoiceOfAll.class,
+        QuirionElves.class})
 class VesuvanDoppelgangerTest extends BaseCardTest {
 
     @Test
@@ -176,6 +179,35 @@ class VesuvanDoppelgangerTest extends BaseCardTest {
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(choice.validIds()).contains(bears.getId(), doppelganger.getId())
                 .doesNotContain(forest.getId());
+    }
+
+    @Test
+    @DisplayName("A color chosen as it entered as another creature is undefined for a copied chosen-color mana ability")
+    void colorChosenUnderEarlierCopyIsUndefinedForLaterCopy() {
+        Permanent voice = harness.addToBattlefieldAndReturn(player2, new VoiceOfAll());
+        Permanent elves = harness.addToBattlefieldAndReturn(player2, new QuirionElves());
+        harness.castFromHand(player1, new VesuvanDoppelganger(), "{3}{U}{U}");
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, voice.getId());
+        harness.handleListChoice(player1, "BLUE");
+        Permanent doppelganger = findDoppelganger();
+        assertThat(doppelganger.getChosenColor()).isEqualTo(CardColor.BLUE);
+
+        advanceToUpkeep(player1);
+        harness.handlePermanentChosen(player1, elves.getId());
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        assertThat(doppelganger.getCard().getName()).isEqualTo("Quirion Elves");
+
+        gd.playerManaPools.get(player1.getId()).clear();
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(doppelganger), 1, null,
+                null);
+
+        assertThat(doppelganger.isTapped()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
     }
 
     private Permanent findDoppelganger() {

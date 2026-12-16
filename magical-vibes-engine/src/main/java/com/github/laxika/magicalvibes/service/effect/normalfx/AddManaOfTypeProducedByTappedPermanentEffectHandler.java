@@ -84,7 +84,7 @@ public class AddManaOfTypeProducedByTappedPermanentEffectHandler implements Norm
     /** The source's chosen color as mana, as the source is or was when the ability triggered; {@code null} if none. */
     private ManaColor sourceChosenColor(GameData gameData, StackEntry entry) {
         Permanent source = TappedLandManaSupport.sourcePermanent(gameData, gameQueryService, entry);
-        CardColor chosen = source == null ? null : source.getChosenColor();
+        CardColor chosen = source == null ? null : source.choicesFor(entry.getGainLink()).color();
         return chosen == null ? null : ManaColor.valueOf(chosen.name());
     }
 

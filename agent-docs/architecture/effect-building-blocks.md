@@ -243,6 +243,10 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   link), so a pair never reads another pair's choice, a copy only its own (CR 607.1, 707.7) and a gained ability only its gain's
   (CR 607.5, 607.5a). A resolving reader or writer passes `entry.getGainLink()`; a gainer stamps what it hands out with
   `withGainLink(LinkedScope.gainLink(id))`. A new pair gets a `LinkedChoice` constant.
+- "The chosen color / name / type / card type / number / parity" is kept per `LinkedScope` too, in a `ScopedChoices`
+  (`Permanent.choicesFor(gainLink)`, `updateChoices`); `getChosen...` / `setChosen...` are the own abilities' scope. A
+  reader or writer for a resolving or activated ability passes `entry.getGainLink()` / `ability.getGainLink()`, so a
+  copied or gained ability whose choice wasn't made for it reads none and does nothing (CR 607.5a).
 - An exile with a source records the copy effect of the ability that made it (`ExiledCardEntry.copyScopeId`, set by `GameData`'s
   exile funnel from the resolving entry's card, CR 113.7a). A linked "cards exiled with this" reader reads
   `GameData.getCardsExiledWith(sourceId, readingCard)`, `getExiledWithEntries` or `ExiledCardEntry.exiledWith`, the reading card

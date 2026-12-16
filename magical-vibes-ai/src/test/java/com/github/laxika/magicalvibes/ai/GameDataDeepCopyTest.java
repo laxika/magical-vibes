@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.rules.DamageHistory;
 import com.github.laxika.magicalvibes.model.rules.DamageRecord;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
+import com.github.laxika.magicalvibes.model.LinkedScope;
 import com.github.laxika.magicalvibes.testutil.LifeHistoryFixtures;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.service.battlefield.DelayedPermanentActions;
@@ -878,6 +879,25 @@ class GameDataDeepCopyTest {
 
         assertThat(copyPerm.getLinkedChoice(LinkedChoice.CHOSEN_PERMANENT)).isNull();
         assertThat(origPerm.getLinkedChoice(LinkedChoice.CHOSEN_PERMANENT)).isEqualTo(chosenId);
+    }
+
+    @Test
+    @DisplayName("Deep copy keeps a permanent's chosen values of each scope, and the copy's changes stay its own")
+    void deepCopyPreservesScopedChoicesIndependently() {
+        Permanent origPerm = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        String gainLink = LinkedScope.gainLink(UUID.randomUUID());
+        origPerm.setChosenColor(CardColor.BLUE);
+        origPerm.updateChoices(gainLink, choices -> choices.withName("Island"));
+
+        GameData copy = gd.simulationCopy();
+        Permanent copyPerm = copy.playerBattlefields.get(player1.getId()).getFirst();
+        assertThat(copyPerm.getChosenColor()).isEqualTo(CardColor.BLUE);
+        assertThat(copyPerm.choicesFor(gainLink).name()).isEqualTo("Island");
+        copyPerm.setChosenColor(CardColor.RED);
+        copyPerm.updateChoices(gainLink, choices -> choices.withName("Forest"));
+
+        assertThat(origPerm.getChosenColor()).isEqualTo(CardColor.BLUE);
+        assertThat(origPerm.choicesFor(gainLink).name()).isEqualTo("Island");
     }
 
     @Test

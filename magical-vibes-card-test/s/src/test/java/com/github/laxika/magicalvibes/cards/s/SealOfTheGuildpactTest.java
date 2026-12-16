@@ -121,7 +121,7 @@ class SealOfTheGuildpactTest extends BaseCardTest {
     @Test
     void doesNotReduceOpponentsSpells() {
         Permanent seal = harness.addToBattlefieldAndReturn(player2, new SealOfTheGuildpact());
-        seal.getChosenColors().addAll(List.of(CardColor.WHITE, CardColor.BLACK));
+        seal.setChosenColors(List.of(CardColor.WHITE, CardColor.BLACK));
         harness.setHand(player1, List.of(new SeleniaDarkAngel()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.WHITE, 1);
@@ -151,7 +151,7 @@ class SealOfTheGuildpactTest extends BaseCardTest {
 
     private Permanent addSealWithChosenColors(CardColor first, CardColor second) {
         Permanent seal = harness.addToBattlefieldAndReturn(player1, new SealOfTheGuildpact());
-        seal.getChosenColors().addAll(List.of(first, second));
+        seal.setChosenColors(List.of(first, second));
         return seal;
     }
 }

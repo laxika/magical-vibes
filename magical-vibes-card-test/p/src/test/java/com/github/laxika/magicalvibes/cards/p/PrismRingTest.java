@@ -57,7 +57,7 @@ class PrismRingTest extends BaseCardTest {
     @DisplayName("Casting a spell of the chosen color gains one life")
     void gainsOneLifeForChosenColorSpell() {
         Permanent ring = harness.addToBattlefieldAndReturn(player1, new PrismRing());
-        ring.getChosenColors().add(CardColor.GREEN);
+        ring.setChosenColors(List.of(CardColor.GREEN));
 
         harness.setHand(player1, List.of(createCreature("Green Creature", List.of(CardColor.GREEN))));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -74,7 +74,7 @@ class PrismRingTest extends BaseCardTest {
     @DisplayName("A multicolored spell including the chosen color still gains only one life")
     void gainsOnlyOneLifeForMulticoloredSpell() {
         Permanent ring = harness.addToBattlefieldAndReturn(player1, new PrismRing());
-        ring.getChosenColors().add(CardColor.GREEN);
+        ring.setChosenColors(List.of(CardColor.GREEN));
 
         harness.setHand(player1, List.of(createCreature("Green White Creature",
                 List.of(CardColor.GREEN, CardColor.WHITE))));
@@ -92,7 +92,7 @@ class PrismRingTest extends BaseCardTest {
     @DisplayName("A spell of another color does not trigger the ring")
     void doesNotTriggerForOtherColor() {
         Permanent ring = harness.addToBattlefieldAndReturn(player1, new PrismRing());
-        ring.getChosenColors().add(CardColor.GREEN);
+        ring.setChosenColors(List.of(CardColor.GREEN));
 
         harness.setHand(player1, List.of(createCreature("Red Creature", List.of(CardColor.RED))));
         harness.addMana(player1, ManaColor.COLORLESS, 2);
@@ -107,7 +107,7 @@ class PrismRingTest extends BaseCardTest {
     @Test
     void colorlessSpellDoesNotTrigger() {
         Permanent ring = harness.addToBattlefieldAndReturn(player1, new PrismRing());
-        ring.getChosenColors().add(CardColor.GREEN);
+        ring.setChosenColors(List.of(CardColor.GREEN));
         harness.setHand(player1, List.of(new BondedConstruct()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
@@ -121,7 +121,7 @@ class PrismRingTest extends BaseCardTest {
     @Test
     void opponentsChosenColorSpellDoesNotTrigger() {
         Permanent ring = harness.addToBattlefieldAndReturn(player1, new PrismRing());
-        ring.getChosenColors().add(CardColor.GREEN);
+        ring.setChosenColors(List.of(CardColor.GREEN));
         harness.setHand(player2, List.of(new LeafGilder()));
         harness.addMana(player2, ManaColor.GREEN, 2);
         harness.forceActivePlayer(player2);

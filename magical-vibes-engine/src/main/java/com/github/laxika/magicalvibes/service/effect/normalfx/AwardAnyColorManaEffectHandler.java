@@ -56,7 +56,7 @@ public class AwardAnyColorManaEffectHandler implements NormalEffectHandlerBean {
                 && entry.getTargetId() != null ? entry.getTargetId() : entry.getControllerId();
         boolean prompted = AnyColorManaChoiceSupport.beginColorChoice(interactionHandlerRegistry, gameQueryService, gameData,
                 colorChoicePlayerId, e, amount, manaAbilityManaSupport.provenanceOf(gameData, source),
-                source == null ? null : source.getChosenSubtype(),
+                source == null ? null : source.choicesFor(entry.getGainLink()).subtype(),
                 source == null ? null : source.getCard(), source == null ? null : source.getId(),
                 e.manaRecipientIsTargetPlayer() ? entry.getTargetId() : null,
                 source == null ? null : gameQueryService.getEffectiveColors(gameData, source));

@@ -43,7 +43,7 @@ public class GrantProtectionFromChosenColorUntilEndOfTurnEffectHandler implement
         if (source == null) {
             source = entry.getSourcePermanentSnapshot();
         }
-        CardColor chosenColor = source == null ? null : source.getChosenColor();
+        CardColor chosenColor = source == null ? null : source.choicesFor(entry.getGainLink()).color();
         if (chosenColor == null) {
             return;
         }

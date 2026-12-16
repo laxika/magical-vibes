@@ -272,7 +272,7 @@ public class PreventDamageEffectHandler implements NormalEffectHandlerBean {
             source = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         }
         PermanentPredicate sourcePredicate = resolveChosenSubtypePredicate(effect.sourcePredicate(),
-                source == null ? null : source.getChosenSubtype());
+                source == null ? null : source.choicesFor(entry.getGainLink()).subtype());
         if (sourcePredicate == null) {
             return;
         }

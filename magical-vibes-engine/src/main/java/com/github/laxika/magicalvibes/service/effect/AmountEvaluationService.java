@@ -30,6 +30,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.DepartureResult;
 import com.github.laxika.magicalvibes.model.ResolutionResults;
 import com.github.laxika.magicalvibes.model.SaturatingMath;
+import com.github.laxika.magicalvibes.model.ScopedChoices;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
@@ -1216,7 +1217,7 @@ public class AmountEvaluationService {
             case ChosenCreatureOrWarpedCardPower ignored ->
                     chosenCreatureOrWarpedCardPower(gameData, ctx);
             case ChosenNumberOnSource ignored ->
-                    ctx.sourcePermanent() == null ? 0 : ctx.sourcePermanent().getChosenNumber();
+                    ctx.sourcePermanent() == null ? 0 : sourceChoices(ctx).number();
         };
     }
 
@@ -3524,6 +3525,14 @@ public class AmountEvaluationService {
     }
 
     /**
+     * What the context's source chose for the abilities the resolving entry came from: its own, or those gained with
+     * the entry's ability (CR 607.5a); its own when no entry resolves (a characteristic-defining ability).
+     */
+    private static ScopedChoices sourceChoices(AmountContext ctx) {
+        return ctx.sourcePermanent().choicesFor(ctx.stackEntry() == null ? null : ctx.stackEntry().getGainLink());
+    }
+
+    /**
      * The triggering spell's effective colors among the colors the source chose ({@link TriggeringSpellChosenColorCount}):
      * the context's source is the live permanent, else the entry's snapshot of it (CR 608.2h).
      */
@@ -3532,7 +3541,7 @@ public class AmountEvaluationService {
         if (triggeringSpell == null || ctx.sourcePermanent() == null) {
             return 0;
         }
-        Set<CardColor> chosenColors = ctx.sourcePermanent().getChosenColors();
+        Set<CardColor> chosenColors = sourceChoices(ctx).colors();
         return (int) gameQueryService.getEffectiveCardColors(gameData, triggeringSpell).stream()
                 .filter(chosenColors::contains)
                 .count();

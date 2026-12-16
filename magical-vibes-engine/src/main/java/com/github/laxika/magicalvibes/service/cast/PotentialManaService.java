@@ -762,8 +762,9 @@ public class PotentialManaService {
                 anyColorAmount += Math.max(1, mana.estimatedWildcardMana());
             } else if (effect instanceof AwardChosenColorManaEffect chosen
                     && chosen.restriction() == null
-                    && permanent != null && permanent.getChosenColor() != null) {
-                fixed.merge(ManaColor.valueOf(permanent.getChosenColor().name()), 1, Integer::sum);
+                    && permanent != null && permanent.choicesFor(ability.getGainLink()).color() != null) {
+                fixed.merge(ManaColor.valueOf(permanent.choicesFor(ability.getGainLink()).color().name()), 1,
+                        Integer::sum);
             }
         }
         List<EnumMap<ManaColor, Integer>> baseOptions;

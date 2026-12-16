@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.ScopedChoices;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardChosenColorManaEffect;
@@ -59,13 +60,14 @@ public class ManaSourceColorSupport {
 
         Set<ManaColor> colors = EnumSet.noneOf(ManaColor.class);
         for (ActivatedAbility ability : abilities) {
-            addColors(gameData, ability.getEffects(), source, colors);
+            addColors(gameData, ability.getEffects(), source, source.choicesFor(ability.getGainLink()), colors);
         }
         colors.retainAll(ManaColor.COLORS);
         return Set.copyOf(colors);
     }
 
-    private void addColors(GameData gameData, List<CardEffect> effects, Permanent source, Set<ManaColor> colors) {
+    private void addColors(GameData gameData, List<CardEffect> effects, Permanent source, ScopedChoices choices,
+                           Set<ManaColor> colors) {
         for (CardEffect effect : effects) {
             if (effect instanceof AwardManaEffect mana) {
                 add(colors, mana.color());
@@ -75,7 +77,7 @@ public class ManaSourceColorSupport {
                     continue;
                 }
                 if (anyColor.restriction() == ManaSpendRestriction.CHOSEN_COLORS) {
-                    source.getChosenColors().stream()
+                    choices.colors().stream()
                             .map(color -> ManaColor.valueOf(color.name()))
                             .forEach(colors::add);
                 } else if (anyColor.restriction().readsObjectColors()) {
@@ -91,8 +93,8 @@ public class ManaSourceColorSupport {
             } else if (effect instanceof AwardRestrictedManaOfColorsEffect mana) {
                 colors.addAll(mana.colors());
             } else if (effect instanceof AwardChosenColorManaEffect) {
-                if (source.getChosenColor() != null) {
-                    add(colors, ManaColor.valueOf(source.getChosenColor().name()));
+                if (choices.color() != null) {
+                    add(colors, ManaColor.valueOf(choices.color().name()));
                 }
             } else if (effect instanceof AwardManaToChosenPlayerEffect mana) {
                 if (mana.anyColor()) {

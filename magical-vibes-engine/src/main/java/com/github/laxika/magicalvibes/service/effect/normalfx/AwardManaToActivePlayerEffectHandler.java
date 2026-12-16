@@ -80,7 +80,7 @@ public class AwardManaToActivePlayerEffectHandler implements NormalEffectHandler
             pool.add(effectiveColor, amount, provenance);
         } else {
             e.restriction().applyTo(pool, effectiveColor, amount, provenance,
-                    source != null ? source.getChosenSubtype() : null);
+                    source != null ? source.choicesFor(entry.getGainLink()).subtype() : null);
         }
 
         String playerName = gameData.playerIdToName.get(recipientId);

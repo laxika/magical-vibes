@@ -4725,7 +4725,8 @@ public class ConditionEvaluationService {
         if (attackedTargetId == null || source == null) {
             return false;
         }
-        int chosenNumber = source.getChosenNumber();
+        int chosenNumber = source.choicesFor(
+                ctx.resolvingEntry() == null ? null : ctx.resolvingEntry().getGainLink()).number();
         return gameData.playerBattlefields.values().stream()
                 .filter(java.util.Objects::nonNull)
                 .flatMap(List::stream)

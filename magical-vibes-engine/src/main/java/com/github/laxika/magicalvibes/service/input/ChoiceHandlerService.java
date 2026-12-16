@@ -1346,14 +1346,14 @@ public class ChoiceHandlerService {
         if (perm == null && gameData.pendingEffectResolutionEntry != null) {
             Permanent snapshot = gameData.pendingEffectResolutionEntry.getSourcePermanentSnapshot();
             if (snapshot != null && snapshot.getId().equals(permanentId)) {
-                snapshot.setChosenColor(color);
-                snapshot.setChosenColorChoiceMade(true);
+                snapshot.updateChoices(resolvingGainLink(gameData, snapshot),
+                        choices -> choices.withColor(color).withColorChoiceMade(true));
             }
         }
         if (perm != null) {
-            perm.setChosenColor(color);
-            perm.setChosenColorChoiceMade(true);
-            perm.setChosenColorTimestamp(gameData.nextTimestamp());
+            long timestamp = gameData.nextTimestamp();
+            perm.updateChoices(resolvingGainLink(gameData, perm),
+                    choices -> choices.withColor(color).withColorChoiceMade(true).withColorTimestamp(timestamp));
 
             gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " chooses " + color.name().toLowerCase() + " for " , perm.getCard(), "."));
             log.info("Game {} - {} chooses {} for {}", gameData.id, player.getUsername(), color, perm.getCard().getName());
@@ -2680,8 +2680,8 @@ public class ChoiceHandlerService {
                 source = resolving.getSourcePermanentSnapshot();
             }
             if (source != null) {
-                source.setChosenName(cardName);
-                source.getChosenNamesAtResolution().add(cardName);
+                source.updateChoices(resolvingGainLink(gameData, source),
+                        choices -> choices.withName(cardName).withNameChosenAtResolution(cardName));
                 if (resolving != null) {
                     resolving.setSourcePermanentSnapshot(new Permanent(source));
                 }
@@ -3940,8 +3940,7 @@ public class ChoiceHandlerService {
 
         Permanent permanent = gameQueryService.findPermanentById(gameData, ctx.permanentId());
         if (permanent != null) {
-            permanent.getChosenColors().clear();
-            permanent.getChosenColors().addAll(chosen);
+            permanent.setChosenColors(chosen);
             permanent.setChosenColorChoiceMade(true);
             gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " chooses "
                     + chosen.getFirst().name().toLowerCase() + " and "
@@ -3980,7 +3979,7 @@ public class ChoiceHandlerService {
         Permanent permanent = gameQueryService.findPermanentById(gameData, ctx.permanentId());
         if (permanent != null) {
             permanent.setChosenColor(null);
-            permanent.getChosenColors().addAll(chosen);
+            permanent.setChosenColors(chosen);
             if (chosen.size() == 1) {
                 permanent.setChosenColor(chosen.getFirst());
             }
@@ -4262,7 +4261,7 @@ public class ChoiceHandlerService {
                 perm.setBuddyListChoiceMade(true);
                 gameData.rerunCurrentEffectAfterInteraction = false;
             } else {
-                perm.setChosenSubtype(subtype);
+                perm.updateChoices(resolvingGainLink(gameData, perm), choices -> choices.withSubtype(subtype));
             }
 
             String choiceDescription = ctx.buddyListChoice()
@@ -4353,6 +4352,17 @@ public class ChoiceHandlerService {
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
+    /**
+     * The gain through which the resolving ability that asked for {@code permanent}'s choice came to it
+     * ({@code StackEntry.getGainLink()}), so the choice is kept for the abilities gained with it (CR 607.5); {@code null}
+     * for its own abilities and for a choice no ability of it is resolving to make ("as this enters").
+     */
+    private static String resolvingGainLink(GameData gameData, Permanent permanent) {
+        StackEntry resolving = gameData.pendingEffectResolutionEntry;
+        return resolving != null && permanent.getId().equals(resolving.getSourcePermanentId())
+                ? resolving.getGainLink() : null;
+    }
+
     private void handleSourceSubtypeChoice(GameData gameData, Player player, String subtypeName,
                                            ChoiceContext.SourceSubtypeChoice ctx) {
         PendingInteraction.ColorChoice active =
@@ -4366,7 +4376,7 @@ public class ChoiceHandlerService {
 
         Permanent source = gameQueryService.findPermanentById(gameData, ctx.permanentId());
         if (source != null) {
-            source.setChosenSubtype(subtype);
+            source.updateChoices(resolvingGainLink(gameData, source), choices -> choices.withSubtype(subtype));
             log.info("Game {} - {} secretly chooses creature type {} for {}", gameData.id,
                     player.getUsername(), subtype, source.getCard().getName());
             if (gameData.pendingEffectResolutionEntry == null) {
@@ -4501,7 +4511,7 @@ public class ChoiceHandlerService {
 
         Permanent perm = ctx.permanentId() == null ? null : gameQueryService.findPermanentById(gameData, ctx.permanentId());
         if (perm != null) {
-            perm.setChosenManaValueParity(parity);
+            perm.updateChoices(resolvingGainLink(gameData, perm), choices -> choices.withManaValueParity(parity));
 
             gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " chooses " + parityName.toLowerCase() + " for " , perm.getCard(), "."));
             log.info("Game {} - {} chooses {} for {}", gameData.id, player.getUsername(), parityName.toLowerCase(), perm.getCard().getName());
@@ -4528,7 +4538,7 @@ public class ChoiceHandlerService {
 
         Permanent perm = gameQueryService.findPermanentById(gameData, ctx.permanentId());
         if (perm != null) {
-            perm.setChosenNumber(chosen);
+            perm.updateChoices(resolvingGainLink(gameData, perm), choices -> choices.withNumber(chosen));
 
             sagaChapterService.completeReadAheadIfPresent(gameData, perm);
 
@@ -4918,11 +4928,9 @@ public class ChoiceHandlerService {
 
         Permanent perm = gameQueryService.findPermanentById(gameData, ctx.permanentId());
         if (perm != null) {
-            if (ctx.isSecondChoice()) {
-                perm.setSecondChosenSubtype(subtype);
-            } else {
-                perm.setChosenSubtype(subtype);
-            }
+            String gainLink = resolvingGainLink(gameData, perm);
+            perm.updateChoices(gainLink, choices -> ctx.isSecondChoice()
+                    ? choices.withSecondSubtype(subtype) : choices.withSubtype(subtype));
 
             gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " chooses " + subtype.getDisplayName() + " for " , perm.getCard(), "."));
             log.info("Game {} - {} chooses basic land type {} for {} (second={})",

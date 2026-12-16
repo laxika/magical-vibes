@@ -7,6 +7,7 @@ import lombok.Setter;
 
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
@@ -16,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
 
 @Getter
 public class Permanent {
@@ -185,44 +187,22 @@ public class Permanent {
      * or ceases to be a creature.
      */
     @Setter private UUID pairedWithId;
-    private CardColor chosenColor;
     /**
-     * Every color chosen for this permanent. Cards that choose a single color keep this in sync with
-     * {@link #chosenColor} (see {@link #setChosenColor(CardColor)}); cards that choose several
-     * distinct colors (Tablet of the Guilds) write here directly and leave {@code chosenColor} null.
+     * What each {@link LinkedScope} of this permanent's abilities chose ("the chosen color", "the chosen name", …);
+     * read with {@link #choicesFor(String)} or, for its own abilities, the {@code getChosen...} getters.
      */
-    private final Set<CardColor> chosenColors = EnumSet.noneOf(CardColor.class);
-    /** Whether an as-enters color choice has been completed, including an optional empty choice. */
-    @Setter private boolean chosenColorChoiceMade;
-
-    /** CR 613.7 timestamp of the latest color choice for this permanent's "becomes the chosen color" effect
-     *  (Puca's Eye): the effect is created when the choice is made, not when the permanent entered. */
-    @Setter private long chosenColorTimestamp;
-    @Setter private String chosenName;
-    /** Names chosen by resolving abilities of this permanent during its current battlefield visit. */
-    private final Set<String> chosenNamesAtResolution = new HashSet<>();
-    /** Second card name chosen "as this enters" when two players each name a card
-     *  (Null Chamber: the controller's pick → {@link #chosenName}, the opponent's → here). */
-    @Setter private String secondChosenName;
-    @Setter private CardSubtype chosenSubtype;
+    @Getter(AccessLevel.NONE)
+    private final Map<LinkedScope, ScopedChoices> scopedChoices = new HashMap<>();
     /** Whether this permanent has completed its custom buddy-list choice as it entered. */
     @Setter private boolean buddyListChoiceMade;
-    @Setter private CardType chosenCardType;
     /** Card types checked on an associated tracker list, separate from permanent counters. */
     private final Set<CardType> trackedSpellCardTypes = EnumSet.noneOf(CardType.class);
     /** Identifies the characteristics supplying the current tracker, so new copy lists start empty. */
     @Setter private UUID trackedSpellCardTypesSourceCardId;
-    /** Second basic land type chosen "as this enters" when the card chooses two types
-     *  (Illusionary Terrain: first type → {@link #chosenSubtype}, second → here). */
-    @Setter private CardSubtype secondChosenSubtype;
     @Setter private String chosenMode;
     @Setter private AttackDirection chosenAttackDirection;
     /** Mode chosen by each player for an entering permanent whose ability says each player chooses. */
     private final Map<UUID, String> chosenModeByPlayer = new HashMap<>();
-    /** The number last chosen for this permanent by a "choose a number between X and Y" effect
-     *  (e.g. Shapeshifter). Read by {@link com.github.laxika.magicalvibes.model.amount.ChosenNumberOnSource}
-     *  to drive a characteristic-defining P/T. Defaults to 0 until a number is chosen. */
-    @Setter private int chosenNumber;
     /** Numbers already chosen for The Toymaker's Trap while this permanent remains on the battlefield. */
     private final Set<Integer> toymakersTrapChosenNumbers = new HashSet<>();
     /** The ten digits written down by Duelists' Convocation International. */
@@ -246,7 +226,6 @@ public class Permanent {
     /** Room doors unlocked on this permanent, in door order. This state survives turn resets. */
     @Getter(AccessLevel.NONE)
     private final Set<Integer> unlockedRoomDoors = new HashSet<>();
-    @Setter private ManaValueParity chosenManaValueParity;
     /**
      * What this permanent's linked abilities chose, by pair and by the abilities they are ({@link LinkedScope}: the
      * copy effect supplying them, and the gain they came through); read with {@link #getLinkedChoice(LinkedChoice)}.
@@ -688,23 +667,13 @@ public class Permanent {
         this.lastAttachedTo = source.lastAttachedTo;
         this.hostedByRealmIds.addAll(source.hostedByRealmIds);
         this.pairedWithId = source.pairedWithId;
-        this.chosenColor = source.chosenColor;
-        this.chosenColors.addAll(source.chosenColors);
-        this.chosenColorChoiceMade = source.chosenColorChoiceMade;
-        this.chosenColorTimestamp = source.chosenColorTimestamp;
-        this.chosenName = source.chosenName;
-        this.chosenNamesAtResolution.addAll(source.chosenNamesAtResolution);
-        this.secondChosenName = source.secondChosenName;
-        this.chosenSubtype = source.chosenSubtype;
+        this.scopedChoices.putAll(source.scopedChoices);
         this.buddyListChoiceMade = source.buddyListChoiceMade;
-        this.chosenCardType = source.chosenCardType;
         this.trackedSpellCardTypes.addAll(source.trackedSpellCardTypes);
         this.trackedSpellCardTypesSourceCardId = source.trackedSpellCardTypesSourceCardId;
-        this.secondChosenSubtype = source.secondChosenSubtype;
         this.chosenMode = source.chosenMode;
         this.chosenAttackDirection = source.chosenAttackDirection;
         this.chosenModeByPlayer.putAll(source.chosenModeByPlayer);
-        this.chosenNumber = source.chosenNumber;
         this.toymakersTrapChosenNumbers.addAll(source.toymakersTrapChosenNumbers);
         this.chosenNumberDigits = List.copyOf(source.chosenNumberDigits);
         this.crossedNumberDigitPositions.addAll(source.crossedNumberDigitPositions);
@@ -712,7 +681,6 @@ public class Permanent {
         this.chosenModeLabels.addAll(source.chosenModeLabels);
         this.chosenModeLabelsThisTurn.addAll(source.chosenModeLabelsThisTurn);
         this.unlockedRoomDoors.addAll(source.unlockedRoomDoors);
-        this.chosenManaValueParity = source.chosenManaValueParity;
         this.linkedChoices.putAll(source.linkedChoices);
         this.rememberedTargetPlayerId = source.rememberedTargetPlayerId;
         this.chosenPlayerIds.addAll(source.chosenPlayerIds);
@@ -1682,16 +1650,154 @@ public class Permanent {
     }
 
     /**
-     * Records the single color chosen for this permanent, keeping {@link #getChosenColors()} in sync so
-     * effects that read the whole chosen-color set (a chosen-color spell-cast watcher, for instance)
-     * see it too.
+     * What the abilities this permanent gained through {@code gainLink} chose ({@code null}: its own abilities), under
+     * the copy effect supplying its abilities (CR 607.5, 607.5a, 707.7); {@link ScopedChoices#NONE} when they chose
+     * nothing.
+     */
+    public ScopedChoices choicesFor(String gainLink) {
+        return choicesFor(new LinkedScope(card.getCopyScopeId(), gainLink));
+    }
+
+    /** What the abilities {@code scope} names chose; {@link ScopedChoices#NONE} when they chose nothing. */
+    public ScopedChoices choicesFor(LinkedScope scope) {
+        return scopedChoices.getOrDefault(scope, ScopedChoices.NONE);
+    }
+
+    /** What this permanent's own abilities chose, under the copy effect supplying them. */
+    public ScopedChoices ownChoices() {
+        return choicesFor((String) null);
+    }
+
+    /**
+     * Records what the abilities {@code scope} names chose, for a resolving ability whose card is the one it was
+     * activated or triggered from (CR 113.7a) rather than this permanent's current one.
+     */
+    public void updateChoices(LinkedScope scope, UnaryOperator<ScopedChoices> update) {
+        ScopedChoices updated = update.apply(choicesFor(scope));
+        if (updated.equals(ScopedChoices.NONE)) {
+            scopedChoices.remove(scope);
+        } else {
+            scopedChoices.put(scope, updated);
+        }
+    }
+
+    /** Records what the abilities this permanent gained through {@code gainLink} chose ({@code null}: its own). */
+    public void updateChoices(String gainLink, UnaryOperator<ScopedChoices> update) {
+        updateChoices(new LinkedScope(card.getCopyScopeId(), gainLink), update);
+    }
+
+    /** Records what this permanent's own abilities chose, under the copy effect supplying them. */
+    public void updateOwnChoices(UnaryOperator<ScopedChoices> update) {
+        updateChoices((String) null, update);
+    }
+
+    /** A hash of every choice this permanent keeps, for state fingerprints. */
+    public int scopedChoicesHash() {
+        return scopedChoices.hashCode();
+    }
+
+    /** The single color this permanent's own abilities chose; {@code null} when none (or several) was. */
+    public CardColor getChosenColor() {
+        return ownChoices().color();
+    }
+
+    /** Every color this permanent's own abilities chose. Unmodifiable. */
+    public Set<CardColor> getChosenColors() {
+        return ownChoices().colors();
+    }
+
+    /**
+     * Records the single color this permanent's own abilities chose, as its only chosen color, so effects that read
+     * the whole chosen-color set (a chosen-color spell-cast watcher, for instance) see it too.
      */
     public void setChosenColor(CardColor chosenColor) {
-        this.chosenColor = chosenColor;
-        this.chosenColors.clear();
-        if (chosenColor != null) {
-            this.chosenColors.add(chosenColor);
-        }
+        updateOwnChoices(choices -> choices.withColor(chosenColor));
+    }
+
+    /** Records every color this permanent's own abilities chose (Tablet of the Guilds), keeping the single color. */
+    public void setChosenColors(Collection<CardColor> chosenColors) {
+        updateOwnChoices(choices -> choices.withColors(chosenColors));
+    }
+
+    public boolean isChosenColorChoiceMade() {
+        return ownChoices().colorChoiceMade();
+    }
+
+    public void setChosenColorChoiceMade(boolean made) {
+        updateOwnChoices(choices -> choices.withColorChoiceMade(made));
+    }
+
+    public long getChosenColorTimestamp() {
+        return ownChoices().colorTimestamp();
+    }
+
+    public void setChosenColorTimestamp(long timestamp) {
+        updateOwnChoices(choices -> choices.withColorTimestamp(timestamp));
+    }
+
+    public String getChosenName() {
+        return ownChoices().name();
+    }
+
+    public void setChosenName(String chosenName) {
+        updateOwnChoices(choices -> choices.withName(chosenName));
+    }
+
+    /** Names chosen by resolving abilities of this permanent during its current battlefield visit. Unmodifiable. */
+    public Set<String> getChosenNamesAtResolution() {
+        return ownChoices().namesAtResolution();
+    }
+
+    public String getSecondChosenName() {
+        return ownChoices().secondName();
+    }
+
+    public void setSecondChosenName(String chosenName) {
+        updateOwnChoices(choices -> choices.withSecondName(chosenName));
+    }
+
+    public CardSubtype getChosenSubtype() {
+        return ownChoices().subtype();
+    }
+
+    public void setChosenSubtype(CardSubtype chosenSubtype) {
+        updateOwnChoices(choices -> choices.withSubtype(chosenSubtype));
+    }
+
+    public CardSubtype getSecondChosenSubtype() {
+        return ownChoices().secondSubtype();
+    }
+
+    public void setSecondChosenSubtype(CardSubtype chosenSubtype) {
+        updateOwnChoices(choices -> choices.withSecondSubtype(chosenSubtype));
+    }
+
+    public CardType getChosenCardType() {
+        return ownChoices().cardType();
+    }
+
+    public void setChosenCardType(CardType chosenCardType) {
+        updateOwnChoices(choices -> choices.withCardType(chosenCardType));
+    }
+
+    /**
+     * The number this permanent's own abilities chose or noted (Shapeshifter, a noted life total), read by
+     * {@link com.github.laxika.magicalvibes.model.amount.ChosenNumberOnSource}; 0 until one is.
+     */
+    public int getChosenNumber() {
+        return ownChoices().number();
+    }
+
+    public void setChosenNumber(int chosenNumber) {
+        updateOwnChoices(choices -> choices.withNumber(chosenNumber));
+    }
+
+    public ManaValueParity getChosenManaValueParity() {
+        return ownChoices().manaValueParity();
+    }
+
+    public void setChosenManaValueParity(ManaValueParity parity) {
+        updateOwnChoices(choices -> choices.withManaValueParity(parity));
     }
 
     public boolean isRoomDoorUnlocked(int doorIndex) {

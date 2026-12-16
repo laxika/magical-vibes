@@ -35,11 +35,11 @@ public class RevealTargetHandDrawIfExactlyChosenNumberOfChosenColorEffectHandler
         if (source == null) {
             source = entry.getSourcePermanentSnapshot();
         }
-        if (source == null || source.getChosenColor() == null || entry.getXValue() <= 0) {
+        if (source == null || source.choicesFor(entry.getGainLink()).color() == null || entry.getXValue() <= 0) {
             return;
         }
 
-        CardColor chosenColor = source.getChosenColor();
+        CardColor chosenColor = source.choicesFor(entry.getGainLink()).color();
         List<Card> hand = gameData.playerHands.getOrDefault(entry.getTargetId(), List.of());
         long matchingCards = hand.stream()
                 .filter(card -> gameQueryService.getEffectiveCardColors(gameData, card).contains(chosenColor))
