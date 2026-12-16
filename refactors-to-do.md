@@ -179,42 +179,6 @@ only the touched test classes by FQCN. Don't commit.
 
 ---
 
-## 61. Casts made while something resolves still fall back to a permanent's alternative cost by affordability
-
-**Status:** open; every cast a player makes (from hand, the command zone, another player's hand, the top of a library,
-exile, outside the game, the battlefield or a graveyard) names its alternative cost or permission and never falls back
-(2026-12-15); only casts an effect makes while it resolves still do ·
-**Found:** 2026-12-13, doing entry 43 (a hand cast names every alternative cost it pays)
-
-**Problem.** A mana payment outside the hand's cast pipeline (`SpellCastingService.computeSpellManaPaymentInternal`
-with no `GameData.castSource` and a zone other than the hand or the command zone) still pays a permanent's "rather than
-pay the mana cost" (Jodah, Fist of Suns, Kentaro, Demon of Fate's Design, Nissa) by itself when the mana cost can't be
-paid (`CastingCostService.findAffordableAlternativeCostSelection`), and never when it can. Those payments are the casts
-an effect makes while it resolves and pays for: `payResolutionExileCastCost`, `castCardFromLibraryWhileSearching`, the
-free-cast queue's graveyard casts (`ExileFreeCastQueueSupport`), `SplitCardCastSupport` and
-`AlternativeCostPaymentSupport`'s spell-cost payments from a zone other than the hand.
-
-**Why it matters.** CR 601.2b and 118.9a: the player picks the one alternative cost, also for a cast made during a
-resolution. Such a cast whose mana cost can be paid can't be made for Jodah's {W}{U}{B}{R}{G}, and one that can pay
-either gets whichever the engine finds first.
-
-**Proposed direction.** Offer a permanent's alternative costs in those casts' prompts (as the hand list does,
-`GameQueryService.handAlternativeCosts` with `HandAlternativeCost.Source.GRANTED_BY_PERMANENT`), carry the chosen id on
-the answer, and drop the fallback, so `findAffordableAlternativeCostSelection` is left to the views' playability checks.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 61: let casts an effect makes while it resolves name a permanent's alternative cost
-(Jodah, Kentaro, Demon of Fate's Design, Nissa) and drop the affordability fallback in
-SpellCastingService.computeSpellManaPaymentInternal. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then
-casting-stack.md ("A hand cast names the alternative cost it pays"). Verify CR 601.2b and 118.9a with get_rule. Start
-with a failing card test: a card an effect lets be cast from the graveyard while it resolves, with an affordable mana
-cost, cast for Jodah's {W}{U}{B}{R}{G}. Run only the touched test classes by FQCN. Don't commit.
-```
-
----
-
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

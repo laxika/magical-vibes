@@ -104,6 +104,18 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
             return;
         }
 
+        if (context instanceof ChoiceContext.ResolutionCastAlternativeCostChoice
+                || context instanceof ChoiceContext.LibrarySearchCastAlternativeCostChoice) {
+            // The mana cost comes first, greyed out when the AI's mana can't pay it: then the first alternative cost.
+            String chosen = interaction.keys().stream()
+                    .filter(key -> !interaction.disabledOptions().contains(key))
+                    .findFirst()
+                    .orElse(interaction.keys().getFirst());
+            log.info("AI: Paying the cost \"{}\" for a resolution cast in game {}", chosen, gameId);
+            answerWith(ctx, interaction, chosen);
+            return;
+        }
+
         if (context instanceof ChoiceContext.SplitFreeCastMoreTargetsChoice) {
             // Optional extra targets of a free split half: cast with the targets already chosen.
             String done = interaction.keys().getLast();

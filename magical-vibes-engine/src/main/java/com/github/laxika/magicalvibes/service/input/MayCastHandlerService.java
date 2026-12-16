@@ -1449,7 +1449,15 @@ public class MayCastHandlerService {
             finishGraveyardCast(gameData);
             return;
         }
+        // A cast that pays its mana cost names the cost it pays before its X (CR 601.2b, 118.9a): that mana cost, or an
+        // alternative cost a permanent offers it through its mana payment, with which X is 0 (CR 107.3b).
+        if (!manaCostNotPaid && freeCastCostAnnouncementSupport.asksAlternativeCost(gameData, player.getId(),
+                spellCard, cardToCast.getId(), Zone.GRAVEYARD,
+                new PayFreeCastCostIncreaseEffect.GraveyardCardCast(ability, castEffect, chosenX, chosenModes))) {
+            return;
+        }
         if (chosenX == null && !manaCostNotPaid
+                && !FreeCastCostAnnouncementSupport.announcesAlternativeCost(gameData, cardToCast.getId())
                 && gameData.manaCostOf(spellCard) != null && gameData.manaCostOf(spellCard).hasX()) {
             int tax = castingCostService.getCastCostModifier(
                     gameData, player.getId(), spellCard, 0, Zone.GRAVEYARD);

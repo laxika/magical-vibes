@@ -2691,4 +2691,40 @@ class SpellCastingServiceTest {
                 .filter(invocation -> invocation.getMethod().getName().equals("cast"))
                 .count();
     }
+
+    @Nested
+    @DisplayName("Paying a resolution cast's mana as the cost it named")
+    class PayingAnnouncedAlternativeCost {
+
+        @Test
+        @DisplayName("A named alternative cost is the cast's announcement only while its payment runs")
+        void namedAlternativeCostIsAnnouncedDuringThePaymentOnly() {
+            String jodahsCost = HandAlternativeCost.permanentCostId(UUID.randomUUID());
+            gd.announcedAlternativeCostId = "outer";
+
+            String seen = svc.payingAnnouncedAlternativeCost(gd, jodahsCost, () -> gd.announcedAlternativeCostId);
+
+            assertThat(seen).isEqualTo(jodahsCost);
+            assertThat(gd.announcedAlternativeCostId).isEqualTo("outer");
+        }
+
+        @Test
+        @DisplayName("The mana cost, or no named cost, leaves the announcement as it is")
+        void manaCostOrNothingNamedLeavesTheAnnouncement() {
+            assertThat(svc.payingAnnouncedAlternativeCost(gd, HandAlternativeCost.MANA_COST_ID,
+                    () -> gd.announcedAlternativeCostId)).isNull();
+            assertThat(svc.payingAnnouncedAlternativeCost(gd, null, () -> gd.announcedAlternativeCostId)).isNull();
+        }
+
+        @Test
+        @DisplayName("The announcement is restored when the payment fails")
+        void announcementRestoredWhenThePaymentFails() {
+            String jodahsCost = HandAlternativeCost.permanentCostId(UUID.randomUUID());
+
+            assertThatThrownBy(() -> svc.payingAnnouncedAlternativeCost(gd, jodahsCost, () -> {
+                throw new IllegalStateException("Not enough mana");
+            })).isInstanceOf(IllegalStateException.class);
+            assertThat(gd.announcedAlternativeCostId).isNull();
+        }
+    }
 }

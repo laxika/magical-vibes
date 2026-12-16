@@ -5008,6 +5008,21 @@ class GameQueryServiceTest {
         }
 
         @Test
+        @DisplayName("A cast paying its mana cost from a graveyard may pay a permanent's cost instead, not the card's own")
+        void manaPaymentAlternativeCostsListOnlyThePermanentsCosts() {
+            Card jodah = new Card();
+            jodah.addStaticEffect(new AlternativeCostForSpellsEffect("{W}{U}{B}{R}{G}", null));
+            Permanent jodahPermanent = addPermanent(player1Id, jodah);
+            Card spell = createCreature("Spell", 2, 2, CardColor.RED);
+            spell.addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{5}"))));
+
+            assertThat(gqs.manaPaymentAlternativeCosts(gd, player1Id, spell, Zone.GRAVEYARD)).containsExactly(
+                    HandAlternativeCost.byPermanent(jodahPermanent.getId(),
+                            new AlternateHandCast(List.of(new ManaCastingCost("{W}{U}{B}{R}{G}"))), null, false));
+            assertThat(gqs.manaPaymentAlternativeCosts(gd, player2Id, spell, Zone.GRAVEYARD)).isEmpty();
+        }
+
+        @Test
         @DisplayName("Lists each permanent's nonzero mana cost under that permanent's id, and not a free one")
         void listsEachPermanentsNonzeroManaCostUnderItsId() {
             Card jodah = new Card();

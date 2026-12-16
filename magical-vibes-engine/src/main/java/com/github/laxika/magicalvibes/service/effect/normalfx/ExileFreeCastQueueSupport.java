@@ -1185,10 +1185,13 @@ public class ExileFreeCastQueueSupport {
         PaymentSnapshot beforeMana = beforePayment(gameData, gct.controllerId());
         int lifeBeforeMana = gameData.getLife(gct.controllerId());
         try {
-            entry.setPhyrexianManaPaidWithLife(spellCastingService.paySpellManaCostFromNonHandZone(gameData,
-                    gct.controllerId(), spellCard, gct.xValue(), Zone.GRAVEYARD, gct.anyManaType(),
-                    gct.withoutPayingManaCost() ? "{" + gct.baseGenericCost() + "}" : null,
-                    gct.tieredManaCost() == null ? "" : gct.tieredManaCost()));
+            // The cost its caster named before its targets: its mana cost or a permanent's alternative cost (CR 118.9a).
+            entry.setPhyrexianManaPaidWithLife(spellCastingService.payingAnnouncedAlternativeCost(gameData,
+                    FreeCastCostAnnouncementSupport.announcedAlternativeCostId(gameData, gct.cardToCast().getId()),
+                    () -> spellCastingService.paySpellManaCostFromNonHandZone(gameData,
+                            gct.controllerId(), spellCard, gct.xValue(), Zone.GRAVEYARD, gct.anyManaType(),
+                            gct.withoutPayingManaCost() ? "{" + gct.baseGenericCost() + "}" : null,
+                            gct.tieredManaCost() == null ? "" : gct.tieredManaCost())));
         } catch (IllegalStateException unpayable) {
             return false;
         }
@@ -1318,6 +1321,7 @@ public class ExileFreeCastQueueSupport {
         gameData.freeCastKickedIds.remove(cardId);
         gameData.freeCastKickerXValues.remove(cardId);
         gameData.freeCastCostsLeftToPay.remove(cardId);
+        gameData.resolutionCastAlternativeCostIds.remove(cardId);
     }
 
     /**

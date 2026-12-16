@@ -5,6 +5,9 @@ import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
+import com.github.laxika.magicalvibes.model.LifeCastingCost;
+import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -27,11 +30,14 @@ import com.github.laxika.magicalvibes.model.effect.PutCounterOnControlledCreatur
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
+import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.input.LibraryChoiceHandlerService;
@@ -52,7 +58,9 @@ import org.springframework.stereotype.Component;
  * when its caster has a choice; the answer is kept by the id of the card cast ({@link GameData#freeCastKickedIds},
  * {@link GameData#freeCastAnnouncedCostWays}) and the cast flow is entered again as its {@code PausedCast} says. The
  * flow then reads {@link #announcedEffects}, whose costs are paid after the targets
- * ({@link ExileFreeCastQueueSupport#beginSacrificeCostIfNeeded}, CR 601.2h).
+ * ({@link ExileFreeCastQueueSupport#beginSacrificeCostIfNeeded}, CR 601.2h). A spell an effect casts paying its mana
+ * cost announces the same way whether it pays that cost or an alternative cost a permanent offers it
+ * ({@link #asksAlternativeCost}, CR 118.9a).
  */
 @Component
 public class FreeCastCostAnnouncementSupport {
@@ -107,6 +115,12 @@ public class FreeCastCostAnnouncementSupport {
     @Autowired
     @Lazy
     private ManaSpendRules manaSpendRules;
+    @Autowired
+    @Lazy
+    private CastingCostService castingCostService;
+    @Autowired
+    @Lazy
+    private PotentialManaService potentialManaService;
 
     public FreeCastCostAnnouncementSupport(AdditionalSpellCostService additionalSpellCostService,
                                            GameQueryService gameQueryService,
@@ -210,6 +224,120 @@ public class FreeCastCostAnnouncementSupport {
             }
         }
         return false;
+    }
+
+    /**
+     * Asks which cost {@code card}'s cast pays, when an effect casts it from {@code zone} while it resolves paying its
+     * mana cost and its caster could pay an alternative cost a permanent or a "next spell" permission offers it through
+     * its mana payment instead (Jodah, Kentaro, Demon of Fate's Design, Nissa;
+     * {@link CastingCostService#payableManaPaymentAlternativeCosts}): the caster names one or the mana cost
+     * (CR 601.2b, 118.9a), and the cast pays only the one named
+     * ({@link com.github.laxika.magicalvibes.service.spell.SpellCastingService#payingAnnouncedAlternativeCost}). Asked
+     * once per cast; the answer is kept by {@code cardId} ({@link GameData#resolutionCastAlternativeCostIds}) and the
+     * cast flow is entered again as {@code resume} says. The mana cost is offered greyed out when the mana the caster
+     * has and could make doesn't pay it.
+     *
+     * @return whether the question was asked
+     */
+    public boolean asksAlternativeCost(GameData gameData, UUID playerId, Card card, UUID cardId, Zone zone,
+                                       PayFreeCastCostIncreaseEffect.PausedCast resume) {
+        if (gameData.resolutionCastAlternativeCostIds.containsKey(cardId)) {
+            return false;
+        }
+        PendingInteraction.ColorChoice question = alternativeCostQuestion(gameData, playerId, card, zone,
+                new ChoiceContext.ResolutionCastAlternativeCostChoice(playerId, cardId, card, zone, resume));
+        if (question == null) {
+            return false;
+        }
+        interactionHandlerRegistry.begin(gameData, question);
+        return true;
+    }
+
+    /**
+     * The question naming the cost {@code playerId}'s cast of {@code card} from {@code zone} pays, answered through
+     * {@code context}: its mana cost ({@link HandAlternativeCost#MANA_COST_ID}, greyed out when the mana the caster has
+     * and could make doesn't pay it) or each alternative cost they could pay through its mana payment
+     * ({@link CastingCostService#payableManaPaymentAlternativeCosts}); null when there is none of those.
+     */
+    public PendingInteraction.ColorChoice alternativeCostQuestion(GameData gameData, UUID playerId, Card card,
+                                                                  Zone zone, ChoiceContext context) {
+        ManaPool manaWindow = potentialManaService.buildManaWindowPool(gameData, playerId);
+        List<HandAlternativeCost> alternatives = castingCostService.payableManaPaymentAlternativeCosts(gameData,
+                playerId, card, zone, manaWindow);
+        if (alternatives.isEmpty()) {
+            return null;
+        }
+        String manaCost = gameData.baseManaCostOf(card);
+        List<ChoiceOption> options = new ArrayList<>();
+        options.add(new ChoiceOption(HandAlternativeCost.MANA_COST_ID,
+                GameText.plain("Mana cost " + (manaCost == null || manaCost.isEmpty() ? "{0}" : manaCost))));
+        for (HandAlternativeCost alternative : alternatives) {
+            options.add(new ChoiceOption(alternative.id(), alternativeCostLabel(gameData, alternative)));
+        }
+        List<String> disabled = manaCostPayable(gameData, playerId, card, zone, manaCost)
+                ? List.of() : List.of(HandAlternativeCost.MANA_COST_ID);
+        return new PendingInteraction.ColorChoice(playerId, null, null, context, options,
+                GameText.builder().text("Choose the cost to pay for ").ref(FaceDownVisibility.ref(gameData, card))
+                        .text(".").build(), disabled);
+    }
+
+    /** Answers the question {@link #asksAlternativeCost} asked with the cost {@code costId} names, and the cast goes on. */
+    public void completeAlternativeCostChoice(GameData gameData, Player player, String costId,
+                                              ChoiceContext.ResolutionCastAlternativeCostChoice context) {
+        if (!player.getId().equals(context.playerId())) {
+            throw new IllegalStateException("Not your choice");
+        }
+        gameData.interaction.clearAwaitingInput();
+        gameData.resolutionCastAlternativeCostIds.put(context.cardId(), costId);
+        resume(gameData, player, context.cardId(), context.card(), context.zone(), context.resume());
+    }
+
+    /**
+     * What a player reads for {@code alternative}: the permanent that offers it and what it pays (its mana, or the life
+     * or energy it pays), or the life a "next spell" permission lets them pay.
+     */
+    public GameText alternativeCostLabel(GameData gameData, HandAlternativeCost alternative) {
+        String payment = alternative.energyPayment() > 0 ? "pay " + alternative.energyPayment() + " energy"
+                : alternative.cast().getCost(LifeCastingCost.class).map(life -> "pay " + life.amount() + " life")
+                .orElseGet(() -> alternative.cast().getCost(ManaCastingCost.class)
+                        .map(ManaCastingCost::manaCost).orElse(""));
+        Permanent source = alternative.sourcePermanentId() == null ? null
+                : gameQueryService.findPermanentById(gameData, alternative.sourcePermanentId());
+        if (source == null) {
+            return GameText.plain(Character.toUpperCase(payment.charAt(0)) + payment.substring(1));
+        }
+        return GameText.builder().ref(FaceDownVisibility.ref(gameData, source)).text(": " + payment).build();
+    }
+
+    /**
+     * Whether the mana {@code playerId} has and could make pays {@code manaCost}, {@code card}'s mana cost, with its
+     * cost changes for a cast from {@code zone} (CR 601.2f).
+     */
+    private boolean manaCostPayable(GameData gameData, UUID playerId, Card card, Zone zone, String manaCost) {
+        ManaCost cost = new ManaCost(manaCost == null || manaCost.isEmpty() ? "{0}" : manaCost);
+        int modifier = castingCostService.getCastCostModifier(gameData, playerId, card, 0, zone);
+        cost = modifier >= 0 ? cost.increasedBy(new ManaCost("{" + modifier + "}"))
+                : cost.reducedBy(new ManaCost("{" + -modifier + "}"));
+        return freeCastCostIncreaseSupport.manaPayableWithManaAbilities(gameData, playerId,
+                new ManaPaidFor.Spell(card).withCast(ManaPaidFor.CastFacts.from(zone)), cost);
+    }
+
+    /**
+     * The cost the cast of the card with id {@code cardId} an effect makes while it resolves announced it pays
+     * ({@link #asksAlternativeCost}), {@link HandAlternativeCost#MANA_COST_ID} for its mana cost, or {@code null} when it
+     * announced none.
+     */
+    public static String announcedAlternativeCostId(GameData gameData, UUID cardId) {
+        return gameData.resolutionCastAlternativeCostIds.get(cardId);
+    }
+
+    /**
+     * Whether the cast of the card with id {@code cardId} announced an alternative cost rather than its mana cost
+     * ({@link #asksAlternativeCost}): its X is then 0, as that cost has no {X} (CR 107.3b).
+     */
+    public static boolean announcesAlternativeCost(GameData gameData, UUID cardId) {
+        String announced = announcedAlternativeCostId(gameData, cardId);
+        return announced != null && !HandAlternativeCost.MANA_COST_ID.equals(announced);
     }
 
     /**
@@ -574,7 +702,7 @@ public class FreeCastCostAnnouncementSupport {
                                              KickerEffect kicker,
                                              com.github.laxika.magicalvibes.model.AnyManaSpending spending) {
         if (kicker.hasManaCost()) {
-            String spellCost = gameData.baseManaCostOf(card);
+            String spellCost = paidManaCost(gameData, playerId, card, zone);
             if (kickerHasX(kicker) && (kicker.hasXColorRestriction()
                     || spellCost != null && new ManaCost(spellCost).hasX()
                     || maxKickerX(gameData, playerId, card, zone, kicker, true)
@@ -589,6 +717,21 @@ public class FreeCastCostAnnouncementSupport {
         }
         return nonManaKickerCosts(kicker).stream().allMatch(cost ->
                 additionalSpellCostService.alternativeSatisfiable(gameData, playerId, card, cost, true));
+    }
+
+    /**
+     * The mana a cast of {@code card} from {@code zone} that pays its mana cost pays as that cost: the mana of the
+     * alternative cost it announced ({@link #asksAlternativeCost}), "" for life or energy, else its mana cost.
+     */
+    private String paidManaCost(GameData gameData, UUID playerId, Card card, Zone zone) {
+        if (announcesAlternativeCost(gameData, card.getId())) {
+            String alternative = castingCostService.manaPaymentAlternativeManaCost(gameData, playerId, card, zone,
+                    announcedAlternativeCostId(gameData, card.getId()));
+            if (alternative != null) {
+                return alternative;
+            }
+        }
+        return gameData.baseManaCostOf(card);
     }
 
     /**
@@ -644,6 +787,7 @@ public class FreeCastCostAnnouncementSupport {
         gameData.freeCastModeManaPaidIds.remove(cardId);
         gameData.freeCastKickerDecidedIds.remove(cardId);
         gameData.freeCastCostsLeftToPay.remove(cardId);
+        gameData.resolutionCastAlternativeCostIds.remove(cardId);
     }
 
     /** {@code card}'s kicker, its own or perpetually granted ({@link GameData#kickerOf}), or null. */

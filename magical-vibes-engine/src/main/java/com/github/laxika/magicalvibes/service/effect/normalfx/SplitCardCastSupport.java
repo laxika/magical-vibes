@@ -51,6 +51,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Predicate;
 import java.util.stream.IntStream;
@@ -277,6 +278,20 @@ public class SplitCardCastSupport {
 
         ExileFreeCastQueueSupport.PreparedModalCast prepared = prepare(gameData, cast, context.effect(), modeIndex);
         List<CardEffect> spellEffects = prepared.effects();
+        UUID physicalCardId = cast.physicalCard().getId();
+        // A cast that pays the half's mana cost names the cost it pays after its half and before its X (CR 601.2b,
+        // 118.9a): that mana cost, or an alternative cost a permanent offers it through its mana payment; the answer
+        // completes the half choice again.
+        if (paysOwnManaCost(gameData, cast, prepared.card())
+                && freeCastCostAnnouncementSupport.asksAlternativeCost(gameData, cast.controllerId(), prepared.card(),
+                physicalCardId, costZone(cast), new PayFreeCastCostIncreaseEffect.AfterModes(
+                        new PayFreeCastCostIncreaseEffect.SplitCast(new SplitCardCast.Targeting(cast,
+                                prepared.card(), exileCastTargetSupport.mapCardTypeToSpellType(prepared.card()),
+                                spellEffects, prepared.effectiveXValue(),
+                                modeEncoding(context.effect(), modeIndex), List.of())),
+                        context, chosenLabel))) {
+            return;
+        }
         if (paysFreeCastCostIncreases(cast)) {
             // A free cast announces its kicker and the way it pays an "[A] or [B]" additional cost after its half and
             // before its targets (CR 601.2b); each answer completes the half choice again. Its additional costs, taken
@@ -302,9 +317,10 @@ public class SplitCardCastSupport {
                 exileCastTargetSupport.mapCardTypeToSpellType(prepared.card()), spellEffects,
                 prepared.effectiveXValue(), modeEncoding(context.effect(), modeIndex), List.of());
         // A cost with {X} that will be paid has X announced now, before targets (CR 601.2b). A
-        // free cast leaves X at 0 (CR 107.3b).
+        // free cast, or one paying an alternative cost without {X}, leaves X at 0 (CR 107.3b).
         String cost = costToPay(gameData, cast, prepared.card());
-        if (cast.payManaCost() && cost != null && new ManaCost(cost).hasX()) {
+        if (cast.payManaCost() && cost != null && new ManaCost(cost).hasX()
+                && !FreeCastCostAnnouncementSupport.announcesAlternativeCost(gameData, physicalCardId)) {
             ManaPool pool = potentialManaService.buildManaWindowPool(gameData, cast.controllerId());
             int maxX = Math.max(0, new ManaCost(cost).calculateMaxX(pool, castingContext(gameData, cast, pool),
                     costModifier(gameData, cast, prepared.card())));
@@ -467,7 +483,23 @@ public class SplitCardCastSupport {
         }
         ManaPool pool = potentialManaService.buildManaWindowPool(gameData, cast.controllerId());
         return new ManaCost(cost).canPay(pool, castingContext(gameData, cast, pool), 0,
-                costModifier(gameData, cast, half));
+                costModifier(gameData, cast, half))
+                // Its caster may name an alternative cost a permanent offers rather than the mana cost (CR 118.9).
+                || paysOwnManaCost(gameData, cast, half) && !castingCostService.payableManaPaymentAlternativeCosts(
+                        gameData, controllerId, half, costZone(cast), pool).isEmpty();
+    }
+
+    /**
+     * Whether the cast pays the half's own mana cost, which its caster may pay a permanent's alternative cost rather
+     * than (CR 118.9): not an alternative cost such as miracle, an exile permission's replacement cost or life, and not
+     * the card Word of Command plays from its hand.
+     */
+    private boolean paysOwnManaCost(GameData gameData, SplitCardCast cast, Card half) {
+        SplitCardCast.ExileCast exileCast = cast.exileCast();
+        return cast.payManaCost() && cast.alternativeManaCost() == null
+                && !(exileCast != null && exileCast.payLifeEqualToManaValue())
+                && !(cast.origin() instanceof SplitCardCast.WordOfCommandCast)
+                && Objects.equals(costToPay(gameData, cast, half), gameData.baseManaCostOf(half));
     }
 
     /** The payment for casting the split card {@code cast} casts, from {@code pool}. */
@@ -684,14 +716,22 @@ public class SplitCardCastSupport {
         }
         if (cast.payManaCost()) {
             try {
-                if (cast.sourceZone() == Zone.EXILE) {
-                    spellCastingService.payResolutionExileCastCost(gameData, controllerId, card,
-                            targeting.xValue(), cast.anyManaType(),
-                            exileCast != null && exileCast.payLifeEqualToManaValue());
-                } else {
-                    spellCastingService.paySpellManaCostFromNonHandZone(gameData, controllerId, card,
-                            targeting.xValue(), cast.sourceZone(), cast.anyManaType(), cast.alternativeManaCost());
-                }
+                // The cost its caster named after its half: its mana cost or a permanent's alternative cost (CR 118.9a).
+                String announcedCost = FreeCastCostAnnouncementSupport.announcedAlternativeCostId(gameData,
+                        cast.physicalCard().getId());
+                spellCastingService.payingAnnouncedAlternativeCost(gameData, announcedCost, () -> {
+                    if (cast.sourceZone() == Zone.EXILE) {
+                        spellCastingService.payResolutionExileCastCost(gameData, controllerId, card,
+                                targeting.xValue(), cast.anyManaType(),
+                                exileCast != null && exileCast.payLifeEqualToManaValue());
+                    } else {
+                        spellCastingService.paySpellManaCostFromNonHandZone(gameData, controllerId, card,
+                                targeting.xValue(), cast.sourceZone(), cast.anyManaType(),
+                                cast.alternativeManaCost());
+                    }
+                    return null;
+                });
+                gameData.resolutionCastAlternativeCostIds.remove(cast.physicalCard().getId());
             } catch (IllegalStateException | IllegalArgumentException unpaid) {
                 returnToSourceZone(gameData, cast);
                 gameLogService.append(gameData, GameLog.cardThen(cast.physicalCard(),

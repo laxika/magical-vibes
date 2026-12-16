@@ -247,14 +247,22 @@ public class FreeCastCostIncreaseSupport {
     }
 
     /**
-     * The mana a graveyard cast pays, as one total (CR 601.2f): its mana cost with X as announced, or the generic mana
-     * it is cast for instead (CR 118.9), with a chosen tier's or kicker's cost, plus its cost increases and less its
-     * reductions.
+     * The mana a graveyard cast pays, as one total (CR 601.2f): its mana cost with X as announced, the mana of the
+     * permanent's alternative cost it named instead ({@link FreeCastCostAnnouncementSupport#asksAlternativeCost}), or the
+     * generic mana it is cast for instead (CR 118.9), with a chosen tier's or kicker's cost, plus its cost increases and
+     * less its reductions.
      */
     private ManaCost graveyardCastManaCost(GameData gameData, PermanentChoiceContext.GraveyardCastSpellTarget gct,
                                            Card spellCard) {
         ManaCost printed = gameData.manaCostOf(spellCard);
+        String alternative = FreeCastCostAnnouncementSupport.announcesAlternativeCost(gameData,
+                gct.cardToCast().getId())
+                ? castingCostService.manaPaymentAlternativeManaCost(gameData, gct.controllerId(), spellCard,
+                Zone.GRAVEYARD, FreeCastCostAnnouncementSupport.announcedAlternativeCostId(gameData,
+                        gct.cardToCast().getId()))
+                : null;
         String base = gct.withoutPayingManaCost() ? "{" + gct.baseGenericCost() + "}"
+                : alternative != null ? (alternative.isEmpty() ? "{0}" : alternative)
                 : printed == null ? "{0}" : printed.toManaCostString().replace("{X}", "{" + gct.xValue() + "}");
         ManaCost cost = new ManaCost(base + (gct.tieredManaCost() == null ? "" : gct.tieredManaCost()));
         int modifier = castingCostService.getCastCostModifier(gameData, gct.controllerId(), spellCard, gct.xValue(),

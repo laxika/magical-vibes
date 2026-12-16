@@ -2572,4 +2572,85 @@ class CastingCostServiceTest {
                     .isEmpty();
         }
     }
+
+    @Nested
+    @DisplayName("Alternative costs a resolution cast pays through its mana payment")
+    class ManaPaymentAlternativeCosts {
+
+        private final Card spell = new Card();
+        private Permanent jodah;
+        private HandAlternativeCost jodahsCost;
+
+        @org.junit.jupiter.api.BeforeEach
+        void addJodah() {
+            spell.setManaCost("{4}{G}{G}");
+            Card source = new Card();
+            source.addStaticEffect(new AlternativeCostForSpellsEffect("{W}{U}{B}{R}{G}", new CardTruePredicate()));
+            jodah = new Permanent(source);
+            gd.playerBattlefields.get(player1Id).add(jodah);
+            jodahsCost = HandAlternativeCost.byPermanent(jodah.getId(),
+                    new AlternateHandCast(List.of(new ManaCastingCost("{W}{U}{B}{R}{G}"))), null, false);
+            lenient().when(gameQueryService.manaPaymentAlternativeCosts(gd, player1Id, spell, Zone.GRAVEYARD))
+                    .thenReturn(List.of(jodahsCost));
+            lenient().when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), eq(gd), eq(player1Id)))
+                    .thenReturn(true);
+        }
+
+        private ManaPool pool(ManaColor... colors) {
+            ManaPool pool = new ManaPool();
+            for (ManaColor color : colors) {
+                pool.add(color);
+            }
+            return pool;
+        }
+
+        @Test
+        @DisplayName("Offers a permanent's alternative cost the mana pays")
+        void offersAPayableAlternativeCost() {
+            assertThat(svc.payableManaPaymentAlternativeCosts(gd, player1Id, spell, Zone.GRAVEYARD,
+                    pool(ManaColor.WHITE, ManaColor.BLUE, ManaColor.BLACK, ManaColor.RED, ManaColor.GREEN)))
+                    .containsExactly(jodahsCost);
+        }
+
+        @Test
+        @DisplayName("Leaves out a permanent's alternative cost the mana doesn't pay")
+        void leavesOutAnUnpayableAlternativeCost() {
+            assertThat(svc.payableManaPaymentAlternativeCosts(gd, player1Id, spell, Zone.GRAVEYARD,
+                    pool(ManaColor.WHITE, ManaColor.BLUE, ManaColor.BLACK, ManaColor.RED, ManaColor.RED)))
+                    .isEmpty();
+        }
+
+        @Test
+        @DisplayName("Selects only the alternative cost the cast names")
+        void selectsOnlyTheNamedAlternativeCost() {
+            ManaPool wubrg = pool(ManaColor.WHITE, ManaColor.BLUE, ManaColor.BLACK, ManaColor.RED, ManaColor.GREEN);
+
+            assertThat(svc.alternativeCostSelection(gd, player1Id, spell, wubrg, paid -> 0, Zone.GRAVEYARD, null))
+                    .isNull();
+            assertThat(svc.alternativeCostSelection(gd, player1Id, spell, wubrg, paid -> 0, Zone.GRAVEYARD,
+                    HandAlternativeCost.MANA_COST_ID)).isNull();
+            var selection = svc.alternativeCostSelection(gd, player1Id, spell, wubrg, paid -> 0, Zone.GRAVEYARD,
+                    jodahsCost.id());
+            assertThat(selection).isNotNull();
+            assertThat(selection.paidManaCost()).isEqualTo("{W}{U}{B}{R}{G}");
+            assertThat(selection.sourcePermanentId()).isEqualTo(jodah.getId());
+        }
+
+        @Test
+        @DisplayName("Gives the mana the named alternative cost pays, none for life, and nothing for a cost that doesn't apply")
+        void givesTheNamedAlternativeCostsMana() {
+            HandAlternativeCost life = HandAlternativeCost.nextSpellLife(
+                    new AlternateHandCast(List.of(new LifeCastingCost(6))),
+                    new com.github.laxika.magicalvibes.model.effect.PayLifeEqualToSpellManaValueCost());
+            when(gameQueryService.manaPaymentAlternativeCosts(gd, player1Id, spell, Zone.GRAVEYARD))
+                    .thenReturn(List.of(jodahsCost, life));
+
+            assertThat(svc.manaPaymentAlternativeManaCost(gd, player1Id, spell, Zone.GRAVEYARD, jodahsCost.id()))
+                    .isEqualTo("{W}{U}{B}{R}{G}");
+            assertThat(svc.manaPaymentAlternativeManaCost(gd, player1Id, spell, Zone.GRAVEYARD, life.id()))
+                    .isEmpty();
+            assertThat(svc.manaPaymentAlternativeManaCost(gd, player1Id, spell, Zone.GRAVEYARD,
+                    HandAlternativeCost.permanentCostId(UUID.randomUUID()))).isNull();
+        }
+    }
 }

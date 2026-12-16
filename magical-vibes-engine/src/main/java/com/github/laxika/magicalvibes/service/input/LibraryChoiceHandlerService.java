@@ -2368,10 +2368,52 @@ public class LibraryChoiceHandlerService
                 List.of(followUp.selectedCardFollowUp().effectIfNoCardChosen()));
     }
 
+    /**
+     * Casts {@code card} from the searched library ({@link SpellCastingService#castCardFromLibraryWhileSearching}),
+     * then the search goes on. When its caster could pay an alternative cost a permanent offers it rather than its mana
+     * cost, they first name the cost it pays (CR 601.2b, 118.9a,
+     * {@link FreeCastCostAnnouncementSupport#alternativeCostQuestion}), and the cast is made with the answer
+     * ({@link #completeLibrarySearchCastAlternativeCostChoice}).
+     */
     private void handleLibrarySearchCast(GameData gameData, Player player,
                                          PendingInteraction.LibrarySearch activeSearch, Card card) {
+        PendingInteraction.ColorChoice costQuestion = freeCastCostAnnouncementSupport.alternativeCostQuestion(
+                gameData, player.getId(), card, Zone.LIBRARY,
+                new ChoiceContext.LibrarySearchCastAlternativeCostChoice(activeSearch, card));
+        if (costQuestion != null) {
+            interactionHandlerRegistry.begin(gameData, costQuestion);
+            return;
+        }
+        castFromSearchedLibrary(gameData, player, activeSearch, card, null);
+    }
+
+    /**
+     * Answers the cost question {@link #handleLibrarySearchCast} asked: the card is cast paying the cost
+     * {@code costId} names, and the search goes on. A cast that can't pay it leaves the search as it was.
+     */
+    public void completeLibrarySearchCastAlternativeCostChoice(GameData gameData, Player player, String costId,
+                                                                ChoiceContext.LibrarySearchCastAlternativeCostChoice
+                                                                        context) {
+        PendingInteraction.LibrarySearch search = context.search();
+        if (!player.getId().equals(search.params().playerId())) {
+            throw new IllegalStateException("Not your choice");
+        }
+        try {
+            castFromSearchedLibrary(gameData, player, search, context.card(), costId);
+        } catch (IllegalStateException unpayable) {
+            beginLibrarySearch(gameData, search);
+            throw unpayable;
+        }
+    }
+
+    private void castFromSearchedLibrary(GameData gameData, Player player,
+                                         PendingInteraction.LibrarySearch activeSearch, Card card,
+                                         String alternativeCostId) {
         LibrarySearchParams librarySearch = activeSearch.params();
-        spellCastingService.castCardFromLibraryWhileSearching(gameData, player, librarySearch.playerId(), card);
+        spellCastingService.payingAnnouncedAlternativeCost(gameData, alternativeCostId, () -> {
+            spellCastingService.castCardFromLibraryWhileSearching(gameData, player, librarySearch.playerId(), card);
+            return null;
+        });
         gameData.interaction.clearAwaitingInput();
 
         continueLibrarySearchAfterLibraryAction(gameData, player, activeSearch, card);

@@ -2256,6 +2256,19 @@ public class GameQueryService {
                 .map(evidence -> HandAlternativeCost.granted(HandAlternativeCost.Source.GRANTED_COLLECT_EVIDENCE,
                         new AlternateHandCast(List.of()), evidence))
                 .ifPresent(costs::add);
+        costs.addAll(manaPaymentAlternativeCosts(gameData, playerId, card, sourceZone));
+        return List.copyOf(costs);
+    }
+
+    /**
+     * The alternative costs {@code playerId} may pay rather than {@code card}'s mana cost through the spell's mana
+     * payment as they cast it from {@code sourceZone} (CR 118.9): the life a "next spell" permission of theirs lets them
+     * pay, then each permanent's "rather than pay the mana cost" ({@link #permanentAlternativeCosts}). A cast an effect
+     * makes while it resolves, paying its mana cost, offers these. Whether one can be paid is the caster's to check.
+     */
+    public List<HandAlternativeCost> manaPaymentAlternativeCosts(GameData gameData, UUID playerId, Card card,
+                                                                 Zone sourceZone) {
+        List<HandAlternativeCost> costs = new ArrayList<>();
         if (gameData.hasNextSpellPayLifeEqualToManaValue(playerId)) {
             costs.add(HandAlternativeCost.nextSpellLife(
                     new AlternateHandCast(List.of(new LifeCastingCost(gameData.manaValueOf(card)))),
@@ -2286,8 +2299,8 @@ public class GameQueryService {
     }
 
     /**
-     * The "rather than pay the mana cost" each permanent {@code playerId} controls offers {@code card} cast from hand,
-     * one per permanent (CR 118.9): a nonzero mana cost (Jodah, Fist of Suns, Kentaro's {X}, a warp cost such as
+     * The "rather than pay the mana cost" each permanent {@code playerId} controls offers {@code card} cast from
+     * {@code sourceZone}, one per permanent (CR 118.9): a nonzero mana cost (Jodah, Fist of Suns, Kentaro's {X}, a warp cost such as
      * Tannuk's), life equal to its mana value (Demon of Fate's Design) or energy (Nissa, Worldsoul Speaker), while the
      * permanent's restrictions (its controller's turn, once each turn, a mana value cap) allow it. A zero cost isn't
      * one: it is a free cast, which applies by itself. Whether it can be paid is the caster's to check.

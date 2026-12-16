@@ -1,10 +1,17 @@
 package com.github.laxika.magicalvibes.cards.j;
 
 import com.github.laxika.magicalvibes.cards.c.CrawWurm;
+import com.github.laxika.magicalvibes.cards.f.FireIce;
+import com.github.laxika.magicalvibes.cards.g.GaleWaterdeepProdigy;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HarnessTheStorm;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
+import com.github.laxika.magicalvibes.cards.m.MagmaticChasm;
+import com.github.laxika.magicalvibes.cards.o.Overrun;
 import com.github.laxika.magicalvibes.cards.w.WizardsRetort;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -18,7 +25,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({JodahArchmageEternal.class, CrawWurm.class, GrizzlyBears.class, LightningBolt.class,
-        JayasImmolatingInferno.class, WizardsRetort.class})
+        JayasImmolatingInferno.class, WizardsRetort.class, HarnessTheStorm.class, MagmaticChasm.class,
+        Overrun.class, GaleWaterdeepProdigy.class, FireIce.class})
 class JodahArchmageEternalTest extends BaseCardTest {
 
     @Test
@@ -263,5 +271,121 @@ class JodahArchmageEternalTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.findExiledCard(wurm.getId())).isNotNull();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(5);
+    }
+
+    @Test
+    @DisplayName("A card an effect lets be cast from a graveyard, with an affordable mana cost, can be cast for WUBRG")
+    void graveyardResolutionCastForWubrgWhenItsManaCostIsAffordable() {
+        MagmaticChasm graveyardChasm = offerGraveyardChasmThroughHarnessTheStorm();
+
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
+        castForJodahsCost();
+
+        assertThat(gd.stack.getLast().getCard().getId()).isEqualTo(graveyardChasm.getId());
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("A card an effect lets be cast from a graveyard, with an affordable mana cost, may pay its mana cost")
+    void graveyardResolutionCastMayPayItsAffordableManaCost() {
+        MagmaticChasm graveyardChasm = offerGraveyardChasmThroughHarnessTheStorm();
+
+        harness.handleListChoice(player1, HandAlternativeCost.MANA_COST_ID);
+
+        assertThat(gd.stack.getLast().getCard().getId()).isEqualTo(graveyardChasm.getId());
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("A card an effect lets be cast from a graveyard, with an unaffordable mana cost, can be cast for WUBRG")
+    void graveyardResolutionCastForWubrgWhenItsManaCostIsUnaffordable() {
+        Overrun graveyardOverrun = offerGraveyardOverrunThroughHarnessTheStorm();
+
+        PendingInteraction.ColorChoice question = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(question.disabledOptions()).containsExactly(HandAlternativeCost.MANA_COST_ID);
+        castForJodahsCost();
+
+        assertThat(gd.stack.getLast().getCard().getId()).isEqualTo(graveyardOverrun.getId());
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("A graveyard cast that names its unaffordable mana cost isn't cast for WUBRG instead")
+    void graveyardResolutionCastNamingItsManaCostNeverFallsBackToWubrg() {
+        Overrun graveyardOverrun = offerGraveyardOverrunThroughHarnessTheStorm();
+
+        harness.handleListChoice(player1, HandAlternativeCost.MANA_COST_ID);
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(graveyardOverrun);
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(graveyardOverrun.getId()));
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(5);
+    }
+
+    @Test
+    @DisplayName("A split card an effect lets be cast from a graveyard names the cost of its half and can pay WUBRG")
+    void splitGraveyardResolutionCastForWubrg() {
+        FireIce fireIce = new FireIce();
+        harness.addToBattlefield(player1, new JodahArchmageEternal());
+        harness.addToBattlefield(player1, new GaleWaterdeepProdigy());
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        harness.setGraveyard(player1, List.of(fireIce));
+        harness.setHand(player1, List.of(new MagmaticChasm()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.castSorcery(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(fireIce.getId()));
+        addWubrgMana();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        PendingInteraction.ColorChoice halves = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        harness.handleListChoice(player1, halves.keys().stream().filter(key -> key.startsWith("Ice")).findFirst()
+                .orElseThrow());
+
+        castForJodahsCost();
+        harness.handlePermanentChosen(player1, harness.getPermanentId(player2, "Grizzly Bears"));
+
+        assertThat(gd.stack.getLast().getCard().getId()).isEqualTo(fireIce.getId());
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+    }
+
+    /**
+     * Casts an Overrun from hand with Harness the Storm and Jodah on the battlefield, targets the Overrun in the
+     * graveyard, whose mana cost WUBRG can't pay, adds WUBRG and accepts the offer to cast it.
+     */
+    private Overrun offerGraveyardOverrunThroughHarnessTheStorm() {
+        Overrun graveyardOverrun = new Overrun();
+        harness.addToBattlefield(player1, new JodahArchmageEternal());
+        harness.addToBattlefield(player1, new HarnessTheStorm());
+        harness.setGraveyard(player1, List.of(graveyardOverrun));
+        harness.setHand(player1, List.of(new Overrun()));
+        harness.addMana(player1, ManaColor.GREEN, 5);
+        harness.castSorcery(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(graveyardOverrun.getId()));
+        addWubrgMana();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        return graveyardOverrun;
+    }
+
+    /**
+     * Casts a Magmatic Chasm from hand with Harness the Storm and Jodah on the battlefield, targets the Magmatic Chasm in
+     * the graveyard, adds WUBRG and accepts the offer to cast it, which asks for the cost it pays.
+     */
+    private MagmaticChasm offerGraveyardChasmThroughHarnessTheStorm() {
+        MagmaticChasm graveyardChasm = new MagmaticChasm();
+        harness.addToBattlefield(player1, new JodahArchmageEternal());
+        harness.addToBattlefield(player1, new HarnessTheStorm());
+        harness.setGraveyard(player1, List.of(graveyardChasm));
+        harness.setHand(player1, List.of(new MagmaticChasm()));
+        harness.addMana(player1, ManaColor.RED, 2);
+        harness.castSorcery(player1, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(graveyardChasm.getId()));
+        addWubrgMana();
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        return graveyardChasm;
+    }
+
+    private void castForJodahsCost() {
+        harness.handleListChoice(player1, harness.permanentAlternativeCostId(player1, "Jodah, Archmage Eternal"));
     }
 }

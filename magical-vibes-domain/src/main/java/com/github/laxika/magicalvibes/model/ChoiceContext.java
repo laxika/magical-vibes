@@ -87,6 +87,24 @@ public sealed interface ChoiceContext {
             implements ChoiceContext {}
 
     /**
+     * Announces the cost a spell an effect casts while it resolves, paying its mana cost, pays (CR 601.2b, 118.9a): the
+     * mana cost ({@link HandAlternativeCost#MANA_COST_ID}) or, by its {@link HandAlternativeCost#id()}, an alternative
+     * cost a permanent or a "next spell" permission offers it, paid through its mana payment. {@code card} is the face
+     * cast from {@code zone}; the answer is kept by {@code cardId} ({@link GameData#resolutionCastAlternativeCostIds})
+     * and the cast goes on as {@code resume} says.
+     */
+    record ResolutionCastAlternativeCostChoice(UUID playerId, UUID cardId, Card card, Zone zone,
+                                               PayFreeCastCostIncreaseEffect.PausedCast resume)
+            implements ChoiceContext {}
+
+    /**
+     * Announces the cost a card cast from a library while it is searched pays (CR 601.2b, 118.9a), as
+     * {@link ResolutionCastAlternativeCostChoice} does: {@code card} is cast with the answer, and {@code search} goes on.
+     */
+    record LibrarySearchCastAlternativeCostChoice(PendingInteraction.LibrarySearch search, Card card)
+            implements ChoiceContext {}
+
+    /**
      * Announces the X of a kicker with {X} a spell cast during a resolution may pay, or that it isn't kicked, before its
      * targets are chosen (CR 601.2b): {@code card} is the face cast from {@code zone}, the answer is kept by
      * {@code cardId} and the cast goes on as {@code resume} says.

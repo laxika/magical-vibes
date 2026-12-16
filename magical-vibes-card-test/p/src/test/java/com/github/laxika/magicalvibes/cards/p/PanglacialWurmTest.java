@@ -2,11 +2,13 @@ package com.github.laxika.magicalvibes.cards.p;
 
 import com.github.laxika.magicalvibes.cards.d.DiabolicTutor;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.j.JodahArchmageEternal;
 import com.github.laxika.magicalvibes.cards.r.RampantGrowth;
 import com.github.laxika.magicalvibes.cards.r.RuleOfLaw;
 import com.github.laxika.magicalvibes.cards.s.Silence;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -19,7 +21,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({PanglacialWurm.class, Forest.class, RampantGrowth.class, DiabolicTutor.class, Silence.class, RuleOfLaw.class})
+@CardUsed({PanglacialWurm.class, Forest.class, RampantGrowth.class, DiabolicTutor.class, Silence.class, RuleOfLaw.class,
+        JodahArchmageEternal.class})
 class PanglacialWurmTest extends BaseCardTest {
 
     @Test
@@ -44,6 +47,51 @@ class PanglacialWurmTest extends BaseCardTest {
 
         assertThat(gameData.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(wurm.getId()));
+    }
+
+    @Test
+    @DisplayName("Cast while searching, it names the cost it pays and can be cast for a permanent's alternative cost")
+    void castWhileSearchingForJodahsAlternativeCost() {
+        PanglacialWurm wurm = new PanglacialWurm();
+        Forest forest = new Forest();
+        harness.addToBattlefield(player1, new JodahArchmageEternal());
+        castRampantGrowth(wurm, forest, 2);
+        for (ManaColor color : List.of(ManaColor.WHITE, ManaColor.BLUE, ManaColor.BLACK, ManaColor.RED,
+                ManaColor.GREEN)) {
+            harness.addMana(player1, color, 1);
+        }
+
+        PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        harness.handleCardChosen(player1, indexOfCard(search.params().cards(), wurm));
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
+        harness.handleListChoice(player1, harness.permanentAlternativeCostId(player1, "Jodah, Archmage Eternal"));
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(wurm.getId()));
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNotNull();
+    }
+
+    @Test
+    @DisplayName("Cast while searching, naming its unaffordable mana cost leaves the search going and pays nothing")
+    void castWhileSearchingNamingItsManaCostNeverFallsBackToJodah() {
+        PanglacialWurm wurm = new PanglacialWurm();
+        Forest forest = new Forest();
+        harness.addToBattlefield(player1, new JodahArchmageEternal());
+        castRampantGrowth(wurm, forest, 2);
+        for (ManaColor color : List.of(ManaColor.WHITE, ManaColor.BLUE, ManaColor.BLACK, ManaColor.RED,
+                ManaColor.GREEN)) {
+            harness.addMana(player1, color, 1);
+        }
+
+        PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        harness.handleCardChosen(player1, indexOfCard(search.params().cards(), wurm));
+
+        assertThatThrownBy(() -> harness.handleListChoice(player1,
+                HandAlternativeCost.MANA_COST_ID))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNotNull();
+        assertThat(gd.playerDecks.get(player1.getId())).anyMatch(card -> card.getId().equals(wurm.getId()));
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(5);
     }
 
     @Test

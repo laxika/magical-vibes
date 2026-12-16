@@ -1923,6 +1923,14 @@ public class GameData {
     public final Map<UUID, String> freeCastAnnouncedCostWays = new ConcurrentHashMap<>();
 
     /**
+     * The cost a cast an effect makes while it resolves, paying its mana cost, announced it pays (CR 601.2b, 118.9a), by
+     * the id of the card being cast: the {@link HandAlternativeCost#id()} of a permanent's or a "next spell"
+     * permission's alternative cost paid through the spell's mana payment, or {@link HandAlternativeCost#MANA_COST_ID}
+     * for the mana cost. Kept from the announcement until the cast pays or isn't made.
+     */
+    public final Map<UUID, String> resolutionCastAlternativeCostIds = new ConcurrentHashMap<>();
+
+    /**
      * The additional costs a free cast still pays after the one it is paying now, by the id of the card being cast:
      * its costs are paid one after another (CR 601.2h), each with the payment it asks for.
      */
@@ -8114,8 +8122,9 @@ public class GameData {
      * While set, the hand cast in progress pays the alternative cost with this {@link HandAlternativeCost#id()}: the
      * one its caster announced (CR 601.2b, 118.9a). {@link HandAlternativeCost#MANA_COST_ID} announces the mana cost
      * instead, for a cast from hand, the command zone, exile or the top of a library, so none of the alternative costs
-     * the engine would otherwise apply by itself (a free cast, a permanent's mana alternative) applies
-     * ({@link #castAnnouncesManaCost}). Set only around a cast request.
+     * the engine would otherwise apply by itself (a free cast) applies ({@link #castAnnouncesManaCost}). Set only around
+     * a cast request, and around the mana payment of a cast an effect makes while it resolves
+     * ({@link #resolutionCastAlternativeCostIds}).
      */
     public String announcedAlternativeCostId;
     /**
@@ -11026,6 +11035,7 @@ public class GameData {
         copy.freeCastKickerXValues.putAll(this.freeCastKickerXValues);
         copy.freeCastModeManaPaidIds.addAll(this.freeCastModeManaPaidIds);
         copy.freeCastAnnouncedCostWays.putAll(this.freeCastAnnouncedCostWays);
+        copy.resolutionCastAlternativeCostIds.putAll(this.resolutionCastAlternativeCostIds);
         this.freeCastCostsLeftToPay.forEach((cardId, costs) ->
                 copy.freeCastCostsLeftToPay.put(cardId, java.util.List.copyOf(costs)));
         copy.freeCastRevealedCardsToBottom.putAll(this.freeCastRevealedCardsToBottom);

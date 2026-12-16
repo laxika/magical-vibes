@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.cards.t.ThievingSkydiver;
 import com.github.laxika.magicalvibes.cards.v.VillageRites;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
@@ -225,6 +226,45 @@ class FreeCastCostAnnouncementSupportTest {
         @DisplayName("A spell without additional costs has none")
         void noAdditionalCost() {
             assertThat(FreeCastCostAnnouncementSupport.hasObjectCostWays(new BurstLightning())).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("The cost a resolution cast announced it pays")
+    class AnnouncedAlternativeCost {
+
+        private final GameData gameData = new GameData(UUID.randomUUID(), "Game", UUID.randomUUID(), "Alice");
+        private final UUID cardId = UUID.randomUUID();
+
+        @Test
+        @DisplayName("A cast that announced nothing pays its mana cost")
+        void nothingAnnounced() {
+            assertThat(FreeCastCostAnnouncementSupport.announcedAlternativeCostId(gameData, cardId)).isNull();
+            assertThat(FreeCastCostAnnouncementSupport.announcesAlternativeCost(gameData, cardId)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A cast that named its mana cost announces no alternative cost")
+        void manaCostNamed() {
+            gameData.resolutionCastAlternativeCostIds.put(cardId, HandAlternativeCost.MANA_COST_ID);
+
+            assertThat(FreeCastCostAnnouncementSupport.announcedAlternativeCostId(gameData, cardId))
+                    .isEqualTo(HandAlternativeCost.MANA_COST_ID);
+            assertThat(FreeCastCostAnnouncementSupport.announcesAlternativeCost(gameData, cardId)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A cast that named a permanent's cost announces it, until the announcement is forgotten")
+        void permanentsCostNamedUntilForgotten() {
+            String jodahsCost = HandAlternativeCost.permanentCostId(UUID.randomUUID());
+            gameData.resolutionCastAlternativeCostIds.put(cardId, jodahsCost);
+
+            assertThat(FreeCastCostAnnouncementSupport.announcedAlternativeCostId(gameData, cardId))
+                    .isEqualTo(jodahsCost);
+            assertThat(FreeCastCostAnnouncementSupport.announcesAlternativeCost(gameData, cardId)).isTrue();
+
+            FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, cardId);
+            assertThat(FreeCastCostAnnouncementSupport.announcedAlternativeCostId(gameData, cardId)).isNull();
         }
     }
 }

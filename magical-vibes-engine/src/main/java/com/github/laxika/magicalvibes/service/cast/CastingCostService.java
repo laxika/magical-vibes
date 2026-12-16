@@ -2181,9 +2181,10 @@ public class CastingCostService {
 
     /**
      * The alternative cost a permanent, a plane or a "next spell" permission offers {@code card} that {@code pool}
-     * can pay (Jodah's mana, life equal to the spell's mana value, energy), for a cast paying it rather than its mana
-     * cost; null when none can be paid, or while the cast in progress announced its mana cost
-     * ({@link GameData#castAnnouncesManaCost}, CR 118.9, 601.2b).
+     * can pay (Jodah's mana, life equal to the spell's mana value, energy): whether a card whose mana cost can't be
+     * paid is playable all the same. A cast pays one only when it names it (CR 118.9a, 601.2b,
+     * {@link #namedAlternativeCostSelection}). Null when none can be paid, or while the cast in progress announced its
+     * mana cost ({@link GameData#castAnnouncesManaCost}).
      */
     public AlternativeCostSelection findAffordableAlternativeCostSelection(GameData gameData, UUID playerId,
                                                                             Card card, ManaPool pool,
@@ -2242,7 +2243,19 @@ public class CastingCostService {
                                                                   ManaPool pool,
                                                                   ToIntFunction<String> additionalCostFor,
                                                                   Zone sourceZone) {
-        String announced = gameData.announcedAlternativeCostId;
+        return alternativeCostSelection(gameData, playerId, card, pool, additionalCostFor, sourceZone,
+                gameData.announcedAlternativeCostId);
+    }
+
+    /**
+     * The alternative cost {@code announced} names when it is a permanent's or a "next spell" permission's
+     * ({@link HandAlternativeCost#paidAsManaPayment}), if {@code pool} can pay it with the generic mana
+     * {@code additionalCostFor} prices for the {@link AlternativeCostSelection#paidManaCost} it pays; null when it names
+     * another one or none, or that one can't be paid.
+     */
+    public AlternativeCostSelection alternativeCostSelection(GameData gameData, UUID playerId, Card card,
+                                                             ManaPool pool, ToIntFunction<String> additionalCostFor,
+                                                             Zone sourceZone, String announced) {
         if (announced == null) {
             return null;
         }
@@ -2278,6 +2291,36 @@ public class CastingCostService {
             }
         }
         return null;
+    }
+
+    /**
+     * The alternative costs {@code playerId} could pay rather than {@code card}'s mana cost through its mana payment as
+     * an effect casts it from {@code sourceZone} while it resolves ({@link GameQueryService#manaPaymentAlternativeCosts}):
+     * those {@code pool}, the mana the caster has and could make, pays with the spell's cost changes (CR 601.2f, 118.9d),
+     * life and energy those that the caster has. The cast's caster names one or the mana cost (CR 601.2b, 118.9a).
+     */
+    public List<HandAlternativeCost> payableManaPaymentAlternativeCosts(GameData gameData, UUID playerId, Card card,
+                                                                        Zone sourceZone, ManaPool pool) {
+        ToIntFunction<String> additionalCostFor = paidManaCost -> getTotalCostChange(gameData, playerId, card, 0,
+                sourceZone, paidManaCost, 0);
+        return gameQueryService.manaPaymentAlternativeCosts(gameData, playerId, card, sourceZone).stream()
+                .filter(cost -> alternativeCostSelection(gameData, playerId, card, pool, additionalCostFor,
+                        sourceZone, cost.id()) != null)
+                .toList();
+    }
+
+    /**
+     * The mana the alternative cost with id {@code alternativeCostId} pays rather than {@code card}'s mana cost, cast
+     * from {@code sourceZone} ({@link GameQueryService#manaPaymentAlternativeCosts}): a permanent's mana, or "" for life
+     * or energy; null when no such cost applies.
+     */
+    public String manaPaymentAlternativeManaCost(GameData gameData, UUID playerId, Card card, Zone sourceZone,
+                                                 String alternativeCostId) {
+        return gameQueryService.manaPaymentAlternativeCosts(gameData, playerId, card, sourceZone).stream()
+                .filter(cost -> cost.id().equals(alternativeCostId))
+                .findFirst()
+                .map(cost -> cost.cast().getCost(ManaCastingCost.class).map(ManaCastingCost::manaCost).orElse(""))
+                .orElse(null);
     }
 
     /** Whether the cast in progress names a permanent's or a permission's alternative cost paid with its mana payment. */

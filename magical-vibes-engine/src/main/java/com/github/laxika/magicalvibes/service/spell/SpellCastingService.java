@@ -13579,6 +13579,25 @@ public class SpellCastingService {
                 anyManaType, collectEvidenceCostPaid, replacementManaCost, castTargetIds, spendContext);
     }
 
+    /**
+     * Runs {@code payment}, the mana payment of a cast an effect makes while it resolves, as a cast naming the cost
+     * {@code alternativeCostId} ({@link GameData#resolutionCastAlternativeCostIds}): a permanent's or a "next spell"
+     * permission's alternative cost is paid rather than the mana cost only when the cast names it (CR 601.2b, 118.9a).
+     * {@code null} or {@link HandAlternativeCost#MANA_COST_ID} pays the mana cost as the payment would by itself.
+     */
+    public <T> T payingAnnouncedAlternativeCost(GameData gameData, String alternativeCostId, Supplier<T> payment) {
+        if (alternativeCostId == null || HandAlternativeCost.MANA_COST_ID.equals(alternativeCostId)) {
+            return payment.get();
+        }
+        String previousAnnouncement = gameData.announcedAlternativeCostId;
+        gameData.announcedAlternativeCostId = alternativeCostId;
+        try {
+            return payment.get();
+        } finally {
+            gameData.announcedAlternativeCostId = previousAnnouncement;
+        }
+    }
+
     /** {@code playerId}'s payment from their pool for {@code paidFor} ({@link ManaSpendRules#contextFor}). */
     private ManaSpendContext paymentContext(GameData gameData, UUID playerId, ManaPaidFor paidFor) {
         return ManaSpendRules.contextFor(manaSpendRules, gameData, playerId, paidFor);
@@ -13756,12 +13775,9 @@ public class SpellCastingService {
             cost = cost.withBlackManaAsPhyrexian();
         }
 
-        boolean castThroughHandPipeline = sourceZone == Zone.HAND || sourceZone == Zone.COMMAND
-                || gameData.castSourceOf(playerId) != null;
-        if (!hasExileManaCostOverride && castThroughHandPipeline
-                && CastingCostService.announcesManaPaymentAlternativeCost(gameData)) {
-            // The permanent's or "next spell" permission's life or energy the cast names, paid rather than the mana
-            // cost (CR 118.9); a mana one arrives as the replacement mana cost.
+        if (!hasExileManaCostOverride && CastingCostService.announcesManaPaymentAlternativeCost(gameData)) {
+            // The permanent's or "next spell" permission's cost the cast names, paid rather than the mana cost
+            // (CR 118.9); a cast pays one only when it names it (CR 601.2b, 118.9a).
             CastingCostService.AlternativeCostSelection named = castingCostService.namedAlternativeCostSelection(
                     gameData, playerId, card, pool, additionalCostFor, sourceZone);
             if (named == null) {
@@ -13832,16 +13848,6 @@ public class SpellCastingService {
         if (!normallyPayable) {
             if (hasExileManaCostOverride) {
                 throw new IllegalStateException("Not enough mana to pay spell");
-            }
-            // A cast through the hand's cast pipeline (from hand, the command zone or the top of a library) pays a
-            // permanent's cost only when it names it (CR 601.2b, 118.9a).
-            CastingCostService.AlternativeCostSelection alternativeCost = castThroughHandPipeline ? null
-                    : castingCostService.findAffordableAlternativeCostSelection(
-                            gameData, playerId, card, pool, additionalCostFor, sourceZone);
-            if (alternativeCost != null) {
-                return payAlternativeCostSelection(gameData, playerId, card, pool, spendContext, before,
-                        additionalCostFor.applyAsInt(alternativeCost.paidManaCost()), additionalCostsMana,
-                        blackManaLifePaymentPermission, alternativeCost);
             }
             if (targetingTax > 0) {
                 throw new IllegalStateException("Not enough mana to pay targeting tax");
