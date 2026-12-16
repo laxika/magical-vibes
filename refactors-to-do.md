@@ -22,6 +22,10 @@ handlers, `TriggeredAbilityStackService`, `PlayerInteractionSupport`), and priva
 `MulliganService`, `GameTimeoutService` and the webservice's `DraftService`. The AI's `MCTSEngine` and `Determinizer` already take
 a seed, but only for their own simulations.
 
+**Waiting on it.** `LichsDuelMasteryRiderTest` calls `gd.beginTurnRecords()` so Game of Chaos's flip-again is the
+turn's first flip for Edgar, King of Figaro; a flip-again is always the turn's second flip, so the test should force a
+heads coin instead once the harness can.
+
 **Why it matters.** A test can't fix a random pick: a random discard, a coin flip, a die roll, a random target or the order of a
 shuffle can only be asserted by its set of possible outcomes, or worked around by giving the effect a single candidate. The
 harness's opening hand is random too (7 cards from a shuffled deck), so hand assertions on its cards flake. A game can't be
@@ -241,41 +245,32 @@ python3 -I scripts/effect-inventory.py --tests-for ChooseCreatureTypeAtResolutio
 
 **Status:** open · **Found:** 2026-12-15, entry 66 (the TurnHistory migration)
 
-**Problem.** Entry 66 moved "this turn" facts onto `GameData.turnHistory()` and its query classes in `model/rules`.
-The first pass on this entry fixed Runed Terror's "last turn" records (`GameData.wholeTurnHistory`), dynamic tokens in
-departures, mana abilities activated from a graveyard or hand, counters put by a cost or a damage replacement
-(`PermanentCounterSupport.announceCountersPut`), Blazing Torch's sacrifice, the speed guard's name and most of the test
-workarounds. Left:
-- A graveyard-to-graveyard move (Timmerian Fiends) emits no `ZoneChangeEvent`: `RulesEventLog.arrived` drops a move
-  whose zones match, but each player's graveyard is its own zone (CR 400.1). `ZoneChangeEvent` has one `ownerId`, which
-  readers such as `TriggerIndex.leftGraveyardCandidates` take as the holder of both zones, so the event needs the
-  holder of the zone it left first.
-- The post-departure shuffle-or-exile fallback in `GraveyardService` (`GraveyardShuffleOrExileReplacementChoice`) keeps
-  a departure drained with its first destination. Sacrifice and state-based deaths ask first (CR 616.1) and record
-  the right zone; find out which paths still reach the fallback before changing it.
-- `creatureTapCountsThisTurn` stays a field until the owner settles which earlier taps count for "becomes tapped for
-  the first time during each of your turns" (Tale of Katara and Toph, Captain America, Living Legend). Neither card
-  has a ruling. Then count from `TapEvent.BecameTapped` (about 30 emitters; a creature flag only if earlier
-  noncreature taps don't count) and drop the field.
-- The legacy `PermanentRemovalService.sacrificePermanentToGraveyard` (card tests only) emits no `ActionEvent.Sacrificed`.
-- `LichsDuelMasteryRiderTest` still calls `gd.beginTurnRecords()` so Game of Chaos's flip-again is the turn's first
-  flip for Edgar; a flip-again is always the turn's second flip, so the test needs a deterministic coin instead.
+**Problem.** Entry 66 moved "this turn" facts onto `GameData.turnHistory()` and its query classes in `model/rules`;
+two passes on this entry closed the event gaps (graveyard-to-graveyard moves carry `ZoneChangeEvent.fromHolderId`, the
+first-tap triggers read `PermanentStatusHistory.firstTapOfItsPermanent`, the legacy sacrifice wrapper emits
+`ActionEvent.Sacrificed`). Left:
 - Cost per event, unmeasured: `DamageRecords.snapshotCard` copies the card of every damaging permanent;
   `SpellEvent.AbilityResolved` goes through the trigger pipeline on every resolution with no trigger reading it; the
-  discard-in-graveyard checks of `LibraryHistory` scan the whole history once per graveyard card in targeting loops.
+  discard-in-graveyard checks of `LibraryHistory` scan the whole history once per graveyard card in targeting loops;
+  `PermanentStatusHistory.firstTapOfItsPermanent` scans the turn's events for each tap a first-time ability watches.
+- `GraveyardService`'s shuffle-or-exile choice (`GraveyardShuffleOrExileReplacementChoice`) is asked after the card
+  has left its zone. No departure reaches it any more (battlefield removals ask first, CR 616.1, or throw through
+  `LegacyDepartureFallback`; the Aura sweep reaches it only for an Aura with its own shuffle replacement, and none
+  has one), but a card from another zone (a discarded Progenitus under Rest in Peace) arrives only once the owner
+  answers, after its move's cause was restored: check whether that zone change loses its cause (DISCARD).
 
-**Why it matters.** Each event gap is a fact the history misses, and with it every trigger on the same occurrence.
+**Why it matters.** The per-event costs are paid on every game; a lost cause is a fact the history misses.
 
-**Proposed direction.** Give `ZoneChangeEvent` the left zone's holder and emit graveyard-to-graveyard moves. Trace the
-fallback's callers. Settle the tap question, then count from `BecameTapped`. Measure before touching the per-event costs.
+**Proposed direction.** Measure before touching the per-event costs. Write a test for the discarded Progenitus under
+Rest in Peace and keep the cause on the deferred arrival if it is lost.
 
 **Prompt to start it:**
 
 ```
-Do refactors-to-do.md entry 68: close the turn history's remaining gaps. Read AGENTS.md, agent-docs/ARCHITECTURE.md and
-the TurnHistory entry in agent-docs/architecture/game-state.md first. Do each item in the entry, one per step, emitted
-on every path, with a trigger or history test each. Run only the touched test classes by FQCN plus the card tests of
-the cards involved. Don't commit.
+Do refactors-to-do.md entry 68: the turn history's last gaps. Read AGENTS.md, agent-docs/ARCHITECTURE.md and the
+TurnHistory entry in agent-docs/architecture/game-state.md first. Profile the per-event costs on a letter subset of
+the card tests (JFR) and change only what shows up. Test the deferred shuffle-or-exile arrival's cause. Run only the
+touched test classes by FQCN plus the card tests of the cards involved. Don't commit.
 ```
 
 ---

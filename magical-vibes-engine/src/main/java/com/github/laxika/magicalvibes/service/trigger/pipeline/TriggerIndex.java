@@ -468,8 +468,8 @@ public class TriggerIndex {
     }
 
     /**
-     * A card that left a graveyard, as it existed there just before (CR 603.10a), under its owner's control: "when
-     * this card is put into your hand from your graveyard".
+     * A card that left a graveyard, as it existed there just before (CR 603.10a), under the control of its owner
+     * then, whose graveyard it left: "when this card is put into your hand from your graveyard".
      */
     private void leftGraveyardCandidates(GameData gameData, ZoneChangeEvent event, List<TriggerCandidate> into) {
         if (gameQueryService.graveyardCardsHaveLostAllAbilities(gameData)) {
@@ -479,7 +479,7 @@ public class TriggerIndex {
         List<TriggeredAbility> abilities = new ArrayList<>(withoutLost(gameData, card.getId(),
                 card.getTriggeredAbilities()));
         triggered(gameData.perpetualAbilities(card.getId()), abilities);
-        UUID controllerId = event.ownerId() != null ? event.ownerId() : gameData.ownerOf(card);
+        UUID controllerId = event.leftZoneOwnerId() != null ? event.leftZoneOwnerId() : gameData.ownerOf(card);
         addZoneChangeCandidates(card, null, controllerId, Zone.GRAVEYARD, abilities, into);
     }
 

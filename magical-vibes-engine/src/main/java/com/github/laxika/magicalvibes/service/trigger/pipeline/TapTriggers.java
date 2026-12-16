@@ -27,6 +27,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourceCardPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.model.planar.PlanarObject;
+import com.github.laxika.magicalvibes.model.rules.PermanentStatusHistory;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.TapTrigger;
@@ -124,8 +125,8 @@ public class TapTriggers {
      * Triggers the abilities {@code event} triggers. A permanent becoming tapped has its abilities found under one
      * {@linkplain GameQueryService#withQueryScope query scope}: judging them changes nothing the layers read (it puts
      * abilities through the stack door and marks the "one or more" ones of the tap batch), so the board is
-     * fingerprinted once per tap. The turn history a tap writes is recorded before the event is matched
-     * ({@link RulesEventPipeline}); matching only reads it. The tapped-for-mana events stay unscoped: a triggered mana ability
+     * fingerprinted once per tap. The tap is in the turn history as it is matched (its batch is pending),
+     * so "for the first time" counts it. The tapped-for-mana events stay unscoped: a triggered mana ability
      * resolves as it triggers (CR 605.4a), and what its effects change a later scan must see.
      */
     public void trigger(GameData gameData, TapEvent event) {
@@ -618,7 +619,8 @@ public class TapTriggers {
      * control becomes tapped", the other players' watchers' "whenever a permanent an opponent controls becomes
      * tapped", and the tapping player's "whenever you tap a permanent an opponent controls". A watcher is a permanent,
      * an emblem or a delayed ability ({@link EventAbilitySupport#watchers}). "For the first time during each of your
-     * turns" reads the creature's taps this turn, this one counted, as recorded before the tap is matched.
+     * turns" asks the turn history whether this is the permanent's first tap this turn, whatever it was as it
+     * became tapped before.
      */
     private void becameTapped(GameData gameData, TapEvent.BecameTapped event) {
         Permanent tappedPermanent = event.permanent();
@@ -639,13 +641,10 @@ public class TapTriggers {
         }
         if (tappedPermanentControllerId == null) return;
 
-        int creatureTapCount = gameQueryService.isCreature(gameData, tappedPermanent)
-                ? gameData.creatureTapCountsThisTurn.getOrDefault(tappedPermanent.getId(), 0)
-                : 0;
         UUID controllerId = tappedPermanentControllerId;
 
         // "Whenever a creature becomes tapped" (Don't Move's delayed one).
-        if (creatureTapCount > 0) {
+        if (gameQueryService.isCreature(gameData, tappedPermanent)) {
             for (Watcher watcher : abilities.watchers(gameData)) {
                 for (TriggeredAbility ability : abilities.abilities(gameData, watcher, CREATURE_TAPPED)) {
                     TapRead read = read(ability, CREATURE_TAPPED).getFirst();
@@ -680,9 +679,10 @@ public class TapTriggers {
             if (!watcher.controllerId().equals(controllerId)) continue;
             for (TriggeredAbility ability : abilities.abilities(gameData, watcher, PERMANENT_YOU_CONTROL_TAPPED)) {
                 TapRead read = read(ability, PERMANENT_YOU_CONTROL_TAPPED).getFirst();
-                // "For the first time during each of your turns": the creature's first tap this turn, during its
+                // "For the first time during each of your turns": the permanent's first tap this turn, during its
                 // controller's turn, counting its taps before the source was on the battlefield.
-                if (read.firstTime() && (!controllerId.equals(gameData.activePlayerId) || creatureTapCount != 1)) {
+                if (read.firstTime() && (!controllerId.equals(gameData.activePlayerId)
+                        || !PermanentStatusHistory.firstTapOfItsPermanent(gameData.turnHistory(), event))) {
                     continue;
                 }
                 putTapAbility(gameData, watcher, read, tappedPermanent, controllerId);

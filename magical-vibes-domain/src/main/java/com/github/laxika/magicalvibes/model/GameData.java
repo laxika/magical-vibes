@@ -2929,12 +2929,6 @@ public class GameData {
     public final Map<UUID, Set<UUID>> oncePerCreatureTriggersFiredThisTurn = new ConcurrentHashMap<>();
 
 
-    /**
-     * Counts how many times each creature permanent became tapped during the current turn, recorded by the trigger
-     * pipeline before the tap is matched ("for the first time during each of your turns" reads it).
-     */
-    public final Map<UUID, Integer> creatureTapCountsThisTurn = new ConcurrentHashMap<>();
-
     /** Tracks permanents that have added mana with a source ability this turn. */
     public final Set<UUID> permanentsThatAddedManaWithAbilityThisTurn = ConcurrentHashMap.newKeySet();
     /** Tracks keyed triggered-ability resolutions that have already happened for each permanent
@@ -7704,7 +7698,6 @@ public class GameData {
         firstNonDrawStepDrawReplacementsUsedThisTurn.clear();
         keyedOncePerTurnTriggersFiredThisTurn.clear();
         oncePerCreatureTriggersFiredThisTurn.clear();
-        creatureTapCountsThisTurn.clear();
         permanentsThatAddedManaWithAbilityThisTurn.clear();
         firstResolutionTriggerKeysThisTurn.clear();
         tokenCreationReplacementUsedThisTurn.clear();
@@ -10461,7 +10454,6 @@ public class GameData {
         });
         this.oncePerCreatureTriggersFiredThisTurn.forEach((k, v) ->
                 copy.oncePerCreatureTriggersFiredThisTurn.put(k, new HashSet<>(v)));
-        copy.creatureTapCountsThisTurn.putAll(this.creatureTapCountsThisTurn);
         copy.permanentsThatAddedManaWithAbilityThisTurn.addAll(this.permanentsThatAddedManaWithAbilityThisTurn);
         this.firstResolutionTriggerKeysThisTurn.forEach((k, v) -> {
             Set<String> keys = ConcurrentHashMap.newKeySet();

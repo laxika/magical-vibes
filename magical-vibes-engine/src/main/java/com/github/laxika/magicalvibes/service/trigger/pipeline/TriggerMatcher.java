@@ -168,14 +168,15 @@ final class TriggerMatcher {
                     event);
         }
         return event.leftBattlefield() && candidate.zone() == Zone.BATTLEFIELD && relation.includesThis()
-                && ownsAsTheRelationSays(gameData, relation, candidate, event)
+                && ownsAsTheRelationSays(gameData, trigger, candidate, event)
                 && (relation.thisAlwaysMatches() || filterMatches(gameData, predicates, trigger, candidate, event));
     }
 
     /** For the source's own move, whether its owner is the one an owner relation names. */
-    private static boolean ownsAsTheRelationSays(GameData gameData, ObjectRelation relation,
+    private static boolean ownsAsTheRelationSays(GameData gameData, ZoneChangeTrigger trigger,
                                                  TriggerCandidate candidate, ZoneChangeEvent event) {
-        UUID ownerId = ownerOf(gameData, event);
+        ObjectRelation relation = trigger.relation();
+        UUID ownerId = ownerOf(gameData, trigger, event);
         return switch (relation) {
             case YOU_OWN -> candidate.controllerId().equals(ownerId);
             case OPPONENT_OWNS -> ownerId != null && !candidate.controllerId().equals(ownerId);
@@ -183,9 +184,15 @@ final class TriggerMatcher {
         };
     }
 
-    /** The owner of the object that moved: the event's, or the card's when the event doesn't name one. */
-    private static UUID ownerOf(GameData gameData, ZoneChangeEvent event) {
-        return event.ownerId() != null ? event.ownerId() : gameData.ownerOf(event.card());
+    /**
+     * The owner of the object that moved, as the zone {@code trigger} watches has it: for a trigger that names no
+     * destination ("whenever a card leaves your graveyard"), the player whose zone it left, else the owner whose zone
+     * it went to; they differ only for a card whose ownership changed as it moved ({@link
+     * ZoneChangeEvent#fromHolderId}). The event's, or the card's when the event doesn't name one.
+     */
+    static UUID ownerOf(GameData gameData, ZoneChangeTrigger trigger, ZoneChangeEvent event) {
+        UUID ownerId = trigger.to() == null ? event.leftZoneOwnerId() : event.ownerId();
+        return ownerId != null ? ownerId : gameData.ownerOf(event.card());
     }
 
     /** Whether the object that moved relates to another object, the candidate's source, as the trigger says. */
@@ -225,9 +232,9 @@ final class TriggerMatcher {
             case ENCHANTED_PLAYER_CONTROLS -> source != null && source.getCard().isEnchantPlayer()
                     && event.controllerId() != null && event.controllerId().equals(source.getAttachedTo());
             case HAUNTED -> event.hauntedBy().contains(candidate.sourceCard().getId());
-            case YOU_OWN, ANOTHER_YOU_OWN -> candidate.controllerId().equals(ownerOf(gameData, event));
-            case OPPONENT_OWNS -> ownerOf(gameData, event) != null
-                    && !candidate.controllerId().equals(ownerOf(gameData, event));
+            case YOU_OWN, ANOTHER_YOU_OWN -> candidate.controllerId().equals(ownerOf(gameData, trigger, event));
+            case OPPONENT_OWNS -> ownerOf(gameData, trigger, event) != null
+                    && !candidate.controllerId().equals(ownerOf(gameData, trigger, event));
             case DAMAGED_BY_THIS -> source != null && moved != null
                     && moved.getPermanentIdsThatDealtDamageThisTurn().contains(source.getId());
             case DAMAGED_BY_ATTACHED -> source != null && moved != null && source.getAttachedTo() != null

@@ -99,6 +99,23 @@ class ZoneMoveHistoryTest {
             assertThat(ZoneMoveHistory.departures(history, owner, Zone.GRAVEYARD)).hasSize(2);
             assertThat(ZoneMoveHistory.departures(history, opponent, Zone.GRAVEYARD)).isEmpty();
         }
+
+        @Test
+        @DisplayName("A card moved to another player's graveyard left the first player's and arrived in the other's")
+        void graveyardToAnotherGraveyard() {
+            Card card = card(CardType.CREATURE);
+            TurnHistory history = record(move(card, opponent, Zone.GRAVEYARD, Zone.GRAVEYARD, ZoneChangeCause.OTHER)
+                    .withFromHolder(owner));
+
+            assertThat(ZoneMoveHistory.departures(history, owner, Zone.GRAVEYARD))
+                    .extracting(ZoneMoveHistory.CardMove::card).containsExactly(card);
+            assertThat(ZoneMoveHistory.departures(history, opponent, Zone.GRAVEYARD)).isEmpty();
+            assertThat(ZoneMoveHistory.arrivals(history, opponent, Zone.GRAVEYARD))
+                    .extracting(ZoneMoveHistory.CardMove::card).containsExactly(card);
+            assertThat(ZoneMoveHistory.arrivals(history, owner, Zone.GRAVEYARD)).isEmpty();
+            assertThat(ZoneMoveHistory.inGraveyardSinceArrival(history, opponent, card.getId(), move -> true))
+                    .isTrue();
+        }
     }
 
     @Nested

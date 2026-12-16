@@ -1,10 +1,13 @@
 package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.j.JovensTools;
+import com.github.laxika.magicalvibes.cards.l.LeylineOfTheVoid;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -17,7 +20,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({JovensTools.class, TimmerianFiends.class})
+@CardUsed({JovensTools.class, TimmerianFiends.class, TormodTheDesecrator.class, LeylineOfTheVoid.class})
 class TimmerianFiendsTest extends BaseCardTest {
 
     /** Fiends on player1's battlefield, three black mana available, player1's main phase. */
@@ -77,6 +80,55 @@ class TimmerianFiendsTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Joven's Tools");
         harness.assertInGraveyard(player2, "Timmerian Fiends");
         harness.assertNotInGraveyard(player1, "Timmerian Fiends");
+    }
+
+    @Test
+    @DisplayName("Fiends' move to the other player's graveyard is a zone change from its controller's graveyard")
+    void exchangeRecordsTheMoveBetweenGraveyards() {
+        TimmerianFiends fiends = fiendsReady();
+        UUID artifactId = opponentArtifactId();
+        harness.setLibrary(player2, new ArrayList<>());
+
+        harness.activateAbility(player1, 0, null, artifactId);
+        harness.passBothPriorities();
+
+        assertThat(ZoneMoveHistory.departures(gd.turnHistory(), player1.getId(), Zone.GRAVEYARD))
+                .extracting(move -> move.card().getId()).containsExactly(fiends.getId());
+        assertThat(ZoneMoveHistory.arrivals(gd.turnHistory(), player2.getId(), Zone.GRAVEYARD))
+                .extracting(move -> move.card().getId()).containsExactly(fiends.getId());
+        assertThat(ZoneMoveHistory.departures(gd.turnHistory(), player2.getId(), Zone.GRAVEYARD)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Fiends leaving its controller's graveyard for the other player's triggers \"leaves your graveyard\"")
+    void exchangeTriggersLeavesYourGraveyard() {
+        fiendsReady();
+        harness.addToBattlefield(player1, new TormodTheDesecrator());
+        UUID artifactId = opponentArtifactId();
+        harness.setLibrary(player2, new ArrayList<>());
+
+        harness.activateAbility(player1, 0, null, artifactId);
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(findPermanents(player1, "Zombie")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Fiends put into an opponent's graveyard from a graveyard is exiled by Leyline of the Void")
+    void exchangeIntoAnOpponentsGraveyardIsReplaced() {
+        TimmerianFiends fiends = fiendsReady();
+        harness.addToBattlefield(player1, new LeylineOfTheVoid());
+        UUID artifactId = opponentArtifactId();
+        harness.setLibrary(player2, new ArrayList<>());
+
+        harness.activateAbility(player1, 0, null, artifactId);
+        harness.passBothPriorities();
+
+        harness.assertNotInGraveyard(player2, "Timmerian Fiends");
+        harness.assertNotInGraveyard(player1, "Timmerian Fiends");
+        assertThat(gd.findExiledCard(fiends.getId())).isNotNull();
+        harness.assertInGraveyard(player1, "Joven's Tools");
     }
 
     @Test

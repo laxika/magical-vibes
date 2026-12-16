@@ -44,6 +44,34 @@ class RulesEventLogTest {
     }
 
     @Test
+    @DisplayName("A card put into another player's graveyard from a graveyard changes zones, from the one it left")
+    void aMoveToAnotherPlayersGraveyardIsAZoneChange() {
+        UUID other = UUID.randomUUID();
+        Card card = new Card();
+        log.track(card, owner, Zone.GRAVEYARD);
+
+        log.arrived(card, other, Zone.GRAVEYARD);
+
+        ZoneChangeEvent event = onlyEvent();
+        assertThat(event.from()).isEqualTo(Zone.GRAVEYARD);
+        assertThat(event.to()).isEqualTo(Zone.GRAVEYARD);
+        assertThat(event.ownerId()).isEqualTo(other);
+        assertThat(event.fromHolderId()).isEqualTo(owner);
+        assertThat(event.leftZoneOwnerId()).isEqualTo(owner);
+    }
+
+    @Test
+    @DisplayName("A card put back into the graveyard it is in is no zone change")
+    void aMoveBackIntoTheSameGraveyardIsNoZoneChange() {
+        Card card = new Card();
+        log.track(card, owner, Zone.GRAVEYARD);
+
+        log.arrived(card, owner, Zone.GRAVEYARD);
+
+        assertThat(log.pending()).isEmpty();
+    }
+
+    @Test
     void aMoveInsideOneZoneIsNoZoneChange() {
         Card card = new Card();
         log.track(card, null, Zone.LIBRARY);
@@ -201,6 +229,21 @@ class RulesEventLogTest {
         log.arrived(card, owner, Zone.GRAVEYARD);
 
         assertThat(onlyEvent().from()).isEqualTo(Zone.BATTLEFIELD);
+    }
+
+    @Test
+    @DisplayName("A departing card put into another player's graveyard is that player's in its departure")
+    void aDepartureIntoAnotherPlayersGraveyardRewritesItsOwner() {
+        UUID other = UUID.randomUUID();
+        Card card = new Card();
+        Permanent permanent = new Permanent(card);
+
+        log.departed(new Permanent(permanent), card, List.of(card.getId()), owner, null, Zone.GRAVEYARD);
+        log.arrived(card, other, Zone.GRAVEYARD);
+
+        ZoneChangeEvent event = onlyEvent();
+        assertThat(event.from()).isEqualTo(Zone.BATTLEFIELD);
+        assertThat(event.ownerId()).isEqualTo(other);
     }
 
     @Test

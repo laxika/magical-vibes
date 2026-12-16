@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
@@ -38,5 +39,33 @@ class PermanentStatusHistoryTest {
         assertThat(PermanentStatusHistory.permanentTurnedFaceUpUnder(history, alice)).isTrue();
         assertThat(PermanentStatusHistory.permanentTurnedFaceUpUnder(history, bob)).isFalse();
         assertThat(PermanentStatusHistory.turnedFaceUp(TurnHistory.EMPTY, permanent.getId())).isFalse();
+    }
+
+    @Test
+    @DisplayName("A tap is its permanent's first this turn only when no tap of that permanent is recorded before it")
+    void firstTapOfItsPermanent() {
+        Permanent permanent = new Permanent(new Card());
+        Permanent other = new Permanent(new Card());
+        TapEvent.BecameTapped otherTap = new TapEvent.BecameTapped(other, null, false);
+        TapEvent.BecameTapped first = new TapEvent.BecameTapped(permanent, null, false);
+        TapEvent.BecameTapped second = new TapEvent.BecameTapped(permanent, null, false);
+        TurnHistory history = TurnHistory.EMPTY.withPending(
+                List.of(new RulesEventBatch(1, List.<RulesEvent>of(otherTap, first, second), new TurnStamp(0, alice))), 0);
+
+        assertThat(PermanentStatusHistory.firstTapOfItsPermanent(history, first)).isTrue();
+        assertThat(PermanentStatusHistory.firstTapOfItsPermanent(history, second)).isFalse();
+        assertThat(PermanentStatusHistory.firstTapOfItsPermanent(history, otherTap)).isTrue();
+    }
+
+    @Test
+    @DisplayName("A tap drained earlier this turn makes a later tap of the same permanent not its first")
+    void drainedTapIsEarlier() {
+        Permanent permanent = new Permanent(new Card());
+        TapEvent.BecameTapped later = new TapEvent.BecameTapped(permanent, null, false);
+        TurnHistory history = TurnHistory.EMPTY
+                .append(new TapEvent.BecameTapped(permanent, null, false), alice)
+                .withPending(List.of(new RulesEventBatch(2, List.<RulesEvent>of(later), new TurnStamp(0, alice))), 0);
+
+        assertThat(PermanentStatusHistory.firstTapOfItsPermanent(history, later)).isFalse();
     }
 }

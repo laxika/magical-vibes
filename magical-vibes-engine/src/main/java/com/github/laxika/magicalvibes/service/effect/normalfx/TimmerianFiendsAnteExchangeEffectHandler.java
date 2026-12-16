@@ -22,6 +22,7 @@ import com.github.laxika.magicalvibes.service.effect.AsksDeathReplacementsFirst;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -135,14 +136,17 @@ public class TimmerianFiendsAnteExchangeEffectHandler implements NormalEffectHan
 
     /**
      * Moves {@code card}, which is not on the battlefield, from wherever it currently is into
-     * {@code targetPlayerId}'s graveyard. Moving between graveyards only changes the holder; moving
-     * from another zone uses the shared graveyard path so replacement effects and zone-change
-     * triggers still apply.
+     * {@code targetPlayerId}'s graveyard through the shared graveyard path, so replacement effects and
+     * zone-change triggers apply. Another player's graveyard is another zone (CR 400.1), so a card moved
+     * there from a graveyard is put into a graveyard as much as from any other zone.
      */
     private void moveCardToGraveyard(GameData gameData, Card card, UUID targetPlayerId) {
-        for (List<Card> graveyard : gameData.playerGraveyards.values()) {
-            if (graveyard.removeIf(c -> c.getId().equals(card.getId()))) {
-                gameData.playerGraveyards.get(targetPlayerId).add(card);
+        for (Map.Entry<UUID, List<Card>> graveyard : gameData.playerGraveyards.entrySet()) {
+            if (graveyard.getValue().stream().anyMatch(c -> c.getId().equals(card.getId()))) {
+                if (!graveyard.getKey().equals(targetPlayerId)) {
+                    graveyard.getValue().removeIf(c -> c.getId().equals(card.getId()));
+                    graveyardService.addCardToGraveyard(gameData, targetPlayerId, card, Zone.GRAVEYARD);
+                }
                 return;
             }
         }

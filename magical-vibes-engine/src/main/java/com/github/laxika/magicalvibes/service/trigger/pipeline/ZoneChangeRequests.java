@@ -247,7 +247,7 @@ public class ZoneChangeRequests {
             return event.controllerId();
         }
         if (relation == ObjectRelation.OPPONENT_OWNS) {
-            return event.ownerId();
+            return trigger.to() == null ? event.leftZoneOwnerId() : event.ownerId();
         }
         if (relation == ObjectRelation.ANY && trigger.entersBattlefield()) {
             Permanent entered = event.permanent() == null ? null

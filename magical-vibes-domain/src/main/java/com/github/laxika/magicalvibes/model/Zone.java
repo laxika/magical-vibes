@@ -20,5 +20,13 @@ public enum Zone {
     /** Cards a player owns that began outside the game, such as cards in their sideboard. */
     OUTSIDE_GAME,
     /** A player's command zone: holds their commander(s) and similar objects (CR 903.6). */
-    COMMAND
+    COMMAND;
+
+    /**
+     * Whether each player has their own zone of this kind (library, hand, graveyard) rather than one shared by all
+     * players (CR 400.1): a card moving from one player's graveyard to another's changes zones.
+     */
+    public boolean isEachPlayers() {
+        return this == LIBRARY || this == HAND || this == GRAVEYARD;
+    }
 }

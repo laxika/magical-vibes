@@ -34,14 +34,25 @@ public final class ZoneMoveHistory {
      * One card's zone change.
      *
      * @param card    the physical card that moved
-     * @param ownerId its owner, whose graveyard, hand or library it left or went to, or {@code null} when unknown
+     * @param ownerId its owner, whose graveyard, hand or library it went to, or {@code null} when unknown
      * @param from    the zone it left, or {@code null} when it came from outside the game or nothing knew where it was
      * @param to      the zone it went to
      * @param cause   how it moved
      * @param leftAsToken whether it left the battlefield as a token a continuous effect made of its card (Intangible
      *                Vibes), which ceases to exist in its new zone like any token (CR 111.7)
+     * @param fromHolderId the player whose graveyard, hand or library it left ({@link ZoneChangeEvent#fromHolderId}),
+     *                or {@code null} when it left a shared zone or none
      */
-    public record CardMove(Card card, UUID ownerId, Zone from, Zone to, ZoneChangeCause cause, boolean leftAsToken) {
+    public record CardMove(Card card, UUID ownerId, Zone from, Zone to, ZoneChangeCause cause, boolean leftAsToken,
+                           UUID fromHolderId) {
+
+        /**
+         * Whether the card changed zones: went to another kind of zone, or to another player's zone of the kind it
+         * left, as each player's graveyard, hand and library is a zone of its own (CR 400.1).
+         */
+        public boolean changedZone() {
+            return from != to || fromHolderId != null && !fromHolderId.equals(ownerId);
+        }
 
         /** Whether the card is a token that isn't also a card (CR 111.7); a token is not a card in any zone. */
         public boolean isToken() {
@@ -66,6 +77,11 @@ public final class ZoneMoveHistory {
         private boolean ownedBy(UUID playerId) {
             return playerId == null || playerId.equals(ownerId);
         }
+
+        /** Whether the zone it left is {@code playerId}'s (any player's when {@code null}), or it is when shared. */
+        private boolean leftZoneOf(UUID playerId) {
+            return playerId == null || playerId.equals(fromHolderId != null ? fromHolderId : ownerId);
+        }
     }
 
     /** Every card move, oldest first, tokens included. */
@@ -79,7 +95,7 @@ public final class ZoneMoveHistory {
                 : List.of(move.card());
         boolean leftAsToken = move.leftBattlefield() && DepartureHistory.wasToken(move);
         return cards.stream().map(card -> new CardMove(card, move.ownerId(), move.from(), move.to(), move.cause(),
-                leftAsToken));
+                leftAsToken, move.fromHolderId()));
     }
 
     /**
@@ -87,7 +103,7 @@ public final class ZoneMoveHistory {
      * zone, oldest first, each arrival counted.
      */
     public static Stream<CardMove> arrivals(TurnHistory history, UUID ownerId, Zone to) {
-        return cardMoves(history).filter(move -> move.to() == to && move.from() != to && !move.isToken()
+        return cardMoves(history).filter(move -> move.to() == to && move.changedZone() && !move.isToken()
                 && move.ownedBy(ownerId));
     }
 
@@ -106,7 +122,7 @@ public final class ZoneMoveHistory {
      * for another zone, oldest first.
      */
     public static Stream<CardMove> departures(TurnHistory history, UUID ownerId, Zone from) {
-        return cardMoves(history).filter(move -> move.from() == from && move.to() != from && move.ownedBy(ownerId));
+        return cardMoves(history).filter(move -> move.from() == from && move.changedZone() && move.leftZoneOf(ownerId));
     }
 
     /**
@@ -120,7 +136,7 @@ public final class ZoneMoveHistory {
         }
         CardMove latest = cardMoves(history).filter(move -> cardId.equals(move.card().getId()))
                 .reduce((earlier, later) -> later).orElse(null);
-        return latest != null && latest.to() == to && latest.from() != to && !latest.isToken() && filter.test(latest);
+        return latest != null && latest.to() == to && latest.changedZone() && !latest.isToken() && filter.test(latest);
     }
 
     /**
@@ -139,7 +155,7 @@ public final class ZoneMoveHistory {
         CardMove cast = moves.getLast();
         CardMove arrival = moves.get(moves.size() - 2);
         return cast.from() == from && cast.to() == Zone.STACK && cast.cause() == ZoneChangeCause.CAST
-                && arrival.to() == from && arrival.from() != from && !arrival.isToken() && filter.test(arrival);
+                && arrival.to() == from && arrival.changedZone() && !arrival.isToken() && filter.test(arrival);
     }
 
     /**
@@ -159,7 +175,7 @@ public final class ZoneMoveHistory {
     public static Set<UUID> cardIdsStayedSinceArrival(TurnHistory history, UUID ownerId, Zone to,
                                                       Predicate<CardMove> filter) {
         return latestMoves(history).values().stream()
-                .filter(move -> move.to() == to && move.from() != to && !move.isToken() && move.ownedBy(ownerId)
+                .filter(move -> move.to() == to && move.changedZone() && !move.isToken() && move.ownedBy(ownerId)
                         && filter.test(move))
                 .map(move -> move.card().getId())
                 .collect(Collectors.toCollection(LinkedHashSet::new));
@@ -172,7 +188,7 @@ public final class ZoneMoveHistory {
     public static Map<UUID, Set<UUID>> cardIdsInGraveyardsSinceArrival(TurnHistory history) {
         Map<UUID, Set<UUID>> byOwner = new LinkedHashMap<>();
         latestMoves(history).values().stream()
-                .filter(move -> move.to() == Zone.GRAVEYARD && move.from() != Zone.GRAVEYARD && !move.isToken()
+                .filter(move -> move.to() == Zone.GRAVEYARD && move.changedZone() && !move.isToken()
                         && move.ownerId() != null)
                 .forEach(move -> byOwner.computeIfAbsent(move.ownerId(), ignored -> new LinkedHashSet<>())
                         .add(move.card().getId()));

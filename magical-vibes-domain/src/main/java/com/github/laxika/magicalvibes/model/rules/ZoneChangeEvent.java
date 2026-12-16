@@ -46,12 +46,16 @@ import java.util.UUID;
  * @param enteredAs    for an entry, the permanent's characteristics as it entered: its effective card with the card
  *                     types, subtypes, colors and keywords the continuous effects gave it then, which "a creature
  *                     entered this turn" reads; {@code null} otherwise, or when nothing recorded them
+ * @param fromHolderId when {@code from} is a zone each player has their own of ({@link Zone#isEachPlayers}), the
+ *                     player whose zone it left: its owner as it was there, which is not {@code ownerId}, the owner
+ *                     whose zone it went to, only when its ownership changed as it moved (Timmerian Fiends);
+ *                     defaults to {@code ownerId}. {@code null} when {@code from} is a shared zone or none
  */
 public record ZoneChangeEvent(Card card, UUID ownerId, Zone from, Zone to, ZoneChangeCause cause,
                               Permanent permanent, UUID controllerId, List<Ability> grantedAbilities,
                               boolean deathTriggersSuppressed, Card castingSpell,
                               DepartedAttachments attachments, List<UUID> hauntedBy, UUID causeControllerId,
-                              Card enteredAs)
+                              Card enteredAs, UUID fromHolderId)
         implements RulesEvent {
 
     public ZoneChangeEvent {
@@ -61,6 +65,21 @@ public record ZoneChangeEvent(Card card, UUID ownerId, Zone from, Zone to, ZoneC
         grantedAbilities = List.copyOf(grantedAbilities);
         Objects.requireNonNull(attachments, "attachments");
         hauntedBy = List.copyOf(hauntedBy);
+        if (from == null || !from.isEachPlayers()) {
+            fromHolderId = null;
+        } else if (fromHolderId == null) {
+            fromHolderId = ownerId;
+        }
+    }
+
+    /** A zone change whose card left its owner's zone, if it left one of a player's zones. */
+    public ZoneChangeEvent(Card card, UUID ownerId, Zone from, Zone to, ZoneChangeCause cause,
+                           Permanent permanent, UUID controllerId, List<Ability> grantedAbilities,
+                           boolean deathTriggersSuppressed, Card castingSpell,
+                           DepartedAttachments attachments, List<UUID> hauntedBy, UUID causeControllerId,
+                           Card enteredAs) {
+        this(card, ownerId, from, to, cause, permanent, controllerId, grantedAbilities, deathTriggersSuppressed,
+                castingSpell, attachments, hauntedBy, causeControllerId, enteredAs, null);
     }
 
     /** A zone change that records no characteristics as entered. */
@@ -75,13 +94,15 @@ public record ZoneChangeEvent(Card card, UUID ownerId, Zone from, Zone to, ZoneC
     /** This zone change, with {@code permanent} as the copy of the permanent that moved. */
     public ZoneChangeEvent withPermanent(Permanent permanent) {
         return new ZoneChangeEvent(card, ownerId, from, to, cause, permanent, controllerId, grantedAbilities,
-                deathTriggersSuppressed, castingSpell, attachments, hauntedBy, causeControllerId, enteredAs);
+                deathTriggersSuppressed, castingSpell, attachments, hauntedBy, causeControllerId, enteredAs,
+                fromHolderId);
     }
 
     /** This entry, with {@code characteristics} as the permanent's characteristics as it entered. */
     public ZoneChangeEvent withEnteredAs(Card characteristics) {
         return new ZoneChangeEvent(card, ownerId, from, to, cause, permanent, controllerId, grantedAbilities,
-                deathTriggersSuppressed, castingSpell, attachments, hauntedBy, causeControllerId, characteristics);
+                deathTriggersSuppressed, castingSpell, attachments, hauntedBy, causeControllerId, characteristics,
+                fromHolderId);
     }
 
     /** A zone change with no granted abilities. */
@@ -103,7 +124,22 @@ public record ZoneChangeEvent(Card card, UUID ownerId, Zone from, Zone to, ZoneC
     /** This event with the controller of the spell or ability that was resolving as it happened. */
     public ZoneChangeEvent withCauseController(UUID resolvingControllerId) {
         return new ZoneChangeEvent(card, ownerId, from, to, cause, permanent, controllerId, grantedAbilities,
-                deathTriggersSuppressed, castingSpell, attachments, hauntedBy, resolvingControllerId, enteredAs);
+                deathTriggersSuppressed, castingSpell, attachments, hauntedBy, resolvingControllerId, enteredAs,
+                fromHolderId);
+    }
+
+    /** This zone change, with {@code holderId} as the player whose zone it left ({@link #fromHolderId}). */
+    public ZoneChangeEvent withFromHolder(UUID holderId) {
+        return new ZoneChangeEvent(card, ownerId, from, to, cause, permanent, controllerId, grantedAbilities,
+                deathTriggersSuppressed, castingSpell, attachments, hauntedBy, causeControllerId, enteredAs, holderId);
+    }
+
+    /**
+     * The player whose zone the card left, for a zone each player has their own of, else its owner: whose graveyard
+     * "leaves your graveyard" watches.
+     */
+    public UUID leftZoneOwnerId() {
+        return fromHolderId != null ? fromHolderId : ownerId;
     }
 
     /** Whether a permanent left the battlefield (CR 603.6c). */
@@ -124,7 +160,15 @@ public record ZoneChangeEvent(Card card, UUID ownerId, Zone from, Zone to, ZoneC
     /** This event with another destination, for a move that a replacement effect sent elsewhere. */
     public ZoneChangeEvent withTo(Zone destination) {
         return new ZoneChangeEvent(card, ownerId, from, destination, cause, permanent, controllerId, grantedAbilities,
-                deathTriggersSuppressed, castingSpell, attachments, hauntedBy, causeControllerId, enteredAs);
+                deathTriggersSuppressed, castingSpell, attachments, hauntedBy, causeControllerId, enteredAs,
+                fromHolderId);
+    }
+
+    /** This event with another owner, for a card whose ownership changed as it moved (an ante exchange). */
+    public ZoneChangeEvent withOwner(UUID newOwnerId) {
+        return new ZoneChangeEvent(card, newOwnerId, from, to, cause, permanent, controllerId, grantedAbilities,
+                deathTriggersSuppressed, castingSpell, attachments, hauntedBy, causeControllerId, enteredAs,
+                fromHolderId);
     }
 
     @Override
@@ -132,6 +176,6 @@ public record ZoneChangeEvent(Card card, UUID ownerId, Zone from, Zone to, ZoneC
         return permanent == null ? this
                 : new ZoneChangeEvent(card, ownerId, from, to, cause, new Permanent(permanent), controllerId,
                         grantedAbilities, deathTriggersSuppressed, castingSpell, attachments, hauntedBy,
-                        causeControllerId, enteredAs);
+                        causeControllerId, enteredAs, fromHolderId);
     }
 }

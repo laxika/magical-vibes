@@ -89,6 +89,7 @@ import com.github.laxika.magicalvibes.service.turn.PhasingService;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
+import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -337,16 +338,21 @@ public class PermanentRemovalService {
     }
 
     /**
-     * Its controller sacrifices {@code target} (CR 701.21a) as a one-permanent {@link DepartureBatch}.
+     * Its controller sacrifices {@code target} (CR 701.21a) as a one-permanent {@link DepartureBatch}, and has
+     * sacrificed a permanent ({@link ActionEvents#sacrificed}) when it left.
      *
      * @return {@code true} if it left the battlefield
      */
     public boolean sacrificePermanentToGraveyard(GameData gameData, Permanent target) {
+        UUID controllerId = gameQueryService.findPermanentController(gameData, target.getId());
         DepartureIntent intent = DepartureIntent.sacrifice(target.getId());
-        if (departsAlone(gameData, target, intent)) {
-            return departAlone(gameData, intent);
+        boolean removed = departsAlone(gameData, target, intent)
+                ? departAlone(gameData, intent)
+                : departToGraveyard(gameData, target, intent, null);
+        if (removed) {
+            ActionEvents.sacrificed(gameData, controllerId, target.getCard());
         }
-        return departToGraveyard(gameData, target, intent, null);
+        return removed;
     }
 
     /**

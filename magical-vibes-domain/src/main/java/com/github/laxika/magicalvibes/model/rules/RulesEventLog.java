@@ -33,9 +33,9 @@ import java.util.function.Supplier;
  *
  * <h2>Zone changes</h2>
  * The log remembers the zone of every card it has seen arrive somewhere ({@link #arrived}, {@link #entered},
- * {@link #track}), so an arrival names the zone the card came from even when the card was taken out of that
- * zone first. A move inside one zone (a library reordered, a card put back on top) is no zone change and
- * emits nothing.
+ * {@link #track}), and whose zone it was, so an arrival names the zone the card came from even when the card was
+ * taken out of that zone first. A move inside one zone (a library reordered, a card put back on top) is no zone
+ * change and emits nothing.
  *
  * <p>A permanent leaving the battlefield is emitted as it leaves ({@link #departed}), with its last-known
  * snapshot and the zone it is meant to go to. If its card then arrives in another zone, because a replacement
@@ -346,27 +346,33 @@ public final class RulesEventLog {
     /**
      * {@code card} was added to {@code to}, the zone list of {@code ownerId}. Emits the zone change from the
      * zone the card was last seen in, or rewrites the departure of the permanent it just left the battlefield
-     * as.
+     * as. A card put into another player's zone of the zone kind it left (a graveyard to a graveyard) changes zones,
+     * as each player's is a zone of its own (CR 400.1), and names the player whose zone it left
+     * ({@link ZoneChangeEvent#fromHolderId}).
      */
     public void arrived(Card card, UUID ownerId, Zone to) {
         if (suppressDepth > 0 || card == null) {
             return;
         }
         UUID cardId = card.getId();
+        UUID fromHolderId = cardOwners.get(cardId);
         if (ownerId != null) {
             cardOwners.put(cardId, ownerId);
         }
-        if (consumeDeparture(cardId, to)) {
+        if (consumeDeparture(cardId, to, ownerId)) {
             cardZones.put(cardId, to);
             return;
         }
         Zone from = cardZones.put(cardId, to);
-        if (from == to) {
+        UUID toHolderId = ownerOr(ownerId, card);
+        if (from == to && !(to.isEachPlayers() && fromHolderId != null && toHolderId != null
+                && !fromHolderId.equals(toHolderId))) {
             return;
         }
-        emit(new ZoneChangeEvent(card, ownerOr(ownerId, card), from, to,
+        emit(new ZoneChangeEvent(card, toHolderId, from, to,
                 causes.getOrDefault(cardId, ZoneChangeCause.OTHER), null, null)
-                .withCauseController(resolvingController.get()));
+                .withCauseController(resolvingController.get())
+                .withFromHolder(fromHolderId));
     }
 
     /**
@@ -391,7 +397,7 @@ public final class RulesEventLog {
             from = permanent.getEnteredFromZone();
         }
         for (UUID cardId : List.of(card.getId(), permanent.getCard().getId())) {
-            consumeDeparture(cardId, null);
+            consumeDeparture(cardId, null, null);
             cardZones.put(cardId, Zone.BATTLEFIELD);
         }
         // A token enters the battlefield only by being created (CR 701.7a).
@@ -490,16 +496,25 @@ public final class RulesEventLog {
 
     /**
      * If {@code cardId} left the battlefield and hasn't arrived anywhere yet, ends that departure's wait:
-     * with a non-null {@code to} that differs from its destination, the departure event is rewritten to it.
+     * with a non-null {@code to} that differs from its destination, the departure event is rewritten to it, and a
+     * card put into another player's graveyard, hand or library than its owner's as it left (an ante exchange of
+     * ownership, Timmerian Fiends) is rewritten to be owned by {@code holderId}, whose zone it went to.
      */
-    private boolean consumeDeparture(UUID cardId, Zone to) {
+    private boolean consumeDeparture(UUID cardId, Zone to, UUID holderId) {
         ZoneChangeEvent departure = departures.get(cardId);
         if (departure == null) {
             return false;
         }
         departures.values().removeIf(waiting -> waiting == departure);
+        ZoneChangeEvent arrived = departure;
         if (to != null && to != departure.to()) {
-            replace(departure, departure.withTo(to));
+            arrived = arrived.withTo(to);
+        }
+        if (to != null && to.isEachPlayers() && holderId != null && !holderId.equals(departure.ownerId())) {
+            arrived = arrived.withOwner(holderId);
+        }
+        if (arrived != departure) {
+            replace(departure, arrived);
         }
         return true;
     }

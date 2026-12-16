@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.battlefield;
 
+import com.github.laxika.magicalvibes.model.rules.ActionEvent;
 import com.github.laxika.magicalvibes.model.rules.ZoneChangeEvent;
 import com.github.laxika.magicalvibes.model.rules.DepartureHistory;
 import com.github.laxika.magicalvibes.model.effect.CantAttackThisTurnEffect;
@@ -346,6 +347,20 @@ class PermanentRemovalServiceTest {
             prs.removePermanentToGraveyard(gd, creature);
 
             assertThat(resolving.getTriggeringPermanentPowerAtTrigger()).isEqualTo(5);
+        }
+
+        @Test
+        @DisplayName("Sacrificing a permanent records that its controller sacrificed a permanent")
+        void sacrificeRecordsThatItsControllerSacrificed() {
+            Permanent bears = addPermanent(player1Id, createCreature("Grizzly Bears"));
+            stubGraveyardForCreature(bears, player1Id);
+            when(gameQueryService.findPermanentController(gd, bears.getId())).thenReturn(player1Id);
+
+            boolean result = prs.sacrificePermanentToGraveyard(gd, bears);
+
+            assertThat(result).isTrue();
+            assertThat(gd.turnHistory().events(ActionEvent.Sacrificed.class))
+                    .containsExactly(new ActionEvent.Sacrificed(player1Id));
         }
 
         @Test
