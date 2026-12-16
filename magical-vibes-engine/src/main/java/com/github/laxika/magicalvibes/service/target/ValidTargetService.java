@@ -824,7 +824,8 @@ public class ValidTargetService {
             List<UUID> stackIds = gameData.stack.stream().map(com.github.laxika.magicalvibes.model.StackEntry::getTargetableId)
                     .filter(id -> !excludeIds.contains(id))
                     .filter(id -> targetLegalityService.checkSpellTargetOnStack(gameData, id,
-                            ability.getTargetFilter(), controllerId, source, xValue).isEmpty()).toList();
+                            ability.getTargetFilter(), controllerId, source, xValue, null, ability.getGainLink())
+                            .isEmpty()).toList();
             return new ValidTargetsResponse(stackIds, List.of(), List.of(), List.of(),
                     ability.getMinTargets(), ability.getMaxTargets(), "Select a stack target for " + sourceCard.getName());
         }

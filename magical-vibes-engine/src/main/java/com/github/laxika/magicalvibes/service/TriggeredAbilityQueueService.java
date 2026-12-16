@@ -313,7 +313,8 @@ public class TriggeredAbilityQueueService {
                     pending.xValue(), pending.triggeringPermanentId(), pending.triggeringPlayerId(), null,
                     pending.eventValue(),
                     // "Target card exiled this way" of a "when you do" ability: the steps of the resolution that made it.
-                    pending.triggerRecord() == null ? null : pending.triggerRecord().getResolutionResults());
+                    pending.triggerRecord() == null ? null : pending.triggerRecord().getResolutionResults(),
+                    pending.triggerRecord() == null ? null : pending.triggerRecord().getGainLink());
             boolean optionalTarget = isOptionalSingleTarget(pending.sourceCard(), pending.effects());
             TargetGroup targetGroup = targetGroupForTriggeredEffects(pending.sourceCard(), pending.effects());
             List<UUID> candidateTargets = new ArrayList<>(
@@ -462,7 +463,8 @@ public class TriggeredAbilityQueueService {
                             : gameQueryService.findPermanentById(gameData, pending.targetSourcePermanentId()),
                     null,
                     null,
-                    pending.enteringPermanentId());
+                    pending.enteringPermanentId(), null, null, null, null,
+                    pending.triggerRecord() == null ? null : pending.triggerRecord().getGainLink());
             boolean optionalTarget = hasOptionalSingleTarget(pending.sourceCard(), pending.effects());
             List<UUID> validTargets = gameQueryService.choosablePermanentIds(gameData, result.validTargets());
 

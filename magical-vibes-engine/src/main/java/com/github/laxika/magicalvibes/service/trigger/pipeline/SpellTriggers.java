@@ -554,7 +554,7 @@ public class SpellTriggers {
      */
     public void putSelfCastAbility(GameData gameData, Card spellCard, UUID castingPlayerId, Zone castZone,
                                     StackEntry spellEntry, TriggeredAbility ability, ConditionContext context) {
-        if (!conditionEvaluationService.eventConditionMet(gameData, ability.options(), context)) {
+        if (!conditionEvaluationService.eventConditionMet(gameData, ability, context)) {
             return;
         }
         triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(ability, spellCard, null,
@@ -600,7 +600,7 @@ public class SpellTriggers {
     private void collectSuspendedCastAbility(GameData gameData, Card card, UUID ownerId,
                                              SpellEvent.Cast context, TriggeredAbility ability) {
         ConditionContext conditionContext = ConditionContext.forCard(card, ownerId);
-        if (!conditionEvaluationService.eventConditionMet(gameData, ability.options(), conditionContext)) {
+        if (!conditionEvaluationService.eventConditionMet(gameData, ability, conditionContext)) {
             return;
         }
         boolean triggered = triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(ability, card, null,
@@ -626,7 +626,8 @@ public class SpellTriggers {
             throw new IllegalStateException(card.getName() + "'s cast ability has a spell filter its zone's reader "
                     + "doesn't read: " + filter);
         }
-        return castFilterMatches(new SpellMatch(gameData, null, cast.castingPlayerId(), card, null, null), filter, cast);
+        return castFilterMatches(new SpellMatch(gameData, null, cast.castingPlayerId(), card, null, null, null), filter,
+                cast);
     }
 
     /** As {@link #requireNoOptions}, for the graveyard and hand cast readers, which judge an intervening "if" (CR 603.4). */
@@ -692,7 +693,7 @@ public class SpellTriggers {
             }
             requireNoLimit(ability, spellCard);
             ConditionContext conditionContext = ConditionContext.forStackEntry(spellEntry);
-            if (!conditionEvaluationService.eventConditionMet(gameData, ability.options(), conditionContext)) {
+            if (!conditionEvaluationService.eventConditionMet(gameData, ability, conditionContext)) {
                 continue;
             }
             // The spell's own ability, controlled by the spell's controller, with the spell as it last existed on
@@ -855,7 +856,8 @@ public class SpellTriggers {
             }
         }
         if (trigger.stackEntry() != null && !targetLegalityService.matchesStackEntryPredicate(
-                gameData, activation.abilityEntry(), trigger.stackEntry(), watcherControllerId, watcher)) {
+                gameData, activation.abilityEntry(), trigger.stackEntry(), watcherControllerId, watcher, null, null,
+                watching.ability().gainLink())) {
             return false;
         }
         if (!activationPaymentMatches(trigger, activation.abilityEntry(), lifePaid)) {
@@ -866,7 +868,7 @@ public class SpellTriggers {
             throw new IllegalStateException(watching.ability() + ": an activation ability has a multiplicity "
                     + "the activation collector doesn't judge: " + options);
         }
-        return conditionEvaluationService.eventConditionMet(gameData, options, context);
+        return conditionEvaluationService.eventConditionMet(gameData, watching.ability(), context);
     }
 
     /**
@@ -994,7 +996,7 @@ public class SpellTriggers {
         ConditionContext context = match.permanent() == null
                 ? ConditionContext.forCard(sourceCard, match.controllerId())
                 : ConditionContext.forPermanent(match.permanent(), match.controllerId());
-        if (!conditionEvaluationService.eventConditionMet(match.gameData(), ability.options(), context)) {
+        if (!conditionEvaluationService.eventConditionMet(match.gameData(), ability, context)) {
             return false;
         }
         StackEntry spell = event.spell();
@@ -1050,15 +1052,15 @@ public class SpellTriggers {
             return false;
         }
         if (filter.spell() != null
-                && !predicateEvaluationService.matchesCardPredicate(
+                && !predicateEvaluationService.matchesCardPredicateForAbility(
                 copy.getCard(), filter.spell(),
                 match.permanent().getOriginalCard().getId(), match.gameData(),
-                copied.copyingPlayerId())) {
+                copied.copyingPlayerId(), null, match.gainLink())) {
             return false;
         }
         ConditionContext context = ConditionContext.forPermanent(match.permanent(), match.controllerId())
                 .withTriggeringSpell(copy);
-        if (!conditionEvaluationService.eventConditionMet(match.gameData(), ability.options(), context)) {
+        if (!conditionEvaluationService.eventConditionMet(match.gameData(), ability, context)) {
             return false;
         }
         Card copiedCard = copy.getCard();
@@ -1138,7 +1140,7 @@ public class SpellTriggers {
         if (trigger.filter().grantedToTheSpell() && match.sourceCard() != spellCard) {
             boolean queued = false;
             SpellMatch spellSourced = new SpellMatch(match.gameData(), null, match.controllerId(), spellCard,
-                    match.sourcePlanarObject(), null);
+                    match.sourcePlanarObject(), null, null);
             for (EffectRegistration cascade : trigger.ability().effects()) {
                 queued |= handleGenericSpellCastTrigger(spellSourced,
                         CastAbility.of(trigger.ability().withEffects(List.of(cascade)), trigger.filter()), cast);
@@ -1168,7 +1170,8 @@ public class SpellTriggers {
                 ? ConditionContext.forCard(sourceCard, match.controllerId())
                 : ConditionContext.forPermanent(match.permanent(), match.controllerId()))
                 .withXValue(spellXValue == null ? 0 : spellXValue)
-                .withTriggeringSpell(triggeringSpell);
+                .withTriggeringSpell(triggeringSpell)
+                .withGainLink(match.gainLink());
         if (interveningSpellManaValueCondition) {
             interveningContext = interveningContext.withEventValue(interveningSpellManaValue);
         }
@@ -1325,9 +1328,8 @@ public class SpellTriggers {
         // reads the printed cost rather than the cost with the chosen X substituted.
         Card evaluatedSpell = mentionsXInManaCost(filter.spell())
                 ? spellFace : spellOnStackWithChosenX(gameData, spellFace, spellXValue);
-        if (!predicateEvaluationService.matchesCardPredicate(evaluatedSpell,
-                filter.spell(), sourceOriginalCardId,
-                gameData, castingPlayerId, null, null, spellXValue)) return false;
+        if (!predicateEvaluationService.matchesCardPredicateForAbility(evaluatedSpell, filter.spell(),
+                sourceOriginalCardId, gameData, castingPlayerId, spellXValue, match.gainLink())) return false;
 
         if (filter.twoOrMoreCardTypes()
                 && !hasAtLeastTwoCardTypes(gameData, spellCard, castingPlayerId)) {
@@ -1449,10 +1451,10 @@ public class SpellTriggers {
                     .filter(snapshot -> snapshot.getId().equals(sourceId)).findFirst().orElse(null);
             return targetLegalityService.matchesStackEntryPredicate(match.gameData(), spellEntry, predicate,
                     match.controllerId(), live != null ? live : departed, null,
-                    departed == null ? null : departed.getLastKnownPower());
+                    departed == null ? null : departed.getLastKnownPower(), match.gainLink());
         }
         return targetLegalityService.matchesStackEntryPredicate(match.gameData(), spellEntry,
-                predicate, match.controllerId(), match.permanent());
+                predicate, match.controllerId(), match.permanent(), null, null, match.gainLink());
     }
 
     /**
@@ -1594,15 +1596,15 @@ public class SpellTriggers {
         UUID sourceCardId = match.permanent() != null ? match.permanent().getOriginalCard().getId()
                 : match.sourceCard().getId();
         CardPredicate filter = trigger.filter();
-        if (filter != null && !predicateEvaluationService.matchesCardPredicate(landPlayed.landCard(), filter,
-                sourceCardId, match.gameData(), match.controllerId())) {
+        if (filter != null && !predicateEvaluationService.matchesCardPredicateForAbility(landPlayed.landCard(), filter,
+                sourceCardId, match.gameData(), match.controllerId(), null, match.gainLink())) {
             return false;
         }
         ConditionContext context = (match.permanent() != null
                 ? ConditionContext.forPermanent(match.permanent(), match.controllerId())
                 : ConditionContext.forCard(sourceCard, match.controllerId()))
                 .withTriggeringCard(landPlayed.landCard());
-        if (!conditionEvaluationService.eventConditionMet(match.gameData(), ability.options(), context)) {
+        if (!conditionEvaluationService.eventConditionMet(match.gameData(), ability, context)) {
             return false;
         }
         Permanent source = match.permanent();
@@ -1730,7 +1732,7 @@ public class SpellTriggers {
             }
             if (watched.equals(CARD_ADVANTAGE)) {
                 triggered |= collectCardAdvantageAbility(new SpellMatch(gameData, perm, controllerId, card,
-                        null, null), ability, (SpellEvent.CardAdvantage) event);
+                        null, null, ability.gainLink()), ability, (SpellEvent.CardAdvantage) event);
                 continue;
             }
             // Layer 3 (CR 612.1): the trigger condition is read from the permanent's text-changed words.
@@ -1876,7 +1878,7 @@ public class SpellTriggers {
         if (event instanceof SpellEvent.LandPlayed landPlayed) {
             context = context.withTriggeringCard(landPlayed.landCard());
         }
-        if (!conditionEvaluationService.eventConditionMet(gameData, ability.options(), context)) {
+        if (!conditionEvaluationService.eventConditionMet(gameData, ability, context)) {
             return false;
         }
         List<EffectRegistration> transformed = new ArrayList<>(ability.effects().size());
@@ -1960,7 +1962,7 @@ public class SpellTriggers {
                                         Trigger watched, SpellEvent event, TriggeredAbility ability,
                                         SpellFilter filter, PlanarObject planarObject) {
         SpellMatch match = new SpellMatch(gameData, perm, controllerId, sourceCard,
-                planarObject == null ? null : planarObject.copy(), null);
+                planarObject == null ? null : planarObject.copy(), null, ability.gainLink());
         if (event instanceof SpellEvent.Cast cast) {
             return collectCastAbility(match, CastAbility.of(ability, filter), cast, watched.equals(YOU_CAST));
         }
@@ -1978,7 +1980,7 @@ public class SpellTriggers {
                                            SpellEvent event, TriggeredAbility ability, LandPlayTrigger trigger,
                                            PlanarObject planarObject) {
         return collectLandPlayAbility(new SpellMatch(gameData, perm, controllerId, sourceCard,
-                        planarObject == null ? null : planarObject.copy(), null),
+                        planarObject == null ? null : planarObject.copy(), null, ability.gainLink()),
                 ability, trigger, (SpellEvent.LandPlayed) event);
     }
 
@@ -2043,16 +2045,21 @@ public class SpellTriggers {
      *                           ability, which records the permanent that was its maker's source and so its own
      *                           (CR 603.7e), which may have left the battlefield, and the player its maker named;
      *                           {@code null} otherwise
+     * @param gainLink           the gain the triggered ability came through ({@code TriggeredAbility.gainLink()});
+     *                           {@code null} for one of its source's own. Its filters read "the chosen name / number /
+     *                           color / player" as chosen for that ability's linked abilities, so a gained ability
+     *                           whose choice wasn't gained with it reads none (CR 607.5a)
      */
     record SpellMatch(GameData gameData, Permanent permanent, UUID controllerId, Card sourceCard,
-                      PlanarObject sourcePlanarObject, TemporaryGlobalTriggeredAbility delayed) {
+                      PlanarObject sourcePlanarObject, TemporaryGlobalTriggeredAbility delayed, String gainLink) {
 
         /**
          * The delayed ability for {@code delayed} of {@code gameData}: no permanent of its own, the card of the spell
          * or ability that created it as its source card, its controller as the controller (CR 603.7d, 603.7e).
          */
         static SpellMatch ofDelayed(GameData gameData, TemporaryGlobalTriggeredAbility delayed) {
-            return new SpellMatch(gameData, null, delayed.controllerId(), delayed.sourceCard(), null, delayed);
+            return new SpellMatch(gameData, null, delayed.controllerId(), delayed.sourceCard(), null, delayed,
+                    delayed.ability().gainLink());
         }
 
         /**

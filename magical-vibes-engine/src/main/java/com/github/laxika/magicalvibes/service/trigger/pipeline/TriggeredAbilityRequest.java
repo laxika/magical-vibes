@@ -20,7 +20,9 @@ import java.util.UUID;
  *                         another zone
  * @param controllerId     the ability's controller (CR 113.8)
  * @param description      what the stack entry is called; it names no face-down source
- * @param ifContext        the context the intervening "if" is judged in as the ability triggers (CR 603.4)
+ * @param ifContext        the context the intervening "if" is judged in as the ability triggers (CR 603.4), judged
+ *                         under the ability's gain link, so a gained ability reads only the choices made for it
+ *                         (CR 607.5a)
  * @param record           stamps what the event was on the stack entry
  * @param attack           whether creatures attacking caused the ability to trigger, which the "triggers an
  *                         additional time" effects that count only those read, and whether its source was one of them
@@ -47,6 +49,7 @@ public record TriggeredAbilityRequest(TriggeredAbility ability, Card sourceCard,
         Objects.requireNonNull(description, "description");
         Objects.requireNonNull(ifContext, "ifContext");
         Objects.requireNonNull(record, "record");
+        ifContext = ifContext.withGainLink(ability.gainLink());
         String sourceName = sourceCard.getName();
         if (sourcePermanent != null && sourcePermanent.isFaceDown() && sourceName != null && !sourceName.isEmpty()) {
             // The log and prompts quote the description to players who may not look at the source (CR 708.5).

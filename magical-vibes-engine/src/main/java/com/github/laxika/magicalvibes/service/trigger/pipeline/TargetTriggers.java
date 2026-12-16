@@ -533,7 +533,7 @@ public class TargetTriggers {
                                      UUID targetControllerId, TriggerRecord extra) {
         ConditionContext context = ConditionContext.forPermanent(source, controllerId)
                 .withTriggeringSpell(targetingEntry);
-        if (!conditionEvaluationService.eventConditionMet(gameData, ability.options(), context)) {
+        if (!conditionEvaluationService.eventConditionMet(gameData, ability, context)) {
             return false;
         }
         TriggerRecord record = entry -> {

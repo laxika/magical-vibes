@@ -315,7 +315,7 @@ public class CombatDamageTriggers {
             for (TriggeredAbility ability : triggered) {
                 // CR 603.2: the event condition is judged as the ability triggers; the creature that dealt the
                 // damage is the event's permanent ("if it's not a token", Semblance Scanner).
-                if (!conditionEvaluationService.eventConditionMet(gameData, ability.options(), damageContext)) {
+                if (!conditionEvaluationService.eventConditionMet(gameData, ability, damageContext)) {
                     continue;
                 }
                 // "That player" and "that many" are the player dealt damage and the damage dealt, which the entry
@@ -418,7 +418,7 @@ public class CombatDamageTriggers {
                     throw new IllegalStateException("The collector of " + sameName + " reads no "
                             + ability.options() + ": " + ability);
                 }
-                if (!conditionEvaluationService.eventConditionMet(gameData, ability.options(), context)) {
+                if (!conditionEvaluationService.eventConditionMet(gameData, ability, context)) {
                     continue;
                 }
                 boolean triggered = triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(ability,
@@ -477,7 +477,7 @@ public class CombatDamageTriggers {
             TriggerCause combatDamageCause = new DamageTriggers.SourceDealsCombatDamage(
                     creature.getCard(), attackerId, creature.getId(), damageDealt, damageDealt).cause();
             for (TriggeredAbility ability : abilities) {
-                if (!conditionEvaluationService.eventConditionMet(gameData, ability.options(), attachedContext)) {
+                if (!conditionEvaluationService.eventConditionMet(gameData, ability, attachedContext)) {
                     continue;
                 }
                 // The ability is the Aura's or Equipment's own (it deals damage itself, Sword of War and Peace);
@@ -526,7 +526,7 @@ public class CombatDamageTriggers {
             // the damage (the entry's triggering permanent) and "that player" the enchanted player it was dealt to.
             for (TriggeredAbility ability : plainCombatAbilities(
                     eventAbilitySupport.abilities(gameData, perm, combatDamageToPlayer), combatDamageToPlayer)) {
-                if (!conditionEvaluationService.eventConditionMet(gameData, ability.options(), context)) {
+                if (!conditionEvaluationService.eventConditionMet(gameData, ability, context)) {
                     continue;
                 }
                 boolean triggered = triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(ability,
@@ -736,7 +736,7 @@ public class CombatDamageTriggers {
             // The ability's event condition (a Class level, a chosen mode, "to an opponent"; CR 603.2) as it
             // triggers, against the player dealt the damage, who a redirection may have made its controller.
             ConditionContext context = watcher.conditionContext();
-            if (!conditionEvaluationService.eventConditionMet(gameData, options, context.withTargetId(defenderId))) {
+            if (!conditionEvaluationService.eventConditionMet(gameData, ability, context.withTargetId(defenderId))) {
                 continue;
             }
             // "One or more creatures deal combat damage": the creatures of the batch that match the trigger,
@@ -831,7 +831,7 @@ public class CombatDamageTriggers {
                 for (TriggeredAbility ability : plainCombatAbilities(WatchedAbilities.withWatchedTrigger(
                                 triggerIndex.graveyardAbilities(gameData, card),
                                 dealtCombatDamage, Zone.GRAVEYARD), dealtCombatDamage)) {
-                    if (!conditionEvaluationService.eventConditionMet(gameData, ability.options(), context)) {
+                    if (!conditionEvaluationService.eventConditionMet(gameData, ability, context)) {
                         continue;
                     }
                     long graveyardVersion = gameData.graveyardEntryVersion(card.getId());
@@ -914,7 +914,7 @@ public class CombatDamageTriggers {
                 ConditionContext context = ConditionContext.forPermanent(source, controllerId)
                         .withTargetId(damagedCreatureId).withEventValue(excessDamage);
                 for (TriggeredAbility ability : plainCombatAbilities(abilities, watched)) {
-                    if (!conditionEvaluationService.eventConditionMet(gameData, ability.options(), context)) {
+                    if (!conditionEvaluationService.eventConditionMet(gameData, ability, context)) {
                         continue;
                     }
                     boolean triggered = triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(
@@ -968,7 +968,7 @@ public class CombatDamageTriggers {
             for (TriggeredAbility ability : plainCombatAbilities(
                     eventAbilitySupport.abilities(gameData, source, Triggers.dealsCombatDamageToBlockingCreature()),
                     Triggers.dealsCombatDamageToBlockingCreature())) {
-                if (!conditionEvaluationService.eventConditionMet(gameData, ability.options(), context)) {
+                if (!conditionEvaluationService.eventConditionMet(gameData, ability, context)) {
                     continue;
                 }
                 boolean triggered = triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(ability,
@@ -1086,7 +1086,7 @@ public class CombatDamageTriggers {
                         && !firedBatchedAllyAbilities.add(card.getId() + ":" + watch + ":" + abilityIndex)) {
                     continue;
                 }
-                if (!conditionEvaluationService.eventConditionMet(gameData, ability.options(), context)) {
+                if (!conditionEvaluationService.eventConditionMet(gameData, ability, context)) {
                     continue;
                 }
                 // "This card" is the graveyard card as it is now: one that leaves and comes back is a new object
@@ -1296,7 +1296,7 @@ public class CombatDamageTriggers {
                     .withEventValue(data.damageDealt());
             for (List<Read> read : data.combatDamageReceivedAbilities()) {
                 TriggeredAbility ability = read.getFirst().ability();
-                if (!conditionEvaluationService.eventConditionMet(gameData, ability.options(), context)) {
+                if (!conditionEvaluationService.eventConditionMet(gameData, ability, context)) {
                     continue;
                 }
                 // "That much" is the damage dealt, the entry's event value, and the permanent as it was dealt the

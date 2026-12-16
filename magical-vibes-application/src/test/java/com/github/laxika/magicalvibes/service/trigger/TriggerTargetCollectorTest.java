@@ -103,7 +103,7 @@ class TriggerTargetCollectorTest {
         // The player restriction a target declares is judged by the legality service: its player relation, as the
         // real service judges it.
         lenient().when(targetLegalityService.matchesPlayerPredicate(any(), any(), any(),
-                        any(com.github.laxika.magicalvibes.model.filter.PlayerPredicate.class), any(), any()))
+                        any(com.github.laxika.magicalvibes.model.filter.PlayerPredicate.class), any(), any(), any()))
                 .thenAnswer(invocation -> {
                     UUID controllerId = invocation.getArgument(1);
                     UUID playerId = invocation.getArgument(2);

@@ -315,6 +315,21 @@ public class TriggerTargetCollector {
                           Permanent sourcePermanentSnapshot, UUID defendingPlayerId, Integer xValue,
                           UUID triggeringPermanentId, UUID triggeringPlayerId, UUID triggeringPermanentControllerId,
                           Integer eventValue, ResolutionResults stepResults) {
+        return collect(gameData, effects, targetFilter, controllerId, sourceCard, options, sourcePermanentSnapshot,
+                defendingPlayerId, xValue, triggeringPermanentId, triggeringPlayerId, triggeringPermanentControllerId,
+                eventValue, stepResults, null);
+    }
+
+    /**
+     * Collects targets for an ability the source gained through {@code gainLink} ({@code null}: one of its own), whose
+     * target filters read "the chosen player / name / number" as chosen for that ability's linked abilities, and nothing
+     * for a gained ability whose choice wasn't gained with it (CR 607.5a).
+     */
+    public Result collect(GameData gameData, List<CardEffect> effects, TargetFilter targetFilter,
+                          UUID controllerId, Card sourceCard, Options options,
+                          Permanent sourcePermanentSnapshot, UUID defendingPlayerId, Integer xValue,
+                          UUID triggeringPermanentId, UUID triggeringPlayerId, UUID triggeringPermanentControllerId,
+                          Integer eventValue, ResolutionResults stepResults, String gainLink) {
 
         List<CardEffect> unwrappedEffects = effects.stream()
                 .map(e -> unwrap(e, options))
@@ -403,7 +418,7 @@ public class TriggerTargetCollector {
             validTargets.removeIf(id -> gameData.playerIds.contains(id) && declaredPlayerRestrictions.stream()
                     .anyMatch(restriction -> !targetLegalityService.matchesPlayerPredicate(gameData, controllerId,
                             id, restriction, sourcePermanentSnapshot == null ? null : sourcePermanentSnapshot.getId(),
-                            triggeringPlayerId)));
+                            triggeringPlayerId, gainLink)));
         }
 
         if (canTargetPermanents) {
@@ -416,6 +431,7 @@ public class TriggerTargetCollector {
                     .withTriggeringPermanentControllerId(triggeringPermanentControllerId)
                     .withTriggeringPlayerId(triggeringPlayerId)
                     .withEventValue(eventValue)
+                    .withGainLink(gainLink)
                     : null;
 
             PermanentPredicate effectPredicate = null;
@@ -436,7 +452,8 @@ public class TriggerTargetCollector {
                             .withTriggeringPermanentId(triggeringPermanentId)
                             .withTriggeringPermanentControllerId(triggeringPermanentControllerId)
                             .withTriggeringPlayerId(triggeringPlayerId)
-                            .withEventValue(eventValue);
+                            .withEventValue(eventValue)
+                            .withGainLink(gainLink);
                 }
             }
 
@@ -483,7 +500,7 @@ public class TriggerTargetCollector {
                     ? declaredPermanentTarget.permanentRestriction().orElseThrow()
                     : null;
             FilterContext declaredTargetFilterCtx = declaredTargetRestriction != null
-                    ? new FilterContext(gameData, sourceCard.getId(), controllerId, xValue, null)
+                    ? new FilterContext(gameData, sourceCard.getId(), controllerId, xValue, null).withGainLink(gainLink)
                     : null;
 
             for (UUID pid : gameData.orderedPlayerIds) {
@@ -598,7 +615,7 @@ public class TriggerTargetCollector {
                 UUID spellId = spell.getTargetableId();
                 if (targetFilter instanceof StackEntryPredicateTargetFilter) {
                     if (targetLegalityService.checkSpellTargetOnStack(gameData, spellId, targetFilter, controllerId,
-                            sourcePermanentSnapshot, xValue).isEmpty()) {
+                            sourcePermanentSnapshot, xValue, null, gainLink).isEmpty()) {
                         validTargets.add(spellId);
                     }
                     continue;

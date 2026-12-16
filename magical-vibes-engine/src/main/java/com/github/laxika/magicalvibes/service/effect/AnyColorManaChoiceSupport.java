@@ -71,7 +71,7 @@ public final class AnyColorManaChoiceSupport {
                                                         UUID recipientPlayerId,
                                                         ManaProvenance provenance) {
         return beginColorChoice(interactionHandlerRegistry, gameQueryService, gameData, playerId, effect, amount,
-                provenance, null, null, null, recipientPlayerId, null, true);
+                provenance, ScopedChoices.NONE, null, null, recipientPlayerId, null, true);
     }
 
     /**

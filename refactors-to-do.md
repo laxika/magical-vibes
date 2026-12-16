@@ -147,36 +147,39 @@ Run only the touched test classes by FQCN. Don't commit.
 
 ---
 
-## 61. Target filters, card predicates and trigger-time conditions read a source's own choices, not a gain's
+## 62. Permanent target filters and effects' declared targets of a gained ability read the source's own choices
 
-**Status:** open · **Found:** 2026-12-16, doing entry 60; narrowed the same day when the remaining "as this enters"
-choices (players, modes, each player's mode, written digits) moved into `ScopedChoices` and the number became nullable
+**Status:** open · **Found:** 2026-12-16, doing entry 61
 
-**Problem.** Every chosen value is now kept per `LinkedScope`, and the readers with an entry, an ability or a
-`FilterContext` read under its gain link. Three reader groups have none and read the source's own scope:
-- `TargetLegalityService.matchesStackEntryPredicate` / `matchesPlayerPredicate` (Ominous Lockbox's and Talion's chosen
-  number, a chosen name, `StackEntryControlledByChosenPlayerPredicate`, `PlayerChosenBySourcePredicate`). Spell-cast
-  trigger filters reach them through `SpellTriggers.SpellMatch`, which doesn't carry the watching ability.
-- `PredicateEvaluationService.matchesCardPredicateInternal` (`CardHasSourceChosen...Predicate`): no `FilterContext`.
-- `ConditionEvaluationService` at trigger time: `ConditionContext` has only the resolving entry's gain link.
+**Problem.** Stack-entry and player predicates, cast and land-play trigger filters, trigger-time conditions and trigger
+target collection now read a gained ability's choices under its gain link. These readers still read the source's own
+scope:
+- Permanent target filters of an activated ability as it is activated and as its targets are rechecked on resolution
+  (`TargetLegalityService.validateActivatedAbilityTargeting`, `isBattlefieldTargetLegalOnResolution`): their
+  `FilterContext` has no `withGainLink`.
+- Effects' declared targets (`TargetValidationService` through `TargetValidationContext`, which has no gain link), as
+  cast, activated, collected for a trigger and rechecked.
+- Watcher filters of the event collectors other than `TriggerMatcher` (`DamageTriggers.damageFilterMatches`,
+  `CombatDamageTriggers`' trigger context), and collectors that judge a condition through
+  `ConditionEvaluationService.isMet` themselves instead of through `eventConditionMet(…, TriggeredAbility, …)`, the
+  stack door or a `TriggerJudge`.
 
-**Why it matters.** CR 607.5a: a gained triggered ability whose linked "choose" ability wasn't gained with it refers to
-an undefined choice and does nothing, but these read the gainer's own choice. Copies are already right (the copy effect
-is part of the scope); only gained abilities are affected.
+**Why it matters.** CR 607.5a: a gained ability whose linked "choose" ability wasn't gained with it refers to an
+undefined choice. A Quicksilver Elemental that gained "target creature of the chosen type" while its own abilities chose
+a type would target by its own choice.
 
-**Proposed direction.** Give `SpellMatch` (and the target/player predicate entry points) the ability's gain link, or
-pass the source's `ScopedChoices` for the reading ability instead of the bare `Permanent`; add a gain link to
-`ConditionContext` set by the trigger collectors.
+**Proposed direction.** Pass `ability.getGainLink()` / `entry.getGainLink()` into those `FilterContext`s, give
+`TargetValidationContext` a gain link set where its context is built from an ability or entry, and route the remaining
+collectors' condition checks through the `TriggeredAbility` overloads.
 
 **Prompt to start it:**
 
 ```
-Do refactors-to-do.md entry 61: thread the reading ability's gain link into TargetLegalityService's stack-entry and
-player predicates, PredicateEvaluationService's card predicates and trigger-time ConditionContext, so a gained ability
-reads only choices made for it (CR 607.5a). Read AGENTS.md, agent-docs/ARCHITECTURE.md and the "linked choice" rules in
+Do refactors-to-do.md entry 62: give permanent target filters of activated abilities, TargetValidationContext and the
+event collectors' watcher FilterContexts the reading ability's gain link, so a gained ability reads only choices made
+for it (CR 607.5a). Read AGENTS.md, agent-docs/ARCHITECTURE.md and the "linked choice" rules in
 agent-docs/architecture/effect-building-blocks.md first; verify CR numbers with get_rule. Start with a failing card test
-of a gained "whenever an opponent casts a spell with the chosen mana value" trigger. Run only the touched test classes
-by FQCN. Don't commit.
+of a gained "target creature of the chosen type" ability. Run only the touched test classes by FQCN. Don't commit.
 ```
 
 ---

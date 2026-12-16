@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.filter.StackEntryIsFirstSpellOfKindT
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.LinkedScope;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -67,6 +68,7 @@ import com.github.laxika.magicalvibes.model.filter.StackEntryMaxManaValuePredica
 import com.github.laxika.magicalvibes.model.filter.StackEntryManaSpentLessThanManaValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryColoredManaSpentPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryManaValueEqualsSourcePowerPredicate;
+import com.github.laxika.magicalvibes.model.filter.StackEntryManaValueEqualsSourceChosenNumberPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryManaValuePowerOrToughnessEqualsSourceChosenNumberPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPowerOrToughnessAtMostPredicate;
@@ -2953,6 +2955,30 @@ class TargetLegalityServiceTest {
         }
 
         @Test
+        @DisplayName("A gained ability reads only the number chosen for its own linked abilities")
+        void gainedAbilityReadsOnlyTheNumberChosenForIt() {
+            Permanent source = new Permanent(createCreature("Source", CardColor.BLUE));
+            source.setChosenNumber(4);
+            String gainLink = LinkedScope.gainLink(UUID.randomUUID());
+            source.updateChoices(gainLink, choices -> choices.withNumber(2));
+            Card four = createCreature("Four", CardColor.GREEN);
+            four.setManaCost("{4}");
+            Card two = createCreature("Two", CardColor.GREEN);
+            two.setManaCost("{2}");
+            StackEntryManaValueEqualsSourceChosenNumberPredicate predicate =
+                    new StackEntryManaValueEqualsSourceChosenNumberPredicate();
+
+            assertThat(sut.matchesStackEntryPredicate(gd, new StackEntry(four, player2Id), predicate, player1Id,
+                    source, null, null, null)).isTrue();
+            assertThat(sut.matchesStackEntryPredicate(gd, new StackEntry(four, player2Id), predicate, player1Id,
+                    source, null, null, gainLink)).isFalse();
+            assertThat(sut.matchesStackEntryPredicate(gd, new StackEntry(two, player2Id), predicate, player1Id,
+                    source, null, null, gainLink)).isTrue();
+            assertThat(sut.matchesStackEntryPredicate(gd, new StackEntry(four, player2Id), predicate, player1Id,
+                    source, null, null, LinkedScope.gainLink(UUID.randomUUID()))).isFalse();
+        }
+
+        @Test
         @DisplayName("matches a spell with power or toughness at most a fixed number")
         void matchesPowerOrToughnessAtMost() {
             Card powerMatchingCard = createCreature("Power match", CardColor.GREEN);
@@ -3477,6 +3503,26 @@ class TargetLegalityServiceTest {
         assertThat(sut.matchesPlayerPredicate(gd, player1Id, player2Id, predicate, source.getId())).isTrue();
         assertThat(sut.matchesPlayerPredicate(gd, player1Id, player1Id, predicate, source.getId())).isFalse();
         assertThat(sut.matchesPlayerPredicate(gd, player1Id, player2Id, predicate, null)).isFalse();
+    }
+
+
+    @Test
+    @DisplayName("Chosen-by-source predicate of a gained ability matches only the players chosen for it")
+    void chosenBySourcePredicateOfGainedAbilityMatchesOnlyItsChoice() {
+        Permanent source = new Permanent(new Card());
+        source.recordAsEntersPlayerChoice(null, List.of(player2Id));
+        String gainLink = LinkedScope.gainLink(UUID.randomUUID());
+        source.updateChoices(gainLink, choices -> choices.withPlayersChosen(null, List.of(player1Id)));
+        when(gameQueryService.findPermanentById(gd, source.getId())).thenReturn(source);
+
+        PlayerChosenBySourcePredicate predicate = new PlayerChosenBySourcePredicate();
+
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player1Id, predicate, source.getId(), null, gainLink))
+                .isTrue();
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player2Id, predicate, source.getId(), null, gainLink))
+                .isFalse();
+        assertThat(sut.matchesPlayerPredicate(gd, player1Id, player2Id, predicate, source.getId(), null,
+                LinkedScope.gainLink(UUID.randomUUID()))).isFalse();
     }
 
     @Test

@@ -168,9 +168,13 @@ class CombatDamageServiceTest {
         // Combat damage triggers are matched by the trigger pipeline from the rules events the step emits.
         triggerPipeline = newTriggerPipeline(stackService);
         // Abilities without an event condition trigger; the collectors judge only the event condition.
-        org.mockito.Mockito.lenient().when(conditionEvaluationService.eventConditionMet(any(), any(), any()))
+        org.mockito.Mockito.lenient().when(conditionEvaluationService.eventConditionMet(any(), any(com.github.laxika.magicalvibes.model.trigger.TriggerOptions.class),
+                        any()))
                 .thenAnswer(inv -> ((com.github.laxika.magicalvibes.model.trigger.TriggerOptions) inv.getArgument(1))
                         .eventCondition() == null);
+        org.mockito.Mockito.lenient().when(conditionEvaluationService.eventConditionMet(any(), any(com.github.laxika.magicalvibes.model.TriggeredAbility.class),
+                        any()))
+                .thenAnswer(inv -> inv.<com.github.laxika.magicalvibes.model.TriggeredAbility>getArgument(1).options().eventCondition() == null);
         // No replacement or prevention effects apply: each combat damage event is dealt as collected.
         org.mockito.Mockito.lenient().doAnswer(inv -> {
             combatDamageService.recordCombatDamageEvent(inv.getArgument(0), inv.getArgument(1));

@@ -305,8 +305,8 @@ public class RulesEventPipeline {
         Permanent source = candidate.sourcePermanent();
         // A face-up scheme isn't on the battlefield: its conditions are judged on its card.
         boolean permanentSource = source != null && gameData.findFaceUpSchemeBySourceId(source.getId()) == null;
-        ConditionContext context = permanentSource ? ConditionContext.forPermanent(source, candidate.controllerId())
-                : ConditionContext.forCard(card, candidate.controllerId());
+        ConditionContext context = (permanentSource ? ConditionContext.forPermanent(source, candidate.controllerId())
+                : ConditionContext.forCard(card, candidate.controllerId())).withGainLink(candidate.ability().gainLink());
         if (namesThatPlayer(match.group(), event)) {
             context = context.withTargetId(match.thatPlayerId());
         }

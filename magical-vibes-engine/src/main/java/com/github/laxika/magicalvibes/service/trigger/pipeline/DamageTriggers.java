@@ -541,7 +541,7 @@ public class DamageTriggers {
                 .withTriggeringPermanentId(creature.getId());
         for (TriggeredAbility ability : WatchedAbilities.printed(card, watch, Zone.BATTLEFIELD)) {
             if (Read.effects(List.of(ability), watch).isEmpty()
-                    || !conditionEvaluationService.eventConditionMet(gameData, ability.options(), context)) {
+                    || !conditionEvaluationService.eventConditionMet(gameData, ability, context)) {
                 continue;
             }
             PlanarObject source = object.copy();
@@ -3048,7 +3048,7 @@ public class DamageTriggers {
                         && !predicateEvaluationService.matchesPermanentPredicate(creature, filter, triggerContext)) {
                     continue;
                 }
-                if (!conditionEvaluationService.eventConditionMet(gameData, ability.options(), context)) {
+                if (!conditionEvaluationService.eventConditionMet(gameData, ability, context)) {
                     continue;
                 }
                 boolean oneOrMore = multiplicity == TriggerMultiplicity.ONE_OR_MORE;
@@ -3196,7 +3196,7 @@ public class DamageTriggers {
     private boolean putEventAbility(GameData gameData, TriggeredAbility ability, Card sourceCard, Permanent source,
                                     UUID controllerId, ConditionContext context, TriggerCause cause,
                                     TriggerRecord record, UUID limitCreatureId) {
-        if (!conditionEvaluationService.eventConditionMet(gameData, ability.options(), context)) {
+        if (!conditionEvaluationService.eventConditionMet(gameData, ability, context)) {
             return false;
         }
         boolean triggered = triggeredAbilityStackService.put(gameData, new TriggeredAbilityRequest(ability,
@@ -3256,7 +3256,7 @@ public class DamageTriggers {
             return putEventAbility(gameData, ability, watcher.card(), watcher.permanent(), watcher.controllerId(),
                     context, cause, record);
         }
-        if (!conditionEvaluationService.eventConditionMet(gameData, ability.options(), context)) {
+        if (!conditionEvaluationService.eventConditionMet(gameData, ability, context)) {
             return false;
         }
         boolean triggered = triggeredAbilityStackService.put(gameData,

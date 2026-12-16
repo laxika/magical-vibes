@@ -22,7 +22,10 @@ import java.util.UUID;
  * activate the entry, or by its resolution, as it last existed on the battlefield (CR 608.2h). {@code resolvingEntry} is the
  * stack entry the condition is judged for ({@link #forStackEntry}), through which a condition naming a permanent or
  * player subject ({@code PermanentMatches}, {@code PlayerMatches}) resolves it as the entry's effects would; {@code null}
- * where there is none.
+ * where there is none. {@code gainLink} is the gain the judged ability came through ({@code null}: one of its source's
+ * own), so a condition reading "the chosen player / mode / number" reads what was chosen for that ability's linked
+ * abilities, and nothing for a gained ability whose choice wasn't gained with it (CR 607.5a): the entry's as it resolves
+ * ({@link #forStackEntry}), the triggered ability's as it triggers ({@link #withGainLink}).
  */
 public record ConditionContext(
         UUID controllerId,
@@ -64,7 +67,54 @@ public record ConditionContext(
         boolean casualtyCostPaid,
         StackEntry triggeringSpell,
         Permanent sacrificedPermanent,
+        StackEntry resolvingEntry,
+        String gainLink) {
+
+    /** A context judged for {@code resolvingEntry}'s ability ({@code null}: for none, as a source's own). */
+    public ConditionContext(
+        UUID controllerId,
+        UUID sourcePermanentId,
+        Permanent sourcePermanent,
+        Card sourceCard,
+        boolean kicked,
+        boolean buyback,
+        boolean prowl,
+        boolean madness,
+        boolean castForForetell,
+        boolean overloaded,
+        Zone sourceZone,
+        int xValue,
+        UUID targetId,
+        Card triggeringCard,
+        boolean staticEvaluation,
+        boolean putCounterCostPaid,
+        boolean beholdCostPaid,
+        UUID triggeringPermanentId,
+        Integer triggeringPermanentPowerAtTrigger,
+        Card sacrificedCard,
+        List<String> repeatedAdditionalCosts,
+        boolean alternateCost,
+        boolean spectacle,
+        boolean controlledMountAsCast,
+        boolean controlledFaerieAsCast,
+        boolean collectEvidenceCostPaid,
+        boolean castDuringMainPhase,
+        int eventValue,
+        boolean waterbendCostPaid,
+        boolean giftPromised,
+        boolean revealCardFromHandCostPaid,
+        boolean controlledDragonAsCast
+, boolean treasureManaSpentToActivate, boolean teamworkCostPaid, boolean controlledModifiedCreatureAsCast, boolean copiedSpell,
+        UUID attackedTargetId,
+        ResolutionResults resolutionResults,
+        long sourceGraveyardEntryVersion,
+        boolean casualtyCostPaid,
+        StackEntry triggeringSpell,
+        Permanent sacrificedPermanent,
         StackEntry resolvingEntry) {
+        this(controllerId, sourcePermanentId, sourcePermanent, sourceCard, kicked, buyback, prowl, madness, castForForetell, overloaded, sourceZone, xValue, targetId, triggeringCard, staticEvaluation, putCounterCostPaid, beholdCostPaid, triggeringPermanentId, triggeringPermanentPowerAtTrigger, sacrificedCard, repeatedAdditionalCosts, alternateCost, spectacle, controlledMountAsCast, controlledFaerieAsCast, collectEvidenceCostPaid, castDuringMainPhase, eventValue, waterbendCostPaid, giftPromised, revealCardFromHandCostPaid, controlledDragonAsCast, treasureManaSpentToActivate, teamworkCostPaid, controlledModifiedCreatureAsCast, copiedSpell, attackedTargetId, resolutionResults, sourceGraveyardEntryVersion, casualtyCostPaid, triggeringSpell, sacrificedPermanent, resolvingEntry,
+                resolvingEntry == null ? null : resolvingEntry.getGainLink());
+    }
 
     /** A context judged for no stack entry ({@link #forStackEntry} records the entry it is built from). */
     public ConditionContext(
@@ -751,7 +801,7 @@ public record ConditionContext(
                 waterbendCostPaid, giftPromised, revealCardFromHandCostPaid, controlledDragonAsCast,
                 treasureManaSpentToActivate, teamworkCostPaid, controlledModifiedCreatureAsCast, copiedSpell,
                 attackedTargetId, resolutionResults, sourceGraveyardEntryVersion, casualtyCostPaid, triggeringSpell, sacrificedPermanent,
-                resolvingEntry);
+                resolvingEntry, gainLink);
     }
 
     public ConditionContext withTargetId(UUID newTargetId) {
@@ -785,7 +835,7 @@ public record ConditionContext(
                 castDuringMainPhase, copiedEventValue, waterbendCostPaid, giftPromised,
                 revealCardFromHandCostPaid, controlledDragonAsCast, treasureManaSpentToActivate, teamworkCostPaid, controlledModifiedCreatureAsCast, copiedSpell,
                 attackedTargetId, resolutionResults, sourceGraveyardEntryVersion, casualtyCostPaid, triggeringSpell, sacrificedPermanent,
-                resolvingEntry);
+                resolvingEntry, gainLink);
     }
 
     /** The same context, the activation the ability triggered on paid with Treasure mana or not. */
@@ -799,7 +849,7 @@ public record ConditionContext(
                 waterbendCostPaid, giftPromised, revealCardFromHandCostPaid, controlledDragonAsCast,
                 spent, teamworkCostPaid, controlledModifiedCreatureAsCast, copiedSpell,
                 attackedTargetId, resolutionResults, sourceGraveyardEntryVersion, casualtyCostPaid, triggeringSpell, sacrificedPermanent,
-                resolvingEntry);
+                resolvingEntry, gainLink);
     }
 
     public ConditionContext withTeamworkCostPaid(boolean paid) {
@@ -812,7 +862,7 @@ public record ConditionContext(
                 waterbendCostPaid, giftPromised, revealCardFromHandCostPaid, controlledDragonAsCast,
                 treasureManaSpentToActivate, paid, controlledModifiedCreatureAsCast, copiedSpell,
                 attackedTargetId, resolutionResults, sourceGraveyardEntryVersion, casualtyCostPaid, triggeringSpell, sacrificedPermanent,
-                resolvingEntry);
+                resolvingEntry, gainLink);
     }
 
     /** The same context reading {@code results} as the resolving entry's scratchpad. */
@@ -826,7 +876,7 @@ public record ConditionContext(
                 waterbendCostPaid, giftPromised, revealCardFromHandCostPaid, controlledDragonAsCast,
                 treasureManaSpentToActivate, teamworkCostPaid, controlledModifiedCreatureAsCast, copiedSpell,
                 attackedTargetId, results, sourceGraveyardEntryVersion, casualtyCostPaid, triggeringSpell, sacrificedPermanent,
-                resolvingEntry);
+                resolvingEntry, gainLink);
     }
 
     /**
@@ -844,7 +894,7 @@ public record ConditionContext(
                 waterbendCostPaid, giftPromised, revealCardFromHandCostPaid, controlledDragonAsCast,
                 treasureManaSpentToActivate, teamworkCostPaid, controlledModifiedCreatureAsCast, copiedSpell,
                 newAttackedTargetId, resolutionResults, sourceGraveyardEntryVersion, casualtyCostPaid, triggeringSpell, sacrificedPermanent,
-                resolvingEntry);
+                resolvingEntry, gainLink);
     }
 
     /**
@@ -862,7 +912,7 @@ public record ConditionContext(
                 waterbendCostPaid, giftPromised, revealCardFromHandCostPaid, controlledDragonAsCast,
                 treasureManaSpentToActivate, teamworkCostPaid, controlledModifiedCreatureAsCast, copiedSpell,
                 attackedTargetId, resolutionResults, version, casualtyCostPaid, triggeringSpell, sacrificedPermanent,
-                resolvingEntry);
+                resolvingEntry, gainLink);
     }
 
     /**
@@ -880,11 +930,28 @@ public record ConditionContext(
                 waterbendCostPaid, giftPromised, revealCardFromHandCostPaid, controlledDragonAsCast,
                 treasureManaSpentToActivate, teamworkCostPaid, controlledModifiedCreatureAsCast, copiedSpell,
                 attackedTargetId, resolutionResults, sourceGraveyardEntryVersion, casualtyCostPaid, spell, sacrificedPermanent,
-                resolvingEntry);
+                resolvingEntry, gainLink);
     }
 
     public ConditionContext withEventValue(int newEventValue) {
         return copy(xValue, targetId, triggeringCard, triggeringPermanentId,
                 triggeringPermanentPowerAtTrigger, newEventValue);
+    }
+
+    /**
+     * The same context judging an ability its source gained through {@code newGainLink} ({@code null}: one of its own),
+     * as a triggered ability's trigger event and intervening "if" are judged as it triggers ({@code gainLink}).
+     */
+    public ConditionContext withGainLink(String newGainLink) {
+        return new ConditionContext(controllerId, sourcePermanentId, sourcePermanent, sourceCard,
+                kicked, buyback, prowl, madness, castForForetell, overloaded, sourceZone, xValue,
+                targetId, triggeringCard, staticEvaluation, putCounterCostPaid, beholdCostPaid,
+                triggeringPermanentId, triggeringPermanentPowerAtTrigger, sacrificedCard,
+                repeatedAdditionalCosts, alternateCost, spectacle, controlledMountAsCast,
+                controlledFaerieAsCast, collectEvidenceCostPaid, castDuringMainPhase, eventValue,
+                waterbendCostPaid, giftPromised, revealCardFromHandCostPaid, controlledDragonAsCast,
+                treasureManaSpentToActivate, teamworkCostPaid, controlledModifiedCreatureAsCast, copiedSpell,
+                attackedTargetId, resolutionResults, sourceGraveyardEntryVersion, casualtyCostPaid, triggeringSpell, sacrificedPermanent,
+                resolvingEntry, newGainLink);
     }
 }

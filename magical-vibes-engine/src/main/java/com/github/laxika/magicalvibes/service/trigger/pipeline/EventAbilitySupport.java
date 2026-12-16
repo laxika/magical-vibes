@@ -222,7 +222,7 @@ class EventAbilitySupport {
         if (watcher.permanent() != null) {
             return put(gameData, ability, watcher.card(), watcher.permanent(), watcher.controllerId(), context, record);
         }
-        if (!conditionEvaluationService.eventConditionMet(gameData, ability.options(), context)) {
+        if (!conditionEvaluationService.eventConditionMet(gameData, ability, context)) {
             return false;
         }
         if (watcher.delayed() != null) {
@@ -308,7 +308,7 @@ class EventAbilitySupport {
     boolean put(GameData gameData, TriggeredAbility ability, Card sourceCard, Permanent source, UUID controllerId,
                 ConditionContext context, TriggerRecord record, UUID limitCreatureId, String description,
                 GameLogEntry log) {
-        if (!conditionEvaluationService.eventConditionMet(gameData, ability.options(), context)) {
+        if (!conditionEvaluationService.eventConditionMet(gameData, ability, context)) {
             return false;
         }
         return putJudged(gameData, ability, sourceCard, source, controllerId, context, record, limitCreatureId,

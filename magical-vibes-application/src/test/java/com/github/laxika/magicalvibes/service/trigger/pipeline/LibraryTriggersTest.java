@@ -125,8 +125,10 @@ class LibraryTriggersTest {
         });
         lenient().when(triggerIndex.graveyardAbilities(any(), any()))
                 .thenAnswer(invocation -> ((Card) invocation.getArgument(1)).getTriggeredAbilities());
-        lenient().when(conditionEvaluationService.eventConditionMet(any(), any(), any()))
+        lenient().when(conditionEvaluationService.eventConditionMet(any(), any(TriggerOptions.class), any()))
                 .thenAnswer(invocation -> ((TriggerOptions) invocation.getArgument(1)).eventCondition() == null);
+        lenient().when(conditionEvaluationService.eventConditionMet(any(), any(com.github.laxika.magicalvibes.model.TriggeredAbility.class), any()))
+                .thenAnswer(invocation -> invocation.<com.github.laxika.magicalvibes.model.TriggeredAbility>getArgument(1).options().eventCondition() == null);
         // The stack door, as far as these abilities rely on it: it judges and marks the ability's limit and puts one
         // entry of its effects as written, stamped with the record, on the stack.
         lenient().when(stackService.put(any(), any())).thenAnswer(invocation -> {

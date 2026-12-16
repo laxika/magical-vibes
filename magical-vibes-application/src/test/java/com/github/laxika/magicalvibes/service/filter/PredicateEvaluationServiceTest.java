@@ -1010,6 +1010,29 @@ class PredicateEvaluationServiceTest {
         }
 
         @Test
+        @DisplayName("CardHasSourceChosenColorPredicate of a gained ability reads only the color chosen for it")
+        void cardHasSourceChosenColorPredicateOfGainedAbilityReadsItsChoice() {
+            Card sourceCard = createArtifact("Jeweled Torque");
+            Permanent source = addPermanent(player1Id, sourceCard);
+            source.setChosenColor(CardColor.GREEN);
+            String gainLink = LinkedScope.gainLink(UUID.randomUUID());
+            source.updateChoices(gainLink, choices -> choices.withColor(CardColor.RED));
+
+            Card green = createCreature("Green Creature", 2, 2, CardColor.GREEN);
+            Card red = createCreature("Red Creature", 2, 2, CardColor.RED);
+            CardHasSourceChosenColorPredicate predicate = new CardHasSourceChosenColorPredicate();
+
+            assertThat(evaluator.matchesCardPredicateForAbility(green, predicate, sourceCard.getId(), gd, player1Id,
+                    null, null)).isTrue();
+            assertThat(evaluator.matchesCardPredicateForAbility(green, predicate, sourceCard.getId(), gd, player1Id,
+                    null, gainLink)).isFalse();
+            assertThat(evaluator.matchesCardPredicateForAbility(red, predicate, sourceCard.getId(), gd, player1Id,
+                    null, gainLink)).isTrue();
+            assertThat(evaluator.matchesCardPredicateForAbility(green, predicate, sourceCard.getId(), gd, player1Id,
+                    null, LinkedScope.gainLink(UUID.randomUUID()))).isFalse();
+        }
+
+        @Test
         @DisplayName("CardNameInControllerGraveyardPredicate matches a name in the perspective player's graveyard")
         void cardNameInControllerGraveyardPredicateMatches() {
             Card matchingCard = createCreature("Shock", 0, 0, CardColor.RED);

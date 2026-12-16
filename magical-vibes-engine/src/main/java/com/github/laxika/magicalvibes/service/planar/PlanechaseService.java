@@ -409,7 +409,7 @@ public class PlanechaseService {
         List<TriggeredAbility> abilities = new ArrayList<>();
         for (TriggeredAbility ability : card.getTriggeredAbilities(trigger)) {
             if (!ability.effects().isEmpty()
-                    && conditionEvaluationService.eventConditionMet(game, ability.options(), context)) {
+                    && conditionEvaluationService.eventConditionMet(game, ability, context)) {
                 abilities.add(ability);
             }
         }

@@ -246,9 +246,12 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 - "The chosen color / name / type / card type / number / parity / player / mode" (and the as-enters modes, each player's
   mode, the written digits) is kept per `LinkedScope` too, in a `ScopedChoices` (`Permanent.choicesFor(gainLink)`,
   `updateChoices`); `getChosen...` / `setChosen...` are the own abilities' scope. A reader or writer passes
-  `entry.getGainLink()` / `ability.getGainLink()` / `FilterContext.gainLink()`, so a copied or gained ability whose choice
-  wasn't made for it reads none (a `null` number, not 0) and does nothing (CR 607.5a). An ability's memory of its own
-  earlier choices (`chosenModeLabels`, `chosenMode`) and cost scratchpads (`chosenCard`) are not linked choices.
+  `entry.getGainLink()` / `ability.getGainLink()` / `FilterContext.gainLink()` / `ConditionContext.gainLink()` (the stack
+  door and trigger judges stamp the ability's), or the gain-aware overloads of `matchesStackEntryPredicate`,
+  `matchesPlayerPredicate`, `checkSpellTargetOnStack` and `matchesCardPredicateForAbility`, so a copied or gained
+  ability whose choice wasn't made for it reads none (a `null` number, not 0) and does nothing (CR 607.5a). An ability's
+  memory of its own earlier choices (`chosenModeLabels`, `chosenMode`) and cost scratchpads (`chosenCard`) are not
+  linked choices.
 - An exile with a source records the copy effect of the ability that made it (`ExiledCardEntry.copyScopeId`, set by `GameData`'s
   exile funnel from the resolving entry's card, CR 113.7a). A linked "cards exiled with this" reader reads
   `GameData.getCardsExiledWith(sourceId, readingCard)`, `getExiledWithEntries` or `ExiledCardEntry.exiledWith`, the reading card

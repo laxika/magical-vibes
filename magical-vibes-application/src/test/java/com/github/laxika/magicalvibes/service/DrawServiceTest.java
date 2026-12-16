@@ -256,12 +256,20 @@ class DrawServiceTest {
         lenient().when(gameQueryService.withQueryScope(any(GameData.class), any()))
                 .thenAnswer(invocation -> ((java.util.function.Supplier<?>) invocation.getArgument(1)).get());
         // The draw collectors judge each ability's event condition through the service.
-        lenient().when(conditionEvaluationService.triggerConditionsMet(any(), any(), any())).thenAnswer(invocation -> {
-            TriggerOptions options = invocation.getArgument(1);
-            return options.interveningIf() == null && options.eventCondition() == null;
-        });
-        lenient().when(conditionEvaluationService.eventConditionMet(any(), any(), any()))
+        lenient().when(conditionEvaluationService.triggerConditionsMet(any(), any(TriggerOptions.class), any()))
+                .thenAnswer(invocation -> {
+                    TriggerOptions options = invocation.getArgument(1);
+                    return options.interveningIf() == null && options.eventCondition() == null;
+                });
+        lenient().when(conditionEvaluationService.triggerConditionsMet(any(), any(com.github.laxika.magicalvibes.model.TriggeredAbility.class), any()))
+                .thenAnswer(invocation -> {
+                    TriggerOptions options = invocation.<com.github.laxika.magicalvibes.model.TriggeredAbility>getArgument(1).options();
+                    return options.interveningIf() == null && options.eventCondition() == null;
+                });
+        lenient().when(conditionEvaluationService.eventConditionMet(any(), any(TriggerOptions.class), any()))
                 .thenAnswer(invocation -> ((TriggerOptions) invocation.getArgument(1)).eventCondition() == null);
+        lenient().when(conditionEvaluationService.eventConditionMet(any(), any(com.github.laxika.magicalvibes.model.TriggeredAbility.class), any()))
+                .thenAnswer(invocation -> invocation.<com.github.laxika.magicalvibes.model.TriggeredAbility>getArgument(1).options().eventCondition() == null);
         // The stack door, as far as these collectors rely on it: it judges and marks the ability's limit and puts one
         // entry of its effects as written, stamped with the collector's record, on the stack.
         lenient().when(triggeredAbilityStackService.put(any(), any())).thenAnswer(invocation -> {

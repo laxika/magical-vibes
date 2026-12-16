@@ -165,9 +165,11 @@ class SpellTriggersTest {
         gd.playerIds.add(player2Id);
 
         // An ability without an event condition triggers on its event.
-        lenient().when(conditionEvaluationService.eventConditionMet(any(), any(), any()))
+        lenient().when(conditionEvaluationService.eventConditionMet(any(), any(com.github.laxika.magicalvibes.model.trigger.TriggerOptions.class), any()))
                 .thenAnswer(invocation -> invocation.<com.github.laxika.magicalvibes.model.trigger.TriggerOptions>
                         getArgument(1).eventCondition() == null);
+        lenient().when(conditionEvaluationService.eventConditionMet(any(), any(com.github.laxika.magicalvibes.model.TriggeredAbility.class), any()))
+                .thenAnswer(invocation -> invocation.<com.github.laxika.magicalvibes.model.TriggeredAbility>getArgument(1).options().eventCondition() == null);
         // The collector hands every ability to the stack door, which builds its entry.
         org.springframework.test.util.ReflectionTestUtils.setField(sut, "triggeredAbilityStackService",
                 new com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService(conditionEvaluationService, gameQueryService, graveyardTargetingSupport, gameLogService, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.ZoneChangeRequests.class), org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers.class), org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService.class), amountEvaluationService, predicateEvaluationService,
@@ -201,7 +203,8 @@ class SpellTriggersTest {
     }
 
     private SpellTriggers.SpellMatch match(Permanent perm, UUID controllerId, CardEffect effect) {
-        return new SpellTriggers.SpellMatch(gd, perm, controllerId, perm != null ? perm.getCard() : null, null, null);
+        return new SpellTriggers.SpellMatch(gd, perm, controllerId, perm != null ? perm.getCard() : null, null, null,
+                null);
     }
 
     /** The ability of {@code trigger}, a filtered cast trigger, and {@code effects}, as the spell-cast collector judges it. */
@@ -221,8 +224,8 @@ class SpellTriggersTest {
 
     /** Every spell matches every spell filter the collector checks, as cast and in the turn's spell history. */
     private void everySpellMatches() {
-        lenient().when(predicateEvaluationService.matchesCardPredicate(
-                any(Card.class), any(), any(), eq(gd), any(UUID.class), isNull(), isNull(), any()))
+        lenient().when(predicateEvaluationService.matchesCardPredicateForAbility(
+                any(Card.class), any(), any(), eq(gd), any(UUID.class), any(), any()))
                 .thenReturn(true);
         lenient().when(predicateEvaluationService.matchesCardPredicate(
                 any(Card.class), any(), isNull(), eq(gd), any(UUID.class)))
@@ -401,7 +404,7 @@ class SpellTriggersTest {
         Card spell = createInstant("Lightning Bolt");
         gd.stack.add(new StackEntry(StackEntryType.INSTANT_SPELL, spell, player1Id, "Lightning Bolt", List.of()));
         when(targetLegalityService.matchesStackEntryPredicate(eq(gd), any(StackEntry.class),
-                any(StackEntryManaValueAtMostSourcePowerPredicate.class), eq(player1Id), eq(loki), isNull(), eq(3)))
+                any(StackEntryManaValueAtMostSourcePowerPredicate.class), eq(player1Id), eq(loki), isNull(), eq(3), isNull()))
                 .thenReturn(true);
 
         sut.trigger(gd, new SpellEvent.Cast(spell, player1Id, Zone.HAND, null));
@@ -419,8 +422,8 @@ class SpellTriggersTest {
                 new MayEffect(new com.github.laxika.magicalvibes.model.effect.ChooseNewTargetsForTargetSpellEffect(),
                         "Choose new targets?")));
         var context = new SpellEvent.Cast(spell, player1Id, Zone.HAND, null);
-        when(predicateEvaluationService.matchesCardPredicate(eq(spell), eq(null),
-                eq(source.getOriginalCard().getId()), any(), any(), isNull(), isNull(), any())).thenReturn(true);
+        when(predicateEvaluationService.matchesCardPredicateForAbility(eq(spell), eq(null),
+                eq(source.getOriginalCard().getId()), any(), any(), any(), any())).thenReturn(true);
 
         sut.collectCastAbility(match(source, player1Id, effect), effect, context, true);
 
@@ -438,8 +441,8 @@ class SpellTriggersTest {
                 player1Id, "X spell", List.of(), 3, (UUID) null);
         gd.stack.add(spellEntry);
         var effect = authored(SpellFilter.ANY, List.of(new com.github.laxika.magicalvibes.model.effect.DrawCardEffect(new XValue())));
-        when(predicateEvaluationService.matchesCardPredicate(spell, null,
-                source.getOriginalCard().getId(), gd, player1Id, null, null, 3)).thenReturn(true);
+        when(predicateEvaluationService.matchesCardPredicateForAbility(spell, null,
+                source.getOriginalCard().getId(), gd, player1Id, 3, null)).thenReturn(true);
 
         sut.collectCastAbility(match(source, player1Id, effect), effect,
                 new SpellEvent.Cast(spell, player1Id, Zone.HAND, null), true);
@@ -757,8 +760,8 @@ class SpellTriggersTest {
             Card spellCard = createCard("Lightning Bolt", CardColor.RED);
             var ctx = new SpellEvent.Cast(spellCard, player1Id, Zone.HAND, null);
 
-            when(predicateEvaluationService.matchesCardPredicate(eq(spellCard), eq(null),
-                    eq(perm.getOriginalCard().getId()), any(), any(), isNull(), isNull(), any())).thenReturn(true);
+            when(predicateEvaluationService.matchesCardPredicateForAbility(eq(spellCard), eq(null),
+                    eq(perm.getOriginalCard().getId()), any(), any(), any(), any())).thenReturn(true);
 
             boolean result = sut.collectCastAbility(match(perm, player1Id, effect), effect,
                     ctx, false);
@@ -778,8 +781,8 @@ class SpellTriggersTest {
             var effect = authored(SpellFilter.ANY.withTurn(SpellFilter.Turn.NOT_CASTERS),
                     List.of(BoostEffect.self(1, 1)));
             Card spellCard = createInstant("Opt");
-            when(predicateEvaluationService.matchesCardPredicate(eq(spellCard), eq(null),
-                    eq(perm.getOriginalCard().getId()), any(), any(), isNull(), isNull(), any()))
+            when(predicateEvaluationService.matchesCardPredicateForAbility(eq(spellCard), eq(null),
+                    eq(perm.getOriginalCard().getId()), any(), any(), any(), any()))
                     .thenReturn(true);
 
             gd.activePlayerId = player1Id;
@@ -806,8 +809,8 @@ class SpellTriggersTest {
             Card spellCard = createCard("Grizzly Bears", CardColor.GREEN);
             var ctx = new SpellEvent.Cast(spellCard, player1Id, Zone.HAND, null);
 
-            when(predicateEvaluationService.matchesCardPredicate(eq(spellCard), eq(filter),
-                    eq(perm.getOriginalCard().getId()), any(), any(), isNull(), isNull(), any())).thenReturn(false);
+            when(predicateEvaluationService.matchesCardPredicateForAbility(eq(spellCard), eq(filter),
+                    eq(perm.getOriginalCard().getId()), any(), any(), any(), any())).thenReturn(false);
 
             boolean result = sut.collectCastAbility(match(perm, player1Id, effect), effect,
                     ctx, false);
@@ -826,8 +829,8 @@ class SpellTriggersTest {
             gd.stack.add(spellOnStack);
             var ctx = new SpellEvent.Cast(spellCard, player2Id, Zone.HAND, null);
 
-            when(predicateEvaluationService.matchesCardPredicate(eq(spellCard), eq(null),
-                    eq(perm.getOriginalCard().getId()), any(), any(), isNull(), isNull(), any()))
+            when(predicateEvaluationService.matchesCardPredicateForAbility(eq(spellCard), eq(null),
+                    eq(perm.getOriginalCard().getId()), any(), any(), any(), any()))
                     .thenReturn(true);
 
             boolean result = sut.collectCastAbility(match(perm, player1Id, effect), effect,
@@ -849,8 +852,8 @@ class SpellTriggersTest {
             Card spellCard = createCard("Lightning Bolt", CardColor.RED);
             var ctx = new SpellEvent.Cast(spellCard, player1Id, Zone.HAND, null);
 
-            when(predicateEvaluationService.matchesCardPredicate(eq(spellCard), eq(null),
-                    eq(perm.getOriginalCard().getId()), any(), any(), isNull(), isNull(), any())).thenReturn(true);
+            when(predicateEvaluationService.matchesCardPredicateForAbility(eq(spellCard), eq(null),
+                    eq(perm.getOriginalCard().getId()), any(), any(), any(), any())).thenReturn(true);
 
             sut.collectCastAbility(match(perm, player1Id, effect), effect, ctx, false);
 
@@ -871,8 +874,8 @@ class SpellTriggersTest {
             Card spellCard = createCard("Grizzly Bears");
             var ctx = new SpellEvent.Cast(spellCard, player2Id, Zone.HAND, null);
 
-            when(predicateEvaluationService.matchesCardPredicate(eq(spellCard), eq(null),
-                    eq(aura.getOriginalCard().getId()), any(), any(), isNull(), isNull(), any())).thenReturn(true);
+            when(predicateEvaluationService.matchesCardPredicateForAbility(eq(spellCard), eq(null),
+                    eq(aura.getOriginalCard().getId()), any(), any(), any(), any())).thenReturn(true);
 
             sut.collectCastAbility(match(aura, player1Id, effect), effect, ctx, false);
 
@@ -895,8 +898,8 @@ class SpellTriggersTest {
             spellOnStack.setManaSpentToCast(3);
             gd.stack.add(spellOnStack);
 
-            when(predicateEvaluationService.matchesCardPredicate(eq(spellCard), eq(null),
-                    eq(perm.getOriginalCard().getId()), any(), any(), isNull(), isNull(), any())).thenReturn(true);
+            when(predicateEvaluationService.matchesCardPredicateForAbility(eq(spellCard), eq(null),
+                    eq(perm.getOriginalCard().getId()), any(), any(), any(), any())).thenReturn(true);
 
             sut.collectCastAbility(match(perm, player1Id, effect), effect, ctx, false);
 
@@ -916,8 +919,8 @@ class SpellTriggersTest {
             spellCard.setManaCost("{2}{U}");
             var ctx = new SpellEvent.Cast(spellCard, player1Id, Zone.HAND, null);
 
-            when(predicateEvaluationService.matchesCardPredicate(eq(spellCard), eq(null),
-                    eq(perm.getOriginalCard().getId()), any(), any(), isNull(), isNull(), any())).thenReturn(true);
+            when(predicateEvaluationService.matchesCardPredicateForAbility(eq(spellCard), eq(null),
+                    eq(perm.getOriginalCard().getId()), any(), any(), any(), any())).thenReturn(true);
             sut.collectCastAbility(match(perm, player1Id, effect), effect, ctx, true);
 
             assertThat(gd.stack).hasSize(1);
@@ -981,8 +984,8 @@ class SpellTriggersTest {
             Card spellCard = createCard("Grizzly Bears", CardColor.GREEN);
             var ctx = new SpellEvent.Cast(spellCard, player1Id, Zone.HAND, null);
 
-            when(predicateEvaluationService.matchesCardPredicate(eq(spellCard), eq(null),
-                    eq(perm.getOriginalCard().getId()), any(), any(), isNull(), isNull(), any())).thenReturn(true);
+            when(predicateEvaluationService.matchesCardPredicateForAbility(eq(spellCard), eq(null),
+                    eq(perm.getOriginalCard().getId()), any(), any(), any(), any())).thenReturn(true);
 
             boolean result = sut.collectCastAbility(match(perm, player1Id, effect.effects().getFirst()), effect, ctx,
                     true);
@@ -1004,8 +1007,8 @@ class SpellTriggersTest {
             Card spellCard = createCard("Grizzly Bears", CardColor.GREEN);
             var ctx = new SpellEvent.Cast(spellCard, player2Id, Zone.HAND, null);
 
-            when(predicateEvaluationService.matchesCardPredicate(eq(spellCard), eq(null),
-                    eq(perm.getOriginalCard().getId()), any(), any(), isNull(), isNull(), any())).thenReturn(true);
+            when(predicateEvaluationService.matchesCardPredicateForAbility(eq(spellCard), eq(null),
+                    eq(perm.getOriginalCard().getId()), any(), any(), any(), any())).thenReturn(true);
 
             boolean result = sut.collectCastAbility(match(perm, player1Id, pay), ability, ctx, false);
 
@@ -1132,8 +1135,8 @@ class SpellTriggersTest {
             Card spellCard = createInstant("Lightning Bolt");
             var ctx = new SpellEvent.Cast(spellCard, player1Id, Zone.HAND, null);
 
-            when(predicateEvaluationService.matchesCardPredicate(eq(spellCard), eq(null),
-                    eq(perm.getOriginalCard().getId()), any(), any(), isNull(), isNull(), any())).thenReturn(true);
+            when(predicateEvaluationService.matchesCardPredicateForAbility(eq(spellCard), eq(null),
+                    eq(perm.getOriginalCard().getId()), any(), any(), any(), any())).thenReturn(true);
 
             boolean result = sut.collectCastAbility(match(perm, player1Id, effect), effect,
                     ctx, true);
@@ -1159,8 +1162,8 @@ class SpellTriggersTest {
             castEarlierThisTurn(gd, player1Id, secondCreatureSpell);
             var ctx = new SpellEvent.Cast(secondCreatureSpell, player1Id, Zone.HAND, null);
 
-            when(predicateEvaluationService.matchesCardPredicate(
-                    any(Card.class), eq(filter), any(), eq(gd), eq(player1Id), isNull(), isNull(), any()))
+            when(predicateEvaluationService.matchesCardPredicateForAbility(
+                    any(Card.class), eq(filter), any(), eq(gd), eq(player1Id), any(), any()))
                     .thenAnswer(invocation -> invocation.getArgument(0, Card.class).hasType(CardType.CREATURE));
 
             when(predicateEvaluationService.matchesCardPredicate(
@@ -1185,8 +1188,8 @@ class SpellTriggersTest {
             Card thirdSpell = createInstant("Brainstorm");
             gd.activePlayerId = player1Id;
 
-            when(predicateEvaluationService.matchesCardPredicate(any(Card.class), eq(null), any(),
-                    eq(gd), eq(player1Id), isNull(), isNull(), any())).thenReturn(true);
+            when(predicateEvaluationService.matchesCardPredicateForAbility(any(Card.class), eq(null), any(),
+                    eq(gd), eq(player1Id), any(), any())).thenReturn(true);
 
             when(predicateEvaluationService.matchesCardPredicate(any(Card.class), isNull(), isNull(),
                     eq(gd), eq(player1Id))).thenReturn(true);
@@ -1235,10 +1238,10 @@ class SpellTriggersTest {
             gd.stack.add(spell);
             var ctx = new SpellEvent.Cast(adventurer, player1Id, Zone.EXILE, null);
 
-            when(predicateEvaluationService.matchesCardPredicate(
+            when(predicateEvaluationService.matchesCardPredicateForAbility(
                     argThat(card -> card != null && "Stomp".equals(card.getName())
                             && player2Id.equals(card.getOwnerId()) && adventurer.getId().equals(card.getId())),
-                    eq(null), eq(perm.getOriginalCard().getId()), any(), eq(player1Id), isNull(), isNull(), any()))
+                    eq(null), eq(perm.getOriginalCard().getId()), any(), eq(player1Id), any(), any()))
                     .thenReturn(true);
 
             boolean result = sut.collectCastAbility(match(perm, player1Id, effect), effect, ctx, true);
@@ -1255,8 +1258,8 @@ class SpellTriggersTest {
             Card spellCard = createInstant("Lightning Bolt");
             var ctx = new SpellEvent.Cast(spellCard, player1Id, Zone.HAND, null);
 
-            when(predicateEvaluationService.matchesCardPredicate(eq(spellCard), eq(null),
-                    eq(perm.getOriginalCard().getId()), any(), any(), isNull(), isNull(), any())).thenReturn(true);
+            when(predicateEvaluationService.matchesCardPredicateForAbility(eq(spellCard), eq(null),
+                    eq(perm.getOriginalCard().getId()), any(), any(), any(), any())).thenReturn(true);
 
             boolean result = sut.collectCastAbility(match(perm, player1Id, effect), effect,
                     ctx, true);
@@ -1279,8 +1282,8 @@ class SpellTriggersTest {
             Card spellCard = createInstant("Opt");
             var ctx = new SpellEvent.Cast(spellCard, player1Id, Zone.HAND, null);
 
-            when(predicateEvaluationService.matchesCardPredicate(eq(spellCard), eq(null),
-                    eq(perm.getOriginalCard().getId()), any(), any(), isNull(), isNull(), any()))
+            when(predicateEvaluationService.matchesCardPredicateForAbility(eq(spellCard), eq(null),
+                    eq(perm.getOriginalCard().getId()), any(), any(), any(), any()))
                     .thenReturn(true);
 
             boolean result = sut.collectCastAbility(match(perm, player1Id, effect), effect,
@@ -1308,8 +1311,8 @@ class SpellTriggersTest {
             Card spellCard = createInstant("Opt");
             var ctx = new SpellEvent.Cast(spellCard, player1Id, Zone.HAND, null);
 
-            when(predicateEvaluationService.matchesCardPredicate(eq(spellCard), eq(null),
-                    eq(perm.getOriginalCard().getId()), any(), any(), isNull(), isNull(), any()))
+            when(predicateEvaluationService.matchesCardPredicateForAbility(eq(spellCard), eq(null),
+                    eq(perm.getOriginalCard().getId()), any(), any(), any(), any()))
                     .thenReturn(true);
 
             boolean result = sut.collectCastAbility(match(perm, player1Id, effect), effect,
@@ -1401,8 +1404,8 @@ class SpellTriggersTest {
             Card spellCard = createCard("Grizzly Bears");
             var ctx = new SpellEvent.Cast(spellCard, player1Id, Zone.HAND, null);
 
-            when(predicateEvaluationService.matchesCardPredicate(eq(spellCard), eq(filter),
-                    eq(perm.getOriginalCard().getId()), any(), any(), isNull(), isNull(), any())).thenReturn(false);
+            when(predicateEvaluationService.matchesCardPredicateForAbility(eq(spellCard), eq(filter),
+                    eq(perm.getOriginalCard().getId()), any(), any(), any(), any())).thenReturn(false);
 
             boolean result = sut.collectCastAbility(match(perm, player1Id, effect), effect,
                     ctx, true);
@@ -2119,8 +2122,8 @@ class SpellTriggersTest {
             Card creatureSpell = createCard("Creature Spell");
             Card firstNoncreatureSpell = createInstant("First Noncreature Spell");
             Card laterNoncreatureSpell = createInstant("Later Noncreature Spell");
-            when(predicateEvaluationService.matchesCardPredicate(
-                    any(Card.class), any(), any(), eq(gd), any(UUID.class), isNull(), isNull(), any()))
+            when(predicateEvaluationService.matchesCardPredicateForAbility(
+                    any(Card.class), any(), any(), eq(gd), any(UUID.class), any(), any()))
                     .thenAnswer(call -> !call.<Card>getArgument(0).hasType(CardType.CREATURE));
             when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(), isNull(), eq(gd),
                     any(UUID.class)))

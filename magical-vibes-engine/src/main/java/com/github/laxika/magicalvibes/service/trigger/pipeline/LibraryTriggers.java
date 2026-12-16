@@ -660,7 +660,7 @@ public class LibraryTriggers {
                 continue;
             }
             if (announcedTargets.isEmpty() && !targetingCyclingAbility.isCyclingTriggerWithoutTargets()
-                    || !conditionEvaluationService.eventConditionMet(gameData, ability.options(), context)) {
+                    || !conditionEvaluationService.eventConditionMet(gameData, ability, context)) {
                 continue;
             }
             boolean triggered = stackService.putWithAnnouncedTargets(gameData,
@@ -838,7 +838,7 @@ public class LibraryTriggers {
             }
             for (TriggeredAbility ability : watched) {
                 ConditionContext context = ConditionContext.forPermanent(perm, controllerId);
-                if (!conditionEvaluationService.eventConditionMet(gameData, ability.options(), context)) {
+                if (!conditionEvaluationService.eventConditionMet(gameData, ability, context)) {
                     continue;
                 }
                 Permanent snapshot = new Permanent(perm);
@@ -886,7 +886,7 @@ public class LibraryTriggers {
      */
     private boolean put(GameData gameData, TriggeredAbility ability, Card sourceCard, Permanent source,
                         UUID controllerId, ConditionContext context, TriggerRecord record, TriggerCause cause) {
-        if (!conditionEvaluationService.eventConditionMet(gameData, ability.options(), context)) {
+        if (!conditionEvaluationService.eventConditionMet(gameData, ability, context)) {
             return false;
         }
         TriggeredAbilityRequest request = new TriggeredAbilityRequest(ability, sourceCard, source, controllerId,

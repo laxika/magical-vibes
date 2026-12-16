@@ -208,7 +208,7 @@ public class AttackTriggers {
     }
 
     private boolean eventConditionMet(GameData gameData, TriggeredAbility ability, ConditionContext context) {
-        return conditionEvaluationService.eventConditionMet(gameData, ability.options(), context);
+        return conditionEvaluationService.eventConditionMet(gameData, ability, context);
     }
 
     private static FilterContext sourceContext(GameData gameData, Permanent source, UUID controllerId) {

@@ -185,7 +185,8 @@ public class TriggeredAbilityStackService extends StackDoor {
         }
         TriggerOptions options = candidate.ability().options();
         Permanent source = candidate.sourceAsPermanent();
-        ConditionContext context = ConditionContext.forPermanent(source, candidate.controllerId());
+        ConditionContext context = ConditionContext.forPermanent(source, candidate.controllerId())
+                .withGainLink(candidate.ability().gainLink());
         if (candidate.delayed() != null && event.permanent() != null) {
             // A delayed ability about the permanent that moved ("when that creature dies, if it has an egg counter on
             // it"): its "if" reads that permanent, as it last existed on the battlefield (CR 603.4, 603.10a).
@@ -312,7 +313,7 @@ public class TriggeredAbilityStackService extends StackDoor {
                             ZoneChangeTrigger trigger) {
         TriggerOptions options = candidate.ability().options();
         ConditionContext context = triggeringContext(gameData, candidate.sourceAsPermanent(),
-                candidate.controllerId(), events.getFirst());
+                candidate.controllerId(), events.getFirst()).withGainLink(candidate.ability().gainLink());
         if (options.eventCondition() != null
                 && !conditionEvaluationService.isMet(gameData, options.eventCondition(), context)) {
             return;
@@ -336,7 +337,8 @@ public class TriggeredAbilityStackService extends StackDoor {
         TriggerOptions options = candidate.ability().options();
         UUID changedId = events.getFirst().permanent().getId();
         ConditionContext context = ConditionContext.forPermanent(candidate.sourceAsPermanent(), candidate.controllerId())
-                .withTargetId(changedId).withTriggeringPermanentId(changedId);
+                .withTargetId(changedId).withTriggeringPermanentId(changedId)
+                .withGainLink(candidate.ability().gainLink());
         if (options.eventCondition() != null
                 && !conditionEvaluationService.isMet(gameData, options.eventCondition(), context)) {
             return;

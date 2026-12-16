@@ -37,6 +37,7 @@ import com.github.laxika.magicalvibes.model.ScopedChoices;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
@@ -1249,13 +1250,15 @@ public class ConditionEvaluationService {
             case TargetPlayerMatches c -> {
                 UUID judgedPlayerId = judgedPlayer(gameData, ctx);
                 yield judgedPlayerId != null && targetLegalityService.matchesPlayerPredicate(
-                        gameData, ctx.controllerId(), judgedPlayerId, c.predicate(), ctx.sourcePermanentId());
+                        gameData, ctx.controllerId(), judgedPlayerId, c.predicate(), ctx.sourcePermanentId(), null,
+                        ctx.gainLink());
             }
             case PlayerMatches c -> {
                 List<UUID> players = conditionPlayers(gameData, ctx, c.player());
                 yield !players.isEmpty() && players.stream().allMatch(playerId ->
                         targetLegalityService.matchesPlayerPredicate(
-                                gameData, ctx.controllerId(), playerId, c.filter(), ctx.sourcePermanentId()));
+                                gameData, ctx.controllerId(), playerId, c.filter(), ctx.sourcePermanentId(), null,
+                                ctx.gainLink()));
             }
             case PermanentMatches c -> {
                 List<Permanent> permanents = conditionPermanents(gameData, ctx, c.permanent());
@@ -1526,7 +1529,7 @@ public class ConditionEvaluationService {
             // judged from the ability's controller and source.
             case TriggeringSpellMatches matches -> ctx.triggeringSpell() != null
                     && targetLegalityService.matchesStackEntryPredicate(gameData, ctx.triggeringSpell(),
-                    matches.filter(), ctx.controllerId(), ctx.sourcePermanent());
+                    matches.filter(), ctx.controllerId(), ctx.sourcePermanent(), null, null, ctx.gainLink());
             case VoidCondition ignored ->
                     DepartureHistory.nonlandPermanentLeft(gameData.turnHistory()) || gameData.spellWarpedThisTurn();
             case DidntActivateLoyaltyAbilityThisTurn ignored ->
@@ -2415,6 +2418,14 @@ public class ConditionEvaluationService {
     }
 
     /**
+     * {@link #eventConditionMet(GameData, TriggerOptions, ConditionContext)} for {@code ability}, judged under the gain
+     * it came through, so a gained ability reads only the choices made for it (CR 607.5a).
+     */
+    public boolean eventConditionMet(GameData gameData, TriggeredAbility ability, ConditionContext ctx) {
+        return eventConditionMet(gameData, ability.options(), ctx.withGainLink(ability.gainLink()));
+    }
+
+    /**
      * Whether a triggered ability with {@code options} triggers as its trigger event occurs: its intervening "if" holds
      * (CR 603.4; it is checked again as the ability resolves) and its event condition holds (CR 603.2: an event that
      * doesn't meet it isn't the ability's trigger event).
@@ -2430,16 +2441,33 @@ public class ConditionEvaluationService {
     }
 
     /**
+     * {@link #triggerConditionsMet(GameData, TriggerOptions, ConditionContext)} for {@code ability}, judged under the
+     * gain it came through, so a gained ability reads only the choices made for it (CR 607.5a).
+     */
+    public boolean triggerConditionsMet(GameData gameData, TriggeredAbility ability, ConditionContext ctx) {
+        return triggerConditionsMet(gameData, ability.options(), ctx.withGainLink(ability.gainLink()), null);
+    }
+
+    /** {@link #triggerConditionsMet(GameData, TriggeredAbility, ConditionContext)} with the event's value. */
+    public boolean triggerConditionsMet(GameData gameData, TriggeredAbility ability, ConditionContext ctx,
+                                        int eventValue) {
+        return triggerConditionsMet(gameData, ability.options(), ctx.withGainLink(ability.gainLink()),
+                Integer.valueOf(eventValue));
+    }
+
+    /**
      * A {@link TriggerJudge} of the abilities a collector reads against {@code ctx}: whether each one's intervening "if"
-     * and event condition hold ({@link #triggerConditionsMet(GameData, TriggerOptions, ConditionContext)}).
+     * and event condition hold ({@link #triggerConditionsMet(GameData, TriggeredAbility, ConditionContext)}), each
+     * judged under the gain it came through.
      */
     public TriggerJudge judge(GameData gameData, ConditionContext ctx) {
-        return ability -> triggerConditionsMet(gameData, ability.options(), ctx, null);
+        return ability -> triggerConditionsMet(gameData, ability.options(), ctx.withGainLink(ability.gainLink()), null);
     }
 
     /** {@link #judge(GameData, ConditionContext)} with the event's value. */
     public TriggerJudge judge(GameData gameData, ConditionContext ctx, int eventValue) {
-        return ability -> triggerConditionsMet(gameData, ability.options(), ctx, eventValue);
+        return ability -> triggerConditionsMet(gameData, ability.options(), ctx.withGainLink(ability.gainLink()),
+                eventValue);
     }
 
     private boolean triggerConditionsMet(GameData gameData, TriggerOptions options, ConditionContext ctx,
@@ -3075,11 +3103,11 @@ public class ConditionEvaluationService {
     }
 
     /**
-     * What {@code source} chose for the abilities the condition is judged for: those gained with the resolving entry's
-     * ability, or its own (CR 607.5a).
+     * What {@code source} chose for the abilities the condition is judged for: those gained with the judged ability
+     * ({@link ConditionContext#gainLink()}), or its own (CR 607.5a).
      */
     private static ScopedChoices sourceChoices(Permanent source, ConditionContext ctx) {
-        return source.choicesFor(ctx.resolvingEntry() == null ? null : ctx.resolvingEntry().getGainLink());
+        return source.choicesFor(ctx.gainLink());
     }
 
     private Permanent sourcePermanent(GameData gameData, ConditionContext ctx) {
@@ -3244,7 +3272,8 @@ public class ConditionEvaluationService {
                 .withSourceControllerId(ctx.controllerId())
                 .withSourcePermanentSnapshot(ctx.sourcePermanent())
                 .withXValue(ctx.xValue())
-                .withMadness(ctx.madness());
+                .withMadness(ctx.madness())
+                .withGainLink(ctx.gainLink());
         if (ctx.sourceCard() != null) {
             filterContext = filterContext.withSourceCardId(ctx.sourceCard().getId());
         } else if (ctx.sourcePermanent() != null) {

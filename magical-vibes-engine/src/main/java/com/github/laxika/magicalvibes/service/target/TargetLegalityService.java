@@ -150,6 +150,7 @@ import com.github.laxika.magicalvibes.model.filter.StackEntryManaValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryMaxManaValuePredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryManaSpentLessThanManaValuePredicate;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaValueParity;
 import com.github.laxika.magicalvibes.model.filter.StackEntryColoredManaSpentPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntrySnowManaOfItsColorSpentPredicate;
 import com.github.laxika.magicalvibes.model.filter.StackEntryManaValueEqualsXPredicate;
@@ -252,6 +253,17 @@ public class TargetLegalityService {
 
     public Optional<String> checkSpellTargetOnStack(GameData gameData, UUID targetId, TargetFilter targetFilter,
                                                     UUID controllerId, Permanent source, Integer xValue, Boolean kicked) {
+        return checkSpellTargetOnStack(gameData, targetId, targetFilter, controllerId, source, xValue, kicked, null);
+    }
+
+    /**
+     * Why {@code targetId} isn't a legal stack target of {@code targetFilter} for an ability {@code source} gained
+     * through {@code gainLink} ({@code null}: one of its own or a spell), whose "the chosen name / number / player" is
+     * what was chosen for that ability's linked abilities (CR 607.5a); empty when it is legal.
+     */
+    public Optional<String> checkSpellTargetOnStack(GameData gameData, UUID targetId, TargetFilter targetFilter,
+                                                    UUID controllerId, Permanent source, Integer xValue, Boolean kicked,
+                                                    String gainLink) {
         if (targetId == null) {
             return Optional.of("Must target a spell on the stack");
         }
@@ -279,7 +291,7 @@ public class TargetLegalityService {
 
         if (targetFilter instanceof StackEntryPredicateTargetFilter filter
                 && !matchesStackEntryPredicate(gameData, targetSpell, filter.predicateFor(Boolean.TRUE.equals(kicked)),
-                controllerId, source, xValue)) {
+                controllerId, source, xValue, null, gainLink)) {
             return Optional.of(filter.errorMessage());
         }
 
@@ -4595,7 +4607,7 @@ public class TargetLegalityService {
                         CastingPermissionService.spellAsEffectsSeeIt(target).getCard().getName());
             }
             return matchesStackEntryPredicate(gameData, target, filter.predicate(), entry.getControllerId(),
-                    entry.getSourcePermanentSnapshot(), entry.getXValue());
+                    entry.getSourcePermanentSnapshot(), entry.getXValue(), null, entry.getGainLink());
         }
         return isBattlefieldTargetLegalOnResolution(gameData, entry, targetId, primaryTargetFilter(entry));
     }
@@ -5853,23 +5865,36 @@ public class TargetLegalityService {
                 .orElse(null);
     }
 
-    /** A spell cast face down is judged by its face-down characteristics alone (CR 708.4). */
+    /** As the gain-aware overload below, judged for an ability of the source's own. */
     public boolean matchesStackEntryPredicate(GameData gameData, StackEntry stackEntry, StackEntryPredicate predicate,
                                               UUID controllerId, Permanent source, Integer xValue,
                                               Integer sourcePowerAtLastKnown) {
+        return matchesStackEntryPredicate(gameData, stackEntry, predicate, controllerId, source, xValue,
+                sourcePowerAtLastKnown, null);
+    }
+
+    /**
+     * Whether {@code stackEntry} matches {@code predicate}, judged for an ability of {@code source} that it gained
+     * through {@code gainLink} ({@code null}: one of its own), so "the chosen name / number / parity / player" is what
+     * was chosen for that ability's linked abilities, and nothing for a gained ability whose choice wasn't gained with
+     * it (CR 607.5a). A spell cast face down is judged by its face-down characteristics alone (CR 708.4).
+     */
+    public boolean matchesStackEntryPredicate(GameData gameData, StackEntry stackEntry, StackEntryPredicate predicate,
+                                              UUID controllerId, Permanent source, Integer xValue,
+                                              Integer sourcePowerAtLastKnown, String gainLink) {
         return matchesSeenEntry(gameData, CastingPermissionService.spellAsEffectsSeeIt(stackEntry), predicate,
-                controllerId, source, xValue, sourcePowerAtLastKnown);
+                controllerId, source, xValue, sourcePowerAtLastKnown, gainLink);
     }
 
     private boolean matchesSeenEntry(GameData gameData, StackEntry stackEntry, StackEntryPredicate predicate,
                                      UUID controllerId, Permanent source, Integer xValue,
-                                     Integer sourcePowerAtLastKnown) {
+                                     Integer sourcePowerAtLastKnown, String gainLink) {
         if (predicate instanceof StackEntryTruePredicate) {
             return true;
         }
         if (predicate instanceof StackEntrySharesChosenNameWithSourcePredicate) {
             return source != null && stackEntry.getCard() != null
-                    && stackEntry.getCard().hasName(source.getChosenName());
+                    && stackEntry.getCard().hasName(source.choicesFor(gainLink).name());
         }
         if (predicate instanceof StackEntryControlledByEnchantedPlayerPredicate) {
             return source != null && source.getAttachedTo() != null
@@ -6061,7 +6086,7 @@ public class TargetLegalityService {
             if (source == null) {
                 return false;
             }
-            Integer chosenNumber = source.getChosenNumber();
+            Integer chosenNumber = source.choicesFor(gainLink).number();
             return chosenNumber != null && gameData.spellManaValueOf(stackEntry) == chosenNumber;
         }
         if (predicate instanceof StackEntryManaValueGreaterThanControllerExperienceCountersPredicate) {
@@ -6106,7 +6131,7 @@ public class TargetLegalityService {
             if (source == null) {
                 return false;
             }
-            Integer chosenNumber = source.getChosenNumber();
+            Integer chosenNumber = source.choicesFor(gainLink).number();
             if (chosenNumber == null) {
                 return false;
             }
@@ -6118,11 +6143,8 @@ public class TargetLegalityService {
                     || toughness != null && toughness.equals(chosenNumber);
         }
         if (predicate instanceof StackEntryManaValueParityMatchesSourceChosenParityPredicate) {
-            if (source == null || source.getChosenManaValueParity() == null) {
-                return false;
-            }
-            int manaValue = gameData.spellManaValueOf(stackEntry);
-            return source.getChosenManaValueParity().matches(manaValue);
+            ManaValueParity parity = source == null ? null : source.choicesFor(gainLink).manaValueParity();
+            return parity != null && parity.matches(gameData.spellManaValueOf(stackEntry));
         }
         if (predicate instanceof StackEntryManaValueAtMostAmountPredicate atMostAmount) {
             int amount = amountEvaluationService.evaluate(gameData, atMostAmount.amount(),
@@ -6155,9 +6177,8 @@ public class TargetLegalityService {
             return sharesColor || spellManaValue == gameData.manaValueOf(imprintedCard);
         }
         if (predicate instanceof StackEntryControlledByChosenPlayerPredicate) {
-            return source != null
-                    && source.getRememberedTargetPlayerId() != null
-                    && source.getRememberedTargetPlayerId().equals(stackEntry.getControllerId());
+            UUID chosenPlayerId = source == null ? null : source.choicesFor(gainLink).player();
+            return chosenPlayerId != null && chosenPlayerId.equals(stackEntry.getControllerId());
         }
         if (predicate instanceof StackEntryControlledByPredicate) {
             return stackEntry.getControllerId().equals(controllerId);
@@ -6241,7 +6262,8 @@ public class TargetLegalityService {
             return source != null && source.getId().equals(stackEntry.getSourcePermanentId());
         }
         if (predicate instanceof StackEntryTargetsPermanentPredicate targetsPermanent) {
-            return targetsAnyMatchingPermanent(gameData, stackEntry, targetsPermanent.filter(), controllerId, source);
+            return targetsAnyMatchingPermanent(gameData, stackEntry, targetsPermanent.filter(), controllerId, source,
+                    gainLink);
         }
         if (predicate instanceof StackEntryTargetsOnlySingleCreaturePredicate) {
             return targetsOnlySingleCreature(gameData, stackEntry);
@@ -6259,7 +6281,7 @@ public class TargetLegalityService {
         if (predicate instanceof StackEntryAnyOfPredicate anyOfPredicate) {
             for (StackEntryPredicate nested : anyOfPredicate.predicates()) {
                 if (matchesSeenEntry(gameData, stackEntry, nested, controllerId, source, xValue,
-                        sourcePowerAtLastKnown)) {
+                        sourcePowerAtLastKnown, gainLink)) {
                     return true;
                 }
             }
@@ -6268,7 +6290,7 @@ public class TargetLegalityService {
         if (predicate instanceof StackEntryAllOfPredicate allOfPredicate) {
             for (StackEntryPredicate nested : allOfPredicate.predicates()) {
                 if (!matchesSeenEntry(gameData, stackEntry, nested, controllerId, source, xValue,
-                        sourcePowerAtLastKnown)) {
+                        sourcePowerAtLastKnown, gainLink)) {
                     return false;
                 }
             }
@@ -6276,7 +6298,7 @@ public class TargetLegalityService {
         }
         if (predicate instanceof StackEntryNotPredicate notPredicate) {
             return !matchesSeenEntry(gameData, stackEntry, notPredicate.predicate(), controllerId, source,
-                    xValue, sourcePowerAtLastKnown);
+                    xValue, sourcePowerAtLastKnown, gainLink);
         }
         return false;
     }
@@ -6336,8 +6358,9 @@ public class TargetLegalityService {
      * ability's {@code source} ("other permanents you control": not the source itself).
      */
     private boolean targetsAnyMatchingPermanent(GameData gameData, StackEntry stackEntry,
-                                                 PermanentPredicate filter, UUID controllerId, Permanent source) {
-        FilterContext ctx = FilterContext.of(gameData).withSourceControllerId(controllerId);
+                                                 PermanentPredicate filter, UUID controllerId, Permanent source,
+                                                 String gainLink) {
+        FilterContext ctx = FilterContext.of(gameData).withSourceControllerId(controllerId).withGainLink(gainLink);
         if (source != null) {
             ctx = ctx.withSourcePermanentId(source.getId()).withSourceCardId(source.getOriginalCard().getId());
         }
@@ -6571,6 +6594,18 @@ public class TargetLegalityService {
     public boolean matchesPlayerPredicate(GameData gameData, UUID controllerId, UUID targetPlayerId,
                                           PlayerPredicate predicate, UUID sourcePermanentId,
                                           UUID triggeringPlayerId) {
+        return matchesPlayerPredicate(gameData, controllerId, targetPlayerId, predicate, sourcePermanentId,
+                triggeringPlayerId, null);
+    }
+
+    /**
+     * Gain-aware overload: judged for an ability the source gained through {@code gainLink} ({@code null}: one of its
+     * own), so "the chosen player" is the one chosen for that ability's linked abilities, and none for a gained ability
+     * whose choice wasn't gained with it (CR 607.5a).
+     */
+    public boolean matchesPlayerPredicate(GameData gameData, UUID controllerId, UUID targetPlayerId,
+                                          PlayerPredicate predicate, UUID sourcePermanentId,
+                                          UUID triggeringPlayerId, String gainLink) {
         return switch (predicate) {
             case PlayerIdPredicate player -> player.playerId() != null
                     && player.playerId().equals(targetPlayerId);
@@ -6587,7 +6622,7 @@ public class TargetLegalityService {
                             .filter(snapshot -> snapshot.getId().equals(sourcePermanentId))
                             .findFirst().orElse(null);
                 }
-                yield source != null && source.getChosenPlayerIds().contains(targetPlayerId);
+                yield source != null && source.choicesFor(gainLink).players().contains(targetPlayerId);
             }
             case PlayerEnchantedBySourcePredicate ignored -> {
                 if (sourcePermanentId == null || targetPlayerId == null) {
@@ -6697,7 +6732,8 @@ public class TargetLegalityService {
                         .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
                                 permanent, controls.filter(), FilterContext.of(gameData)
                                         .withSourceControllerId(controllerId)
-                                        .withSourcePermanentId(sourcePermanentId)))
+                                        .withSourcePermanentId(sourcePermanentId)
+                                        .withGainLink(gainLink)))
                         .count();
                 yield count >= controls.min() && count <= controls.max();
             }

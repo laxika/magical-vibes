@@ -4185,9 +4185,10 @@ public class AbilityActivationService {
         if (ability.targetsSpellOnStack(targetZone)) {
             boolean xFromDiscard = xValue == null && abilityEffects.stream()
                     .anyMatch(e -> e instanceof HandCardCost cost && cost.trackManaValue());
-            targetLegalityService.validateSpellTargetOnStack(
+            targetLegalityService.checkSpellTargetOnStack(
                     gameData, targetId, ability.getTargetFilter(), playerId, permanent,
-                    xFromDiscard ? null : Integer.valueOf(effectiveXValue));
+                    xFromDiscard ? null : Integer.valueOf(effectiveXValue), null, ability.getGainLink())
+                    .ifPresent(reason -> { throw new IllegalStateException(reason); });
         }
 
         if (targetId != null && targetId.equals(permanent.getId())

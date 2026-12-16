@@ -653,7 +653,7 @@ public class PredicateEvaluationService {
      */
     public boolean matchesCardPredicate(Card card, CardPredicate predicate, UUID sourceCardId, GameData gameData) {
         return matchesCardPredicateInternal(card, predicate, sourceCardId, gameData,
-                card == null ? null : card.getOwnerId(), null, null, null, null);
+                card == null ? null : card.getOwnerId(), null, null, null, null, null);
     }
 
     /**
@@ -663,7 +663,8 @@ public class PredicateEvaluationService {
      */
     public boolean matchesCardPredicate(Card card, CardPredicate predicate, UUID sourceCardId,
                                         GameData gameData, UUID cardOwnerId) {
-        return matchesCardPredicateInternal(card, predicate, sourceCardId, gameData, cardOwnerId, null, null, null, null);
+        return matchesCardPredicateInternal(card, predicate, sourceCardId, gameData, cardOwnerId, null, null, null, null,
+                null);
     }
 
     /**
@@ -674,14 +675,14 @@ public class PredicateEvaluationService {
                                         GameData gameData, UUID cardOwnerId, UUID sourcePermanentId,
                                         Integer sourcePowerAtTrigger) {
         return matchesCardPredicateInternal(card, predicate, sourceCardId, gameData, cardOwnerId,
-                sourcePermanentId, sourcePowerAtTrigger, null, null);
+                sourcePermanentId, sourcePowerAtTrigger, null, null, null);
     }
 
     public boolean matchesCardPredicate(Card card, CardPredicate predicate, UUID sourceCardId,
                                         GameData gameData, UUID cardOwnerId, UUID sourcePermanentId,
                                         Integer sourcePowerAtTrigger, Integer xValue) {
         return matchesCardPredicateInternal(card, predicate, sourceCardId, gameData, cardOwnerId,
-                sourcePermanentId, sourcePowerAtTrigger, xValue, null);
+                sourcePermanentId, sourcePowerAtTrigger, xValue, null, null);
     }
 
     public boolean matchesCardPredicate(Card card, CardPredicate predicate, UUID sourceCardId,
@@ -689,7 +690,7 @@ public class PredicateEvaluationService {
                                         Integer sourcePowerAtTrigger, Integer xValue,
                                         Permanent sourcePermanentSnapshot) {
         return matchesCardPredicateInternal(card, predicate, sourceCardId, gameData, cardOwnerId,
-                sourcePermanentId, sourcePowerAtTrigger, xValue, sourcePermanentSnapshot);
+                sourcePermanentId, sourcePowerAtTrigger, xValue, sourcePermanentSnapshot, null);
     }
 
     /**
@@ -703,7 +704,20 @@ public class PredicateEvaluationService {
                                         Integer sourcePowerAtTrigger, Integer xValue,
                                         Permanent sourcePermanentSnapshot, Integer eventValue) {
         return matchesCardPredicateInternal(card, bindEventValue(predicate, eventValue), sourceCardId, gameData,
-                cardOwnerId, sourcePermanentId, sourcePowerAtTrigger, xValue, sourcePermanentSnapshot);
+                cardOwnerId, sourcePermanentId, sourcePowerAtTrigger, xValue, sourcePermanentSnapshot, null);
+    }
+
+    /**
+     * Card-predicate matching for an ability of the source that it gained through {@code gainLink} ({@code null}: one
+     * of its own), as a spell filter of a cast trigger reads it: "the chosen color / name / type / card type" is what
+     * was chosen for that ability's linked abilities, and nothing for a gained ability whose choice wasn't gained with
+     * it (CR 607.5a).
+     */
+    public boolean matchesCardPredicateForAbility(Card card, CardPredicate predicate, UUID sourceCardId,
+                                                  GameData gameData, UUID cardOwnerId, Integer xValue,
+                                                  String gainLink) {
+        return matchesCardPredicateInternal(card, predicate, sourceCardId, gameData, cardOwnerId, null, null, xValue,
+                null, gainLink);
     }
 
     /**
@@ -863,7 +877,7 @@ public class PredicateEvaluationService {
     private boolean matchesCardPredicateInternal(Card card, CardPredicate predicate, UUID sourceCardId,
                                                  GameData gameData, UUID cardOwnerId, UUID sourcePermanentId,
                                                  Integer sourcePowerAtTrigger, Integer xValue,
-                                                 Permanent sourcePermanentSnapshot) {
+                                                 Permanent sourcePermanentSnapshot, String gainLink) {
         if (predicate == null) return true;
 
         return switch (predicate) {
@@ -898,12 +912,12 @@ public class PredicateEvaluationService {
                 if (source == null) {
                     source = sourcePermanentSnapshot;
                 }
-                if (source == null || source.getChosenSubtype() == null
-                        || p.creatureOnly() && !card.hasType(CardType.CREATURE)) {
+                CardSubtype chosenSubtype = source == null ? null : source.choicesFor(gainLink).subtype();
+                if (chosenSubtype == null || p.creatureOnly() && !card.hasType(CardType.CREATURE)) {
                     yield false;
                 }
-                yield gameQueryService.cardHasSubtype(card, source.getChosenSubtype(), gameData, cardOwnerId)
-                        || (gameQueryService.isCreatureSubtype(source.getChosenSubtype())
+                yield gameQueryService.cardHasSubtype(card, chosenSubtype, gameData, cardOwnerId)
+                        || (gameQueryService.isCreatureSubtype(chosenSubtype)
                         && card.hasKeyword(Keyword.CHANGELING));
             }
             case CardSharesCreatureTypeWithSourcePredicate ignored -> {
@@ -936,7 +950,7 @@ public class PredicateEvaluationService {
                     yield false;
                 }
                 Permanent source = findPermanentByOriginalCardId(gameData, sourceCardId);
-                CardType chosenType = source == null ? null : source.getChosenCardType();
+                CardType chosenType = source == null ? null : source.choicesFor(gainLink).cardType();
                 yield chosenType != null
                         && gameQueryService.cardHasType(card, chosenType, gameData, cardOwnerId);
             }
@@ -965,7 +979,7 @@ public class PredicateEvaluationService {
                 if (source == null) {
                     source = sourcePermanentSnapshot;
                 }
-                String chosenName = source == null ? null : source.getChosenName();
+                String chosenName = source == null ? null : source.choicesFor(gainLink).name();
                 yield chosenName != null && card.hasName(chosenName);
             }
             case CardSharesNameWithCardExiledWithSourcePredicate ignored -> {
@@ -983,13 +997,11 @@ public class PredicateEvaluationService {
                     yield false;
                 }
                 Permanent source = findPermanentByOriginalCardId(gameData, sourceCardId);
-                if (source == null || source.getChosenColors().isEmpty()) {
-                    yield false;
-                }
+                Set<CardColor> chosenColors = source == null ? Set.of() : source.choicesFor(gainLink).colors();
                 // Any of the colors the source chose ("at least one of the chosen colors"), against the card's colors
                 // as effects leave them, as CardColorPredicate reads them.
-                yield gameQueryService.getEffectiveCardColors(gameData, card).stream()
-                        .anyMatch(source.getChosenColors()::contains);
+                yield !chosenColors.isEmpty() && gameQueryService.getEffectiveCardColors(gameData, card).stream()
+                        .anyMatch(chosenColors::contains);
             }
             case CardKeywordPredicate p -> {
                 if (p.restriction() != null) {
@@ -1638,15 +1650,15 @@ public class PredicateEvaluationService {
             }
             case CardNotPredicate p ->
                     !matchesCardPredicateInternal(card, p.predicate(), sourceCardId, gameData, cardOwnerId,
-                            sourcePermanentId, sourcePowerAtTrigger, xValue, sourcePermanentSnapshot);
+                            sourcePermanentId, sourcePowerAtTrigger, xValue, sourcePermanentSnapshot, gainLink);
             case CardAllOfPredicate p ->
                     p.predicates().stream().allMatch(sub -> matchesCardPredicateInternal(
                             card, sub, sourceCardId, gameData, cardOwnerId,
-                            sourcePermanentId, sourcePowerAtTrigger, xValue, sourcePermanentSnapshot));
+                            sourcePermanentId, sourcePowerAtTrigger, xValue, sourcePermanentSnapshot, gainLink));
             case CardAnyOfPredicate p ->
                     p.predicates().stream().anyMatch(sub -> matchesCardPredicateInternal(
                             card, sub, sourceCardId, gameData, cardOwnerId,
-                            sourcePermanentId, sourcePowerAtTrigger, xValue, sourcePermanentSnapshot));
+                            sourcePermanentId, sourcePowerAtTrigger, xValue, sourcePermanentSnapshot, gainLink));
             case CardControllerDoesNotOwnPredicate ignored ->
                     card.getOwnerId() != null && cardOwnerId != null && !card.getOwnerId().equals(cardOwnerId);
             case CardDoesNotShareNameWithControlledRoomPredicate ignored ->
