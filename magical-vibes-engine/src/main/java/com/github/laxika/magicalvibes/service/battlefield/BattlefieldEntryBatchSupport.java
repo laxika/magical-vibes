@@ -30,6 +30,8 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseAttackTargetsForCreatedTokensEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSupport;
+import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
@@ -89,6 +91,9 @@ public class BattlefieldEntryBatchSupport {
     @Autowired
     @Lazy
     private GraveyardReturnSupport graveyardReturnSupport;
+    @Autowired
+    @Lazy
+    private PredicateEvaluationService predicateEvaluationService;
 
     public void begin(GameData gameData, List<BattlefieldEntryCard> cards) {
         begin(gameData, cards, List.of());
@@ -203,19 +208,26 @@ public class BattlefieldEntryBatchSupport {
                 continue;
             }
             List<UUID> hosts = new ArrayList<>();
+            // A return may allow fewer hosts than the Aura's enchant ability ("only creatures can be enchanted this
+            // way"); the rule still makes the choice among them.
+            PermanentPredicate restriction = candidate.returnRiders() == null
+                    ? null : candidate.returnRiders().hostRestriction();
             if (!enteringCard.isEnchantPlayer()) {
                 gameData.forEachPermanent((controllerId, permanent) -> {
                     // Only a host choice the effect makes leaves out what can't be chosen; the rule's choice
                     // (CR 303.4f) doesn't.
                     if (!gameQueryService.cantBeEnchantedByOtherAuras(gameData, permanent)
                             && (candidate.hosts() == null || !gameQueryService.cantBeChosen(gameData, permanent))
+                            && (restriction == null || predicateEvaluationService.matchesPermanentPredicate(
+                            gameData, permanent, restriction))
                             && auraAttachmentService.canEnchant(gameData, enteringCard, candidate.controllerId(), permanent)) {
                         hosts.add(permanent.getId());
                     }
                 });
             }
             for (UUID playerId : gameData.orderedPlayerIds) {
-                if (auraAttachmentService.canEnchantPlayer(gameData, enteringCard, candidate.controllerId(), playerId)) {
+                if (restriction == null
+                        && auraAttachmentService.canEnchantPlayer(gameData, enteringCard, candidate.controllerId(), playerId)) {
                     hosts.add(playerId);
                 }
             }

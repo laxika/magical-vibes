@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.BattlefieldEntryCard;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -9,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardFromOpponentGraveyardOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
@@ -30,6 +32,7 @@ public class PutCardFromOpponentGraveyardOntoBattlefieldEffectHandler implements
     private final GraveyardReturnSupport graveyardReturnSupport;
     private final GameQueryService gameQueryService;
     private final AmountEvaluationService amountEvaluationService;
+    private final BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -60,11 +63,9 @@ public class PutCardFromOpponentGraveyardOntoBattlefieldEffectHandler implements
         if (targetedCard != null && targetedCard.isAura()) {
             UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, targetedCard.getId());
             if (ownerId == null || ownerId.equals(controllerId)) return;
-            var prepared = new com.github.laxika.magicalvibes.model.Permanent(targetedCard);
-            prepared.setEnteredFromGraveyardOwnerId(ownerId);
-            if (e.tapped()) prepared.tap();
-            graveyardReturnSupport.returnPreparedPermanentsWithAuraChoices(
-                    gameData, controllerId, List.of(prepared), null);
+            // What it enchants is the rule's choice as it enters (CR 303.4f).
+            battlefieldEntryBatchSupport.begin(gameData, List.of(new BattlefieldEntryCard(
+                    controllerId, ownerId, targetedCard, Zone.GRAVEYARD, null).withTapped(e.tapped())));
             return;
         }
 

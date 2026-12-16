@@ -166,6 +166,7 @@ class BroughtBackTest extends BaseCardTest {
     @DisplayName("Returns an Aura tapped attached to a chosen existing creature")
     void returnsAuraAttachedToChosenCreature() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new GreenwoodSentinel());
+        harness.addToBattlefield(player2, new GreenwoodSentinel());
         Permanent aura = harness.addToBattlefieldAndReturn(player1, new Pacifism());
         aura.setAttachedTo(creature.getId());
         harness.inMutationScope(() ->

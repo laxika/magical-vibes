@@ -2,10 +2,12 @@ package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.d.DevilthornFox;
+import com.github.laxika.magicalvibes.cards.f.FanaticOfXenagos;
 import com.github.laxika.magicalvibes.cards.q.QuilledWolf;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -18,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({EverAfter.class, DevilthornFox.class, QuilledWolf.class})
+@CardUsed({EverAfter.class, DevilthornFox.class, QuilledWolf.class, FanaticOfXenagos.class})
 class EverAfterTest extends BaseCardTest {
 
     @Test
@@ -195,5 +197,36 @@ class EverAfterTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(anotherWolf);
         assertThat(gd.playerBattlefields.get(player1.getId())).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("Two returned tribute creatures are each asked about before either enters, and both enter as black Zombies")
+    void twoTributeCreaturesAreBothAskedAndBothEnter() {
+        Card first = new FanaticOfXenagos();
+        Card second = new FanaticOfXenagos();
+        Card everAfter = new EverAfter();
+        harness.setGraveyard(player1, List.of(first, second));
+        harness.setHand(player1, List.of(everAfter));
+        harness.addMana(player1, ManaColor.BLACK, 6);
+
+        harness.castSorcery(player1, 0, 0);
+        harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player2, true);
+
+        assertThat(findPermanents(player1, "Fanatic of Xenagos")).isEmpty();
+        assertThat(gd.pendingMayAbilities).isNotEmpty();
+
+        harness.handleMayAbilityChosen(player2, false);
+
+        assertThat(findPermanents(player1, "Fanatic of Xenagos")).hasSize(2)
+                .allSatisfy(permanent -> {
+                    assertThat(PermanentGrants.colorsOf(gd, permanent)).contains(CardColor.BLACK);
+                    assertThat(PermanentGrants.subtypesOf(gd, permanent)).contains(CardSubtype.ZOMBIE);
+                })
+                .extracting(fanatic -> fanatic.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE))
+                .containsExactlyInAnyOrder(1, 0);
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+        assertThat(gd.playerDecks.get(player1.getId()).getLast().getId()).isEqualTo(everAfter.getId());
     }
 }

@@ -36,6 +36,7 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
@@ -369,6 +370,50 @@ class ReturnCardFromGraveyardEffectHandlerTest {
 
         assertThat(mine.isAttacking()).isTrue();
         assertThat(theirs.isAttacking()).isFalse();
+    }
+
+    @Test
+    @DisplayName("An Aura return-all hands each Aura in its graveyard to one entry batch, its hosts limited to what the return allows")
+    void auraReturnAllEntersAsOneBatchWithItsHostRestriction() {
+        Card firstAura = createCard("First Aura");
+        firstAura.setSubtypes(List.of(CardSubtype.AURA));
+        firstAura.setOwnerId(player1Id);
+        Card secondAura = createCard("Second Aura");
+        secondAura.setSubtypes(List.of(CardSubtype.AURA));
+        secondAura.setOwnerId(player1Id);
+        Card creature = createCard("Creature");
+        creature.setOwnerId(player1Id);
+        Card opponentsAura = createCard("Opponent's Aura");
+        opponentsAura.setSubtypes(List.of(CardSubtype.AURA));
+        opponentsAura.setOwnerId(player2Id);
+        gd.playerGraveyards.get(player1Id).addAll(List.of(firstAura, creature, secondAura));
+        gd.playerGraveyards.get(player2Id).add(opponentsAura);
+        CardPredicate filter = new CardIsAuraPredicate();
+        PermanentIsCreaturePredicate onlyCreatures = new PermanentIsCreaturePredicate();
+        ReturnCardFromGraveyardEffect effect = ReturnCardFromGraveyardEffect.builder()
+                .destination(GraveyardChoiceDestination.BATTLEFIELD)
+                .filter(filter)
+                .returnAll(true)
+                .attachmentTarget(onlyCreatures)
+                .build();
+        Card source = createCard("Return spell");
+        StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, source,
+                player1Id, "Return spell", new ArrayList<>(List.of(effect)));
+        when(predicateEvaluationService.matchesCardPredicate(
+                any(Card.class), eq(filter), eq(source.getId()), eq(gd), any(UUID.class),
+                isNull(), isNull(), anyInt(), isNull(), any(), isNull())).thenReturn(true);
+
+        support.resolveReturnAll(gd, entry, effect, player1Id, source.getId());
+
+        assertThat(enteringBatch()).allSatisfy(entering -> {
+            assertThat(entering.controllerId()).isEqualTo(player1Id);
+            assertThat(entering.origin()).isEqualTo(Zone.GRAVEYARD);
+            assertThat(entering.hosts()).isNull();
+            assertThat(entering.attachmentId()).isNull();
+            assertThat(entering.returnRiders().hostRestriction()).isEqualTo(onlyCreatures);
+        }).extracting(BattlefieldEntryCard::card).containsExactly(firstAura, secondAura);
+        assertThat(gd.playerGraveyards.get(player1Id)).containsExactly(firstAura, creature, secondAura);
+        verifyNoInteractions(battlefieldEntryService);
     }
 
     @SuppressWarnings("unchecked")

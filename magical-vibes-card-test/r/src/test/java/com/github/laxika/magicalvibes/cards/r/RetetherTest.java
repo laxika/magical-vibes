@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.c.CurseOfThePiercedHeart;
 import com.github.laxika.magicalvibes.cards.k.KeenSense;
 import com.github.laxika.magicalvibes.cards.s.SinewSliver;
 import com.github.laxika.magicalvibes.cards.u.UrborgTombOfYawgmoth;
@@ -16,7 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({Retether.class, KeenSense.class, RealityAcid.class, SinewSliver.class,
+@CardUsed({Retether.class, CurseOfThePiercedHeart.class, KeenSense.class, RealityAcid.class, SinewSliver.class,
         UrborgTombOfYawgmoth.class, UtopiaVow.class})
 class RetetherTest extends BaseCardTest {
 
@@ -149,6 +150,44 @@ class RetetherTest extends BaseCardTest {
 
         harness.assertInGraveyard(player1, "Retether");
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Asks what each Aura enchants before any of them enters, then all enter together")
+    void asksEveryHostBeforeAnyAuraEnters() {
+        Permanent firstCreature = harness.addToBattlefieldAndReturn(player1, new SinewSliver());
+        Permanent secondCreature = harness.addToBattlefieldAndReturn(player1, new SinewSliver());
+        Card firstVow = new UtopiaVow();
+        Card secondVow = new UtopiaVow();
+        harness.setGraveyard(player1, List.of(firstVow, secondVow));
+
+        castRetether();
+        harness.handlePermanentChosen(player1, firstCreature.getId());
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
+        harness.assertNotOnBattlefield(player1, "Utopia Vow");
+
+        harness.handlePermanentChosen(player1, secondCreature.getId());
+
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .filteredOn(permanent -> permanent.getCard().getName().equals("Utopia Vow"))
+                .extracting(Permanent::getAttachedTo)
+                .containsExactlyInAnyOrder(firstCreature.getId(), secondCreature.getId());
+        assertThat(gd.playerGraveyards.get(player1.getId()))
+                .noneMatch(card -> card.getName().equals("Utopia Vow"));
+    }
+
+    @Test
+    @DisplayName("Leaves an Aura that enchants a player in the graveyard")
+    void leavesEnchantPlayerAuraInGraveyard() {
+        harness.addToBattlefieldAndReturn(player1, new SinewSliver());
+        harness.setGraveyard(player1, List.of(new CurseOfThePiercedHeart()));
+
+        castRetether();
+
+        harness.assertInGraveyard(player1, "Curse of the Pierced Heart");
+        harness.assertNotOnBattlefield(player1, "Curse of the Pierced Heart");
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
     private void castRetether() {

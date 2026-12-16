@@ -113,36 +113,39 @@ payment creates none. Run only the touched test classes by FQCN. Don't commit.
 
 ---
 
-## 60. Targeted multi-card graveyard returns and Aura return-alls still place their cards one by one
+## 61. Chosen-card graveyard returns still place their cards one by one
 
-**Status:** open · **Found:** 2026-12-16, doing entry 59 (return-alls now enter through `BattlefieldEntryBatchSupport`)
+**Status:** open · **Found:** 2026-12-16, doing entry 60 (targeted returns and Aura return-alls now enter through `BattlefieldEntryBatchSupport`)
 
-**Problem.** `ReturnTargetCardsFromGraveyardToBattlefieldEffectHandler` ("return up to N target [cards] to the
-battlefield") removes each target from its graveyard and puts it through `putPermanentOntoBattlefield` in a loop, and
-the retether placement in `GraveyardReturnSupport` (`placePendingRetetherAuras`, used by `resolveReturnAllWithAttachments`
-for Retether and by `returnPreparedPermanentsWithAuraChoices` for targeted returns that include an Aura) does the same.
-A card whose entry pauses for a `PreEntryChoiceSupport` choice (devour, tribute, "you may have it enter tapped") leaves
-the loop running, so a second paused card's prompt would replace the first and that card would never be placed: the
-defect entry 59 fixed for return-alls. Not yet shown by a test. No Aura has a pre-entry choice today, so the retether
-half is latent.
+**Problem.** `GraveyardReturnSupport.putCardsOntoBattlefieldSimultaneously` (`GraveyardChoiceHandlerService`,
+`ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffectHandler`, `ReturnCardsFromControllerGraveyardToBattlefieldEffectHandler`)
+and `putCardsOntoBattlefieldSimultaneouslyUnderController` (the `PendingGraveyardReturnBatch` that
+`beginNextGraveyardReturnFromQueue` and `DawnbreakReclaimerEffectHandler` finish) put each chosen card through
+`putPermanentOntoBattlefield` in a loop. A card whose entry pauses for a `PreEntryChoiceSupport` choice (devour, tribute)
+leaves the loop running, so a second paused card's prompt would replace the first and that card would never be placed:
+the defect entries 59 and 60 fixed for return-alls and targeted returns. The Aura half of the under-controller put is the
+last user of the retether placement (`GameData.retetherOperation`, `placePendingRetetherAuras`,
+`completeRetetherAuraChoice`). Not yet shown by a test.
 
-**Why it matters.** Two tribute or devour creatures returned by one targeted return could lose one, and a paused card
-enters after the rest instead of with them (CR 614.12, 603.6a).
+**Why it matters.** Two tribute or devour creatures returned by one chosen-card return could lose one, and a paused card
+enters after the rest instead of with them (CR 603.6a).
 
-**Proposed direction.** Build `BattlefieldEntryCard`s with the return's riders (give the targeted effect a
-`GraveyardReturnRiders`-style carrier or reuse it) and enter them through `BattlefieldEntryBatchSupport`. For the Auras the
-batch needs a host mode for "the rule's choice among the hosts the effect allows" (Retether's "only creatures can be
-enchanted this way", CR 303.4f), which today's `BattlefieldEntryCard.hosts` (an effect's own choice) is not; then retire
-the retether placement.
+**Proposed direction.** These paths take each chosen card out of its graveyard as it is chosen
+(`GraveyardChoiceHandlerService` appends it to the pending batch), so the entry batch's `removeFromOrigin` would not find
+it. Either keep the chosen cards in their graveyards until all choices are made (excluding them from later choices by
+id) and enter them through `BattlefieldEntryBatchSupport` with a `GraveyardReturnRiders`-style carrier for the batch's
+grants, keywords and counter, or give the batch an origin for cards already set aside. Then delete the retether
+placement and `RetetherOperationState`.
 
 **Prompt to start it:**
 
 ```
-Do refactors-to-do.md entry 60: make targeted multi-card graveyard returns and the retether Aura placement enter as one
-batch through BattlefieldEntryBatchSupport. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then
-agent-docs/architecture/entry.md. Start with a failing card test: a targeted "return up to two target creature cards"
-returning two tribute (or devour) creatures, asserting both choices are asked before either enters and both enter. Run
-only the touched test classes by FQCN. Don't commit.
+Do refactors-to-do.md entry 61: make the chosen-card graveyard returns (putCardsOntoBattlefieldSimultaneously and
+putCardsOntoBattlefieldSimultaneouslyUnderController) enter as one batch through BattlefieldEntryBatchSupport, then
+retire the retether placement. Read AGENTS.md and agent-docs/ARCHITECTURE.md first, then agent-docs/architecture/entry.md.
+Start with a failing card test: a chosen-card return putting two tribute (or devour) creatures onto the battlefield,
+asserting both choices are asked before either enters and both enter. Run only the touched test classes by FQCN. Don't
+commit.
 ```
 
 ---

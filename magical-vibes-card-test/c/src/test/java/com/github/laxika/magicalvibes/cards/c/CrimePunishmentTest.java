@@ -118,8 +118,7 @@ class CrimePunishmentTest extends BaseCardTest {
         harness.castSorcery(player1, 0, CRIME, aura.getId());
         harness.passBothPriorities();
 
-        harness.handlePermanentChosen(player1, host.getId());
-
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
         harness.assertOnBattlefield(player1, "Writ of Passage");
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .filteredOn(p -> p.getCard().getId().equals(aura.getId()))

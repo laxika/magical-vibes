@@ -90,6 +90,7 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import com.github.laxika.magicalvibes.model.BattlefieldEntryCard;
 import com.github.laxika.magicalvibes.model.GraveyardReturnRiders;
+import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.rules.LibraryHistory;
 import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
@@ -124,6 +125,9 @@ public class GraveyardReturnSupport {
     private final AuraAttachmentService auraAttachmentService;
     private final EquipSupport equipSupport;
     private final BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private ReturnTargetCardsFromGraveyardToBattlefieldEffectHandler targetedReturnHandler;
     private final com.github.laxika.magicalvibes.service.effect.GraveyardTargetingSupport graveyardTargetingSupport;
     private final MakeChosenPermanentAttackingEffectHandler makeChosenPermanentAttackingEffectHandler;
 
@@ -1007,7 +1011,21 @@ public class GraveyardReturnSupport {
                                   UUID controllerId, UUID sourceCardId) {
         if (effect.destination() == GraveyardChoiceDestination.BATTLEFIELD
                 && effect.attachmentTarget() != null) {
-            resolveReturnAllWithAttachments(gameData, entry, effect, controllerId, sourceCardId);
+            // "Return each Aura card … Only creatures can be enchanted this way": the batch asks what each enchants
+            // among the hosts the return allows (GraveyardReturnRiders.hostRestriction).
+            Map<UUID, List<Card>> aurasByGraveyard = new LinkedHashMap<>();
+            gameData.playerGraveyards.forEach((graveyardOwnerId, graveyard) -> {
+                if (effect.source() != GraveyardSearchScope.ALL_GRAVEYARDS && !graveyardOwnerId.equals(controllerId)) {
+                    return;
+                }
+                List<Card> auras = graveyard.stream().filter(Card::isAura)
+                        .filter(card -> matchesReturnCardFilter(gameData, entry, effect, card, sourceCardId))
+                        .toList();
+                if (!auras.isEmpty()) {
+                    aurasByGraveyard.put(graveyardOwnerId, auras);
+                }
+            });
+            returnToBattlefieldTogether(gameData, effect, controllerId, aurasByGraveyard);
             return;
         }
 
@@ -1331,11 +1349,15 @@ public class GraveyardReturnSupport {
      * before its own pre-entry choices are asked: the color and creature type it "is" and no abilities when the return
      * takes them (CR 611.2e), and the counters it returns with ({@link #instructReturnCounters}, CR 614.1c); its granted
      * indestructible and haste are given here too. The entry batch calls this once for each member that carries
-     * {@link BattlefieldEntryCard#returnRiders()}; it returns the riders marked as given.
+     * {@link BattlefieldEntryCard#returnRiders()}; it returns the riders marked as given. A targeted return's riders
+     * are its handler's ({@link ReturnTargetCardsFromGraveyardToBattlefieldEffectHandler}).
      */
     public GraveyardReturnRiders prepareReturnedEntry(GameData gameData, BattlefieldEntryCard entering,
                                                       Permanent permanent) {
-        ReturnCardFromGraveyardEffect effect = entering.returnRiders().effect();
+        if (entering.returnRiders().effect() instanceof ReturnTargetCardsFromGraveyardToBattlefieldEffect targeted) {
+            return targetedReturnHandler.prepareReturnedEntry(gameData, entering, permanent, targeted);
+        }
+        ReturnCardFromGraveyardEffect effect = (ReturnCardFromGraveyardEffect) entering.returnRiders().effect();
         UUID controllerId = entering.controllerId();
         Card card = entering.card();
         applyPermanentGrants(gameData, controllerId, permanent, effect.grantColor(), effect.grantSubtype(),
@@ -1370,15 +1392,26 @@ public class GraveyardReturnSupport {
      * exile or sacrifice at end step and the riders of {@link #applyBattlefieldReturnRiders}; "exile them at your next
      * upkeep" is one delayed triggered ability for the members each player got (CR 603.7a). Called by the entry batch
      * after its members are placed, before their entry abilities. A member that didn't enter still keeps what the
-     * return perpetually gives its card.
+     * return perpetually gives its card. The members of a targeted return go to its handler, each return's together.
      */
     public void finishReturnedEntries(GameData gameData, List<ReturnedEntry> returned) {
+        Map<ReturnTargetCardsFromGraveyardToBattlefieldEffect, List<ReturnedEntry>> targeted = new LinkedHashMap<>();
+        List<ReturnedEntry> returnedAll = new ArrayList<>();
+        for (ReturnedEntry returnedEntry : returned) {
+            if (returnedEntry.entering().returnRiders().effect()
+                    instanceof ReturnTargetCardsFromGraveyardToBattlefieldEffect targetedEffect) {
+                targeted.computeIfAbsent(targetedEffect, ignored -> new ArrayList<>()).add(returnedEntry);
+            } else {
+                returnedAll.add(returnedEntry);
+            }
+        }
+        targeted.forEach((effect, entries) -> targetedReturnHandler.finishReturnedEntries(gameData, effect, entries));
         StackEntry entry = resolvingEntry(gameData);
         Map<UUID, List<UUID>> exileAtNextUpkeep = new LinkedHashMap<>();
-        for (ReturnedEntry returnedEntry : returned) {
+        for (ReturnedEntry returnedEntry : returnedAll) {
             BattlefieldEntryCard entering = returnedEntry.entering();
             Permanent permanent = returnedEntry.permanent();
-            ReturnCardFromGraveyardEffect effect = entering.returnRiders().effect();
+            ReturnCardFromGraveyardEffect effect = (ReturnCardFromGraveyardEffect) entering.returnRiders().effect();
             UUID controllerId = permanent == null ? null
                     : gameQueryService.findPermanentController(gameData, permanent.getId());
             if (controllerId == null) {
@@ -1426,152 +1459,8 @@ public class GraveyardReturnSupport {
     }
 
     /** The spell or ability resolving now, or the one parked on a prompt mid-resolution. */
-    private static StackEntry resolvingEntry(GameData gameData) {
+    static StackEntry resolvingEntry(GameData gameData) {
         return gameData.resolvingEntry != null ? gameData.resolvingEntry : gameData.pendingEffectResolutionEntry;
-    }
-
-    private void resolveReturnAllWithAttachments(GameData gameData, StackEntry entry,
-                                                  ReturnCardFromGraveyardEffect effect,
-                                                  UUID controllerId, UUID sourceCardId) {
-        Map<UUID, List<Card>> graveyardsToSearch = new LinkedHashMap<>();
-        if (effect.source() == GraveyardSearchScope.ALL_GRAVEYARDS) {
-            for (Map.Entry<UUID, List<Card>> gyEntry : gameData.playerGraveyards.entrySet()) {
-                if (gyEntry.getValue() != null && !gyEntry.getValue().isEmpty()) {
-                    graveyardsToSearch.put(gyEntry.getKey(), gyEntry.getValue());
-                }
-            }
-        } else {
-            List<Card> graveyard = gameData.playerGraveyards.get(controllerId);
-            if (graveyard != null && !graveyard.isEmpty()) {
-                graveyardsToSearch.put(controllerId, graveyard);
-            }
-        }
-
-        if (graveyardsToSearch.isEmpty()) {
-            return;
-        }
-
-        graveyardService.beginGraveyardLeaveBatch(gameData);
-        try {
-            for (Map.Entry<UUID, List<Card>> gyEntry : graveyardsToSearch.entrySet()) {
-                UUID graveyardOwnerId = gyEntry.getKey();
-                List<Card> graveyard = gyEntry.getValue();
-                for (Card card : new ArrayList<>(graveyard)) {
-                    if (!matchesReturnCardFilter(gameData, entry, effect, card, sourceCardId)) {
-                        continue;
-                    }
-
-                    UUID battlefieldControllerId = effect.underOwnersControl()
-                            ? graveyardOwnerId : controllerId;
-                    List<UUID> attachmentTargetIds = findMassAuraAttachmentTargets(
-                            gameData, card, battlefieldControllerId, effect.attachmentTarget());
-                    if (attachmentTargetIds.isEmpty()
-                            || isCardBlockedFromEnteringFromZone(gameData, card, Zone.GRAVEYARD)) {
-                        continue;
-                    }
-
-                    graveyard.remove(card);
-                    graveyardService.notifyCardsLeftGraveyard(gameData, graveyardOwnerId, card);
-
-                    if (attachmentTargetIds.size() == 1) {
-                        gameData.retetherOperation.pendingPlacements.add(new RetetherAuraPlacement(
-                                battlefieldControllerId, graveyardOwnerId, card, attachmentTargetIds.getFirst()));
-                    } else {
-                        gameData.retetherOperation.pendingAuraChoices.add(new RetetherAuraChoiceRequest(
-                                battlefieldControllerId, graveyardOwnerId, card, attachmentTargetIds));
-                    }
-                }
-            }
-        } finally {
-            graveyardService.endGraveyardLeaveBatch(gameData);
-        }
-
-        if (!gameData.retetherOperation.pendingAuraChoices.isEmpty()) {
-            beginNextRetetherAuraChoice(gameData);
-        } else {
-            placePendingRetetherAuras(gameData, controllerId);
-        }
-    }
-
-    /** Collects attachments before a batch enters, then places the prepared permanents together. */
-    public void returnPreparedPermanentsWithAuraChoices(GameData gameData, UUID controllerId,
-                                                       List<Permanent> preparedPermanents,
-                                                       EnterWithCountersEffect additionalCounters) {
-        graveyardService.beginGraveyardLeaveBatch(gameData);
-        try {
-            for (Permanent prepared : preparedPermanents) {
-                Card card = prepared.getCard();
-                UUID graveyardOwnerId = prepared.getEnteredFromGraveyardOwnerId();
-                List<UUID> attachments = new ArrayList<>();
-                if (card.isAura()) {
-                    gameData.forEachPermanent((ignored, candidate) -> {
-                        if (auraAttachmentService.canEnchant(gameData, card, controllerId, candidate)) {
-                            attachments.add(candidate.getId());
-                        }
-                    });
-                    if (card.isEnchantPlayer()) {
-                        for (UUID playerId : gameData.orderedPlayerIds) {
-                            if (auraAttachmentService.canEnchantPlayer(gameData, card, controllerId, playerId)) {
-                                attachments.add(playerId);
-                            }
-                        }
-                    }
-                    if (attachments.isEmpty()) continue;
-                }
-                if (isCardBlockedFromEnteringFromZone(gameData, card, Zone.GRAVEYARD)) continue;
-                permanentRemovalService.removeCardFromGraveyardById(gameData, card.getId());
-                if (card.isAura()) {
-                    gameData.retetherOperation.pendingAuraChoices.add(new RetetherAuraChoiceRequest(
-                            controllerId, graveyardOwnerId, card, attachments, prepared, additionalCounters));
-                } else {
-                    gameData.retetherOperation.pendingPlacements.add(new RetetherAuraPlacement(
-                            controllerId, graveyardOwnerId, card, null, prepared, additionalCounters));
-                }
-            }
-        } finally {
-            graveyardService.endGraveyardLeaveBatch(gameData);
-        }
-        if (!gameData.retetherOperation.pendingAuraChoices.isEmpty()) {
-            beginNextRetetherAuraChoice(gameData);
-        } else {
-            placePendingRetetherAuras(gameData, controllerId);
-        }
-    }
-
-    private List<UUID> findMassAuraAttachmentTargets(GameData gameData, Card auraCard, UUID auraControllerId,
-                                                      PermanentPredicate attachmentTarget) {
-        if (!auraCard.isAura()) {
-            return List.of();
-        }
-
-        List<UUID> result = new ArrayList<>();
-        if (auraCard.isEnchantPlayer()) {
-            // An unrestricted attachment target (any permanent) also admits players for an Aura that enchants
-            // a player; a permanent predicate never matches a player, so no other restriction can admit one.
-            if (attachmentTarget instanceof PermanentTruePredicate) {
-                for (UUID playerId : gameData.orderedPlayerIds) {
-                    if (auraAttachmentService.canEnchantPlayer(gameData, auraCard, auraControllerId, playerId)) {
-                        result.add(playerId);
-                    }
-                }
-            }
-            return result;
-        }
-
-        gameData.forEachPermanent((ignored, candidate) -> {
-            if (!predicateEvaluationService.matchesPermanentPredicate(gameData, candidate, attachmentTarget)
-                    || !canEnchant(gameData, auraCard, auraControllerId, candidate)) {
-                return;
-            }
-
-            Permanent auraSnapshot = new Permanent(auraCard);
-            if (gameQueryService.hasProtectionFromSource(gameData, candidate, auraSnapshot)
-                    || gameQueryService.cantBeEnchantedByOtherAuras(gameData, candidate)) {
-                return;
-            }
-            result.add(candidate.getId());
-        });
-        return result;
     }
 
     private void beginNextRetetherAuraChoice(GameData gameData) {
