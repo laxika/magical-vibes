@@ -62,10 +62,6 @@ public record ManaSpendContext(Purpose purpose,
         MYR,
         /** Powerstone mana, which can't be spent on nonartifact spells. */
         POWERSTONE,
-        /** Foretell or disturb mana that may also pay instant and sorcery spells. */
-        INSTANT_SORCERY,
-        /** Mana for spells cast with flashback only. */
-        FLASHBACK
     }
 
     /**

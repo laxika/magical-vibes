@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.k;
 
+import com.github.laxika.magicalvibes.cards.d.DoomskarOracle;
 import com.github.laxika.magicalvibes.cards.s.SwiftfootBoots;
 import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -16,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({KarolinaDeanRunaway.class, ThinkTwice.class, SwiftfootBoots.class})
+@CardUsed({KarolinaDeanRunaway.class, ThinkTwice.class, SwiftfootBoots.class, DoomskarOracle.class})
 class KarolinaDeanRunawayTest extends BaseCardTest {
 
     @Test
@@ -112,6 +113,21 @@ class KarolinaDeanRunawayTest extends BaseCardTest {
 
         assertThat(boots.getAttachedTo()).isEqualTo(karolina.getId());
         assertThat(gd.playerManaPools.get(player1.getId()).getNonHandSpellOnlyManaTotal()).isEqualTo(4);
+    }
+
+    @Test
+    @DisplayName("The mana can pay to foretell a card, a special action rather than a spell")
+    void restrictedManaPaysForetell() {
+        harness.addToBattlefield(player1, new KarolinaDeanRunaway());
+        advanceToPrecombatMain(player1);
+        resolveAllTriggers();
+        DoomskarOracle oracle = new DoomskarOracle();
+        harness.setHand(player1, List.of(oracle));
+
+        harness.foretell(player1, 0);
+
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(oracle);
+        assertThat(gd.playerManaPools.get(player1.getId()).getNonHandSpellOnlyManaTotal()).isEqualTo(3);
     }
 
     @Test

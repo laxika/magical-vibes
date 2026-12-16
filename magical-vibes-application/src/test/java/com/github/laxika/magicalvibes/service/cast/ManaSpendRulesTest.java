@@ -6,6 +6,11 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.CastSource;
+import com.github.laxika.magicalvibes.model.FlashbackCast;
+import com.github.laxika.magicalvibes.model.ForetellCast;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.ManaExpiry;
@@ -30,6 +35,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -486,6 +492,199 @@ class ManaSpendRulesTest {
             assertThat(context.purpose()).isEqualTo(ManaSpendContext.Purpose.RESOLUTION_COST);
             assertThat(context.accepts(new ManaRestriction.SpellsProhibited())).isTrue();
             assertThat(context.accepts(new ManaRestriction.Spells())).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("Restricted mana judged by where and how a spell is cast")
+    class CastZoneAndMethod {
+
+        private final ManaPaidFor activatedAbility =
+                new ManaPaidFor.Ability(new Card(), null, ManaPaidFor.AbilityKind.ACTIVATED);
+
+        private ManaPaidFor.Spell castFrom(Card card, Zone zone) {
+            return new ManaPaidFor.Spell(card).withCast(ManaPaidFor.CastFacts.from(zone));
+        }
+
+        private ManaPaidFor.Spell castFrom(Card card, Zone zone, ManaPaidFor.CastMethod method) {
+            return new ManaPaidFor.Spell(card).withCast(new ManaPaidFor.CastFacts(zone, method));
+        }
+
+        @Test
+        @DisplayName("Mana that can't be spent on spells from your hand pays every other payment")
+        void nonHandManaPaysAllButSpellsFromYourHand() {
+            ManaRestriction nonHand = new ManaRestriction.NonHandSpells();
+            spell.setOwnerId(playerId);
+            Card opponentsCard = new Card();
+            opponentsCard.setOwnerId(UUID.randomUUID());
+
+            assertThat(rules.accepts(gd, playerId, nonHand, castFrom(spell, Zone.HAND))).isFalse();
+            assertThat(rules.accepts(gd, playerId, nonHand, castFrom(opponentsCard, Zone.HAND))).isTrue();
+            assertThat(rules.accepts(gd, playerId, nonHand, castFrom(spell, Zone.GRAVEYARD))).isTrue();
+            assertThat(rules.accepts(gd, playerId, nonHand, castFrom(spell, Zone.COMMAND))).isTrue();
+            assertThat(rules.accepts(gd, playerId, nonHand, activatedAbility)).isTrue();
+            assertThat(rules.accepts(gd, playerId, nonHand, new ManaPaidFor.SpecialAction())).isTrue();
+            assertThat(rules.accepts(gd, playerId, nonHand, new ManaPaidFor.ResolutionCost())).isTrue();
+        }
+
+        @Test
+        @DisplayName("Mana only for spells from anywhere but your hand pays no ability")
+        void nonHandSpellOnlyManaPaysOnlySpellsFromElsewhere() {
+            ManaRestriction nonHandOnly = new ManaRestriction.NonHandSpellsOnly();
+
+            assertThat(rules.accepts(gd, playerId, nonHandOnly, castFrom(spell, Zone.LIBRARY))).isTrue();
+            assertThat(rules.accepts(gd, playerId, nonHandOnly, castFrom(spell, Zone.HAND))).isFalse();
+            assertThat(rules.accepts(gd, playerId, nonHandOnly, activatedAbility)).isFalse();
+            assertThat(rules.accepts(gd, playerId, nonHandOnly, new ManaPaidFor.ResolutionCost())).isFalse();
+        }
+
+        @Test
+        @DisplayName("Graveyard mana pays only a spell cast from its controller's own graveyard")
+        void graveyardManaPaysOnlySpellsFromYourGraveyard() {
+            ManaRestriction graveyard = new ManaRestriction.GraveyardSpells();
+            spell.setOwnerId(playerId);
+            Card opponentsCard = new Card();
+            opponentsCard.setOwnerId(UUID.randomUUID());
+
+            assertThat(rules.accepts(gd, playerId, graveyard, castFrom(spell, Zone.GRAVEYARD))).isTrue();
+            assertThat(rules.accepts(gd, playerId, graveyard, castFrom(opponentsCard, Zone.GRAVEYARD))).isFalse();
+            assertThat(rules.accepts(gd, playerId, graveyard, castFrom(spell, Zone.EXILE))).isFalse();
+            assertThat(rules.accepts(gd, playerId, graveyard, activatedAbility)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Flashback mana pays a spell with flashback from any graveyard, with or without paying flashback")
+        void flashbackManaPaysSpellsWithFlashbackFromAGraveyard() {
+            ManaRestriction flashback = new ManaRestriction.FlashbackSpellsFromGraveyard();
+            Card withFlashback = new Card();
+            withFlashback.addCastingOption(new FlashbackCast("{1}{R}"));
+
+            assertThat(rules.accepts(gd, playerId, flashback,
+                    castFrom(spell, Zone.GRAVEYARD, ManaPaidFor.CastMethod.FLASHBACK))).isTrue();
+            assertThat(rules.accepts(gd, playerId, flashback, castFrom(withFlashback, Zone.GRAVEYARD))).isTrue();
+            assertThat(rules.accepts(gd, playerId, flashback, castFrom(spell, Zone.GRAVEYARD))).isFalse();
+            assertThat(rules.accepts(gd, playerId, flashback, castFrom(withFlashback, Zone.HAND))).isFalse();
+        }
+
+        @Test
+        @DisplayName("Mana for spells you don't own pays only a spell another player owns")
+        void nonOwnedManaPaysOnlySpellsOthersOwn() {
+            ManaRestriction nonOwned = new ManaRestriction.NonOwnedSpells();
+            spell.setOwnerId(playerId);
+            Card opponentsCard = new Card();
+            opponentsCard.setOwnerId(UUID.randomUUID());
+
+            assertThat(rules.accepts(gd, playerId, nonOwned, castFrom(opponentsCard, Zone.EXILE))).isTrue();
+            assertThat(rules.accepts(gd, playerId, nonOwned, castFrom(spell, Zone.EXILE))).isFalse();
+            assertThat(rules.accepts(gd, playerId, nonOwned, activatedAbility)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Mana for spells not from your starting deck rejects a card that began in it")
+        void nonStartingDeckManaRejectsStartingDeckCards() {
+            ManaRestriction notStartingDeck = new ManaRestriction.NonStartingDeckSpells();
+            Card drafted = new Card();
+            gd.startingDeckCardIds.computeIfAbsent(playerId, ignored -> new HashSet<>()).add(spell.getId());
+
+            assertThat(rules.accepts(gd, playerId, notStartingDeck, castFrom(drafted, Zone.HAND))).isTrue();
+            assertThat(rules.accepts(gd, playerId, notStartingDeck, castFrom(spell, Zone.HAND))).isFalse();
+            assertThat(rules.accepts(gd, playerId, notStartingDeck, activatedAbility)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Exile mana pays a spell cast from exile, and one exiled card's mana only that card")
+        void exileManaPaysSpellsFromExile() {
+            ManaRestriction exiled = new ManaRestriction.ExiledSpells();
+            ManaRestriction exiledCard = new ManaRestriction.ExiledCardSpell(spell.getId());
+
+            assertThat(rules.accepts(gd, playerId, exiled, castFrom(spell, Zone.EXILE))).isTrue();
+            assertThat(rules.accepts(gd, playerId, exiled, castFrom(spell, Zone.GRAVEYARD))).isFalse();
+            assertThat(rules.accepts(gd, playerId, exiledCard, castFrom(spell, Zone.EXILE))).isTrue();
+            assertThat(rules.accepts(gd, playerId, exiledCard, castFrom(new Card(), Zone.EXILE))).isFalse();
+            assertThat(rules.accepts(gd, playerId, exiledCard, castFrom(spell, Zone.HAND))).isFalse();
+        }
+
+        @Test
+        @DisplayName("Foretell mana pays the foretell action and spells that have foretell, from anywhere")
+        void foretellManaPaysForetellingAndForetellSpells() {
+            ManaRestriction foretell = new ManaRestriction.ForetellSpells();
+            Card withForetell = new Card();
+            withForetell.addCastingOption(new ForetellCast("{1}{U}"));
+
+            assertThat(rules.accepts(gd, playerId, foretell, ManaPaidFor.foretell())).isTrue();
+            assertThat(rules.accepts(gd, playerId, foretell, castFrom(withForetell, Zone.HAND))).isTrue();
+            assertThat(rules.accepts(gd, playerId, foretell, castFrom(withForetell, Zone.EXILE))).isTrue();
+            assertThat(rules.accepts(gd, playerId, foretell, castFrom(spell, Zone.EXILE))).isFalse();
+            assertThat(rules.accepts(gd, playerId, foretell, new ManaPaidFor.SpecialAction())).isFalse();
+        }
+
+        @Test
+        @DisplayName("Foretell-or-instant mana pays foretelling and instants, not a foretold creature")
+        void foretellOrInstantSorceryMana() {
+            ManaRestriction restriction = new ManaRestriction.ForetellOrInstantSorcery();
+            Card withForetell = new Card();
+            withForetell.addCastingOption(new ForetellCast("{1}{U}"));
+            lenient().when(predicateEvaluationService.matchesCardPredicate(eq(spell), any(), any(), eq(gd),
+                    eq(playerId), any(), any(), eq(0))).thenReturn(true);
+            lenient().when(predicateEvaluationService.matchesCardPredicate(eq(withForetell), any(), any(), eq(gd),
+                    eq(playerId), any(), any(), eq(0))).thenReturn(false);
+
+            assertThat(rules.accepts(gd, playerId, restriction, ManaPaidFor.foretell())).isTrue();
+            assertThat(rules.accepts(gd, playerId, restriction, castFrom(spell, Zone.HAND))).isTrue();
+            assertThat(rules.accepts(gd, playerId, restriction, castFrom(withForetell, Zone.EXILE))).isFalse();
+        }
+
+        @Test
+        @DisplayName("Disturb-or-instant mana pays a spell cast with disturb but not the same card cast otherwise")
+        void disturbOrInstantSorceryMana() {
+            ManaRestriction restriction = new ManaRestriction.DisturbOrInstantSorcery();
+            lenient().when(predicateEvaluationService.matchesCardPredicate(eq(spell), any(), any(), eq(gd),
+                    eq(playerId), any(), any(), eq(0))).thenReturn(false);
+
+            assertThat(rules.accepts(gd, playerId, restriction,
+                    castFrom(spell, Zone.GRAVEYARD, ManaPaidFor.CastMethod.DISTURB))).isTrue();
+            assertThat(rules.accepts(gd, playerId, restriction, castFrom(spell, Zone.GRAVEYARD))).isFalse();
+            assertThat(rules.accepts(gd, playerId, restriction, ManaPaidFor.foretell())).isFalse();
+        }
+
+        @Test
+        @DisplayName("A cast in progress from a graveyard paying its flashback cost is judged as that cast")
+        void castFactsReadTheCastInProgress() {
+            gd.castSourcePlayerId = playerId;
+            gd.castSource = new CastSource.Graveyard(playerId, spell.getId(), "permission", null, null);
+            gd.announcedAlternativeCostId = HandAlternativeCost.Source.FLASHBACK.id();
+
+            assertThat(ManaSpendRules.castFacts(gd, playerId, Zone.HAND))
+                    .isEqualTo(new ManaPaidFor.CastFacts(Zone.GRAVEYARD, ManaPaidFor.CastMethod.FLASHBACK));
+
+            gd.announcedAlternativeCostId = HandAlternativeCost.Source.DISTURB.id();
+            assertThat(ManaSpendRules.castFacts(gd, playerId, null))
+                    .isEqualTo(new ManaPaidFor.CastFacts(Zone.GRAVEYARD, ManaPaidFor.CastMethod.DISTURB));
+        }
+
+        @Test
+        @DisplayName("With no cast in progress, the zone given, a commander cast or the hand is the cast's zone")
+        void castFactsWithoutACastInProgress() {
+            assertThat(ManaSpendRules.castFacts(gd, playerId, Zone.EXILE)).isEqualTo(
+                    ManaPaidFor.CastFacts.from(Zone.EXILE));
+            assertThat(ManaSpendRules.castFacts(gd, playerId, null)).isEqualTo(ManaPaidFor.CastFacts.HAND);
+
+            gd.commandCastPlayerId = playerId;
+            assertThat(ManaSpendRules.castFacts(gd, playerId, null)).isEqualTo(
+                    ManaPaidFor.CastFacts.from(Zone.COMMAND));
+        }
+
+        @Test
+        @DisplayName("A spell payment that doesn't say its zone accepts the mana the cast in progress meets")
+        void acceptedForJudgesTheCastInProgress() {
+            ManaRestriction graveyard = new ManaRestriction.GraveyardSpells();
+            graveyard.applyTo(pool, ManaColor.COLORLESS, 1);
+
+            assertThat(rules.acceptedForSpell(gd, playerId, spell)).isEmpty();
+
+            gd.castSourcePlayerId = playerId;
+            gd.castSource = new CastSource.Graveyard(playerId, spell.getId(), "permission", null, null);
+            assertThat(rules.acceptedForSpell(gd, playerId, spell)).containsExactly(graveyard);
         }
     }
 

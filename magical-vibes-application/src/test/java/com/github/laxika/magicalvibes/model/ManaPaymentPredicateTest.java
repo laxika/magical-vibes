@@ -7,6 +7,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -111,5 +112,48 @@ class ManaPaymentPredicateTest {
         assertThat(kickedOrX.acceptsCost(ManaSpendContext.CostShape.NONE)).isFalse();
         assertThat(new ManaPaymentPredicate.Not(new ManaPaymentPredicate.CostsWithX())
                 .acceptsCost(ManaSpendContext.CostShape.NONE)).isFalse();
+    }
+
+    @Test
+    @DisplayName("Cast-zone, ownership and starting-deck predicates need the spell judged, and reject other payments")
+    void castFactPredicatesNeedTheSpell() {
+        for (ManaPaymentPredicate predicate : List.of(
+                new ManaPaymentPredicate.SpellsCastFrom(Zone.GRAVEYARD, true),
+                new ManaPaymentPredicate.FlashbackSpells(), new ManaPaymentPredicate.DisturbSpells(),
+                new ManaPaymentPredicate.ForetellSpells(), new ManaPaymentPredicate.OwnedSpells(),
+                new ManaPaymentPredicate.StartingDeckSpells(),
+                new ManaPaymentPredicate.CardSpell(UUID.randomUUID()))) {
+            assertThat(predicate.acceptsEvery(Purpose.SPELL)).isFalse();
+            assertThat(predicate.acceptsNone(Purpose.SPELL)).isFalse();
+            assertThat(predicate.acceptsNone(Purpose.ABILITY)).isTrue();
+            assertThat(predicate.acceptsNone(Purpose.SPECIAL_ACTION)).isTrue();
+        }
+    }
+
+    @Test
+    @DisplayName("Foretelling accepts nothing but a special action, which it judges by kind")
+    void foretellingIsASpecialAction() {
+        ManaPaymentPredicate foretelling = new ManaPaymentPredicate.Foretelling();
+
+        assertThat(foretelling.acceptsNone(Purpose.SPECIAL_ACTION)).isFalse();
+        assertThat(foretelling.acceptsEvery(Purpose.SPECIAL_ACTION)).isFalse();
+        assertThat(foretelling.acceptsNone(Purpose.SPELL)).isTrue();
+        assertThat(foretelling.acceptsNone(Purpose.ABILITY)).isTrue();
+    }
+
+    @Test
+    @DisplayName("AllOf accepts every payment only when each option does, and none that any option rejects")
+    void allOfCombines() {
+        ManaPaymentPredicate spellsNotFromHand = new ManaPaymentPredicate.AllOf(List.of(
+                new ManaPaymentPredicate.Spells(null),
+                new ManaPaymentPredicate.Not(new ManaPaymentPredicate.SpellsCastFrom(Zone.HAND, true))));
+
+        assertThat(spellsNotFromHand.acceptsEvery(Purpose.SPELL)).isFalse();
+        assertThat(spellsNotFromHand.acceptsNone(Purpose.SPELL)).isFalse();
+        assertThat(spellsNotFromHand.acceptsNone(Purpose.ABILITY)).isTrue();
+        assertThat(new ManaPaymentPredicate.AllOf(List.of(new ManaPaymentPredicate.AllPayments(),
+                new ManaPaymentPredicate.Spells(null))).acceptsEvery(Purpose.SPELL)).isTrue();
+        assertThat(new ManaPaymentPredicate.AllOf(List.of(new ManaPaymentPredicate.CostsWithX(),
+                new ManaPaymentPredicate.AllPayments())).acceptsCost(ManaSpendContext.CostShape.NONE)).isFalse();
     }
 }

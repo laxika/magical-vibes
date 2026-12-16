@@ -29,6 +29,7 @@ import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.RemoveCountersFromControlledCreaturesCastingCost;
@@ -128,6 +129,7 @@ public class CastingCostService {
     private final AmountEvaluationService amountEvaluationService;
     private final TargetLegalityService targetLegalityService;
     private final TargetPredicateEvaluationService targetPredicateEvaluationService;
+    private final ManaSpendRules manaSpendRules;
 
     /**
      * All cost-modifying static effects currently on the battlefield, in the command zone, in
@@ -3115,9 +3117,8 @@ public class CastingCostService {
             return false;
         }
         var printedMana = printed.getCost(ManaCastingCost.class);
-        ManaPool pool = gameData.playerManaPools.get(playerId);
         boolean printedManaUnpayable = printedMana.isPresent()
-                && !new ManaCost(printedMana.get().manaCost()).canPayFlashbackFromGraveyard(pool, 0);
+                && !canPayFlashbackFromGraveyard(gameData, playerId, card, new ManaCost(printedMana.get().manaCost()));
         if (printedManaUnpayable || !canPayFlashbackLifeCost(gameData, playerId, printed)) {
             return true;
         }
@@ -3133,7 +3134,16 @@ public class CastingCostService {
         }
         ManaCost grantedCost = new ManaCost(grantedCostStr);
         return grantedCost.getManaValue() < new ManaCost(printedMana.get().manaCost()).getManaValue()
-                && grantedCost.canPayFlashbackFromGraveyard(pool, 0);
+                && canPayFlashbackFromGraveyard(gameData, playerId, card, grantedCost);
+    }
+
+    /** Whether {@code playerId}'s pool can pay {@code cost} to cast {@code card} with flashback from a graveyard. */
+    private boolean canPayFlashbackFromGraveyard(GameData gameData, UUID playerId, Card card, ManaCost cost) {
+        ManaPool pool = gameData.playerManaPools.get(playerId);
+        ManaPool paymentPool = new ManaPool(pool);
+        manaSpendRules.openPayment(gameData, playerId, paymentPool, new ManaPaidFor.Spell(card)
+                .withCast(new ManaPaidFor.CastFacts(Zone.GRAVEYARD, ManaPaidFor.CastMethod.FLASHBACK)));
+        return cost.canPay(paymentPool);
     }
 
     /** Returns whether all supported permanent components of a flashback cost can be paid. */

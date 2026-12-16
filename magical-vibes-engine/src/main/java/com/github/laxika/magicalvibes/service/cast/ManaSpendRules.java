@@ -4,7 +4,10 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CastSource;
+import com.github.laxika.magicalvibes.model.ForetellCast;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPaymentPredicate;
@@ -13,6 +16,7 @@ import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.ManaUnit;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -62,19 +66,30 @@ public class ManaSpendRules {
 
     /**
      * The restrictions among the mana units in {@code pool}, {@code playerId}'s pool or a copy of it, that a payment
-     * for {@code paidFor} meets.
+     * for {@code paidFor} meets. A spell that doesn't say where it is cast from is judged as the cast in progress
+     * ({@link #castFacts}).
      */
     public Set<ManaRestriction> acceptedFor(GameData gameData, UUID playerId, ManaPool pool, ManaPaidFor paidFor) {
         if (pool == null) {
             return Set.of();
         }
+        ManaPaidFor judged = withCastInProgress(gameData, playerId, paidFor);
         Set<ManaRestriction> accepted = new HashSet<>();
         for (ManaRestriction restriction : pool.getUnitRestrictions()) {
-            if (accepts(gameData, playerId, restriction, paidFor)) {
+            if (accepts(gameData, playerId, restriction, judged)) {
                 accepted.add(restriction);
             }
         }
         return accepted;
+    }
+
+    /**
+     * {@code paidFor}, or, for a spell said to be cast from hand in the ordinary way, the spell as {@link #castFacts}
+     * finds it is being cast: a payment made while a cast from another zone is in progress pays for that cast.
+     */
+    private static ManaPaidFor withCastInProgress(GameData gameData, UUID playerId, ManaPaidFor paidFor) {
+        return paidFor instanceof ManaPaidFor.Spell spell && spell.cast().equals(ManaPaidFor.CastFacts.HAND)
+                ? spell.withCast(castFacts(gameData, playerId, null)) : paidFor;
     }
 
     /**
@@ -92,6 +107,29 @@ public class ManaSpendRules {
      */
     public static ManaPaidFor.Spell faceDownSpell(Card card) {
         return new ManaPaidFor.Spell(CastingPermissionService.faceDownSpellCharacteristics(card), true, false, 0);
+    }
+
+    /**
+     * Where {@code playerId} is casting a spell from and how, for its payment: the source of a cast in progress from
+     * outside the hand (with flashback or disturb when that cost is being paid), otherwise {@code zone}, the command
+     * zone for a commander cast from there, or the hand.
+     */
+    public static ManaPaidFor.CastFacts castFacts(GameData gameData, UUID playerId, Zone zone) {
+        CastSource source = gameData.castSourceOf(playerId);
+        if (source != null) {
+            ManaPaidFor.CastMethod method = ManaPaidFor.CastMethod.NORMAL;
+            if (gameData.castPaysFlashbackCost(playerId)) {
+                method = ManaPaidFor.CastMethod.FLASHBACK;
+            } else if (source instanceof CastSource.Graveyard
+                    && HandAlternativeCost.Source.DISTURB.id().equals(gameData.announcedAlternativeCostId)) {
+                method = ManaPaidFor.CastMethod.DISTURB;
+            }
+            return new ManaPaidFor.CastFacts(source.zone(), method);
+        }
+        if (zone != null) {
+            return ManaPaidFor.CastFacts.from(zone);
+        }
+        return ManaPaidFor.CastFacts.from(playerId.equals(gameData.commandCastPlayerId) ? Zone.COMMAND : Zone.HAND);
     }
 
     /** A payment of {@code paidFor}'s kind that may spend the mana units of {@code playerId}'s pool it meets. */
@@ -157,8 +195,28 @@ public class ManaSpendRules {
             case ManaPaymentPredicate.AllPayments ignored -> true;
             case ManaPaymentPredicate.CostsWithX ignored -> false;
             case ManaPaymentPredicate.CumulativeUpkeepCosts ignored -> false;
+            case ManaPaymentPredicate.SpellsCastFrom castFrom -> paidFor instanceof ManaPaidFor.Spell spell
+                    && spell.cast().zone() == castFrom.zone()
+                    && (!castFrom.yours() || owns(playerId, spell.card()));
+            case ManaPaymentPredicate.FlashbackSpells ignored -> paidFor instanceof ManaPaidFor.Spell spell
+                    && (spell.cast().method() == ManaPaidFor.CastMethod.FLASHBACK
+                    || spell.card().effectiveFlashbackCast().isPresent());
+            case ManaPaymentPredicate.DisturbSpells ignored -> paidFor instanceof ManaPaidFor.Spell spell
+                    && spell.cast().method() == ManaPaidFor.CastMethod.DISTURB;
+            case ManaPaymentPredicate.ForetellSpells ignored -> paidFor instanceof ManaPaidFor.Spell spell
+                    && spell.card().getCastingOption(ForetellCast.class).isPresent();
+            case ManaPaymentPredicate.Foretelling ignored -> paidFor instanceof ManaPaidFor.SpecialAction action
+                    && action.kind() == ManaPaidFor.SpecialActionKind.FORETELL;
+            case ManaPaymentPredicate.OwnedSpells ignored -> paidFor instanceof ManaPaidFor.Spell spell
+                    && owns(playerId, spell.card());
+            case ManaPaymentPredicate.StartingDeckSpells ignored -> paidFor instanceof ManaPaidFor.Spell spell
+                    && gameData.startingDeckCardIds.getOrDefault(playerId, Set.of()).contains(spell.card().getId());
+            case ManaPaymentPredicate.CardSpell cardSpell -> paidFor instanceof ManaPaidFor.Spell spell
+                    && spell.card().getId().equals(cardSpell.cardId());
             case ManaPaymentPredicate.AnyOf anyOf -> anyOf.options().stream()
                     .anyMatch(option -> matches(gameData, playerId, option, paidFor));
+            case ManaPaymentPredicate.AllOf allOf -> allOf.options().stream()
+                    .allMatch(option -> matches(gameData, playerId, option, paidFor));
             case ManaPaymentPredicate.Not not -> !matches(gameData, playerId, not.negated(), paidFor);
         };
     }
@@ -281,6 +339,11 @@ public class ManaSpendRules {
     private boolean isInstantOrSorcery(GameData gameData, UUID playerId, Card spell) {
         return gameQueryService.cardHasType(spell, CardType.INSTANT, gameData, playerId)
                 || gameQueryService.cardHasType(spell, CardType.SORCERY, gameData, playerId);
+    }
+
+    /** Whether {@code playerId} owns {@code card}; a card with no owner recorded counts as theirs. */
+    private static boolean owns(UUID playerId, Card card) {
+        return card.getOwnerId() == null || playerId.equals(card.getOwnerId());
     }
 
     private static boolean isOwnCommander(GameData gameData, UUID playerId, Card spell) {

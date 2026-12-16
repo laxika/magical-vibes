@@ -573,13 +573,18 @@ public class GameService {
             ManaCost cost = castingCostService == null
                     ? new ManaCost("{2}")
                     : castingCostService.getForetellActionCost(gameData, player.getId());
-            if (pool == null || !cost.canPayForForetell(pool)) {
-                throw new IllegalStateException("Not enough mana to foretell");
-            }
-            if (cost.canPay(pool)) {
+            ManaPool.SpecialActionManaState specialActionMana = pool != null
+                    ? pool.promoteSpecialActionMana() : null;
+            openSpecialActionPayment(gameData, player.getId(), pool, ManaPaidFor.foretell());
+            try {
+                if (pool == null || !cost.canPay(pool)) {
+                    throw new IllegalStateException("Not enough mana to foretell");
+                }
                 cost.pay(pool);
-            } else {
-                cost.payForForetell(pool);
+            } finally {
+                if (specialActionMana != null) {
+                    pool.restorePromotedSpecialActionMana(specialActionMana);
+                }
             }
             hand.remove(cardIndex);
             gameData.addForetoldCardToExile(player.getId(), card, foretellCost);

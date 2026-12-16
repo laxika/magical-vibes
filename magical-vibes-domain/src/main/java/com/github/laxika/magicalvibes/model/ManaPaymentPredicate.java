@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * The payments mana carrying a restriction may be spent on (CR 106.6), as a predicate over what a payment pays for
@@ -250,6 +251,138 @@ public sealed interface ManaPaymentPredicate {
         @Override
         public boolean acceptsCost(ManaSpendContext.CostShape shape) {
             return shape.cumulativeUpkeep();
+        }
+    }
+
+    /**
+     * Casting a spell from {@code zone}; when {@code yours}, from that zone of the paying player, which for a hand,
+     * library or graveyard means a card the player owns (CR 400.3).
+     */
+    record SpellsCastFrom(Zone zone, boolean yours) implements ManaPaymentPredicate {
+        @Override
+        public boolean acceptsEvery(Purpose purpose) {
+            return false;
+        }
+
+        @Override
+        public boolean acceptsNone(Purpose purpose) {
+            return judged(purpose) != Purpose.SPELL;
+        }
+    }
+
+    /** Casting a spell with flashback (CR 702.34a), whether or not it is cast by paying its flashback cost. */
+    record FlashbackSpells() implements ManaPaymentPredicate {
+        @Override
+        public boolean acceptsEvery(Purpose purpose) {
+            return false;
+        }
+
+        @Override
+        public boolean acceptsNone(Purpose purpose) {
+            return judged(purpose) != Purpose.SPELL;
+        }
+    }
+
+    /** Casting a spell by paying its disturb cost (CR 702.146a). */
+    record DisturbSpells() implements ManaPaymentPredicate {
+        @Override
+        public boolean acceptsEvery(Purpose purpose) {
+            return false;
+        }
+
+        @Override
+        public boolean acceptsNone(Purpose purpose) {
+            return judged(purpose) != Purpose.SPELL;
+        }
+    }
+
+    /** Casting a spell that has foretell (CR 702.143a), from any zone. */
+    record ForetellSpells() implements ManaPaymentPredicate {
+        @Override
+        public boolean acceptsEvery(Purpose purpose) {
+            return false;
+        }
+
+        @Override
+        public boolean acceptsNone(Purpose purpose) {
+            return judged(purpose) != Purpose.SPELL;
+        }
+    }
+
+    /** Foretelling a card from hand, a special action (CR 116.2h). */
+    record Foretelling() implements ManaPaymentPredicate {
+        @Override
+        public boolean acceptsEvery(Purpose purpose) {
+            return false;
+        }
+
+        @Override
+        public boolean acceptsNone(Purpose purpose) {
+            return purpose != Purpose.SPECIAL_ACTION;
+        }
+    }
+
+    /** Casting a spell the paying player owns. */
+    record OwnedSpells() implements ManaPaymentPredicate {
+        @Override
+        public boolean acceptsEvery(Purpose purpose) {
+            return false;
+        }
+
+        @Override
+        public boolean acceptsNone(Purpose purpose) {
+            return judged(purpose) != Purpose.SPELL;
+        }
+    }
+
+    /** Casting a spell whose card began the game in the paying player's deck. */
+    record StartingDeckSpells() implements ManaPaymentPredicate {
+        @Override
+        public boolean acceptsEvery(Purpose purpose) {
+            return false;
+        }
+
+        @Override
+        public boolean acceptsNone(Purpose purpose) {
+            return judged(purpose) != Purpose.SPELL;
+        }
+    }
+
+    /** Casting the card whose id is {@code cardId}. */
+    record CardSpell(UUID cardId) implements ManaPaymentPredicate {
+        @Override
+        public boolean acceptsEvery(Purpose purpose) {
+            return false;
+        }
+
+        @Override
+        public boolean acceptsNone(Purpose purpose) {
+            return judged(purpose) != Purpose.SPELL;
+        }
+    }
+
+    /**
+     * Any payment every one of {@code options} accepts. Its cost's shape shows that only when it does so for every
+     * option.
+     */
+    record AllOf(List<ManaPaymentPredicate> options) implements ManaPaymentPredicate {
+        public AllOf {
+            options = List.copyOf(options);
+        }
+
+        @Override
+        public boolean acceptsEvery(Purpose purpose) {
+            return options.stream().allMatch(option -> option.acceptsEvery(purpose));
+        }
+
+        @Override
+        public boolean acceptsNone(Purpose purpose) {
+            return options.stream().anyMatch(option -> option.acceptsNone(purpose));
+        }
+
+        @Override
+        public boolean acceptsCost(ManaSpendContext.CostShape shape) {
+            return options.stream().allMatch(option -> option.acceptsCost(shape));
         }
     }
 

@@ -917,18 +917,60 @@ class ManaPoolTest {
         }
 
         @Test
-        @DisplayName("Instant-and-sorcery mana counts its units and the foretell mana that may pay instants too")
-        void instantSorceryManaCountsUnitsAndStagedMana() {
+        @DisplayName("Instant-and-sorcery mana counts only its own units, not foretell-or-instant/sorcery mana")
+        void instantSorceryManaCountsOnlyItsUnits() {
             ManaPool pool = new ManaPool();
             new ManaRestriction.SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY))
                     .applyTo(pool, ManaColor.RED, 2);
             new ManaRestriction.SpellTypes(Set.of(CardType.CREATURE, CardType.ARTIFACT))
                     .applyTo(pool, ManaColor.RED, 4);
-            pool.addForetellOrInstantSorceryOnlyColored(ManaColor.RED, 1);
+            new ManaRestriction.ForetellOrInstantSorcery().applyTo(pool, ManaColor.RED, 1);
 
-            assertThat(pool.getInstantSorceryOnlyColored(ManaColor.RED)).isEqualTo(3);
-            assertThat(pool.getInstantSorceryOnlyColoredTotal()).isEqualTo(3);
+            assertThat(pool.getInstantSorceryOnlyColored(ManaColor.RED)).isEqualTo(2);
+            assertThat(pool.getInstantSorceryOnlyColoredTotal()).isEqualTo(2);
+            assertThat(pool.getForetellOrInstantSorceryOnlyColored(ManaColor.RED)).isEqualTo(1);
             assertThat(pool.getRestrictedRed()).isEqualTo(4);
+        }
+
+        @Test
+        @DisplayName("Cast-zone mana views count only the units of their own restriction")
+        void castZoneManaViewsCountTheirUnits() {
+            ManaPool pool = new ManaPool();
+            UUID exiledCard = UUID.randomUUID();
+            new ManaRestriction.FlashbackSpellsFromGraveyard().applyTo(pool, ManaColor.RED, 1);
+            new ManaRestriction.GraveyardSpells().applyTo(pool, ManaColor.COLORLESS, 2);
+            new ManaRestriction.NonHandSpells().applyTo(pool, ManaColor.WHITE, 1);
+            new ManaRestriction.NonHandSpellsOnly().applyTo(pool, ManaColor.WHITE, 1);
+            new ManaRestriction.NonOwnedSpells().applyTo(pool, ManaColor.BLACK, 1);
+            new ManaRestriction.NonStartingDeckSpells().applyTo(pool, ManaColor.GREEN, 1);
+            new ManaRestriction.ExiledSpells().applyTo(pool, ManaColor.BLUE, 1);
+            new ManaRestriction.ExiledCardSpell(exiledCard).applyTo(pool, ManaColor.BLUE, 2);
+            new ManaRestriction.DisturbOrInstantSorcery().applyTo(pool, ManaColor.BLUE, 1);
+
+            assertThat(pool.getFlashbackOnlyMana(ManaColor.RED)).isEqualTo(1);
+            assertThat(pool.getFlashbackOnlyManaTotal()).isEqualTo(1);
+            assertThat(pool.getGraveyardOnlyMana(ManaColor.COLORLESS)).isEqualTo(2);
+            assertThat(pool.getNonHandSpellOnlyMana(ManaColor.WHITE)).isEqualTo(2);
+            assertThat(pool.getNonHandSpellOnlyManaTotal()).isEqualTo(2);
+            assertThat(pool.getNonOwnedSpellOnlyManaTotal()).isEqualTo(1);
+            assertThat(pool.getOutsideStartingDeckSpellOnlyMana(ManaColor.GREEN)).isEqualTo(1);
+            assertThat(pool.getExiledSpellOnlyManaTotal()).isEqualTo(1);
+            assertThat(pool.getExiledCardOnlyMana(exiledCard)).containsEntry(ManaColor.BLUE, 2);
+            assertThat(pool.getDisturbOrInstantSorceryOnlyColored(ManaColor.BLUE)).isEqualTo(1);
+            assertThat(pool.get(ManaColor.BLUE)).isZero();
+        }
+
+        @Test
+        @DisplayName("A copy keeps cast-zone mana units independent of the original")
+        void copyKeepsCastZoneMana() {
+            ManaPool pool = new ManaPool();
+            new ManaRestriction.GraveyardSpells().applyTo(pool, ManaColor.RED, 2);
+
+            ManaPool copy = new ManaPool(pool);
+            new ManaRestriction.GraveyardSpells().applyTo(copy, ManaColor.RED, 1);
+
+            assertThat(pool.getGraveyardOnlyMana(ManaColor.RED)).isEqualTo(2);
+            assertThat(copy.getGraveyardOnlyMana(ManaColor.RED)).isEqualTo(3);
         }
 
         @Test

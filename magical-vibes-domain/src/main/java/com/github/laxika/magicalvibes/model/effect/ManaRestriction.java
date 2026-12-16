@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.ManaUnit;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
@@ -41,6 +42,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.UUID;
 
 /**
  * Spending restriction attached to mana produced by {@link AwardRestrictedManaEffect} (CR 106.6). A
@@ -399,11 +401,11 @@ public sealed interface ManaRestriction {
         }
     }
 
-    /** Mana spendable only to cast spells from a graveyard. */
-    record GraveyardSpells() implements ManaRestriction {
+    /** Mana spendable only to cast spells from the controller's graveyard (Lord of the Forsaken, Rootcoil Creeper). */
+    record GraveyardSpells() implements UnitRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addGraveyardOnlyMana(color, amount);
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.SpellsCastFrom(Zone.GRAVEYARD, true);
         }
 
         @Override
@@ -432,11 +434,14 @@ public sealed interface ManaRestriction {
         }
     }
 
-    /** Mana that can't be spent to cast spells from the controller's hand; abilities may still use it. */
-    record NonHandSpells() implements ManaRestriction {
+    /**
+     * Mana that can't be spent to cast spells from the controller's hand; any other payment may use it (Karolina
+     * Dean, Archaeomancer's Spade).
+     */
+    record NonHandSpells() implements UnitRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addNonHandSpellOnlyMana(color, amount);
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.Not(new ManaPaymentPredicate.SpellsCastFrom(Zone.HAND, true));
         }
 
         @Override
@@ -445,11 +450,12 @@ public sealed interface ManaRestriction {
         }
     }
 
-    /** Mana spendable only to cast spells from outside the controller's hand, never on abilities. */
-    record NonHandSpellsOnly() implements ManaRestriction {
+    /** Mana spendable only to cast spells from anywhere other than the controller's hand (Mm'menon, the Right Hand). */
+    record NonHandSpellsOnly() implements UnitRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addAbilityProhibitedNonHandSpellOnlyMana(color, amount);
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.AllOf(List.of(new ManaPaymentPredicate.Spells(null),
+                    new NonHandSpells().payments()));
         }
 
         @Override
@@ -458,11 +464,12 @@ public sealed interface ManaRestriction {
         }
     }
 
-    /** Mana spendable only to cast spells the controller does not own. */
-    record NonOwnedSpells() implements ManaRestriction {
+    /** Mana spendable only to cast spells the controller doesn't own (Thieving Varmint). */
+    record NonOwnedSpells() implements UnitRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addNonOwnedSpellOnlyMana(color, amount);
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.AllOf(List.of(new ManaPaymentPredicate.Spells(null),
+                    new ManaPaymentPredicate.Not(new ManaPaymentPredicate.OwnedSpells())));
         }
 
         @Override
@@ -471,14 +478,12 @@ public sealed interface ManaRestriction {
         }
     }
 
-    record ForetellOrInstantSorcery() implements ManaRestriction {
+    /** Mana spendable only to foretell a card or cast an instant or sorcery spell (Karfell Harbinger). */
+    record ForetellOrInstantSorcery() implements UnitRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            if (color == ManaColor.COLORLESS) {
-                pool.addForetellOrInstantSorceryOnlyColorless(amount);
-            } else {
-                pool.addForetellOrInstantSorceryOnlyColored(color, amount);
-            }
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.AnyOf(List.of(new ManaPaymentPredicate.Foretelling(),
+                    new SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY)).payments()));
         }
 
         @Override
@@ -487,14 +492,12 @@ public sealed interface ManaRestriction {
         }
     }
 
-    record DisturbOrInstantSorcery() implements ManaRestriction {
+    /** Mana spendable only to pay a disturb cost or cast an instant or sorcery spell (Unblinking Observer). */
+    record DisturbOrInstantSorcery() implements UnitRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            if (color == ManaColor.COLORLESS) {
-                pool.addDisturbOrInstantSorceryOnlyColorless(amount);
-            } else {
-                pool.addDisturbOrInstantSorceryOnlyColored(color, amount);
-            }
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.AnyOf(List.of(new ManaPaymentPredicate.DisturbSpells(),
+                    new SpellTypes(Set.of(CardType.INSTANT, CardType.SORCERY)).payments()));
         }
 
         @Override
@@ -503,15 +506,74 @@ public sealed interface ManaRestriction {
         }
     }
 
-    record ForetellSpells() implements ManaRestriction {
+    /** Mana spendable only to foretell cards or cast spells that have foretell (Niko Defies Destiny). */
+    record ForetellSpells() implements UnitRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addForetellSpellOnlyMana(color, amount);
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.AnyOf(List.of(new ManaPaymentPredicate.Foretelling(),
+                    new ManaPaymentPredicate.ForetellSpells()));
         }
 
         @Override
         public String description() {
             return "foretell cards or spells with foretell only";
+        }
+    }
+
+    /** Mana spendable only to cast spells with flashback from a graveyard (Altar of the Lost). */
+    record FlashbackSpellsFromGraveyard() implements UnitRestriction {
+        @Override
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.AllOf(List.of(
+                    new ManaPaymentPredicate.SpellsCastFrom(Zone.GRAVEYARD, false),
+                    new ManaPaymentPredicate.FlashbackSpells()));
+        }
+
+        @Override
+        public String description() {
+            return "flashback spells from a graveyard only";
+        }
+    }
+
+    /** Mana spendable only to cast spells from exile (Interdimensional Web Watch). */
+    record ExiledSpells() implements UnitRestriction {
+        @Override
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.SpellsCastFrom(Zone.EXILE, false);
+        }
+
+        @Override
+        public String description() {
+            return "spells from exile only";
+        }
+    }
+
+    /** Mana spendable only to cast the exiled card {@code cardId} (Ice Cauldron). */
+    record ExiledCardSpell(UUID cardId) implements UnitRestriction {
+        @Override
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.AllOf(List.of(
+                    new ManaPaymentPredicate.SpellsCastFrom(Zone.EXILE, false),
+                    new ManaPaymentPredicate.CardSpell(cardId)));
+        }
+
+        @Override
+        public String description() {
+            return "the exiled card only";
+        }
+    }
+
+    /** Mana spendable only to cast spells that aren't from the controller's starting deck (The Mystical Archive). */
+    record NonStartingDeckSpells() implements UnitRestriction {
+        @Override
+        public ManaPaymentPredicate payments() {
+            return new ManaPaymentPredicate.AllOf(List.of(new ManaPaymentPredicate.Spells(null),
+                    new ManaPaymentPredicate.Not(new ManaPaymentPredicate.StartingDeckSpells())));
+        }
+
+        @Override
+        public String description() {
+            return "spells not from your starting deck only";
         }
     }
 

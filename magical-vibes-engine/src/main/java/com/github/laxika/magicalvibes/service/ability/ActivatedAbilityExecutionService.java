@@ -2051,7 +2051,7 @@ public class ActivatedAbilityExecutionService {
             if (entry.getValue() <= 0) {
                 continue;
             }
-            pool.addExiledCardOnlyMana(exiledCard.getId(), entry.getKey(), entry.getValue());
+            new ManaRestriction.ExiledCardSpell(exiledCard.getId()).applyTo(pool, entry.getKey(), entry.getValue());
             added.append(("{" + entry.getKey().getCode() + "}").repeat(entry.getValue()));
         }
 

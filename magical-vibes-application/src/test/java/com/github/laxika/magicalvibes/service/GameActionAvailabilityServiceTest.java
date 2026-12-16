@@ -140,7 +140,9 @@ class GameActionAvailabilityServiceTest {
                         predicateEvaluationService, gameQueryService),
                 targetLegalityService,
                 new com.github.laxika.magicalvibes.service.target.TargetPredicateEvaluationService(
-                        predicateEvaluationService, targetLegalityService));
+                        predicateEvaluationService, targetLegalityService),
+                new com.github.laxika.magicalvibes.service.cast.ManaSpendRules(
+                        gameQueryService, predicateEvaluationService));
         CastingPermissionService castingPermissionService =
                 new CastingPermissionService(gameQueryService, predicateEvaluationService, conditionEvaluationService);
         svc = new GameActionAvailabilityService(

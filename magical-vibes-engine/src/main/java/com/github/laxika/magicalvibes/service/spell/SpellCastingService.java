@@ -366,7 +366,6 @@ public class SpellCastingService {
             return ManaSpendContext.spell(card)
                     .acceptingIf(isArtifact, ManaSpendContext.Bucket.ARTIFACT)
                     .acceptingIf(isMyr, ManaSpendContext.Bucket.MYR)
-                    .acceptingIf(instantSorceryOnlyColorless, ManaSpendContext.Bucket.INSTANT_SORCERY)
                     .acceptingIf(powerstone, ManaSpendContext.Bucket.POWERSTONE)
                     .acceptingRestrictions(acceptedRestrictions);
         }
@@ -10613,11 +10612,6 @@ public class SpellCastingService {
         gameData.castSourceExiledEntry = null;
         gameData.castSourcePlayerId = playerId;
         gameData.castSource = source;
-        ManaPool pool = gameData.playerManaPools.get(playerId);
-        UUID exileCardId = null;
-        Map<ManaColor, Integer> exileSpellOnly = Map.of();
-        Map<ManaColor, Integer> exactExileOnly = Map.of();
-        EnumMap<ManaColor, Integer> promotedPool = null;
         if (source instanceof CastSource.OutsideGame outside) {
             Card card = outsideGameCard(gameData, playerId, outside.cardId());
             gameData.castSourceSlot = new ArrayList<>(card == null ? List.of() : List.of(card));
@@ -10625,9 +10619,6 @@ public class SpellCastingService {
             Permanent permanent = gameQueryService.findPermanentById(gameData, battlefield.permanentId());
             gameData.castSourceSlot = new ArrayList<>(permanent == null ? List.of() : List.of(permanent.getCard()));
         }
-        ManaPool.GraveyardOnlyManaState graveyardOnlyMana = null;
-        ManaPool.FlashbackOnlyManaState flashbackOnlyMana = null;
-        ManaPool.FlashbackOnlyManaState disturbOnlyMana = null;
         if (source instanceof CastSource.Graveyard graveyard) {
             List<Card> cards = gameData.playerGraveyards.getOrDefault(graveyard.ownerId(), List.of());
             Card card = cards.stream().filter(candidate -> candidate.getId().equals(graveyard.cardId()))
@@ -10636,14 +10627,6 @@ public class SpellCastingService {
             if (card != null) {
                 // The card leaves its graveyard as the cast begins (CR 601.2a).
                 gameData.takeOutGraveyardCastCard(graveyard.ownerId(), card);
-            }
-            // Mana spendable only on spells cast from a graveyard, or only on flashback or disturb costs, pays this
-            // cast.
-            graveyardOnlyMana = pool.promoteGraveyardOnlyMana();
-            if (gameData.castPaysFlashbackCost(playerId)) {
-                flashbackOnlyMana = pool.promoteFlashbackOnlyMana();
-            } else if (HandAlternativeCost.Source.DISTURB.id().equals(gameData.announcedAlternativeCostId)) {
-                disturbOnlyMana = pool.promoteDisturbOnlyMana();
             }
         }
         if (source instanceof CastSource.Exile exile) {
@@ -10654,31 +10637,10 @@ public class SpellCastingService {
                 // completes.
                 gameData.takeOutExiledCastCard(entry);
             }
-            if (exile.zone() == Zone.EXILE) {
-                exileCardId = exile.cardId();
-                exileSpellOnly = pool.promoteExiledSpellOnlyMana();
-                exactExileOnly = pool.promoteExiledCardOnlyMana(exileCardId);
-                promotedPool = new EnumMap<>(ManaColor.class);
-                for (ManaColor color : ManaColor.values()) {
-                    promotedPool.put(color, pool.get(color));
-                }
-            }
         }
         try {
             cast.run();
         } finally {
-            if (promotedPool != null) {
-                restoreExileRestrictedMana(pool, exileCardId, exactExileOnly, exileSpellOnly, promotedPool);
-            }
-            if (flashbackOnlyMana != null) {
-                pool.restorePromotedFlashbackOnlyMana(flashbackOnlyMana);
-            }
-            if (disturbOnlyMana != null) {
-                pool.restorePromotedDisturbOnlyMana(disturbOnlyMana);
-            }
-            if (graveyardOnlyMana != null) {
-                pool.restorePromotedGraveyardOnlyMana(graveyardOnlyMana);
-            }
             // A cast that stopped or failed puts the same entry or card back where it was (CR 734.1).
             gameData.putBackExiledCastCard();
             gameData.putBackGraveyardCastCard();
@@ -10912,12 +10874,6 @@ public class SpellCastingService {
             return;
         }
         ManaPool pool = gameData.playerManaPools.get(playerId);
-        Map<ManaColor, Integer> exileSpellOnly = pool.promoteExiledSpellOnlyMana();
-        Map<ManaColor, Integer> exactExileOnly = pool.promoteExiledCardOnlyMana(spell.getId());
-        EnumMap<ManaColor, Integer> promotedPool = new EnumMap<>(ManaColor.class);
-        for (ManaColor color : ManaColor.values()) {
-            promotedPool.put(color, pool.get(color));
-        }
         boolean existingAnyColorPermission = pool.isAllManaSpendableAsAnyColor();
         try {
             if (anyManaType) {
@@ -10926,7 +10882,6 @@ public class SpellCastingService {
             paySpellManaCostFromNonHandZone(gameData, playerId, spell, xValue, Zone.EXILE);
         } finally {
             pool.setAllManaSpendableAsAnyColor(existingAnyColorPermission);
-            restoreExileRestrictedMana(pool, spell.getId(), exactExileOnly, exileSpellOnly, promotedPool);
         }
     }
 
@@ -13133,29 +13088,6 @@ public class SpellCastingService {
         gameData.addSpellCastManaSpent(card.getId(), before - pool.getTotalAllMana());
     }
 
-    private void restoreExileRestrictedMana(ManaPool pool, UUID exileCardId,
-                                             Map<ManaColor, Integer> exactExileOnly,
-                                             Map<ManaColor, Integer> exileSpellOnly,
-                                             EnumMap<ManaColor, Integer> promotedPool) {
-        EnumMap<ManaColor, Integer> exactUnspent = new EnumMap<>(ManaColor.class);
-        EnumMap<ManaColor, Integer> exileSpellUnspent = new EnumMap<>(ManaColor.class);
-        for (ManaColor color : ManaColor.values()) {
-            int spent = Math.max(0, promotedPool.getOrDefault(color, 0) - pool.get(color));
-            int exactAmount = exactExileOnly.getOrDefault(color, 0);
-            int exactSpent = Math.min(exactAmount, spent);
-            int exileSpellAmount = exileSpellOnly.getOrDefault(color, 0);
-            int exileSpellSpent = Math.min(exileSpellAmount, Math.max(0, spent - exactSpent));
-            if (exactAmount > exactSpent) {
-                exactUnspent.put(color, exactAmount - exactSpent);
-            }
-            if (exileSpellAmount > exileSpellSpent) {
-                exileSpellUnspent.put(color, exileSpellAmount - exileSpellSpent);
-            }
-        }
-        pool.returnExiledCardOnlyMana(exileCardId, exactUnspent);
-        pool.returnExiledSpellOnlyMana(exileSpellUnspent);
-    }
-
     /**
      * Pays escalate's mana-per-extra-mode cost of a spell cast without paying its mana cost, with
      * {@code additionalCost} more generic mana (negative: less).
@@ -13691,16 +13623,9 @@ public class SpellCastingService {
         final Zone effectiveSourceZone = playerId.equals(gameData.commandCastPlayerId) ? Zone.COMMAND : sourceZone;
         // Every payment made for this spell may spend the restricted mana units it meets.
         Set<ManaRestriction> previousAcceptance = manaSpendRules.openPayment(gameData, playerId, pool,
-                castFaceDown ? ManaSpendRules.faceDownSpell(card)
-                        : ManaPaidFor.Spell.of(card, kicked && !card.hasKeyword(Keyword.BARGAIN), effectiveXValue));
-        ManaPool.NonHandSpellOnlyManaState nonHandMana = effectiveSourceZone != null && effectiveSourceZone != Zone.HAND
-                ? pool.promoteNonHandSpellOnlyMana() : null;
-        ManaPool.NonOwnedSpellOnlyManaState nonOwnedMana = card.getOwnerId() != null
-                && !playerId.equals(card.getOwnerId())
-                ? pool.promoteNonOwnedSpellOnlyMana() : null;
-        ManaPool.OutsideStartingDeckSpellOnlyManaState outsideStartingDeckMana =
-                !gameData.startingDeckCardIds.getOrDefault(playerId, Set.of()).contains(card.getId())
-                        ? pool.promoteOutsideStartingDeckSpellOnlyMana() : null;
+                (castFaceDown ? ManaSpendRules.faceDownSpell(card)
+                        : ManaPaidFor.Spell.of(card, kicked && !card.hasKeyword(Keyword.BARGAIN), effectiveXValue))
+                        .withCast(ManaSpendRules.castFacts(gameData, playerId, effectiveSourceZone)));
         // "As though it were mana of any color to cast [these] spells" (Oath of Nissa, Nathan Drake) pays as the any-color
         // conversion, which leaves a {C} symbol to colorless mana (CR 107.4c), not as any type.
         boolean anyColorForThisSpell = !pool.isAllManaSpendableAsAnyColor()
@@ -13709,33 +13634,15 @@ public class SpellCastingService {
             pool.setAllManaSpendableAsAnyColor(true);
         }
         try {
-            ManaPool.ForetellSpellOnlyManaState foretellSpellMana =
-                    card.getCastingOption(ForetellCast.class).isPresent()
-                            ? pool.promoteForetellSpellOnlyMana() : null;
-            try {
-                return computeSpellManaPaymentInternal(gameData, playerId, card, effectiveXValue,
-                        convokeContributions, phyrexianLifeCount, kicked, extraCostReduction, targetingTax,
-                        additionalGenericCost, additionalManaCost, escalateManaSuffix, effectiveSourceZone,
-                        anyManaType, collectEvidenceCostPaid, replacementManaCost, castTargetIds);
-            } finally {
-                if (foretellSpellMana != null) {
-                    pool.restoreForetellSpellOnlyMana(foretellSpellMana);
-                }
-            }
+            return computeSpellManaPaymentInternal(gameData, playerId, card, effectiveXValue,
+                    convokeContributions, phyrexianLifeCount, kicked, extraCostReduction, targetingTax,
+                    additionalGenericCost, additionalManaCost, escalateManaSuffix, effectiveSourceZone,
+                    anyManaType, collectEvidenceCostPaid, replacementManaCost, castTargetIds);
         } finally {
             if (anyColorForThisSpell) {
                 pool.setAllManaSpendableAsAnyColor(false);
             }
             pool.setFiringRiders(previousFiringRiders);
-            if (outsideStartingDeckMana != null) {
-                pool.restorePromotedOutsideStartingDeckSpellOnlyMana(outsideStartingDeckMana);
-            }
-            if (nonOwnedMana != null) {
-                pool.restorePromotedNonOwnedSpellOnlyMana(nonOwnedMana);
-            }
-            if (nonHandMana != null) {
-                pool.restorePromotedNonHandSpellOnlyMana(nonHandMana);
-            }
             pool.setPaymentAcceptance(previousAcceptance);
         }
     }

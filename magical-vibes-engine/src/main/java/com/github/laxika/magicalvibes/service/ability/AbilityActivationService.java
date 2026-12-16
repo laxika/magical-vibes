@@ -3936,8 +3936,6 @@ public class AbilityActivationService {
         // stays out of its payment; the special-action payment adds Powerstone-style mana instead.
         boolean abilityManaApplies = pool != null
                 && !isSpecialActionAbility(gameData, player.getId(), permanentIndex, abilityIndex, preResolvedSource);
-        ManaPool.NonHandSpellOnlyManaState nonHandAbilityMana = abilityManaApplies
-                ? pool.promoteNonHandSpellOnlyManaForAbility() : null;
         boolean promotedArtifactSpellOrAbilityMana = abilityManaApplies
                 && pool.promoteArtifactSpellOrAbilityOnlyMana() > 0;
         int pendingCostSacrificesBefore = gameData.pendingActivationCostSacrificeIds.size();
@@ -3963,9 +3961,6 @@ public class AbilityActivationService {
             }
             if (promotedArtifactSpellOrAbilityMana) {
                 pool.restorePromotedArtifactSpellOrAbilityOnlyMana();
-            }
-            if (pool != null && nonHandAbilityMana != null) {
-                pool.restorePromotedNonHandSpellOnlyMana(nonHandAbilityMana);
             }
         }
     }
@@ -7125,10 +7120,6 @@ public class AbilityActivationService {
                 preCheck = preCheck.withBlackManaAsPhyrexian();
             }
             ManaPool affordabilityPool = manaPool;
-            if (manaPool != null && manaPool.getNonHandSpellOnlyManaTotal() > 0) {
-                affordabilityPool = copyManaPool(manaPool);
-                affordabilityPool.promoteNonHandSpellOnlyManaForAbility();
-            }
             if (manaPool != null && !manaPool.getUnitRestrictions().isEmpty()) {
                 affordabilityPool = copyManaPool(affordabilityPool);
                 manaSpendRules.openPayment(gameData, playerId, affordabilityPool, abilityPaidFor(permanent, ability));

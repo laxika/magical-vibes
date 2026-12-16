@@ -921,18 +921,16 @@ public class GameViewProjectionFactory {
                     break;
                 }
                 ManaPool cardPool = pool;
-                if (pool.getExiledSpellOnlyManaTotal() > 0) {
-                    cardPool = new ManaPool(cardPool);
-                    cardPool.promoteExiledSpellOnlyMana();
-                }
                 if (snowManaAsAnyColorIds.contains(card.getId())) {
                     cardPool = new ManaPool(cardPool);
                     cardPool.setSnowManaSpendableAsAnyColor(true);
                 }
-                cardPool = actionAvailabilityService.withSpellPaymentOpen(gameData, playerId, cardPool, card);
                 ExiledCardEntry exiledEntry = gameData.findExiledCard(card.getId());
                 boolean fromOutsideGame = exiledEntry == null
                         && gameData.mayPlayFromOutsideGame(card.getId());
+                cardPool = actionAvailabilityService.withSpellPaymentOpen(gameData, playerId, cardPool,
+                        new ManaPaidFor.Spell(card).withCast(ManaPaidFor.CastFacts.from(
+                                fromOutsideGame ? Zone.OUTSIDE_GAME : Zone.EXILE)));
                 ForetellCast foretellCast = card.getCastingOption(ForetellCast.class).orElse(null);
                 ManaCost foretoldCost = gameData.foretoldCardCosts.get(card.getId());
                 if (foretoldCost == null && foretellCast != null && foretellCast.manaCostString() != null) {
@@ -1137,9 +1135,8 @@ public class GameViewProjectionFactory {
                 && gameQueryService.canPlayerLoseLife(gameData, playerId)
                 && gameQueryService.canPayLifeForCosts(gameData);
         if (!free && !forLife) {
-            ManaPool spellPool = new ManaPool(pool);
-            spellPool.promoteExiledSpellOnlyMana();
-            spellPool = actionAvailabilityService.withSpellPaymentOpen(gameData, playerId, spellPool, adventure);
+            ManaPool spellPool = actionAvailabilityService.withSpellPaymentOpen(gameData, playerId, pool,
+                    new ManaPaidFor.Spell(adventure).withCast(ManaPaidFor.CastFacts.from(Zone.EXILE)));
             ManaCost cost = castingCostService.applyColoredManaCostReductions(
                     gameData, playerId, adventure, new ManaCost(gameData.baseManaCostOf(adventure)));
             int additionalCost = castingCostService.getCastCostModifier(gameData, playerId, adventure, 0, Zone.EXILE);

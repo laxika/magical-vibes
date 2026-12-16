@@ -216,7 +216,6 @@ class ManaCostTest {
             pool.addArtifactSpellOrAbilityOnlyMana(ManaColor.BLUE, 1);
 
             assertThat(new ManaCost("{1}").canPayForSpecialAction(pool)).isFalse();
-            assertThat(new ManaCost("{2}").canPayForForetell(pool)).isFalse();
         }
 
         @Test
@@ -653,22 +652,27 @@ class ManaCostTest {
     class FlashbackMultiX {
 
         @Test
-        void flashbackDoubleXPayingX2DrainsFiveFromRegularPool() {
+        @DisplayName("Flashback mana a payment accepts pays X once per {X} symbol")
+        void flashbackDoubleXPayingX2DrainsFiveFromFlashbackMana() {
             ManaCost cost = new ManaCost("{X}{X}{R}");
             ManaPool pool = new ManaPool();
-            pool.add(ManaColor.RED, 6);
+            new ManaRestriction.FlashbackSpellsFromGraveyard().applyTo(pool, ManaColor.RED, 6);
+            pool.setPaymentAcceptance(Set.of(new ManaRestriction.FlashbackSpellsFromGraveyard()));
 
-            assertThat(cost.canPayFlashback(pool, 2)).isTrue();
-            cost.payFlashback(pool, 2);
-            assertThat(pool.getTotal()).isEqualTo(1);
+            assertThat(cost.canPay(pool, 2)).isTrue();
+            cost.pay(pool, 2);
+            assertThat(pool.getFlashbackOnlyManaTotal()).isEqualTo(1);
         }
 
         @Test
+        @DisplayName("Four flashback mana can't pay {X}{X}{R} with X 2")
         void flashbackDoubleXPayingX2WithFourTotalIsInsufficient() {
             ManaCost cost = new ManaCost("{X}{X}{R}");
             ManaPool pool = new ManaPool();
-            pool.add(ManaColor.RED, 4);
-            assertThat(cost.canPayFlashback(pool, 2)).isFalse();
+            new ManaRestriction.FlashbackSpellsFromGraveyard().applyTo(pool, ManaColor.RED, 4);
+            pool.setPaymentAcceptance(Set.of(new ManaRestriction.FlashbackSpellsFromGraveyard()));
+
+            assertThat(cost.canPay(pool, 2)).isFalse();
         }
     }
 

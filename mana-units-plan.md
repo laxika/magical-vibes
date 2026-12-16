@@ -182,3 +182,13 @@ before/after diffs), with the rules behaviour unchanged unless a bug is found (t
   class levels judged as CLASS_LEVEL in availability; The Ringhart Crest with no chosen type still pays legendary
   creature spells; subtype-choice mana keeps provenance. Follow-ups: legacy subtype parameters on ManaCost overloads,
   dead ManaColorChoice components, fold `CreatureSourceAbilities` into `SourceAbilities` (step 13).
+- **Step 10.** Cast zone/method family are units: `ManaPaidFor.Spell` gains `CastFacts(zone, CastMethod
+  NORMAL|FLASHBACK|DISTURB)`, derived from the cast in progress by `ManaSpendRules.castFacts` (and applied by
+  `acceptedFor` to a hand-default `Spell`); foretelling is a `SpecialAction(FORETELL)` payment (CR 116.2h). Predicates
+  `SpellsCastFrom(zone, yours)`, `FlashbackSpells`, `DisturbSpells`, `ForetellSpells`, `Foretelling`, `OwnedSpells`,
+  `StartingDeckSpells`, `CardSpell(UUID)`, `AllOf`. 13 ManaCost graveyard/flashback/foretell/disturb methods and
+  Bucket INSTANT_SORCERY/FLASHBACK deleted. Fixes: Altar of the Lost pays any spell with flashback cast from any
+  graveyard (ruling); Lord of the Forsaken/Rootcoil Creeper only your graveyard; Karolina, Heartwood Crafter,
+  Archaeomancer's Spade mana also pays special actions and resolution costs (Oracle: only "can't be spent to cast
+  spells from your hand"); Karfell/Niko foretell mana judged as a real foretell payment. Follow-up: 12 test-only view
+  getters.

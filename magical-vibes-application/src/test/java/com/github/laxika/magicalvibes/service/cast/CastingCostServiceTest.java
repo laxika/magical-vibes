@@ -135,7 +135,9 @@ class CastingCostServiceTest {
                         predicateEvaluationService, gameQueryService),
                 targetLegalityService,
                 new com.github.laxika.magicalvibes.service.target.TargetPredicateEvaluationService(
-                        predicateEvaluationService, targetLegalityService));
+                        predicateEvaluationService, targetLegalityService),
+                new com.github.laxika.magicalvibes.service.cast.ManaSpendRules(
+                        gameQueryService, predicateEvaluationService));
 
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();

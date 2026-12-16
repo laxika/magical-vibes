@@ -1469,7 +1469,7 @@ public class ChoiceHandlerService {
         gameData.interaction.clearAwaitingInput();
 
         ManaPool manaPool = gameData.playerManaPools.get(ctx.playerId());
-        manaPool.addExiledSpellOnlyMana(manaColor, 1);
+        new ManaRestriction.ExiledSpells().applyTo(manaPool, manaColor, 1, creatureProvenance(ctx.fromCreature()));
 
         gameLogService.append(gameData, GameLog.text(player.getUsername() + " adds one "
                 + colorName.toLowerCase() + " mana (spells from exile only)."));
@@ -1497,7 +1497,8 @@ public class ChoiceHandlerService {
         gameData.interaction.clearAwaitingInput();
 
         ManaPool manaPool = gameData.playerManaPools.get(ctx.playerId());
-        manaPool.addGraveyardOnlyMana(manaColor, ctx.amount());
+        new ManaRestriction.GraveyardSpells().applyTo(manaPool, manaColor, ctx.amount(),
+                creatureProvenance(ctx.fromCreature()));
 
         String manaWord = ctx.amount() == 1 ? "one" : String.valueOf(ctx.amount());
         gameLogService.append(gameData, GameLog.text(
@@ -1564,7 +1565,8 @@ public class ChoiceHandlerService {
 
         ManaPool manaPool = gameData.playerManaPools.get(ctx.playerId());
         if (ctx.anyColorCombination()) {
-            manaPool.addOutsideStartingDeckSpellOnlyMana(manaColor, 1);
+            new ManaRestriction.NonStartingDeckSpells().applyTo(manaPool, manaColor, 1,
+                    creatureProvenance(ctx.fromCreature()));
             int remaining = ctx.amount() - 1;
             if (remaining > 0) {
                 ChoiceContext.OutsideStartingDeckSpellManaColorChoice nextContext =
@@ -1578,7 +1580,8 @@ public class ChoiceHandlerService {
                 return;
             }
         } else {
-            manaPool.addOutsideStartingDeckSpellOnlyMana(manaColor, ctx.amount());
+            new ManaRestriction.NonStartingDeckSpells().applyTo(manaPool, manaColor, ctx.amount(),
+                    creatureProvenance(ctx.fromCreature()));
         }
 
         gameLogService.append(gameData, GameLog.text(player.getUsername() + " adds "
@@ -1836,7 +1839,8 @@ public class ChoiceHandlerService {
             }
         } else if (ctx.flashbackOnly()) {
             // "Any combination of colors" — add 1 mana of the chosen color per choice
-            manaPool.addFlashbackOnlyMana(manaColor, 1);
+            new ManaRestriction.FlashbackSpellsFromGraveyard().applyTo(manaPool, manaColor, 1,
+                    creatureProvenance(ctx.fromCreature()));
 
             String logEntry = player.getUsername() + " adds one " + colorName.toLowerCase() + " mana (flashback only).";
             gameLogService.append(gameData, GameLog.text(logEntry));

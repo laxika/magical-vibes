@@ -22,12 +22,27 @@ public sealed interface ManaPaidFor {
      * @param kicked   whether the spell is kicked (CR 702.33d)
      * @param xValue   the X announced for the spell ({@code 0} when its cost has no X or X isn't announced yet), which
      *                 its mana value counts while it is on the stack (CR 202.3e)
+     * @param cast     where the spell is cast from and how; {@link CastFacts#HAND} when {@code null}
      */
-    record Spell(Card card, boolean faceDown, boolean kicked, int xValue) implements ManaPaidFor {
+    record Spell(Card card, boolean faceDown, boolean kicked, int xValue, CastFacts cast) implements ManaPaidFor {
 
-        /** Casting {@code card} face up and unkicked, with no X announced. */
+        public Spell {
+            cast = cast == null ? CastFacts.HAND : cast;
+        }
+
+        /** Casting {@code card} from hand in the ordinary way. */
+        public Spell(Card card, boolean faceDown, boolean kicked, int xValue) {
+            this(card, faceDown, kicked, xValue, CastFacts.HAND);
+        }
+
+        /** Casting {@code card} face up and unkicked from hand, with no X announced. */
         public Spell(Card card) {
             this(card, false, false, 0);
+        }
+
+        /** This spell, cast as {@code newCast} says. */
+        public Spell withCast(CastFacts newCast) {
+            return new Spell(card, faceDown, kicked, xValue, newCast);
         }
 
         /** Casting {@code card} face up, kicked or not, with no X announced. */
@@ -79,6 +94,38 @@ public sealed interface ManaPaidFor {
         }
     }
 
+    /**
+     * Where a spell is cast from and how (CR 601.2a).
+     *
+     * @param zone   the zone the card is cast from
+     * @param method the permission it is cast with, when it matters to restricted mana
+     */
+    record CastFacts(Zone zone, CastMethod method) {
+
+        /** Cast from hand in the ordinary way. */
+        public static final CastFacts HAND = new CastFacts(Zone.HAND, CastMethod.NORMAL);
+
+        public CastFacts {
+            zone = zone == null ? Zone.HAND : zone;
+            method = method == null ? CastMethod.NORMAL : method;
+        }
+
+        /** Cast from {@code zone} ({@link Zone#HAND} when {@code null}) in the ordinary way. */
+        public static CastFacts from(Zone zone) {
+            return new CastFacts(zone, CastMethod.NORMAL);
+        }
+    }
+
+    /** The permission a spell is cast with, when restricted mana asks about it. */
+    enum CastMethod {
+        /** Any way not listed below. */
+        NORMAL,
+        /** With flashback, paying its flashback cost (CR 702.34a). */
+        FLASHBACK,
+        /** With disturb, paying its disturb cost (CR 702.146a). */
+        DISTURB
+    }
+
     /** A cost paid while a spell or ability resolves, such as Mana Leak's or an echo cost. */
     record ResolutionCost() implements ManaPaidFor {
         @Override
@@ -98,6 +145,11 @@ public sealed interface ManaPaidFor {
     /** Turning the face-down {@code permanent} face up by paying {@code cost} (CR 116.2b). */
     static SpecialAction turnFaceUp(Permanent permanent, FaceUpCost cost) {
         return new SpecialAction(SpecialActionKind.TURN_FACE_UP, permanent, cost);
+    }
+
+    /** Foretelling a card from hand (CR 116.2h). */
+    static SpecialAction foretell() {
+        return new SpecialAction(SpecialActionKind.FORETELL, null, null);
     }
 
     /** Paying the unlock cost of one of {@code room}'s locked doors (CR 709.5e). */
@@ -146,7 +198,9 @@ public sealed interface ManaPaidFor {
         /** Turning a face-down permanent face up (CR 116.2b). */
         TURN_FACE_UP,
         /** Unlocking a Room's door (CR 709.5e). */
-        UNLOCK_DOOR
+        UNLOCK_DOOR,
+        /** Foretelling a card from hand (CR 116.2h). */
+        FORETELL
     }
 
     /** The cost paid to turn a face-down permanent face up. */

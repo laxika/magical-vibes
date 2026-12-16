@@ -619,7 +619,6 @@ public class ManaCost {
         return ManaSpendContext.NONE
                 .acceptingIf(artifactContext, ManaSpendContext.Bucket.ARTIFACT)
                 .acceptingIf(myrContext, ManaSpendContext.Bucket.MYR)
-                .acceptingIf(instantSorceryOnlyColorlessContext, ManaSpendContext.Bucket.INSTANT_SORCERY)
                 .acceptingIf(artifactAbilityOnlyContext, ManaSpendContext.Bucket.ARTIFACT_ABILITY)
                 .acceptingIf(powerstoneContext, ManaSpendContext.Bucket.POWERSTONE)
                 .acceptingRestrictions(legacyRestrictions(legendarySpellOnlyContext, subtypeCreatureContext,
@@ -778,115 +777,6 @@ public class ManaCost {
             pay(pool);
         } finally {
             pool.restorePromotedSpecialActionMana(state);
-        }
-    }
-
-    /** Foretelling is a special action, so this also accepts {@link #canPayForSpecialAction} mana. */
-    public boolean canPayForForetell(ManaPool pool) {
-        ManaPool paymentPool = pool.copyForForetellPayment();
-        paymentPool.promoteSpecialActionMana();
-        return payable(paymentPool, ManaSpendContext.of(ManaSpendContext.Purpose.SPECIAL_ACTION)
-                .accepting(ManaSpendContext.Bucket.INSTANT_SORCERY), 0);
-    }
-
-    public void payForForetell(ManaPool pool) {
-        ManaPool.ForetellPaymentState state = pool.beginForetellPayment();
-        ManaPool.SpecialActionManaState specialActionState = pool.promoteSpecialActionMana();
-        try {
-            spend(pool, ManaSpendContext.of(ManaSpendContext.Purpose.SPECIAL_ACTION)
-                    .accepting(ManaSpendContext.Bucket.INSTANT_SORCERY), 0);
-        } finally {
-            pool.restorePromotedSpecialActionMana(specialActionState);
-            pool.endForetellPayment(state);
-        }
-    }
-
-    /** Checks payment for a spell cast from a graveyard, including graveyard-only mana. */
-    public boolean canPayFromGraveyard(ManaPool pool, int xValue, int additionalGenericCost) {
-        ManaPool paymentPool = copyManaPool(pool);
-        paymentPool.promoteNonHandSpellOnlyMana();
-        paymentPool.promoteGraveyardOnlyMana();
-        return canPayWithAdditionalGenericCost(paymentPool, xValue, additionalGenericCost);
-    }
-
-    public boolean canPayFromGraveyard(ManaPool pool, int additionalGenericCost) {
-        return canPayFromGraveyard(pool, 0, additionalGenericCost);
-    }
-
-    /** Pays a spell cast from a graveyard, allowing graveyard-only mana for its cost. */
-    public void payFromGraveyard(ManaPool pool, int xValue, int additionalGenericCost) {
-        ManaPool.NonHandSpellOnlyManaState nonHandState = pool.promoteNonHandSpellOnlyMana();
-        ManaPool.GraveyardOnlyManaState state = pool.promoteGraveyardOnlyMana();
-        try {
-            payWithAdditionalGenericCost(pool, xValue, additionalGenericCost);
-        } finally {
-            pool.restorePromotedGraveyardOnlyMana(state);
-            pool.restorePromotedNonHandSpellOnlyMana(nonHandState);
-        }
-    }
-
-    public void payFromGraveyard(ManaPool pool, int additionalGenericCost) {
-        payFromGraveyard(pool, 0, additionalGenericCost);
-    }
-
-    /** Checks a disturb-style graveyard cast using graveyard-only mana. */
-    public boolean canPayForDisturbFromGraveyard(ManaPool pool, int xValue, int additionalGenericCost) {
-        ManaPool paymentPool = pool.copyForDisturbPayment();
-        paymentPool.promoteNonHandSpellOnlyMana();
-        paymentPool.promoteGraveyardOnlyMana();
-        return payable(paymentPool, ManaSpendContext.NONE.accepting(ManaSpendContext.Bucket.INSTANT_SORCERY),
-                asGeneric(xValue) + additionalGenericCost);
-    }
-
-    public void payForDisturb(ManaPool pool, int xValue, int additionalGenericCost) {
-        ManaPool.DisturbPaymentState state = pool.beginDisturbPayment();
-        try {
-            spend(pool, ManaSpendContext.NONE.accepting(ManaSpendContext.Bucket.INSTANT_SORCERY),
-                    asGeneric(xValue) + additionalGenericCost);
-        } finally {
-            pool.endDisturbPayment(state);
-        }
-    }
-
-    /** Pays a disturb-style graveyard cast using graveyard-only mana. */
-    public void payForDisturbFromGraveyard(ManaPool pool, int xValue, int additionalGenericCost) {
-        ManaPool.NonHandSpellOnlyManaState nonHandState = pool.promoteNonHandSpellOnlyMana();
-        ManaPool.GraveyardOnlyManaState state = pool.promoteGraveyardOnlyMana();
-        try {
-            payForDisturb(pool, xValue, additionalGenericCost);
-        } finally {
-            pool.restorePromotedGraveyardOnlyMana(state);
-            pool.restorePromotedNonHandSpellOnlyMana(nonHandState);
-        }
-    }
-
-    /** Whether the pool, flashback-only mana included, can pay this cost of a spell cast with flashback. */
-    public boolean canPayFlashback(ManaPool pool, int xValue) {
-        return payable(pool, ManaSpendContext.NONE.accepting(ManaSpendContext.Bucket.FLASHBACK), asGeneric(xValue));
-    }
-
-    /** Checks a flashback-style graveyard cast using both restricted graveyard mana buckets. */
-    public boolean canPayFlashbackFromGraveyard(ManaPool pool, int xValue) {
-        ManaPool paymentPool = copyManaPool(pool);
-        paymentPool.promoteNonHandSpellOnlyMana();
-        paymentPool.promoteGraveyardOnlyMana();
-        return canPayFlashback(paymentPool, xValue);
-    }
-
-    /** Pays this cost of a spell cast with flashback, flashback-only mana before regular mana. */
-    public void payFlashback(ManaPool pool, int xValue) {
-        spend(pool, ManaSpendContext.NONE.accepting(ManaSpendContext.Bucket.FLASHBACK), asGeneric(xValue));
-    }
-
-    /** Pays a flashback-style graveyard cast using both restricted graveyard mana buckets. */
-    public void payFlashbackFromGraveyard(ManaPool pool, int xValue) {
-        ManaPool.NonHandSpellOnlyManaState nonHandState = pool.promoteNonHandSpellOnlyMana();
-        ManaPool.GraveyardOnlyManaState state = pool.promoteGraveyardOnlyMana();
-        try {
-            payFlashback(pool, xValue);
-        } finally {
-            pool.restorePromotedGraveyardOnlyMana(state);
-            pool.restorePromotedNonHandSpellOnlyMana(nonHandState);
         }
     }
 
@@ -1733,6 +1623,17 @@ public class ManaCost {
             case ManaRestriction.Abilities ignored -> 30;
             case ManaRestriction.SpellsProhibited ignored -> 33;
             case ManaRestriction.Spells ignored -> 36;
+            case ManaRestriction.ExiledCardSpell ignored -> 1;
+            case ManaRestriction.FlashbackSpellsFromGraveyard ignored -> 1;
+            case ManaRestriction.GraveyardSpells ignored -> 3;
+            case ManaRestriction.ExiledSpells ignored -> 3;
+            case ManaRestriction.NonOwnedSpells ignored -> 6;
+            case ManaRestriction.NonStartingDeckSpells ignored -> 7;
+            case ManaRestriction.ForetellSpells ignored -> 15;
+            case ManaRestriction.ForetellOrInstantSorcery ignored -> 25;
+            case ManaRestriction.DisturbOrInstantSorcery ignored -> 25;
+            case ManaRestriction.NonHandSpellsOnly ignored -> 32;
+            case ManaRestriction.NonHandSpells ignored -> 34;
             default -> 12;
         };
     }
@@ -1820,9 +1721,6 @@ public class ManaCost {
     private void addRestrictedSupplies(ManaPool pool, ManaSpendContext context,
                                        List<ManaPaymentSolver.Supply> list) {
         ManaPaymentSolver.Scope any = ManaPaymentSolver.Scope.ANY;
-        if (context.accepts(ManaSpendContext.Bucket.FLASHBACK)) {
-            addPerColor(list, 1, any, pool::getFlashbackOnlyMana, pool::removeFlashbackOnlyMana);
-        }
         if (context.accepts(ManaSpendContext.Bucket.MYR)) {
             addOne(list, ManaColor.COLORLESS, 14, any, pool.getMyrOnlyColorless(), pool::removeMyrOnlyColorless);
         }
@@ -1847,11 +1745,6 @@ public class ManaCost {
                     pool::removeArtifactOnlyColorless);
             addPerColor(list, 22, any, pool::getArtifactSpellOrAbilityOnlyMana,
                     pool::removeArtifactSpellOrAbilityOnlyMana);
-        }
-        if (context.accepts(ManaSpendContext.Bucket.INSTANT_SORCERY)) {
-            addOne(list, ManaColor.COLORLESS, 23, any, pool.stagedInstantSorceryColorless(),
-                    pool::removeInstantSorceryOnlyColorless);
-            addPerColor(list, 24, any, pool::stagedInstantSorceryColored, pool::removeInstantSorceryOnlyColored);
         }
     }
 

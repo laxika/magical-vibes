@@ -154,11 +154,22 @@ public class GameActionAvailabilityService {
         List<Integer> playable = new ArrayList<>();
         for (int i = 0; i < hand.size(); i++) {
             if (castingCostService.canForetellCard(gameData, playerId, hand.get(i))
-                    && actionCost.canPayForForetell(pool)) {
+                    && canPayForetellAction(gameData, playerId, pool, actionCost)) {
                 playable.add(i);
             }
         }
         return playable;
+    }
+
+    /**
+     * Whether {@code pool} can pay {@code cost} to foretell a card, a special action (CR 116.2h) that may spend the
+     * restricted mana foretelling meets.
+     */
+    private boolean canPayForetellAction(GameData gameData, UUID playerId, ManaPool pool, ManaCost cost) {
+        ManaPool paymentPool = pool instanceof VirtualManaPool virtual ? new VirtualManaPool(virtual) : new ManaPool(pool);
+        paymentPool.promoteSpecialActionMana();
+        manaSpendRules.openPayment(gameData, playerId, paymentPool, ManaPaidFor.foretell());
+        return cost.canPay(paymentPool);
     }
 
     /**
@@ -598,13 +609,6 @@ public class GameActionAvailabilityService {
                                           int extraConvokeMana, int additionalGenericCost,
                                           SpellPlayabilityContext ctx, boolean targetsAlreadyDeclared) {
         if (card.getType() != null && card.getType().isPlanar()) return false;
-        if (card.getCastingOption(ForetellCast.class).isPresent()
-                && pool.getForetellSpellOnlyManaTotal() > 0) {
-            pool = pool instanceof VirtualManaPool virtual
-                    ? new VirtualManaPool(virtual)
-                    : new ManaPool(pool);
-            pool.promoteForetellSpellOnlyMana();
-        }
 
         if ((card.getCastingOption(OmenCast.class).isPresent()
                 || card.getCastingOption(AdventureCast.class).isPresent()) && card.getBackFaceCard() != null
@@ -621,15 +625,6 @@ public class GameActionAvailabilityService {
                 && isCardPlayable(gameData, playerId, card.getBackFaceCard(), pool,
                 extraConvokeMana, additionalGenericCost, ctx)) {
             return true;
-        }
-        if (playerId.equals(gameData.commandCastPlayerId)) {
-            pool = pool instanceof VirtualManaPool virtual ? new VirtualManaPool(virtual) : new ManaPool(pool);
-            pool.promoteNonHandSpellOnlyMana();
-        }
-        if (card.getOwnerId() != null && !playerId.equals(card.getOwnerId())
-                && pool.getNonOwnedSpellOnlyManaTotal() > 0) {
-            pool = pool instanceof VirtualManaPool virtual ? new VirtualManaPool(virtual) : new ManaPool(pool);
-            pool.promoteNonOwnedSpellOnlyMana();
         }
         pool = withSpellPaymentOpen(gameData, playerId, pool, card);
         // Sunglasses of Urza: reflect the "spend white as red" permission for affordability without
@@ -1041,14 +1036,6 @@ public class GameActionAvailabilityService {
                 gameData, playerId, card, 0, additionalCost);
         int effectiveAdditionalCost = additionalCost - delveReduction;
         ManaPool paymentPool = withSpellPaymentOpen(gameData, playerId, pool, card);
-        if (!gameData.startingDeckCardIds.getOrDefault(playerId, Set.of()).contains(card.getId())
-                && paymentPool.getOutsideStartingDeckSpellOnlyManaTotal() > 0) {
-            if (paymentPool == pool) {
-                paymentPool = pool instanceof VirtualManaPool virtual
-                        ? new VirtualManaPool(virtual) : new ManaPool(pool);
-            }
-            paymentPool.promoteOutsideStartingDeckSpellOnlyMana();
-        }
         ManaPool initialPaymentPool = paymentPool;
         List<UUID> coloredReductionTargets = List.of();
         if (ctx.costSnapshot().containsEffect(
@@ -1797,9 +1784,11 @@ public class GameActionAvailabilityService {
             boolean paysLifeEqualToManaValue = isGrantedCyclingGraveyardCast
                     && filteredGraveyardPermission.get().permission().alternateCost()
                     instanceof PayLifeEqualToSpellManaValueCost;
-            // Flashback-only mana and graveyard-only mana are exposed only for their matching
-            // graveyard cast paths.
-            ManaPool paymentPool = withSpellPaymentOpen(gameData, playerId, pool, castHalf);
+            // Restricted mana judges the cast from a graveyard, with flashback or disturb when that cost is paid.
+            ManaPaidFor.CastMethod castMethod = isDisturb ? ManaPaidFor.CastMethod.DISTURB
+                    : cardHasFlashback ? ManaPaidFor.CastMethod.FLASHBACK : ManaPaidFor.CastMethod.NORMAL;
+            ManaPool paymentPool = withSpellPaymentOpen(gameData, playerId, pool, new ManaPaidFor.Spell(castHalf)
+                    .withCast(new ManaPaidFor.CastFacts(Zone.GRAVEYARD, castMethod)));
             if (isGrantedCyclingGraveyardCast
                     && filteredGraveyardPermission.get().permission().requiresLifeLossAbilityMana()) {
                 paymentPool = pool.lifeLossAbilityManaPool();
@@ -1818,11 +1807,7 @@ public class GameActionAvailabilityService {
                     - maximumDelveReductionForGraveyardCast(gameData, playerId, card, cost, additionalCost),
                     availableConvokeContributions(gameData,
                             gameData.playerBattlefields.getOrDefault(playerId, List.of()), 0))
-                    : isDisturb
-                    ? cost.canPayForDisturbFromGraveyard(finalPaymentPool, 0, additionalCost)
-                    : cardHasFlashback
-                    ? cost.canPayFlashbackFromGraveyard(finalPaymentPool, additionalCost)
-                    : cost.canPayFromGraveyard(finalPaymentPool, additionalCost);
+                    : cost.canPayWithAdditionalGenericCost(finalPaymentPool, 0, additionalCost);
             if (!card.isRequiresNoMana()
                     && !cardHasFlashback && !isDisturb && !isHarmonize && graveyardAlternateManaCost == null) {
                 canPayMana |= castingCostService.canPayDiscardAlternativeCostFromBattlefield(
@@ -1833,7 +1818,8 @@ public class GameActionAvailabilityService {
                         .filter(permanent -> !permanent.isTapped() && gameQueryService.isCreature(gameData, permanent)
                                 && !gameQueryService.cantBeChosen(gameData, permanent))
                         .mapToInt(permanent -> Math.max(0, gameQueryService.getEffectivePower(gameData, permanent)))
-                        .anyMatch(power -> cost.canPayFromGraveyard(finalPaymentPool, 0, additionalCost - power));
+                        .anyMatch(power -> cost.canPayWithAdditionalGenericCost(finalPaymentPool, 0,
+                                additionalCost - power));
             }
             if (!canPayMana) {
                 continue;
