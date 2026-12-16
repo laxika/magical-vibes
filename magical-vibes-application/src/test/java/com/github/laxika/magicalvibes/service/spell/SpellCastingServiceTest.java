@@ -76,6 +76,7 @@ import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
+import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.WaterbendPaymentService;
@@ -426,7 +427,9 @@ class SpellCastingServiceTest {
         AdditionalSpellCostService additionalSpellCostService =
                 new AdditionalSpellCostService(gameQueryService, predicateEvaluationService);
         svc = new SpellCastingService(cardRevealService, battlefieldEntryService, cloneService, graveyardTargetingService,
-                gameQueryService, predicateEvaluationService, actionAvailabilityService, gameLogService,
+                gameQueryService, predicateEvaluationService,
+                new ManaSpendRules(gameQueryService, predicateEvaluationService),
+                actionAvailabilityService, gameLogService,
                 castingCostService, castingPermissionService, turnProgressionService,
                 targetLegalityService, new TargetGroupAssignmentService(gameQueryService, predicateEvaluationService),
                 permanentRemovalService, spellEvents, targetTriggers, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService.class),

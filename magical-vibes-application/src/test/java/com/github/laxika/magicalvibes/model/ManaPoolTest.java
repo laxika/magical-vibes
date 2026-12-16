@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.model;
 
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -295,6 +296,150 @@ class ManaPoolTest {
             assertThat(recipient.get(ManaColor.RED, ManaExpiry.END_OF_COMBAT)).isEqualTo(1);
             recipient.drainNonPersistent();
             assertThat(recipient.getTotal()).isEqualTo(3);
+        }
+    }
+
+    @Nested
+    @DisplayName("Restricted mana and mana riders")
+    class RestrictionsAndRiders {
+
+        private final ManaRestriction legendary = new ManaRestriction.LegendarySpells();
+        private final ManaRider riot = new ManaRider.Riot();
+
+        @Test
+        @DisplayName("Restricted mana is kept apart from the mana any payment can spend")
+        void restrictedUnitsAreNotSpentAsUnrestrictedMana() {
+            ManaPool pool = new ManaPool();
+            legendary.applyTo(pool, ManaColor.BLUE, 1);
+            pool.add(ManaColor.BLUE, 1);
+
+            pool.remove(ManaColor.BLUE);
+
+            assertThat(pool.get(ManaColor.BLUE)).isZero();
+            assertThat(pool.getLegendarySpellOnlyMana(ManaColor.BLUE)).isEqualTo(1);
+            assertThat(pool.getUnitRestrictions()).containsExactly(legendary);
+        }
+
+        @Test
+        @DisplayName("Mana for legendary spells that can't be countered is one restriction with a can't-be-countered rider")
+        void uncounterableLegendaryManaCarriesRider() {
+            ManaPool pool = new ManaPool();
+            new ManaRestriction.LegendarySpellsUncounterable().applyTo(pool, ManaColor.COLORLESS, 2);
+
+            assertThat(pool.getLegendarySpellOnlyColorless()).isEqualTo(2);
+            assertThat(pool.getRiderManaTotal(new ManaRider.CantBeCountered(false))).isEqualTo(2);
+            assertThat(pool.getUnitRestrictions()).containsExactly(legendary);
+        }
+
+        @Test
+        @DisplayName("Restricted mana keeps the provenance of the source that produced it")
+        void restrictedUnitsKeepProvenance() {
+            ManaPool pool = new ManaPool();
+            legendary.applyTo(pool, ManaColor.GREEN, 1, ManaProvenance.of(ManaSourceTrait.CREATURE));
+
+            assertThat(pool.getUnits()).containsOnlyKeys(new ManaUnit(ManaColor.GREEN, legendary, Set.of(),
+                    ManaProvenance.of(ManaSourceTrait.CREATURE), ManaExpiry.STEP));
+        }
+
+        @Test
+        @DisplayName("A rider goes on mana already in the pool that doesn't carry it, up to the amount asked")
+        void addRiderTagsUnitsWithoutIt() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.RED, 3);
+
+            pool.addRider(ManaColor.RED, 2, riot);
+            pool.addRider(ManaColor.RED, 2, riot);
+
+            assertThat(pool.getRiderMana(riot, ManaColor.RED)).isEqualTo(3);
+            assertThat(pool.getRiders()).containsExactly(riot);
+            assertThat(pool.get(ManaColor.RED)).isEqualTo(3);
+        }
+
+        @Test
+        @DisplayName("Mana whose riders don't fire is spent last, and mana whose rider fires first")
+        void spendOrderFollowsFiringRiders() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.RED, 1);
+            pool.addRider(ManaColor.RED, 1, riot);
+            pool.add(ManaColor.RED, 1);
+
+            pool.remove(ManaColor.RED);
+            assertThat(pool.getRiderMana(riot, ManaColor.RED)).isEqualTo(1);
+
+            pool.add(ManaColor.RED, 1);
+            pool.setFiringRiders(Set.of(riot));
+            pool.remove(ManaColor.RED);
+            assertThat(pool.getRiderMana(riot, ManaColor.RED)).isZero();
+        }
+
+        @Test
+        @DisplayName("Setting the firing riders returns the ones set before")
+        void setFiringRidersReturnsPrevious() {
+            ManaPool pool = new ManaPool();
+
+            assertThat(pool.setFiringRiders(Set.of(riot))).isEmpty();
+            assertThat(pool.setFiringRiders(null)).containsExactly(riot);
+            assertThat(pool.getFiringRiders()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Spent copy-rider mana is counted per rider until claimed or discarded")
+        void spentCopyRiderManaIsCountedUntilClaimed() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.BLUE, 3);
+            pool.addRider(ManaColor.BLUE, 3, new ManaRider.Copy(ManaCopyRider.SPELL_OR_ABILITY));
+
+            pool.remove(ManaColor.BLUE);
+            pool.remove(ManaColor.BLUE);
+
+            assertThat(pool.takeSpentCopyGrantingMana(ManaCopyRider.INSTANT_OR_SORCERY_SPELL)).isZero();
+            assertThat(pool.takeSpentCopyGrantingMana(ManaCopyRider.SPELL_OR_ABILITY)).isEqualTo(2);
+            assertThat(pool.takeSpentCopyGrantingMana(ManaCopyRider.SPELL_OR_ABILITY)).isZero();
+            pool.remove(ManaColor.BLUE);
+            pool.discardSpentCopyGrantingMana();
+            assertThat(pool.takeSpentCopyGrantingMana(ManaCopyRider.SPELL_OR_ABILITY)).isZero();
+        }
+
+        @Test
+        @DisplayName("Mana that becomes colorless keeps its restriction and riders")
+        void colorChangeKeepsRestrictionAndRiders() {
+            ManaPool pool = new ManaPool();
+            legendary.applyTo(pool, ManaColor.WHITE, 1);
+            pool.add(ManaColor.RED, 1);
+            pool.addRider(ManaColor.RED, 1, riot);
+
+            pool.convertNonPersistentManaToColorless(Set.of());
+
+            assertThat(pool.getLegendarySpellOnlyColorless()).isEqualTo(1);
+            assertThat(pool.getRiderMana(riot, ManaColor.COLORLESS)).isEqualTo(1);
+            assertThat(pool.getTotalAllMana()).isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("Restricted mana and mana with riders empty from the pool like any other mana")
+        void restrictedAndRiderManaDrain() {
+            ManaPool pool = new ManaPool();
+            legendary.applyTo(pool, ManaColor.WHITE, 1);
+            pool.addSubtypeCreatureMana(CardSubtype.ELF, ManaColor.GREEN, 1, true);
+            pool.add(ManaColor.RED, 1);
+            pool.addRider(ManaColor.RED, 1, riot);
+
+            assertThat(pool.drainNonPersistent()).isTrue();
+
+            assertThat(pool.getTotalAllMana()).isZero();
+            assertThat(pool.getUnitRestrictions()).isEmpty();
+            assertThat(pool.getRiders()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Mana for creature spells of a type is counted only for that type")
+        void subtypeCreatureManaIsCountedPerSubtype() {
+            ManaPool pool = new ManaPool();
+            pool.addSubtypeCreatureMana(CardSubtype.ELF, ManaColor.GREEN, 2);
+
+            assertThat(pool.getSubtypeCreatureManaForColor(Set.of(CardSubtype.ELF), ManaColor.GREEN)).isEqualTo(2);
+            assertThat(pool.getSubtypeCreatureManaTotal(Set.of(CardSubtype.GOBLIN))).isZero();
+            assertThat(pool.getRiders()).isEmpty();
         }
     }
 

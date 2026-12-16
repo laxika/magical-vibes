@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 
 import java.util.Collections;
 import java.util.EnumSet;
+import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
 
@@ -16,7 +17,8 @@ import java.util.Set;
  * @param source                              the spell's card or the ability's source card, or {@code null}
  *                                            when the payment has none
  * @param buckets                             the restricted-mana buckets of the pool this payment may spend
- * @param subtypeCreature                     subtypes for "creature spells of the chosen type" mana
+ * @param acceptedRestrictions                the restrictions of restricted mana units this payment may spend,
+ *                                            because what is paid for meets them (CR 106.6)
  * @param subtypeSpellOrAbility               subtypes for "spells or abilities of that type" mana
  * @param subtypeSpellOnly                    subtypes for "spells of that type" mana
  * @param subtypeCreatureSourceSpellOrAbility subtypes for "creature spells or abilities of creature
@@ -28,7 +30,7 @@ import java.util.Set;
 public record ManaSpendContext(Purpose purpose,
                                Card source,
                                Set<Bucket> buckets,
-                               Set<CardSubtype> subtypeCreature,
+                               Set<ManaRestriction> acceptedRestrictions,
                                Set<CardSubtype> subtypeSpellOrAbility,
                                Set<CardSubtype> subtypeSpellOnly,
                                Set<CardSubtype> subtypeCreatureSourceSpellOrAbility,
@@ -74,8 +76,6 @@ public record ManaSpendContext(Purpose purpose,
         INSTANT_SORCERY,
         /** Mana for creature spells only; with mana value four or more or {X}, also that bucket. */
         CREATURE_SPELL,
-        /** Mana for legendary spells only. */
-        LEGENDARY_SPELL,
         /** Mana for spells with mana value four or greater only. */
         MANA_VALUE_AT_LEAST_FOUR,
         /** Mana for colorless spells, abilities of colorless permanents, or costs containing {C}. */
@@ -87,7 +87,8 @@ public record ManaSpendContext(Purpose purpose,
     public ManaSpendContext {
         Objects.requireNonNull(purpose, "purpose");
         buckets = buckets.isEmpty() ? Set.of() : Collections.unmodifiableSet(EnumSet.copyOf(buckets));
-        subtypeCreature = copyOf(subtypeCreature);
+        acceptedRestrictions = acceptedRestrictions == null || acceptedRestrictions.isEmpty() ? Set.of()
+                : Set.copyOf(acceptedRestrictions);
         subtypeSpellOrAbility = copyOf(subtypeSpellOrAbility);
         subtypeSpellOnly = copyOf(subtypeSpellOnly);
         subtypeCreatureSourceSpellOrAbility = copyOf(subtypeCreatureSourceSpellOrAbility);
@@ -117,7 +118,7 @@ public record ManaSpendContext(Purpose purpose,
 
     /** This context for a payment of {@code newPurpose} for {@code newSource}. */
     public ManaSpendContext withPurpose(Purpose newPurpose, Card newSource) {
-        return new ManaSpendContext(newPurpose, newSource, buckets, subtypeCreature, subtypeSpellOrAbility,
+        return new ManaSpendContext(newPurpose, newSource, buckets, acceptedRestrictions, subtypeSpellOrAbility,
                 subtypeSpellOnly, subtypeCreatureSourceSpellOrAbility, subtypeOrPlaneswalkerSpell, spending);
     }
 
@@ -133,7 +134,7 @@ public record ManaSpendContext(Purpose purpose,
         }
         EnumSet<Bucket> more = EnumSet.of(bucket);
         more.addAll(buckets);
-        return new ManaSpendContext(purpose, source, more, subtypeCreature, subtypeSpellOrAbility,
+        return new ManaSpendContext(purpose, source, more, acceptedRestrictions, subtypeSpellOrAbility,
                 subtypeSpellOnly, subtypeCreatureSourceSpellOrAbility, subtypeOrPlaneswalkerSpell, spending);
     }
 
@@ -146,18 +147,33 @@ public record ManaSpendContext(Purpose purpose,
         return context;
     }
 
+    /** Whether this payment may spend mana units carrying {@code restriction}. */
+    public boolean accepts(ManaRestriction restriction) {
+        return acceptedRestrictions.contains(restriction);
+    }
+
+    /** This context also accepting mana units carrying any of {@code restrictions}. */
+    public ManaSpendContext acceptingRestrictions(Set<? extends ManaRestriction> restrictions) {
+        if (acceptedRestrictions.containsAll(restrictions)) {
+            return this;
+        }
+        Set<ManaRestriction> more = new HashSet<>(acceptedRestrictions);
+        more.addAll(restrictions);
+        return new ManaSpendContext(purpose, source, buckets, more, subtypeSpellOrAbility,
+                subtypeSpellOnly, subtypeCreatureSourceSpellOrAbility, subtypeOrPlaneswalkerSpell, spending);
+    }
+
     /** This context with the subtypes of the subtype-restricted mana kinds this payment may spend. */
-    public ManaSpendContext withSubtypes(Set<CardSubtype> creature, Set<CardSubtype> spellOrAbility,
-                                         Set<CardSubtype> spellOnly,
+    public ManaSpendContext withSubtypes(Set<CardSubtype> spellOrAbility, Set<CardSubtype> spellOnly,
                                          Set<CardSubtype> creatureSourceSpellOrAbility,
                                          Set<ManaRestriction.SubtypeOrPlaneswalkerSpells> orPlaneswalkerSpell) {
-        return new ManaSpendContext(purpose, source, buckets, creature, spellOrAbility, spellOnly,
+        return new ManaSpendContext(purpose, source, buckets, acceptedRestrictions, spellOrAbility, spellOnly,
                 creatureSourceSpellOrAbility, orPlaneswalkerSpell, spending);
     }
 
     /** This context with mana spendable as {@code newSpending} allows. */
     public ManaSpendContext withSpending(AnyManaSpending newSpending) {
-        return new ManaSpendContext(purpose, source, buckets, subtypeCreature, subtypeSpellOrAbility,
+        return new ManaSpendContext(purpose, source, buckets, acceptedRestrictions, subtypeSpellOrAbility,
                 subtypeSpellOnly, subtypeCreatureSourceSpellOrAbility, subtypeOrPlaneswalkerSpell, newSpending);
     }
 }

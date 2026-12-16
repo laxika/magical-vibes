@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.cards.b.BorosSwiftblade;
 import com.github.laxika.magicalvibes.cards.s.SavageSummoning;
 import com.github.laxika.magicalvibes.cards.f.FreshFacedRecruit;
 import com.github.laxika.magicalvibes.cards.h.HitchclawRecluse;
@@ -15,7 +16,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({GuildmagesForum.class, FreshFacedRecruit.class, HitchclawRecluse.class, SavageSummoning.class})
+@CardUsed({GuildmagesForum.class, FreshFacedRecruit.class, BorosSwiftblade.class, HitchclawRecluse.class, SavageSummoning.class})
 class GuildmagesForumTest extends BaseCardTest {
 
     @Test
@@ -93,19 +94,20 @@ class GuildmagesForumTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Forum mana left in the pool gives a multicolored creature spell paid with other mana no counter")
     void unspentForumManaDoesNotGrantACounter() {
         harness.addToBattlefield(player1, new GuildmagesForum());
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.activateAbility(player1, 0, 1, null, null);
         harness.handleListChoice(player1, "BLUE");
-        harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.RED, 1);
-        harness.setHand(player1, List.of(new FreshFacedRecruit()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.setHand(player1, List.of(new BorosSwiftblade()));
 
         harness.castCreature(player1, 0);
         harness.passBothPriorities();
 
-        assertThat(findPermanent(player1, "Fresh-Faced Recruit")
+        assertThat(findPermanent(player1, "Boros Swiftblade")
                 .getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLUE)).isEqualTo(1);
     }

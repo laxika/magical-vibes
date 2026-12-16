@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -37,7 +38,7 @@ class DomriChaosBringerTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
         harness.handleListChoice(player1, "GREEN");
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
-        assertThat(gd.playerManaPools.get(player1.getId()).getRiotGrantingManaTotal()).isEqualTo(1);
+        assertThat(gd.playerManaPools.get(player1.getId()).getRiderManaTotal(new ManaRider.Riot())).isEqualTo(1);
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.setHand(player1, List.of(new TerritorialBoar()));

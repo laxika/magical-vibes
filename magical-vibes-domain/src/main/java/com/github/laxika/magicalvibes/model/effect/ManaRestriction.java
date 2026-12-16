@@ -1,22 +1,40 @@
 package com.github.laxika.magicalvibes.model.effect;
 
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaExpiry;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
+import com.github.laxika.magicalvibes.model.ManaRider;
+import com.github.laxika.magicalvibes.model.ManaUnit;
+import com.github.laxika.magicalvibes.model.filter.CardAllOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
+import com.github.laxika.magicalvibes.model.filter.CardSupertypePredicate;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 
+import java.util.List;
 import java.util.Set;
 
 /**
- * Spending restriction attached to mana produced by {@link AwardRestrictedManaEffect}. Each case
- * routes the produced mana into the matching {@link ManaPool} bucket. The spend side (ManaCost
- * payment, view serialization) keys on those typed buckets, not on this spec, so a restriction is a
- * pure routing key â€” the buckets remain the load-bearing store of restricted mana.
+ * Spending restriction attached to mana produced by {@link AwardRestrictedManaEffect} (CR 106.6). A
+ * {@link SpellRestriction} is carried by the mana units it restricts; every other case routes the produced
+ * mana into the matching {@link ManaPool} bucket, which the spend side keys on.
  */
 public sealed interface ManaRestriction {
 
     /** Adds {@code amount} mana of {@code color} to the pool bucket for this restriction. */
     void applyTo(ManaPool pool, ManaColor color, int amount);
+
+    /**
+     * Adds {@code amount} mana of {@code color} produced by a source with {@code provenance}. Only mana units
+     * keep the provenance; a bucket doesn't.
+     */
+    default void applyTo(ManaPool pool, ManaColor color, int amount, ManaProvenance provenance) {
+        applyTo(pool, color, amount);
+    }
 
     default void applyTo(ManaPool pool, ManaColor color, int amount, CardSubtype sourceChosenSubtype) {
         applyTo(pool, color, amount);
@@ -24,6 +42,36 @@ public sealed interface ManaRestriction {
 
     /** Short human-readable description of the restriction, used in game log lines. */
     String description();
+
+    /**
+     * A restriction carried by the mana units it restricts: the mana can be spent only to cast a spell matching
+     * {@link #spellPredicate()}. The engine decides whether a spell matches; the pool only stores the units.
+     */
+    sealed interface SpellRestriction extends ManaRestriction {
+
+        /** The spells this mana can be spent to cast. */
+        CardPredicate spellPredicate();
+
+        /** The riders every unit of this mana carries. */
+        default Set<ManaRider> riders() {
+            return Set.of();
+        }
+
+        /** The restriction the units carry; restrictions that differ only in their riders share it. */
+        default SpellRestriction unitRestriction() {
+            return this;
+        }
+
+        @Override
+        default void applyTo(ManaPool pool, ManaColor color, int amount) {
+            applyTo(pool, color, amount, ManaProvenance.NONE);
+        }
+
+        @Override
+        default void applyTo(ManaPool pool, ManaColor color, int amount, ManaProvenance provenance) {
+            pool.add(new ManaUnit(color, unitRestriction(), riders(), provenance, ManaExpiry.STEP), amount);
+        }
+    }
 
     /**
      * Mana spendable only on spells of the given card types. Instant+sorcery-only mana routes to the
@@ -460,14 +508,10 @@ public sealed interface ManaRestriction {
      * Mana spendable only to cast legendary spells â€” any spell with the legendary supertype
      * (Untaidake, the Cloud Keeper; Plaza of Heroes). Spell-only: it cannot pay activation costs.
      */
-    record LegendarySpells() implements ManaRestriction {
+    record LegendarySpells() implements SpellRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            if (color == ManaColor.COLORLESS) {
-                pool.addLegendarySpellOnlyColorless(amount);
-            } else {
-                pool.addLegendarySpellOnlyMana(color, amount);
-            }
+        public CardPredicate spellPredicate() {
+            return new CardSupertypePredicate(CardSupertype.LEGENDARY);
         }
 
         @Override
@@ -480,14 +524,20 @@ public sealed interface ManaRestriction {
      * Mana spendable only to cast legendary spells, and the spell it pays for can't be countered
      * (Delighted Halfling).
      */
-    record LegendarySpellsUncounterable() implements ManaRestriction {
+    record LegendarySpellsUncounterable() implements SpellRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            if (color == ManaColor.COLORLESS) {
-                pool.addLegendarySpellOnlyColorless(amount);
-            } else {
-                pool.addLegendarySpellOnlyMana(color, amount, true);
-            }
+        public CardPredicate spellPredicate() {
+            return new LegendarySpells().spellPredicate();
+        }
+
+        @Override
+        public Set<ManaRider> riders() {
+            return Set.of(new ManaRider.CantBeCountered(false));
+        }
+
+        @Override
+        public SpellRestriction unitRestriction() {
+            return new LegendarySpells();
         }
 
         @Override
@@ -585,10 +635,11 @@ public sealed interface ManaRestriction {
      * unlike {@link SubtypeSpells} â€” it cannot pay for noncreature spells of that subtype or for
      * activated abilities.
      */
-    record SubtypeCreatureSpells(CardSubtype subtype) implements ManaRestriction {
+    record SubtypeCreatureSpells(CardSubtype subtype) implements SpellRestriction {
         @Override
-        public void applyTo(ManaPool pool, ManaColor color, int amount) {
-            pool.addSubtypeCreatureMana(subtype, color, amount);
+        public CardPredicate spellPredicate() {
+            return new CardAllOfPredicate(List.of(new CardTypePredicate(CardType.CREATURE),
+                    new CardSubtypePredicate(subtype)));
         }
 
         @Override

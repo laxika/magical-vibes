@@ -68,6 +68,9 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaExpiry;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
+import com.github.laxika.magicalvibes.model.ManaCopyRider;
+import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -1266,6 +1269,49 @@ class GameDataDeepCopyTest {
 
         assertThat(gd.playerManaPools.get(player1.getId()).getSnowMana(ManaColor.GREEN)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getTreasureManaTotal()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Deep copy keeps each mana's restriction and riders, independently of the original")
+    void deepCopyKeepsManaRestrictionsAndRiders() {
+        ManaPool pool = gd.playerManaPools.get(player1.getId());
+        new ManaRestriction.LegendarySpellsUncounterable().applyTo(pool, ManaColor.WHITE, 1);
+        pool.add(ManaColor.RED, 1);
+        pool.addRider(ManaColor.RED, 1, new ManaRider.Riot());
+
+        GameData copy = gd.simulationCopy();
+        ManaPool copiedPool = copy.playerManaPools.get(player1.getId());
+
+        assertThat(copiedPool.getLegendarySpellOnlyMana(ManaColor.WHITE)).isEqualTo(1);
+        assertThat(copiedPool.getRiderManaTotal(new ManaRider.CantBeCountered(false))).isEqualTo(1);
+        assertThat(copiedPool.getRiderMana(new ManaRider.Riot(), ManaColor.RED)).isEqualTo(1);
+
+        copiedPool.remove(ManaColor.RED);
+        copiedPool.clear();
+
+        assertThat(pool.getLegendarySpellOnlyMana(ManaColor.WHITE)).isEqualTo(1);
+        assertThat(pool.getRiderMana(new ManaRider.Riot(), ManaColor.RED)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Deep copy keeps the riders a payment spends first and the unclaimed spent copy-rider mana, independently")
+    void deepCopyKeepsFiringRidersAndSpentCopyRiderMana() {
+        ManaPool pool = gd.playerManaPools.get(player1.getId());
+        ManaRider copyRider = new ManaRider.Copy(ManaCopyRider.SPELL_OR_ABILITY);
+        pool.add(ManaColor.BLUE, 2);
+        pool.addRider(ManaColor.BLUE, 2, copyRider);
+        pool.remove(ManaColor.BLUE);
+        pool.setFiringRiders(Set.of(copyRider));
+
+        GameData copy = gd.simulationCopy();
+        ManaPool copiedPool = copy.playerManaPools.get(player1.getId());
+
+        assertThat(copiedPool.getFiringRiders()).containsExactly(copyRider);
+        assertThat(copiedPool.takeSpentCopyGrantingMana(ManaCopyRider.SPELL_OR_ABILITY)).isEqualTo(1);
+        copiedPool.setFiringRiders(Set.of());
+
+        assertThat(pool.getFiringRiders()).containsExactly(copyRider);
+        assertThat(pool.takeSpentCopyGrantingMana(ManaCopyRider.SPELL_OR_ABILITY)).isEqualTo(1);
     }
 
     @Test

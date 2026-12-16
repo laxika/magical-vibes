@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -206,20 +207,38 @@ public class LandManaReplacementService {
     /**
      * Finishes an event whose last replacement was chosen through a prompt. Returns the single
      * color to add through the mana-color choice handler, or {@code null} after asking the player
-     * to choose among several colors. Either way the event's copy and spend riders go on the mana it adds.
+     * to choose among several colors. Either way the event's copy and spend riders go on the mana it adds:
+     * unrestricted mana the choice handler adds for the land picks them up as it lands; the caller puts them on
+     * other mana with {@link #tagRiders} once it is in the pool.
      */
     public ManaColor finishAfterChoice(GameData gameData, LandManaEvent event) {
         if (event.colors().size() == 1) {
-            ManaColor color = event.colors().iterator().next();
-            ManaPool pool = gameData.playerManaPools.get(event.playerId());
-            for (ManaCopyRider rider : event.copyRiders()) {
-                pool.addCopyGrantingMana(rider, color, event.amount());
+            if (event.restriction() == null && !event.spellOnly()) {
+                markPendingRiders(gameData, event);
             }
-            tagSpendRiders(pool, event, color);
-            return color;
+            return event.colors().iterator().next();
         }
         askForColor(gameData, event);
         return null;
+    }
+
+    /** Puts {@code event}'s copy and spend riders on the {@code color} mana it added, now in the pool (CR 106.6a). */
+    public void tagRiders(GameData gameData, LandManaEvent event, ManaColor color) {
+        ManaPool pool = gameData.playerManaPools.get(event.playerId());
+        for (ManaCopyRider rider : event.copyRiders()) {
+            pool.addRider(color, event.amount(), new ManaRider.Copy(rider));
+        }
+        tagSpendRiders(pool, event, color);
+    }
+
+    /** Leaves {@code event}'s riders for the mana its land adds after a color choice to pick up as it lands. */
+    private static void markPendingRiders(GameData gameData, LandManaEvent event) {
+        for (ManaCopyRider rider : event.copyRiders()) {
+            gameData.markPendingCopyRiderManaChoice(event.permanentId(), rider, event.amount());
+        }
+        for (AwardHasteGrantingManaEffect rider : event.spendRiders()) {
+            gameData.markPendingSpendRiderManaChoice(event.permanentId(), rider, event.amount());
+        }
     }
 
     private void addOrAskForColor(GameData gameData, LandManaEvent event) {
@@ -231,7 +250,6 @@ public class LandManaReplacementService {
         ManaColor color = event.colors().iterator().next();
         int amount = event.amount();
         ManaPool pool = gameData.playerManaPools.get(event.playerId());
-        tagSpendRiders(pool, event, color);
         if (event.restriction() != null) {
             event.restriction().applyTo(pool, color, amount);
             return;
@@ -253,6 +271,7 @@ public class LandManaReplacementService {
         if (event.spellOnly()) {
             pool.addSpellOnlyMana(color, amount);
         }
+        tagSpendRiders(pool, event, color);
     }
 
     /** CR 106.6a: the mana ability's "if that mana is spent on ..." riders go on all the mana the replacements made. */
@@ -288,12 +307,7 @@ public class LandManaReplacementService {
                     .withReplacementsApplied();
             if (!event.copyRiders().isEmpty() || !event.spendRiders().isEmpty()) {
                 production = production.withSourcePermanentId(event.permanentId());
-                for (ManaCopyRider rider : event.copyRiders()) {
-                    gameData.markPendingCopyRiderManaChoice(event.permanentId(), rider, event.amount());
-                }
-                for (AwardHasteGrantingManaEffect rider : event.spendRiders()) {
-                    gameData.markPendingSpendRiderManaChoice(event.permanentId(), rider, event.amount());
-                }
+                markPendingRiders(gameData, event);
             }
             context = production;
         }

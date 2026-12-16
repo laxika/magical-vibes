@@ -31,6 +31,9 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
+import com.github.laxika.magicalvibes.model.ManaProvenance;
+import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingManaActivation;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
@@ -1628,15 +1631,20 @@ public class ChoiceHandlerService {
                 }
                 if (mana.restriction() != null) {
                     mana.restriction().applyTo(gameData.playerManaPools.get(mana.playerId()), color, mana.amount());
+                    landManaReplacementService.tagRiders(gameData, mana, color);
                     inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
                 } else if (mana.spellOnly()) {
                     handleSpellOnlyManaColorChosen(gameData, player, color.name(),
                             new ChoiceContext.SpellOnlyManaColorChoice(mana.playerId(),
                                     mana.production().fromCreature(), mana.amount(), false).withReplacementsApplied());
+                    landManaReplacementService.tagRiders(gameData, mana, color);
                 } else {
-                    handleManaColorChosen(gameData, player, color.name(),
-                            mana.production().withAmount(mana.amount()).withReplacementsApplied(),
-                            List.of(color.name()));
+                    ChoiceContext.ManaColorChoice production = mana.production().withAmount(mana.amount())
+                            .withReplacementsApplied();
+                    if (!mana.copyRiders().isEmpty() || !mana.spendRiders().isEmpty()) {
+                        production = production.withSourcePermanentId(mana.permanentId());
+                    }
+                    handleManaColorChosen(gameData, player, color.name(), production, List.of(color.name()));
                 }
             }
             case LifeGainEvent gain -> {
@@ -1892,7 +1900,7 @@ public class ChoiceHandlerService {
             }
         } else if (ctx.grantsRiot()) {
             manaPool.add(manaColor, 1);
-            manaPool.addRiotGrantingMana(manaColor, 1);
+            manaPool.addRider(manaColor, 1, new ManaRider.Riot());
             if (ctx.fromArtifactSource()) {
                 manaPool.addArtifactSourceManaTag(manaColor, 1);
             }
@@ -2080,7 +2088,8 @@ public class ChoiceHandlerService {
             log.info("Game {} - {} adds {} {} creature-spell-only mana", gameData.id, player.getUsername(), amount, colorName.toLowerCase());
         } else if (ctx.grantsAdditionalPlusOneCounter()) {
             manaPool.add(manaColor, amount);
-            manaPool.addAdditionalCounterGrantingMana(manaColor, amount);
+            manaPool.addRider(manaColor, amount,
+                    new ManaRider.AdditionalCounter(ManaRider.CounterSpells.MULTICOLORED_CREATURE));
             if (ctx.fromArtifactSource()) {
                 manaPool.addArtifactSourceManaTag(manaColor, amount);
             }
@@ -2127,8 +2136,9 @@ public class ChoiceHandlerService {
             tagLegendarySourceMana(gameData, ctx.sourcePermanentId(), manaPool, manaColor, amount);
             tagMulticoloredSourceMana(gameData, ctx.sourcePermanentId(), manaPool, manaColor, amount);
             for (ManaCopyRider rider : ManaCopyRider.values()) {
-                manaPool.addCopyGrantingMana(rider, manaColor,
-                        gameData.consumePendingCopyRiderManaChoice(ctx.sourcePermanentId(), rider, amount));
+                manaPool.addRider(manaColor,
+                        gameData.consumePendingCopyRiderManaChoice(ctx.sourcePermanentId(), rider, amount),
+                        new ManaRider.Copy(rider));
             }
             gameData.consumePendingSpendRiderManaChoice(ctx.sourcePermanentId(), manaPool, manaColor, amount);
             if (ctx.tracksSourceForSpellCastTriggers() && ctx.sourcePermanentId() != null) {
@@ -2208,7 +2218,8 @@ public class ChoiceHandlerService {
 
         ManaPool manaPool = gameData.playerManaPools.get(ctx.playerId());
         manaPool.add(manaColor, ctx.amount());
-        manaPool.addNonHumanAdditionalCounterGrantingMana(manaColor, ctx.amount());
+        manaPool.addRider(manaColor, ctx.amount(),
+                new ManaRider.AdditionalCounter(ManaRider.CounterSpells.NON_HUMAN_CREATURE));
         if (ctx.fromCreature()) {
             manaPool.addCreatureMana(manaColor, ctx.amount());
         }
@@ -2238,7 +2249,8 @@ public class ChoiceHandlerService {
 
         ManaPool manaPool = gameData.playerManaPools.get(ctx.playerId());
         manaPool.add(manaColor, ctx.amount());
-        manaPool.addCreatureAdditionalCounterGrantingMana(manaColor, ctx.amount());
+        manaPool.addRider(manaColor, ctx.amount(),
+                new ManaRider.AdditionalCounter(ManaRider.CounterSpells.CREATURE));
         if (ctx.fromCreature()) {
             manaPool.addCreatureMana(manaColor, ctx.amount());
         }
@@ -2268,7 +2280,7 @@ public class ChoiceHandlerService {
         UUID recipientId = ctx.recipientPlayerId() != null ? ctx.recipientPlayerId() : ctx.playerId();
         ManaPool manaPool = gameData.playerManaPools.get(recipientId);
         manaPool.add(manaColor, ctx.amount());
-        manaPool.addCommanderCounterGrantingMana(manaColor, ctx.amount());
+        manaPool.addRider(manaColor, ctx.amount(), new ManaRider.CommanderCounters());
         if (parkedActivation != null && parkedActivation.playerId().equals(ctx.playerId())) {
             completeParkedManaActivation(gameData, parkedActivation, ctx.playerId(), ctx.amount());
         }
@@ -2419,7 +2431,7 @@ public class ChoiceHandlerService {
 
         ManaPool manaPool = gameData.playerManaPools.get(ctx.playerId());
         manaPool.add(manaColor, ctx.amount());
-        manaPool.addCommanderCounterGrantingMana(manaColor, ctx.amount());
+        manaPool.addRider(manaColor, ctx.amount(), new ManaRider.CommanderCounters());
 
         if (parkedActivation != null && parkedActivation.playerId().equals(ctx.playerId())) {
             completeParkedManaActivation(gameData, parkedActivation, ctx.playerId(), ctx.amount());
@@ -2487,7 +2499,8 @@ public class ChoiceHandlerService {
         gameData.interaction.clearAwaitingInput();
         ManaPool manaPool = gameData.playerManaPools.get(ctx.playerId());
         int amount = ctx.sameColor() ? ctx.amount() : 1;
-        ctx.restriction().applyTo(manaPool, manaColor, amount);
+        ctx.restriction().applyTo(manaPool, manaColor, amount,
+                ctx.fromCreature() ? ManaProvenance.of(ManaSourceTrait.CREATURE) : ManaProvenance.NONE);
 
         int remaining = ctx.amount() - amount;
         if (remaining > 0) {

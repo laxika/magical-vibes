@@ -624,13 +624,25 @@ public class ManaCost {
                 .acceptingIf(instantSorceryOnlyColorlessContext, ManaSpendContext.Bucket.INSTANT_SORCERY)
                 .acceptingIf(creatureSpellOnlyContext, ManaSpendContext.Bucket.CREATURE_SPELL)
                 .acceptingIf(artifactAbilityOnlyContext, ManaSpendContext.Bucket.ARTIFACT_ABILITY)
-                .acceptingIf(legendarySpellOnlyContext, ManaSpendContext.Bucket.LEGENDARY_SPELL)
                 .acceptingIf(manaValueAtLeastFourContext, ManaSpendContext.Bucket.MANA_VALUE_AT_LEAST_FOUR)
                 .acceptingIf(powerstoneContext, ManaSpendContext.Bucket.POWERSTONE)
                 .acceptingIf(colorlessSpellOrPermanentAbilityContext,
                         ManaSpendContext.Bucket.COLORLESS_SPELL_OR_PERMANENT_ABILITY)
-                .withSubtypes(subtypeCreatureContext, subtypeSpellOrAbilityContext, subtypeSpellOnlyContext,
+                .acceptingRestrictions(legacyRestrictions(legendarySpellOnlyContext, subtypeCreatureContext))
+                .withSubtypes(subtypeSpellOrAbilityContext, subtypeSpellOnlyContext,
                         subtypeCreatureSourceSpellOrAbilityContext, subtypeOrPlaneswalkerSpellContext);
+    }
+
+    /** The mana-unit restrictions a payment described by the legacy flags accepts. */
+    private static Set<ManaRestriction> legacyRestrictions(boolean legendarySpell, Set<CardSubtype> subtypeCreature) {
+        Set<ManaRestriction> restrictions = new HashSet<>();
+        if (legendarySpell) {
+            restrictions.add(new ManaRestriction.LegendarySpells());
+        }
+        if (subtypeCreature != null) {
+            subtypeCreature.forEach(subtype -> restrictions.add(new ManaRestriction.SubtypeCreatureSpells(subtype)));
+        }
+        return restrictions;
     }
 
     public boolean canPay(ManaPool pool) {
@@ -1405,9 +1417,10 @@ public class ManaCost {
     }
 
     /**
-     * The plain supplies that can pay a hybrid symbol of {@code colors}: mana of one of the symbol's own colors
-     * before mana paying under a spending permission, then the color with the most mana left, then the earlier
-     * color, then the supply spent first.
+     * The plain supplies that can pay a hybrid symbol of {@code colors}: mana whose rider fires first and mana
+     * whose riders can't fire last, then mana of one of the symbol's own colors before mana paying under a
+     * spending permission, then the color with the most mana left, then the earlier color, then the supply spent
+     * first.
      */
     private static List<Integer> hybridCandidates(Set<ManaColor> colors, ManaPaymentSolver.Permissions permissions,
                                                   PlainLeft remaining) {
@@ -1420,7 +1433,8 @@ public class ManaCost {
                 candidates.add(s);
             }
         }
-        candidates.sort(Comparator.comparing((Integer s) -> !colors.contains(supplies.get(s).color()))
+        candidates.sort(Comparator.comparingInt((Integer s) -> riderTier(supplies.get(s)))
+                .thenComparing((Integer s) -> !colors.contains(supplies.get(s).color()))
                 .thenComparing(Comparator.comparingInt((Integer s) -> remaining.available(supplies.get(s).color()))
                         .reversed())
                 .thenComparingInt(s -> supplies.get(s).color().ordinal())
@@ -1443,15 +1457,17 @@ public class ManaCost {
     }
 
     /**
-     * Picks the unrestricted mana for the generic mana the plan pays with it: mana that pays generic costs as
-     * colorless first (it can pay nothing else), then repeatedly the color with the most mana left, ties going to
-     * a color in {@code preferredColors} and then to the earlier color.
+     * Picks the unrestricted mana for the generic mana the plan pays with it: mana whose rider fires first and mana
+     * whose riders can't fire last, then mana that pays generic costs as colorless (it can pay nothing else), then
+     * repeatedly the color with the most mana left, ties going to a color in {@code preferredColors} and then to
+     * the earlier color.
      */
     private static void payGenericFromPlain(ManaPool pool, ManaPaymentSolver.Permissions permissions,
                                             int genericOwed, PlainLeft remaining,
                                             Set<ManaColor> preferredColors) {
         for (int i = 0; i < genericOwed; i++) {
             ManaColor best = null;
+            int bestTier = 0;
             boolean bestAsColorless = false;
             int bestAmount = 0;
             for (ManaColor color : ManaColor.values()) {
@@ -1459,13 +1475,16 @@ public class ManaCost {
                 if (amount <= 0) {
                     continue;
                 }
+                int tier = riderTier(remaining.supplies.get(remaining.supplyOf(color)));
                 boolean asColorless = permissions.paysGenericAsColorless(color);
                 if (best == null
-                        || asColorless && !bestAsColorless
+                        || tier < bestTier
+                        || tier == bestTier && (asColorless && !bestAsColorless
                         || asColorless == bestAsColorless && (amount > bestAmount
                         || amount == bestAmount && !preferredColors.contains(best)
-                        && preferredColors.contains(color))) {
+                        && preferredColors.contains(color)))) {
                     best = color;
+                    bestTier = tier;
                     bestAsColorless = asColorless;
                     bestAmount = amount;
                 }
@@ -1552,10 +1571,12 @@ public class ManaCost {
     }
 
     /**
-     * The mana {@code request} may spend: the pool's unrestricted units grouped into a few kinds (by color, and by
-     * snow or legendary source only when the cost or a permission tells those apart), and the restricted mana the
-     * payment accepts, each with a spend rank: restricted mana before unrestricted mana, narrower restrictions
-     * first, and mana a later {S} or legendary-source symbol needs last.
+     * The mana {@code request} may spend: the pool's unrestricted units grouped into a few kinds (by color, by the
+     * riders they carry, and by snow or legendary source only when the cost or a permission tells those apart),
+     * and the restricted mana the payment accepts, each with a spend rank: mana whose rider fires for this payment
+     * first and mana whose riders can't fire last (see {@link ManaPool#setFiringRiders}), then restricted mana
+     * before unrestricted mana, narrower restrictions first, and mana a later {S} or legendary-source symbol
+     * needs last.
      */
     private Supplies supplies(ManaPool pool, Request request) {
         boolean splitSnow = snowCost > 0 || pool.isSnowManaSpendableAsAnyColor();
@@ -1566,35 +1587,45 @@ public class ManaCost {
             case BASIC_LAND -> unit -> unit.has(ManaSourceTrait.BASIC_LAND);
             default -> null;
         };
-        int[][][] counts = new int[ManaColor.values().length][2][2];
+        Set<ManaRider> firing = pool.getFiringRiders();
+        int[][][][] counts = new int[ManaColor.values().length][RIDER_TIERS][2][2];
+        List<ManaPaymentSolver.Supply> restrictedUnits = new ArrayList<>();
         for (Map.Entry<ManaUnit, Integer> entry : pool.getUnits().entrySet()) {
             ManaUnit unit = entry.getKey();
+            if (!unit.isUnrestricted()) {
+                if (source == PlainSource.ALL && request.context().accepts(unit.restriction())) {
+                    addRestrictedUnit(pool, unit, entry.getValue(), firing, restrictedUnits);
+                }
+                continue;
+            }
             if (sourceFilter != null && !sourceFilter.test(unit)) {
                 continue;
             }
             int snow = splitSnow && unit.has(ManaSourceTrait.SNOW) ? 1 : 0;
             int legendary = splitLegendary && unit.has(ManaSourceTrait.LEGENDARY) ? 1 : 0;
-            counts[unit.color().ordinal()][snow][legendary] += entry.getValue();
+            counts[unit.color().ordinal()][ManaUnitStore.riderTier(unit, firing)][snow][legendary] += entry.getValue();
         }
         List<ManaPaymentSolver.Supply> list = new ArrayList<>();
         int[] colorCaps = new int[ManaColor.values().length];
         int rawTotal = 0;
         for (ManaColor color : ManaColor.values()) {
             int raw = 0;
-            for (int snow = 0; snow < 2; snow++) {
-                for (int legendary = 0; legendary < 2; legendary++) {
-                    int amount = counts[color.ordinal()][snow][legendary];
-                    if (amount <= 0) {
-                        continue;
+            for (int tier = 0; tier < RIDER_TIERS; tier++) {
+                for (int snow = 0; snow < 2; snow++) {
+                    for (int legendary = 0; legendary < 2; legendary++) {
+                        int amount = counts[color.ordinal()][tier][snow][legendary];
+                        if (amount <= 0) {
+                            continue;
+                        }
+                        raw += amount;
+                        boolean isSnow = snow == 1;
+                        boolean isLegendary = legendary == 1;
+                        int rank = tier * RIDER_TIER_RANK + PLAIN_RANK + (isSnow && snowCost > 0 ? 1 : 0)
+                                + (isLegendary && legendarySourceCost > 0 ? 1 : 0);
+                        list.add(new ManaPaymentSolver.Supply(color, amount, true, isSnow, isLegendary,
+                                ManaPaymentSolver.Scope.ANY, rank, plainUnits(color, tier, firing, splitSnow, isSnow,
+                                splitLegendary, isLegendary, sourceFilter), null));
                     }
-                    raw += amount;
-                    boolean isSnow = snow == 1;
-                    boolean isLegendary = legendary == 1;
-                    int rank = PLAIN_RANK + (isSnow && snowCost > 0 ? 1 : 0)
-                            + (isLegendary && legendarySourceCost > 0 ? 1 : 0);
-                    list.add(new ManaPaymentSolver.Supply(color, amount, true, isSnow, isLegendary,
-                            ManaPaymentSolver.Scope.ANY, rank,
-                            plainUnits(color, splitSnow, isSnow, splitLegendary, isLegendary, sourceFilter), null));
                 }
             }
             colorCaps[color.ordinal()] = Math.max(0, switch (source) {
@@ -1609,6 +1640,7 @@ public class ManaCost {
             case BASIC_LAND -> rawTotal;
             default -> Math.min(rawTotal, pool.getTotal());
         });
+        list.addAll(restrictedUnits);
         if (source == PlainSource.ALL) {
             addRestrictedSupplies(pool, request.context(), list);
         }
@@ -1618,10 +1650,46 @@ public class ManaCost {
     /** Spend rank of unrestricted mana: after every restricted mana the payment accepts. */
     private static final int PLAIN_RANK = 40;
 
-    private static Predicate<ManaUnit> plainUnits(ManaColor color, boolean splitSnow, boolean snow,
+    /** Spend rank of restricted mana units that only legendary spells can spend. */
+    private static final int LEGENDARY_SPELL_RANK = 12;
+
+    /** Spend rank of restricted mana units that only creature spells of one subtype can spend. */
+    private static final int SUBTYPE_CREATURE_SPELL_RANK = 4;
+
+    /** How many rider tiers {@link ManaUnitStore#riderTier} tells apart. */
+    private static final int RIDER_TIERS = 3;
+
+    /**
+     * The rank one rider tier adds: more than any other rank, so mana whose rider fires is spent before any mana
+     * without one, and mana whose riders can't fire after all other mana.
+     */
+    private static final int RIDER_TIER_RANK = 100;
+
+    /** The rider tier of a supply's mana, as {@link ManaUnitStore#riderTier} gives it. */
+    private static int riderTier(ManaPaymentSolver.Supply supply) {
+        return supply.rank() / RIDER_TIER_RANK;
+    }
+
+    /** Rider tier of restricted mana still kept in pool buckets, which carries no riders. */
+    private static final int BUCKET_RIDER_TIER = 1;
+
+    /** Adds one kind of restricted mana unit the payment accepts, spent exactly as that unit. */
+    private static void addRestrictedUnit(ManaPool pool, ManaUnit unit, int amount, Set<ManaRider> firing,
+                                          List<ManaPaymentSolver.Supply> list) {
+        int restrictionRank = unit.restriction() instanceof ManaRestriction.SubtypeCreatureSpells
+                ? SUBTYPE_CREATURE_SPELL_RANK : LEGENDARY_SPELL_RANK;
+        int rank = ManaUnitStore.riderTier(unit, firing) * RIDER_TIER_RANK + restrictionRank;
+        list.add(new ManaPaymentSolver.Supply(unit.color(), amount, false, unit.has(ManaSourceTrait.SNOW),
+                unit.has(ManaSourceTrait.LEGENDARY), ManaPaymentSolver.Scope.ANY, rank, null,
+                n -> pool.spend(unit, n)));
+    }
+
+    private static Predicate<ManaUnit> plainUnits(ManaColor color, int riderTier, Set<ManaRider> firing,
+                                                  boolean splitSnow, boolean snow,
                                                   boolean splitLegendary, boolean legendary,
                                                   Predicate<ManaUnit> sourceFilter) {
         return unit -> unit.color() == color
+                && ManaUnitStore.riderTier(unit, firing) == riderTier
                 && (!splitSnow || unit.has(ManaSourceTrait.SNOW) == snow)
                 && (!splitLegendary || unit.has(ManaSourceTrait.LEGENDARY) == legendary)
                 && (sourceFilter == null || sourceFilter.test(unit));
@@ -1662,7 +1730,8 @@ public class ManaCost {
     private static void addOne(List<ManaPaymentSolver.Supply> list, ManaColor color, int rank,
                                ManaPaymentSolver.Scope scope, int amount, IntConsumer spend) {
         if (amount > 0) {
-            list.add(new ManaPaymentSolver.Supply(color, amount, false, false, false, scope, rank, null, spend));
+            list.add(new ManaPaymentSolver.Supply(color, amount, false, false, false, scope,
+                    BUCKET_RIDER_TIER * RIDER_TIER_RANK + rank, null, spend));
         }
     }
 
@@ -1684,11 +1753,6 @@ public class ManaCost {
             addPerColor(list, 2, any, pool::getCumulativeUpkeepOnlyColored, pool::removeCumulativeUpkeepOnlyColored);
             addOne(list, ManaColor.COLORLESS, 3, any, pool.getCumulativeUpkeepOnlyColorless(),
                     pool::removeCumulativeUpkeepOnlyColorless);
-        }
-        Set<CardSubtype> creature = context.subtypeCreature();
-        if (!creature.isEmpty()) {
-            addPerColor(list, 4, any, color -> pool.getSubtypeCreatureManaForColor(creature, color),
-                    (color, n) -> pool.removeSubtypeCreatureMana(creature, color, n));
         }
         Set<CardSubtype> spellOnly = context.subtypeSpellOnly();
         if (!spellOnly.isEmpty()) {
@@ -1723,11 +1787,6 @@ public class ManaCost {
         if (manaValueAtLeastFour) {
             addPerColor(list, 11, any, pool::getManaValueAtLeastFourOnlyMana,
                     pool::removeManaValueAtLeastFourOnlyMana);
-        }
-        if (context.accepts(ManaSpendContext.Bucket.LEGENDARY_SPELL)) {
-            addOne(list, ManaColor.COLORLESS, 12, any, pool.getLegendarySpellOnlyColorless(),
-                    pool::removeLegendarySpellOnlyColorless);
-            addPerColor(list, 13, any, pool::getLegendarySpellOnlyMana, pool::removeLegendarySpellOnlyMana);
         }
         if (context.accepts(ManaSpendContext.Bucket.MYR)) {
             addOne(list, ManaColor.COLORLESS, 14, any, pool.getMyrOnlyColorless(), pool::removeMyrOnlyColorless);

@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -68,7 +69,7 @@ public class AwardManaOfColorsEffectHandler implements NormalEffectHandlerBean {
             ManaPool pool = gameData.playerManaPools.get(controllerId);
             pool.add(manaColor, picks);
             if (e.grantsRiot()) {
-                pool.addRiotGrantingMana(manaColor, picks);
+                pool.addRider(manaColor, picks, new ManaRider.Riot());
             }
             if (fromCreature) {
                 pool.addCreatureMana(manaColor, picks);

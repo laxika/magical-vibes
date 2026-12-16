@@ -190,6 +190,7 @@ import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
+import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -3961,7 +3962,7 @@ public class AbilityActivationService {
             if (pool != null) {
                 pool.setBlueSpendableAsAnyColorForActivatedAbilities(previousBlueSpendPermission);
                 pool.setAllManaSpendableAsAnyColorForActivatedAbilities(previousAllManaSpendPermission);
-                pool.setCopyGrantingManaHeldBack(Set.of());
+                pool.setFiringRiders(Set.of());
             }
             if (pool != null && !withheldSpellOnlyMana.isEmpty()) {
                 pool.restoreSpellOnlyMana(withheldSpellOnlyMana);
@@ -4105,10 +4106,9 @@ public class AbilityActivationService {
         if (activationPool != null) {
             activationPool.setAllManaSpendableAsAnyColorForActivatedAbilities(
                     gameQueryService.canSpendManaAsAnyColorForActivatedAbilities(gameData, permanent, ability));
-            // Copy-rider mana that can't fire for this ability is the last mana its controller spends.
-            activationPool.setCopyGrantingManaHeldBack(isManaAbility(ability, ability.getEffects())
-                    ? EnumSet.allOf(ManaCopyRider.class)
-                    : EnumSet.of(ManaCopyRider.INSTANT_OR_SORCERY_SPELL, ManaCopyRider.RED_INSTANT_OR_SORCERY_SPELL));
+            // Mana whose rider fires for this ability is spent first, mana whose riders can't fire last.
+            activationPool.setFiringRiders(ManaSpendRules.firingForAbility(activationPool,
+                    isManaAbility(ability, ability.getEffects())));
         }
         if (ability.getRequiredXSourceCounterType() != null
                 && effectiveXValue != permanent.getCounterCount(ability.getRequiredXSourceCounterType())) {
@@ -9201,7 +9201,7 @@ public class AbilityActivationService {
                 .acceptingIf(powerstoneContext, ManaSpendContext.Bucket.POWERSTONE)
                 .acceptingIf(colorlessPermanentContext,
                         ManaSpendContext.Bucket.COLORLESS_SPELL_OR_PERMANENT_ABILITY)
-                .withSubtypes(Set.of(), subtypeSpellOrAbilityContext, Set.of(),
+                .withSubtypes(subtypeSpellOrAbilityContext, Set.of(),
                         subtypeCreatureSourceSpellOrAbilityContext, Set.of());
     }
 

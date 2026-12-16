@@ -27,6 +27,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -1283,8 +1284,8 @@ public class ActivatedAbilityExecutionService {
         for (CardEffect effect : effects) {
             if (effect instanceof ManaCopyRiderEffect copyRider) {
                 for (ManaColor color : ManaColor.values()) {
-                    pool.addCopyGrantingMana(copyRider.rider(), color,
-                            Math.max(0, pool.get(color) - before.getOrDefault(color, 0)));
+                    pool.addRider(color, Math.max(0, pool.get(color) - before.getOrDefault(color, 0)),
+                            new ManaRider.Copy(copyRider.rider()));
                 }
             }
         }
@@ -1667,7 +1668,7 @@ public class ActivatedAbilityExecutionService {
                     }
                     pool.add(manaColor, picks, provenance);
                     if (ofColors.grantsRiot()) {
-                        pool.addRiotGrantingMana(manaColor, picks);
+                        pool.addRider(manaColor, picks, new ManaRider.Riot());
                     }
                 } else {
                     // Each of the `picks` mana is chosen individually from the fixed color list; the

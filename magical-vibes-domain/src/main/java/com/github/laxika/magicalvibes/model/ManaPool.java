@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,8 +18,21 @@ import java.util.function.Predicate;
 
 public class ManaPool {
 
-    /** The mana units in this pool: unrestricted mana with its provenance and expiry. */
+    /**
+     * The mana units in this pool, each with its restriction, riders, provenance and expiry. Mana whose
+     * restriction is still kept in a bucket below is not among them yet.
+     */
     private final ManaUnitStore units;
+    /**
+     * The riders that fire for the payment in progress (CR 106.6), as the engine decided for what is being
+     * paid for: mana carrying one is spent first, mana whose riders can't fire last. Empty outside a payment.
+     */
+    private Set<ManaRider> firingRiders = Set.of();
+    /**
+     * How many units carrying each copy rider were spent since the spell or ability they paid for last claimed them
+     * ({@link #takeSpentCopyGrantingMana}). Each unit is its own delayed trigger (CR 106.6a).
+     */
+    private final EnumMap<ManaCopyRider, Integer> spentCopyRiderMana = new EnumMap<>(ManaCopyRider.class);
     /** Traits whose mana the payment in progress spends last, keeping it for a later part of the cost. */
     private final EnumSet<ManaSourceTrait> keptTraits = EnumSet.noneOf(ManaSourceTrait.class);
     /** The spend logs open on this pool, innermost last; every spent unit is recorded in each. */
@@ -62,55 +76,6 @@ public class ManaPool {
     private final EnumMap<ManaColor, Integer> nonartifactSpellProhibitedMana = new EnumMap<>(ManaColor.class);
     /** Nonartifact-spell-prohibited mana temporarily promoted during a resolution-time cost payment. */
     private final EnumMap<ManaColor, Integer> promotedNonartifactSpellProhibitedMana = new EnumMap<>(ManaColor.class);
-    /**
-     * Mana carrying the rider "if that mana is spent on a creature spell, it gains haste until end of
-     * turn" (Generator Servant). Like {@link #spellOnlyMana} this is a tag on a subset of the regular
-     * {@link #pool} — the mana itself is unrestricted — and is never counted towards any total.
-     * {@link #remove(ManaColor)} spends the tagged mana first, so the caster always gets the rider
-     * when the pool holds both tagged and untagged mana of that color.
-     */
-    private final EnumMap<ManaColor, Integer> hasteGrantingMana = new EnumMap<>(ManaColor.class);
-    /** Mana carrying a haste rider that lasts as long as the creature stays on the battlefield (Hall of the Bandit Lord). */
-    private final EnumMap<ManaColor, Integer> permanentHasteGrantingMana = new EnumMap<>(ManaColor.class);
-    /** Mana carrying a haste rider limited to creature spells of a specific subtype. */
-    private final Map<CardSubtype, EnumMap<ManaColor, Integer>> subtypeHasteGrantingMana =
-            new EnumMap<>(CardSubtype.class);
-    /**
-     * Mana carrying the rider "if that mana is spent on an instant or sorcery spell, that spell can't
-     * be countered" (Boseiju, Who Shelters All). Like {@link #hasteGrantingMana} this is a tag on a
-     * subset of the regular {@link #pool} — the mana itself is unrestricted — and is never counted
-     * towards any total. {@link #remove(ManaColor)} spends the tagged mana first, so the caster always
-     * gets the rider when the pool holds both tagged and untagged mana of that color.
-     */
-    private final EnumMap<ManaColor, Integer> uncounterableGrantingMana = new EnumMap<>(ManaColor.class);
-    /** Mana carrying the rider "if spent on a multicolored creature spell, it enters with an additional +1/+1 counter". */
-    private final EnumMap<ManaColor, Integer> additionalCounterGrantingMana = new EnumMap<>(ManaColor.class);
-    /** Mana carrying the rider "if spent on a non-Human creature spell, it enters with an additional +1/+1 counter". */
-    private final EnumMap<ManaColor, Integer> nonHumanAdditionalCounterGrantingMana = new EnumMap<>(ManaColor.class);
-    /** Mana carrying the rider "if spent on a creature spell, it enters with an additional +1/+1 counter". */
-    private final EnumMap<ManaColor, Integer> creatureAdditionalCounterGrantingMana = new EnumMap<>(ManaColor.class);
-    /** Mana carrying the rider "if spent to cast a commander, it enters with additional +1/+1 counters". */
-    private final EnumMap<ManaColor, Integer> commanderCounterGrantingMana = new EnumMap<>(ManaColor.class);
-    /** Mana carrying the rider "if spent on a creature spell, it gains riot". */
-    private final EnumMap<ManaColor, Integer> riotGrantingMana = new EnumMap<>(ManaColor.class);
-    /**
-     * Mana carrying a "when this mana is spent to cast ..., copy that spell" rider, per rider kind
-     * (Sunken Palace, Primal Wellspring, Pyromancer's Goggles). Each unit is its own delayed trigger
-     * (CR 106.6a). Each rider's bucket is an independent tag on a subset of the regular {@link #pool}.
-     */
-    private final EnumMap<ManaCopyRider, EnumMap<ManaColor, Integer>> copyGrantingMana =
-            new EnumMap<>(ManaCopyRider.class);
-    /**
-     * How many {@link #copyGrantingMana} units of each rider were spent since the spell or ability
-     * they paid for last claimed them ({@link #takeSpentCopyGrantingMana}).
-     */
-    private final EnumMap<ManaCopyRider, Integer> spentCopyGrantingMana = new EnumMap<>(ManaCopyRider.class);
-    /**
-     * Riders whose mana its controller would rather not spend on the current payment, because the
-     * rider can't fire for what is being paid for (a mana ability, or an ability for a spell-only
-     * rider): untagged mana of the same color is spent first.
-     */
-    private final EnumSet<ManaCopyRider> copyGrantingManaHeldBack = EnumSet.noneOf(ManaCopyRider.class);
     private int artifactOnlyColorless;
     /** Per-color mana spendable only to cast artifact spells or activate abilities of artifacts (Vedalken Engineer). */
     private final EnumMap<ManaColor, Integer> artifactOnlyMana = new EnumMap<>(ManaColor.class);
@@ -133,12 +98,6 @@ public class ManaPool {
     private int colorlessSpellOnlyColorless;
     /** The subset of colorless-spell-only mana temporarily exposed during an eligible spell payment. */
     private int promotedColorlessSpellOnlyColorless;
-    /** Colorless mana spendable only to cast legendary spells (Untaidake, the Cloud Keeper). */
-    private int legendarySpellOnlyColorless;
-    /** Per-color mana spendable only to cast legendary spells (Plaza of Heroes). */
-    private final EnumMap<ManaColor, Integer> legendarySpellOnlyMana = new EnumMap<>(ManaColor.class);
-    /** Subset of {@link #legendarySpellOnlyMana} whose spell can't be countered (Delighted Halfling). */
-    private final EnumMap<ManaColor, Integer> uncounterableLegendarySpellMana = new EnumMap<>(ManaColor.class);
     private int restrictedRed;
     private int kickedOnlyGreen;
     /** Per-color mana spendable only to cast kicked spells. */
@@ -197,23 +156,10 @@ public class ManaPool {
     private final EnumMap<ManaColor, Integer> outsideStartingDeckSpellOnlyMana = new EnumMap<>(ManaColor.class);
     /** Outside-starting-deck-only mana temporarily promoted during an eligible spell payment. */
     private final EnumMap<ManaColor, Integer> promotedOutsideStartingDeckSpellOnlyMana = new EnumMap<>(ManaColor.class);
-    /** Per-subtype, per-color mana that can only be spent to cast creature spells with a matching subtype (e.g. Pillar of Origins). */
-    private final Map<CardSubtype, EnumMap<ManaColor, Integer>> subtypeCreatureMana = new HashMap<>();
-    /**
-     * The subset of {@link #subtypeCreatureMana} that also makes the spell it pays for uncounterable
-     * (Cavern of Souls). Never counted towards any total — every entry here is already counted in
-     * {@link #subtypeCreatureMana}; this map only records which of that mana carries the rider.
-     */
-    private final Map<CardSubtype, EnumMap<ManaColor, Integer>> uncounterableSubtypeCreatureMana = new HashMap<>();
-    /**
-     * Set when {@link #removeSubtypeCreatureMana} consumed uncounterable-granting mana, so the caster
-     * can mark the spell being paid for uncounterable. Consumed (and reset) per payment.
-     */
-    private boolean spentUncounterableGrantingMana;
     /**
      * Per-subtype, per-color mana that can only be spent to cast spells with a matching subtype OR to
-     * activate abilities of permanents with that subtype (e.g. Smokebraider). Distinct from
-     * {@link #subtypeCreatureMana}, which is spell-only.
+     * activate abilities of permanents with that subtype (e.g. Smokebraider). Distinct from creature-spell
+     * mana of a subtype, which is spell-only.
      */
     private final Map<CardSubtype, EnumMap<ManaColor, Integer>> subtypeSpellOrAbilityMana = new HashMap<>();
     /**
@@ -237,7 +183,7 @@ public class ManaPool {
     private final EnumMap<ManaColor, Integer> partySpellOrAbilityMana = new EnumMap<>(ManaColor.class);
     /**
      * Per-color mana that can only be spent to cast a creature spell of any type (e.g. Ancient
-     * Ziggurat). Distinct from {@link #subtypeCreatureMana}, which is restricted to one chosen
+     * Ziggurat). Distinct from creature-spell mana of a subtype, which is restricted to one chosen
      * creature subtype; this bucket pays for every creature spell.
      */
     private final EnumMap<ManaColor, Integer> creatureSpellOnlyMana = new EnumMap<>(ManaColor.class);
@@ -336,13 +282,6 @@ public class ManaPool {
             promotedArtifactSpellOrAbilityOnlyMana.put(color, 0);
             nonartifactSpellProhibitedMana.put(color, 0);
             promotedNonartifactSpellProhibitedMana.put(color, 0);
-            hasteGrantingMana.put(color, 0);
-            permanentHasteGrantingMana.put(color, 0);
-            uncounterableGrantingMana.put(color, 0);
-            additionalCounterGrantingMana.put(color, 0);
-            creatureAdditionalCounterGrantingMana.put(color, 0);
-            commanderCounterGrantingMana.put(color, 0);
-            riotGrantingMana.put(color, 0);
             flashbackOnlyMana.put(color, 0);
             graveyardOnlyMana.put(color, 0);
             promotedGraveyardOnlyMana.put(color, 0);
@@ -381,7 +320,6 @@ public class ManaPool {
             exiledSpellOnlyMana.put(color, 0);
             devoidSpellOnlyMana.put(color, 0);
             xCostOnlyMana.put(color, 0);
-            legendarySpellOnlyMana.put(color, 0);
         }
     }
 
@@ -403,14 +341,6 @@ public class ManaPool {
         mergeMana(promotedArtifactSpellOrAbilityOnlyMana, source.promotedArtifactSpellOrAbilityOnlyMana);
         mergeMana(nonartifactSpellProhibitedMana, source.nonartifactSpellProhibitedMana);
         mergeMana(promotedNonartifactSpellProhibitedMana, source.promotedNonartifactSpellProhibitedMana);
-        mergeMana(hasteGrantingMana, source.hasteGrantingMana);
-        mergeMana(permanentHasteGrantingMana, source.permanentHasteGrantingMana);
-        mergeMana(uncounterableGrantingMana, source.uncounterableGrantingMana);
-        mergeMana(additionalCounterGrantingMana, source.additionalCounterGrantingMana);
-        mergeMana(nonHumanAdditionalCounterGrantingMana, source.nonHumanAdditionalCounterGrantingMana);
-        mergeMana(creatureAdditionalCounterGrantingMana, source.creatureAdditionalCounterGrantingMana);
-        mergeMana(commanderCounterGrantingMana, source.commanderCounterGrantingMana);
-        mergeMana(riotGrantingMana, source.riotGrantingMana);
         mergeMana(flashbackOnlyMana, source.flashbackOnlyMana);
         mergeMana(graveyardOnlyMana, source.graveyardOnlyMana);
         mergeMana(promotedGraveyardOnlyMana, source.promotedGraveyardOnlyMana);
@@ -425,8 +355,6 @@ public class ManaPool {
         mergeMana(artifactSpellOnlyMana, source.artifactSpellOnlyMana);
         mergeMana(artifactAbilityOnlyMana, source.artifactAbilityOnlyMana);
         mergeMana(colorlessSubtypeSpellOrAbilityMana, source.colorlessSubtypeSpellOrAbilityMana);
-        mergeMana(legendarySpellOnlyMana, source.legendarySpellOnlyMana);
-        mergeMana(uncounterableLegendarySpellMana, source.uncounterableLegendarySpellMana);
         mergeMana(kickedOnlyMana, source.kickedOnlyMana);
         mergeMana(kickedOrInstantSorceryOnlyColored, source.kickedOrInstantSorceryOnlyColored);
         mergeMana(xCostOnlyMana, source.xCostOnlyMana);
@@ -458,11 +386,7 @@ public class ManaPool {
         mergeMana(turnPermanentsFaceUpMana, source.turnPermanentsFaceUpMana);
         mergeMana(exiledSpellOnlyMana, source.exiledSpellOnlyMana);
         mergeMana(devoidSpellOnlyMana, source.devoidSpellOnlyMana);
-        mergeTrackedMana(subtypeHasteGrantingMana, source.subtypeHasteGrantingMana);
-        mergeTrackedMana(copyGrantingMana, source.copyGrantingMana);
         mergeTrackedMana(subtypeOrLegendaryCreatureMana, source.subtypeOrLegendaryCreatureMana);
-        mergeTrackedMana(subtypeCreatureMana, source.subtypeCreatureMana);
-        mergeTrackedMana(uncounterableSubtypeCreatureMana, source.uncounterableSubtypeCreatureMana);
         mergeTrackedMana(subtypeSpellOrAbilityMana, source.subtypeSpellOrAbilityMana);
         anyZoneAbilitySourceSubtypes.addAll(source.anyZoneAbilitySourceSubtypes);
         mergeTrackedMana(subtypeSetSpellOrAbilityMana, source.subtypeSetSpellOrAbilityMana);
@@ -479,7 +403,6 @@ public class ManaPool {
         myrOnlyColorless += source.myrOnlyColorless;
         colorlessSpellOnlyColorless += source.colorlessSpellOnlyColorless;
         promotedColorlessSpellOnlyColorless += source.promotedColorlessSpellOnlyColorless;
-        legendarySpellOnlyColorless += source.legendarySpellOnlyColorless;
         restrictedRed += source.restrictedRed;
         kickedOnlyGreen += source.kickedOnlyGreen;
         kickedOrInstantSorceryOnlyColorless += source.kickedOrInstantSorceryOnlyColorless;
@@ -509,6 +432,8 @@ public class ManaPool {
     public ManaPool(ManaPool source) {
         units = new ManaUnitStore(source.units);
         keptTraits.addAll(source.keptTraits);
+        firingRiders = source.firingRiders;
+        spentCopyRiderMana.putAll(source.spentCopyRiderMana);
         spellOnlyMana.putAll(source.spellOnlyMana);
         commanderOnlyMana.putAll(source.commanderOnlyMana);
         abilityOnlyMana.putAll(source.abilityOnlyMana);
@@ -522,21 +447,6 @@ public class ManaPool {
         promotedArtifactSpellOrAbilityOnlyMana.putAll(source.promotedArtifactSpellOrAbilityOnlyMana);
         nonartifactSpellProhibitedMana.putAll(source.nonartifactSpellProhibitedMana);
         promotedNonartifactSpellProhibitedMana.putAll(source.promotedNonartifactSpellProhibitedMana);
-        hasteGrantingMana.putAll(source.hasteGrantingMana);
-        permanentHasteGrantingMana.putAll(source.permanentHasteGrantingMana);
-        for (Map.Entry<CardSubtype, EnumMap<ManaColor, Integer>> entry
-                : source.subtypeHasteGrantingMana.entrySet()) {
-            subtypeHasteGrantingMana.put(entry.getKey(), new EnumMap<>(entry.getValue()));
-        }
-        uncounterableGrantingMana.putAll(source.uncounterableGrantingMana);
-        additionalCounterGrantingMana.putAll(source.additionalCounterGrantingMana);
-        nonHumanAdditionalCounterGrantingMana.putAll(source.nonHumanAdditionalCounterGrantingMana);
-        creatureAdditionalCounterGrantingMana.putAll(source.creatureAdditionalCounterGrantingMana);
-        commanderCounterGrantingMana.putAll(source.commanderCounterGrantingMana);
-        riotGrantingMana.putAll(source.riotGrantingMana);
-        source.copyGrantingMana.forEach((rider, mana) -> copyGrantingMana.put(rider, new EnumMap<>(mana)));
-        spentCopyGrantingMana.putAll(source.spentCopyGrantingMana);
-        copyGrantingManaHeldBack.addAll(source.copyGrantingManaHeldBack);
         flashbackOnlyMana.putAll(source.flashbackOnlyMana);
         graveyardOnlyMana.putAll(source.graveyardOnlyMana);
         promotedGraveyardOnlyMana.putAll(source.promotedGraveyardOnlyMana);
@@ -559,9 +469,6 @@ public class ManaPool {
         colorlessSubtypeSpellOrAbilityMana.putAll(source.colorlessSubtypeSpellOrAbilityMana);
         this.colorlessSpellOnlyColorless = source.colorlessSpellOnlyColorless;
         this.promotedColorlessSpellOnlyColorless = source.promotedColorlessSpellOnlyColorless;
-        this.legendarySpellOnlyColorless = source.legendarySpellOnlyColorless;
-        legendarySpellOnlyMana.putAll(source.legendarySpellOnlyMana);
-        uncounterableLegendarySpellMana.putAll(source.uncounterableLegendarySpellMana);
         this.restrictedRed = source.restrictedRed;
         this.kickedOnlyGreen = source.kickedOnlyGreen;
         kickedOnlyMana.putAll(source.kickedOnlyMana);
@@ -588,13 +495,6 @@ public class ManaPool {
             subtypeOrLegendaryCreatureMana.put(entry.getKey(), new EnumMap<>(entry.getValue()));
         }
         cumulativeUpkeepOnlyColored.putAll(source.cumulativeUpkeepOnlyColored);
-        for (Map.Entry<CardSubtype, EnumMap<ManaColor, Integer>> entry : source.subtypeCreatureMana.entrySet()) {
-            subtypeCreatureMana.put(entry.getKey(), new EnumMap<>(entry.getValue()));
-        }
-        for (Map.Entry<CardSubtype, EnumMap<ManaColor, Integer>> entry : source.uncounterableSubtypeCreatureMana.entrySet()) {
-            uncounterableSubtypeCreatureMana.put(entry.getKey(), new EnumMap<>(entry.getValue()));
-        }
-        this.spentUncounterableGrantingMana = source.spentUncounterableGrantingMana;
         for (Map.Entry<CardSubtype, EnumMap<ManaColor, Integer>> entry : source.subtypeSpellOrAbilityMana.entrySet()) {
             subtypeSpellOrAbilityMana.put(entry.getKey(), new EnumMap<>(entry.getValue()));
         }
@@ -763,7 +663,7 @@ public class ManaPool {
         if (color == null || amount <= 0) {
             return;
         }
-        units.rewriteNewest(unit -> unit.color() == color && !unit.has(trait),
+        units.rewriteNewest(unit -> unit.color() == color && unit.isUnrestricted() && !unit.has(trait),
                 unit -> unit.withProvenance(unit.provenance().with(trait)), amount);
     }
 
@@ -840,6 +740,7 @@ public class ManaPool {
         copy.setSnowManaSpendableAsAnyColor(snowManaSpendableAsAnyColor);
         copy.setBlueSpendableAsAnyColorForActivatedAbilities(blueSpendableAsAnyColorForActivatedAbilities);
         copy.setAllManaSpendableAsAnyColorForActivatedAbilities(allManaSpendableAsAnyColorForActivatedAbilities);
+        copy.firingRiders = firingRiders;
         return copy;
     }
 
@@ -942,7 +843,8 @@ public class ManaPool {
         if (sourcePermanentId == null || amount <= 0) {
             return;
         }
-        units.rewriteNewest(unit -> unit.color() == color && unit.provenance().spellCastTriggerSourceId() == null,
+        units.rewriteNewest(unit -> unit.color() == color && unit.isUnrestricted()
+                        && unit.provenance().spellCastTriggerSourceId() == null,
                 unit -> unit.withProvenance(unit.provenance().withSpellCastTriggerSource(sourcePermanentId)),
                 amount);
     }
@@ -961,7 +863,7 @@ public class ManaPool {
     }
 
     private Comparator<ManaUnit> spendOrder() {
-        return ManaUnitStore.spendOrder(keptTraits);
+        return ManaUnitStore.spendOrder(keptTraits, firingRiders);
     }
 
     /** Spends {@code amount} units matching {@code filter} in spend order, recording them in open spend logs. */
@@ -973,6 +875,27 @@ public class ManaPool {
         for (SpendLog log : openSpendLogs) {
             spent.forEach(log::spent);
         }
+        spent.forEach((unit, amount) -> unit.riders().forEach(rider -> {
+            if (rider instanceof ManaRider.Copy copy) {
+                spentCopyRiderMana.merge(copy.kind(), amount, Integer::sum);
+            }
+        }));
+    }
+
+    /**
+     * Returns how many units carrying the {@code kind} copy rider were spent since the last claim, and resets that
+     * count. The spell or ability those units paid for claims them right after its payment; units spent on anything
+     * the rider doesn't match (a mana ability, a tax, a spell outside the rider's filter) are discarded with
+     * {@link #discardSpentCopyGrantingMana}, since their trigger never fires.
+     */
+    public int takeSpentCopyGrantingMana(ManaCopyRider kind) {
+        Integer spent = spentCopyRiderMana.remove(kind);
+        return spent == null ? 0 : spent;
+    }
+
+    /** Discards every spent copy-rider unit not yet claimed. */
+    public void discardSpentCopyGrantingMana() {
+        spentCopyRiderMana.clear();
     }
 
     /**
@@ -1040,6 +963,7 @@ public class ManaPool {
 
     public void clear() {
         units.clear();
+        spentCopyRiderMana.clear();
         for (ManaColor color : ManaColor.values()) {
             spellOnlyMana.put(color, 0);
             commanderOnlyMana.put(color, 0);
@@ -1054,14 +978,6 @@ public class ManaPool {
             promotedArtifactSpellOrAbilityOnlyMana.put(color, 0);
             nonartifactSpellProhibitedMana.put(color, 0);
             promotedNonartifactSpellProhibitedMana.put(color, 0);
-            hasteGrantingMana.put(color, 0);
-            permanentHasteGrantingMana.put(color, 0);
-            uncounterableGrantingMana.put(color, 0);
-            additionalCounterGrantingMana.put(color, 0);
-            nonHumanAdditionalCounterGrantingMana.put(color, 0);
-            creatureAdditionalCounterGrantingMana.put(color, 0);
-            commanderCounterGrantingMana.put(color, 0);
-            riotGrantingMana.put(color, 0);
             flashbackOnlyMana.put(color, 0);
             graveyardOnlyMana.put(color, 0);
             promotedGraveyardOnlyMana.put(color, 0);
@@ -1090,9 +1006,6 @@ public class ManaPool {
         colorlessSubtypeSpellOrAbilityMana.clear();
         colorlessSpellOnlyColorless = 0;
         promotedColorlessSpellOnlyColorless = 0;
-        legendarySpellOnlyColorless = 0;
-        legendarySpellOnlyMana.replaceAll((color, amount) -> 0);
-        uncounterableLegendarySpellMana.replaceAll((color, amount) -> 0);
         restrictedRed = 0;
         kickedOnlyGreen = 0;
         kickedOnlyMana.clear();
@@ -1136,14 +1049,7 @@ public class ManaPool {
             roomSpellsOrUnlocksMana.put(color, 0);
             turnPermanentsFaceUpMana.put(color, 0);
             devoidSpellOnlyMana.put(color, 0);
-            legendarySpellOnlyMana.put(color, 0);
         }
-        subtypeCreatureMana.clear();
-        subtypeHasteGrantingMana.clear();
-        copyGrantingMana.clear();
-        uncounterableSubtypeCreatureMana.clear();
-        spentUncounterableGrantingMana = false;
-        spentCopyGrantingMana.clear();
         subtypeSpellOrAbilityMana.clear();
         subtypeSetSpellOrAbilityMana.clear();
         anyZoneAbilitySourceSubtypes.clear();
@@ -1218,7 +1124,7 @@ public class ManaPool {
      * Used to snapshot mana before/after spell payment to compute mana spent.
      */
     public int getTotalAllMana() {
-        int total = getTotal();
+        int total = units.totalAll();
         total += getCommanderOnlyManaTotal();
         total += getAbilityOnlyManaTotal();
         total += getPowerUpAbilityOnlyManaTotal();
@@ -1234,8 +1140,6 @@ public class ManaPool {
         total += myrOnlyColorless;
         total += colorlessSubtypeSpellOrAbilityMana.values().stream().mapToInt(Integer::intValue).sum();
         total += colorlessSpellOnlyColorless;
-        total += legendarySpellOnlyColorless;
-        total += getLegendarySpellOnlyManaTotal();
         total += restrictedRed;
         total += kickedOnlyGreen + kickedOnlyMana.values().stream().mapToInt(Integer::intValue).sum();
         total += kickedOrInstantSorceryOnlyColorless;
@@ -1269,11 +1173,6 @@ public class ManaPool {
         total += getNonHandSpellOnlyManaTotal();
         total += getNonOwnedSpellOnlyManaTotal();
         total += getOutsideStartingDeckSpellOnlyManaTotal();
-        for (EnumMap<ManaColor, Integer> colorMap : subtypeCreatureMana.values()) {
-            for (int value : colorMap.values()) {
-                total += value;
-            }
-        }
         for (EnumMap<ManaColor, Integer> colorMap : subtypeOrLegendaryCreatureMana.values()) {
             for (int value : colorMap.values()) {
                 total += value;
@@ -1509,7 +1408,7 @@ public class ManaPool {
      * @throws IllegalStateException if no such unit is in the pool
      */
     void removeMatching(ManaColor color, Predicate<ManaUnit> filter) {
-        spendMatching(unit -> unit.color() == color && filter.test(unit), 1);
+        spendMatching(unit -> unit.color() == color && unit.isUnrestricted() && filter.test(unit), 1);
         int promotedLandAbilityOnly = promotedLandAbilityOnlyMana.getOrDefault(color, 0);
         if (promotedLandAbilityOnly > 0) {
             promotedLandAbilityOnlyMana.put(color, promotedLandAbilityOnly - 1);
@@ -1558,266 +1457,14 @@ public class ManaPool {
                 }
             }
         }
-        // Haste-granting mana (Generator Servant) is spent before untagged mana of the same color.
-        int hasteGranting = hasteGrantingMana.getOrDefault(color, 0);
-        if (hasteGranting > 0) {
-            hasteGrantingMana.put(color, hasteGranting - 1);
-        }
-        int permanentHasteGranting = permanentHasteGrantingMana.getOrDefault(color, 0);
-        if (permanentHasteGranting > 0) {
-            permanentHasteGrantingMana.put(color, permanentHasteGranting - 1);
-        }
-        removeTaggedMana(subtypeHasteGrantingMana, color);
-        // Uncounterable-granting mana (Boseiju, Who Shelters All) likewise goes first.
-        int uncounterableGranting = uncounterableGrantingMana.getOrDefault(color, 0);
-        if (uncounterableGranting > 0) {
-            uncounterableGrantingMana.put(color, uncounterableGranting - 1);
-        }
-        int additionalCounterGranting = additionalCounterGrantingMana.getOrDefault(color, 0);
-        if (additionalCounterGranting > 0) {
-            additionalCounterGrantingMana.put(color, additionalCounterGranting - 1);
-        }
-        int nonHumanAdditionalCounterGranting = nonHumanAdditionalCounterGrantingMana.getOrDefault(color, 0);
-        if (nonHumanAdditionalCounterGranting > 0) {
-            nonHumanAdditionalCounterGrantingMana.put(color, nonHumanAdditionalCounterGranting - 1);
-        }
-        int creatureAdditionalCounterGranting = creatureAdditionalCounterGrantingMana.getOrDefault(color, 0);
-        if (creatureAdditionalCounterGranting > 0) {
-            creatureAdditionalCounterGrantingMana.put(color, creatureAdditionalCounterGranting - 1);
-        }
-        int commanderCounterGranting = commanderCounterGrantingMana.getOrDefault(color, 0);
-        if (commanderCounterGranting > 0) {
-            commanderCounterGrantingMana.put(color, commanderCounterGranting - 1);
-        }
-        int riotGranting = riotGrantingMana.getOrDefault(color, 0);
-        if (riotGranting > 0) {
-            riotGrantingMana.put(color, riotGranting - 1);
-        }
-        for (Map.Entry<ManaCopyRider, EnumMap<ManaColor, Integer>> entry : copyGrantingMana.entrySet()) {
-            int copyGranting = entry.getValue().getOrDefault(color, 0);
-            if (copyGranting > 0 && !(copyGrantingManaHeldBack.contains(entry.getKey())
-                    && copyGranting <= units.count(color))) {
-                entry.getValue().put(color, copyGranting - 1);
-                spentCopyGrantingMana.merge(entry.getKey(), 1, Integer::sum);
-            }
-        }
         int total = units.count(color);
         int spellOnly = spellOnlyMana.getOrDefault(color, 0);
         if (spellOnly > total) {
             spellOnlyMana.put(color, total);
         }
-        if (hasteGrantingMana.getOrDefault(color, 0) > total) {
-            hasteGrantingMana.put(color, total);
-        }
-        if (permanentHasteGrantingMana.getOrDefault(color, 0) > total) {
-            permanentHasteGrantingMana.put(color, total);
-        }
-        if (uncounterableGrantingMana.getOrDefault(color, 0) > total) {
-            uncounterableGrantingMana.put(color, total);
-        }
-        if (additionalCounterGrantingMana.getOrDefault(color, 0) > total) {
-            additionalCounterGrantingMana.put(color, total);
-        }
-        if (nonHumanAdditionalCounterGrantingMana.getOrDefault(color, 0) > total) {
-            nonHumanAdditionalCounterGrantingMana.put(color, total);
-        }
-        if (creatureAdditionalCounterGrantingMana.getOrDefault(color, 0) > total) {
-            creatureAdditionalCounterGrantingMana.put(color, total);
-        }
-        if (commanderCounterGrantingMana.getOrDefault(color, 0) > total) {
-            commanderCounterGrantingMana.put(color, total);
-        }
-        if (riotGrantingMana.getOrDefault(color, 0) > total) {
-            riotGrantingMana.put(color, total);
-        }
-        for (EnumMap<ManaColor, Integer> copyGranting : copyGrantingMana.values()) {
-            if (copyGranting.getOrDefault(color, 0) > total) {
-                copyGranting.put(color, total);
-            }
-        }
-    }
-
-    /**
-     * Adds mana carrying the "spent on a creature spell → it gains haste" rider (Generator Servant).
-     * The caller must also add the same amount to the regular pool via {@link #add(ManaColor, int)};
-     * this only records the rider tag on that subset.
-     */
-    public void addHasteGrantingMana(ManaColor color, int amount) {
-        hasteGrantingMana.merge(color, amount, Integer::sum);
-    }
-
-    /**
-     * Adds mana carrying the "spent on a creature spell → it gains haste" rider with no duration
-     * (Hall of the Bandit Lord). The caller must also add the same amount via {@link #add(ManaColor, int)}.
-     */
-    public void addPermanentHasteGrantingMana(ManaColor color, int amount) {
-        permanentHasteGrantingMana.merge(color, amount, Integer::sum);
-    }
-
-    /** Total tagged mana whose haste rider lasts while the creature stays on the battlefield. */
-    public int getPermanentHasteGrantingManaTotal() {
-        int total = 0;
-        for (int value : permanentHasteGrantingMana.values()) {
-            total += value;
-        }
-        return total;
-    }
-
-    /** Adds mana whose haste rider applies only to creature spells of {@code subtype}. */
-    public void addSubtypeHasteGrantingMana(CardSubtype subtype, ManaColor color, int amount) {
-        subtypeHasteGrantingMana.computeIfAbsent(subtype, ignored -> new EnumMap<>(ManaColor.class))
-                .merge(color, amount, Integer::sum);
-    }
-
-    /** Total tagged haste-granting mana still in the pool, across all colors. */
-    public int getHasteGrantingManaTotal() {
-        int total = 0;
-        for (int value : hasteGrantingMana.values()) {
-            total += value;
-        }
-        return total;
-    }
-
-    public int getHasteGrantingMana(ManaColor color) {
-        return hasteGrantingMana.getOrDefault(color, 0);
-    }
-
-    /** Returns subtype-specific haste-granting mana available for the given subtype. */
-    public int getSubtypeHasteGrantingManaTotal(CardSubtype subtype) {
-        EnumMap<ManaColor, Integer> mana = subtypeHasteGrantingMana.get(subtype);
-        return mana == null ? 0 : mana.values().stream().mapToInt(Integer::intValue).sum();
-    }
-
-    /**
-     * Adds mana carrying the "spent on an instant or sorcery spell → that spell can't be countered"
-     * rider (Boseiju, Who Shelters All). The caller must also add the same amount to the regular pool
-     * via {@link #add(ManaColor, int)}; this only records the rider tag on that subset.
-     */
-    public void addUncounterableGrantingMana(ManaColor color, int amount) {
-        uncounterableGrantingMana.merge(color, amount, Integer::sum);
-    }
-
-    /** Total tagged uncounterable-granting mana still in the pool, across all colors. */
-    public int getUncounterableGrantingManaTotal() {
-        int total = 0;
-        for (int value : uncounterableGrantingMana.values()) {
-            total += value;
-        }
-        return total;
     }
 
 
-
-    /** Adds mana carrying the "spent on a multicolored creature spell -> additional +1/+1 counter" rider. */
-    public void addAdditionalCounterGrantingMana(ManaColor color, int amount) {
-        additionalCounterGrantingMana.merge(color, amount, Integer::sum);
-    }
-
-    /** Total mana still carrying the additional-counter rider, across all colors. */
-    public int getAdditionalCounterGrantingManaTotal() {
-        int total = 0;
-        for (int value : additionalCounterGrantingMana.values()) {
-            total += value;
-        }
-        return total;
-    }
-
-    /** Adds mana carrying the "spent on a non-Human creature spell -> additional +1/+1 counter" rider. */
-    public void addNonHumanAdditionalCounterGrantingMana(ManaColor color, int amount) {
-        nonHumanAdditionalCounterGrantingMana.merge(color, amount, Integer::sum);
-    }
-
-    /** Total mana still carrying the non-Human additional-counter rider, across all colors. */
-    public int getNonHumanAdditionalCounterGrantingManaTotal() {
-        int total = 0;
-        for (int value : nonHumanAdditionalCounterGrantingMana.values()) {
-            total += value;
-        }
-        return total;
-    }
-
-    /** Adds mana carrying the "spent on a creature spell -> additional +1/+1 counter" rider. */
-    public void addCreatureAdditionalCounterGrantingMana(ManaColor color, int amount) {
-        creatureAdditionalCounterGrantingMana.merge(color, amount, Integer::sum);
-    }
-
-    /** Total mana still carrying the creature-spell additional-counter rider, across all colors. */
-    public int getCreatureAdditionalCounterGrantingManaTotal() {
-        int total = 0;
-        for (int value : creatureAdditionalCounterGrantingMana.values()) {
-            total += value;
-        }
-        return total;
-    }
-
-    /** Adds mana carrying the "spent to cast a commander -> additional +1/+1 counters" rider. */
-    public void addCommanderCounterGrantingMana(ManaColor color, int amount) {
-        commanderCounterGrantingMana.merge(color, amount, Integer::sum);
-    }
-
-    /** Total mana still carrying the commander-counter rider, across all colors. */
-    public int getCommanderCounterGrantingManaTotal() {
-        int total = 0;
-        for (int value : commanderCounterGrantingMana.values()) {
-            total += value;
-        }
-        return total;
-    }
-
-    /** Adds mana carrying the "spent on a creature spell -> it gains riot" rider. */
-    public void addRiotGrantingMana(ManaColor color, int amount) {
-        riotGrantingMana.merge(color, amount, Integer::sum);
-    }
-
-    /** Total mana still carrying the riot rider, across all colors. */
-    public int getRiotGrantingManaTotal() {
-        int total = 0;
-        for (int value : riotGrantingMana.values()) {
-            total += value;
-        }
-        return total;
-    }
-
-    /** Tags {@code amount} units of {@code color} already in the pool with the {@code rider} copy rider. */
-    public void addCopyGrantingMana(ManaCopyRider rider, ManaColor color, int amount) {
-        if (amount > 0) {
-            copyGrantingMana.computeIfAbsent(rider, ignored -> new EnumMap<>(ManaColor.class))
-                    .merge(color, amount, Integer::sum);
-        }
-    }
-
-    /** See {@link #copyGrantingManaHeldBack}; returns a snapshot. */
-    public Set<ManaCopyRider> getCopyGrantingManaHeldBack() {
-        return EnumSet.copyOf(copyGrantingManaHeldBack);
-    }
-
-    /** See {@link #copyGrantingManaHeldBack}. */
-    public void setCopyGrantingManaHeldBack(Set<ManaCopyRider> heldBack) {
-        copyGrantingManaHeldBack.clear();
-        copyGrantingManaHeldBack.addAll(heldBack);
-    }
-
-    /** Mana of {@code color} still carrying the {@code rider} copy rider. */
-    public int getCopyGrantingMana(ManaCopyRider rider, ManaColor color) {
-        EnumMap<ManaColor, Integer> mana = copyGrantingMana.get(rider);
-        return mana == null ? 0 : mana.getOrDefault(color, 0);
-    }
-
-    /**
-     * Returns how many {@code rider} units were spent since the last claim and resets that count.
-     * The spell or ability those units paid for claims them right after its payment; units spent on
-     * anything the rider doesn't match (a mana ability, a tax, a spell outside the rider's filter)
-     * are discarded with {@link #discardSpentCopyGrantingMana}, since their trigger never fires.
-     */
-    public int takeSpentCopyGrantingMana(ManaCopyRider rider) {
-        Integer spent = spentCopyGrantingMana.remove(rider);
-        return spent == null ? 0 : spent;
-    }
-
-    /** Discards every spent copy-rider unit not yet claimed. */
-    public void discardSpentCopyGrantingMana() {
-        spentCopyGrantingMana.clear();
-    }
 
     /**
      * Adds spell-only mana (Piracy). The caller must also add the same amount to the regular pool via
@@ -2418,61 +2065,6 @@ public class ManaPool {
     }
 
     public record ColorlessSpellOnlyManaState(int regularBefore, int promoted) {
-    }
-
-    public int getLegendarySpellOnlyColorless() {
-        return legendarySpellOnlyColorless;
-    }
-
-    public void addLegendarySpellOnlyColorless(int amount) {
-        legendarySpellOnlyColorless += amount;
-    }
-
-    public void removeLegendarySpellOnlyColorless(int amount) {
-        legendarySpellOnlyColorless = Math.max(0, legendarySpellOnlyColorless - amount);
-    }
-
-    public int getLegendarySpellOnlyMana(ManaColor color) {
-        return legendarySpellOnlyMana.getOrDefault(color, 0);
-    }
-
-    public int getLegendarySpellOnlyManaTotal() {
-        return legendarySpellOnlyMana.values().stream().mapToInt(Integer::intValue).sum();
-    }
-
-    public void addLegendarySpellOnlyMana(ManaColor color, int amount) {
-        if (color == ManaColor.COLORLESS) {
-            addLegendarySpellOnlyColorless(amount);
-        } else {
-            legendarySpellOnlyMana.merge(color, amount, Integer::sum);
-        }
-    }
-
-    /**
-     * Adds legendary-spell-only mana. When {@code grantsUncounterable} is set, the mana is also
-     * recorded in the uncounterable subset, so spending it on a spell marks that spell uncounterable
-     * (Delighted Halfling).
-     */
-    public void addLegendarySpellOnlyMana(ManaColor color, int amount, boolean grantsUncounterable) {
-        addLegendarySpellOnlyMana(color, amount);
-        if (grantsUncounterable && color != ManaColor.COLORLESS) {
-            uncounterableLegendarySpellMana.merge(color, amount, Integer::sum);
-        }
-    }
-
-    public void removeLegendarySpellOnlyMana(ManaColor color, int amount) {
-        if (color == ManaColor.COLORLESS) {
-            removeLegendarySpellOnlyColorless(amount);
-        } else {
-            int current = legendarySpellOnlyMana.getOrDefault(color, 0);
-            legendarySpellOnlyMana.put(color, Math.max(0, current - amount));
-            int riderAvailable = uncounterableLegendarySpellMana.getOrDefault(color, 0);
-            int consumed = Math.min(amount, riderAvailable);
-            if (consumed > 0) {
-                uncounterableLegendarySpellMana.put(color, riderAvailable - consumed);
-                spentUncounterableGrantingMana = true;
-            }
-        }
     }
 
     public int getRestrictedRed() {
@@ -3446,107 +3038,12 @@ public class ManaPool {
         disturbOrInstantSorceryOnlyColored.put(color, Math.max(0, current - amount));
     }
 
-    public void addSubtypeCreatureMana(CardSubtype subtype, ManaColor color, int amount) {
-        addSubtypeCreatureMana(subtype, color, amount, false);
-    }
-
-    /**
-     * Adds subtype-restricted creature-spell mana. When {@code grantsUncounterable} is set, the mana
-     * is also recorded in the uncounterable-granting subset (Cavern of Souls), so spending it marks
-     * the spell it paid for as uncounterable.
-     */
-    public void addSubtypeCreatureMana(CardSubtype subtype, ManaColor color, int amount, boolean grantsUncounterable) {
-        bucketFor(subtypeCreatureMana, subtype).merge(color, amount, Integer::sum);
-        if (grantsUncounterable) {
-            bucketFor(uncounterableSubtypeCreatureMana, subtype).merge(color, amount, Integer::sum);
-        }
-    }
-
     private EnumMap<ManaColor, Integer> bucketFor(Map<CardSubtype, EnumMap<ManaColor, Integer>> buckets, CardSubtype subtype) {
         return buckets.computeIfAbsent(subtype, k -> {
             EnumMap<ManaColor, Integer> m = new EnumMap<>(ManaColor.class);
             for (ManaColor c : ManaColor.values()) m.put(c, 0);
             return m;
         });
-    }
-
-    /**
-     * Returns the total mana of the given color available across all matching subtypes.
-     */
-    public int getSubtypeCreatureManaForColor(Set<CardSubtype> subtypes, ManaColor color) {
-        int total = 0;
-        for (CardSubtype subtype : subtypes) {
-            EnumMap<ManaColor, Integer> colorMap = subtypeCreatureMana.get(subtype);
-            if (colorMap != null) {
-                total += colorMap.getOrDefault(color, 0);
-            }
-        }
-        return total;
-    }
-
-    /**
-     * Returns the total mana of all colors available across all matching subtypes.
-     */
-    public int getSubtypeCreatureManaTotal(Set<CardSubtype> subtypes) {
-        int total = 0;
-        for (CardSubtype subtype : subtypes) {
-            EnumMap<ManaColor, Integer> colorMap = subtypeCreatureMana.get(subtype);
-            if (colorMap != null) {
-                for (int v : colorMap.values()) {
-                    total += v;
-                }
-            }
-        }
-        return total;
-    }
-
-    /**
-     * Removes mana of the given color from subtype creature mana pools matching any of the given subtypes.
-     * Distributes the removal across matching subtypes.
-     */
-    public void removeSubtypeCreatureMana(Set<CardSubtype> subtypes, ManaColor color, int amount) {
-        int remaining = amount;
-        for (CardSubtype subtype : subtypes) {
-            if (remaining <= 0) break;
-            EnumMap<ManaColor, Integer> colorMap = subtypeCreatureMana.get(subtype);
-            if (colorMap != null) {
-                int available = colorMap.getOrDefault(color, 0);
-                int toRemove = Math.min(remaining, available);
-                colorMap.put(color, available - toRemove);
-                remaining -= toRemove;
-                consumeUncounterableGranting(subtype, color, toRemove);
-            }
-        }
-    }
-
-    /**
-     * Deducts up to {@code spent} from the uncounterable-granting subset of the given subtype/color
-     * bucket, flagging the payment when any of it was uncounterable-granting mana. Deducting the
-     * rider-carrying mana first stands in for the caster's spend choice, which always favours it.
-     */
-    private void consumeUncounterableGranting(CardSubtype subtype, ManaColor color, int spent) {
-        if (spent <= 0) {
-            return;
-        }
-        EnumMap<ManaColor, Integer> riderMap = uncounterableSubtypeCreatureMana.get(subtype);
-        if (riderMap == null) {
-            return;
-        }
-        int available = riderMap.getOrDefault(color, 0);
-        int consumed = Math.min(spent, available);
-        if (consumed > 0) {
-            riderMap.put(color, available - consumed);
-            spentUncounterableGrantingMana = true;
-        }
-    }
-
-    /**
-     * Returns whether uncounterable-granting mana was spent since the last call, resetting the flag.
-     */
-    public boolean consumeSpentUncounterableGrantingMana() {
-        boolean spent = spentUncounterableGrantingMana;
-        spentUncounterableGrantingMana = false;
-        return spent;
     }
 
     /** Marks {@code subtypes} as spendable on abilities of such cards in any zone (see the field's docs). */
@@ -4884,9 +4381,125 @@ public class ManaPool {
                                                 Map<ManaColor, Integer> promoted) {
     }
 
-    /** Adds {@code amount} units of {@code unit} to the regular pool. */
+    /** Adds {@code amount} units of {@code unit} to the pool. */
     public void add(ManaUnit unit, int amount) {
         units.add(unit, amount);
+    }
+
+    /**
+     * Spends {@code amount} of exactly {@code unit}, recording it in every open spend log.
+     *
+     * @throws IllegalStateException if the pool holds fewer of it
+     */
+    void spend(ManaUnit unit, int amount) {
+        spendMatching(candidate -> candidate.equals(unit), amount);
+    }
+
+    /**
+     * Puts {@code rider} on up to {@code amount} unrestricted units of {@code color} already in this pool that
+     * don't carry it, the most recently added kind first: for producers that add their mana first and describe
+     * its rider afterwards. A replacement effect that changes the mana produced keeps the rider on all of it
+     * (CR 106.6a).
+     */
+    public void addRider(ManaColor color, int amount, ManaRider rider) {
+        if (color == null || amount <= 0) {
+            return;
+        }
+        units.rewriteNewest(unit -> unit.color() == color && unit.isUnrestricted() && !unit.has(rider),
+                unit -> unit.withRider(rider), amount);
+    }
+
+    /** Units of mana in this pool carrying {@code rider}. */
+    public int getRiderManaTotal(ManaRider rider) {
+        return units.count(unit -> unit.has(rider));
+    }
+
+    /** Units of {@code color} mana in this pool carrying {@code rider}. */
+    public int getRiderMana(ManaRider rider, ManaColor color) {
+        return units.count(unit -> unit.color() == color && unit.has(rider));
+    }
+
+    /** Every distinct rider the mana in this pool carries. */
+    public Set<ManaRider> getRiders() {
+        Set<ManaRider> riders = new HashSet<>();
+        units.asMap().keySet().forEach(unit -> riders.addAll(unit.riders()));
+        return riders;
+    }
+
+    /** The riders that fire for the payment in progress; see {@link #setFiringRiders}. */
+    public Set<ManaRider> getFiringRiders() {
+        return firingRiders;
+    }
+
+    /**
+     * Sets the riders that fire for the payment about to be made, as the engine decided for what is being paid
+     * for, and returns the previous set so the caller can restore it: mana carrying one of them is spent first,
+     * mana whose riders don't fire last.
+     */
+    public Set<ManaRider> setFiringRiders(Set<ManaRider> riders) {
+        Set<ManaRider> previous = firingRiders;
+        firingRiders = riders == null || riders.isEmpty() ? Set.of() : Set.copyOf(riders);
+        return previous;
+    }
+
+    /** Every distinct restriction the mana units in this pool carry. */
+    public Set<ManaRestriction> getUnitRestrictions() {
+        Set<ManaRestriction> restrictions = new HashSet<>();
+        units.asMap().keySet().forEach(unit -> {
+            if (!unit.isUnrestricted()) {
+                restrictions.add(unit.restriction());
+            }
+        });
+        return restrictions;
+    }
+
+    /** Units of {@code color} mana in this pool that carry a restriction matching {@code restriction}. */
+    public int getRestrictedMana(Predicate<ManaRestriction> restriction, ManaColor color) {
+        return units.count(unit -> unit.color() == color && !unit.isUnrestricted()
+                && restriction.test(unit.restriction()));
+    }
+
+    /** Units of mana in this pool that carry a restriction matching {@code restriction}. */
+    public int getRestrictedManaTotal(Predicate<ManaRestriction> restriction) {
+        return units.count(unit -> !unit.isUnrestricted() && restriction.test(unit.restriction()));
+    }
+
+    /** Colorless mana spendable only to cast legendary spells. */
+    public int getLegendarySpellOnlyColorless() {
+        return getLegendarySpellOnlyMana(ManaColor.COLORLESS);
+    }
+
+    /** Mana of {@code color} spendable only to cast legendary spells. */
+    public int getLegendarySpellOnlyMana(ManaColor color) {
+        return getRestrictedMana(ManaRestriction.LegendarySpells.class::isInstance, color);
+    }
+
+    /** Adds mana spendable only to cast a creature spell of {@code subtype}. */
+    public void addSubtypeCreatureMana(CardSubtype subtype, ManaColor color, int amount) {
+        addSubtypeCreatureMana(subtype, color, amount, false);
+    }
+
+    /**
+     * Adds mana spendable only to cast a creature spell of {@code subtype}; with {@code grantsUncounterable}, that
+     * spell can't be countered (Cavern of Souls).
+     */
+    public void addSubtypeCreatureMana(CardSubtype subtype, ManaColor color, int amount,
+                                       boolean grantsUncounterable) {
+        add(new ManaUnit(color, new ManaRestriction.SubtypeCreatureSpells(subtype),
+                grantsUncounterable ? Set.of(new ManaRider.CantBeCountered(false)) : Set.of(),
+                ManaProvenance.NONE, ManaExpiry.STEP), amount);
+    }
+
+    /** Mana of {@code color} spendable only to cast creature spells of one of {@code subtypes}. */
+    public int getSubtypeCreatureManaForColor(Set<CardSubtype> subtypes, ManaColor color) {
+        return getRestrictedMana(restriction -> restriction instanceof ManaRestriction.SubtypeCreatureSpells spells
+                && subtypes.contains(spells.subtype()), color);
+    }
+
+    /** Mana spendable only to cast creature spells of one of {@code subtypes}. */
+    public int getSubtypeCreatureManaTotal(Set<CardSubtype> subtypes) {
+        return getRestrictedManaTotal(restriction -> restriction instanceof ManaRestriction.SubtypeCreatureSpells spells
+                && subtypes.contains(spells.subtype()));
     }
 
     /** Amount of regular mana of {@code color} that expires at {@code expiry}. */
@@ -4932,20 +4545,9 @@ public class ManaPool {
             moveTaggedManaToColorless(promotedNonHandSpellOnlyMana, color, amount);
             moveTaggedManaToColorless(promotedNonOwnedSpellOnlyMana, color, amount);
             moveTaggedManaToColorless(promotedOutsideStartingDeckSpellOnlyMana, color, amount);
-            moveTaggedManaToColorless(hasteGrantingMana, color, amount);
-            moveTaggedManaToColorless(permanentHasteGrantingMana, color, amount);
-            moveTaggedManaToColorlessBuckets(subtypeHasteGrantingMana, color, amount);
-            moveTaggedManaToColorless(uncounterableGrantingMana, color, amount);
-            moveTaggedManaToColorless(additionalCounterGrantingMana, color, amount);
-            moveTaggedManaToColorless(nonHumanAdditionalCounterGrantingMana, color, amount);
-            moveTaggedManaToColorless(creatureAdditionalCounterGrantingMana, color, amount);
-            moveTaggedManaToColorless(commanderCounterGrantingMana, color, amount);
-            moveTaggedManaToColorless(riotGrantingMana, color, amount);
-            copyGrantingMana.values().forEach(tags -> moveTaggedManaToColorless(tags, color, amount));
         }
 
         moveColoredManaToColorless(commanderOnlyMana);
-        legendarySpellOnlyColorless += moveColoredManaToColorless(legendarySpellOnlyMana);
 
         artifactOnlyColorless += moveColoredManaToColorless(artifactOnlyMana);
         artifactSpellOnlyColorless += moveColoredManaToColorless(artifactSpellOnlyMana);
@@ -4973,9 +4575,7 @@ public class ManaPool {
         moveColoredManaToColorless(abilityOnlyMana);
         moveColoredManaToColorless(spellProhibitedMana);
         moveColoredManaToColorless(landAbilityOnlyMana);
-        moveColoredManaToColorlessBuckets(subtypeCreatureMana);
         moveColoredManaToColorlessBuckets(subtypeOrLegendaryCreatureMana);
-        moveColoredManaToColorlessBuckets(uncounterableSubtypeCreatureMana);
         moveColoredManaToColorlessBuckets(subtypeSpellOrAbilityMana);
         moveColoredManaToColorlessBuckets(subtypeSetSpellOrAbilityMana);
         moveColoredManaToColorlessBuckets(subtypeSpellOnlyMana);
@@ -5029,16 +4629,6 @@ public class ManaPool {
             moveTaggedMana(promotedNonHandSpellOnlyMana, color, replacementColor, amount);
             moveTaggedMana(promotedNonOwnedSpellOnlyMana, color, replacementColor, amount);
             moveTaggedMana(promotedOutsideStartingDeckSpellOnlyMana, color, replacementColor, amount);
-            moveTaggedMana(hasteGrantingMana, color, replacementColor, amount);
-            moveTaggedMana(permanentHasteGrantingMana, color, replacementColor, amount);
-            moveTaggedManaBuckets(subtypeHasteGrantingMana, color, replacementColor, amount);
-            moveTaggedMana(uncounterableGrantingMana, color, replacementColor, amount);
-            moveTaggedMana(additionalCounterGrantingMana, color, replacementColor, amount);
-            moveTaggedMana(nonHumanAdditionalCounterGrantingMana, color, replacementColor, amount);
-            moveTaggedMana(creatureAdditionalCounterGrantingMana, color, replacementColor, amount);
-            moveTaggedMana(commanderCounterGrantingMana, color, replacementColor, amount);
-            moveTaggedMana(riotGrantingMana, color, replacementColor, amount);
-            copyGrantingMana.values().forEach(tags -> moveTaggedMana(tags, color, replacementColor, amount));
         }
 
         moveManaTo(replacementColor, commanderOnlyMana);
@@ -5058,8 +4648,6 @@ public class ManaPool {
         myrOnlyColorless = 0;
         moveManaToPool(replacementColor, colorlessSpellOnlyColorless);
         colorlessSpellOnlyColorless = 0;
-        moveManaToPool(replacementColor, legendarySpellOnlyColorless);
-        legendarySpellOnlyColorless = 0;
         moveManaToPool(replacementColor, instantSorceryOnlyColorless);
         instantSorceryOnlyColorless = 0;
         moveManaToPool(replacementColor, foretellOrInstantSorceryOnlyColorless);
@@ -5090,7 +4678,6 @@ public class ManaPool {
         moveManaTo(replacementColor, artifactOnlyMana);
         moveManaTo(replacementColor, artifactSpellOnlyMana);
         moveManaTo(replacementColor, artifactAbilityOnlyMana);
-        moveManaTo(replacementColor, legendarySpellOnlyMana);
         moveManaTo(replacementColor, artifactSpellOrAbilityOnlyMana);
         moveManaTo(replacementColor, promotedArtifactSpellOrAbilityOnlyMana);
         moveManaTo(replacementColor, nonartifactSpellProhibitedMana);
@@ -5107,9 +4694,7 @@ public class ManaPool {
         moveManaTo(replacementColor, outsideStartingDeckSpellOnlyMana);
         moveManaTo(replacementColor, abilityOnlyMana);
         moveManaTo(replacementColor, spellProhibitedMana);
-        moveManaToBuckets(replacementColor, subtypeCreatureMana);
         moveManaToBuckets(replacementColor, subtypeOrLegendaryCreatureMana);
-        moveManaToBuckets(replacementColor, uncounterableSubtypeCreatureMana);
         moveManaToBuckets(replacementColor, subtypeSpellOrAbilityMana);
         moveManaToBuckets(replacementColor, subtypeSetSpellOrAbilityMana);
         moveManaToBuckets(replacementColor, subtypeSpellOnlyMana);
@@ -5203,58 +4788,6 @@ public class ManaPool {
         }
     }
 
-    private static void moveTaggedManaToColorlessBuckets(
-            Map<?, EnumMap<ManaColor, Integer>> buckets, ManaColor color, int amount) {
-        int remaining = amount;
-        for (EnumMap<ManaColor, Integer> bucket : buckets.values()) {
-            int tagged = Math.min(remaining, bucket.getOrDefault(color, 0));
-            if (tagged > 0) {
-                moveTaggedManaToColorless(bucket, color, tagged);
-                remaining -= tagged;
-                if (remaining == 0) {
-                    return;
-                }
-            }
-        }
-    }
-
-    private static void moveTaggedManaBuckets(
-            Map<?, EnumMap<ManaColor, Integer>> buckets,
-            ManaColor from, ManaColor to, int amount) {
-        int remaining = amount;
-        for (EnumMap<ManaColor, Integer> bucket : buckets.values()) {
-            int tagged = Math.min(remaining, bucket.getOrDefault(from, 0));
-            if (tagged > 0) {
-                moveTaggedMana(bucket, from, to, tagged);
-                remaining -= tagged;
-                if (remaining == 0) {
-                    return;
-                }
-            }
-        }
-    }
-
-    private static <K> void removeTaggedMana(Map<K, EnumMap<ManaColor, Integer>> tags,
-                                         ManaColor color) {
-        var iterator = tags.entrySet().iterator();
-        while (iterator.hasNext()) {
-            Map.Entry<K, EnumMap<ManaColor, Integer>> entry = iterator.next();
-            int tagged = entry.getValue().getOrDefault(color, 0);
-            if (tagged <= 0) {
-                continue;
-            }
-            if (tagged == 1) {
-                entry.getValue().remove(color);
-            } else {
-                entry.getValue().put(color, tagged - 1);
-            }
-            if (entry.getValue().isEmpty()) {
-                iterator.remove();
-            }
-            return;
-        }
-    }
-
     private static int moveColoredManaToColorless(Map<ManaColor, Integer> bucket) {
         int total = 0;
         for (ManaColor color : ManaColor.COLORS) {
@@ -5301,16 +4834,6 @@ public class ManaPool {
 
         clampColorTag(spellOnlyMana, protectedColors);
         drainColorBucket(commanderOnlyMana, protectedColors);
-        clampColorTag(hasteGrantingMana, protectedColors);
-        clampColorTag(permanentHasteGrantingMana, protectedColors);
-        clampColorTagBuckets(subtypeHasteGrantingMana, protectedColors);
-        clampColorTag(uncounterableGrantingMana, protectedColors);
-        clampColorTag(additionalCounterGrantingMana, protectedColors);
-        clampColorTag(nonHumanAdditionalCounterGrantingMana, protectedColors);
-        clampColorTag(creatureAdditionalCounterGrantingMana, protectedColors);
-        clampColorTag(commanderCounterGrantingMana, protectedColors);
-        clampColorTag(riotGrantingMana, protectedColors);
-        clampColorTagBuckets(copyGrantingMana, protectedColors);
         drainColorBucket(abilityOnlyMana, protectedColors);
         drainColorBucket(spellProhibitedMana, protectedColors);
         drainColorBucket(promotedAbilityOnlyMana, protectedColors);
@@ -5319,7 +4842,6 @@ public class ManaPool {
         drainColorBucket(landAbilityOnlyMana, protectedColors);
         drainColorBucket(promotedLandAbilityOnlyMana, protectedColors);
         drainColorBucket(kickedOrInstantSorceryOnlyColored, protectedColors);
-        drainColorBucket(legendarySpellOnlyMana, protectedColors);
         drainColorBucket(instantSorceryOnlyColored, protectedColors);
         drainColorBucket(instantSorceryOrClassLevelOnlyColored, protectedColors);
         drainColorBucket(foretellOrInstantSorceryOnlyColored, protectedColors);
@@ -5364,8 +4886,6 @@ public class ManaPool {
         drainColorBucket(roomSpellsOrUnlocksMana, protectedColors);
         drainColorBucket(turnPermanentsFaceUpMana, protectedColors);
 
-        drainColorMap(subtypeCreatureMana, protectedColors);
-        drainColorMap(uncounterableSubtypeCreatureMana, protectedColors);
         drainColorMap(subtypeSpellOrAbilityMana, protectedColors);
         drainColorMap(subtypeSetSpellOrAbilityMana, protectedColors);
         drainColorMap(subtypeSpellOnlyMana, protectedColors);
@@ -5387,7 +4907,6 @@ public class ManaPool {
             myrOnlyColorless = 0;
             colorlessSubtypeSpellOrAbilityMana.clear();
             colorlessSpellOnlyColorless = 0;
-            legendarySpellOnlyColorless = 0;
             kickedOrInstantSorceryOnlyColorless = 0;
             instantSorceryOnlyColorless = 0;
             instantSorceryOrClassLevelOnlyColorless = 0;
@@ -5409,7 +4928,6 @@ public class ManaPool {
         }
         drainColorBucket(kickedOnlyMana, protectedColors);
 
-        spentUncounterableGrantingMana = false;
         return totalBefore != getTotalAllMana();
     }
 
@@ -5428,13 +4946,6 @@ public class ManaPool {
             if (!protectedColors.contains(color)) {
                 bucket.put(color, Math.min(bucket.getOrDefault(color, 0), units.count(color)));
             }
-        }
-    }
-
-    private void clampColorTagBuckets(Map<?, EnumMap<ManaColor, Integer>> buckets,
-                                      Set<ManaColor> protectedColors) {
-        for (EnumMap<ManaColor, Integer> bucket : buckets.values()) {
-            clampColorTag(bucket, protectedColors);
         }
     }
 
@@ -5475,10 +4986,10 @@ public class ManaPool {
     public Map<String, Integer> toMap() {
         Map<String, Integer> map = new LinkedHashMap<>();
         for (ManaColor color : ManaColor.values()) {
-            int amount = units.count(color);
+            int amount = units.count(unit -> unit.color() == color);
             if (color == ManaColor.COLORLESS) {
                 amount += artifactOnlyColorless + artifactSpellOnlyColorless + artifactAbilityOnlyColorless + myrOnlyColorless
-                        + powerstoneOnlyColorless + colorlessSpellOnlyColorless + legendarySpellOnlyColorless + instantSorceryOnlyColorless
+                        + powerstoneOnlyColorless + colorlessSpellOnlyColorless + instantSorceryOnlyColorless
                         + foretellOrInstantSorceryOnlyColorless + disturbOrInstantSorceryOnlyColorless
                         + kickedOrInstantSorceryOnlyColorless
                         + foretellSpellOnlyColorless + xCostOnlyColorless + coloredSpellWithoutXOnlyColorless
@@ -5512,10 +5023,6 @@ public class ManaPool {
             amount += powerUpAbilityOnlyMana.getOrDefault(color, 0);
             amount += landAbilityOnlyMana.getOrDefault(color, 0);
             amount += commanderOnlyMana.getOrDefault(color, 0);
-            amount += legendarySpellOnlyMana.getOrDefault(color, 0);
-            for (EnumMap<ManaColor, Integer> colorMap : subtypeCreatureMana.values()) {
-                amount += colorMap.getOrDefault(color, 0);
-            }
             for (EnumMap<ManaColor, Integer> colorMap : subtypeOrLegendaryCreatureMana.values()) {
                 amount += colorMap.getOrDefault(color, 0);
             }
@@ -5574,7 +5081,7 @@ public class ManaPool {
             if (color == ManaColor.COLORLESS) {
                 continue;
             }
-            int amount = units.count(color);
+            int amount = units.count(unit -> unit.color() == color);
             amount += instantSorceryOnlyColored.getOrDefault(color, 0)
                     + foretellOrInstantSorceryOnlyColored.getOrDefault(color, 0);
             amount += instantSorceryOrClassLevelOnlyColored.getOrDefault(color, 0);
@@ -5599,10 +5106,6 @@ public class ManaPool {
             amount += artifactSpellOnlyMana.getOrDefault(color, 0);
             amount += artifactAbilityOnlyMana.getOrDefault(color, 0);
             amount += artifactSpellOrAbilityOnlyMana.getOrDefault(color, 0);
-            amount += legendarySpellOnlyMana.getOrDefault(color, 0);
-            for (EnumMap<ManaColor, Integer> colorMap : subtypeCreatureMana.values()) {
-                amount += colorMap.getOrDefault(color, 0);
-            }
             for (EnumMap<ManaColor, Integer> colorMap : subtypeOrLegendaryCreatureMana.values()) {
                 amount += colorMap.getOrDefault(color, 0);
             }

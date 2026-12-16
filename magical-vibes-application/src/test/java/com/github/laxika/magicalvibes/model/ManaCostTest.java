@@ -1236,6 +1236,133 @@ class ManaCostTest {
     }
 
     @Nested
+    @DisplayName("Restricted mana units")
+    class RestrictedManaUnits {
+
+        private static final ManaRestriction LEGENDARY = new ManaRestriction.LegendarySpells();
+
+        @Test
+        @DisplayName("Mana for legendary spells pays only a payment that accepts its restriction")
+        void legendaryManaNeedsAcceptance() {
+            ManaPool pool = new ManaPool();
+            LEGENDARY.applyTo(pool, ManaColor.WHITE, 2);
+            ManaCost cost = new ManaCost("{1}{W}");
+
+            assertThat(cost.canPay(pool, ManaSpendContext.NONE, 0, 0)).isFalse();
+            assertThat(cost.canPay(pool, ManaSpendContext.NONE.acceptingRestrictions(Set.of(LEGENDARY)), 0, 0))
+                    .isTrue();
+        }
+
+        @Test
+        @DisplayName("Restricted mana is spent before unrestricted mana when the payment accepts it")
+        void restrictedUnitsAreSpentFirst() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.WHITE, 1);
+            LEGENDARY.applyTo(pool, ManaColor.WHITE, 1);
+
+            ManaPayment payment = new ManaCost("{W}").pay(pool,
+                    ManaSpendContext.NONE.acceptingRestrictions(Set.of(LEGENDARY)), 0, 0);
+
+            assertThat(pool.getLegendarySpellOnlyMana(ManaColor.WHITE)).isZero();
+            assertThat(pool.get(ManaColor.WHITE)).isEqualTo(1);
+            assertThat(payment.units()).containsOnlyKeys(new ManaUnit(ManaColor.WHITE, LEGENDARY, Set.of(),
+                    ManaProvenance.NONE, ManaExpiry.STEP));
+        }
+
+        @Test
+        @DisplayName("Mana for creature spells of one type is spent before mana for legendary spells")
+        void narrowerRestrictionIsSpentFirst() {
+            ManaPool pool = new ManaPool();
+            LEGENDARY.applyTo(pool, ManaColor.GREEN, 1);
+            pool.addSubtypeCreatureMana(CardSubtype.ELF, ManaColor.GREEN, 1);
+            ManaSpendContext context = ManaSpendContext.NONE.acceptingRestrictions(
+                    Set.of(LEGENDARY, new ManaRestriction.SubtypeCreatureSpells(CardSubtype.ELF)));
+
+            new ManaCost("{G}").pay(pool, context, 0, 0);
+
+            assertThat(pool.getSubtypeCreatureManaForColor(Set.of(CardSubtype.ELF), ManaColor.GREEN)).isZero();
+            assertThat(pool.getLegendarySpellOnlyMana(ManaColor.GREEN)).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("Restricted mana is left out of the pool's unrestricted totals but counts among all its mana")
+        void restrictedUnitsStayOutOfUnrestrictedTotals() {
+            ManaPool pool = new ManaPool();
+            LEGENDARY.applyTo(pool, ManaColor.COLORLESS, 2);
+
+            assertThat(pool.get(ManaColor.COLORLESS)).isZero();
+            assertThat(pool.getTotal()).isZero();
+            assertThat(pool.getTotalAllMana()).isEqualTo(2);
+            assertThat(pool.getLegendarySpellOnlyColorless()).isEqualTo(2);
+            assertThat(pool.toMap()).containsEntry("C", 2);
+        }
+
+        @Test
+        @DisplayName("The legacy legendary-spell flag accepts mana for legendary spells")
+        void legacyLegendaryFlagAcceptsLegendaryUnits() {
+            ManaPool pool = new ManaPool();
+            LEGENDARY.applyTo(pool, ManaColor.COLORLESS, 1);
+            ManaCost cost = new ManaCost("{1}");
+
+            assertThat(cost.canPay(pool, 0, false, false, false, false, false, Set.of(), Set.of(), false, false,
+                    true)).isTrue();
+            assertThat(cost.canPay(pool, 0, false, false, false, false, false, Set.of(), Set.of(), false, false,
+                    false)).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("Mana riders")
+    class ManaRiders {
+
+        private static final ManaRider HASTE = new ManaRider.Haste(null, true);
+        private static final ManaRider RIOT = new ManaRider.Riot();
+
+        @Test
+        @DisplayName("Mana whose rider fires for the payment is spent before mana without riders")
+        void firingRiderIsSpentFirst() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.RED, 1);
+            pool.add(ManaColor.RED, 1);
+            pool.addRider(ManaColor.RED, 1, HASTE);
+            pool.add(ManaColor.RED, 1);
+            pool.setFiringRiders(Set.of(HASTE));
+
+            ManaPayment payment = new ManaCost("{1}").pay(pool, ManaSpendContext.NONE, 0, 0);
+
+            assertThat(pool.getRiderManaTotal(HASTE)).isZero();
+            assertThat(payment.units().keySet()).allMatch(unit -> unit.has(HASTE));
+        }
+
+        @Test
+        @DisplayName("Mana whose riders can't fire for the payment is spent after every other mana")
+        void riderThatCantFireIsSpentLast() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.RED, 1);
+            pool.addRider(ManaColor.RED, 1, RIOT);
+            pool.add(ManaColor.GREEN, 1);
+            pool.setFiringRiders(Set.of(HASTE));
+
+            new ManaCost("{1}").pay(pool, ManaSpendContext.NONE, 0, 0);
+
+            assertThat(pool.getRiderMana(RIOT, ManaColor.RED)).isEqualTo(1);
+            assertThat(pool.get(ManaColor.GREEN)).isZero();
+        }
+
+        @Test
+        @DisplayName("Mana whose riders can't fire still pays when nothing else can")
+        void riderThatCantFireStillPays() {
+            ManaPool pool = new ManaPool();
+            pool.add(ManaColor.RED, 1);
+            pool.addRider(ManaColor.RED, 1, RIOT);
+
+            new ManaCost("{R}").pay(pool, ManaSpendContext.NONE, 0, 0);
+
+            assertThat(pool.getTotalAllMana()).isZero();
+        }
+    }
+
+    @Nested
     @DisplayName("Spending mana as though it were another color")
     class SpendingAsThoughAnotherColor {
 

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.f.FireBellyChangeling;
 import com.github.laxika.magicalvibes.cards.m.ManaReflection;
 import com.github.laxika.magicalvibes.cards.s.ShivanDragon;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -46,6 +47,21 @@ class CarnelianOrbOfDragonkindTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gqs.hasKeyword(gd, findPermanent(player1, "Test Dragon"), Keyword.HASTE)).isTrue();
+    }
+
+    @Test
+    @CardUsed(FireBellyChangeling.class)
+    @DisplayName("Mana spent on a changeling creature spell grants it haste, since it is a Dragon")
+    void changelingCastWithOrbManaGainsHaste() {
+        addReadyOrb();
+        harness.activateAbility(player1, 0, null, null);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.setHand(player1, List.of(new FireBellyChangeling()));
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+
+        assertThat(gqs.hasKeyword(gd, findPermanent(player1, "Fire-Belly Changeling"), Keyword.HASTE)).isTrue();
     }
 
     @Test

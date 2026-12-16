@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.m.ManaReflection;
 import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -290,7 +291,7 @@ class PyromancersGogglesTest extends BaseCardTest {
 
     private int gogglesMana() {
         return gd.playerManaPools.get(player1.getId())
-                .getCopyGrantingMana(ManaCopyRider.RED_INSTANT_OR_SORCERY_SPELL, ManaColor.RED);
+                .getRiderMana(new ManaRider.Copy(ManaCopyRider.RED_INSTANT_OR_SORCERY_SPELL), ManaColor.RED);
     }
 
     private Permanent addGoggles(Player player) {

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.model.effect;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaRider;
 
 import java.util.Objects;
 
@@ -10,9 +11,8 @@ import java.util.Objects;
  * Produces unrestricted mana that carries a rider for the spell it is spent on (CR 106.6): "if that mana is spent on a
  * creature spell, it gains haste until end of turn" (Generator Servant), "… it gains haste" (Hall of the Bandit Lord),
  * "if that mana is spent on an instant or sorcery spell, that spell can't be countered" (Boseiju, Who Shelters All).
- * The mana lands in the regular pool and can be spent on anything; the rider is a tag on that subset of the pool
- * ({@link ManaPool#addHasteGrantingMana}, {@link ManaPool#addUncounterableGrantingMana}, …) which the spell-casting
- * path reads after payment.
+ * The mana lands in the pool unrestricted and can be spent on anything; each unit carries the {@link ManaRider},
+ * which the engine applies to the spell the unit is spent on.
  *
  * @param color           the color of mana produced
  * @param amount          how much mana is produced
@@ -69,22 +69,16 @@ public record AwardHasteGrantingManaEffect(ManaColor color, int amount, CardSubt
      * replacement that changes the mana's type or amount keeps the rider on all the mana produced (CR 106.6a).
      */
     public void tagRider(ManaPool pool, ManaColor manaColor, int manaAmount) {
-        if (manaAmount <= 0) {
-            return;
-        }
-        ManaColor color = manaColor;
-        int amount = manaAmount;
-        switch (rider) {
-            case PERMANENT_HASTE -> pool.addPermanentHasteGrantingMana(color, amount);
-            case INSTANT_OR_SORCERY_CANT_BE_COUNTERED -> pool.addUncounterableGrantingMana(color, amount);
-            case HASTE_UNTIL_END_OF_TURN -> {
-                if (creatureSubtype == null) {
-                    pool.addHasteGrantingMana(color, amount);
-                } else {
-                    pool.addSubtypeHasteGrantingMana(creatureSubtype, color, amount);
-                }
-            }
-        }
+        pool.addRider(manaColor, manaAmount, manaRider());
+    }
+
+    /** The rider each unit of this mana carries. */
+    public ManaRider manaRider() {
+        return switch (rider) {
+            case PERMANENT_HASTE -> new ManaRider.Haste(null, false);
+            case INSTANT_OR_SORCERY_CANT_BE_COUNTERED -> new ManaRider.CantBeCountered(true);
+            case HASTE_UNTIL_END_OF_TURN -> new ManaRider.Haste(creatureSubtype, true);
+        };
     }
 
     /** The rider as the log describes it. */

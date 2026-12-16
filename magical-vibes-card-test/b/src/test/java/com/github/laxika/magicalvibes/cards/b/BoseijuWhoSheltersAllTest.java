@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.cards.y.YawgmothsWill;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -70,7 +71,7 @@ class BoseijuWhoSheltersAllTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.COLORLESS)).isEqualTo(1);
-        assertThat(pool.getUncounterableGrantingManaTotal()).isEqualTo(1);
+        assertThat(pool.getRiderManaTotal(new ManaRider.CantBeCountered(true))).isEqualTo(1);
     }
 
     @Test
@@ -254,7 +255,7 @@ class BoseijuWhoSheltersAllTest extends BaseCardTest {
         assertThat(findPermanent(player1, "Boseiju, Who Shelters All").isTapped()).isTrue();
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.COLORLESS)).isEqualTo(2);
-        assertThat(pool.getUncounterableGrantingManaTotal()).isEqualTo(2);
+        assertThat(pool.getRiderManaTotal(new ManaRider.CantBeCountered(true))).isEqualTo(2);
         assertThat(gd.stack).isEmpty();
     }
 
@@ -269,7 +270,7 @@ class BoseijuWhoSheltersAllTest extends BaseCardTest {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.BLACK)).isEqualTo(1);
         assertThat(pool.get(ManaColor.COLORLESS)).isZero();
-        assertThat(pool.getUncounterableGrantingManaTotal()).isEqualTo(1);
+        assertThat(pool.getRiderManaTotal(new ManaRider.CantBeCountered(true))).isEqualTo(1);
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.addMana(player1, ManaColor.BLUE, 1);
@@ -314,7 +315,7 @@ class BoseijuWhoSheltersAllTest extends BaseCardTest {
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.BLUE)).isEqualTo(1);
         assertThat(pool.get(ManaColor.COLORLESS)).isZero();
-        assertThat(pool.getUncounterableGrantingManaTotal()).isEqualTo(1);
+        assertThat(pool.getRiderManaTotal(new ManaRider.CantBeCountered(true))).isEqualTo(1);
     }
 
     @Test

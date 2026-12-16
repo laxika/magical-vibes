@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
+import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -223,7 +224,7 @@ public final class AnyColorManaChoiceSupport {
             } else if (effect.restriction() == ManaSpendRestriction.COMMANDER_COLOR_IDENTITY_WITH_ENTRY_COUNTERS) {
                 manaPool.add(effectiveColor, amount,
                         ManaProvenance.NONE.withIf(fromTreasureSource, ManaSourceTrait.TREASURE));
-                manaPool.addCommanderCounterGrantingMana(effectiveColor, amount);
+                manaPool.addRider(effectiveColor, amount, new ManaRider.CommanderCounters());
             } else {
                 ManaProvenance provenance = ManaProvenance.NONE
                         .withIf(fromSnowSource, ManaSourceTrait.SNOW)
@@ -237,7 +238,7 @@ public final class AnyColorManaChoiceSupport {
                 }
                 manaPool.add(effectiveColor, amount, provenance);
                 if (effect.grantsCommanderCounter()) {
-                    manaPool.addCommanderCounterGrantingMana(effectiveColor, amount);
+                    manaPool.addRider(effectiveColor, amount, new ManaRider.CommanderCounters());
                 }
             }
             return false;

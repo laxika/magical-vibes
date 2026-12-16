@@ -119,3 +119,13 @@ before/after diffs), with the rules behaviour unchanged unless a bug is found (t
   starvation, {2/W}); CR 609.4b mana spent as though another colour stays its colour (Soul Burn under Lattice);
   restricted colorless mana pays {C}; permissions apply to restricted mana; multi-{X} abilities no longer multiply
   the additional cost. Speed unchanged. Restricted mana as units deferred to step 4.
+- **Step 4.** `ManaUnit(color, restriction, riders, provenance, expiry)`; sealed `ManaRider` (Haste, CantBeCountered,
+  AdditionalCounter, CommanderCounters, Riot, Copy). Engine `ManaSpendRules`: restriction acceptance per spell
+  (`ManaRestriction.SpellRestriction.spellPredicate`), rider firing, riders applied from the spent `ManaPayment`.
+  `ManaSpendContext.acceptedRestrictions`; firing preference sits on the pool (`setFiringRiders`) while the legacy
+  overloads remain. Migrated: the 12 rider stores, legendary-spell and subtype-creature buckets (with their
+  uncounterable combos). Fixes: Carnelian Orb's haste reads effective subtypes (changelings); Cavern of Souls' flag
+  no longer leaks onto a later spell; riot on the non-hand path; Delighted Halfling's mana keeps its rider when made
+  colorless (CR 106.6a). Rider mana that can't fire is spent last. Follow-ups: non-copy riders apply only on
+  `payManaCostFromPool`/`paySpellManaCostFromNonHandZone` (other paths, e.g. MayCastHandlerService, lose them as
+  before); `GameActionAvailabilityService` still on legacy overloads (step 13).

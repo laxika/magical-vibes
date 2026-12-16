@@ -13,16 +13,18 @@ import java.util.function.UnaryOperator;
 
 /**
  * The mana units in a {@link ManaPool}: a count per {@link ManaUnit}, kept in the order each unit kind
- * first arrived.
+ * first arrived. The color counts, the total and the adjustments by color cover only unrestricted units;
+ * restricted units are read and spent as units.
  *
- * <p>When a payment spends a color without saying which unit, {@link #spendOrder(Set)} picks it:
+ * <p>When a payment spends a color without saying which unit, {@link #spendOrder(Set, Set)} picks it:
  * <ol>
- *     <li>the shortest-lived unit first, so the mana that would last longer stays in the pool;</li>
+ *     <li>mana with a rider that fires for the payment first, mana whose every rider can't fire last;</li>
+ *     <li>then the shortest-lived unit, so the mana that would last longer stays in the pool;</li>
  *     <li>then mana whose source is recorded (snow, Treasure, a basic land, ...) before mana with nothing
  *         recorded;</li>
  *     <li>mana produced by a creature or by a life-loss ability, and mana carrying a trait the payment
- *         keeps for later (snow during an {S} payment), last, because only that mana can pay a cost that
- *         demands it;</li>
+ *         keeps for later (snow during an {S} payment), after that, because only that mana can pay a cost
+ *         that demands it;</li>
  *     <li>oldest first among otherwise equal units.</li>
  * </ol>
  */
@@ -44,11 +46,29 @@ final class ManaUnitStore {
     /**
      * The order in which spending picks among units that could all pay, as described on the class.
      *
-     * @param keptTraits traits whose mana this payment keeps for later
+     * @param keptTraits   traits whose mana this payment keeps for later
+     * @param firingRiders riders that fire for this payment
      */
-    static Comparator<ManaUnit> spendOrder(Set<ManaSourceTrait> keptTraits) {
-        return Comparator.comparing(ManaUnit::expiry)
+    static Comparator<ManaUnit> spendOrder(Set<ManaSourceTrait> keptTraits, Set<ManaRider> firingRiders) {
+        return Comparator.comparingInt((ManaUnit unit) -> riderTier(unit, firingRiders))
+                .thenComparing(ManaUnit::expiry)
                 .thenComparingInt(unit -> spendTier(unit, keptTraits));
+    }
+
+    /**
+     * Where a unit's riders put it in spend order: 0 when one fires for the payment, 1 without riders, 2 when
+     * none of its riders fires.
+     */
+    static int riderTier(ManaUnit unit, Set<ManaRider> firingRiders) {
+        if (unit.riders().isEmpty()) {
+            return 1;
+        }
+        for (ManaRider rider : unit.riders()) {
+            if (firingRiders.contains(rider)) {
+                return 0;
+            }
+        }
+        return 2;
     }
 
     private static int spendTier(ManaUnit unit, Set<ManaSourceTrait> keptTraits) {
@@ -87,9 +107,9 @@ final class ManaUnitStore {
     }
 
     /**
-     * Takes back {@code amount} mana of {@code color} that was put in as plain units, such as restricted mana
-     * lent to a payment: plain units of the color go first, then the rest in {@link #spendOrder(Set) spend
-     * order}.
+     * Takes back {@code amount} unrestricted mana of {@code color} that was put in as plain units, such as
+     * restricted mana lent to a payment: plain units of the color go first, then the rest in
+     * {@link #spendOrder(Set, Set) spend order}.
      *
      * @return the units taken
      * @throws IllegalStateException if the pool holds less mana of that color
@@ -103,7 +123,8 @@ final class ManaUnitStore {
             taken.put(plain, plainTaken);
         }
         if (plainTaken < amount) {
-            spend(unit -> unit.color() == color, spendOrder(Set.of()), amount - plainTaken)
+            spend(unit -> unit.color() == color && unit.isUnrestricted(), spendOrder(Set.of(), Set.of()),
+                    amount - plainTaken)
                     .forEach((unit, n) -> taken.merge(unit, n, Integer::sum));
         }
         return taken;
@@ -179,12 +200,14 @@ final class ManaUnitStore {
         }
     }
 
+    /** Unrestricted units of {@code color}. */
     int count(ManaColor color) {
-        return count(unit -> unit.color() == color);
+        return count(unit -> unit.color() == color && unit.isUnrestricted());
     }
 
+    /** Unrestricted units of {@code color} that expire at {@code expiry}. */
     int count(ManaColor color, ManaExpiry expiry) {
-        return count(unit -> unit.color() == color && unit.expiry() == expiry);
+        return count(unit -> unit.color() == color && unit.isUnrestricted() && unit.expiry() == expiry);
     }
 
     int count(Predicate<ManaUnit> filter) {
@@ -197,7 +220,13 @@ final class ManaUnitStore {
         return total;
     }
 
+    /** Every unrestricted unit. */
     int total() {
+        return count(ManaUnit::isUnrestricted);
+    }
+
+    /** Every unit, restricted ones included. */
+    int totalAll() {
         int total = 0;
         for (int value : counts.values()) {
             total += value;

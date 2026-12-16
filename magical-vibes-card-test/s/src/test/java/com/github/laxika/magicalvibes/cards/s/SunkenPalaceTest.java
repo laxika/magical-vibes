@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCopyRider;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.ManaRider;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -173,7 +174,7 @@ class SunkenPalaceTest extends BaseCardTest {
         harness.activateAbility(player1, 1, 1, null, null);
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.BLUE)).isEqualTo(2);
-        assertThat(pool.getCopyGrantingMana(ManaCopyRider.SPELL_OR_ABILITY, ManaColor.BLUE)).isEqualTo(2);
+        assertThat(pool.getRiderMana(new ManaRider.Copy(ManaCopyRider.SPELL_OR_ABILITY), ManaColor.BLUE)).isEqualTo(2);
 
         harness.activateAbility(player1, 2, 0, null, null);
         resolveAllTriggers();
@@ -225,7 +226,7 @@ class SunkenPalaceTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.BLACK)).isEqualTo(1);
-        assertThat(pool.getCopyGrantingMana(ManaCopyRider.SPELL_OR_ABILITY, ManaColor.BLACK)).isEqualTo(1);
+        assertThat(pool.getRiderMana(new ManaRider.Copy(ManaCopyRider.SPELL_OR_ABILITY), ManaColor.BLACK)).isEqualTo(1);
 
         harness.activateAbility(player1, 2, 0, null, null);
         resolveAllTriggers();
@@ -251,7 +252,7 @@ class SunkenPalaceTest extends BaseCardTest {
 
         ManaPool pool = gd.playerManaPools.get(player1.getId());
         assertThat(pool.get(ManaColor.GREEN)).isEqualTo(1);
-        assertThat(pool.getCopyGrantingMana(ManaCopyRider.SPELL_OR_ABILITY, ManaColor.GREEN)).isEqualTo(1);
+        assertThat(pool.getRiderMana(new ManaRider.Copy(ManaCopyRider.SPELL_OR_ABILITY), ManaColor.GREEN)).isEqualTo(1);
 
         harness.activateAbility(player1, 1, 0, null, null);
         resolveAllTriggers();
