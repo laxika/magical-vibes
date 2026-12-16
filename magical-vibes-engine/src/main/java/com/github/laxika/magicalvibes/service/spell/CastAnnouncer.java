@@ -407,12 +407,12 @@ public class CastAnnouncer {
 
     /**
      * Whether the cast in progress by {@code playerId} of {@code physicalCard} pays its mana cost, known before its
-     * modes: not when the effect that casts it sets a price ({@link CastSource.ResolutionCast#genericCost}) or names
+     * modes: not when the effect that casts it sets a price ({@link CastSource.ResolutionCast#price}) or names
      * an alternative cost for it.
      */
     private static boolean paysManaCost(GameData gameData, UUID playerId, Card physicalCard) {
         CastSource source = gameData.castSourceOf(playerId);
-        if (source != null && source.resolution() != null && source.resolution().genericCost() != null) {
+        if (source != null && source.resolution() != null && source.resolution().replacementManaCost() != null) {
             return false;
         }
         String alternativeCostId = gameData.resolutionCastAlternativeCostIds.get(physicalCard.getId());

@@ -3708,6 +3708,9 @@ public class SpellCastingService {
                 || usingGrantedFreerunning
                 || usingCollectEvidenceAlternativeCost
                 || usingGrantedDiscardAlternativeCost;
+        // A resolution cast for the card's own alternative cost (a reverse miracle) has that cost paid too (CR 118.9).
+        boolean paysOwnResolutionAlternativeCost = castSource != null && castSource.resolution() != null
+                && castSource.resolution().ownAlternativeCost();
         // "If its [spectacle, awaken, surge, ...] cost was paid" (CastForAlternateCost) and evoke's sacrifice read the
         // card's own alternative cost; another one the card has doesn't pay it (CR 118.9a).
         boolean usingPrintedAlternativeCost = usingAlternateCost && !payingUnprintedAlternativeCost;
@@ -5885,7 +5888,7 @@ public class SpellCastingService {
             // to its owner's hand as printed when it leaves the battlefield.
             entry.setPhysicalCard(printedHandCard != null ? printedHandCard : physicalSourceCard);
             entry.setPhyrexianManaPaidWithLife(phyrexianManaPaidWithLife);
-            entry.setAlternateCost(usingAlternateCost);
+            entry.setAlternateCost(usingAlternateCost || paysOwnResolutionAlternativeCost);
             if (alternativeCostKind != null) {
                 entry.setAlternativeCost(alternativeCostKind);
             }
@@ -6291,7 +6294,8 @@ public class SpellCastingService {
                     physicalSourceCard, adventure, kicked, kicked && kickerEffect != null,
                     buyback && buybackEffect != null, additionalCostPayment, additionalCosts, paymentCostSelection,
                     beholdPowerSnapshot, waterbendCostPaid, repeatedAdditionalCosts, extraTargetCount,
-                    usingAlternateCost, grantedAlternativeCostPaid, alternateHandCast, overloaded,
+                    usingAlternateCost || paysOwnResolutionAlternativeCost, grantedAlternativeCostPaid,
+                    alternateHandCast, overloaded,
                     beholdChosenSubtype, chosenCreatureType, chosenObject, castSourceZone, wasModal, modalModeCount,
                     giftPromised, castModalBackFace, sourceUse);
             gameData.graveyardTargetOperation.handCastCompletion =
@@ -13262,115 +13266,6 @@ public class SpellCastingService {
         chosen.add(CounterType.valueOf(kind));
         completeCastAfterCostSacrificeAnswers(gameData,
                 cast.withRequest(cast.request().toBuilder().chosenCounterTypes(chosen).build()));
-    }
-
-    /** Casts a card from its owner's library during an active library search. */
-    public void castCardFromLibraryWhileSearching(GameData gameData, Player player, Card card) {
-        castCardFromLibraryWhileSearching(gameData, player, player.getId(), card, null);
-    }
-
-    /** Casts a card from a searched library while another player controls the search. */
-    public void castCardFromLibraryWhileSearching(GameData gameData, Player player,
-                                                   UUID libraryOwnerId, Card card) {
-        castCardFromLibraryWhileSearching(gameData, player, libraryOwnerId, card, null);
-    }
-
-    /** Casts a card from the bottom of its owner's library for a supplied alternate cost. */
-    public void castCardFromLibraryForAlternateCostWhileSearching(GameData gameData, Player player,
-                                                                   Card card, String alternateCost) {
-        castCardFromLibraryWhileSearching(gameData, player, player.getId(), card, alternateCost);
-    }
-
-    private void castCardFromLibraryWhileSearching(GameData gameData, Player player,
-                                                   UUID libraryOwnerId, Card card, String alternateCost) {
-        if (gameData.status != GameStatus.RUNNING) {
-            throw new IllegalStateException("Game is not running");
-        }
-
-        UUID playerId = libraryOwnerId;
-        List<Card> deck = gameData.playerDecks.get(playerId);
-        if (deck == null || deck.stream().noneMatch(libraryCard -> libraryCard.getId().equals(card.getId()))) {
-            throw new IllegalStateException("Card is no longer in the library");
-        }
-        if (card.isCastOnlyFromGraveyard()) {
-            throw new IllegalStateException("Card cannot be cast from the library");
-        }
-        if (!gameQueryService.canPlayerCastSpellsFromZone(gameData, playerId, Zone.LIBRARY)) {
-            throw new IllegalStateException("Spells cannot be cast from libraries");
-        }
-        if (!gameQueryService.canCastSpellFromZone(gameData, card, Zone.LIBRARY, playerId)) {
-            throw new IllegalStateException("Card can't be cast from the library");
-        }
-        if (!castingPermissionService.isSpellCastingAllowed(gameData, playerId, card)
-                || castingPermissionService.isSpellRestrictedByResolvedFilter(gameData, playerId, card, 0)) {
-            throw new IllegalStateException("Card is not playable");
-        }
-
-        int effectiveXValue = resolveCastTimeXValue(gameData, card, playerId, 0);
-        validateXValueCap(gameData, card, playerId, effectiveXValue);
-        if (castingPermissionService.isOpponentsSpellMatchingPredicateRestricted(
-                gameData, playerId, card, effectiveXValue)
-                || castingPermissionService.isSpellCastingRestrictedByMostRecentSpell(
-                gameData, card, effectiveXValue)) {
-            throw new IllegalStateException("Card is not playable");
-        }
-
-        AdditionalSpellCostService.ExtractedCosts additionalCosts = additionalSpellCostService.peek(card);
-        if (additionalCosts.any() && additionalCosts.chooseXValueCost() == null) {
-            throw new IllegalStateException("Cannot cast " + card.getName()
-                    + " from the library while searching because its additional cast cost is not supported");
-        }
-        if (additionalCosts.chooseXValueCost() != null) {
-            additionalSpellCostService.validateChooseXValueCost(card, additionalCosts.chooseXValueCost(), effectiveXValue);
-        }
-
-        gameData.clearSpellEntryGrants(card.getId());
-        if (alternateCost == null) {
-            paySpellManaCostFromNonHandZone(gameData, playerId, card, effectiveXValue, Zone.LIBRARY);
-        } else {
-            payAlternateManaCostFromNonHandZone(gameData, playerId, card, alternateCost, Zone.LIBRARY);
-        }
-        deck.removeIf(libraryCard -> libraryCard.getId().equals(card.getId()));
-
-        Card castCard = isModalSpell(card) ? card.createRuntimeCopy() : card;
-        List<CardEffect> effectsToResolve = castCard.hasType(CardType.SORCERY)
-                || castCard.hasType(CardType.INSTANT)
-                || castCard.hasType(CardType.EMBLEM)
-                ? new ArrayList<>(castCard.getCastingCostsAndSpellEffects())
-                : new ArrayList<>();
-        additionalSpellCostService.extractAndRemove(effectsToResolve);
-        effectiveXValue = unwrapChooseOneEffect(gameData, playerId, castCard, effectsToResolve, effectiveXValue);
-
-        StackEntry stackEntry = new StackEntry(
-                cardTypeToStackEntryType(castCard.getType()), castCard, playerId, castCard.getName(),
-                effectsToResolve, effectiveXValue, (UUID) null, null
-        );
-        stackEntry.setSourceZone(Zone.LIBRARY);
-        stackEntry.setAlternateCost(alternateCost != null);
-        gameData.stack.add(stackEntry);
-        spellCastFinalizer.becomesCast(gameData, SpellCastFinalizer.BecomesCast.of(stackEntry, Zone.LIBRARY)
-                .logged(GameLog.textCardText(player.getUsername() + " casts ", castCard,
-                        alternateCost == null
-                                ? " from their library while searching."
-                                : " from their library for its alternate cost (" + alternateCost + ").")));
-        mutationCoordinator.invalidateAllPlayerViews(gameData);
-    }
-
-    public void payAlternateManaCostFromNonHandZone(GameData gameData, UUID playerId, Card card,
-                                                     String manaCost, Zone sourceZone) {
-        ManaPool pool = gameData.playerManaPools.get(playerId);
-        int before = pool.getTotalAllMana();
-        ManaCost cost = castingCostService.applyColoredManaCostReductions(
-                gameData, playerId, card, new ManaCost(manaCost));
-        int additionalCost = castingCostService.getCastCostModifier(
-                gameData, playerId, card, 0, sourceZone);
-        ManaSpendContext context = spellContext(gameData, playerId, new ManaPaidFor.Spell(card)
-                .withCast(ManaSpendRules.castFacts(gameData, playerId, sourceZone)));
-        if (!cost.canPay(pool, context, 0, additionalCost)) {
-            throw new NotEnoughManaException("Not enough mana to pay spell");
-        }
-        cost.pay(pool, context, 0, additionalCost);
-        gameData.addSpellCastManaSpent(card.getId(), before - pool.getTotalAllMana());
     }
 
     /**

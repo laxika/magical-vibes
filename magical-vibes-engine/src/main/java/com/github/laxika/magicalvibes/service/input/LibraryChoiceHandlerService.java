@@ -2379,54 +2379,31 @@ public class LibraryChoiceHandlerService
     }
 
     /**
-     * Casts {@code card} from the searched library ({@link SpellCastingService#castCardFromLibraryWhileSearching}),
-     * then the search goes on. When its caster could pay an alternative cost a permanent offers it rather than its mana
-     * cost, they first name the cost it pays (CR 601.2b, 118.9a,
-     * {@link FreeCastCostAnnouncementSupport#alternativeCostQuestion}), and the cast is made with the answer
-     * ({@link #completeLibrarySearchCastAlternativeCostChoice}).
+     * Casts {@code card} from the searched library through the cast session ({@code CastSource.Library}), paying its
+     * mana cost or an alternative cost its caster names (CR 601.2b, 118.9a), with a chance to activate mana abilities
+     * before paying (CR 601.2g); the search goes on afterwards, whether the cast is made or not
+     * ({@link #continueSearchAfterCast}).
      */
     private void handleLibrarySearchCast(GameData gameData, Player player,
                                          PendingInteraction.LibrarySearch activeSearch, Card card) {
-        PendingInteraction.ColorChoice costQuestion = freeCastCostAnnouncementSupport.alternativeCostQuestion(
-                gameData, player.getId(), card, Zone.LIBRARY,
-                new ChoiceContext.LibrarySearchCastAlternativeCostChoice(activeSearch, card));
-        if (costQuestion != null) {
-            interactionHandlerRegistry.begin(gameData, costQuestion);
-            return;
-        }
-        castFromSearchedLibrary(gameData, player, activeSearch, card, null);
+        gameData.interaction.clearAwaitingInput();
+        castSessionService.castFromLibrary(gameData, player, activeSearch.params().playerId(), card.getId(),
+                new CastSource.ResolutionCast(false, false,
+                        GameData.ResolutionCastFollowUp.whileSearching(activeSearch)));
     }
 
     /**
-     * Answers the cost question {@link #handleLibrarySearchCast} asked: the card is cast paying the cost
-     * {@code costId} names, and the search goes on. A cast that can't pay it leaves the search as it was.
+     * Picks up {@code search} where it was left once the cast of {@code cardId} made while it went on is made
+     * ({@code made}: the search goes on without that card) or isn't (it goes on as it was, the card back in its
+     * place).
      */
-    public void completeLibrarySearchCastAlternativeCostChoice(GameData gameData, Player player, String costId,
-                                                                ChoiceContext.LibrarySearchCastAlternativeCostChoice
-                                                                        context) {
-        PendingInteraction.LibrarySearch search = context.search();
-        if (!player.getId().equals(search.params().playerId())) {
-            throw new IllegalStateException("Not your choice");
-        }
-        try {
-            castFromSearchedLibrary(gameData, player, search, context.card(), costId);
-        } catch (IllegalStateException unpayable) {
+    public void continueSearchAfterCast(GameData gameData, UUID playerId, PendingInteraction.LibrarySearch search,
+                                        UUID cardId, boolean made) {
+        if (made) {
+            continueLibrarySearchAfterLibraryAction(gameData, playerId, search, cardId);
+        } else {
             beginLibrarySearch(gameData, search);
-            throw unpayable;
         }
-    }
-
-    private void castFromSearchedLibrary(GameData gameData, Player player,
-                                         PendingInteraction.LibrarySearch activeSearch, Card card,
-                                         String alternativeCostId) {
-        LibrarySearchParams librarySearch = activeSearch.params();
-        spellCastingService.payingAnnouncedAlternativeCost(gameData, alternativeCostId, () -> {
-            spellCastingService.castCardFromLibraryWhileSearching(gameData, player, librarySearch.playerId(), card);
-            return null;
-        });
-        gameData.interaction.clearAwaitingInput();
-
-        continueLibrarySearchAfterLibraryAction(gameData, player, activeSearch, card);
     }
 
     private void handleLibraryNinjutsu(GameData gameData, Player player,
@@ -2481,8 +2458,8 @@ public class LibraryChoiceHandlerService
             throw exception;
         }
 
-        continueLibrarySearchAfterLibraryAction(gameData, player,
-                withShuffledAttacker(gameData, player, choice.search(), shuffledAttacker), choice.card());
+        continueLibrarySearchAfterLibraryAction(gameData, player.getId(),
+                withShuffledAttacker(gameData, player, choice.search(), shuffledAttacker), choice.card().getId());
     }
 
     /**
@@ -2516,16 +2493,16 @@ public class LibraryChoiceHandlerService
                 search.messagePrompt(), search.messageCanFailToFind());
     }
 
-    private void continueLibrarySearchAfterLibraryAction(GameData gameData, Player player,
-                                                         PendingInteraction.LibrarySearch activeSearch, Card card) {
+    private void continueLibrarySearchAfterLibraryAction(GameData gameData, UUID playerId,
+                                                         PendingInteraction.LibrarySearch activeSearch, UUID cardId) {
         LibrarySearchParams librarySearch = activeSearch.params();
 
         List<Card> remainingCards = librarySearch.cards().stream()
-                .filter(searchCard -> !searchCard.getId().equals(card.getId()))
+                .filter(searchCard -> !searchCard.getId().equals(cardId))
                 .toList();
         if (remainingCards.isEmpty()) {
             UUID deckOwnerId = librarySearch.targetPlayerId() != null
-                    ? librarySearch.targetPlayerId() : player.getId();
+                    ? librarySearch.targetPlayerId() : playerId;
             if (librarySearch.shuffleAfterSelection()) {
                 LibraryShuffleHelper.shuffleLibrary(gameData, deckOwnerId);
             }
@@ -4685,8 +4662,8 @@ public class LibraryChoiceHandlerService
     private void castThroughSession(GameData gameData, Player player, Card card, boolean inExile, UUID ownerId,
                                     Set<SpellFace> faces, int genericCost,
                                     GameData.ResolutionCastFollowUp followUp) {
-        CastSource.ResolutionCast resolution = new CastSource.ResolutionCast(false, false, followUp, faces,
-                genericCost);
+        CastSource.ResolutionCast resolution = new CastSource.ResolutionCast(false, false, followUp, faces)
+                .forGeneric(genericCost);
         if (inExile) {
             castSessionService.castDuringResolution(gameData, player, card.getId(), resolution);
             return;

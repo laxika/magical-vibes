@@ -134,13 +134,6 @@ public sealed interface ChoiceContext {
             implements ChoiceContext {}
 
     /**
-     * Announces the cost a card cast from a library while it is searched pays (CR 601.2b, 118.9a), as
-     * {@link ResolutionCastAlternativeCostChoice} does: {@code card} is cast with the answer, and {@code search} goes on.
-     */
-    record LibrarySearchCastAlternativeCostChoice(PendingInteraction.LibrarySearch search, Card card)
-            implements ChoiceContext {}
-
-    /**
      * Announces the X of a kicker with {X} a spell cast during a resolution may pay, or that it isn't kicked, before its
      * targets are chosen (CR 601.2b): {@code card} is the face cast from {@code zone}, the answer is kept by
      * {@code cardId} and the cast goes on as {@code resume} says.

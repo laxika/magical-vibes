@@ -874,12 +874,6 @@ public class ChoiceHandlerService {
                     colorName, ctx);
             return;
         }
-        if (colorChoice.context() instanceof ChoiceContext.LibrarySearchCastAlternativeCostChoice ctx) {
-            if (!colorChoice.keys().contains(colorName)) throw new IllegalStateException("Invalid cost choice");
-            libraryChoiceHandlerService.completeLibrarySearchCastAlternativeCostChoice(gameData, player, colorName,
-                    ctx);
-            return;
-        }
         if (colorChoice.context() instanceof ChoiceContext.FreeCastKickerXChoice ctx) {
             if (!colorChoice.keys().contains(colorName)) throw new IllegalStateException("Invalid kicker choice");
             freeCastCostAnnouncementSupportProvider.getObject().completeKickerXChoice(gameData, player, colorName, ctx);

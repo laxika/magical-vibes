@@ -105,7 +105,6 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
         }
 
         if (context instanceof ChoiceContext.ResolutionCastAlternativeCostChoice
-                || context instanceof ChoiceContext.LibrarySearchCastAlternativeCostChoice
                 || context instanceof ChoiceContext.CastAlternativeCostChoice) {
             // A free cast comes first, then the mana cost, greyed out when the AI's mana can't pay it, then the first
             // alternative cost.

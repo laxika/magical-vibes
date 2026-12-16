@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileCastTargetSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
+import com.github.laxika.magicalvibes.service.input.LibraryChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -38,7 +39,7 @@ import java.util.UUID;
  * choices lead to a point it can't go past, is reversed (CR 734.1): nothing is paid and the card stays where it was,
  * and the effect's "if you don't" follows, or else a copy ceases to exist. A cast that is made is followed by the
  * effect's "if you do" riders (CR 608.2c). Either way the paused resolution then goes on, through the
- * {@link InputCompletionService} epilogue.
+ * {@link InputCompletionService} epilogue, or the library search the cast was made during goes on.
  */
 @Slf4j
 @Component
@@ -47,6 +48,7 @@ public class CastSessionService {
     @Autowired @Lazy private SpellCastingService spellCastingService;
     @Autowired @Lazy private CastAnnouncer castAnnouncer;
     @Autowired @Lazy private InputCompletionService inputCompletionService;
+    @Autowired @Lazy private LibraryChoiceHandlerService libraryChoiceHandlerService;
     @Autowired @Lazy private ExileCastTargetSupport exileCastTargetSupport;
     @Autowired @Lazy private LifeSupport lifeSupport;
     @Autowired @Lazy private GameLogService gameLogService;
@@ -92,7 +94,7 @@ public class CastSessionService {
             return;
         }
         if (cast) {
-            castMade(gameData, player.getId(), castCard, source.resolution().followUp());
+            castMade(gameData, player.getId(), cardId, castCard, source.resolution().followUp());
         }
     }
 
@@ -113,7 +115,7 @@ public class CastSessionService {
             return;
         }
         if (cast) {
-            castMade(gameData, playerId, castCard, resolution.followUp());
+            castMade(gameData, playerId, replay.castCardId(), castCard, resolution.followUp());
         }
     }
 
@@ -212,8 +214,9 @@ public class CastSessionService {
         spellCastingService.completeCastAfterCostSacrificeAnswers(gameData, replay);
     }
 
-    /** "If you do": the effect's riders on a cast that was made, then the paused resolution goes on. */
-    private void castMade(GameData gameData, UUID playerId, Card castCard, GameData.ResolutionCastFollowUp followUp) {
+    /** "If you do": the effect's riders on the cast of {@code cardId} that was made, then the resolution goes on. */
+    private void castMade(GameData gameData, UUID playerId, UUID cardId, Card castCard,
+                          GameData.ResolutionCastFollowUp followUp) {
         if (castCard != null) {
             exileCastTargetSupport.resolveAfterSuccessfulCast(gameData, castCard, playerId,
                     followUp.sourcePermanentId(), followUp.afterSuccessfulCastEffect());
@@ -223,6 +226,20 @@ public class CastSessionService {
         }
         restIntoHand(gameData, followUp);
         discovered(gameData, playerId, followUp);
+        goOn(gameData, playerId, cardId, true, followUp);
+    }
+
+    /**
+     * The paused resolution goes on after the cast of {@code cardId}, made or not ({@code made}): a search the cast was
+     * made during is picked up where it was left (Panglacial Wurm's rulings), else the resolution resumes.
+     */
+    private void goOn(GameData gameData, UUID playerId, UUID cardId, boolean made,
+                      GameData.ResolutionCastFollowUp followUp) {
+        if (followUp.searchGoesOn() != null) {
+            libraryChoiceHandlerService.continueSearchAfterCast(gameData, playerId, followUp.searchGoesOn(), cardId,
+                    made);
+            return;
+        }
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
@@ -339,7 +356,7 @@ public class CastSessionService {
         moveNotCastCard(gameData, cardId, resolution.followUp());
         restIntoHand(gameData, resolution.followUp());
         discovered(gameData, player.getId(), resolution.followUp());
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        goOn(gameData, player.getId(), cardId, false, resolution.followUp());
     }
 
     /** "If you don't": {@code ifNotCast} is put next in the paused resolution, which then goes on. */

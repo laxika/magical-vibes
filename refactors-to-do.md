@@ -71,7 +71,7 @@ Inventory of the legacy routes (2026-12-16):
 
 | Family | Entry points | Re-implements | `GameData` fields only it uses |
 |---|---|---|---|
-| A. Library: `LibraryChoiceHandlerService` (5.8k lines), `SpellCastingService.castCardFromLibraryWhileSearching` | cascade, discover, Sunbird's Invocation, search destinations `CAST_WITHOUT_PAYING` / `EXILE_AND_MAY_CAST_WITHOUT_PAYING`, the paid cast while searching, `ReverseMiracleSupport` | modes (`legalModalOptions`, `legalNextModes`, `nextModes`, `LibraryCastModeChoice`), targets (`FreeCastTargetSupport`, `LibraryCastSpellTarget`), announcements, cost increases, additional costs through the queue; prohibitions `freeCastRefusal`, `canCastRevealedFromHandWithoutPaying` | `freeCastEscalateModeCounts` (with C) |
+| A. Library: `LibraryChoiceHandlerService` (5.8k lines), `SpellCastingService.castCardFromLibraryWhileSearching` (gone, run 2c) | cascade, discover, Sunbird's Invocation, search destinations `CAST_WITHOUT_PAYING` / `EXILE_AND_MAY_CAST_WITHOUT_PAYING`, the paid cast while searching, `ReverseMiracleSupport` | modes (`legalModalOptions`, `legalNextModes`, `nextModes`, `LibraryCastModeChoice`), targets (`FreeCastTargetSupport`, `LibraryCastSpellTarget`), announcements, cost increases, additional costs through the queue; prohibitions `freeCastRefusal`, `canCastRevealedFromHandWithoutPaying` | `freeCastEscalateModeCounts` (with C) |
 | B. May-cast: `MayCastHandlerService` (3.8k lines) | Word of Command, library-top, revealed/ripple, graveyard and opponent-graveyard, imprinted, miracle, madness (convoke), sideboard, hand without paying, suspend cost, command zone, artifact for life | modes (`nextModes`, `legalNextModes`, queue's `modeCount`), targets (`FreeCastTargetSupport`, graveyard/hand target contexts), announcements, cost increases, alternative cost after targets (`AlternativeCostPaymentSupport`); prohibition `resolutionCastProhibited` | `freeCastCostIncreasesAfterTargets`, `alternativeCostPaymentsAfterTargets`, `freeCastTargetsChosenBeforePayment` |
 | C. Exile queue: `ExileFreeCastQueueSupport` (2.4k lines) | Brilliant Ultimatum, Eye of the Storm, Improvisation Capstone, copy-and-cast effects, `MayPlayExiledCardWithoutPayingManaCost` | modes (`modeCount`, `legalNextModeIndices`, `prepareModalCast`, mode mana), targets (`ExileCastTargetSupport`), announcements, cost increases, its own cost dispatcher (`beginOneCost`) behind an 11-type whitelist (`preparedCostPayable`, `skipCardWithUnsupportedCost`); prohibition `castableFromExile` | the ten `pendingFreeCast*` fields, `freeCastCostsLeftToPay`, `freeCastRevealedCardsToBottom`, `freeCastKickerDecidedIds`, `freeCastKickerXValues`, `freeCastAnnouncedCostWays`, `freeCastCopyRiders` |
 | D. Single exile: `ExileFreeCastSupport`, `ParadigmCastSupport` | cast an exiled or transformed card free, with a mana value limit, as an admitted spell; Paradigm | targets (`ExileCastTargetSupport`, `FreeCastTargetSupport`), announcements, cost increases, costs through the queue | — |
@@ -131,6 +131,20 @@ additional cost the session can't ask (tapping several permanents, Guardian of t
 exile queue: the session needs a question for a cost that takes several objects; `EXILE_AND_MAY_CAST_WITHOUT_PAYING`
 hands off to the exile queue's may-cast (family C).
 
+Run 2c (2026-12-17): the casts made while searching a library moved onto the session: Panglacial Wurm
+(`handleLibrarySearchCast`) and Sunimret's reverse miracle (`ReverseMiracleSupport`). `ResolutionCastFollowUp.whileSearching`
+carries the search, which goes on once the cast is made (without the card) or isn't (as it was, the card back in its
+place) through `LibraryChoiceHandlerService.continueSearchAfterCast`, instead of the resolution resuming.
+`ResolutionCast.genericCost` became `price`, a mana cost: `forGeneric(n)` as before, and `forOwnAlternativeCost` for a
+card's own alternative cost (the reverse miracle {B}), whose spell then has its alternative cost paid (`isAlternateCost`).
+The Wurm's cast now has the payment step, so its caster may tap lands for mana before paying, as its rulings say; before,
+it paid from the pool alone and a cast it couldn't pay threw. A cast that can't be made (Silence, Rule of Law, not
+enough mana) now goes back to the search instead of rejecting the answer. A permanent's alternative cost is asked by the
+session's own question. Deleted: `castCardFromLibraryWhileSearching` (three overloads),
+`castCardFromLibraryForAlternateCostWhileSearching`, `payAlternateManaCostFromNonHandZone`,
+`completeLibrarySearchCastAlternativeCostChoice` and `ChoiceContext.LibrarySearchCastAlternativeCostChoice`. Left: a
+Panglacial Wurm the search could also find is found, not offered to cast (`castOnlyCardIds`), as before.
+
 Family A is too big for one run. Its order: **2a** the session prerequisites: done (payment step, price, kicker on free
 casts, `CastSource.Library`, kicker before modes, cost way). **2b** a follow-up that carries family A's riders (the "if
 you don't" destination: library top, bottom, shuffled in, stays exiled, hand; haste; sacrifice at the end step; discover
@@ -140,7 +154,7 @@ look-at-the-top effects, `CastCardEffectHandler.offerCastFromLibrary` with its "
 casts; discover; Abstract Performance's cast-one choice) and delete `LibraryCastModeChoice`,
 `PayFreeCastCostIncreaseEffect.LibraryCast` and `LibraryFreeCastFaceChoice`: done but for split cards (see run 2b).
 **2c** `castCardFromLibraryWhileSearching`
-(Panglacial Wurm, Sunimret through `ReverseMiracleSupport`).
+(Panglacial Wurm, Sunimret through `ReverseMiracleSupport`): done (see run 2c).
 
 `freeCastKickedIds` and `freeCastModeManaPaidIds` are shared by A–D and F; `resolutionCastAlternativeCostIds` is also
 read by the pipeline. The shared supports are `FreeCastTargetSupport` (259 lines), `ExileCastTargetSupport` (271),
@@ -150,8 +164,8 @@ read by the pipeline. The shared supports are `FreeCastTargetSupport` (259 lines
 - Only the hand pipeline knows `RevealCardFromHandCost`: a cascaded or otherwise free-cast Scaleguard Sentinels (Orator
   of Ojutai, Silumgar's Scorn, Foul-Tongue Invocation) is never offered its optional reveal, and the exile queue's
   whitelist refuses the card as uncastable. Any other cost type outside the whitelist is refused the same way.
-- `castCardFromLibraryWhileSearching` throws "additional cast cost is not supported" and stacks the spell with no
-  targets.
+- `castCardFromLibraryWhileSearching` threw "additional cast cost is not supported" and stacked the spell with no
+  targets (fixed in run 2c: the search casts go through the session).
 - Each route asks a different set of cast prohibitions: `resolutionCastProhibited`, `freeCastRefusal`,
   `canCastDuringResolution`, `canCastRevealedFromHandWithoutPaying`.
 - A new cast option has to be added to the client and to five engine copies.

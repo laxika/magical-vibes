@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PendingReverseMiracleSearch;
 import com.github.laxika.magicalvibes.model.Player;
@@ -13,7 +15,7 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
-import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
+import com.github.laxika.magicalvibes.service.spell.CastSessionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,7 +35,7 @@ public class ReverseMiracleSupport {
 
     @Autowired
     @Lazy
-    private SpellCastingService spellCastingService;
+    private CastSessionService castSessionService;
 
     /** Offers the bottom card before the search changes the library, if it has reverse miracle. */
     public boolean offerBeforeSearch(GameData gameData, UUID playerId, LibrarySearchParams params,
@@ -84,33 +86,21 @@ public class ReverseMiracleSupport {
         gameData.pendingReverseMiracleSearch = null;
 
         Card card = ability.sourceCard();
-        boolean cast = false;
+        PendingInteraction.LibrarySearch search = new PendingInteraction.LibrarySearch(
+                pending.params(), pending.messagePrompt(), pending.messageCanFailToFind());
         List<Card> deck = gameData.playerDecks.get(player.getId());
-        if (accepted && deck != null && !deck.isEmpty()
+        String cost = card.getCastingOption(ReverseMiracleCast.class)
+                .map(ReverseMiracleCast::manaCostString)
+                .orElse(null);
+        if (accepted && cost != null && deck != null && !deck.isEmpty()
                 && deck.getLast().getId().equals(card.getId())) {
-            String cost = card.getCastingOption(ReverseMiracleCast.class)
-                    .map(ReverseMiracleCast::manaCostString)
-                    .orElse(null);
-            if (cost != null) {
-                try {
-                    spellCastingService.castCardFromLibraryForAlternateCostWhileSearching(
-                            gameData, player, card, cost);
-                    cast = true;
-                } catch (IllegalStateException ex) {
-                    log.info("Game {} - reverse miracle cast of {} did not happen: {}",
-                            gameData.id, card.getName(), ex.getMessage());
-                }
-            }
+            // Cast through the cast session for its reverse miracle cost, its own alternative cost (CR 118.9); the
+            // search begins once the cast is made, without the card, or isn't.
+            castSessionService.castFromLibrary(gameData, player, player.getId(), card.getId(),
+                    new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.whileSearching(search))
+                            .forOwnAlternativeCost(cost));
+            return;
         }
-
-        LibrarySearchParams params = pending.params();
-        if (cast) {
-            params = params.withCards(params.cards().stream()
-                    .filter(searchCard -> !searchCard.getId().equals(card.getId()))
-                    .toList());
-        }
-        interactionHandlerRegistry.begin(gameData,
-                new com.github.laxika.magicalvibes.model.PendingInteraction.LibrarySearch(
-                        params, pending.messagePrompt(), pending.messageCanFailToFind()));
+        interactionHandlerRegistry.begin(gameData, search);
     }
 }

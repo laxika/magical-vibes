@@ -2464,14 +2464,17 @@ public class GameData {
      * creature spell cast this way gains haste ({@code grantsHaste}) and "At the beginning of the end step, sacrifice
      * this creature" ({@code sacrificedAtEndStep}), with no duration, when the effect says so (Strago and Relm). The
      * cards {@code restToHand}, in exile, are then put into {@code notCastZoneOwnerId}'s hand, once the cast is made or
-     * isn't ("You may cast a spell from among them … Put the rest into your hand", Abstract Performance).
+     * isn't ("You may cast a spell from among them … Put the rest into your hand", Abstract Performance). A cast made
+     * while its caster searches a library ({@code searchGoesOn}: Panglacial Wurm, a reverse miracle) is followed by
+     * that search, picked up where it was left, once the cast is made or isn't.
      */
     public record ResolutionCastFollowUp(CardEffect ifNotCastEffect, CardEffect afterSuccessfulCastEffect,
                                          UUID sourcePermanentId, int lifeLossAfterCast,
                                          com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect
                                                  .IfNotCast notCastDestination,
                                          UUID notCastZoneOwnerId, Integer discoverValue, boolean grantsHaste,
-                                         boolean sacrificedAtEndStep, java.util.List<UUID> restToHand) {
+                                         boolean sacrificedAtEndStep, java.util.List<UUID> restToHand,
+                                         PendingInteraction.LibrarySearch searchGoesOn) {
 
         public ResolutionCastFollowUp {
             restToHand = restToHand == null ? java.util.List.of() : java.util.List.copyOf(restToHand);
@@ -2481,7 +2484,7 @@ public class GameData {
         public ResolutionCastFollowUp(CardEffect ifNotCastEffect, CardEffect afterSuccessfulCastEffect,
                                       UUID sourcePermanentId, int lifeLossAfterCast) {
             this(ifNotCastEffect, afterSuccessfulCastEffect, sourcePermanentId, lifeLossAfterCast, null, null, null,
-                    false, false, null);
+                    false, false, null, null);
         }
 
         /**
@@ -2491,14 +2494,14 @@ public class GameData {
         public ResolutionCastFollowUp withCreatureRiders(boolean haste, boolean sacrifice) {
             return new ResolutionCastFollowUp(ifNotCastEffect, afterSuccessfulCastEffect, sourcePermanentId,
                     lifeLossAfterCast, notCastDestination, notCastZoneOwnerId, discoverValue, haste, sacrifice,
-                    restToHand);
+                    restToHand, searchGoesOn);
         }
 
         /** This follow-up, with the exiled cards {@code rest} put into the hand once the cast is made or isn't. */
         public ResolutionCastFollowUp withRestToHand(java.util.List<UUID> rest) {
             return new ResolutionCastFollowUp(ifNotCastEffect, afterSuccessfulCastEffect, sourcePermanentId,
                     lifeLossAfterCast, notCastDestination, notCastZoneOwnerId, discoverValue, grantsHaste,
-                    sacrificedAtEndStep, rest);
+                    sacrificedAtEndStep, rest, searchGoesOn);
         }
 
         /** A cast undone when it can't be made, with nothing following it. */
@@ -2512,7 +2515,13 @@ public class GameData {
                 com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect.IfNotCast destination,
                 UUID zoneOwnerId, Integer discoverValue) {
             return new ResolutionCastFollowUp(null, null, null, 0, destination, zoneOwnerId, discoverValue, false,
-                    false, null);
+                    false, null, null);
+        }
+
+        /** A cast made while its caster searches a library, which goes on as {@code search} once it is made or isn't. */
+        public static ResolutionCastFollowUp whileSearching(PendingInteraction.LibrarySearch search) {
+            return new ResolutionCastFollowUp(null, null, null, 0, null, null, null, false, false, null,
+                    java.util.Objects.requireNonNull(search, "search"));
         }
 
         /** A cast offered by "you may cast it. If you don't, {@code ifNotCastEffect}". */

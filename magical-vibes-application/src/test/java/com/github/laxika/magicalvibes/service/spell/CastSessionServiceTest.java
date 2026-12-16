@@ -14,6 +14,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -96,6 +97,22 @@ class CastSessionServiceTest extends BaseCardTest {
             harness.handlePermanentChosen(player1, player2.getId());
 
             assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(shock));
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("A cast for the card's own alternative cost pays that cost, and the spell has it paid")
+        void castForOwnAlternativeCostPaysIt() {
+            Card shock = exiled(new Shock());
+            harness.addMana(player1, ManaColor.BLACK, 1);
+
+            cast(shock, FOR_MANA_COST.forOwnAlternativeCost("{B}"));
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard()).isSameAs(shock);
+                assertThat(entry.isAlternateCost()).isTrue();
+            });
             assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
         }
 
@@ -504,6 +521,47 @@ class CastSessionServiceTest extends BaseCardTest {
 
         private GameData.ResolutionCastFollowUp notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast destination) {
             return GameData.ResolutionCastFollowUp.notCastTo(destination, player1.getId(), null);
+        }
+
+        private PendingInteraction.LibrarySearch searchOf(List<Card> cards) {
+            return new PendingInteraction.LibrarySearch(
+                    LibrarySearchParams.builder(player1.getId(), cards).canFailToFind(true).build(), "Search", true);
+        }
+
+        @Test
+        @DisplayName("A cast made while searching a library is followed by the search, without the card cast")
+        void searchGoesOnWithoutTheCardCast() {
+            Card shock = new Shock();
+            Mountain mountain = new Mountain();
+            harness.setLibrary(player1, List.of(shock, mountain));
+            harness.addMana(player1, ManaColor.RED, 1);
+
+            harness.inMutationScope(() -> session().castFromLibrary(gd, player1, player1.getId(), shock.getId(),
+                    followedBy(GameData.ResolutionCastFollowUp.whileSearching(searchOf(List.of(shock, mountain))))));
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(shock));
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
+                    .containsExactly(mountain);
+        }
+
+        @Test
+        @DisplayName("A cast not made while searching a library is followed by the search as it was")
+        void searchGoesOnAsItWasWhenTheCastIsNotMade() {
+            Card shock = new Shock();
+            Mountain mountain = new Mountain();
+            harness.setLibrary(player1, List.of(shock, mountain));
+            harness.addToBattlefieldAndReturn(player1, new Mountain());
+
+            harness.inMutationScope(() -> session().castFromLibrary(gd, player1, player1.getId(), shock.getId(),
+                    followedBy(GameData.ResolutionCastFollowUp.whileSearching(searchOf(List.of(shock, mountain))))));
+            harness.handlePermanentChosen(player1, player2.getId());
+            harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.playerDecks.get(player1.getId())).containsExactly(shock, mountain);
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards())
+                    .containsExactly(shock, mountain);
         }
 
         @Test

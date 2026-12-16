@@ -11,6 +11,8 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -19,7 +21,6 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({PanglacialWurm.class, Forest.class, RampantGrowth.class, DiabolicTutor.class, Silence.class, RuleOfLaw.class,
         JodahArchmageEternal.class})
@@ -72,7 +73,7 @@ class PanglacialWurmTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Cast while searching, naming its unaffordable mana cost leaves the search going and pays nothing")
+    @DisplayName("Cast while searching, naming its unaffordable mana cost returns to the search and pays nothing")
     void castWhileSearchingNamingItsManaCostNeverFallsBackToJodah() {
         PanglacialWurm wurm = new PanglacialWurm();
         Forest forest = new Forest();
@@ -86,9 +87,8 @@ class PanglacialWurmTest extends BaseCardTest {
         PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         harness.handleCardChosen(player1, indexOfCard(search.params().cards(), wurm));
 
-        assertThatThrownBy(() -> harness.handleListChoice(player1,
-                HandAlternativeCost.MANA_COST_ID))
-                .isInstanceOf(IllegalStateException.class);
+        harness.handleListChoice(player1, HandAlternativeCost.MANA_COST_ID);
+
         assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNotNull();
         assertThat(gd.playerDecks.get(player1.getId())).anyMatch(card -> card.getId().equals(wurm.getId()));
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(5);
@@ -111,7 +111,7 @@ class PanglacialWurmTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Can't be cast while searching without the mana to pay for it")
+    @DisplayName("Without the mana to pay for it, the cast isn't made and the search goes on with it in the library")
     void cannotCastWithoutMana() {
         PanglacialWurm wurm = new PanglacialWurm();
         Forest forest = new Forest();
@@ -119,12 +119,11 @@ class PanglacialWurmTest extends BaseCardTest {
 
         GameData gameData = harness.getGameData();
         PendingInteraction.LibrarySearch search = gameData.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        int wurmIndex = indexOfCard(search.params().cards(), wurm);
+        harness.handleCardChosen(player1, indexOfCard(search.params().cards(), wurm));
 
-        assertThatThrownBy(() -> harness.handleCardChosen(player1, wurmIndex))
-                .isInstanceOf(IllegalStateException.class);
         assertThat(gameData.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNotNull();
-        assertThat(gameData.playerDecks.get(player1.getId())).anyMatch(card -> card.getId().equals(wurm.getId()));
+        assertThat(gameData.playerDecks.get(player1.getId()).getFirst().getId()).isEqualTo(wurm.getId());
+        assertThat(gameData.stack).noneMatch(entry -> entry.getCard().getId().equals(wurm.getId()));
     }
 
     @Test
@@ -226,7 +225,7 @@ class PanglacialWurmTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Can't be cast without both green mana")
+    @DisplayName("Without both green mana it isn't cast, and the search goes on")
     void cannotCastWithoutBothRequiredGreenMana() {
         PanglacialWurm wurm = new PanglacialWurm();
         Forest forest = new Forest();
@@ -237,15 +236,15 @@ class PanglacialWurmTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 0);
 
         PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
-        int wurmIndex = indexOfCard(search.params().cards(), wurm);
-        assertThatThrownBy(() -> harness.handleCardChosen(player1, wurmIndex))
-                .isInstanceOf(IllegalStateException.class);
+        harness.handleCardChosen(player1, indexOfCard(search.params().cards(), wurm));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNotNull();
         assertThat(gd.playerDecks.get(player1.getId())).anyMatch(card -> card.getId().equals(wurm.getId()));
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(wurm.getId()));
     }
 
     @Test
-    @DisplayName("Can't be cast during the search after an opponent resolves Silence")
+    @DisplayName("Under Silence it isn't cast during the search, and the search goes on")
     void cannotCastDuringSearchAfterOpponentResolvesSilence() {
         PanglacialWurm wurm = new PanglacialWurm();
         Forest forest = new Forest();
@@ -262,15 +261,15 @@ class PanglacialWurmTest extends BaseCardTest {
 
         PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
-        int wurmIndex = indexOfCard(search.params().cards(), wurm);
-        assertThatThrownBy(() -> harness.handleCardChosen(player1, wurmIndex))
-                .isInstanceOf(IllegalStateException.class);
+        harness.handleCardChosen(player1, indexOfCard(search.params().cards(), wurm));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNotNull();
         assertThat(gd.playerDecks.get(player1.getId())).anyMatch(card -> card.getId().equals(wurm.getId()));
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(wurm.getId()));
     }
 
     @Test
-    @DisplayName("Can't be cast during the search when a spell limit has been reached")
+    @DisplayName("At a spell limit it isn't cast during the search, and the search goes on")
     void cannotCastDuringSearchAtSpellLimit() {
         harness.addToBattlefield(player1, new RuleOfLaw());
         PanglacialWurm wurm = new PanglacialWurm();
@@ -279,11 +278,55 @@ class PanglacialWurmTest extends BaseCardTest {
 
         PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
         assertThat(search).isNotNull();
-        int wurmIndex = indexOfCard(search.params().cards(), wurm);
-        assertThatThrownBy(() -> harness.handleCardChosen(player1, wurmIndex))
-                .isInstanceOf(IllegalStateException.class);
+        harness.handleCardChosen(player1, indexOfCard(search.params().cards(), wurm));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class)).isNotNull();
         assertThat(gd.playerDecks.get(player1.getId())).anyMatch(card -> card.getId().equals(wurm.getId()));
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(wurm.getId()));
+    }
+
+    @Test
+    @DisplayName("Cast while searching, its caster may tap lands for mana before paying, and the search goes on")
+    void tapsLandsForManaWhileCastingItDuringTheSearch() {
+        PanglacialWurm wurm = new PanglacialWurm();
+        Forest forest = new Forest();
+        List<Permanent> forests = new java.util.ArrayList<>();
+        for (int i = 0; i < 7; i++) {
+            forests.add(harness.addToBattlefieldAndReturn(player1, new Forest()));
+        }
+        castRampantGrowth(wurm, forest, 2);
+
+        PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        harness.handleCardChosen(player1, indexOfCard(search.params().cards(), wurm));
+        assertThat(harness.optionLabels(player1)).containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
+        for (Permanent land : forests) {
+            harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(land));
+        }
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(wurm.getId()));
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(search.params().cards()).extracting(Card::getId).containsExactly(forest.getId());
+    }
+
+    @Test
+    @DisplayName("Not paying for it returns to the search with it back in its place in the library")
+    void notPayingReturnsToTheSearch() {
+        PanglacialWurm wurm = new PanglacialWurm();
+        Forest forest = new Forest();
+        harness.addToBattlefieldAndReturn(player1, new Forest());
+        castRampantGrowth(wurm, forest, 2);
+
+        PendingInteraction.LibrarySearch search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        harness.handleCardChosen(player1, indexOfCard(search.params().cards(), wurm));
+        harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
+
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(wurm.getId()));
+        assertThat(gd.playerDecks.get(player1.getId())).extracting(Card::getId)
+                .containsExactly(wurm.getId(), forest.getId());
+        search = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class);
+        assertThat(search.params().cards()).extracting(Card::getId).contains(wurm.getId(), forest.getId());
     }
 
     private void castRampantGrowth(PanglacialWurm wurm, Forest forest, int mana) {
