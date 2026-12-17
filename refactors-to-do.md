@@ -287,7 +287,7 @@ route can go:
 - **a source for cards held outside every zone**: done in run 6g (`CastSource.Revealed`: ripple, scrycast);
 - **another player's sideboard** for the outside-game source: done in run 6e;
 - **Word of Command**, whose target opponent plays the chosen card while Word of Command's controller controls them:
-  design in "Run 6j (design)" below.
+  done in run 6j.
 
 Run 5a (2026-12-17): family E's session side. A split card's half is a mode of its spell, so the session asks it with
 the modes (CR 709.3); `SpellFace` gains `FIRST_HALF` and `SECOND_HALF`, and a split card cast as `CARD` is both halves
@@ -314,7 +314,7 @@ split cast did (`CastAnnouncer.resolutionHalfPayable`: the effect's price or the
 alternative cost, from the mana window with its cost modifier, CR 601.2f, 601.2h). A half that is the only legal one
 is now cast without a question, so card tests that answered a one-option half question assert the cast instead. Still on `SplitCardCastSupport`: the casts with
 no session route yet (`OutsideGameNormalCostCastSupport`, `ExileReducedCastSupport`, `ExileNormalCostCopySupport`,
-`CopyImprintedCardAndMayCastCopyHandler`, Word of Command, the revealed-card cast, and every legacy fallback the
+`CopyImprintedCardAndMayCastCopyHandler`, the revealed-card cast, and every legacy fallback the
 session refuses), plus the offer helpers `modesMatching` (`HandFreeCastOfferSupport`,
 `LibraryChoiceHandlerService.canCastSearchedFace`).
 
@@ -396,30 +396,29 @@ that price and paid with it (CR 107.3a), as for a miracle or madness cost with {
 the suspend ability's "X can't be 0" binds X when another effect has the suspend cost paid; the rules and the rulings
 don't say, and the cast still allows 0, as the legacy cast did.
 
-Run 6j (design, for review): Word of Command. "Look at target opponent's hand and choose a card from it. You control
-that player until Word of Command finishes resolving. The player plays that card if able. While doing so, the player
-can activate mana abilities only if they're from lands that player controls and only if mana they produce is spent to
+Run 6j (2026-12-17): Word of Command. "Look at target opponent's hand and choose a card from it. You control that
+player until Word of Command finishes resolving. The player plays that card if able. While doing so, the player can
+activate mana abilities only if they're from lands that player controls and only if mana they produce is spent to
 activate other mana abilities of lands the player controls and/or to play that card." (CR 724.2, 724.3.)
-- Today: `WordOfCommandEffectHandler` takes control of the player and asks the card; `CardChoiceHandlerService` parks
-  the resolution (`wordOfCommandPendingResolutionEntry`), sets `wordOfCommandCastingCard` and offers the card as a may
-  ability of the controlled player that can't be declined while it is playable with their lands' mana
-  (`requireWordOfCommandPlayIfAble`). `handleWordOfCommandPlay` plays a land, and casts the rest through the normal hand
-  pipeline (`playCard`, timing lifted by `wordOfCommandCastingCard`, mana abilities limited to lands); only a targeted
-  card (`PermanentChoiceContext.HandCastSpellTarget`) and a split card (`SplitCardCast.WordOfCommandCast`) take legacy
-  routes. `SpellCastFinalizer` ends the control once the card is cast, and the controller controls the player again while
-  the spell resolves (`StackResolutionService`).
-- Plan: the controlled player casts the card through the session's hand source (`castSessionService.castFromHand`, the
-  card's owner its caster, `ResolutionCast` for its mana cost, the faces `asTheCard`, not cast: `IfNotCast.HAND`); every
-  step asks the controlled player, whose choices Word of Command's controller makes through the existing player control.
-  The rest stays as it is: the park, the lifted timing, the land-only mana, the end of control as the spell is cast, the
-  land play (not a cast).
-- New in the session: "plays that card if able" makes the cast mandatory. A `ResolutionCast.mustCast` flag keeps the
-  session from offering "Don't cast it" at the payment step while the land-only mana can still pay; an optional cost
-  (kicker, an "[A] or [B]" side) stays its controller's choice, since only playing the card is required. A cast that
-  can't be made (no legal target, unpayable) fails as now: the card stays in hand and the resolution goes on.
-- The session's payment step reads the land-only mana window under Word of Command (the same pool
-  `requireWordOfCommandPlayIfAble` uses), so it asks only while lands could still pay.
-- Then deleted: Word of Command's branch for targeted cards and `SplitCardCast.WordOfCommandCast`.
+- The chosen card other than a land is cast by the controlled player from their hand through the session
+  (`castSessionService.castFromHand`, faces `asTheCard`, not cast: it stays in the hand), every step asked of that
+  player and answered by Word of Command's controller through the player control. The park, the lifted timing, the end
+  of control as the spell is cast and the land play stay as they were.
+- "Plays that card if able" (the rulings: "You must order your opponent to play the chosen card if it is possible to do
+  so"): `ResolutionCast.castIfAble()` sets `mustCast`, and the session's payment step then offers no "Don't cast it"
+  while the player's mana window could pay for the card (`CastAnnouncer.askPayment`). The mana window of the player
+  playing Word of Command's card is their lands' mana (`PotentialManaService.buildLandManaPool`, through
+  `buildManaWindowPool`), so a kicker is offered and an X allowed only as far as those lands could pay them: a choice
+  can't make the card unplayable. The offer's "can't decline" check used the non-creature pool, which counted an
+  artifact's mana (a Mox); it now uses the lands' pool.
+- At the payment step the player may tap only lands they control, for mana the card's mana cost, its kicker once kicked
+  and its announced X can still use (`GameService.requireWordOfCommandLandManaSource`); like the offer's check it
+  ignores cost changes.
+- A cast that can't be made (no legal target, no mana) leaves the card in the hand, and Word of Command finishes
+  resolving (`CastSessionService.castFailed` ends its play).
+- Deleted: Word of Command's targeted-card branch (`PermanentChoiceSpellHandlerService.handleWordOfCommandSpellTarget`)
+  and its split-card origin (`SplitCardCast.WordOfCommandCast`, `SplitCardCastSupport.playFromHand`). A cast made during
+  Word of Command's resolution now asks its graveyard targets before its costs, as any session cast does.
 
 Family A is too big for one run. Its order: **2a** the session prerequisites: done (payment step, price, kicker on free
 casts, `CastSource.Library`, kicker before modes, cost way). **2b** a follow-up that carries family A's riders (the "if
@@ -461,7 +460,7 @@ put-back code).
 
 Order, one run each: the session skeleton, proven by moving the existing pipeline resolution casts onto it (`ExileResolutionCastSupport`
 first); A (library and
-cascade); C + D (D done in run 3a, C in run 3b, each with legacy leftovers); B + F (F and B's hand offers in run 4a, B's graveyard offers in run 4b, its graveyard plays in run 4c, its library-top cast in run 4d, its miracle cast in run 4e, its madness cast in run 4f, its outside-the-game casts in run 4g, its suspend-cost cast in run 4h, X for a price in run 6a, division in runs 6b and 6c, life as a price in run 6d, another player's sideboard in run 6e, the command zone in run 6f, revealed cards in run 6g, madness with life in run 6h, suspend X in run 6i, B's other routes later); E (the session side and F, D, C in run 5a, A and B in run 5b, the routes without a session cast later); then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
+cascade); C + D (D done in run 3a, C in run 3b, each with legacy leftovers); B + F (F and B's hand offers in run 4a, B's graveyard offers in run 4b, its graveyard plays in run 4c, its library-top cast in run 4d, its miracle cast in run 4e, its madness cast in run 4f, its outside-the-game casts in run 4g, its suspend-cost cast in run 4h, X for a price in run 6a, division in runs 6b and 6c, life as a price in run 6d, another player's sideboard in run 6e, the command zone in run 6f, revealed cards in run 6g, madness with life in run 6h, suspend X in run 6i, Word of Command in run 6j, B's other routes later); E (the session side and F, D, C in run 5a, A and B in run 5b, the routes without a session cast later); then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
 `FreeCastCostAnnouncementSupport`, `FreeCastCostIncreaseSupport`, the duplicated mode code and the `freeCast*` fields,
 collapse the prohibitions into `canCastDuringResolution`, and rewrite the free-cast entries of `casting-stack.md`.
 Estimated net deletion 6–9k lines. Players see the same prompts as today; no wire or frontend change (that is 73a, 73b).

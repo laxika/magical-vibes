@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
 import com.github.laxika.magicalvibes.cards.b.BitterTriumph;
 import com.github.laxika.magicalvibes.cards.b.Blaze;
@@ -58,7 +59,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({BitterTriumph.class, Blaze.class, BloodPet.class, BoneShards.class, BoneSplinters.class,
         com.github.laxika.magicalvibes.cards.c.ChillingGrasp.class,
         BurstLightning.class, Counterspell.class, GravebaneZombie.class, HillGiant.class, KalitasTraitorOfGhet.class,
-        GrizzlyBears.class, InscriptionOfAbundance.class, Mountain.class, Shock.class, WearTear.class,
+        GrizzlyBears.class, InscriptionOfAbundance.class, Mountain.class, Forest.class, Shock.class, WearTear.class,
         ThrashThreat.class, AngelicChorus.class, FountainOfYouth.class, EntreatTheDead.class, ForkedBolt.class,
         Pyrotechnics.class, FightWithFire.class, YargleGluttonOfUrborg.class})
 @DisplayName("Cast session")
@@ -922,6 +923,38 @@ class CastSessionServiceTest extends BaseCardTest {
 
             assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(shock));
             assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("A cast its caster must make if able isn't offered to be left uncast while their mana could pay")
+        void mustCastIsNotOfferedToBeLeftUncast() {
+            Card shock = new Shock();
+            harness.setHand(player1, List.of(shock));
+            harness.addToBattlefieldAndReturn(player1, new Mountain());
+
+            harness.inMutationScope(() -> session().castFromHand(gd, player1, player1.getId(), shock.getId(),
+                    FOR_MANA_COST.castIfAble(), false));
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(harness.optionLabels(player1)).containsExactly(CastAnnouncer.PAY);
+        }
+
+        @Test
+        @DisplayName("A cast its caster must make if able may be left uncast when their mana can't pay for it")
+        void mustCastUnpayableMayBeLeftUncast() {
+            Card shock = new Shock();
+            harness.setHand(player1, List.of(shock));
+            harness.addToBattlefieldAndReturn(player1, new Forest());
+
+            harness.inMutationScope(() -> session().castFromHand(gd, player1, player1.getId(), shock.getId(),
+                    FOR_MANA_COST.castIfAble(), false));
+            harness.handlePermanentChosen(player1, player2.getId());
+            assertThat(harness.optionLabels(player1))
+                    .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
+            harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.playerHands.get(player1.getId())).containsExactly(shock);
         }
 
         @Test

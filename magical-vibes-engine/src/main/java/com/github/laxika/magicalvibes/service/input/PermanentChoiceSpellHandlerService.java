@@ -1051,13 +1051,6 @@ public class PermanentChoiceSpellHandlerService {
                                   PermanentChoiceContext.FreeCastTargets targets,
                                   PermanentChoiceContext.HandCastSpellTarget hct) {
         boolean multiTarget = targets != null;
-        if (!multiTarget && gameData.wordOfCommandCardId != null
-                && gameData.wordOfCommandCardId.equals(hct.cardToCast().getId())
-                && gameData.wordOfCommandControlledPlayerId != null
-                && gameData.wordOfCommandControlledPlayerId.equals(hct.controllerId())) {
-            handleWordOfCommandSpellTarget(gameData, permanentId, hct);
-            return;
-        }
 
         Permanent target = multiTarget ? null : gameQueryService.findPermanentById(gameData, permanentId);
         Card graveyardTarget = multiTarget ? null : gameQueryService.findCardInGraveyardById(gameData, permanentId);
@@ -1210,42 +1203,6 @@ public class PermanentChoiceSpellHandlerService {
             case PermanentChoiceContext.FreeCastTargets choice -> completeFreeCastTargets(gameData, choice);
             default -> throw new IllegalStateException("Not an alternative-cost target choice: "
                     + replay.targetChoice());
-        }
-    }
-
-    private void handleWordOfCommandSpellTarget(GameData gameData, UUID targetId,
-                                                  PermanentChoiceContext.HandCastSpellTarget context) {
-        List<Card> hand = gameData.playerHands.get(context.controllerId());
-        int cardIndex = -1;
-        if (hand != null) {
-            for (int i = 0; i < hand.size(); i++) {
-                if (hand.get(i).getId().equals(context.cardToCast().getId())) {
-                    cardIndex = i;
-                    break;
-                }
-            }
-        }
-        if (cardIndex < 0) {
-            gameLogService.append(gameData, GameLog.cardThen(context.cardToCast(), " is no longer in hand."));
-            gameData.wordOfCommandCastingCard = false;
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-
-        gameData.priorityPassedBy.clear();
-        if (!context.controllerId().equals(gameData.activePlayerId)) {
-            gameData.priorityPassedBy.add(gameData.activePlayerId);
-        }
-        try {
-            spellCastingService.playCard(gameData,
-                    new Player(context.controllerId(), gameData.playerIdToName.get(context.controllerId())),
-                    CastRequest.forCard(cardIndex).xValue(context.xValue()).targetId(targetId)
-                            .damageAssignments(Map.of()).build());
-        } catch (IllegalArgumentException | IllegalStateException failure) {
-            log.info("Game {} - Word of Command could not play {}: {}", gameData.id,
-                    context.cardToCast().getName(), failure.getMessage());
-            gameData.wordOfCommandCastingCard = false;
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
         }
     }
 

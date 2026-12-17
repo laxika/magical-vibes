@@ -167,12 +167,18 @@ public class MayCastHandlerService {
             return;
         }
         if (gameActionAvailabilityService.isCardPlayable(gameData, playerId, card,
-                potentialManaService.buildLandOnlyVirtualManaPool(gameData, playerId), 0)) {
+                potentialManaService.buildLandManaPool(gameData, playerId), 0)) {
             throw new IllegalStateException(card.getName() + " must be played if able");
         }
     }
 
-    /** Resolves Word of Command's accepted card choice using the targeted player's normal cast/play rules. */
+    /**
+     * Plays the card Word of Command chose, as its accepted offer says: a land is played (CR 305.1), any other card is
+     * cast by the controlled player from their hand through the cast session (CR 608.2g), every step asked of that
+     * player, whose choices Word of Command's controller makes (CR 724.2, 724.3). It is cast if able: its caster may
+     * leave it uncast only when the mana of the lands they control can't pay for it. Not cast, it stays in the hand
+     * and Word of Command finishes resolving.
+     */
     public void handleWordOfCommandPlay(GameData gameData, Player player, boolean accepted,
                                          PendingMayAbility ability) {
         Card card = ability.sourceCard();
@@ -195,62 +201,31 @@ public class MayCastHandlerService {
         }
 
         makeWordOfCommandPlayerActive(gameData, playerId);
-        try {
-            if (card.hasType(CardType.LAND)) {
-                spellCastingService.playCard(gameData, new Player(playerId, gameData.playerIdToName.get(playerId)),
+        Player controlled = new Player(playerId, gameData.playerIdToName.get(playerId));
+        if (card.hasType(CardType.LAND)) {
+            try {
+                spellCastingService.playCard(gameData, controlled,
                         CastRequest.forCard(cardIndex).damageAssignments(Map.of()).build());
-                gameData.wordOfCommandCastingCard = false;
-                if (!gameData.interaction.isAwaitingInput()) {
-                    inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-                }
-                return;
+            } catch (IllegalArgumentException | IllegalStateException failure) {
+                log.info("Game {} - Word of Command could not play {}: {}", gameData.id,
+                        card.getName(), failure.getMessage());
             }
-            if (resolutionCastProhibited(gameData, playerId, card)) {
-                gameLogService.append(gameData, GameLog.cardThen(card, " can't be cast right now and stays in hand."));
-                gameData.wordOfCommandCastingCard = false;
+            gameData.wordOfCommandCastingCard = false;
+            if (!gameData.interaction.isAwaitingInput()) {
                 inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-                return;
             }
-            if (SplitCardCastSupport.isSplitCard(card)) {
-                if (!splitCardCastSupport.begin(gameData, new SplitCardCast(playerId, card, Zone.HAND, cardIndex,
-                        playerId, false, Integer.MAX_VALUE, null, null)
-                        .payingManaCost(false).from(new SplitCardCast.WordOfCommandCast()))) {
-                    gameLogService.append(gameData, GameLog.cardThen(card,
-                            " has no half that can be cast and stays in hand."));
-                    inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-                }
-                return;
-            }
-
-            List<CardEffect> spellEffects = permanentSpell(card)
-                    ? List.of() : new ArrayList<>(card.getCastingCostsAndSpellEffects());
-            if (EffectResolution.needsTarget(card) || EffectResolution.needsSpellTarget(card)) {
-                List<UUID> validTargets = buildValidSpellTargets(
-                        gameData, card, spellEffects, playerId, 0, false);
-                if (validTargets.isEmpty()) {
-                    gameLogService.append(gameData, GameLog.cardThen(card, " has no legal targets and stays in hand."));
-                    gameData.wordOfCommandCastingCard = false;
-                    inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-                    return;
-                }
-                gameData.interaction.setPermanentChoiceContext(
-                        new PermanentChoiceContext.HandCastSpellTarget(
-                                card, playerId, spellEffects, mapCardTypeToSpellType(card)));
-                playerInputService.beginPermanentChoice(gameData, playerId, validTargets,
-                        "Choose a target for " + card.getName() + ".");
-                gameLogService.append(gameData, GameLog.textCardText(
-                        player.getUsername() + " plays ", card, " from hand — choosing targets."));
-                return;
-            }
-
-            spellCastingService.playCard(gameData, new Player(playerId, gameData.playerIdToName.get(playerId)),
-                    CastRequest.forCard(cardIndex).damageAssignments(Map.of()).build());
-        } catch (IllegalArgumentException | IllegalStateException failure) {
-            log.info("Game {} - Word of Command could not play {}: {}", gameData.id,
-                    card.getName(), failure.getMessage());
+            return;
+        }
+        if (resolutionCastProhibited(gameData, playerId, card)) {
+            gameLogService.append(gameData, GameLog.cardThen(card, " can't be cast right now and stays in hand."));
             gameData.wordOfCommandCastingCard = false;
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            return;
         }
+        castSessionService.castFromHand(gameData, controlled, playerId, card.getId(),
+                new CastSource.ResolutionCast(false, false,
+                        GameData.ResolutionCastFollowUp.notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.HAND,
+                                playerId, null), asTheCard(card)).castIfAble(), false);
     }
 
     private static int indexOfCard(List<Card> hand, UUID cardId) {

@@ -7439,14 +7439,13 @@ public class SpellCastingService {
      * the chosen targets and makes the cast again with them ({@link #completeHandCastWithGraveyardTargets}), so it
      * pays its costs and puts that spell on the stack. Nothing is asked when the targets are already chosen
      * ({@link GameData#announcedHandCastGraveyardTargets}), or when the cast couldn't be made again: something has
-     * already changed since it started, or it is made while something resolves (Word of Command's), whose
+     * already changed since it started, or it is made while something resolves outside the cast session, whose
      * resolution the stopped cast would outlive. It then asks for them once its costs are paid. A cast an effect makes
      * from exile while it resolves ({@link #isResolutionCast}) does stop: that resolution waits for its replay.
      */
     private static boolean askHandCastGraveyardTargetsFirst(GameData gameData, UUID playerId,
                                                             CastStartState castStart) {
         return gameData.announcedHandCastGraveyardTargets == null
-                && !gameData.wordOfCommandCastingCard
                 && (isResolutionCast(gameData, playerId)
                 || gameData.resolvingEntry == null && gameData.pendingEffectResolutionEntry == null)
                 && castStart.equals(CastStartState.of(gameData, playerId));

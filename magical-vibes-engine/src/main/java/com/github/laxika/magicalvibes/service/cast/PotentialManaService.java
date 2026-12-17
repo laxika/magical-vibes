@@ -181,6 +181,9 @@ public class PotentialManaService {
     }
 
     private VirtualManaPool buildManaWindowPool(GameData gameData, UUID playerId, boolean specialAction) {
+        if (gameData.isPlayingWordOfCommandCard(playerId)) {
+            return buildLandManaPool(gameData, playerId);
+        }
         return gameQueryService.withQueryScope(gameData, () -> {
             VirtualManaPool virtual = buildVirtualManaPoolInScope(gameData, playerId, null, specialAction, null);
             for (Permanent permanent : List.copyOf(gameData.playerBattlefields.getOrDefault(playerId, List.of()))) {
@@ -332,10 +335,21 @@ public class PotentialManaService {
      * permanents with mana abilities.
      */
     public VirtualManaPool buildLandOnlyVirtualManaPool(GameData gameData, UUID playerId) {
-        return gameQueryService.withQueryScope(gameData, () -> buildLandOnlyVirtualManaPoolInScope(gameData, playerId));
+        return gameQueryService.withQueryScope(gameData,
+                () -> buildLandOnlyVirtualManaPoolInScope(gameData, playerId, false));
     }
 
-    private VirtualManaPool buildLandOnlyVirtualManaPoolInScope(GameData gameData, UUID playerId) {
+    /**
+     * The mana {@code playerId} has plus what the mana abilities of the lands they control could add, land creatures
+     * included: all the mana Word of Command's controlled player may use to play its chosen card. The mana window of
+     * that player while they play it ({@link #buildManaWindowPool(GameData, UUID)}).
+     */
+    public VirtualManaPool buildLandManaPool(GameData gameData, UUID playerId) {
+        return gameQueryService.withQueryScope(gameData,
+                () -> buildLandOnlyVirtualManaPoolInScope(gameData, playerId, true));
+    }
+
+    private VirtualManaPool buildLandOnlyVirtualManaPoolInScope(GameData gameData, UUID playerId, boolean lands) {
         VirtualManaPool virtual = new VirtualManaPool();
 
         ManaPool current = gameData.playerManaPools.get(playerId);
@@ -350,8 +364,8 @@ public class PotentialManaService {
                     continue;
                 }
                 boolean isCreature = gameQueryService.isCreature(gameData, perm);
-                // Skip creatures — they will be tapped from attacking
-                if (isCreature) {
+                // Skip creatures — they will be tapped from attacking — or, for lands, anything but a land.
+                if (lands ? !gameQueryService.isLand(gameData, perm) : isCreature) {
                     continue;
                 }
                 if (!gameQueryService.canActivateManaAbility(gameData, perm)) {

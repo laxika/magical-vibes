@@ -25,8 +25,8 @@ import java.util.UUID;
  *                                         this one is cast
  * @param allowedModes              the modes of the card's modal spell (its halves, or its fused
  *                                  spell) it may be cast as, or null for any
- * @param origin                    how a card cast from exile, from outside the game, held outside
- *                                  every zone, or played by Word of Command is cast; null for a card
+ * @param origin                    how a card cast from exile, from outside the game, or held outside
+ *                                  every zone is cast; null for a card
  *                                  set aside from its hand, graveyard or library
  * @param alternativeManaCost       the mana cost paid instead of the chosen half's, such as a miracle
  *                                  cost, or null to pay the half's own
@@ -129,7 +129,7 @@ public record SplitCardCast(UUID controllerId, Card physicalCard, Zone sourceZon
     }
 
     /** Where a card that isn't simply set aside from its zone is cast from. */
-    public sealed interface Origin permits ExileCast, RevealedCast, WordOfCommandCast, OutsideGameCast {
+    public sealed interface Origin permits ExileCast, RevealedCast, OutsideGameCast {
     }
 
     /**
@@ -181,13 +181,6 @@ public record SplitCardCast(UUID controllerId, Card physicalCard, Zone sourceZon
             return new ExileCast(copy, putOnLibraryBottomInsteadOfGraveyard, payLifeEqualToManaValue,
                     lifeLossOnCast, true);
         }
-    }
-
-    /**
-     * A card Word of Command has its owner play: it stays in their hand while its half and targets
-     * are chosen, then is cast through the normal cast from hand, which pays its cost.
-     */
-    public record WordOfCommandCast() implements Origin {
     }
 
     /**

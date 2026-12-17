@@ -517,11 +517,15 @@ public class CastSessionService {
 
     /**
      * A cast that couldn't be made, reversed with nothing paid (CR 734.1): the effect's "if you don't" follows, or
-     * else the card is put back as it was ({@link #undoUncastCard}).
+     * else the card is put back as it was ({@link #undoUncastCard}). The card Word of Command chose ends its play
+     * uncast, so Word of Command finishes resolving once the resolution goes on.
      */
     private void castFailed(GameData gameData, Player player, UUID cardId, CastSource.ResolutionCast resolution,
                             boolean resume) {
         log.info("Game {} - {} could not cast a card during a resolution", gameData.id, player.getUsername());
+        if (cardId.equals(gameData.wordOfCommandCardId)) {
+            gameData.wordOfCommandCastingCard = false;
+        }
         // The offer it was accepted from is no longer proposed: its round stays as it was.
         CastOfferRounds.forget(gameData, cardId);
         CardEffect ifNotCast = resolution.followUp().ifNotCastEffect();

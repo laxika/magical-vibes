@@ -1,5 +1,10 @@
 package com.github.laxika.magicalvibes.cards.w;
 
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
+import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.b.Blaze;
+import com.github.laxika.magicalvibes.cards.m.MoxJet;
+import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
 import com.github.laxika.magicalvibes.cards.d.DarkRitual;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -30,6 +35,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class WordOfCommandTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Its caster chooses a card from the opponent's hand, which that player casts under their control")
     void choosesAndCastsAHandCardUnderControl() {
         WordOfCommand wordOfCommand = new WordOfCommand();
         DarkRitual darkRitual = new DarkRitual();
@@ -56,6 +62,7 @@ class WordOfCommandTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("While the card is played only mana abilities of lands its player controls may be activated")
     void onlyAllowsManaFromControlledLandsWhilePlayingTheCard() {
         harness.setHand(player1, List.of(new WordOfCommand()));
         harness.setHand(player2, List.of(new LlanowarElves()));
@@ -75,6 +82,7 @@ class WordOfCommandTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The chosen card can't be declined while its player's lands could pay for it")
     void cannotDeclineToPlayAnAffordableChosenCard() {
         harness.setHand(player1, List.of(new WordOfCommand()));
         harness.setHand(player2, List.of(new DarkRitual()));
@@ -89,6 +97,7 @@ class WordOfCommandTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature card is cast during another player's turn, ignoring its timing")
     void castsCreatureDuringTheOtherPlayersTurn() {
         LlanowarElves elves = new LlanowarElves();
         harness.setHand(player1, List.of(new WordOfCommand()));
@@ -107,6 +116,7 @@ class WordOfCommandTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Control of the player ends once the chosen card is cast")
     void releasesControlWhileTheChosenSpellWaitsOnTheStack() {
         DarkRitual ritual = new DarkRitual();
         harness.setHand(player1, List.of(new WordOfCommand()));
@@ -125,6 +135,7 @@ class WordOfCommandTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A land's mana that can't be spent on the chosen card can't be made")
     void cannotActivateLandManaThatCannotBeSpentOnTheChosenCard() {
         harness.setHand(player1, List.of(new WordOfCommand()));
         harness.setHand(player2, List.of(new DarkRitual()));
@@ -141,6 +152,7 @@ class WordOfCommandTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With an empty hand it finishes without a choice or player control")
     void emptyHandFinishesWithoutAChoiceOrPlayerControl() {
         harness.setHand(player1, List.of(new WordOfCommand()));
         harness.setHand(player2, List.of());
@@ -155,6 +167,7 @@ class WordOfCommandTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can target only an opponent")
     void canTargetOnlyAnOpponent() {
         harness.setHand(player1, List.of(new WordOfCommand()));
         harness.addMana(player1, ManaColor.BLACK, 2);
@@ -162,6 +175,111 @@ class WordOfCommandTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castInstant(player1, 0, player1.getId()))
                 .isInstanceOf(IllegalStateException.class);
     }
+
+    @Test
+    @CardUsed({Swamp.class})
+    @DisplayName("Accepted with its mana untapped, the card's payment step can't leave it uncast while its lands could pay")
+    void paymentStepMustPayWhileLandsCould() {
+        DarkRitual ritual = new DarkRitual();
+        harness.setHand(player1, List.of(new WordOfCommand()));
+        harness.setHand(player2, List.of(ritual));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.addToBattlefield(player2, new Swamp());
+
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+        harness.handleCardChosen(player1, 0);
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly(CastAnnouncer.PAY);
+        gs.tapPermanent(gd, player1, 0);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(ritual.getId()));
+        assertThat(gd.mindControlledPlayerId()).isNull();
+        resolveAllTriggers();
+        assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.BLACK)).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("At the card's payment step only mana abilities of lands its player controls may be activated")
+    void paymentStepTakesOnlyLandMana() {
+        harness.setHand(player1, List.of(new WordOfCommand()));
+        harness.setHand(player2, List.of(new LlanowarElves()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.addToBattlefield(player2, new Forest());
+        addCreatureReady(player2, new LlanowarElves());
+
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+        harness.handleCardChosen(player1, 0);
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNotNull();
+        assertThatThrownBy(() -> gs.tapPermanent(gd, player1, 1))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Only mana abilities of lands you control");
+        gs.tapPermanent(gd, player1, 0);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Llanowar Elves"));
+    }
+
+    @Test
+    @CardUsed({MoxJet.class})
+    @DisplayName("An artifact's mana doesn't make the card playable, so it may be declined")
+    void artifactManaDoesNotForceThePlay() {
+        DarkRitual ritual = new DarkRitual();
+        harness.setHand(player1, List.of(new WordOfCommand()));
+        harness.setHand(player2, List.of(ritual));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.addToBattlefield(player2, new MoxJet());
+
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+        harness.handleCardChosen(player1, 0);
+        harness.handleMayAbilityChosen(player1, false);
+
+        assertThat(gd.playerHands.get(player2.getId())).contains(ritual);
+        assertThat(gd.mindControlledPlayerId()).isNull();
+        assertThat(gd.pendingEffectResolutionEntry).isNull();
+    }
+
+    @Test
+    @CardUsed({Blaze.class, Mountain.class})
+    @DisplayName("A chosen X spell's X is capped by what its player's lands could pay")
+    void xIsCappedByLandMana() {
+        harness.setHand(player1, List.of(new WordOfCommand()));
+        harness.setHand(player2, List.of(new Blaze()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.addToBattlefield(player2, new Mountain());
+        harness.addToBattlefield(player2, new Mountain());
+        addCreatureReady(player2, new LlanowarElves());
+
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+        harness.handleCardChosen(player1, 0);
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A chosen card its player can't pay for isn't cast, stays in hand, and Word of Command finishes")
+    void unpayableCardStaysInHand() {
+        DarkRitual ritual = new DarkRitual();
+        harness.setHand(player1, List.of(new WordOfCommand()));
+        harness.setHand(player2, List.of(ritual));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+        harness.handleCardChosen(player1, 0);
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard() == ritual);
+        assertThat(gd.playerHands.get(player2.getId())).contains(ritual);
+        assertThat(gd.mindControlledPlayerId()).isNull();
+        assertThat(gd.pendingEffectResolutionEntry).isNull();
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+    }
+
     @Test
     @CardUsed({WearTear.class, FountainOfYouth.class, AngelicChorus.class})
     @DisplayName("A chosen split card is cast as the half chosen with its target, fuse included since it is in hand")

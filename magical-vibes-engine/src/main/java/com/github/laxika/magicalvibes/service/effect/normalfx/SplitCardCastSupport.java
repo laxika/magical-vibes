@@ -489,14 +489,12 @@ public class SplitCardCastSupport {
 
     /**
      * Whether the cast pays the half's own mana cost, which its caster may pay a permanent's alternative cost rather
-     * than (CR 118.9): not an alternative cost such as miracle, an exile permission's replacement cost or life, and not
-     * the card Word of Command plays from its hand.
+     * than (CR 118.9): not an alternative cost such as miracle, an exile permission's replacement cost or life.
      */
     private boolean paysOwnManaCost(GameData gameData, SplitCardCast cast, Card half) {
         SplitCardCast.ExileCast exileCast = cast.exileCast();
         return cast.payManaCost() && cast.alternativeManaCost() == null
                 && !(exileCast != null && exileCast.payLifeEqualToManaValue())
-                && !(cast.origin() instanceof SplitCardCast.WordOfCommandCast)
                 && Objects.equals(costToPay(gameData, cast, half), gameData.baseManaCostOf(half));
     }
 
@@ -518,12 +516,10 @@ public class SplitCardCastSupport {
 
     /**
      * Whether the cast is one "without paying its mana cost" that still pays its cost increases (CR 601.2f) through
-     * {@link FreeCastCostIncreaseSupport}. A cast from outside the game pays them with its own sideboard tax, and the
-     * card Word of Command plays is cast from its hand the usual way.
+     * {@link FreeCastCostIncreaseSupport}. A cast from outside the game pays them with its own sideboard tax.
      */
     private static boolean paysFreeCastCostIncreases(SplitCardCast cast) {
-        return !cast.payManaCost() && !(cast.origin() instanceof SplitCardCast.OutsideGameCast)
-                && !(cast.origin() instanceof SplitCardCast.WordOfCommandCast);
+        return !cast.payManaCost() && !(cast.origin() instanceof SplitCardCast.OutsideGameCast);
     }
 
     private ExileFreeCastQueueSupport.PreparedModalCast prepare(GameData gameData, SplitCardCast cast,
@@ -663,10 +659,6 @@ public class SplitCardCastSupport {
         UUID controllerId = cast.controllerId();
         List<UUID> targets = targeting.chosenTargets();
         List<CardEffect> effects = new ArrayList<>(targeting.spellEffects());
-        if (cast.origin() instanceof SplitCardCast.WordOfCommandCast) {
-            playFromHand(gameData, targeting);
-            return;
-        }
         SplitCardCast.ExileCast exileCast = cast.exileCast();
         ExiledCardEntry exiledEntry = null;
         if (cast.sourceZone() == Zone.EXILE) {
@@ -812,49 +804,6 @@ public class SplitCardCastSupport {
     }
 
     /**
-     * Casts the chosen half of the card Word of Command has its owner play through the normal cast
-     * from hand, with the half as the announced mode and the announced X, so that cast pays its cost
-     * and does Word of Command's bookkeeping. A cast that fails leaves the card in hand.
-     */
-    private void playFromHand(GameData gameData, SplitCardCast.Targeting targeting) {
-        SplitCardCast cast = targeting.cast();
-        UUID controllerId = cast.controllerId();
-        List<Card> hand = gameData.playerHands.getOrDefault(controllerId, List.of());
-        int cardIndex = -1;
-        for (int i = 0; i < hand.size(); i++) {
-            if (hand.get(i).getId().equals(cast.physicalCard().getId())) {
-                cardIndex = i;
-                break;
-            }
-        }
-        if (cardIndex < 0) {
-            gameLogService.append(gameData, GameLog.cardThen(cast.physicalCard(), " is no longer in hand."));
-            returnToSourceZone(gameData, cast);
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-        List<UUID> targets = targeting.chosenTargets();
-        Map<UUID, Integer> damageAssignments = dividedDamageAssignments(gameData, targeting);
-        boolean singleTarget = targets.size() == 1 && !hasTargetSlots(targeting.cardToCast());
-        gameData.priorityPassedBy.clear();
-        if (!controllerId.equals(gameData.activePlayerId)) {
-            gameData.priorityPassedBy.add(gameData.activePlayerId);
-        }
-        try {
-            spellCastingService.playCard(gameData, new Player(controllerId, gameData.playerIdToName.get(controllerId)),
-                    CastRequest.forCard(cardIndex).xValue(targeting.modeEncoding())
-                            .targetId(singleTarget ? targets.getFirst() : null)
-                            .damageAssignments(damageAssignments == null ? Map.of() : damageAssignments)
-                            .targetIds(singleTarget ? List.of() : targets).modalXValue(targeting.xValue()).build());
-        } catch (IllegalArgumentException | IllegalStateException failure) {
-            log.info("Game {} - could not cast {} from hand: {}", gameData.id, targeting.cardToCast().getName(),
-                    failure.getMessage());
-            returnToSourceZone(gameData, cast);
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-        }
-    }
-
-    /**
      * The division of a "divided as you choose" damage half among its targets, announced as it is
      * cast (CR 601.2d), or null when the half divides no damage. Each target must be dealt at least
      * 1 damage, so the division is fixed with one target or with as many targets as damage.
@@ -904,7 +853,7 @@ public class SplitCardCastSupport {
      * Puts the card back where it was taken from. A card cast from exile never left it, but a copy
      * that isn't cast ceases to exist (CR 707.10a) and a card whose cast says so goes to its owner's
      * hand. A revealed card held outside every zone joins the cards that weren't cast: its owner's
-     * graveyard, or the bottom of their library. A card Word of Command plays stays in its hand.
+     * graveyard, or the bottom of their library.
      */
     private void returnToSourceZone(GameData gameData, SplitCardCast cast) {
         // The card isn't cast, so what its cast announced is forgotten (CR 601.2b).
@@ -913,11 +862,6 @@ public class SplitCardCastSupport {
     }
 
     private void putBackInSourceZone(GameData gameData, SplitCardCast cast) {
-        if (cast.origin() instanceof SplitCardCast.WordOfCommandCast) {
-            // The card never left its hand; Word of Command's play simply ends.
-            gameData.wordOfCommandCastingCard = false;
-            return;
-        }
         SplitCardCast.RevealedCast revealedCast = cast.revealedCast();
         if (revealedCast != null) {
             if (revealedCast.cardsToBottom() == null) {

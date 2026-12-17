@@ -371,13 +371,51 @@ public class GameService {
         };
     }
 
+    /**
+     * Whether {@code player} is paying for the card Word of Command chose: before playing it, at its offer, or at its
+     * cast's payment step (CR 601.2g). Its mana abilities may then be only those of lands they control, for mana spent
+     * on that card.
+     */
     private boolean isWordOfCommandManaPayment(GameData gameData, Player player) {
-        return gameData.wordOfCommandCastingCard
-                && gameData.wordOfCommandControlledPlayerId != null
-                && gameData.wordOfCommandControlledPlayerId.equals(player.getId())
-                && gameData.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice choice
-                && choice.playerId().equals(player.getId())
-                && choice.manaCost() != null;
+        if (!gameData.isPlayingWordOfCommandCard(player.getId())) {
+            return false;
+        }
+        return switch (gameData.interaction.activeInteraction()) {
+            case PendingInteraction.MayAbilityChoice choice ->
+                    choice.playerId().equals(player.getId()) && choice.manaCost() != null;
+            case PendingInteraction.ColorChoice choice -> choice.playerId().equals(player.getId())
+                    && choice.context() instanceof ChoiceContext.CastStepChoice step
+                    && step.step() == com.github.laxika.magicalvibes.model.CastStep.PAYMENT;
+            case null, default -> false;
+        };
+    }
+
+    /**
+     * The mana cost the card Word of Command chose is being paid for: its mana cost, with its kicker once its cast
+     * announced it kicked, and the X its cast announced; {@code null} for none to check.
+     */
+    private static com.github.laxika.magicalvibes.model.ManaCost wordOfCommandCostBeingPaid(GameData gameData,
+                                                                                         Card chosen) {
+        String cost = gameData.baseManaCostOf(chosen);
+        if (cost == null) {
+            return null;
+        }
+        if (gameData.interaction.activeInteraction() instanceof PendingInteraction.ColorChoice choice
+                && choice.context() instanceof ChoiceContext.CastStepChoice step
+                && step.cast().request().kicked()) {
+            com.github.laxika.magicalvibes.model.effect.KickerEffect kicker = gameData.kickerOf(chosen);
+            if (kicker != null && kicker.hasManaCost()) {
+                cost += kicker.cost();
+            }
+        }
+        return new com.github.laxika.magicalvibes.model.ManaCost(cost);
+    }
+
+    /** The X the cast of the card Word of Command chose announced, or -1 before its cast announces one. */
+    private static int wordOfCommandXBeingPaid(GameData gameData) {
+        return gameData.interaction.activeInteraction() instanceof PendingInteraction.ColorChoice choice
+                && choice.context() instanceof ChoiceContext.CastStepChoice step
+                ? step.cast().request().xValue() : -1;
     }
 
     private void requireWordOfCommandLandManaSource(GameData gameData, Player player, int permanentIndex) {
@@ -393,10 +431,12 @@ public class GameService {
                 .filter(card -> card.getId().equals(gameData.wordOfCommandCardId))
                 .findFirst().orElse(null);
         ManaPool pool = gameData.playerManaPools.get(player.getId());
-        com.github.laxika.magicalvibes.model.ManaCost cost = chosen == null ? null : gameData.manaCostOf(chosen);
+        com.github.laxika.magicalvibes.model.ManaCost cost = chosen == null ? null
+                : wordOfCommandCostBeingPaid(gameData, chosen);
+        int xValue = wordOfCommandXBeingPaid(gameData);
         if (cost != null && pool != null) {
-            if (!cost.hasX() && cost.canPay(pool, ManaSpendRules.contextFor(manaSpendRules, gameData, player.getId(),
-                    pool, new ManaPaidFor.Spell(chosen)), 0)) {
+            if ((!cost.hasX() || xValue >= 0) && cost.canPay(pool, ManaSpendRules.contextFor(manaSpendRules,
+                    gameData, player.getId(), pool, new ManaPaidFor.Spell(chosen)), Math.max(0, xValue), 0)) {
                 throw new IllegalStateException(
                         "Mana can only be produced to be spent on " + chosen.getName());
             }

@@ -3193,6 +3193,14 @@ public class GameData {
     public boolean wordOfCommandCastingCard;
     public boolean wordOfCommandAwaitingCardResolution;
 
+    /**
+     * Whether {@code playerId} is playing the card Word of Command chose, whose mana may then come only from lands they
+     * control.
+     */
+    public boolean isPlayingWordOfCommandCard(UUID playerId) {
+        return wordOfCommandCastingCard && playerId != null && playerId.equals(wordOfCommandControlledPlayerId);
+    }
+
     // Oracle en-Vec — "the chosen creatures attack if able, and other creatures can't attack"
 
     /**

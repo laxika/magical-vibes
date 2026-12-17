@@ -81,6 +81,8 @@ public class CastAnnouncer {
     @Autowired @Lazy private AdditionalSpellCostService additionalSpellCostService;
     @Autowired @Lazy private CastingCostService castingCostService;
     @Autowired @Lazy private PotentialManaService potentialManaService;
+    @Autowired @Lazy private com.github.laxika.magicalvibes.service.GameActionAvailabilityService
+            gameActionAvailabilityService;
     @Autowired(required = false) @Lazy private ManaSpendRules manaSpendRules;
     @Autowired @Lazy private InteractionHandlerRegistry interactionHandlerRegistry;
     @Autowired @Lazy private PredicateEvaluationService predicateEvaluationService;
@@ -668,16 +670,26 @@ public class CastAnnouncer {
     /**
      * Asks the caster of {@code cast}, whose mana can't pay its total cost, to activate mana abilities and pay, or not
      * cast it (CR 601.2g, 601.2h); the question is a mana payment, so mana abilities may be activated while it is
-     * open (CR 605.3a).
+     * open (CR 605.3a). A cast its caster must make if able ({@link CastSource.ResolutionCast#mustCast}) isn't offered
+     * to be left uncast while the mana they could make would pay for {@code card}: its offered options (kicker, X)
+     * were bounded by that mana, so paying is then possible.
      */
     void askPayment(GameData gameData, GameData.SpellCastReplay cast, Card card) {
+        UUID playerId = cast.player().getId();
+        boolean mustPay = cast.castSource() != null && cast.castSource().resolution() != null
+                && cast.castSource().resolution().mustCast()
+                && gameActionAvailabilityService.isCardPlayable(gameData, playerId, card,
+                potentialManaService.buildManaWindowPool(gameData, playerId), 0);
         Map<String, Integer> answers = new LinkedHashMap<>();
         answers.put(PAY, 1);
-        answers.put(DONT_PAY, 0);
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(cast.player().getId(), null,
+        if (!mustPay) {
+            answers.put(DONT_PAY, 0);
+        }
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(playerId, null,
                 null, new ChoiceContext.CastStepChoice(cast, CastStep.PAYMENT, card, answers, List.of()),
-                new ArrayList<>(answers.keySet()),
-                "Activate mana abilities to pay for " + card.getName() + ", then pay, or don't cast it."));
+                new ArrayList<>(answers.keySet()), mustPay
+                ? "Activate mana abilities to pay for " + card.getName() + ", then pay: it must be cast if able."
+                : "Activate mana abilities to pay for " + card.getName() + ", then pay, or don't cast it."));
     }
 
     /**
