@@ -3109,6 +3109,9 @@ public class MayCastHandlerService {
             return;
         }
 
+        if (castForSuspendCostThroughSession(gameData, player, cardToCast, suspendAbility.getManaCost())) {
+            return;
+        }
         if (new ManaCost(suspendAbility.getManaCost()).hasX()) {
             gameData.pendingMayAbilities.removeIf(pending -> pending.effects().stream()
                     .anyMatch(effect -> effect.getClass() == MayCastSpellWithSuspendCostFromHandEffect.class));
@@ -3130,6 +3133,33 @@ public class MayCastHandlerService {
         hand.remove(cardIndex);
         castCardFromHandPayingAlternateCost(gameData, player, cardToCast,
                 suspendAbility.getManaCost(), "suspend", 0, false, Zone.HAND);
+    }
+
+    /**
+     * Casts {@code card}, in {@code player}'s hand, for its suspend cost {@code suspendCost} through the cast session
+     * (The Face of Boe, CR 118.9); not cast, it stays in the hand. The other cards offered are withdrawn once its spell
+     * is cast. Returns false, casting nothing, for a suspend cost with {X} (the session casts for a price with X 0,
+     * CR 107.3b), a card with a cost the session doesn't ask
+     * ({@link SpellCastingService#sessionAsksEveryCastCostOfEveryFace}), a split card, a modal double-faced card whose
+     * face is a mode of its spell, or one whose additional costs can't be paid, which the legacy cast makes or logs.
+     */
+    private boolean castForSuspendCostThroughSession(GameData gameData, Player player, Card card,
+                                                     String suspendCost) {
+        if (new ManaCost(suspendCost).hasX() || SplitCardCastSupport.isSplitCard(card)
+                || !SpellCastingService.sessionAsksEveryCastCostOfEveryFace(card)
+                || card.isModalDoubleFaced()
+                && card.getSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal)
+                || !additionalSpellCostService.satisfiable(gameData, player.getId(), card)) {
+            return false;
+        }
+        CastOfferRounds.propose(gameData, card.getId(), null, null, pending -> pending.effects().stream()
+                .anyMatch(effect -> effect.getClass() == MayCastSpellWithSuspendCostFromHandEffect.class));
+        castSessionService.castFromHand(gameData, player, player.getId(), card.getId(),
+                new CastSource.ResolutionCast(false, false,
+                        GameData.ResolutionCastFollowUp.notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.HAND,
+                                player.getId(), null), java.util.EnumSet.of(SpellFace.CARD))
+                        .forManaCost(suspendCost), false);
+        return true;
     }
 
     /** Casts an accepted commander-zone offer without paying its mana cost. */

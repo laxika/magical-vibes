@@ -139,6 +139,21 @@ class CastSessionServiceTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("A cast for a coloured price the effect gives it pays exactly that price")
+        void castForAColouredPricePaysIt() {
+            Card shock = exiled(new Shock());
+            harness.addMana(player1, ManaColor.BLUE, 1);
+            harness.addMana(player1, ManaColor.GREEN, 1);
+
+            cast(shock, FOR_MANA_COST.forManaCost("{U}"));
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(shock));
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(1);
+            assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
+        }
+
+        @Test
         @DisplayName("A cast for its madness cost pays that cost, and the spell is cast for its madness cost")
         void castForMadnessCostStampsMadness() {
             Card shock = exiled(new Shock());

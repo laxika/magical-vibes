@@ -59,7 +59,15 @@ public sealed interface CastSource {
 
         /** This cast, made for {@code generic} mana instead of the card's mana cost; 0 for free. */
         public ResolutionCast forGeneric(int generic) {
-            return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, "{" + generic + "}", false,
+            return forManaCost("{" + generic + "}");
+        }
+
+        /**
+         * This cast, made for {@code manaCost} instead of the card's mana cost, an alternative cost the effect gives it
+         * (CR 118.9): The Face of Boe's "by paying its suspend cost".
+         */
+        public ResolutionCast forManaCost(String manaCost) {
+            return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, manaCost, false,
                     exiledInsteadOfGraveyard, false);
         }
 
