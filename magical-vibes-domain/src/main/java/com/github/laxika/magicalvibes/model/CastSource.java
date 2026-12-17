@@ -166,6 +166,25 @@ public sealed interface CastSource {
     }
 
     /**
+     * The commander {@code cardId} in its caster's command zone, which an effect lets them cast while it resolves
+     * ({@code resolution}, CR 608.2g): "you may cast your commander from the command zone without paying its mana
+     * cost" (Geode Golem). It is cast as a commander from the command zone ({@link GameData#commandCastCardId}), so the
+     * commander tax is added to its total cost and counted (CR 903.8), and the card stays in the command zone until the
+     * cast is made, as for a player's own commander cast.
+     */
+    record Command(UUID cardId, ResolutionCast resolution) implements CastSource {
+        public Command {
+            Objects.requireNonNull(cardId, "cardId");
+            Objects.requireNonNull(resolution, "resolution");
+        }
+
+        @Override
+        public Zone zone() {
+            return Zone.COMMAND;
+        }
+    }
+
+    /**
      * The card {@code cardId} in {@code ownerId}'s graveyard, which an effect lets its caster cast while it resolves
      * ({@code resolution}, CR 608.2g): "you may cast target instant card from your graveyard without paying its mana
      * cost". As a cast from a hand, the card leaves the graveyard as the cast begins (CR 601.2a) and a cast that stops or

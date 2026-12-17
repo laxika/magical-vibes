@@ -3181,6 +3181,31 @@ public class MayCastHandlerService {
                 : java.util.EnumSet.of(SpellFace.CARD);
     }
 
+    /**
+     * Casts {@code card}, {@code player}'s commander in their command zone, without paying its mana cost through the
+     * cast session's command-zone source (CR 608.2g, 118.9); the commander tax is still paid (CR 903.8), and not cast,
+     * it stays in the command zone. Once its spell is cast, the other offers {@code pendingEffectType} makes (one for
+     * each commander) are withdrawn. Returns false, casting nothing, for a card with a cost the session doesn't ask
+     * ({@link SpellCastingService#sessionAsksEveryCastCostOfEveryFace}) or a modal double-faced card whose face is a
+     * mode of its spell, which the legacy cast makes.
+     */
+    public boolean castCommanderThroughSession(GameData gameData, Player player, Card card,
+                                               Class<? extends CardEffect> pendingEffectType) {
+        if (!SpellCastingService.sessionAsksEveryCastCostOfEveryFace(card)
+                || card.isModalDoubleFaced()
+                && card.getSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal)) {
+            return false;
+        }
+        CastOfferRounds.propose(gameData, card.getId(), null, null,
+                pending -> pending.effects().stream().anyMatch(pendingEffectType::isInstance));
+        castSessionService.castFromCommandZone(gameData, player, card.getId(),
+                new CastSource.ResolutionCast(false, false,
+                        GameData.ResolutionCastFollowUp.notCastTo(
+                                PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_IN_COMMAND_ZONE, player.getId(), null),
+                        asTheCard(card)).forGeneric(0), false);
+        return true;
+    }
+
     /** Casts an accepted commander-zone offer without paying its mana cost. */
     public void castCardFromCommandZoneWithoutPaying(GameData gameData, Player player, Card card) {
         castCardFromHandPayingAlternateCost(gameData, player, card, null, null, 0, false, Zone.COMMAND);

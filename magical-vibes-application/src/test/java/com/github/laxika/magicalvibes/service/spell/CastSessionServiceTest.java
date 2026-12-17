@@ -22,6 +22,7 @@ import com.github.laxika.magicalvibes.cards.p.Pyrotechnics;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.ThrashThreat;
 import com.github.laxika.magicalvibes.cards.w.WearTear;
+import com.github.laxika.magicalvibes.cards.y.YargleGluttonOfUrborg;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
@@ -59,7 +60,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         BurstLightning.class, Counterspell.class, GravebaneZombie.class, HillGiant.class, KalitasTraitorOfGhet.class,
         GrizzlyBears.class, InscriptionOfAbundance.class, Mountain.class, Shock.class, WearTear.class,
         ThrashThreat.class, AngelicChorus.class, FountainOfYouth.class, EntreatTheDead.class, ForkedBolt.class,
-        Pyrotechnics.class, FightWithFire.class})
+        Pyrotechnics.class, FightWithFire.class, YargleGluttonOfUrborg.class})
 @DisplayName("Cast session")
 class CastSessionServiceTest extends BaseCardTest {
 
@@ -236,6 +237,57 @@ class CastSessionServiceTest extends BaseCardTest {
             assertThat(gd.playerGraveyards.get(player1.getId())).contains(shock);
             assertThat(gd.gameLog.getLast().plainText())
                     .isEqualTo("Shock isn't cast. It is put into its owner's graveyard.");
+        }
+    }
+
+    @Nested
+    @DisplayName("A cast of a commander from the command zone")
+    class FromCommandZone {
+
+        private final Card yargle = new YargleGluttonOfUrborg();
+
+        private void commanderWithTax(int tax) {
+            gd.makeCommander(player1.getId(), yargle);
+            gd.playerCommandZones.put(player1.getId(), new java.util.ArrayList<>(List.of(yargle)));
+            gd.commanderTaxByCardId.put(yargle.getId(), tax);
+        }
+
+        private void castFromCommandZone() {
+            harness.inMutationScope(() -> session().castFromCommandZone(gd, player1, yargle.getId(),
+                    new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.notCastTo(
+                            PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_IN_COMMAND_ZONE, player1.getId(), null))
+                            .forGeneric(0), false));
+        }
+
+        @Test
+        @DisplayName("A free cast still pays the commander tax, which then goes up (CR 903.8)")
+        void freeCastPaysAndCountsTheTax() {
+            commanderWithTax(2);
+            harness.addMana(player1, ManaColor.BLACK, 2);
+
+            castFromCommandZone();
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard()).isSameAs(yargle);
+                assertThat(entry.getSourceZone()).isEqualTo(com.github.laxika.magicalvibes.model.Zone.COMMAND);
+            });
+            assertThat(gd.playerCommandZones.get(player1.getId())).isEmpty();
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+            assertThat(gd.commanderTaxByCardId).containsEntry(yargle.getId(), 4);
+        }
+
+        @Test
+        @DisplayName("A commander whose tax can't be paid isn't cast and stays in the command zone")
+        void unpaidTaxStaysInTheCommandZone() {
+            commanderWithTax(2);
+
+            castFromCommandZone();
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.playerCommandZones.get(player1.getId())).containsExactly(yargle);
+            assertThat(gd.commanderTaxByCardId).containsEntry(yargle.getId(), 2);
+            assertThat(gd.gameLog.getLast().plainText())
+                    .isEqualTo("Yargle, Glutton of Urborg isn't cast. It stays in the command zone.");
         }
     }
 

@@ -298,7 +298,9 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
         /** Its owner's graveyard, from exile (madness, CR 702.35a). */
         GRAVEYARD,
         /** Outside the game, where it still is. */
-        STAYS_OUTSIDE_GAME
+        STAYS_OUTSIDE_GAME,
+        /** The command zone, where it still is. */
+        STAYS_IN_COMMAND_ZONE
     }
 
     /**

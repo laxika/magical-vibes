@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostIncreaseSupport;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.effect.MayCastCommanderFromCommandZoneWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
@@ -1621,6 +1622,30 @@ class MayCastHandlerServiceTest {
                 assertThat(payment.xValue()).isEqualTo(2);
                 assertThat(payment.zone()).isEqualTo(Zone.HAND);
             });
+        }
+    }
+
+    @Nested
+    @DisplayName("Casting a commander from the command zone without paying its mana cost")
+    class CommanderFreeCast {
+
+        @Test
+        @DisplayName("The commander goes to the cast session for free, staying in the command zone if not cast")
+        void commanderGoesToTheCastSession() {
+            Card commander = createArtifact("Commander Golem");
+            gd.playerCommandZones.put(PLAYER1_ID, new ArrayList<>(List.of(commander)));
+
+            boolean cast = svc.castCommanderThroughSession(gd, player1, commander,
+                    MayCastCommanderFromCommandZoneWithoutPayingManaCostEffect.class);
+
+            assertThat(cast).isTrue();
+            verify(castSessionService).castFromCommandZone(eq(gd), eq(player1), eq(commander.getId()),
+                    argThat(resolution -> "{0}".equals(resolution.replacementManaCost())
+                            && resolution.followUp().notCastDestination()
+                            == PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_IN_COMMAND_ZONE
+                            && PLAYER1_ID.equals(resolution.followUp().notCastZoneOwnerId())), eq(false));
+            assertThat(gd.proposedCastOfferRounds).containsKey(commander.getId());
+            assertThat(gd.playerCommandZones.get(PLAYER1_ID)).containsExactly(commander);
         }
     }
 

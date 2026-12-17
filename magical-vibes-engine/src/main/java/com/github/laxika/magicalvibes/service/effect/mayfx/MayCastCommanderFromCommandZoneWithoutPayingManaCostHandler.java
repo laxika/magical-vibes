@@ -70,6 +70,11 @@ public class MayCastCommanderFromCommandZoneWithoutPayingManaCostHandler impleme
             return;
         }
 
+        if (mayCastHandlerService.castCommanderThroughSession(gameData, player, card,
+                MayCastCommanderFromCommandZoneWithoutPayingManaCostEffect.class)) {
+            return;
+        }
+
         // The waived mana cost does not waive commander tax (CR 903.8): the tax already owed
         // for earlier command-zone casts must still be paid, or the cast does not happen.
         if (gameData.commanderTaxByCardId.getOrDefault(card.getId(), 0) > 0) {

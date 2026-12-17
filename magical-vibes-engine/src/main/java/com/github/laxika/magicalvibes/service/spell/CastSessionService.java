@@ -95,6 +95,17 @@ public class CastSessionService {
     }
 
     /**
+     * Begins casting the commander {@code cardId} from {@code player}'s command zone as {@code resolution} lets it be
+     * cast, with every step for its caster to announce; the commander tax is still paid (CR 903.8). Not cast, it stays
+     * in the command zone. {@code inline} as for
+     * {@link #castDuringResolution(GameData, Player, UUID, CastSource.ResolutionCast, boolean)}.
+     */
+    public void castFromCommandZone(GameData gameData, Player player, UUID cardId,
+                                    CastSource.ResolutionCast resolution, boolean inline) {
+        cast(gameData, player, openRequest(cardId), new CastSource.Command(cardId, resolution), !inline);
+    }
+
+    /**
      * Begins casting the card {@code cardId} in {@code ownerId}'s library as {@code resolution} lets it be cast, with
      * every step for its caster to announce. The card stays in the library until the cast is made; one that isn't made
      * leaves it where it was, and the effect's "if you don't" follows.
@@ -402,6 +413,13 @@ public class CastSessionService {
                             " isn't cast. It stays outside the game.")));
             return;
         }
+        if (destination == PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_IN_COMMAND_ZONE) {
+            gameData.playerCommandZones.getOrDefault(followUp.notCastZoneOwnerId(), List.of()).stream()
+                    .filter(card -> card.getId().equals(cardId)).findFirst()
+                    .ifPresent(inCommandZone -> gameLogService.append(gameData, GameLog.cardThen(inCommandZone,
+                            " isn't cast. It stays in the command zone.")));
+            return;
+        }
         if (destination == PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_EXILED) {
             ExiledCardEntry exiled = gameData.findExiledCard(cardId);
             if (exiled != null) {
@@ -438,7 +456,7 @@ public class CastSessionService {
                 graveyardService.addCardToGraveyard(gameData, ownerId, card);
                 yield " It is put into its owner's graveyard.";
             }
-            case STAYS_EXILED, STAYS_IN_GRAVEYARD, STAYS_OUTSIDE_GAME ->
+            case STAYS_EXILED, STAYS_IN_GRAVEYARD, STAYS_OUTSIDE_GAME, STAYS_IN_COMMAND_ZONE ->
                     throw new IllegalStateException("A card that stays isn't moved");
         };
         gameLogService.append(gameData, GameLog.cardThenUnlessHidden(hidden, card, " isn't cast." + where));

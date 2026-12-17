@@ -3847,7 +3847,8 @@ public class SpellCastingService {
             gameData.flashSurchargeCardId = handCardForTiming.getId();
         }
 
-        if (commandCast && (handCardForTiming.hasType(CardType.LAND)
+        // A commander an effect casts while it resolves was checked against that effect above, without timing.
+        if (commandCast && castSource == null && (handCardForTiming.hasType(CardType.LAND)
                 || !castingPermissionService.isSpellCastingAllowed(gameData, playerId, handCardForTiming)
                 || !gameQueryService.canCastSpellFromZone(gameData, handCardForTiming, Zone.COMMAND, playerId)
                 || !castingPermissionService.canCastWithTiming(gameData, playerId, handCardForTiming,
@@ -4308,7 +4309,8 @@ public class SpellCastingService {
         int modeXValue = castFaceXValue(gameData, castFace, castModalBackFace, effectiveXValue);
         if (!(castSource instanceof CastSource.Exile || castSource instanceof CastSource.OutsideGame
                 || castSource instanceof CastSource.Graveyard || castSource instanceof CastSource.Library
-                || castSource instanceof CastSource.Hand || castSource instanceof CastSource.GraveyardResolution)
+                || castSource instanceof CastSource.Hand || castSource instanceof CastSource.GraveyardResolution
+                || castSource instanceof CastSource.Command)
                 && !usingAlternateCost && selectedModeManaCost != null
                 && !choosingBattlefieldAlternativeCost
                 && !sourceFreePlay && (modeXValue != 0 || !castingCostService.hasAlternativeZeroCostFromBattlefield(
@@ -10736,6 +10738,14 @@ public class SpellCastingService {
                 gameData.takeOutLibraryCastCard(library.ownerId(), card);
             }
         }
+        // A commander is cast from the command zone as its owner's own commander cast is, staying there until the cast
+        // is made (CR 903.8).
+        UUID previousCommandCastPlayerId = gameData.commandCastPlayerId;
+        UUID previousCommandCastCardId = gameData.commandCastCardId;
+        if (source instanceof CastSource.Command command) {
+            gameData.commandCastPlayerId = playerId;
+            gameData.commandCastCardId = command.cardId();
+        }
         if (source instanceof CastSource.Hand hand) {
             Card card = handCard(gameData, hand.ownerId(), hand.cardId());
             gameData.castSourceSlot = new ArrayList<>(card == null ? List.of() : List.of(card));
@@ -10771,6 +10781,8 @@ public class SpellCastingService {
             gameData.putBackHandCastCard();
             gameData.castSourceExiledEntry = previousExiledEntry;
             gameData.castSourceExiledIndex = previousExiledIndex;
+            gameData.commandCastPlayerId = previousCommandCastPlayerId;
+            gameData.commandCastCardId = previousCommandCastCardId;
             gameData.castSourcePlayerId = previousPlayerId;
             gameData.castSource = previousSource;
             gameData.castSourceSlot = previousSlot;
@@ -10863,6 +10875,7 @@ public class SpellCastingService {
             case CastSource.Library library -> libraryCard(gameData, library);
             case CastSource.Hand hand -> zoneResolutionCard(gameData, hand);
             case CastSource.GraveyardResolution graveyard -> zoneResolutionCard(gameData, graveyard);
+            case CastSource.Command command -> commandZoneCard(gameData, playerId, command.cardId());
             default -> throw new IllegalArgumentException("Not a resolution cast source: " + source);
         };
     }
@@ -10895,13 +10908,31 @@ public class SpellCastingService {
                 gameData.announcedAlternativeCostId = paysLifeForResolutionCast(source)
                         ? HandAlternativeCost.Source.PERMISSION_LIFE.id()
                         : entry == null ? null : forcedExileAlternativeCostId(gameData, player.getId(), entry, announced);
-                cast[0] = castFromSourceSlot(gameData, player,
-                        exileHandRequest(gameData, player.getId(), card, announced));
+                cast[0] = castFromSourceSlot(gameData, player, atCommandZoneIndex(gameData, player.getId(), source,
+                        exileHandRequest(gameData, player.getId(), card, announced)));
             });
         } finally {
             gameData.announcedAlternativeCostId = previousAnnouncement;
         }
         return cast[0];
+    }
+
+    /**
+     * {@code request} for a commander cast from {@code source}, a command zone, at the card's position there, which the
+     * cast reads as its owner's own commander cast does; {@code request} as it is for any other source.
+     */
+    private static CastRequest atCommandZoneIndex(GameData gameData, UUID playerId, CastSource source,
+                                                  CastRequest request) {
+        if (!(source instanceof CastSource.Command command)) {
+            return request;
+        }
+        List<Card> commandZone = gameData.playerCommandZones.getOrDefault(playerId, List.of());
+        for (int i = 0; i < commandZone.size(); i++) {
+            if (commandZone.get(i).getId().equals(command.cardId())) {
+                return request.toBuilder().cardIndex(i).build();
+            }
+        }
+        throw new IllegalStateException("Commander not found in the command zone");
     }
 
     /**
@@ -11658,7 +11689,15 @@ public class SpellCastingService {
                     request);
             case CastSource.GraveyardResolution graveyard -> checkZoneResolutionCast(gameData, player, graveyard,
                     graveyard.ownerId(), face, xValue, request);
+            case CastSource.Command command -> checkZoneResolutionCast(gameData, player, command, player.getId(),
+                    face, xValue, request);
         };
+    }
+
+    /** The card {@code cardId} in {@code playerId}'s command zone, or {@code null} when it isn't there. */
+    private static Card commandZoneCard(GameData gameData, UUID playerId, UUID cardId) {
+        return gameData.playerCommandZones.getOrDefault(playerId, List.of()).stream()
+                .filter(card -> card.getId().equals(cardId)).findFirst().orElse(null);
     }
 
     /** The card {@code cardId} in {@code ownerId}'s hand, or {@code null} when it isn't there. */
@@ -11686,6 +11725,8 @@ public class SpellCastingService {
                     && gameData.castSourceGraveyardCard.getId().equals(graveyard.cardId())
                     ? gameData.castSourceGraveyardCard
                     : graveyardCard(gameData, graveyard.ownerId(), graveyard.cardId());
+            case CastSource.Command command -> commandZoneCard(gameData, gameData.castSourcePlayerId,
+                    command.cardId());
             default -> throw new IllegalArgumentException("Not a hand or graveyard resolution cast: " + source);
         };
     }
@@ -13145,6 +13186,8 @@ public class SpellCastingService {
                 switch (library.zone()) {
                     case HAND -> gameData.forgetHandCastCard();
                     case GRAVEYARD -> gameData.forgetGraveyardCastCard();
+                    // The commander left its command zone as its owner's commander cast does.
+                    case COMMAND -> { }
                     default -> gameData.forgetLibraryCastCard();
                 }
                 if (spell.getPhysicalCard() == null) {
@@ -16131,6 +16174,7 @@ public class SpellCastingService {
             case CastSource.Library library -> false;
             case CastSource.Hand hand -> paysLifeForResolutionCast(hand);
             case CastSource.GraveyardResolution graveyard -> paysLifeForResolutionCast(graveyard);
+            case CastSource.Command command -> paysLifeForResolutionCast(command);
             case CastSource.Graveyard graveyard -> graveyard.grant() instanceof CastSpellsFromGraveyardPermission
                     permission && permission.alternateCost() instanceof PayLifeEqualToSpellManaValueCost;
         };
