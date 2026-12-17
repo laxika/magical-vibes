@@ -3182,16 +3182,15 @@ public class MayCastHandlerService {
 
     /**
      * Casts {@code card}, in {@code player}'s hand, for its suspend cost {@code suspendCost} through the cast session
-     * (The Face of Boe, CR 118.9); not cast, it stays in the hand. The other cards offered are withdrawn once its spell
-     * is cast. Returns false, casting nothing, for a suspend cost with {X} (the session casts for a price with X 0,
-     * CR 107.3b), a card with a cost the session doesn't ask
+     * (The Face of Boe, CR 118.9); not cast, it stays in the hand. A suspend cost with {X} (Detritivore's
+     * {X}{3}{R}) has X announced against it and paid with it (CR 107.3a). The other cards offered are withdrawn once its
+     * spell is cast. Returns false, casting nothing, for a card with a cost the session doesn't ask
      * ({@link SpellCastingService#sessionAsksEveryCastCostOfEveryFace}), a modal double-faced card whose face is a mode
      * of its spell, or one whose additional costs can't be paid, which the legacy cast makes or logs.
      */
     private boolean castForSuspendCostThroughSession(GameData gameData, Player player, Card card,
                                                      String suspendCost) {
-        if (new ManaCost(suspendCost).hasX()
-                || !SpellCastingService.sessionAsksEveryCastCostOfEveryFace(card)
+        if (!SpellCastingService.sessionAsksEveryCastCostOfEveryFace(card)
                 || card.isModalDoubleFaced()
                 && card.getSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal)
                 || !additionalSpellCostService.satisfiable(gameData, player.getId(), card)) {

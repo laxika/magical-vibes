@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.cards.p.ProfaneTutor;
 import com.github.laxika.magicalvibes.cards.p.Phthisis;
 import com.github.laxika.magicalvibes.cards.p.PetrifiedPlating;
 import com.github.laxika.magicalvibes.cards.b.BenalishCommander;
+import com.github.laxika.magicalvibes.cards.d.Detritivore;
 import com.github.laxika.magicalvibes.cards.j.JudoonEnforcers;
 import com.github.laxika.magicalvibes.cards.s.Silence;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -21,7 +22,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({TheFaceOfBoe.class, ProfaneTutor.class, JudoonEnforcers.class,
+@CardUsed({Detritivore.class, TheFaceOfBoe.class, ProfaneTutor.class, JudoonEnforcers.class,
         Phthisis.class, BenalishCommander.class, Silence.class, PetrifiedPlating.class})
 class TheFaceOfBoeTest extends BaseCardTest {
 
@@ -73,6 +74,7 @@ class TheFaceOfBoeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining leaves the card in hand and the mana unspent")
     void decliningLeavesCardAndManaUntouched() {
         addCreatureReady(player1, new TheFaceOfBoe());
         ProfaneTutor tutor = new ProfaneTutor();
@@ -92,6 +94,7 @@ class TheFaceOfBoeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can decline the first offered card and cast only the second")
     void canDeclineFirstCardAndCastOnlyTheSecond() {
         addCreatureReady(player1, new TheFaceOfBoe());
         JudoonEnforcers first = new JudoonEnforcers();
@@ -114,6 +117,7 @@ class TheFaceOfBoeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature cast this way enters without suspend's haste or time counters")
     void creatureEntersWithoutSuspendHasteOrTimeCounters() {
         addCreatureReady(player1, new TheFaceOfBoe());
         JudoonEnforcers enforcers = new JudoonEnforcers();
@@ -139,6 +143,7 @@ class TheFaceOfBoeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can be activated only as a sorcery")
     void cannotActivateDuringUpkeep() {
         addCreatureReady(player1, new TheFaceOfBoe());
         harness.forceActivePlayer(player1);
@@ -150,6 +155,7 @@ class TheFaceOfBoeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Can't be activated while summoning sick")
     void cannotActivateWhileSummoningSick() {
         harness.addToBattlefield(player1, new TheFaceOfBoe());
         harness.forceActivePlayer(player1);
@@ -160,6 +166,7 @@ class TheFaceOfBoeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A targeted spell with no legal target stays in hand and its suspend cost isn't paid")
     void uncastableTargetedSpellStaysInHandWithoutPayment() {
         TheFaceOfBoe face = new TheFaceOfBoe();
         addCreatureReady(player1, face);
@@ -208,6 +215,7 @@ class TheFaceOfBoeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A suspend cost with X has X announced against it and paid with it (CR 107.3a)")
     void allowsChoosingPositiveXForSuspendCost() {
         addCreatureReady(player1, new TheFaceOfBoe());
         BenalishCommander commander = new BenalishCommander();
@@ -220,9 +228,7 @@ class TheFaceOfBoeTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction()).satisfies(interaction ->
-                assertThat(interaction instanceof PendingInteraction.XValueChoice
-                        || interaction instanceof PendingInteraction.AlternateCastXValueChoice).isTrue());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.XValueChoice.class);
         harness.handleXValueChosen(player1, 3);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isZero();
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isZero();
@@ -230,6 +236,27 @@ class TheFaceOfBoeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Detritivore cast for its suspend cost pays {X}{3}{R} for the X its caster announces")
+    void detritivorePaysItsSuspendCostWithX() {
+        addCreatureReady(player1, new TheFaceOfBoe());
+        Detritivore detritivore = new Detritivore();
+        harness.setHand(player1, List.of(detritivore));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+        harness.forceActivePlayer(player1);
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleXValueChosen(player1, 2);
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == detritivore && entry.getXValue() == 2);
+        assertThat(gd.playerHands.get(player1.getId())).doesNotContain(detritivore);
+    }
+
+    @Test
+    @DisplayName("Silence stops the cast, though the ability can still be activated")
     void cannotCastWhileSilencedButCanActivateTheAbility() {
         addCreatureReady(player1, new TheFaceOfBoe());
         JudoonEnforcers enforcers = new JudoonEnforcers();
@@ -258,6 +285,7 @@ class TheFaceOfBoeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Without the mana for the suspend cost the spell stays in hand")
     void insufficientManaLeavesTheSpellInHand() {
         addCreatureReady(player1, new TheFaceOfBoe());
         JudoonEnforcers enforcers = new JudoonEnforcers();
@@ -279,6 +307,7 @@ class TheFaceOfBoeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Offers no card without suspend")
     void doesNotOfferCardsWithoutSuspend() {
         addCreatureReady(player1, new TheFaceOfBoe());
         Silence spell = new Silence();
