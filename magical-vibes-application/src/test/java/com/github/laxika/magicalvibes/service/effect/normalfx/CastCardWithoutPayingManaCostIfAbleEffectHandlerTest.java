@@ -1,0 +1,112 @@
+package com.github.laxika.magicalvibes.service.effect.normalfx;
+
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.SpellFace;
+import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.effect.CastCardWithoutPayingManaCostIfAbleEffect;
+import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
+import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.effect.EffectHandlerTestFixtures;
+import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
+import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
+import com.github.laxika.magicalvibes.service.input.InputCompletionService;
+import com.github.laxika.magicalvibes.service.input.LibraryChoiceHandlerService;
+import com.github.laxika.magicalvibes.service.input.PlayerInputService;
+import com.github.laxika.magicalvibes.service.spell.CastSessionService;
+import com.github.laxika.magicalvibes.service.spell.SpellCastFinalizer;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+@DisplayName("CastCardWithoutPayingManaCostIfAbleEffectHandler")
+class CastCardWithoutPayingManaCostIfAbleEffectHandlerTest {
+
+    @Mock private SubjectResolutionService subjectResolutionService;
+    @Mock private ExileFreeCastSupport exileFreeCastSupport;
+    @Mock private ExileFreeCastQueueSupport exileFreeCastQueueSupport;
+    @Mock private ExileCastTargetSupport exileCastTargetSupport;
+    @Mock private GameLogService gameLogService;
+    @Mock private PlayerInputService playerInputService;
+    @Mock private SpellCastFinalizer spellCastFinalizer;
+    @Mock private InputCompletionService inputCompletionService;
+    @Mock private LibraryChoiceHandlerService libraryChoiceHandlerService;
+    @Mock private CastSessionService castSessionService;
+    @Mock private AdditionalSpellCostService additionalSpellCostService;
+
+    @InjectMocks
+    private CastCardWithoutPayingManaCostIfAbleEffectHandler handler;
+
+    private GameData gd;
+    private UUID player1Id;
+    private final CastCardWithoutPayingManaCostIfAbleEffect effect =
+            new CastCardWithoutPayingManaCostIfAbleEffect(Subjects.revealedThisWay());
+
+    @BeforeEach
+    void setUp() {
+        var game = EffectHandlerTestFixtures.newTwoPlayerGameData(true);
+        gd = game.gameData();
+        player1Id = game.player1Id();
+        // Field-injected (@Lazy) in production, so constructor injection leaves them out.
+        ReflectionTestUtils.setField(handler, "inputCompletionService", inputCompletionService);
+        ReflectionTestUtils.setField(handler, "libraryChoiceHandlerService", libraryChoiceHandlerService);
+        ReflectionTestUtils.setField(handler, "castSessionService", castSessionService);
+        ReflectionTestUtils.setField(handler, "additionalSpellCostService", additionalSpellCostService);
+    }
+
+    private void resolveWithHandCard(Card card) {
+        gd.playerHands.get(player1Id).add(card);
+        when(subjectResolutionService.locatedCards(eq(gd), any(), eq(effect), any()))
+                .thenReturn(List.of(new SubjectResolutionService.LocatedCard(card, Zone.HAND, player1Id)));
+        StackEntry entry = EffectHandlerTestFixtures.createEntry(
+                EffectHandlerTestFixtures.createCard("Wild Evocation"), player1Id, List.of(effect));
+        handler.resolve(gd, entry, effect);
+    }
+
+    @Test
+    @DisplayName("A card in its caster's hand is cast through the cast session for {0}, staying in the hand if not cast")
+    void handCardIsCastThroughTheSession() {
+        Card instant = EffectHandlerTestFixtures.createInstantCard("Revealed Bolt");
+        when(additionalSpellCostService.satisfiableWithoutManaCost(gd, player1Id, instant)).thenReturn(true);
+
+        resolveWithHandCard(instant);
+
+        verify(castSessionService).castFromHand(eq(gd), any(Player.class), eq(player1Id), eq(instant.getId()),
+                argThat(cast -> "{0}".equals(cast.replacementManaCost())
+                        && cast.faces().equals(Set.of(SpellFace.CARD))
+                        && cast.followUp().notCastDestination() == PayFreeCastCostIncreaseEffect.IfNotCast.HAND
+                        && player1Id.equals(cast.followUp().notCastZoneOwnerId())), eq(true));
+    }
+
+    @Test
+    @DisplayName("A card whose additional cost can't be paid isn't handed to the cast session")
+    void unpayableAdditionalCostIsNotHandedToTheSession() {
+        Card instant = EffectHandlerTestFixtures.createInstantCard("Revealed Fling");
+        when(additionalSpellCostService.satisfiableWithoutManaCost(gd, player1Id, instant)).thenReturn(false);
+
+        resolveWithHandCard(instant);
+
+        verify(castSessionService, never()).castFromHand(any(), any(), any(), any(), any(), anyBoolean());
+    }
+}

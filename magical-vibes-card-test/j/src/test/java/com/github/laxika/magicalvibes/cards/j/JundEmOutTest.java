@@ -50,6 +50,12 @@ class JundEmOutTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
 
         harness.handleMayAbilityChosen(player1, true);
+        // A copy of a spell that targets (Abrupt Decay, Blightning, Lightning Bolt) stays in exile while its cast
+        // asks for the target, then leaves exile for the stack.
+        if (gd.interaction.activeInteraction() instanceof PendingInteraction.PermanentChoice choice) {
+            harness.handlePermanentChosen(player1, choice.validPlayerIds().contains(player2.getId())
+                    ? player2.getId() : choice.validPermanentIds().getFirst());
+        }
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))
                 .extracting(card -> card.getId())

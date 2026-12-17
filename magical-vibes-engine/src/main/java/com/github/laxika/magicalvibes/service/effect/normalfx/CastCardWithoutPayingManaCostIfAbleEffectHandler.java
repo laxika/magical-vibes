@@ -2,25 +2,32 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.model.SplitCardCast;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CastCardWithoutPayingManaCostIfAbleEffect;
+import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.input.LibraryChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
+import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
+import com.github.laxika.magicalvibes.service.spell.CastSessionService;
 import com.github.laxika.magicalvibes.service.spell.SpellCastFinalizer;
+import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -67,6 +74,12 @@ public class CastCardWithoutPayingManaCostIfAbleEffectHandler implements NormalE
     @Autowired
     @Lazy
     private FreeCastTargetSupport freeCastTargetSupport;
+    @Autowired
+    @Lazy
+    private CastSessionService castSessionService;
+    @Autowired
+    @Lazy
+    private AdditionalSpellCostService additionalSpellCostService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -133,6 +146,39 @@ public class CastCardWithoutPayingManaCostIfAbleEffectHandler implements NormalE
                 .build());
     }
 
+    /**
+     * Casts {@code card} from its caster's hand through the cast session (CR 608.2g), as any of its spell faces whose
+     * additional costs can be paid (CR 712.8c, 716.3a), without paying its mana cost; a card that isn't cast stays in
+     * the hand. Returns false, casting nothing, for a card with a cost the session doesn't ask
+     * ({@link SpellCastingService#sessionAsksEveryCastCostOfEveryFace}), a modal double-faced card whose face is a mode
+     * of its spell, and a card with no face whose additional costs can be paid, which the legacy cast below makes or
+     * logs.
+     */
+    private boolean castThroughSession(GameData gameData, Player caster, Card card) {
+        if (!SpellCastingService.sessionAsksEveryCastCostOfEveryFace(card)
+                || card.isModalDoubleFaced()
+                && card.getSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal)) {
+            return false;
+        }
+        java.util.Set<SpellFace> faces = java.util.EnumSet.noneOf(SpellFace.class);
+        for (SpellFace face : SpellFace.values()) {
+            Card characteristics = CastAnnouncer.characteristics(card, face);
+            if (characteristics != null && !characteristics.hasType(CardType.LAND)
+                    && additionalSpellCostService.satisfiableWithoutManaCost(gameData, caster.getId(),
+                    characteristics)) {
+                faces.add(face);
+            }
+        }
+        if (faces.isEmpty()) {
+            return false;
+        }
+        castSessionService.castFromHand(gameData, caster, caster.getId(), card.getId(),
+                new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.notCastTo(
+                        PayFreeCastCostIncreaseEffect.IfNotCast.HAND, caster.getId(), null), faces).forGeneric(0),
+                true);
+        return true;
+    }
+
     private void castFromHand(GameData gameData, Player caster, Card card) {
         UUID casterId = caster.getId();
         List<Card> hand = gameData.playerHands.get(casterId);
@@ -148,6 +194,9 @@ public class CastCardWithoutPayingManaCostIfAbleEffectHandler implements NormalE
                 gameLogService.append(gameData, GameLog.builder().card(card)
                         .text(" has no half that can be cast and stays in " + playerName + "'s hand.").build());
             }
+            return;
+        }
+        if (castThroughSession(gameData, caster, card)) {
             return;
         }
         if (!libraryChoiceHandlerService.canCastRevealedFromHandWithoutPaying(gameData, casterId, card)) {

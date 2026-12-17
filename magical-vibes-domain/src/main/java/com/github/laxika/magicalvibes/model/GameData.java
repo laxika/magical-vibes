@@ -783,6 +783,15 @@ public class GameData {
     public Card castSourceLibraryCard;
     public UUID castSourceLibraryOwnerId;
     public int castSourceLibraryIndex;
+    /**
+     * During a cast from a hand made while an effect resolves ({@link CastSource.Hand}), the card being cast, which left
+     * its owner's hand as the cast began (CR 601.2a), and the position it had there ({@link #castSourceHandIndex}). A
+     * cast that stops or fails puts it back at its position ({@link #putBackHandCastCard}, CR 734.1); one that completes
+     * forgets it ({@link #forgetHandCastCard}). Set only around that cast.
+     */
+    public Card castSourceHandCard;
+    public UUID castSourceHandOwnerId;
+    public int castSourceHandIndex;
     /** Greatest mana value noted by each permanent that observes cards entering exile this turn. */
     public final Map<UUID, Integer> greatestManaValueNotedForPermanentThisTurn = new ConcurrentHashMap<>();
     /** Exiled haunting card UUID -> the permanent UUID it haunts. */
@@ -2519,6 +2528,16 @@ public class GameData {
             return new ResolutionCastFollowUp(ifNotCastEffect, afterSuccessfulCastEffect, sourcePermanentId,
                     lifeLossAfterCast, notCastDestination, notCastZoneOwnerId, discoverValue, haste,
                     sacrificedAtEndStep, restToHand, searchGoesOn, freeCastQueueGoesOn);
+        }
+
+        /**
+         * This follow-up, with "if you do, {@code effect}" of the ability of {@code sourcePermanentId} once the cast is
+         * made (CR 608.2c); {@code effect} {@code null} keeps none.
+         */
+        public ResolutionCastFollowUp withAfterSuccessfulCast(CardEffect effect, UUID sourcePermanentId) {
+            return new ResolutionCastFollowUp(ifNotCastEffect, effect, sourcePermanentId, lifeLossAfterCast,
+                    notCastDestination, notCastZoneOwnerId, discoverValue, haste, sacrificedAtEndStep, restToHand,
+                    searchGoesOn, freeCastQueueGoesOn);
         }
 
         /** This follow-up, with the exiled cards {@code rest} put into the hand once the cast is made or isn't. */
@@ -8283,7 +8302,7 @@ public class GameData {
         }
         if ((castSource instanceof CastSource.Exile || castSource instanceof CastSource.OutsideGame
                 || castSource instanceof CastSource.Battlefield || castSource instanceof CastSource.Graveyard
-                || castSource instanceof CastSource.Library)
+                || castSource instanceof CastSource.Library || castSource instanceof CastSource.Hand)
                 && playerId.equals(castSourcePlayerId)) {
             return castSourceSlot;
         }
@@ -9333,6 +9352,46 @@ public class GameData {
     }
 
     /**
+     * Takes {@code card} out of {@code ownerId}'s hand as a cast of it from there made while an effect resolves begins
+     * (CR 601.2a), keeping it, its owner and its position as {@link #castSourceHandCard} until the cast completes
+     * ({@link #forgetHandCastCard}) or is undone ({@link #putBackHandCastCard}).
+     */
+    public void takeOutHandCastCard(UUID ownerId, Card card) {
+        List<Card> hand = playerHands.get(ownerId);
+        if (hand == null) {
+            return;
+        }
+        synchronized (hand) {
+            int index = hand.indexOf(card);
+            if (index < 0) {
+                return;
+            }
+            hand.remove(index);
+            castSourceHandCard = card;
+            castSourceHandOwnerId = ownerId;
+            castSourceHandIndex = index;
+        }
+    }
+
+    /** Puts the card of a cast from a hand that stopped or failed back where it was in that hand (CR 734.1). */
+    public void putBackHandCastCard() {
+        Card card = castSourceHandCard;
+        if (card == null) {
+            return;
+        }
+        castSourceHandCard = null;
+        List<Card> hand = playerHands.computeIfAbsent(castSourceHandOwnerId, ignored -> new ArrayList<>());
+        synchronized (hand) {
+            hand.add(Math.min(castSourceHandIndex, hand.size()), card);
+        }
+    }
+
+    /** Forgets the card of a cast from a hand that completed: it left the hand for the stack. */
+    public void forgetHandCastCard() {
+        castSourceHandCard = null;
+    }
+
+    /**
      * Whether the cast in progress by {@code playerId} is one from a graveyard that pays a flashback cost
      * ({@link HandAlternativeCost.Source#FLASHBACK}), which the cost changes of flashback costs apply to.
      */
@@ -10184,6 +10243,9 @@ public class GameData {
         copy.castSourceLibraryCard = this.castSourceLibraryCard;
         copy.castSourceLibraryOwnerId = this.castSourceLibraryOwnerId;
         copy.castSourceLibraryIndex = this.castSourceLibraryIndex;
+        copy.castSourceHandCard = this.castSourceHandCard;
+        copy.castSourceHandOwnerId = this.castSourceHandOwnerId;
+        copy.castSourceHandIndex = this.castSourceHandIndex;
         copy.announcedAlternativeCostId = this.announcedAlternativeCostId;
         copy.castSpendPermissions.putAll(this.castSpendPermissions);
         copy.announcedCastPermissionId = this.announcedCastPermissionId;

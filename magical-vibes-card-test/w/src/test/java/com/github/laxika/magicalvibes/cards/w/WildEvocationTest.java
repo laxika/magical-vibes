@@ -22,6 +22,7 @@ import com.github.laxika.magicalvibes.model.GameLogSegment;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -143,9 +144,7 @@ class WildEvocationTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId()).isEqualTo(player1.getId());
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.HandCastSpellTarget.class);
-        // Hand should be empty (card was removed for casting)
-        assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+                .isInstanceOf(PermanentChoiceContext.CastStepTargets.class);
     }
 
     @Test
@@ -172,13 +171,11 @@ class WildEvocationTest extends BaseCardTest {
         assertThat(gd.pendingEffectResolutionEntry).isNull();
         assertThat(harness.getConn1().getMessagesContaining("\"type\":\"GAME_STATE\"")).hasSize(1);
         assertThat(harness.getConn2().getMessagesContaining("\"type\":\"GAME_STATE\"")).hasSize(1);
-        GameLogEntry targetLog = gd.gameLog.stream()
-                .filter(entry -> entry.plainText()
-                        .equals("Lightning Bolt targets Runeclaw Bear."))
+        GameLogEntry castLog = gd.gameLog.stream()
+                .filter(entry -> entry.plainText().equals(player1.getUsername() + " casts Lightning Bolt."))
                 .findFirst()
                 .orElseThrow();
-        assertThat(targetLog.segments().getFirst())
-                .isInstanceOf(GameLogSegment.CardSegment.class);
+        assertThat(castLog.segments()).anyMatch(GameLogSegment.CardSegment.class::isInstance);
     }
 
     @Test
@@ -476,9 +473,10 @@ class WildEvocationTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain));
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() == pyroclasm);
         assertThat(mountain.isTapped()).isTrue();
@@ -488,7 +486,7 @@ class WildEvocationTest extends BaseCardTest {
 
     @Test
     @CardUsed({ThaliaGuardianOfThraben.class, Shock.class, Mountain.class})
-    @DisplayName("A targeted revealed spell chooses its target before its cost increase is asked")
+    @DisplayName("A targeted revealed spell chooses its target before its payment, cost increase included, is asked")
     void targetIsChosenBeforeTheCostIncrease() {
         harness.addToBattlefield(player1, new WildEvocation());
         Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
@@ -501,10 +499,11 @@ class WildEvocationTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, player2.getId());
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(shock);
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain));
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         assertThat(gd.stack.getLast().getCard()).isSameAs(shock);
         assertThat(gd.stack.getLast().getTargetId()).isEqualTo(player2.getId());
@@ -513,7 +512,7 @@ class WildEvocationTest extends BaseCardTest {
 
     @Test
     @CardUsed({ThaliaGuardianOfThraben.class, Shock.class, Mountain.class})
-    @DisplayName("A cost increase declined after the target is chosen leaves the card in hand")
+    @DisplayName("Not casting at the payment step after the target is chosen leaves the card in hand")
     void declinedAfterTheTargetLeavesCardInHand() {
         harness.addToBattlefield(player1, new WildEvocation());
         harness.addToBattlefield(player1, new Mountain());
@@ -524,7 +523,7 @@ class WildEvocationTest extends BaseCardTest {
         advanceToUpkeep(player1);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
         assertThat(gd.stack).noneMatch(entry -> entry.getCard() == shock);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(shock);
@@ -547,7 +546,8 @@ class WildEvocationTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(shock);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .filteredOn(line -> line.contains("can't be cast") || line.contains("declines"))
-                .containsExactly("Shock can't be cast: its cost increase isn't paid. It stays in " + player1.getUsername() + "'s hand.");
+                .filteredOn(line -> line.contains("can't be cast") || line.contains("isn't cast")
+                        || line.contains("declines"))
+                .containsExactly("Shock isn't cast. It stays in " + player1.getUsername() + "'s hand.");
     }
 }

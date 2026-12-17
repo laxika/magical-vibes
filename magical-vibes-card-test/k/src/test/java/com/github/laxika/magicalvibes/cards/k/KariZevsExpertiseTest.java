@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -228,9 +229,10 @@ class KariZevsExpertiseTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, player2.getId());
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain));
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard()).isSameAs(shock);
@@ -242,7 +244,7 @@ class KariZevsExpertiseTest extends BaseCardTest {
 
     @Test
     @CardUsed({ThaliaGuardianOfThraben.class, Shock.class, Mountain.class})
-    @DisplayName("Declining a free targeted spell's cost increase after its target leaves it in hand")
+    @DisplayName("Not casting a free targeted spell at its payment after its target leaves it in hand")
     void decliningTheCostIncreaseAfterTheTargetLeavesTheSpellInHand() {
         Permanent stolen = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
@@ -253,7 +255,7 @@ class KariZevsExpertiseTest extends BaseCardTest {
         castExpertise(stolen, List.of(new KariZevsExpertise(), shock));
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
         assertThat(gd.stack).isEmpty();
         assertThat(mountain.isTapped()).isFalse();
@@ -275,13 +277,14 @@ class KariZevsExpertiseTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(shock);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .filteredOn(line -> line.contains("can't be cast") || line.contains("declines"))
-                .containsExactly("Shock can't be cast: its cost can't be paid.");
+                .filteredOn(line -> line.contains("can't be cast") || line.contains("isn't cast")
+                        || line.contains("declines"))
+                .containsExactly("Shock isn't cast. It stays in " + player1.getUsername() + "'s hand.");
     }
 
     @Test
     @CardUsed({ThaliaGuardianOfThraben.class, Shock.class, Mountain.class})
-    @DisplayName("Declining a free spell's cost increase after its target is logged once, as not paying it")
+    @DisplayName("Not casting a free spell at its payment after its target is logged once, as not cast")
     void decliningTheCostIncreaseAfterTheTargetLogsOneLine() {
         Permanent stolen = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
@@ -292,12 +295,12 @@ class KariZevsExpertiseTest extends BaseCardTest {
         castExpertise(stolen, List.of(new KariZevsExpertise(), shock));
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
                 .filteredOn(line -> line.contains("doesn't pay") || line.contains("can't be cast")
-                        || line.contains("declines"))
-                .containsExactly(player1.getUsername() + " doesn't pay the cost increase of Shock.");
+                        || line.contains("isn't cast") || line.contains("declines"))
+                .containsExactly("Shock isn't cast. It stays in " + player1.getUsername() + "'s hand.");
     }
 
     private void castExpertise(Permanent target, List<com.github.laxika.magicalvibes.model.Card> hand) {

@@ -190,6 +190,23 @@ while something resolves, though the session makes the cast again once they are 
 sacrificing Gravebane Zombie under Kalitas), and a kicked "choose any number instead" spell may choose no mode
 (CR 107.1c; `ChooseOneEffect.encodeModeSelection` encodes it as 0, as the cast decodes it).
 
+Run 4a (2026-12-17): the session gains a hand source, `CastSource.Hand(ownerId, cardId, resolution)`
+(`CastSessionService.castFromHand`): the card leaves its hand as the cast begins and is put back at its position on a
+stop or failure (`GameData.takeOutHandCastCard`, CR 601.2a, 734.1), and a card of another player's hand stays theirs.
+Family F, Wild Evocation's and Omen Machine's "cast it without paying its mana cost if able" of a hand card
+(`CastCardWithoutPayingManaCostIfAbleEffectHandler.castThroughSession`), casts free as any face whose additional costs
+can be paid; not cast, the card stays in the hand ("<card> isn't cast. It stays in <player>'s hand."). Family B's
+"you may cast a card from your hand without paying its mana cost" offer (`MayCastHandlerService.castHandOfferThroughSession`:
+Kari Zev's Expertise and the other expertises, Mindclaw Shaman, Spellbook and the "up to N" rounds, the guessing offers
+of Master of Predicaments) casts as the face it names, free or for its "{N}", its "if you don't" and "if you do" as the
+follow-up, its round proposed before the cast and forgotten when the cast fails. Players see the payment step ("Pay" /
+"Don't cast it") instead of the cost-increase may prompt. Still on the legacy hand cast: split cards, a spell exiled
+instead of put into a graveyard, a face with a cost the session doesn't ask, a modal double-faced card whose face is a
+mode of its spell, and F's cards with no face whose additional cost can be paid (Fling without a creature: logged as
+before). Fixed on the way: Jund 'Em Out's random-copy test, flaky since run 3b (a copy of a targeted spell stays in
+exile while its target is asked). B's other routes (graveyard, library top and revealed, miracle, madness, sideboard,
+suspend cost, command zone, artifact for life, imprinted, Word of Command) are next.
+
 Family A is too big for one run. Its order: **2a** the session prerequisites: done (payment step, price, kicker on free
 casts, `CastSource.Library`, kicker before modes, cost way). **2b** a follow-up that carries family A's riders (the "if
 you don't" destination: library top, bottom, shuffled in, stays exiled, hand; haste; sacrifice at the end step; discover
@@ -230,7 +247,7 @@ put-back code).
 
 Order, one run each: the session skeleton, proven by moving the existing pipeline resolution casts onto it (`ExileResolutionCastSupport`
 first); A (library and
-cascade); C + D (D done in run 3a, C in run 3b, each with legacy leftovers); B + F (next); E; then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
+cascade); C + D (D done in run 3a, C in run 3b, each with legacy leftovers); B + F (F and B's hand offers in run 4a, B's other routes next); E; then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
 `FreeCastCostAnnouncementSupport`, `FreeCastCostIncreaseSupport`, the duplicated mode code and the `freeCast*` fields,
 collapse the prohibitions into `canCastDuringResolution`, and rewrite the free-cast entries of `casting-stack.md`.
 Estimated net deletion 6–9k lines. Players see the same prompts as today; no wire or frontend change (that is 73a, 73b).

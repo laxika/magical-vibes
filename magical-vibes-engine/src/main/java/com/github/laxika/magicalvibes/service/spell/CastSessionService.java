@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
+import com.github.laxika.magicalvibes.service.effect.normalfx.CastOfferRounds;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileCastTargetSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
@@ -89,6 +90,16 @@ public class CastSessionService {
     public void castFromLibrary(GameData gameData, Player player, UUID ownerId, UUID cardId,
                                 CastSource.ResolutionCast resolution) {
         cast(gameData, player, openRequest(cardId), new CastSource.Library(ownerId, cardId, resolution), true);
+    }
+
+    /**
+     * Begins casting the card {@code cardId} in {@code ownerId}'s hand as {@code resolution} lets it be cast, with every
+     * step for its caster to announce. The card stays in the hand until the cast is made; {@code inline} as for
+     * {@link #castDuringResolution(GameData, Player, UUID, CastSource.ResolutionCast, boolean)}.
+     */
+    public void castFromHand(GameData gameData, Player player, UUID ownerId, UUID cardId,
+                             CastSource.ResolutionCast resolution, boolean inline) {
+        cast(gameData, player, openRequest(cardId), new CastSource.Hand(ownerId, cardId, resolution), !inline);
     }
 
     private static CastRequest openRequest(UUID cardId) {
@@ -330,6 +341,16 @@ public class CastSessionService {
         }
         // A card exiled face down is never named in the log (CR 406.3).
         boolean hidden = gameData.isExiledFaceDown(cardId);
+        if (destination == PayFreeCastCostIncreaseEffect.IfNotCast.HAND) {
+            Card inHand = gameData.playerHands.getOrDefault(followUp.notCastZoneOwnerId(), List.of()).stream()
+                    .filter(card -> card.getId().equals(cardId)).findFirst().orElse(null);
+            if (inHand != null) {
+                // A card cast from its hand that isn't cast stays there.
+                gameLogService.append(gameData, GameLog.cardThen(inHand, " isn't cast. It stays in "
+                        + gameData.playerIdToName.get(followUp.notCastZoneOwnerId()) + "'s hand."));
+                return;
+            }
+        }
         if (destination == PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_EXILED) {
             ExiledCardEntry exiled = gameData.findExiledCard(cardId);
             if (exiled != null) {
@@ -389,6 +410,8 @@ public class CastSessionService {
     private void castFailed(GameData gameData, Player player, UUID cardId, CastSource.ResolutionCast resolution,
                             boolean resume) {
         log.info("Game {} - {} could not cast a card during a resolution", gameData.id, player.getUsername());
+        // The offer it was accepted from is no longer proposed: its round stays as it was.
+        CastOfferRounds.forget(gameData, cardId);
         CardEffect ifNotCast = resolution.followUp().ifNotCastEffect();
         if (ifNotCast != null) {
             insertIfNotCast(gameData, ifNotCast);

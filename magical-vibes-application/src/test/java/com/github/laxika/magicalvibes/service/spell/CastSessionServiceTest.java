@@ -209,6 +209,83 @@ class CastSessionServiceTest extends BaseCardTest {
     }
 
     @Nested
+    @DisplayName("A cast from a hand")
+    class FromHand {
+
+        private final Card shock = new Shock();
+
+        private void handOf(com.github.laxika.magicalvibes.model.Player owner) {
+            harness.setHand(owner, List.of(new Mountain(), shock, new Mountain()));
+        }
+
+        private void castFromHand(com.github.laxika.magicalvibes.model.Player owner,
+                                  CastSource.ResolutionCast resolution) {
+            harness.inMutationScope(() -> session().castFromHand(gd, player1, owner.getId(), shock.getId(),
+                    resolution, false));
+        }
+
+        @Test
+        @DisplayName("A card cast from its hand leaves the hand for the stack, as a spell cast from the hand")
+        void castLeavesHandForStack() {
+            handOf(player1);
+
+            castFromHand(player1, FOR_MANA_COST.forGeneric(0));
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard()).isSameAs(shock);
+                assertThat(entry.getSourceZone()).isEqualTo(com.github.laxika.magicalvibes.model.Zone.HAND);
+            });
+            assertThat(gd.playerHands.get(player1.getId())).hasSize(2).doesNotContain(shock);
+        }
+
+        @Test
+        @DisplayName("A card whose cast stops to ask its target stays in its place in the hand meanwhile")
+        void stoppedCastLeavesCardInPlace() {
+            handOf(player1);
+
+            castFromHand(player1, FOR_MANA_COST.forGeneric(0));
+
+            assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
+            assertThat(gd.playerHands.get(player1.getId()).get(1)).isSameAs(shock);
+        }
+
+        @Test
+        @DisplayName("A card whose cast isn't paid for stays where it was in the hand, logged as not cast")
+        void unpaidCastLeavesCardInPlace() {
+            handOf(player1);
+            harness.addToBattlefieldAndReturn(player1, new Mountain());
+
+            castFromHand(player1, new CastSource.ResolutionCast(false, false,
+                    GameData.ResolutionCastFollowUp.notCastTo(
+                            com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect.IfNotCast.HAND,
+                            player1.getId(), null)));
+            harness.handlePermanentChosen(player1, player2.getId());
+            harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
+            assertThat(gd.playerHands.get(player1.getId()).get(1)).isSameAs(shock);
+            assertThat(gd.gameLog.getLast().plainText())
+                    .isEqualTo("Shock isn't cast. It stays in " + player1.getUsername() + "'s hand.");
+        }
+
+        @Test
+        @DisplayName("A card cast from an opponent's hand stays theirs and goes to their graveyard")
+        void opponentsCardGoesToTheirGraveyard() {
+            handOf(player2);
+
+            castFromHand(player2, FOR_MANA_COST.forGeneric(0));
+            harness.handlePermanentChosen(player1, player2.getId());
+            harness.passBothPriorities();
+
+            assertThat(gd.playerGraveyards.get(player2.getId())).contains(shock);
+            assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(shock);
+            assertThat(gd.playerHands.get(player2.getId())).hasSize(2);
+        }
+    }
+
+    @Nested
     @DisplayName("A kicker that changes how many modes may be chosen")
     class KickerBeforeModes {
 

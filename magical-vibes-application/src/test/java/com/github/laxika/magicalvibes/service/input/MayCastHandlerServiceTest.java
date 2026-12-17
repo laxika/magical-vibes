@@ -22,6 +22,7 @@ import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AlternativeCostPaymentSupport;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -113,6 +114,8 @@ class MayCastHandlerServiceTest {
     @Mock private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport
             freeCastCostAnnouncementSupport;
 
+    @Mock private com.github.laxika.magicalvibes.service.spell.CastSessionService castSessionService;
+
     @InjectMocks
     private MayCastHandlerService svc;
 
@@ -159,6 +162,7 @@ class MayCastHandlerServiceTest {
                 freeCastTargetSupport, "playerInputService", playerInputService);
         org.springframework.test.util.ReflectionTestUtils.setField(
                 svc, "freeCastTargetSupport", freeCastTargetSupport);
+        org.springframework.test.util.ReflectionTestUtils.setField(svc, "castSessionService", castSessionService);
         // The real payment recorder over the mocked spell payment: a targeted alternative-cost cast pays once its
         // target is chosen.
         AlternativeCostPaymentSupport alternativeCostPaymentSupport =
@@ -1484,8 +1488,8 @@ class MayCastHandlerServiceTest {
     class HandFreeCast {
 
         @Test
-        @DisplayName("A card cast from another player's hand is controlled by the caster and records its owner")
-        void castFromAnotherPlayersHandRecordsOwner() {
+        @DisplayName("An accepted card in another player's hand is cast from that hand through the cast session")
+        void castFromAnotherPlayersHandGoesThroughTheSession() {
             Card creature = createCreature("Borrowed Bear");
             creature.setOwnerId(PLAYER2_ID);
             gd.playerHands.get(PLAYER2_ID).add(creature);
@@ -1494,31 +1498,53 @@ class MayCastHandlerServiceTest {
             svc.handleMayCastFromHandWithoutPaying(gd, player1, true, new PendingMayAbility(creature, PLAYER1_ID,
                     List.of(new MayCastFromHandWithoutPayingManaCostEffect(false)), GameText.plain("Cast it?")));
 
-            assertThat(gd.playerHands.get(PLAYER2_ID)).isEmpty();
-            assertThat(gd.stack).singleElement().satisfies(entry -> {
-                assertThat(entry.getCard()).isSameAs(creature);
-                assertThat(entry.getControllerId()).isEqualTo(PLAYER1_ID);
-                assertThat(entry.getOwnerIdOverride()).isEqualTo(PLAYER2_ID);
-            });
+            verify(castSessionService).castFromHand(eq(gd), eq(player1), eq(PLAYER2_ID), eq(creature.getId()),
+                    argThat(cast -> "{0}".equals(cast.replacementManaCost())
+                            && cast.faces().equals(java.util.Set.of(SpellFace.CARD))
+                            && cast.followUp().notCastDestination() == PayFreeCastCostIncreaseEffect.IfNotCast.HAND
+                            && PLAYER2_ID.equals(cast.followUp().notCastZoneOwnerId())), eq(false));
+            assertThat(gd.playerHands.get(PLAYER2_ID)).containsExactly(creature);
         }
 
         @Test
-        @DisplayName("A card cast from the caster's own hand records no other owner")
-        void castFromOwnHandRecordsNoOtherOwner() {
+        @DisplayName("An accepted card offered for {N} is cast from the caster's hand for {N} through the cast session")
+        void castForGenericManaGoesThroughTheSession() {
             Card creature = createCreature("Own Bear");
             creature.setOwnerId(PLAYER1_ID);
             gd.playerHands.get(PLAYER1_ID).add(creature);
             when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, creature)).thenReturn(true);
 
             svc.handleMayCastFromHandWithoutPaying(gd, player1, true, new PendingMayAbility(creature, PLAYER1_ID,
-                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(false)), GameText.plain("Cast it?")));
+                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(false).payingRatherThanManaCost(2)),
+                    GameText.plain("Cast it?")));
 
-            assertThat(gd.stack).singleElement().satisfies(entry ->
-                    assertThat(entry.getOwnerIdOverride()).isNull());
+            verify(castSessionService).castFromHand(eq(gd), eq(player1), eq(PLAYER1_ID), eq(creature.getId()),
+                    argThat(cast -> "{2}".equals(cast.replacementManaCost())), eq(false));
         }
 
         @Test
-        @DisplayName("A modal double-faced card offered as its back face is cast as that face, the card itself moving")
+        @DisplayName("An offer's \"if you don't\" and \"if you do\" go to the cast session as the cast's follow-up")
+        void offerFollowUpsGoToTheSession() {
+            Card creature = createCreature("Followed Bear");
+            creature.setOwnerId(PLAYER1_ID);
+            gd.playerHands.get(PLAYER1_ID).add(creature);
+            when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, creature)).thenReturn(true);
+            CardEffect declineEffect = new DrawCardEffect(1);
+            CardEffect afterCast = new DrawCardEffect(2);
+            UUID sourcePermanentId = UUID.randomUUID();
+
+            svc.handleMayCastFromHandWithoutPaying(gd, player1, true, new PendingMayAbility(creature, PLAYER1_ID,
+                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(false, null, declineEffect, false,
+                            afterCast)), GameText.plain("Cast it?"), null, null, sourcePermanentId));
+
+            verify(castSessionService).castFromHand(eq(gd), eq(player1), eq(PLAYER1_ID), eq(creature.getId()),
+                    argThat(cast -> cast.followUp().ifNotCastEffect() == declineEffect
+                            && cast.followUp().afterSuccessfulCastEffect() == afterCast
+                            && sourcePermanentId.equals(cast.followUp().sourcePermanentId())), eq(false));
+        }
+
+        @Test
+        @DisplayName("A modal double-faced card offered as its back face is cast as that face of the card in hand")
         void modalBackFaceOfferMovesTheCardItself() {
             Card back = createInstant("Revel in Silence");
             back.addSpellEffect(new DrawCardEffect(1));
@@ -1534,16 +1560,12 @@ class MayCastHandlerServiceTest {
                     PLAYER1_ID, List.of(new MayCastFromHandWithoutPayingManaCostEffect(false)),
                     GameText.plain("Cast it?")));
 
-            assertThat(gd.playerHands.get(PLAYER1_ID)).isEmpty();
-            assertThat(gd.stack).singleElement().satisfies(entry -> {
-                assertThat(entry.getEntryType()).isEqualTo(StackEntryType.INSTANT_SPELL);
-                assertThat(entry.getCard().getName()).isEqualTo("Revel in Silence");
-                assertThat(entry.getPhysicalCard()).isSameAs(front);
-            });
+            verify(castSessionService).castFromHand(eq(gd), eq(player1), eq(PLAYER1_ID), eq(front.getId()),
+                    argThat(cast -> cast.faces().equals(java.util.Set.of(SpellFace.BACK_FACE))), eq(false));
         }
 
         @Test
-        @DisplayName("A non-split card pays its cost increases on a {0} cost before it is cast")
+        @DisplayName("A card exiled as its spell resolves pays its cost increases on a {0} cost before it is cast")
         void nonSplitCardPaysCostIncreasesOnAZeroCost() {
             Card creature = createCreature("Taxed Bear");
             creature.setOwnerId(PLAYER1_ID);
@@ -1551,14 +1573,14 @@ class MayCastHandlerServiceTest {
             when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, creature)).thenReturn(true);
 
             svc.handleMayCastFromHandWithoutPaying(gd, player1, true, new PendingMayAbility(creature, PLAYER1_ID,
-                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(false)), GameText.plain("Cast it?")));
+                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(false, true)), GameText.plain("Cast it?")));
 
             verify(spellCastingService).paySpellManaCost(eq(gd), eq(PLAYER1_ID),
                     argThat(card -> "{0}".equals(card.getManaCost())), eq(0), anyList());
         }
 
         @Test
-        @DisplayName("A targeted card leaves its cost increases to its target choice, which may ask for mana abilities")
+        @DisplayName("A targeted card exiled as it resolves leaves its cost increases to its target, which may ask for mana")
         void targetedCardPaysCostIncreasesAfterItsTarget() {
             Card instant = createInstant("Taxed Mill");
             instant.setOwnerId(PLAYER1_ID);
@@ -1569,7 +1591,7 @@ class MayCastHandlerServiceTest {
                     eq(Zone.HAND), any())).thenReturn(FreeCastCostIncreaseSupport.Payment.DEFERRED);
 
             svc.handleMayCastFromHandWithoutPaying(gd, player1, true, new PendingMayAbility(instant, PLAYER1_ID,
-                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(false)), GameText.plain("Cast it?")));
+                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(false, true)), GameText.plain("Cast it?")));
 
             verify(freeCastCostIncreaseSupport).payOrDefer(eq(gd), eq(PLAYER1_ID), eq(instant), eq(instant.getId()),
                     eq(Zone.HAND), argThat(paused -> paused instanceof PayFreeCastCostIncreaseEffect.HandOfferCast
@@ -1580,7 +1602,7 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A targeted card whose cost increases can't be paid even with mana abilities isn't cast and stays in hand")
+        @DisplayName("A targeted card exiled as it resolves whose cost increases can't be paid isn't cast and stays in hand")
         void targetedCardWithUnpayableCostIncreasesStaysInHand() {
             Card instant = createInstant("Unpaid Taxed Mill");
             instant.setOwnerId(PLAYER1_ID);
@@ -1591,7 +1613,7 @@ class MayCastHandlerServiceTest {
                     eq(Zone.HAND), any())).thenReturn(FreeCastCostIncreaseSupport.Payment.UNPAYABLE);
 
             svc.handleMayCastFromHandWithoutPaying(gd, player1, true, new PendingMayAbility(instant, PLAYER1_ID,
-                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(false)), GameText.plain("Cast it?")));
+                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(false, true)), GameText.plain("Cast it?")));
 
             assertThat(gd.playerHands.get(PLAYER1_ID)).containsExactly(instant);
             verify(playerInputService, never()).beginPermanentChoice(any(), any(), anyList(), anyString());
@@ -1599,7 +1621,7 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A targeted card offered for {N} asks for its target and leaves the {N} to its target choice")
+        @DisplayName("A targeted card exiled as it resolves, offered for {N}, leaves the {N} to its target choice")
         void targetedCardLeavesItsGenericCostToItsTargetChoice() {
             Card instant = createInstant("Paid Mill");
             instant.setOwnerId(PLAYER1_ID);
@@ -1610,7 +1632,7 @@ class MayCastHandlerServiceTest {
                     eq(Zone.HAND), any())).thenReturn(FreeCastCostIncreaseSupport.Payment.DEFERRED);
 
             svc.handleMayCastFromHandWithoutPaying(gd, player1, true, new PendingMayAbility(instant, PLAYER1_ID,
-                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(false).payingRatherThanManaCost(2)),
+                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(false, true).payingRatherThanManaCost(2)),
                     GameText.plain("Cast it?")));
 
             verify(freeCastCostIncreaseSupport).payOrDefer(eq(gd), eq(PLAYER1_ID), eq(instant), eq(instant.getId()),
@@ -1622,7 +1644,7 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A targeted card offered for {N} it can't pay even with mana abilities isn't cast and stays in hand")
+        @DisplayName("A targeted card exiled as it resolves, offered for {N} it can't pay, isn't cast and stays in hand")
         void targetedCardWithUnpayableGenericCostStaysInHand() {
             Card instant = createInstant("Unpaid Mill");
             instant.setOwnerId(PLAYER1_ID);
@@ -1633,7 +1655,7 @@ class MayCastHandlerServiceTest {
                     eq(Zone.HAND), any())).thenReturn(FreeCastCostIncreaseSupport.Payment.UNPAYABLE);
 
             svc.handleMayCastFromHandWithoutPaying(gd, player1, true, new PendingMayAbility(instant, PLAYER1_ID,
-                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(false).payingRatherThanManaCost(2)),
+                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(false, true).payingRatherThanManaCost(2)),
                     GameText.plain("Cast it?")));
 
             assertThat(gd.playerHands.get(PLAYER1_ID)).containsExactly(instant);
@@ -1704,14 +1726,14 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A cast accepted from a round withdraws the round's other offers and makes its next round")
+        @DisplayName("A cast of a card exiled as it resolves, accepted from a round, withdraws the other offers and makes the next round")
         void castOfferWithdrawsTheRoundAndMakesTheNextOne() {
             Card creature = createCreature("Round Bear");
             creature.setOwnerId(PLAYER1_ID);
             gd.playerHands.get(PLAYER1_ID).add(creature);
             when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, creature)).thenReturn(true);
             CardEffect nextRound = new DrawCardEffect(1);
-            MayCastFromHandWithoutPayingManaCostEffect offer = roundOffer(nextRound);
+            MayCastFromHandWithoutPayingManaCostEffect offer = roundOffer(nextRound, true);
             PendingMayAbility sibling = siblingOffer(offer);
             StackEntry resolving = resolvingEntry();
 
@@ -1721,6 +1743,27 @@ class MayCastHandlerServiceTest {
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.pendingMayAbilities).doesNotContain(sibling);
             assertThat(resolving.getEffectsToResolve()).containsExactly(nextRound);
+        }
+
+        @Test
+        @DisplayName("A cast accepted from a round is proposed with its next round, kept until the session casts it")
+        void sessionCastOfferProposesTheRound() {
+            Card creature = createCreature("Round Bear");
+            creature.setOwnerId(PLAYER1_ID);
+            gd.playerHands.get(PLAYER1_ID).add(creature);
+            when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, creature)).thenReturn(true);
+            MayCastFromHandWithoutPayingManaCostEffect offer = roundOffer(new DrawCardEffect(1), false);
+            PendingMayAbility sibling = siblingOffer(offer);
+            StackEntry resolving = resolvingEntry();
+
+            svc.handleMayCastFromHandWithoutPaying(gd, player1, true,
+                    new PendingMayAbility(creature, PLAYER1_ID, List.of(offer), GameText.plain("Cast it?")));
+
+            verify(castSessionService).castFromHand(eq(gd), eq(player1), eq(PLAYER1_ID), eq(creature.getId()),
+                    argThat(cast -> cast.followUp().ifNotCastEffect() == null), eq(false));
+            assertThat(gd.proposedCastOfferRounds).containsKey(creature.getId());
+            assertThat(gd.pendingMayAbilities).containsExactly(sibling);
+            assertThat(resolving.getEffectsToResolve()).isEmpty();
         }
 
         @Test
@@ -1747,13 +1790,14 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A cast accepted from an offer made alone withdraws the other offers once its spell is cast")
+        @DisplayName("A cast of a card exiled as it resolves, accepted from an offer made alone, withdraws the others once cast")
         void loneOfferCastWithdrawsTheOtherOffers() {
             Card creature = createCreature("Lone Bear");
             creature.setOwnerId(PLAYER1_ID);
             gd.playerHands.get(PLAYER1_ID).add(creature);
             when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, creature)).thenReturn(true);
-            MayCastFromHandWithoutPayingManaCostEffect offer = new MayCastFromHandWithoutPayingManaCostEffect(false);
+            MayCastFromHandWithoutPayingManaCostEffect offer =
+                    new MayCastFromHandWithoutPayingManaCostEffect(false, true);
             PendingMayAbility other = siblingOffer(offer);
 
             svc.handleMayCastFromHandWithoutPaying(gd, player1, true,
@@ -1788,7 +1832,12 @@ class MayCastHandlerServiceTest {
 
         /** An offer of an "up to N" round, followed once its spell is cast by {@code nextRound}. */
         private MayCastFromHandWithoutPayingManaCostEffect roundOffer(CardEffect nextRound) {
-            return new MayCastFromHandWithoutPayingManaCostEffect(false, UUID.randomUUID(), null, false, null)
+            return roundOffer(nextRound, false);
+        }
+
+        /** As {@link #roundOffer(CardEffect)}, its spell exiled as it resolves when {@code exiled}. */
+        private MayCastFromHandWithoutPayingManaCostEffect roundOffer(CardEffect nextRound, boolean exiled) {
+            return new MayCastFromHandWithoutPayingManaCostEffect(false, UUID.randomUUID(), null, exiled, null)
                     .thenOffering(nextRound);
         }
 

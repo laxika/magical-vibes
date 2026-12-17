@@ -7,7 +7,9 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
@@ -98,6 +100,9 @@ public class MayCastHandlerService {
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private SplitCardCastSupport splitCardCastSupport;
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private com.github.laxika.magicalvibes.service.spell.CastSessionService castSessionService;
     @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.battlefield.GraveyardTargetingService graveyardTargetingService;
     @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
@@ -3236,6 +3241,11 @@ public class MayCastHandlerService {
         }
 
         int baseGenericCost = handOfferBaseGenericCost(ability);
+        if (castHandOfferThroughSession(gameData, player, ability, hand, handCard, splitCard, exileInsteadOfGraveyard,
+                afterSuccessfulCastEffect, castAsAdventure, modalDoubleFacedCard != null, pendingEffectType,
+                baseGenericCost)) {
+            return;
+        }
         // A spell that chooses targets pays once they are chosen (CR 601.2c, 601.2h): its {N} or its cost increases,
         // from the pool or after a question during which the caster may activate mana abilities (CR 601.2g), are left
         // for its target choice.
@@ -3283,19 +3293,7 @@ public class MayCastHandlerService {
             }
         }
 
-        // The offers of this offer's choice group (its round's graveyard and exiled cards included) stay, and an
-        // "up to N" / "any number" round's next round waits, until the spell is cast (CR 601.2, 608.2g). An offer
-        // made alone withdraws every other may-cast-from-hand offer (only one spell is cast), also once it is cast.
-        UUID choiceGroupId = handOfferChoiceGroupId(ability);
-        CastOfferRounds.propose(gameData, physicalCard.getId(), choiceGroupId, ability.effects().stream()
-                        .filter(MayCastFromHandWithoutPayingManaCostEffect.class::isInstance)
-                        .map(MayCastFromHandWithoutPayingManaCostEffect.class::cast)
-                        .map(MayCastFromHandWithoutPayingManaCostEffect::nextOffers)
-                        .filter(Objects::nonNull)
-                        .findFirst()
-                        .orElse(null),
-                choiceGroupId == null && pendingEffectType != null
-                        ? pma -> pma.effects().stream().anyMatch(pendingEffectType::isInstance) : null);
+        proposeHandOfferRound(gameData, ability, physicalCard, pendingEffectType);
 
         if (splitCard) {
             List<Card> sourceHand = hand;
@@ -3327,6 +3325,66 @@ public class MayCastHandlerService {
                 hasSiblingChoiceGroupOffers(gameData, ability) ? null : declineEffect(ability),
                 ability.sourcePermanentId(), afterSuccessfulCastEffect,
                 castAsAdventure ? physicalCard : null, modalDoubleFacedCard);
+    }
+
+    /**
+     * The offers of {@code ability}'s choice group (its round's graveyard and exiled cards included) stay, and an
+     * "up to N" / "any number" round's next round waits, until the spell is cast (CR 601.2, 608.2g). An offer made alone
+     * withdraws every other may-cast-from-hand offer ({@code pendingEffectType}: only one spell is cast), also once it
+     * is cast.
+     */
+    private static void proposeHandOfferRound(GameData gameData, PendingMayAbility ability, Card physicalCard,
+                                              Class<? extends CardEffect> pendingEffectType) {
+        UUID choiceGroupId = handOfferChoiceGroupId(ability);
+        CastOfferRounds.propose(gameData, physicalCard.getId(), choiceGroupId, ability.effects().stream()
+                        .filter(MayCastFromHandWithoutPayingManaCostEffect.class::isInstance)
+                        .map(MayCastFromHandWithoutPayingManaCostEffect.class::cast)
+                        .map(MayCastFromHandWithoutPayingManaCostEffect::nextOffers)
+                        .filter(Objects::nonNull)
+                        .findFirst()
+                        .orElse(null),
+                choiceGroupId == null && pendingEffectType != null
+                        ? pma -> pma.effects().stream().anyMatch(pendingEffectType::isInstance) : null);
+    }
+
+    /**
+     * Casts the card {@code handCard} of {@code hand} that a may-cast-from-hand offer was accepted for through the cast
+     * session (CR 608.2g), as the face the offer names (its Adventure, its modal double-faced back face, else the card,
+     * CR 716.3a, 712.8c), without paying its mana cost or by paying {@code baseGenericCost} rather than it (CR 118.9).
+     * Not cast, it stays in the hand (named in the log: it was announced, CR 601.2a) or the offer's "if you don't"
+     * follows unless another offer of its choice group is still pending; cast, its "if you do" follows. Returns false,
+     * casting nothing, for a split card (CR 709.3), a spell exiled instead of put into a graveyard, a card with a cost
+     * the session doesn't ask ({@link SpellCastingService#sessionAsksEveryCastCostOfEveryFace}) or a modal
+     * double-faced card whose face is a mode of its spell, which the legacy cast makes.
+     */
+    private boolean castHandOfferThroughSession(GameData gameData, Player player, PendingMayAbility ability,
+                                                List<Card> hand, Card handCard, boolean splitCard,
+                                                boolean exileInsteadOfGraveyard, CardEffect afterSuccessfulCastEffect,
+                                                boolean castAsAdventure, boolean castAsModalBackFace,
+                                                Class<? extends CardEffect> pendingEffectType, int baseGenericCost) {
+        if (splitCard || exileInsteadOfGraveyard || !SpellCastingService.sessionAsksEveryCastCostOfEveryFace(handCard)
+                || handCard.isModalDoubleFaced()
+                && handCard.getSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal)) {
+            return false;
+        }
+        UUID handOwnerId = gameData.playerHands.entrySet().stream()
+                .filter(entry -> entry.getValue() == hand)
+                .map(Map.Entry::getKey)
+                .findFirst()
+                .orElse(player.getId());
+        SpellFace face = castAsAdventure ? SpellFace.ADVENTURE
+                : castAsModalBackFace ? SpellFace.BACK_FACE : SpellFace.CARD;
+        proposeHandOfferRound(gameData, ability, handCard, pendingEffectType);
+        CardEffect ifNotCast = hasSiblingChoiceGroupOffers(gameData, ability) ? null : declineEffect(ability);
+        GameData.ResolutionCastFollowUp followUp = ifNotCast != null
+                ? GameData.ResolutionCastFollowUp.ifNotCast(ifNotCast)
+                : GameData.ResolutionCastFollowUp.notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.HAND,
+                        handOwnerId, null);
+        castSessionService.castFromHand(gameData, player, handOwnerId, handCard.getId(),
+                new CastSource.ResolutionCast(false, false,
+                        followUp.withAfterSuccessfulCast(afterSuccessfulCastEffect, ability.sourcePermanentId()),
+                        java.util.EnumSet.of(face)).forGeneric(baseGenericCost), false);
+        return true;
     }
 
     /**
