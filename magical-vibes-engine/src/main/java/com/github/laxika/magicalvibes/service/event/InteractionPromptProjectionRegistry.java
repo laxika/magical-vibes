@@ -333,7 +333,7 @@ public class InteractionPromptProjectionRegistry {
     private InteractionPromptMessage projectAlternateCastXValueChoice(
             GameData gameData, PendingInteraction.AlternateCastXValueChoice interaction) {
         return InteractionPromptMessage.numberPick(
-                interaction.prompt(), 0, interaction.maxValue(), interaction.cardName(), true);
+                interaction.prompt(), interaction.minValue(), interaction.maxValue(), interaction.cardName(), true);
     }
 
     /** The X pick for turning a permanent face up, naming it only to a recipient who may look at it (CR 708.5). */

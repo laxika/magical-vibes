@@ -1160,8 +1160,8 @@ public class GameData {
      *  right graveyard/hand/library on leave; which player CONTROLS the permanent is derived from
      *  the floating {@code L2_CONTROL} effects (see {@link #deriveControllerOf}). */
     public final Map<UUID, UUID> stolenCreatures = new ConcurrentHashMap<>();
-    /** Cards whose ownership changed during this game (Tempest Efreet's ante exchange), mapped to
-     *  their current owner. A frozen {@link Card} keeps its stamped owner, so this record overrides
+    /** Cards whose ownership changed during this game (Tempest Efreet's ante exchange, a card cast
+     *  from another player's sideboard), mapped to their current owner. A frozen {@link Card} keeps its stamped owner, so this record overrides
      *  it; read it through {@link #ownerOf(Card)}. */
     public final Map<UUID, UUID> cardOwnerOverrides = new ConcurrentHashMap<>();
     /** Number of end steps that have begun during the current turn. */
@@ -5854,6 +5854,19 @@ public class GameData {
     public UUID ownerOf(Card card) {
         UUID overridden = cardOwnerOverrides.get(card.getId());
         return overridden != null ? overridden : card.getOwnerId();
+    }
+
+    /**
+     * Records that {@code playerId} brought {@code card} into the game from outside it, so they own it from now on
+     * (CR 108.3): a card cast from another player's sideboard (Command the Chaff) is its caster's, though the owner
+     * stamped on it at game setup is the sideboard's.
+     */
+    public void bringIntoGame(Card card, UUID playerId) {
+        if (playerId.equals(card.getOwnerId())) {
+            cardOwnerOverrides.remove(card.getId());
+        } else {
+            cardOwnerOverrides.put(card.getId(), playerId);
+        }
     }
 
     /**

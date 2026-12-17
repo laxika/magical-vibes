@@ -13203,16 +13203,17 @@ public class SpellCastingService {
             case LibraryTopCastUse top -> stampLibraryTopCast(gameData, playerId, spell, card, top);
             case ExileCastUse exile -> stampExileCast(gameData, playerId, spell, card, exile);
             case OutsideGameCastUse outside -> {
-                // The card leaves its sideboard and the permission that let it is used up; the spell of a card from
-                // another player's sideboard is theirs.
+                // The card leaves its sideboard and the permission that let it is used up. Its caster brought it into
+                // the game, so a card from another player's sideboard is the caster's from now on (CR 108.3).
                 commitExileCast(gameData, outside.ownerId(), outside.card().getId(), false, false, false, false, true,
                         card);
                 if (spell.getPhysicalCard() == null) {
                     spell.setPhysicalCard(outside.card());
                 }
                 spell.setSourceZone(Zone.OUTSIDE_GAME);
+                gameData.bringIntoGame(outside.card(), playerId);
                 if (!playerId.equals(outside.ownerId())) {
-                    spell.setOwnerIdOverride(outside.ownerId());
+                    spell.setOwnerIdOverride(playerId);
                 }
             }
             case GraveyardCastUse graveyard -> stampGraveyardCast(gameData, playerId, spell, graveyard);

@@ -41,8 +41,9 @@ public class AlternateCastXValueChoiceInteractionHandler
         if (!player.getId().equals(interaction.playerId())) {
             throw new IllegalStateException("Not your turn to choose");
         }
-        if (chosenValue < 0 || chosenValue > interaction.maxValue()) {
-            throw new IllegalArgumentException("X value must be between 0 and " + interaction.maxValue());
+        if (chosenValue < interaction.minValue() || chosenValue > interaction.maxValue()) {
+            throw new IllegalArgumentException("X value must be between " + interaction.minValue() + " and "
+                    + interaction.maxValue());
         }
 
         gameData.interaction.clearAwaitingInput();

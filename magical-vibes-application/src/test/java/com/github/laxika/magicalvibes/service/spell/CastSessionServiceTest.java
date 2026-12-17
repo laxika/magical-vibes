@@ -415,8 +415,9 @@ class CastSessionServiceTest extends BaseCardTest {
         }
 
         @Test
-        @DisplayName("A card cast from an opponent's sideboard leaves it, stays theirs and goes to their graveyard")
-        void opponentsCardStaysTheirs() {
+        @DisplayName("A card cast from an opponent's sideboard leaves it, becomes its caster's and goes to their graveyard")
+        void opponentsCardBecomesTheCasters() {
+            shock.setOwnerId(player2.getId());
             gd.playerSideboards.put(player2.getId(), new java.util.ArrayList<>(List.of(shock)));
 
             harness.inMutationScope(() -> session().castFromSideboard(gd, player1, player2.getId(), shock.getId(),
@@ -426,18 +427,20 @@ class CastSessionServiceTest extends BaseCardTest {
             assertThat(gd.playerSideboards.get(player2.getId())).isEmpty();
             assertThat(gd.stack).singleElement().satisfies(entry -> {
                 assertThat(entry.getControllerId()).isEqualTo(player1.getId());
-                assertThat(entry.getOwnerIdOverride()).isEqualTo(player2.getId());
+                assertThat(entry.getOwnerId()).isEqualTo(player1.getId());
             });
+            assertThat(gd.ownerOf(shock)).isEqualTo(player1.getId());
             harness.passBothPriorities();
 
             harness.assertLife(player2, 18);
-            assertThat(gd.playerGraveyards.get(player2.getId())).contains(shock);
-            assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(shock);
+            assertThat(gd.playerGraveyards.get(player1.getId())).contains(shock);
+            assertThat(gd.playerGraveyards.get(player2.getId())).doesNotContain(shock);
         }
 
         @Test
-        @DisplayName("A card from an opponent's sideboard not cast stays in it")
+        @DisplayName("A card from an opponent's sideboard not cast stays in it, still theirs")
         void opponentsCardNotCastStaysInTheirSideboard() {
+            shock.setOwnerId(player2.getId());
             gd.playerSideboards.put(player2.getId(), new java.util.ArrayList<>(List.of(shock)));
 
             harness.inMutationScope(() -> session().castFromSideboard(gd, player1, player2.getId(), shock.getId(),
@@ -448,6 +451,7 @@ class CastSessionServiceTest extends BaseCardTest {
 
             assertThat(gd.stack).isEmpty();
             assertThat(gd.playerSideboards.get(player2.getId())).containsExactly(shock);
+            assertThat(gd.ownerOf(shock)).isEqualTo(player2.getId());
             assertThat(gd.gameLog.getLast().plainText()).isEqualTo("Shock isn't cast. It stays outside the game.");
         }
     }

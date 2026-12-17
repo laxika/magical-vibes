@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.cards.w.WearTear;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -141,6 +142,7 @@ class CommandTheChaffTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Pays a sideboard card's mandatory additional mana cost to cast it")
     void canPayMandatoryAdditionalManaCost() {
         SilvergillAdept adept = new SilvergillAdept();
         gd.playerSideboards.put(player2.getId(), new ArrayList<>(List.of(adept)));
@@ -153,6 +155,7 @@ class CommandTheChaffTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Applies cost reductions and taxes to that additional mana cost")
     void appliesCostReductionsAndTaxesToAdditionalManaCost() {
         SilvergillAdept adept = new SilvergillAdept();
         gd.playerSideboards.put(player2.getId(), new ArrayList<>(List.of(adept)));
@@ -168,6 +171,7 @@ class CommandTheChaffTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Reveals a matching card from hand for that additional cost instead of paying")
     void canRevealMatchingHandCardForMandatoryAdditionalCost() {
         SilvergillAdept adept = new SilvergillAdept();
         SilvergillAdept reveal = new SilvergillAdept();
@@ -215,7 +219,29 @@ class CommandTheChaffTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player2, "Angelic Chorus");
         harness.assertOnBattlefield(player2, "Fountain of Youth");
-        assertThat(gd.playerGraveyards.get(player2.getId()))
+        assertThat(gd.playerGraveyards.get(player1.getId()))
                 .anyMatch(card -> card.getId().equals(wearTear.getId()));
+        assertThat(gd.playerGraveyards.get(player2.getId()))
+                .noneMatch(card -> card.getId().equals(wearTear.getId()));
+    }
+
+    @Test
+    @DisplayName("A card cast from the opponent's sideboard is its caster's, so it goes to the caster's graveyard")
+    void castCardBelongsToItsCaster() {
+        GrizzlyBears bears = new GrizzlyBears();
+        bears.setOwnerId(player2.getId());
+        gd.playerSideboards.put(player2.getId(), new ArrayList<>(List.of(bears)));
+
+        castCommandTheChaff();
+        harness.handleMayAbilityChosen(player1, true);
+        resolveAllTriggers();
+
+        Permanent permanent = gd.playerBattlefields.get(player1.getId()).stream()
+                .filter(p -> p.getCard() == bears).findFirst().orElseThrow();
+        assertThat(gd.ownerOf(bears)).isEqualTo(player1.getId());
+        harness.sacrifice(permanent);
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(bears);
+        assertThat(gd.playerGraveyards.get(player2.getId())).doesNotContain(bears);
     }
 }

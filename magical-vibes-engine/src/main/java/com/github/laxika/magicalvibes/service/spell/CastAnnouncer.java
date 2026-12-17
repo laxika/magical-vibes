@@ -378,6 +378,15 @@ public class CastAnnouncer {
      * @throws CastStepStop whenever a step was open
      * @throws IllegalStateException when the spell has no legal target
      */
+    /**
+     * The least X a resolution cast's price may be announced with: the price's own "X can't be 0" (a suspend X cost
+     * paid for The Face of Boe); 0 for a player's own cast.
+     */
+    private static int priceMinimumX(GameData gameData) {
+        CastSource.ResolutionCast resolution = gameData.castSource == null ? null : gameData.castSource.resolution();
+        return resolution == null ? 0 : resolution.priceMinimumX();
+    }
+
     void announceCosts(GameData gameData, UUID playerId, Zone zone, Card physicalCard, Card face,
                        CastRequest request, boolean faceDown, boolean paysManaCost, String xPrice) {
         if (!request.isOpen(CastStep.COST_WAY) && !request.isOpen(CastStep.KICKER) && !request.isOpen(CastStep.X)
@@ -399,10 +408,10 @@ public class CastAnnouncer {
             // A modal spell's X, and a modal double-faced card's back face's, is announced beside the X that
             // selects its modes or its face.
             boolean modalX = modalOf(face) != null || physicalCard.isModalDoubleFaced() && face != physicalCard;
-            String xCost = paysManaCost && manaCost != null && manaCost.hasX() ? gameData.baseManaCostOf(face)
-                    : xPrice;
+            boolean paysOwnX = paysManaCost && manaCost != null && manaCost.hasX();
+            String xCost = paysOwnX ? gameData.baseManaCostOf(face) : xPrice;
             if (xCost != null) {
-                int minimum = Math.max(0, face.getMinimumXValue());
+                int minimum = Math.max(0, Math.max(face.getMinimumXValue(), paysOwnX ? 0 : priceMinimumX(gameData)));
                 int maximum = Math.min(maxX(gameData, playerId, zone, face, xCost, request.kicked()),
                         xTargetCardCap(gameData, playerId, face));
                 if (maximum > minimum) {

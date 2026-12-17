@@ -2404,6 +2404,12 @@ public class MayCastHandlerService {
 
     private void beginAlternateCastXChoice(GameData gameData, Player player, Card cardToCast,
                                            String costStr, String costLabel, int xReduction) {
+        beginAlternateCastXChoice(gameData, player, cardToCast, costStr, costLabel, xReduction, 0);
+    }
+
+    /** Asks for the X of an alternative-cost cast, at least {@code minimumX} (a suspend X cost's "X can't be 0"). */
+    private void beginAlternateCastXChoice(GameData gameData, Player player, Card cardToCast,
+                                           String costStr, String costLabel, int xReduction, int minimumX) {
         ManaCost cost = new ManaCost(costStr);
         Zone castZone = "madness".equals(costLabel) ? Zone.EXILE : Zone.HAND;
         int tax = castingCostService.getCastCostModifier(gameData, player.getId(), cardToCast, 0, castZone);
@@ -2413,7 +2419,8 @@ public class MayCastHandlerService {
                 xScaledGraveyardTargetCap(gameData, player.getId(), cardToCast));
         ManaPool pool = gameData.playerManaPools.get(player.getId());
 
-        if (maxX <= 0 && !cost.canPay(pool, spellContext(gameData, player.getId(), pool, cardToCast, castZone), 0, tax)
+        if (maxX < minimumX || maxX <= 0
+                && !cost.canPay(pool, spellContext(gameData, player.getId(), pool, cardToCast, castZone), 0, tax)
                 && !cost.canPay(potential, potentialContext, 0, tax)) {
             gameLogService.append(gameData, GameLog.textCardText(
                     player.getUsername() + " cannot pay " + costStr + " to cast ", cardToCast,
@@ -2428,7 +2435,8 @@ public class MayCastHandlerService {
         String prompt = "Choose a value for X to cast " + cardToCast.getName()
                 + " for its " + costLabel + " cost (" + costStr + ").";
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.AlternateCastXValueChoice(
-                player.getId(), cardToCast.getId(), costStr, maxX, prompt, cardToCast.getName(), costLabel, xReduction));
+                player.getId(), cardToCast.getId(), costStr, maxX, prompt, cardToCast.getName(), costLabel, xReduction,
+                minimumX));
     }
 
     /**
@@ -2950,7 +2958,7 @@ public class MayCastHandlerService {
             freeCastTargetSupport.begin(gameData, player.getId(),
                     new PermanentChoiceContext.LibraryCastSpellTarget(
                             cardToCast, player.getId(), spellEffects, spellType, null, null,
-                            sideboardOwnerId),
+                            sideboardOwnerId, Zone.OUTSIDE_GAME),
                     cardToCast, spellEffects, 0, false, validTargets,
                     "Choose a target for " + cardToCast.getName() + ".");
             gameLogService.append(gameData, GameLog.textCardText(
@@ -2968,7 +2976,11 @@ public class MayCastHandlerService {
         StackEntry stackEntry = new StackEntry(
                 spellType, cardToCast, player.getId(), cardToCast.getName(),
                 spellEffects, 0, (UUID) null, null);
-        stackEntry.setOwnerIdOverride(sideboardOwnerId);
+        // Its caster brought it into the game, so a card from another player's sideboard is theirs (CR 108.3).
+        gameData.bringIntoGame(cardToCast, player.getId());
+        if (!player.getId().equals(sideboardOwnerId)) {
+            stackEntry.setOwnerIdOverride(player.getId());
+        }
         stackEntry.setSourceZone(Zone.OUTSIDE_GAME);
         gameData.stack.add(stackEntry);
         spellCastFinalizer.becomesCast(gameData, SpellCastFinalizer.BecomesCast.of(stackEntry, Zone.OUTSIDE_GAME)
@@ -2979,7 +2991,7 @@ public class MayCastHandlerService {
     /**
      * Casts {@code card}, outside the game in {@code sideboardOwnerId}'s sideboard, without paying its mana cost
      * through the cast session's outside-game source (CR 608.2g, 118.9); not cast, it stays outside the game, and a
-     * card of another player's stays theirs on the stack. An offer of one card among several
+     * card of another player's cast is its caster's from then on (CR 108.3). An offer of one card among several
      * ({@code pendingEffectType} not null) withdraws the others once its spell is cast. Returns false, casting nothing,
      * for a split card, a card with a cost the session doesn't ask
      * ({@link SpellCastingService#sessionAsksEveryCastCostOfEveryFace}) or a modal double-faced card whose face is a
@@ -3129,13 +3141,14 @@ public class MayCastHandlerService {
             return;
         }
 
-        if (castForSuspendCostThroughSession(gameData, player, cardToCast, suspendAbility.getManaCost())) {
+        if (castForSuspendCostThroughSession(gameData, player, cardToCast, suspendAbility)) {
             return;
         }
         if (new ManaCost(suspendAbility.getManaCost()).hasX()) {
             gameData.pendingMayAbilities.removeIf(pending -> pending.effects().stream()
                     .anyMatch(effect -> effect.getClass() == MayCastSpellWithSuspendCostFromHandEffect.class));
-            beginAlternateCastXChoice(gameData, player, cardToCast, suspendAbility.getManaCost(), "suspend");
+            beginAlternateCastXChoice(gameData, player, cardToCast, suspendAbility.getManaCost(), "suspend", 0,
+                    suspendMinimumX(suspendAbility));
             return;
         }
 
@@ -3158,13 +3171,14 @@ public class MayCastHandlerService {
     /**
      * Casts {@code card}, in {@code player}'s hand, for its suspend cost {@code suspendCost} through the cast session
      * (The Face of Boe, CR 118.9); not cast, it stays in the hand. A suspend cost with {X} (Detritivore's
-     * {X}{3}{R}) has X announced against it and paid with it (CR 107.3a). The other cards offered are withdrawn once its
-     * spell is cast. Returns false, casting nothing, for a card with a cost the session doesn't ask
-     * ({@link SpellCastingService#sessionAsksEveryCastCostOfEveryFace}), a modal double-faced card whose face is a mode
-     * of its spell, or one whose additional costs can't be paid, which the legacy cast makes or logs.
+     * {X}{3}{R}) has X announced against it and paid with it (CR 107.3a), at least 1 for a suspend X cost's "X can't
+     * be 0". The other cards offered are withdrawn once its spell is cast. Returns false, casting nothing, for a card
+     * with a cost the session doesn't ask ({@link SpellCastingService#sessionAsksEveryCastCostOfEveryFace}), a modal
+     * double-faced card whose face is a mode of its spell, or one whose additional costs can't be paid, which the
+     * legacy cast makes or logs.
      */
     private boolean castForSuspendCostThroughSession(GameData gameData, Player player, Card card,
-                                                     String suspendCost) {
+                                                     ActivatedAbility suspendAbility) {
         if (!SpellCastingService.sessionAsksEveryCastCostOfEveryFace(card)
                 || card.isModalDoubleFaced()
                 && card.getSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal)
@@ -3177,8 +3191,17 @@ public class MayCastHandlerService {
                 new CastSource.ResolutionCast(false, false,
                         GameData.ResolutionCastFollowUp.notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.HAND,
                                 player.getId(), null), asTheCard(card))
-                        .forManaCost(suspendCost), false);
+                        .forManaCost(suspendAbility.getManaCost(), suspendMinimumX(suspendAbility)), false);
         return true;
+    }
+
+    /**
+     * The least X a suspend cost may be paid with: 1 for suspend X, whose cards all say "X can't be 0" (Detritivore,
+     * Benalish Commander), as the suspend special action requires; 0 otherwise. The Face of Boe's cast pays that same
+     * cost, so the same limit binds its X.
+     */
+    private static int suspendMinimumX(ActivatedAbility suspendAbility) {
+        return suspendAbility.isSuspendTimeCountersFromX() ? 1 : 0;
     }
 
     /**

@@ -256,6 +256,44 @@ class TheFaceOfBoeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Suspend X's \"X can't be 0\" holds when Benalish Commander is cast for its suspend cost")
+    void suspendXCostIsCastWithXAtLeastOne() {
+        addCreatureReady(player1, new TheFaceOfBoe());
+        BenalishCommander commander = new BenalishCommander();
+        harness.setHand(player1, List.of(commander));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.forceActivePlayer(player1);
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        PendingInteraction.XValueChoice choice = gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class);
+        assertThat(choice.minValue()).isEqualTo(1);
+        assertThat(choice.maxValue()).isEqualTo(3);
+        assertThatThrownBy(() -> harness.handleXValueChosen(player1, 0)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("Benalish Commander isn't cast for its suspend cost with only {W}{W}, as X can't be 0")
+    void suspendXCostIsNotCastForXZero() {
+        addCreatureReady(player1, new TheFaceOfBoe());
+        BenalishCommander commander = new BenalishCommander();
+        harness.setHand(player1, List.of(commander));
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.forceActivePlayer(player1);
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard() == commander);
+        assertThat(gd.playerHands.get(player1.getId())).contains(commander);
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.WHITE)).isEqualTo(2);
+    }
+
+    @Test
     @DisplayName("Silence stops the cast, though the ability can still be activated")
     void cannotCastWhileSilencedButCanActivateTheAbility() {
         addCreatureReady(player1, new TheFaceOfBoe());

@@ -379,11 +379,18 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * (CR 601.2b), and the miracle/madness cast flows run outside the normal cast path, so the
      * announcement is its own interaction. {@code cardId} identifies the hand card to cast and
      * {@code manaCost} is the alternative cost string charged once X is known. Always a mana
-     * payment, so the CR 605.3a tap window is open while the prompt is up.
+     * payment, so the CR 605.3a tap window is open while the prompt is up. {@code minValue} is the least X the cost
+     * allows (a suspend X cost's "X can't be 0", paid for The Face of Boe); 0 for none.
      */
     record AlternateCastXValueChoice(UUID playerId, UUID cardId, String manaCost, int maxValue,
-                                     String prompt, String cardName, String costLabel, int xReduction)
+                                     String prompt, String cardName, String costLabel, int xReduction,
+                                     int minValue)
             implements PendingInteraction {
+
+        public AlternateCastXValueChoice(UUID playerId, UUID cardId, String manaCost, int maxValue,
+                                         String prompt, String cardName, String costLabel, int xReduction) {
+            this(playerId, cardId, manaCost, maxValue, prompt, cardName, costLabel, xReduction, 0);
+        }
 
         public AlternateCastXValueChoice(UUID playerId, UUID cardId, String manaCost, int maxValue,
                                          String prompt, String cardName, String costLabel) {
@@ -397,7 +404,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
 
         @Override
         public InteractionOptions legalOptions() {
-            return new InteractionOptions.NumberPick(0, maxValue);
+            return new InteractionOptions.NumberPick(minValue, maxValue);
         }
     }
 

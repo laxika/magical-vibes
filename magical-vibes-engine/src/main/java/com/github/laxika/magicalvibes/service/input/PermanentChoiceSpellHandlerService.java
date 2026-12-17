@@ -362,9 +362,15 @@ public class PermanentChoiceSpellHandlerService {
                 entry.setPhysicalCard(lct.physicalCard());
                 entry.setCastWithAdventure(true);
             }
-            if (lct.ownerIdOverride() != null) {
+            if (lct.sourceZone() == Zone.OUTSIDE_GAME) {
+                // Its caster brought it into the game, so a card from another player's sideboard is theirs
+                // (CR 108.3).
+                gameData.bringIntoGame(lct.cardToCast(), lct.controllerId());
+                if (lct.ownerIdOverride() != null && !lct.ownerIdOverride().equals(lct.controllerId())) {
+                    entry.setOwnerIdOverride(lct.controllerId());
+                }
+            } else if (lct.ownerIdOverride() != null) {
                 entry.setOwnerIdOverride(lct.ownerIdOverride());
-                entry.setSourceZone(Zone.OUTSIDE_GAME);
             }
             if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, entry, lct.controllerId(),
                     lct.cardsToBottom())) {
@@ -377,8 +383,7 @@ public class PermanentChoiceSpellHandlerService {
                     ? GameText.plain(gameData.playerIdToName.get(permanentId))
                     : isSpellTarget || target == null ? getTargetDisplayName(gameData, permanentId)
                     : GameText.of(FaceDownVisibility.ref(gameData, target));
-            spellCastFinalizer.becomesCast(gameData, SpellCastFinalizer.BecomesCast.of(entry,
-                            lct.ownerIdOverride() != null ? Zone.OUTSIDE_GAME : lct.sourceZone())
+            spellCastFinalizer.becomesCast(gameData, SpellCastFinalizer.BecomesCast.of(entry, lct.sourceZone())
                     .logged(GameLog.builder().card(lct.cardToCast()).text(" targets ").text(targetName)
                             .text(".").build()));
             if (lct.cardsToBottom() != null) {
@@ -394,14 +399,15 @@ public class PermanentChoiceSpellHandlerService {
             log.info("Game {} - {} Ripple cast target no longer exists", gameData.id, lct.cardToCast().getName());
         } else {
             UUID ownerId = lct.ownerIdOverride() != null ? lct.ownerIdOverride() : lct.controllerId();
-            if (lct.ownerIdOverride() != null) {
+            boolean outsideGame = lct.sourceZone() == Zone.OUTSIDE_GAME;
+            if (outsideGame) {
                 gameData.playerSideboards.computeIfAbsent(ownerId, ignored -> new ArrayList<>())
                         .add(lct.cardToCast());
             } else {
                 graveyardService.addCardToGraveyard(gameData, ownerId,
                         lct.physicalCard() != null ? lct.physicalCard() : lct.cardToCast());
             }
-            String destination = lct.ownerIdOverride() != null
+            String destination = outsideGame
                     ? "'s target is no longer valid. It remains outside the game."
                     : "'s target is no longer valid. It is put into the graveyard.";
             gameLogService.append(gameData, GameLog.cardThen(lct.cardToCast(), destination));

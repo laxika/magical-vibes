@@ -359,10 +359,12 @@ session doesn't ask or unpayable additional costs stays on the legacy cast.
 Run 6e (2026-12-17): another player's sideboard. `CastSource.OutsideGame` gains the sideboard's owner (`ownerId`, null
 for the caster's own; `sideboardOwner`), which the cast reads the card from and takes it out of, and
 `CastSessionService.castFromSideboard` casts from it. Command the Chaff ("target opponent's sideboard") and Wormhole
-Warp (the exiled creature's controller's) cast through the session; as the legacy cast had it, the spell of a card from
-an opponent's sideboard stays theirs (`StackEntry.ownerIdOverride`), and one not cast stays in that sideboard. Open
-question for the owner: CR 108.3 says a card brought into the game from outside it is owned by "the player who brought it
-into the game", which reads as the caster; the rulings don't settle it.
+Warp (the exiled creature's controller's) cast through the session, and one not cast stays in that sideboard. A card cast
+from an opponent's sideboard is its caster's (decided 2026-12-17): CR 108.3 makes a card brought into the game from
+outside it "the player who brought it into the game"'s, the rulings say nothing more, and every route records it
+(`GameData.bringIntoGame`, the spell's `StackEntry.ownerIdOverride` set to the caster), so it goes to its caster's
+graveyard and a permanent it becomes is theirs. The legacy free cast with a target no longer marks an opponent's library
+card as cast from outside the game, nor puts it into their sideboard when its target is gone.
 
 Run 6f (2026-12-17): a command-zone resolution source. `CastSource.Command` casts its caster's commander from the
 command zone while an effect resolves (CR 608.2g): `castFromSource` sets `commandCastPlayerId` and `commandCastCardId`
@@ -392,9 +394,10 @@ cast and goes to the graveyard.
 
 Run 6i (2026-12-17): a suspend cost with {X}. The Face of Boe's cast for a suspend cost with {X} (Detritivore's
 {X}{3}{R}, Benalish Commander's {X}{W}{W}) goes through the session like any other suspend cost: X is announced against
-that price and paid with it (CR 107.3a), as for a miracle or madness cost with {X}. Open question for the owner: whether
-the suspend ability's "X can't be 0" binds X when another effect has the suspend cost paid; the rules and the rulings
-don't say, and the cast still allows 0, as the legacy cast did.
+that price and paid with it (CR 107.3a), as for a miracle or madness cost with {X}. Suspend X's "X can't be 0" binds that X too
+(decided 2026-12-17: the sentence limits the cost it is printed with, and The Face of Boe pays that cost; neither the
+rules nor the rulings say otherwise): `ResolutionCast.priceMinimumX` is 1 for a suspend X cost, and the legacy X choice
+(`AlternateCastXValueChoice.minValue`) asks from 1 as well.
 
 Run 6j (2026-12-17): Word of Command. "Look at target opponent's hand and choose a card from it. You control that
 player until Word of Command finishes resolving. The player plays that card if able. While doing so, the player can

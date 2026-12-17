@@ -692,8 +692,11 @@ public class SplitCardCastSupport {
         }
         entry.setExileInsteadOfGraveyard(cast.exileInsteadOfGraveyard());
         entry.setSourceZone(cast.sourceZone());
-        if (cast.sourceZone() == Zone.GRAVEYARD || cast.sourceZone() == Zone.OUTSIDE_GAME
-                || !cast.ownerId().equals(controllerId)) {
+        if (cast.sourceZone() == Zone.OUTSIDE_GAME) {
+            // Its caster brought it into the game, so a card from another player's sideboard is theirs (CR 108.3).
+            gameData.bringIntoGame(cast.physicalCard(), controllerId);
+            entry.setOwnerIdOverride(controllerId);
+        } else if (cast.sourceZone() == Zone.GRAVEYARD || !cast.ownerId().equals(controllerId)) {
             entry.setOwnerIdOverride(cast.ownerId());
         }
         if (exileCast != null) {

@@ -41,12 +41,14 @@ public sealed interface CastSource {
      * {@code priceLife}: the life its price includes besides its mana, paid with it (a madness cost of "{2}{B}, Pay 8
      * life", Shadowgrange Archfiend); 0 for none. {@code mustCast}: the effect makes its caster cast it if able (Word of
      * Command's "The player plays that card if able"), so its caster may not choose to leave it uncast while the
-     * mana they could still make would pay for it.
+     * mana they could still make would pay for it. {@code priceMinimumX}: the least X its {@code price} may be announced
+     * with (CR 107.3a), the price's own "X can't be 0" (a suspend X cost paid for The Face of Boe); 0 for none.
      */
     record ResolutionCast(boolean copy, boolean putOnBottomOfOwnersLibrary, GameData.ResolutionCastFollowUp followUp,
                           Set<SpellFace> faces, String price, boolean ownAlternativeCost,
                           boolean exiledInsteadOfGraveyard, boolean castForMadness,
-                          boolean paysLifeEqualToManaValue, int priceLife, boolean mustCast) {
+                          boolean paysLifeEqualToManaValue, int priceLife, boolean mustCast,
+                          int priceMinimumX) {
         public ResolutionCast {
             Objects.requireNonNull(followUp, "followUp");
             faces = faces == null ? Set.of() : Set.copyOf(faces);
@@ -55,7 +57,7 @@ public sealed interface CastSource {
         /** One for the card's mana cost, as any of {@code faces}. */
         public ResolutionCast(boolean copy, boolean putOnBottomOfOwnersLibrary,
                               GameData.ResolutionCastFollowUp followUp, Set<SpellFace> faces) {
-            this(copy, putOnBottomOfOwnersLibrary, followUp, faces, null, false, false, false, false, 0, false);
+            this(copy, putOnBottomOfOwnersLibrary, followUp, faces, null, false, false, false, false, 0, false, 0);
         }
 
         /** One for the card's mana cost, as any face. */
@@ -74,14 +76,22 @@ public sealed interface CastSource {
          * (CR 118.9): The Face of Boe's "by paying its suspend cost".
          */
         public ResolutionCast forManaCost(String manaCost) {
+            return forManaCost(manaCost, 0);
+        }
+
+        /**
+         * This cast, made for {@code manaCost} instead of the card's mana cost with its X announced as at least
+         * {@code minimumX}: a suspend X cost's "X can't be 0" (Detritivore's {X}{3}{R}, paid for The Face of Boe).
+         */
+        public ResolutionCast forManaCost(String manaCost, int minimumX) {
             return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, manaCost, false,
-                    exiledInsteadOfGraveyard, false, false, 0, mustCast);
+                    exiledInsteadOfGraveyard, false, false, 0, mustCast, minimumX);
         }
 
         /** This cast, made for {@code manaCost}, the card's own alternative cost (CR 118.9). */
         public ResolutionCast forOwnAlternativeCost(String manaCost) {
             return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, manaCost, true,
-                    exiledInsteadOfGraveyard, false, false, 0, mustCast);
+                    exiledInsteadOfGraveyard, false, false, 0, mustCast, 0);
         }
 
         /**
@@ -90,7 +100,7 @@ public sealed interface CastSource {
          */
         public ResolutionCast forMadnessCost(String manaCost, int life) {
             return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, manaCost, true,
-                    exiledInsteadOfGraveyard, true, false, life, mustCast);
+                    exiledInsteadOfGraveyard, true, false, life, mustCast, 0);
         }
 
         /**
@@ -99,19 +109,20 @@ public sealed interface CastSource {
          */
         public ResolutionCast forLifeEqualToManaValue() {
             return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, null, false,
-                    exiledInsteadOfGraveyard, false, true, 0, mustCast);
+                    exiledInsteadOfGraveyard, false, true, 0, mustCast, 0);
         }
 
         /** This cast, its spell exiled instead of put into a graveyard when {@code exiled}. */
         public ResolutionCast exilingInsteadOfGraveyard(boolean exiled) {
             return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, price, ownAlternativeCost,
-                    exiled, castForMadness, paysLifeEqualToManaValue, priceLife, mustCast);
+                    exiled, castForMadness, paysLifeEqualToManaValue, priceLife, mustCast, priceMinimumX);
         }
 
         /** This cast, which its caster must make if able ("plays that card if able", Word of Command). */
         public ResolutionCast castIfAble() {
             return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, price, ownAlternativeCost,
-                    exiledInsteadOfGraveyard, castForMadness, paysLifeEqualToManaValue, priceLife, true);
+                    exiledInsteadOfGraveyard, castForMadness, paysLifeEqualToManaValue, priceLife, true,
+                    priceMinimumX);
         }
 
         /** The mana cost it pays instead of the card's ({@code price}), or {@code null} when it pays the card's. */
@@ -272,7 +283,7 @@ public sealed interface CastSource {
 
         /**
          * The player whose sideboard holds the card: {@code ownerId}, or {@code casterId} when it is the caster's own
-         * (an effect may cast a card from another player's sideboard, whose spell stays theirs as the legacy cast had it).
+         * (an effect may cast a card from another player's sideboard, which its caster then owns, CR 108.3).
          */
         public UUID sideboardOwner(UUID casterId) {
             return ownerId != null ? ownerId : casterId;
