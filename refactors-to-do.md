@@ -273,6 +273,22 @@ Run 4h (2026-12-17): B's suspend-cost cast (`MayCastHandlerService.castForSuspen
 (`ResolutionCast.forManaCost`, an alternative cost the effect gives it, CR 118.9); not cast, it stays in the hand, and the
 other offered cards are withdrawn once its spell is cast. A suspend cost with {X} stays on the legacy cast.
 
+Family B after run 4h: the imprinted (hideaway) cast already goes through the session through the exile free cast
+(run 3a). What is left of B needs the session to learn something first, each a run of its own before the legacy
+route can go:
+- **X for a price**: a miracle, madness or suspend cost with {X} (Entreat the Angels, Welcome to the Fold) needs the X
+  step open on a priced cast (a price now casts with X 0, CR 107.3b);
+- **division** (CR 601.2d): a spell dividing damage or counters among its targets (Blessings of Nature) has no session
+  step, which every family's legacy cast still covers;
+- **life as a price**: "cast an artifact from your hand or graveyard by paying life equal to its mana value" and a madness
+  cost with a life payment;
+- **convoke on a priced cast**: a madness card with convoke;
+- **a command-zone resolution source**: `castCardFromCommandZoneWithoutPaying`;
+- **a source for cards held outside every zone**: the revealed-card cast (`castRevealedCardWithoutPaying`: Talent of the
+  Telepath, ripple);
+- **another player's sideboard** for the outside-game source;
+- **Word of Command**, which casts the opponent's card under its caster's control.
+
 Family A is too big for one run. Its order: **2a** the session prerequisites: done (payment step, price, kicker on free
 casts, `CastSource.Library`, kicker before modes, cost way). **2b** a follow-up that carries family A's riders (the "if
 you don't" destination: library top, bottom, shuffled in, stays exiled, hand; haste; sacrifice at the end step; discover
