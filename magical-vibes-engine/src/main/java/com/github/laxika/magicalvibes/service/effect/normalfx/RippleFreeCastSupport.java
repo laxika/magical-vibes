@@ -59,6 +59,25 @@ public class RippleFreeCastSupport {
                 .anyMatch(effect -> effect instanceof MayCastRippleCardWithoutPayingManaCostEffect));
     }
 
+    /**
+     * Puts {@code cards}, revealed by ripple from {@code ownerId}'s library and not cast, on the bottom of that library in
+     * an order its owner chooses; while an offer of the same reveal is still to answer, they are held with that
+     * offer's cards instead, to go to the bottom together once it ends.
+     */
+    public void bottomOrHold(GameData gameData, UUID ownerId, List<Card> cards) {
+        PendingInteraction.RippleFreeCastGroup group =
+                gameData.peekPendingInteraction(PendingInteraction.RippleFreeCastGroup.class);
+        if (group != null && hasPendingOffers(gameData)) {
+            gameData.pollPendingInteraction(PendingInteraction.RippleFreeCastGroup.class);
+            List<Card> held = new ArrayList<>(group.heldCards());
+            held.addAll(cards);
+            gameData.queueInteraction(new PendingInteraction.RippleFreeCastGroup(
+                    group.ownerId(), group.casterId(), group.cardName(), held));
+            return;
+        }
+        beginBottomReorder(gameData, ownerId, cards);
+    }
+
     public void beginBottomReorder(GameData gameData, UUID ownerId, List<Card> cards) {
         if (cards.isEmpty()) {
             return;

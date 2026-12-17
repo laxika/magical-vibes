@@ -166,6 +166,26 @@ public sealed interface CastSource {
     }
 
     /**
+     * The card {@code card}, revealed from {@code ownerId}'s library and held outside every zone while an effect lets its
+     * caster cast it as the effect resolves ({@code resolution}, CR 608.2g): ripple's "cast spells with the same name as
+     * this spell from among cards revealed this way", scrycast. It is cast from that library, its spell staying its
+     * owner's, and the cast reads it through {@link GameData#castSourceSlot}; the source carries the card itself, as no
+     * zone holds it.
+     */
+    record Revealed(UUID ownerId, Card card, ResolutionCast resolution) implements CastSource {
+        public Revealed {
+            Objects.requireNonNull(ownerId, "ownerId");
+            Objects.requireNonNull(card, "card");
+            Objects.requireNonNull(resolution, "resolution");
+        }
+
+        @Override
+        public Zone zone() {
+            return Zone.LIBRARY;
+        }
+    }
+
+    /**
      * The commander {@code cardId} in its caster's command zone, which an effect lets them cast while it resolves
      * ({@code resolution}, CR 608.2g): "you may cast your commander from the command zone without paying its mana
      * cost" (Geode Golem). It is cast as a commander from the command zone ({@link GameData#commandCastCardId}), so the

@@ -111,6 +111,8 @@ public class MayCastHandlerService {
     private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport freeCastTargetSupport;
     @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
     private AlternativeCostPaymentSupport alternativeCostPaymentSupport;
+    @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
+    private com.github.laxika.magicalvibes.service.effect.normalfx.RippleFreeCastSupport rippleFreeCastSupport;
 
     /**
      * CR 601.2h and CR 616.1: before an accepted "you may cast it" of an untargeted spell pays any cost, asks the death
@@ -883,6 +885,9 @@ public class MayCastHandlerService {
 
     public void castRevealedCardWithoutPaying(GameData gameData, Player player, Card card, UUID ownerId,
                                               List<Card> cardsToBottom, boolean deferCompletion) {
+        if (deferCompletion && castRevealedThroughSession(gameData, player, card, ownerId, cardsToBottom)) {
+            return;
+        }
         String playerName = player.getUsername();
         if (SplitCardCastSupport.isSplitCard(card)) {
             SplitCardCast splitCast = new SplitCardCast(player.getId(), card, Zone.LIBRARY, 0, ownerId, false,
@@ -1000,6 +1005,35 @@ public class MayCastHandlerService {
         if (!deferCompletion && !gameData.interaction.isAwaitingInput()) {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
         }
+    }
+
+    /**
+     * Casts {@code card}, revealed from {@code ownerId}'s library and held outside every zone, without paying its mana
+     * cost through the cast session's revealed-card source (CR 608.2g, 118.9), made inline as its caller goes on by
+     * itself. The revealed cards not cast go to the bottom of that library in an order its owner chooses
+     * ({@code cardsToBottom}, the rest of a ripple reveal, or a ripple offer still to answer, CR 702.60a), else into the
+     * graveyard (scrycast). Returns false, casting nothing, for a card with a cost the session doesn't ask
+     * ({@link SpellCastingService#sessionAsksEveryCastCostOfEveryFace}) or a modal double-faced card whose face is a
+     * mode of its spell, which the legacy cast makes.
+     */
+    private boolean castRevealedThroughSession(GameData gameData, Player player, Card card, UUID ownerId,
+                                               List<Card> cardsToBottom) {
+        if (!SpellCastingService.sessionAsksEveryCastCostOfEveryFace(card)
+                || card.isModalDoubleFaced()
+                && card.getSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal)) {
+            return false;
+        }
+        boolean toBottom = cardsToBottom != null || rippleFreeCastSupport.hasPendingOffers(gameData);
+        List<Card> held = new ArrayList<>(cardsToBottom == null ? List.of() : cardsToBottom);
+        held.add(card);
+        castSessionService.castRevealed(gameData, player, ownerId, card,
+                new CastSource.ResolutionCast(false, false,
+                        GameData.ResolutionCastFollowUp.notCastTo(toBottom
+                                        ? PayFreeCastCostIncreaseEffect.IfNotCast.LIBRARY_BOTTOM
+                                        : PayFreeCastCostIncreaseEffect.IfNotCast.GRAVEYARD, ownerId, null)
+                                .withHeldCards(held),
+                        asTheCard(card)).forGeneric(0), true);
+        return true;
     }
 
     /**

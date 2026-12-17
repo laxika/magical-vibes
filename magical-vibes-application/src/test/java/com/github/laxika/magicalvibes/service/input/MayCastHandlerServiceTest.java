@@ -165,6 +165,9 @@ class MayCastHandlerServiceTest {
         org.springframework.test.util.ReflectionTestUtils.setField(
                 svc, "freeCastTargetSupport", freeCastTargetSupport);
         org.springframework.test.util.ReflectionTestUtils.setField(svc, "castSessionService", castSessionService);
+        org.springframework.test.util.ReflectionTestUtils.setField(svc, "rippleFreeCastSupport",
+                new com.github.laxika.magicalvibes.service.effect.normalfx.RippleFreeCastSupport(
+                        interactionHandlerRegistry));
         // The real payment recorder over the mocked spell payment: a targeted alternative-cost cast pays once its
         // target is chosen.
         AlternativeCostPaymentSupport alternativeCostPaymentSupport =
@@ -1622,6 +1625,42 @@ class MayCastHandlerServiceTest {
                 assertThat(payment.xValue()).isEqualTo(2);
                 assertThat(payment.zone()).isEqualTo(Zone.HAND);
             });
+        }
+    }
+
+    @Nested
+    @DisplayName("Casting a revealed card held outside every zone without paying its mana cost")
+    class RevealedFreeCast {
+
+        @Test
+        @DisplayName("A scrycast card goes to the cast session, into the graveyard if not cast")
+        void scrycastCardGoesToTheCastSession() {
+            Card card = createSorcery("Revealed Spell");
+            card.addSpellEffect(new DrawCardEffect(1));
+
+            svc.castRevealedCardWithoutPaying(gd, player1, card, PLAYER1_ID, null, true);
+
+            verify(castSessionService).castRevealed(eq(gd), eq(player1), eq(PLAYER1_ID), eq(card),
+                    argThat(cast -> "{0}".equals(cast.replacementManaCost())
+                            && cast.followUp().notCastDestination() == PayFreeCastCostIncreaseEffect.IfNotCast.GRAVEYARD
+                            && cast.followUp().heldCards().equals(List.of(card))), eq(true));
+            assertThat(gd.stack).isEmpty();
+        }
+
+        @Test
+        @DisplayName("A rippled card goes to the cast session holding the rest, which go to the bottom with it if not cast")
+        void rippledCardHoldsTheRest() {
+            Card card = createSorcery("Rippled Spell");
+            card.addSpellEffect(new DrawCardEffect(1));
+            Card rest = createArtifact("Revealed Rock");
+
+            svc.castRevealedCardWithoutPaying(gd, player1, card, PLAYER1_ID, List.of(rest), true);
+
+            verify(castSessionService).castRevealed(eq(gd), eq(player1), eq(PLAYER1_ID), eq(card),
+                    argThat(cast -> cast.followUp().notCastDestination()
+                            == PayFreeCastCostIncreaseEffect.IfNotCast.LIBRARY_BOTTOM
+                            && cast.followUp().heldCards().equals(List.of(rest, card))), eq(true));
+            verifyNoInteractions(interactionHandlerRegistry);
         }
     }
 

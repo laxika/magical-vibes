@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.spell;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CastSource;
@@ -56,6 +57,8 @@ public class CastSessionService {
     @Autowired @Lazy private GameLogService gameLogService;
     @Autowired @Lazy private ExileFreeCastQueueSupport exileFreeCastQueueSupport;
     @Autowired @Lazy private com.github.laxika.magicalvibes.service.graveyard.GraveyardService graveyardService;
+    @Autowired @Lazy private com.github.laxika.magicalvibes.service.effect.normalfx.RippleFreeCastSupport
+            rippleFreeCastSupport;
 
     /**
      * Begins casting the exiled card, or card outside the game, {@code cardId} as {@code resolution} lets it be cast,
@@ -92,6 +95,17 @@ public class CastSessionService {
     public void castFromSideboard(GameData gameData, Player player, UUID ownerId, UUID cardId,
                                   CastSource.ResolutionCast resolution, boolean inline) {
         cast(gameData, player, openRequest(cardId), new CastSource.OutsideGame(cardId, resolution, ownerId), !inline);
+    }
+
+    /**
+     * Begins casting {@code card}, revealed from {@code ownerId}'s library and held outside every zone, as
+     * {@code resolution} lets it be cast, with every step for its caster to announce; the revealed cards its follow-up
+     * holds ({@link GameData.ResolutionCastFollowUp#heldCards}) go where it says once the cast is made or isn't.
+     * {@code inline} as for {@link #castDuringResolution(GameData, Player, UUID, CastSource.ResolutionCast, boolean)}.
+     */
+    public void castRevealed(GameData gameData, Player player, UUID ownerId, Card card,
+                             CastSource.ResolutionCast resolution, boolean inline) {
+        cast(gameData, player, openRequest(card.getId()), new CastSource.Revealed(ownerId, card, resolution), !inline);
     }
 
     /**
@@ -298,6 +312,7 @@ public class CastSessionService {
                     castCard.getName());
             grantCreatureRiders(gameData, castCard, followUp);
         }
+        putAwayHeldCards(gameData, cardId, followUp);
         restIntoHand(gameData, followUp);
         discovered(gameData, playerId, followUp);
         goOn(gameData, playerId, cardId, true, followUp, resume);
@@ -358,6 +373,28 @@ public class CastSessionService {
                         gameData.spellsSacrificedAtEndStepOnEntry.add(spellCardId);
                     }
                 });
+    }
+
+    /**
+     * Puts the revealed cards {@code followUp} holds, but {@code castCardId}, the one cast ({@code null} when none
+     * was), where it says: the bottom of its zone owner's library in an order they choose, held with the cards of a
+     * ripple offer still to answer (CR 702.60a), or that player's graveyard.
+     */
+    private void putAwayHeldCards(GameData gameData, UUID castCardId, GameData.ResolutionCastFollowUp followUp) {
+        List<Card> rest = followUp.heldCards().stream()
+                .filter(card -> castCardId == null || !card.getId().equals(castCardId)).toList();
+        if (rest.isEmpty()) {
+            return;
+        }
+        UUID ownerId = followUp.notCastZoneOwnerId();
+        if (followUp.notCastDestination() == PayFreeCastCostIncreaseEffect.IfNotCast.GRAVEYARD) {
+            for (Card card : rest) {
+                graveyardService.addCardToGraveyard(gameData, ownerId, card, Zone.LIBRARY);
+                gameLogService.append(gameData, GameLog.cardThen(card, " is put into the graveyard."));
+            }
+            return;
+        }
+        rippleFreeCastSupport.bottomOrHold(gameData, ownerId, rest);
     }
 
     /** Puts the cards {@code followUp} leaves for afterwards, still in exile, into the hand it names. */
@@ -496,7 +533,13 @@ public class CastSessionService {
             return;
         }
         undoUncastCard(gameData, cardId, resolution.copy());
-        moveNotCastCard(gameData, cardId, resolution.followUp());
+        if (resolution.followUp().heldCards().isEmpty()) {
+            moveNotCastCard(gameData, cardId, resolution.followUp());
+        } else {
+            resolution.followUp().heldCards().stream().filter(card -> card.getId().equals(cardId)).findFirst()
+                    .ifPresent(card -> gameLogService.append(gameData, GameLog.cardThen(card, " isn't cast.")));
+            putAwayHeldCards(gameData, null, resolution.followUp());
+        }
         restIntoHand(gameData, resolution.followUp());
         discovered(gameData, player.getId(), resolution.followUp());
         goOn(gameData, player.getId(), cardId, false, resolution.followUp(), resume);

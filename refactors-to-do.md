@@ -285,8 +285,7 @@ route can go:
   value" (Anrakyr the Traveller); a madness cost with a life payment stays legacy;
 - **convoke on a priced cast**: a madness card with convoke;
 - **a command-zone resolution source**: done in run 6f (`CastSource.Command`);
-- **a source for cards held outside every zone**: the revealed-card cast (`castRevealedCardWithoutPaying`: Talent of the
-  Telepath, ripple);
+- **a source for cards held outside every zone**: done in run 6g (`CastSource.Revealed`: ripple, scrycast);
 - **another player's sideboard** for the outside-game source: done in run 6e;
 - **Word of Command**, which casts the opponent's card under its caster's control.
 
@@ -374,6 +373,16 @@ cast (CR 903.8), and the card stays in the command zone until the cast is made; 
 (`MayCastHandlerService.castCommanderThroughSession`); not cast, the commander stays in the command zone
 (`IfNotCast.STAYS_IN_COMMAND_ZONE`), and once it is cast the other commanders' offers are withdrawn.
 
+Run 6g (2026-12-17): a source for cards held outside every zone. `CastSource.Revealed` carries a card revealed from its
+owner's library and held aside (ripple, scrycast); the cast reads it from the cast slot and is made from that library,
+the spell staying its owner's. The follow-up carries the revealed cards held with it
+(`ResolutionCastFollowUp.withHeldCards`): once the cast is made or isn't, those not cast go to the bottom of the library
+in an order their owner chooses, held with a ripple offer still to answer so that every revealed card not cast goes
+there together (`RippleFreeCastSupport.bottomOrHold`, CR 702.60a), or into the graveyard (scrycast's Biting Remark, as
+before). `MayCastHandlerService.castRevealedThroughSession` casts through `CastSessionService.castRevealed`, inline as
+both callers go on by themselves. A ripple cast that failed with another offer still open used to put its card into the
+graveyard; it now waits for the bottom with the rest.
+
 Family A is too big for one run. Its order: **2a** the session prerequisites: done (payment step, price, kicker on free
 casts, `CastSource.Library`, kicker before modes, cost way). **2b** a follow-up that carries family A's riders (the "if
 you don't" destination: library top, bottom, shuffled in, stays exiled, hand; haste; sacrifice at the end step; discover
@@ -414,7 +423,7 @@ put-back code).
 
 Order, one run each: the session skeleton, proven by moving the existing pipeline resolution casts onto it (`ExileResolutionCastSupport`
 first); A (library and
-cascade); C + D (D done in run 3a, C in run 3b, each with legacy leftovers); B + F (F and B's hand offers in run 4a, B's graveyard offers in run 4b, its graveyard plays in run 4c, its library-top cast in run 4d, its miracle cast in run 4e, its madness cast in run 4f, its outside-the-game casts in run 4g, its suspend-cost cast in run 4h, X for a price in run 6a, division in runs 6b and 6c, life as a price in run 6d, another player's sideboard in run 6e, the command zone in run 6f, B's other routes later); E (the session side and F, D, C in run 5a, A and B in run 5b, the routes without a session cast later); then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
+cascade); C + D (D done in run 3a, C in run 3b, each with legacy leftovers); B + F (F and B's hand offers in run 4a, B's graveyard offers in run 4b, its graveyard plays in run 4c, its library-top cast in run 4d, its miracle cast in run 4e, its madness cast in run 4f, its outside-the-game casts in run 4g, its suspend-cost cast in run 4h, X for a price in run 6a, division in runs 6b and 6c, life as a price in run 6d, another player's sideboard in run 6e, the command zone in run 6f, revealed cards in run 6g, B's other routes later); E (the session side and F, D, C in run 5a, A and B in run 5b, the routes without a session cast later); then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
 `FreeCastCostAnnouncementSupport`, `FreeCastCostIncreaseSupport`, the duplicated mode code and the `freeCast*` fields,
 collapse the prohibitions into `canCastDuringResolution`, and rewrite the free-cast entries of `casting-stack.md`.
 Estimated net deletion 6–9k lines. Players see the same prompts as today; no wire or frontend change (that is 73a, 73b).

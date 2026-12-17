@@ -241,6 +241,76 @@ class CastSessionServiceTest extends BaseCardTest {
     }
 
     @Nested
+    @DisplayName("A cast of a revealed card held outside every zone")
+    class FromRevealedCards {
+
+        private final Card shock = new Shock();
+        private final Card bears = new GrizzlyBears();
+
+        private void castRevealed(PayFreeCastCostIncreaseEffect.IfNotCast notCast, int price, List<Card> held) {
+            harness.inMutationScope(() -> session().castRevealed(gd, player1, player1.getId(), shock,
+                    new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.notCastTo(
+                            notCast, player1.getId(), null).withHeldCards(held)).forGeneric(price), false));
+            harness.handlePermanentChosen(player1, player2.getId());
+        }
+
+        @Test
+        @DisplayName("A cast revealed card goes on the stack from the library, and the rest go to the bottom")
+        void castCardLeavesTheRestForTheBottom() {
+            Card mountain = new Mountain();
+            harness.setLibrary(player1, List.of(mountain));
+
+            castRevealed(PayFreeCastCostIncreaseEffect.IfNotCast.LIBRARY_BOTTOM, 0, List.of(bears, shock));
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard()).isSameAs(shock);
+                assertThat(entry.getSourceZone()).isEqualTo(com.github.laxika.magicalvibes.model.Zone.LIBRARY);
+            });
+            assertThat(gd.playerDecks.get(player1.getId())).containsExactly(mountain, bears);
+        }
+
+        @Test
+        @DisplayName("A revealed card not cast goes to the bottom with the rest, in an order its owner chooses (CR 702.60a)")
+        void notCastJoinsTheRestOnTheBottom() {
+            harness.setLibrary(player1, List.of());
+
+            castRevealed(PayFreeCastCostIncreaseEffect.IfNotCast.LIBRARY_BOTTOM, 2, List.of(bears, shock));
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.interaction.activeInteraction()).isInstanceOfSatisfying(
+                    PendingInteraction.LibraryReorder.class,
+                    reorder -> assertThat(reorder.cards()).containsExactlyInAnyOrder(bears, shock));
+            assertThat(gd.gameLog).anyMatch(line -> line.plainText().equals("Shock isn't cast."));
+        }
+
+        @Test
+        @DisplayName("A revealed card not cast while another ripple offer is open waits with that offer's cards")
+        void notCastIsHeldWithAnOpenRippleOffer() {
+            Card otherShock = new Shock();
+            gd.queueInteraction(new PendingInteraction.RippleFreeCastGroup(player1.getId(), player1.getId(), "Shock",
+                    List.of(bears, otherShock)));
+            gd.pendingMayAbilities.add(new com.github.laxika.magicalvibes.model.PendingMayAbility(otherShock,
+                    player1.getId(), List.of(
+                    new com.github.laxika.magicalvibes.model.effect.MayCastRippleCardWithoutPayingManaCostEffect()),
+                    com.github.laxika.magicalvibes.model.text.GameText.plain("Cast Shock?")));
+
+            castRevealed(PayFreeCastCostIncreaseEffect.IfNotCast.LIBRARY_BOTTOM, 2, List.of(shock));
+
+            assertThat(gd.peekPendingInteraction(PendingInteraction.RippleFreeCastGroup.class).heldCards())
+                    .containsExactlyInAnyOrder(bears, otherShock, shock);
+        }
+
+        @Test
+        @DisplayName("A revealed card bound for the graveyard that isn't cast is put into it")
+        void notCastGoesToTheGraveyard() {
+            castRevealed(PayFreeCastCostIncreaseEffect.IfNotCast.GRAVEYARD, 2, List.of(shock));
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.playerGraveyards.get(player1.getId())).contains(shock);
+        }
+    }
+
+    @Nested
     @DisplayName("A cast of a commander from the command zone")
     class FromCommandZone {
 

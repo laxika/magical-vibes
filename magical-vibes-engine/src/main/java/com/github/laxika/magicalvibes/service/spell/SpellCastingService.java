@@ -4310,7 +4310,7 @@ public class SpellCastingService {
         if (!(castSource instanceof CastSource.Exile || castSource instanceof CastSource.OutsideGame
                 || castSource instanceof CastSource.Graveyard || castSource instanceof CastSource.Library
                 || castSource instanceof CastSource.Hand || castSource instanceof CastSource.GraveyardResolution
-                || castSource instanceof CastSource.Command)
+                || castSource instanceof CastSource.Command || castSource instanceof CastSource.Revealed)
                 && !usingAlternateCost && selectedModeManaCost != null
                 && !choosingBattlefieldAlternativeCost
                 && !sourceFreePlay && (modeXValue != 0 || !castingCostService.hasAlternativeZeroCostFromBattlefield(
@@ -10746,6 +10746,10 @@ public class SpellCastingService {
             gameData.commandCastPlayerId = playerId;
             gameData.commandCastCardId = command.cardId();
         }
+        if (source instanceof CastSource.Revealed revealed) {
+            // A revealed card is held outside every zone; the cast reads it from the slot alone.
+            gameData.castSourceSlot = new ArrayList<>(List.of(revealed.card()));
+        }
         if (source instanceof CastSource.Hand hand) {
             Card card = handCard(gameData, hand.ownerId(), hand.cardId());
             gameData.castSourceSlot = new ArrayList<>(card == null ? List.of() : List.of(card));
@@ -10876,6 +10880,7 @@ public class SpellCastingService {
             case CastSource.Hand hand -> zoneResolutionCard(gameData, hand);
             case CastSource.GraveyardResolution graveyard -> zoneResolutionCard(gameData, graveyard);
             case CastSource.Command command -> commandZoneCard(gameData, playerId, command.cardId());
+            case CastSource.Revealed revealed -> revealed.card();
             default -> throw new IllegalArgumentException("Not a resolution cast source: " + source);
         };
     }
@@ -11691,6 +11696,8 @@ public class SpellCastingService {
                     graveyard.ownerId(), face, xValue, request);
             case CastSource.Command command -> checkZoneResolutionCast(gameData, player, command, player.getId(),
                     face, xValue, request);
+            case CastSource.Revealed revealed -> checkRevealedCast(gameData, player, revealed, face, xValue,
+                    request);
         };
     }
 
@@ -11804,6 +11811,24 @@ public class SpellCastingService {
             throw new IllegalStateException("X must be 0 when the spell's mana cost isn't paid");
         }
         return new ZoneCardCastUse(card, source.ownerId(), priceManaCost, Zone.LIBRARY);
+    }
+
+    /**
+     * As {@link #checkLibraryCast}, for {@code player}'s cast of a card revealed from {@code source}'s owner's library
+     * and held outside every zone ({@link CastSource.Revealed}): cast from that library, its spell its owner's.
+     */
+    private ZoneCardCastUse checkRevealedCast(GameData gameData, Player player, CastSource.Revealed source, Card face,
+                                              int xValue, CastRequest request) {
+        face = selectedSplitModeCharacteristics(face, request.xValue());
+        if (!castingPermissionService.canCastDuringResolution(gameData, player.getId(), face)) {
+            throw new IllegalStateException("Card is not playable");
+        }
+        String priceManaCost = source.resolution().replacementManaCost();
+        if (priceManaCost != null && !priceIncludesX(priceManaCost) && xValue != 0
+                && gameData.manaCostOf(face) != null && gameData.manaCostOf(face).hasX()) {
+            throw new IllegalStateException("X must be 0 when the spell's mana cost isn't paid");
+        }
+        return new ZoneCardCastUse(source.card(), source.ownerId(), priceManaCost, Zone.LIBRARY);
     }
 
     /**
@@ -16175,6 +16200,7 @@ public class SpellCastingService {
             case CastSource.Hand hand -> paysLifeForResolutionCast(hand);
             case CastSource.GraveyardResolution graveyard -> paysLifeForResolutionCast(graveyard);
             case CastSource.Command command -> paysLifeForResolutionCast(command);
+            case CastSource.Revealed revealed -> paysLifeForResolutionCast(revealed);
             case CastSource.Graveyard graveyard -> graveyard.grant() instanceof CastSpellsFromGraveyardPermission
                     permission && permission.alternateCost() instanceof PayLifeEqualToSpellManaValueCost;
         };
