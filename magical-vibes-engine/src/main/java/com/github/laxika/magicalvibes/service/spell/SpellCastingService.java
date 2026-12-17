@@ -1766,7 +1766,10 @@ public class SpellCastingService {
         if (gameData == null || (!fused && chosenModes.stream().noneMatch(ChooseOneEffect.ChooseOneOption::handOnly))) {
             return;
         }
+        // A cast the session makes from a hand holds the card aside while it is announced.
+        CastSource source = gameData.castSourceOf(controllerId);
         boolean fromOwnHand = castFromOwnHand != null ? castFromOwnHand
+                : source != null ? source instanceof CastSource.Hand hand && controllerId.equals(hand.ownerId())
                 : gameData.playerHands.getOrDefault(controllerId, List.of()).stream()
                 .anyMatch(handCard -> handCard.getId().equals(card.getId()));
         if (!fromOwnHand) {
@@ -13213,10 +13216,10 @@ public class SpellCastingService {
      * kicker it has is one the session asks ({@link CastAnnouncer#asksKicker}). A cost that takes several objects
      * (tapping several creatures, exiling several graveyard cards) or a kicker with another cost than mana has no
      * session question yet, and neither has the division of a spell's damage or counters among its targets
-     * (CR 601.2d), so such a spell isn't one either.
+     * (CR 601.2d), in any of its modes, so such a spell isn't one either.
      */
     public static boolean sessionAsksEveryCastCost(Card face) {
-        return !EffectResolution.needsDamageDistribution(face.getCastingCostsAndSpellEffects())
+        return !dividesAmongTargets(face)
                 && (face.getCastingCosts().isEmpty() || asksForUnnamedSourceCastCost(face))
                 && face.getStaticEffects().stream()
                 .filter(KickerEffect.class::isInstance)
@@ -13224,7 +13227,20 @@ public class SpellCastingService {
                 .allMatch(CastAnnouncer::asksKicker);
     }
 
-    /** {@link #sessionAsksEveryCastCost} for every face {@code card} may be cast as (CR 712.8c, 716.3a). */
+    /** Whether {@code face}, or one of the modes its caster may choose, divides an amount among its targets. */
+    private static boolean dividesAmongTargets(Card face) {
+        List<CardEffect> effects = face.getCastingCostsAndSpellEffects();
+        return EffectResolution.needsDamageDistribution(effects) || effects.stream()
+                .filter(ChooseOneEffect::isCastersModal)
+                .map(ChooseOneEffect.class::cast)
+                .flatMap(modal -> modal.options().stream())
+                .anyMatch(option -> EffectResolution.needsDamageDistribution(option.effectsForSelection()));
+    }
+
+    /**
+     * {@link #sessionAsksEveryCastCost} for every face {@code card} may be cast as (CR 712.8c, 716.3a), a split card's
+     * halves included (CR 709.3a).
+     */
     public static boolean sessionAsksEveryCastCostOfEveryFace(Card card) {
         for (SpellFace face : SpellFace.values()) {
             Card characteristics = CastAnnouncer.characteristics(card, face);

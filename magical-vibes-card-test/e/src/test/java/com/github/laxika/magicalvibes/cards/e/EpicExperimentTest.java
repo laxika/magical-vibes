@@ -238,13 +238,18 @@ class EpicExperimentTest extends BaseCardTest {
         WearTear wearTear = new WearTear();
         harness.addToBattlefield(player2, new AngelicChorus());
         harness.addToBattlefield(player2, new FountainOfYouth());
+        UUID chorusId = harness.getPermanentId(player2, "Angelic Chorus");
 
         cast(1, List.of(wearTear));
         harness.handleMultipleCardsChosen(player1, List.of(wearTear.getId()));
 
-        // Tear's mana value is 1, Wear's 2 and the fused spell's 3 (CR 709.3a).
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
-                .containsExactly("Tear — Destroy target enchantment");
+        // Tear's mana value is 1, Wear's 2 and the fused spell's 3 (CR 709.3a): Tear, the only half it may be cast
+        // as, is cast without a question and targets an enchantment.
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                .containsExactly(chorusId);
+        harness.handlePermanentChosen(player1, chorusId);
+
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getName()).contains("Tear");
     }
 
     @Test
@@ -321,10 +326,8 @@ class EpicExperimentTest extends BaseCardTest {
         cast(4, List.of(saidDone));
         harness.handleMultipleCardsChosen(player1, List.of(saidDone.getId()));
 
-        // Said must target an instant or sorcery card in its caster's graveyard (CR 601.2c).
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
-                .containsExactly("Done — Tap up to two target creatures. Those creatures don't untap during their"
-                        + " controller's next untap step");
+        // Said must target an instant or sorcery card in its caster's graveyard (CR 601.2c), so Done is cast.
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getName()).contains("Done");
     }
 
     private void cast(int xValue, List<Card> library) {

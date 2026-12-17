@@ -448,8 +448,8 @@ public class ExileFreeCastQueueSupport {
      * announces (CR 601.2) and goes on with the queue once the cast is made or isn't
      * ({@link #continueAfterSessionCast}). The faces offered are those the effect admits (CR 716.3a, 712.8c) that fit
      * the mana value the queue has left for it and can be cast now with a legal mode or target and a payable
-     * additional cost. Returns false, leaving the card to the queue's own cast, for a land, a split card (CR 709.3), a
-     * modal double-faced card whose spell chooses its face as a mode, a copy of a permanent card or of a card with
+     * additional cost, a split card's halves each judged alone (CR 709.3a). Returns false, leaving the card to the
+     * queue's own cast, for a land, a modal double-faced card whose spell chooses its face as a mode, a copy of a permanent card or of a card with
      * another face, a card whose X, kicker or cost way its offer announced already, a face with a cost the session
      * doesn't ask ({@link SpellCastingService#sessionAsksEveryCastCost}), and a card with no face to offer, which the
      * queue skips with its reason.
@@ -462,7 +462,7 @@ public class ExileFreeCastQueueSupport {
         }
         Card card = exiled.card();
         boolean asCopy = gameData.pendingFreeCastAsCopyIds.contains(cardId);
-        if (card.hasType(CardType.LAND) || SplitCardCastSupport.isSplitCard(card)
+        if (card.hasType(CardType.LAND)
                 || card.isModalDoubleFaced() && card.getSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal)
                 || asCopy && (card.getBackFaceCard() != null
                 || !card.hasType(CardType.INSTANT) && !card.hasType(CardType.SORCERY))) {
@@ -512,10 +512,14 @@ public class ExileFreeCastQueueSupport {
 
     /**
      * The faces the effect that queued {@code card} lets it be cast as ({@link #offerFaces}): an adventurer card's
-     * Adventure alone or either face, a modal double-faced card's front or back face alone or either, else the card.
+     * Adventure alone or either face, a modal double-faced card's front or back face alone or either, a split card's
+     * halves, each judged alone (CR 709.3a), else the card.
      */
     private static java.util.Set<SpellFace> admittedFaces(GameData gameData, Card card) {
         UUID cardId = card.getId();
+        if (SplitCardCastSupport.isSplitCard(card)) {
+            return java.util.EnumSet.of(SpellFace.FIRST_HALF, SpellFace.SECOND_HALF);
+        }
         boolean otherFaceOnly = gameData.pendingFreeCastAdventureIds.contains(cardId);
         if (modalBackFace(card) != null) {
             return otherFaceOnly ? java.util.EnumSet.of(SpellFace.BACK_FACE)
@@ -848,13 +852,21 @@ public class ExileFreeCastQueueSupport {
                                               int maximumChoices, boolean kicked) {
         // Queued spells are cast from exile, never from a hand, so a split card can't be fused. A modal double-faced
         // card's mode casts one face, which the zone restrictions judge alone (CR 712.8c).
-        return legalNextModeIndices(gameData, card, controllerId, modal, chosenModeIndices, maximumChoices,
+        return legalNextModeIndices(gameData, card, controllerId, modal, chosenModeIndices, maximumChoices, kicked,
                 modeIndex -> !SplitCardCastSupport.isFusedMode(card, modeIndex)
                         && (!card.isModalDoubleFaced() || card.getBackFaceCard() == null
                         || castableFromExile(gameData, controllerId,
-                        modeIndex == 1 ? card.createRuntimeCopyWithFace(card.getBackFaceCard()) : card)),
-                selection -> isLegalModalSelection(gameData, card, controllerId, modal, selection, maximumChoices,
-                        kicked));
+                        modeIndex == 1 ? card.createRuntimeCopyWithFace(card.getBackFaceCard()) : card)));
+    }
+
+    /** As above, offering only the modes {@code modeAllowed} admits. */
+    public List<Integer> legalNextModeIndices(GameData gameData, Card card, UUID controllerId,
+                                              ChooseOneEffect modal, List<Integer> chosenModeIndices,
+                                              int maximumChoices, boolean kicked,
+                                              java.util.function.IntPredicate modeAllowed) {
+        return legalNextModeIndices(gameData, card, controllerId, modal, chosenModeIndices, maximumChoices,
+                modeAllowed, selection -> isLegalModalSelection(gameData, card, controllerId, modal, selection,
+                        maximumChoices, kicked));
     }
 
     /**
@@ -908,13 +920,30 @@ public class ExileFreeCastQueueSupport {
                 return true;
             }
             if (prepared.card().getMaxTargets() > 1) {
-                return exileCastTargetSupport.hasLegalTargetSet(gameData, prepared.card(), controllerId);
+                // Each target is judged by the modes chosen, as a cast of them judges it: a split half's targets are
+                // that half's alone (CR 709.3b).
+                return exileCastTargetSupport.hasLegalTargetSet(gameData, prepared.card(), controllerId,
+                        selectionEncoding(modal, chosenModeIndices, maximumChoices));
             }
             return !exileCastTargetSupport.firstSlotCandidates(
                     gameData, prepared.card(), prepared.effects(), controllerId).isEmpty();
         } catch (IllegalStateException | IllegalArgumentException ignored) {
             return false;
         }
+    }
+
+    /** The encoding of {@code chosenModeIndices} of {@code modal}, a cast that may choose up to {@code maximumChoices}. */
+    private static int selectionEncoding(ChooseOneEffect modal, List<Integer> chosenModeIndices, int maximumChoices) {
+        maximumChoices = Math.max(maximumChoices, modal.choicesMax());
+        int[] indices = chosenModeIndices.stream().mapToInt(Integer::intValue).toArray();
+        if (!modal.modesMayRepeat()) {
+            return ChooseOneEffect.encodeModeSelection(modal.choicesRequired(), maximumChoices, indices);
+        }
+        ChooseOneEffect castModal = maximumChoices == modal.choicesMax() ? modal : new ChooseOneEffect(
+                modal.options(), modal.optional(), modal.choicesRequired(), maximumChoices,
+                modal.allModesWhenOptionalCostPaid(), modal.modesMayRepeat(), null,
+                modal.modeCosts(), modal.modeBudget(), modal.choicesEqualModalXValue());
+        return castModal.encodeRepeatedSelection(indices);
     }
 
     /**
@@ -958,10 +987,7 @@ public class ExileFreeCastQueueSupport {
                 modal.options(), modal.optional(), modal.choicesRequired(), maximumChoices,
                 modal.allModesWhenOptionalCostPaid(), modal.modesMayRepeat(), null,
                 modal.modeCosts(), modal.modeBudget(), modal.choicesEqualModalXValue());
-        int[] indices = chosenModeIndices.stream().mapToInt(Integer::intValue).toArray();
-        int modeEncoding = modal.modesMayRepeat()
-                ? castModal.encodeRepeatedSelection(indices)
-                : ChooseOneEffect.encodeModeSelection(modal.choicesRequired(), maximumChoices, indices);
+        int modeEncoding = selectionEncoding(modal, chosenModeIndices, maximumChoices);
 
         Card runtimeCard = card.createRuntimeCopy();
         List<CardEffect> effects = new ArrayList<>(runtimeCard.getCastingCostsAndSpellEffects());

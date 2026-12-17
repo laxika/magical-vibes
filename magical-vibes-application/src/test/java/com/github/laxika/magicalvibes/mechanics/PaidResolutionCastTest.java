@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
@@ -171,11 +172,12 @@ class PaidResolutionCastTest extends BaseCardTest {
             resolvePaidCast(Subjects.exiledCards(null), List.of(), 0);
             harness.handleMayAbilityChosen(player1, true);
 
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-            assertThat(harness.promptText(player1)).contains("{2}");
+            // Short of the {2}, its caster may activate mana abilities before paying (CR 601.2g).
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                    .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
             harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(first));
             harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(second));
-            harness.handleMayAbilityChosen(player1, true);
+            harness.handleListChoice(player1, CastAnnouncer.PAY);
 
             assertCastFor(pyroclasm);
             assertThat(first.isTapped()).isTrue();
@@ -192,7 +194,7 @@ class PaidResolutionCastTest extends BaseCardTest {
 
             resolvePaidCast(Subjects.exiledCards(null), List.of(), 0);
             harness.handleMayAbilityChosen(player1, true);
-            harness.handleMayAbilityChosen(player1, false);
+            harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
             assertThat(gd.stack).noneMatch(entry -> entry.getCard() == pyroclasm);
             assertThat(gd.findExiledCard(pyroclasm.getId())).isNotNull();
@@ -209,7 +211,7 @@ class PaidResolutionCastTest extends BaseCardTest {
 
             resolvePaidCast(Subjects.exiledCards(null), List.of(), 4);
             harness.handleMayAbilityChosen(player1, true);
-            harness.handleListChoice(player1, "Tear — Destroy target enchantment");
+            // Wear has no artifact to target, so Tear, the only half that can be cast, is cast unasked (CR 709.3a).
             harness.handlePermanentChosen(player1, harness.getPermanentId(player2, "Angelic Chorus"));
 
             assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Tear"));
@@ -256,11 +258,12 @@ class PaidResolutionCastTest extends BaseCardTest {
             resolvePaidCast(Subjects.cardsInYourHand(null), List.of(pyroclasm), 0);
             harness.handleMayAbilityChosen(player1, true);
 
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-            assertThat(harness.promptText(player1)).contains("{2}");
+            // Short of the {2}, its caster may activate mana abilities before paying (CR 601.2g).
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                    .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
             harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(first));
             harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(second));
-            harness.handleMayAbilityChosen(player1, true);
+            harness.handleListChoice(player1, CastAnnouncer.PAY);
 
             assertCastFor(pyroclasm);
         }
@@ -274,7 +277,7 @@ class PaidResolutionCastTest extends BaseCardTest {
 
             resolvePaidCast(Subjects.cardsInYourHand(null), List.of(pyroclasm), 0);
             harness.handleMayAbilityChosen(player1, true);
-            harness.handleMayAbilityChosen(player1, false);
+            harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
             assertThat(gd.stack).noneMatch(entry -> entry.getCard() == pyroclasm);
             assertThat(gd.playerHands.get(player1.getId())).contains(pyroclasm);

@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -34,6 +35,7 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.ExileCastTargetSup
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
@@ -78,7 +80,8 @@ public class CastAnnouncer {
      * Announces the face {@code card} is cast as, before it moves (CR 712.8b): of the faces the effect lets it be cast
      * as ({@link CastSource.ResolutionCast#faces}), those that are nonland spells that may be cast from where it is,
      * each judged by its own characteristics (CR 601.3, 712.8c, 716.3a). With one, the request casts it; with two,
-     * its caster is asked and nothing is returned.
+     * its caster is asked and nothing is returned. A split card's half is a mode of its spell, so it is asked with
+     * the modes ({@link #announceModes}), each half judged there by its own characteristics (CR 709.3a).
      *
      * @return the request with its face announced, or {@code null} when its caster is asked
      * @throws IllegalStateException when no face can be cast
@@ -87,6 +90,9 @@ public class CastAnnouncer {
                                     CastSource source) {
         if (!request.isOpen(CastStep.FACE)) {
             return request;
+        }
+        if (SplitCardCastSupport.isSplitCard(card)) {
+            return withFace(request, SpellFace.CARD);
         }
         CastSource.ResolutionCast resolution = source.resolution();
         Map<String, Integer> faces = new LinkedHashMap<>();
@@ -131,17 +137,39 @@ public class CastAnnouncer {
             case ADVENTURE -> builder.adventure(true);
             case BACK_FACE -> builder.xValue(1);
             case CARD -> { }
+            case FIRST_HALF, SECOND_HALF -> throw new IllegalArgumentException("A split card's half is a mode");
         }
         return builder.build();
     }
 
-    /** The characteristics {@code card} is cast with as {@code face}, or {@code null} when it has no such face. */
+    /**
+     * The characteristics {@code card} is cast with as {@code face}, or {@code null} when it has no such face: a split
+     * card's half has that half's characteristics alone (CR 709.3b), and the card cast as itself both halves'
+     * (CR 702.102b).
+     */
     public static Card characteristics(Card card, SpellFace face) {
         return switch (face) {
             case CARD -> card;
             case ADVENTURE -> CastingPermissionService.adventureSpellCharacteristics(card);
             case BACK_FACE -> CastingPermissionService.modalBackFaceSpellCharacteristics(card);
+            case FIRST_HALF -> splitHalf(card, 0);
+            case SECOND_HALF -> splitHalf(card, 1);
         };
+    }
+
+    private static Card splitHalf(Card card, int index) {
+        if (!SplitCardCastSupport.isSplitCard(card)) {
+            return null;
+        }
+        Card half = card.createRuntimeCopy();
+        half.applySplitHalf(card.getSplitHalves().get(index));
+        return half;
+    }
+
+    /** The face the mode {@code modeIndex} of the split card {@code card} casts: a half, or both (fuse). */
+    static SpellFace splitFace(Card card, int modeIndex) {
+        return modeIndex == 0 ? SpellFace.FIRST_HALF
+                : modeIndex < card.getSplitHalves().size() ? SpellFace.SECOND_HALF : SpellFace.CARD;
     }
 
     /**
@@ -172,7 +200,7 @@ public class CastAnnouncer {
             request = request.answering(CastStep.KICKER);
         }
         ModeQuestion question = modeQuestion(gameData, playerId, physicalCard.getId(), face, modal, List.of(),
-                request.kicked());
+                request.kicked(), gameData.castSourceOf(playerId));
         if (question.offered().isEmpty()) {
             throw new IllegalStateException("No mode of the spell can be chosen");
         }
@@ -193,7 +221,7 @@ public class CastAnnouncer {
                          boolean finished) {
         ChooseOneEffect modal = modalOf(face);
         ModeQuestion question = modeQuestion(gameData, cast.player().getId(), cast.castCardId(), face, modal,
-                chosen, cast.request().kicked());
+                chosen, cast.request().kicked(), cast.castSource());
         if (finished || chosen.size() >= question.maximumChoices() || question.offered().isEmpty()) {
             if (!question.mayStop()) {
                 throw new IllegalStateException("Too few modes of the spell can be chosen");
@@ -230,26 +258,55 @@ public class CastAnnouncer {
     }
 
     /**
-     * The modes the cast may choose next after {@code chosen}, by label, and whether it may stop choosing: how many
-     * modes it chooses comes from {@code ExileFreeCastQueueSupport.modeCount}, which modes are legal from
-     * {@code ExileFreeCastQueueSupport.legalNextModeIndices} (each needs a legal target, CR 601.2c).
+     * The modes the cast from {@code source} may choose next after {@code chosen}, by label, and whether it may stop
+     * choosing: how many modes it chooses comes from {@code ExileFreeCastQueueSupport.modeCount}, which modes are legal
+     * from {@code ExileFreeCastQueueSupport.legalNextModeIndices} (each needs a legal target, CR 601.2c). A split
+     * card's half is offered as {@link #splitHalfMayBeCast} judges it.
      */
     private ModeQuestion modeQuestion(GameData gameData, UUID playerId, UUID cardId, Card face,
-                                      ChooseOneEffect modal, List<Integer> chosen, boolean kicked) {
+                                      ChooseOneEffect modal, List<Integer> chosen, boolean kicked,
+                                      CastSource source) {
         ExileFreeCastQueueSupport.ModeCount count = exileFreeCastQueueSupport.modeCount(gameData, playerId, face,
                 cardId, modal, kicked);
         if (count == null) {
             throw new IllegalStateException("The spell's modes can't be chosen");
         }
+        Card copy = face.createRuntimeCopy();
+        List<Integer> legal = SplitCardCastSupport.isSplitCard(face)
+                ? exileFreeCastQueueSupport.legalNextModeIndices(gameData, copy, playerId, count.modeChoice(), chosen,
+                count.maximumChoices(), kicked,
+                modeIndex -> splitHalfMayBeCast(gameData, playerId, face, modeIndex, source))
+                : exileFreeCastQueueSupport.legalNextModeIndices(gameData, copy, playerId, count.modeChoice(), chosen,
+                count.maximumChoices(), kicked);
         Map<String, Integer> offered = new LinkedHashMap<>();
-        for (int modeIndex : exileFreeCastQueueSupport.legalNextModeIndices(gameData, face.createRuntimeCopy(),
-                playerId, count.modeChoice(), chosen, count.maximumChoices(), kicked)) {
+        for (int modeIndex : legal) {
             offered.put(modal.options().get(modeIndex).label(), modeIndex);
         }
         int size = chosen.size();
         boolean mayStop = size >= count.modeChoice().choicesRequired() && (!count.requiredOrAllModes()
                 || size == count.modeChoice().choicesRequired() || size >= count.maximumChoices());
         return new ModeQuestion(offered, count.maximumChoices(), mayStop);
+    }
+
+    /**
+     * Whether the mode {@code modeIndex} of the split card {@code card} may be cast from {@code source}: the half it
+     * casts, judged alone (CR 709.3a), is one the effect lets the card be cast as and may be cast from there; both
+     * halves together only from its caster's own hand, by a card with fuse (CR 702.102a).
+     */
+    private boolean splitHalfMayBeCast(GameData gameData, UUID playerId, Card card, int modeIndex,
+                                       CastSource source) {
+        SpellFace face = splitFace(card, modeIndex);
+        CastSource.ResolutionCast resolution = source == null ? null : source.resolution();
+        if (resolution != null && !resolution.allows(face)) {
+            return false;
+        }
+        if (face == SpellFace.CARD && !(card.hasKeyword(Keyword.FUSE) && source instanceof CastSource.Hand hand
+                && playerId.equals(hand.ownerId()))) {
+            return false;
+        }
+        Card characteristics = characteristics(card, face);
+        return characteristics != null && faceMayBeCast(gameData, playerId, characteristics,
+                source == null ? Zone.HAND : source.zone());
     }
 
     private record ModeQuestion(Map<String, Integer> offered, int maximumChoices, boolean mayStop) {
@@ -319,10 +376,12 @@ public class CastAnnouncer {
             Card prepared = face.createRuntimeCopy();
             List<CardEffect> effects = new ArrayList<>(prepared.getCastingCostsAndSpellEffects());
             int xValue = request.xValue();
-            if (modalOf(face) != null) {
+            boolean modal = modalOf(face) != null;
+            if (modal) {
                 additionalSpellCostService.extractAndRemove(gameData, playerId, prepared, effects, false);
+                // Where it is cast from, a split card cast from its caster's hand fused, comes from the cast source.
                 xValue = spellCastingService.prepareModalSpellCast(gameData, playerId, prepared, effects,
-                        request.xValue(), false, request.kicked());
+                        request.xValue(), null, request.kicked());
             }
             if (needsTarget(prepared, effects)) {
                 List<UUID> candidates = exileCastTargetSupport.firstSlotCandidates(gameData, prepared, effects,
@@ -331,8 +390,10 @@ public class CastAnnouncer {
                     // "Up to N targets" with nothing to target is cast with none, unasked (CR 601.2c).
                     throw new CastStepStop(request.answering(CastStep.TARGETS), null);
                 }
+                // A modal spell's targets are judged by the modes chosen, which its request's X encodes.
                 boolean hasLegalTargets = prepared.getMaxTargets() > 1
-                        ? exileCastTargetSupport.hasLegalTargetSet(gameData, prepared, playerId)
+                        ? exileCastTargetSupport.hasLegalTargetSet(gameData, prepared, playerId,
+                        modal ? request.xValue() : null)
                         : !candidates.isEmpty();
                 if (!hasLegalTargets) {
                     throw new IllegalStateException("The spell has no legal target");

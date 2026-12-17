@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.cards.v.ValkiGodOfLies;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -105,18 +106,18 @@ class SolsticeRevelationsTest extends BaseCardTest {
     @DisplayName("A split card is offered by a half whose mana value is below the Mountain count, and cast only as it")
     void offersSplitCardByHalfWithinLimit() {
         addMountains(4);
-        harness.addToBattlefield(player1, new GrizzlyBears());
+        Permanent ownBears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         harness.addToBattlefield(player2, new GrizzlyBears());
         ThrashThreat thrashThreat = new ThrashThreat();
         castSolstice(List.of(thrashThreat));
 
-        // Thrash's mana value is 2, Threat's 4 and the whole card's 6 (CR 709.3a).
+        // Thrash's mana value is 2, Threat's 4 and the whole card's 6 (CR 709.3a): Thrash, the only half it may be
+        // cast as, is cast without a question and asks for its creature you control.
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
-                .containsExactly("Thrash — Target creature you control deals damage equal to its power to target "
-                        + "creature or planeswalker you don't control");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                .containsExactly(ownBears.getId());
     }
 
     @Test

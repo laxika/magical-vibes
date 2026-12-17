@@ -317,13 +317,13 @@ public class ExileFreeCastSupport {
                                   java.util.function.Predicate<Card> admits, boolean grantHaste,
                                   boolean returnToHandIfUnable, int baseGenericCost) {
         UUID exileCardId = card.getId();
-        if (SplitCardCastSupport.isSplitCard(card)) {
-            castSplitCard(gameData, player, card, returnToHandIfUnable, true, maxManaValue, admits, baseGenericCost);
-            return;
-        }
         ExiledCardEntry exiled = gameData.findExiledCard(exileCardId);
         if (exiled != null && castThroughSession(gameData, player, exiled, maxManaValue, admits,
                 haste(grantHaste, false), returnToHandIfUnable, true, baseGenericCost)) {
+            return;
+        }
+        if (SplitCardCastSupport.isSplitCard(card)) {
+            castSplitCard(gameData, player, card, returnToHandIfUnable, true, maxManaValue, admits, baseGenericCost);
             return;
         }
         java.util.Map<String, Integer> faces = admittedSpellFaces(gameData, card, maxManaValue, admits);
@@ -345,11 +345,12 @@ public class ExileFreeCastSupport {
     /**
      * Casts the exiled card {@code exiled} through the cast session (CR 608.2g), as one of its faces whose mana value
      * is at most {@code maxManaValue} and that {@code admits}, each judged by its own characteristics (CR 712.8c,
-     * 716.3a), without paying its mana cost or for {@code baseGenericCost} generic mana instead (CR 118.9). A card that
+     * 716.3a), a split card's halves each judged alone (CR 709.3a), without paying its mana cost or for
+     * {@code baseGenericCost} generic mana instead (CR 118.9). A card that
      * isn't cast goes to its owner's hand when {@code returnToHandIfUnable}, else stays exiled; a creature spell cast
      * gains {@code haste}. {@code completeInput} false casts inline, in a resolution that goes on by itself. Returns
-     * false, casting nothing, for a cast the session doesn't make yet: a land card (suspend plays it), a split card
-     * (family E of refactors entry 73), a modal double-faced card whose face is a mode of its spell, a card with no
+     * false, casting nothing, for a cast the session doesn't make yet: a land card (suspend plays it), a modal
+     * double-faced card whose face is a mode of its spell, a card with no
      * admitted spell face, and a face with an additional cost the session can't ask
      * ({@link SpellCastingService#sessionAsksEveryCastCost}).
      */
@@ -360,7 +361,7 @@ public class ExileFreeCastSupport {
         Card card = exiled.card();
         // A modal double-faced card whose spell chooses its face as a mode has its faces asked by that mode, which the
         // session doesn't ask yet.
-        if (card.hasType(CardType.LAND) || SplitCardCastSupport.isSplitCard(card)
+        if (card.hasType(CardType.LAND)
                 || card.isModalDoubleFaced() && card.getSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal)) {
             return false;
         }

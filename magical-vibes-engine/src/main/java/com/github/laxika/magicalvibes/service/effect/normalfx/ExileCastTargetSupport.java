@@ -179,10 +179,15 @@ public class ExileCastTargetSupport {
      * Greedy per-slot assignment is exact for the disjoint-filter spells cast through this path.
      */
     public boolean hasLegalTargetSet(GameData gameData, Card card, UUID controllerId) {
+        return hasLegalTargetSet(gameData, card, controllerId, null);
+    }
+
+    /** As above, each target judged by the modes {@code modeEncoding} selects, or by the card when null. */
+    public boolean hasLegalTargetSet(GameData gameData, Card card, UUID controllerId, Integer modeEncoding) {
         List<UUID> chosen = new ArrayList<>();
         int totalSlots = card.getMaxTargets();
         for (int slot = 0; slot < totalSlots; slot++) {
-            List<UUID> candidates = nextSlotCandidates(gameData, card, controllerId, chosen);
+            List<UUID> candidates = nextSlotCandidates(gameData, card, controllerId, chosen, modeEncoding);
             if (candidates.isEmpty()) {
                 // A slot beyond the required minimum (a gift-only or optional group) may stay empty.
                 return slot >= card.getMinTargets();

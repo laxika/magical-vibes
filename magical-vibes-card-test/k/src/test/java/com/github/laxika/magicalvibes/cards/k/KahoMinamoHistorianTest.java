@@ -161,10 +161,9 @@ class KahoMinamoHistorianTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        // Thrash's mana value is 2, Threat's 4 and the whole card's 6 (CR 709.3a, 709.4).
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
-                .containsExactly("Threat — Create a 4/4 red and green Beast creature token with trample");
-        harness.handleListChoice(player1, "Threat — Create a 4/4 red and green Beast creature token with trample");
+        // Thrash's mana value is 2, Threat's 4 and the whole card's 6 (CR 709.3a, 709.4): Threat, the only half it
+        // may be cast as, is cast without a question.
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getName()).contains("Threat");
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Beast");
@@ -186,9 +185,9 @@ class KahoMinamoHistorianTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
-                .containsExactly("Thrash — Target creature you control deals damage equal to its power to target "
-                        + "creature or planeswalker you don't control");
+        // Thrash, the half with mana value 2, is cast without a question and asks for its creature you control.
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                .containsExactly(kaho.getId());
     }
 
     @Test

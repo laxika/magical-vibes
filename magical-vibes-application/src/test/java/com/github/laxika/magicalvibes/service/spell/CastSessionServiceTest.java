@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
 import com.github.laxika.magicalvibes.cards.b.BitterTriumph;
 import com.github.laxika.magicalvibes.cards.b.Blaze;
 import com.github.laxika.magicalvibes.cards.b.BloodPet;
@@ -7,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.b.BoneShards;
 import com.github.laxika.magicalvibes.cards.b.BoneSplinters;
 import com.github.laxika.magicalvibes.cards.b.BurstLightning;
 import com.github.laxika.magicalvibes.cards.c.Counterspell;
+import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GravebaneZombie;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
@@ -14,6 +16,8 @@ import com.github.laxika.magicalvibes.cards.i.InscriptionOfAbundance;
 import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.t.ThrashThreat;
+import com.github.laxika.magicalvibes.cards.w.WearTear;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
@@ -23,6 +27,7 @@ import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
@@ -33,7 +38,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
+import java.util.EnumSet;
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -45,7 +52,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 @CardUsed({BitterTriumph.class, Blaze.class, BloodPet.class, BoneShards.class, BoneSplinters.class,
         com.github.laxika.magicalvibes.cards.c.ChillingGrasp.class,
         BurstLightning.class, Counterspell.class, GravebaneZombie.class, HillGiant.class, KalitasTraitorOfGhet.class,
-        GrizzlyBears.class, InscriptionOfAbundance.class, Mountain.class, Shock.class})
+        GrizzlyBears.class, InscriptionOfAbundance.class, Mountain.class, Shock.class, WearTear.class,
+        ThrashThreat.class, AngelicChorus.class, FountainOfYouth.class})
 @DisplayName("Cast session")
 class CastSessionServiceTest extends BaseCardTest {
 
@@ -1076,6 +1084,102 @@ class CastSessionServiceTest extends BaseCardTest {
 
             assertThat(gd.playerHands.get(player1.getId())).containsExactly(shock);
             assertThat(gd.gameLog).noneMatch(entry -> entry.plainText().contains("Shock"));
+        }
+    }
+
+    @Nested
+    @DisplayName("A split card")
+    class SplitCards {
+
+        private static final String WEAR = "Wear — Destroy target artifact";
+        private static final String TEAR = "Tear — Destroy target enchantment";
+        private static final String FUSE = "Fuse — Wear and then Tear";
+
+        private final Card wearTear = new WearTear();
+
+        private void artifactAndEnchantment() {
+            harness.addToBattlefield(player2, new FountainOfYouth());
+            harness.addToBattlefield(player2, new AngelicChorus());
+        }
+
+        private CastSource.ResolutionCast freeAs(SpellFace... faces) {
+            return new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST,
+                    EnumSet.of(faces[0], faces)).forGeneric(0);
+        }
+
+        @Test
+        @DisplayName("Is cast as the half its caster chooses, and only that half is put onto the stack")
+        void castAsTheChosenHalf() {
+            exiled(wearTear);
+            artifactAndEnchantment();
+            UUID chorusId = harness.getPermanentId(player2, "Angelic Chorus");
+
+            cast(wearTear, FOR_MANA_COST.forGeneric(0));
+
+            // Fuse applies only to a cast from its caster's hand (CR 702.102a).
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                    .containsExactly(WEAR, TEAR);
+            harness.handleListChoice(player1, TEAR);
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                    .containsExactly(chorusId);
+            harness.handlePermanentChosen(player1, chorusId);
+
+            assertThat(gd.stack).singleElement().satisfies(entry ->
+                    assertThat(entry.getCard().getName()).isEqualTo("Tear"));
+        }
+
+        @Test
+        @DisplayName("Is offered only as the halves the effect lets it be cast as, each judged alone")
+        void offeredOnlyAsAllowedHalves() {
+            exiled(wearTear);
+            artifactAndEnchantment();
+            UUID chorusId = harness.getPermanentId(player2, "Angelic Chorus");
+
+            cast(wearTear, freeAs(SpellFace.SECOND_HALF));
+
+            // Tear, the only half allowed, is cast without a question (CR 709.3a).
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                    .containsExactly(chorusId);
+        }
+
+        @Test
+        @DisplayName("Isn't offered as a half that has no legal target")
+        void halfWithoutTargetIsNotOffered() {
+            exiled(wearTear);
+            harness.addToBattlefield(player2, new AngelicChorus());
+
+            cast(wearTear, FOR_MANA_COST.forGeneric(0));
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                    .containsExactly(harness.getPermanentId(player2, "Angelic Chorus"));
+        }
+
+        @Test
+        @DisplayName("Cast from its caster's own hand, may be cast with both halves fused")
+        void fusedFromOwnHand() {
+            harness.setHand(player1, List.of(wearTear));
+            artifactAndEnchantment();
+
+            harness.inMutationScope(() -> session().castFromHand(gd, player1, player1.getId(), wearTear.getId(),
+                    FOR_MANA_COST.forGeneric(0), false));
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                    .containsExactly(WEAR, TEAR, FUSE);
+        }
+
+        @Test
+        @DisplayName("Cast as a half with a target in each of two groups, asks for the first group's target")
+        void halfWithTwoTargetGroups() {
+            Card thrashThreat = exiled(new ThrashThreat());
+            Permanent ownBears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            harness.addToBattlefield(player2, new GrizzlyBears());
+
+            cast(thrashThreat, freeAs(SpellFace.FIRST_HALF));
+
+            // Thrash: "target creature you control deals damage ... to target creature or planeswalker you don't
+            // control".
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                    .containsExactly(ownBears.getId());
         }
     }
 }

@@ -148,7 +148,8 @@ public class CastCardWithoutPayingManaCostIfAbleEffectHandler implements NormalE
 
     /**
      * Casts {@code card} from its caster's hand through the cast session (CR 608.2g), as any of its spell faces whose
-     * additional costs can be paid (CR 712.8c, 716.3a), without paying its mana cost; a card that isn't cast stays in
+     * additional costs can be paid (CR 712.8c, 716.3a), a split card's halves each judged alone (CR 709.3a), or both
+     * halves fused (CR 702.102a), without paying its mana cost; a card that isn't cast stays in
      * the hand. Returns false, casting nothing, for a card with a cost the session doesn't ask
      * ({@link SpellCastingService#sessionAsksEveryCastCostOfEveryFace}), a modal double-faced card whose face is a mode
      * of its spell, and a card with no face whose additional costs can be paid, which the legacy cast below makes or
@@ -187,6 +188,9 @@ public class CastCardWithoutPayingManaCostIfAbleEffectHandler implements NormalE
             return;
         }
         String playerName = caster.getUsername();
+        if (castThroughSession(gameData, caster, card)) {
+            return;
+        }
         if (SplitCardCastSupport.isSplitCard(card)) {
             hand.remove(cardIndex);
             if (!splitCardCastSupport.begin(gameData, new SplitCardCast(casterId, card, Zone.HAND, cardIndex,
@@ -194,9 +198,6 @@ public class CastCardWithoutPayingManaCostIfAbleEffectHandler implements NormalE
                 gameLogService.append(gameData, GameLog.builder().card(card)
                         .text(" has no half that can be cast and stays in " + playerName + "'s hand.").build());
             }
-            return;
-        }
-        if (castThroughSession(gameData, caster, card)) {
             return;
         }
         if (!libraryChoiceHandlerService.canCastRevealedFromHandWithoutPaying(gameData, casterId, card)) {

@@ -209,5 +209,18 @@ class CastAnnouncerTest {
 
             assertThat(SpellCastingService.sessionAsksEveryCastCost(card)).isFalse();
         }
+
+        @Test
+        @DisplayName("A modal spell with a mode that divides an amount among its targets isn't one either")
+        void modeDividingAnAmountIsNotAsked() {
+            Card card = new Card();
+            card.addSpellEffect(new com.github.laxika.magicalvibes.model.effect.ChooseOneEffect(List.of(
+                    new com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.ChooseOneOption("Prevent",
+                            new com.github.laxika.magicalvibes.model.effect.PreventDividedDamageEffect(3)),
+                    new com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.ChooseOneOption("Draw",
+                            new com.github.laxika.magicalvibes.model.effect.DrawCardEffect(1)))));
+
+            assertThat(SpellCastingService.sessionAsksEveryCastCost(card)).isFalse();
+        }
     }
 }
