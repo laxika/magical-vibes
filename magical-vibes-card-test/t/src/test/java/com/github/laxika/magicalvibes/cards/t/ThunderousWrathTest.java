@@ -185,6 +185,7 @@ class ThunderousWrathTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Without red mana the miracle cast is undone after its target, and the card stays in hand")
     void miracleCannotBeCastWithoutRedMana() {
         harness.setLibrary(player1, List.of(new ThunderousWrath()));
         harness.addMana(player1, ManaColor.COLORLESS, 1);
@@ -194,9 +195,11 @@ class ThunderousWrathTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, player2.getId());
 
         harness.assertInHand(player1, "Thunderous Wrath");
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(20);
     }
 }

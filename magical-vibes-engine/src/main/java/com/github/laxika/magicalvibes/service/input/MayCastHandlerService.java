@@ -2312,6 +2312,9 @@ public class MayCastHandlerService {
         int xReduction = ability.effects().stream().filter(MayCastForMiracleCostEffect.class::isInstance)
                 .map(MayCastForMiracleCostEffect.class::cast).mapToInt(MayCastForMiracleCostEffect::xReduction)
                 .findFirst().orElse(0);
+        if (castMiracleThroughSession(gameData, player, cardToCast, costStr, xReduction)) {
+            return;
+        }
         ManaCost cost = new ManaCost(costStr);
         ManaPool pool = gameData.playerManaPools.get(player.getId());
 
@@ -2343,6 +2346,31 @@ public class MayCastHandlerService {
 
         hand.remove(cardIndex);
         castCardFromHandPayingAlternateCost(gameData, player, cardToCast, costStr, "miracle", 0);
+    }
+
+    /**
+     * Casts {@code card}, in {@code player}'s hand, for its miracle cost {@code costStr} through the cast session: its
+     * own alternative cost, paid rather than its mana cost (CR 702.94a, 118.9), as the miracle trigger resolves
+     * (CR 608.2g); not cast, it stays in the hand. Returns false, casting nothing, for a miracle cost with an {X} or an
+     * X reduction (the session casts for a price with X 0, CR 107.3b), a card with a cost the session doesn't ask
+     * ({@link SpellCastingService#sessionAsksEveryCastCostOfEveryFace}), a modal double-faced card whose face is a
+     * mode of its spell, or one whose additional costs can't be paid, which the legacy cast makes or logs.
+     */
+    private boolean castMiracleThroughSession(GameData gameData, Player player, Card card, String costStr,
+                                              int xReduction) {
+        if (xReduction != 0 || new ManaCost(costStr).hasX()
+                || !SpellCastingService.sessionAsksEveryCastCostOfEveryFace(card)
+                || card.isModalDoubleFaced()
+                && card.getSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal)
+                || !additionalSpellCostService.satisfiable(gameData, player.getId(), card)) {
+            return false;
+        }
+        castSessionService.castFromHand(gameData, player, player.getId(), card.getId(),
+                new CastSource.ResolutionCast(false, false,
+                        GameData.ResolutionCastFollowUp.notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.HAND,
+                                player.getId(), null), java.util.EnumSet.of(SpellFace.CARD))
+                        .forOwnAlternativeCost(costStr), false);
+        return true;
     }
 
     /**

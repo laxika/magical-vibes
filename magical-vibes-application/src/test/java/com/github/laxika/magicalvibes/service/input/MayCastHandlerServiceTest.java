@@ -1396,6 +1396,37 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
+        @DisplayName("A miracle cost without X casts the card from hand through the cast session for that cost")
+        void miracleCostWithoutXGoesToTheCastSession() {
+            Card card = createSorcery("Temporal Mastery");
+            card.addSpellEffect(new DrawCardEffect(1));
+            gd.playerHands.get(PLAYER1_ID).add(card);
+
+            svc.handleMayCastForMiracleCost(gd, player1, true,
+                    new PendingMayAbility(card, PLAYER1_ID, List.of(), GameText.plain("miracle"), null, "{1}{U}"));
+
+            verify(castSessionService).castFromHand(eq(gd), eq(player1), eq(PLAYER1_ID), eq(card.getId()),
+                    argThat(cast -> "{1}{U}".equals(cast.replacementManaCost()) && cast.ownAlternativeCost()
+                            && cast.followUp().notCastDestination() == PayFreeCastCostIncreaseEffect.IfNotCast.HAND),
+                    eq(false));
+            assertThat(gd.playerHands.get(PLAYER1_ID)).contains(card);
+            assertThat(gd.stack).isEmpty();
+        }
+
+        @Test
+        @DisplayName("A miracle cost with X is left to the legacy cast, which asks X")
+        void miracleCostWithXStaysOnTheLegacyCast() {
+            Card card = entreat();
+            gd.playerManaPools.put(PLAYER1_ID, poolWith(2, 2));
+            when(potentialManaService.buildManaWindowPool(gd, PLAYER1_ID)).thenReturn(poolWith(2, 2));
+
+            svc.handleMayCastForMiracleCost(gd, player1, true,
+                    new PendingMayAbility(card, PLAYER1_ID, List.of(), GameText.plain("miracle"), null, "{X}{W}{W}"));
+
+            verifyNoInteractions(castSessionService);
+        }
+
+        @Test
         @DisplayName("Accepting the cast prompts for X instead of paying immediately")
         void acceptingPromptsForX() {
             Card card = entreat();

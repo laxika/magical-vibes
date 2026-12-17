@@ -200,5 +200,14 @@ class CastAnnouncerTest {
 
             assertThat(SpellCastingService.sessionAsksEveryCastCost(card)).isFalse();
         }
+
+        @Test
+        @DisplayName("A spell that divides an amount among its targets isn't one the session asks every choice of")
+        void dividedSpellIsNotAsked() {
+            Card card = new Card();
+            card.addSpellEffect(new com.github.laxika.magicalvibes.model.effect.PreventDividedDamageEffect(3));
+
+            assertThat(SpellCastingService.sessionAsksEveryCastCost(card)).isFalse();
+        }
     }
 }
