@@ -1549,6 +1549,47 @@ class MayCastHandlerServiceTest {
     }
 
     @Nested
+    @DisplayName("Casting a card from outside the game without paying its mana cost")
+    class OutsideGameFreeCast {
+
+        private Card sideboardCard(UUID ownerId) {
+            Card card = createSorcery("Sideboard Spell");
+            card.addSpellEffect(new DrawCardEffect(1));
+            gd.playerSideboards.put(ownerId, new ArrayList<>(List.of(card)));
+            when(gameQueryService.canCastSpellFromZone(gd, card, Zone.OUTSIDE_GAME, PLAYER1_ID)).thenReturn(true);
+            return card;
+        }
+
+        @Test
+        @DisplayName("A card from the caster's own sideboard goes to the cast session, staying outside the game if not cast")
+        void ownSideboardCardGoesToTheCastSession() {
+            Card card = sideboardCard(PLAYER1_ID);
+
+            svc.handleCastFromSideboardWithoutPayingManaCost(gd, player1, true, abilityFor(card), PLAYER1_ID);
+
+            verify(castSessionService).castDuringResolution(eq(gd), eq(player1), eq(card.getId()),
+                    argThat(cast -> "{0}".equals(cast.replacementManaCost())
+                            && cast.followUp().notCastDestination()
+                            == PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_OUTSIDE_GAME), eq(false));
+            assertThat(gd.proposedCastOfferRounds).containsKey(card.getId());
+            assertThat(gd.playerSideboards.get(PLAYER1_ID)).containsExactly(card);
+        }
+
+        @Test
+        @DisplayName("A card from another player's sideboard is left to the legacy cast")
+        void otherPlayersSideboardCardStaysOnTheLegacyCast() {
+            Card card = sideboardCard(PLAYER2_ID);
+
+            svc.handleCastFromSideboardWithoutPayingManaCost(gd, player1, true, abilityFor(card), PLAYER2_ID);
+
+            verifyNoInteractions(castSessionService);
+            assertThat(gd.stack).singleElement().satisfies(entry ->
+                    assertThat(entry.getOwnerIdOverride()).isEqualTo(PLAYER2_ID));
+            assertThat(gd.playerSideboards.get(PLAYER2_ID)).isEmpty();
+        }
+    }
+
+    @Nested
     @DisplayName("Casting a card from a specific graveyard")
     class SpecificGraveyardCast {
 

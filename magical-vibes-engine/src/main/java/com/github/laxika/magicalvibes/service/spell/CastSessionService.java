@@ -371,6 +371,13 @@ public class CastSessionService {
                                     + "'s graveyard.")));
             return;
         }
+        if (destination == PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_OUTSIDE_GAME) {
+            com.github.laxika.magicalvibes.service.OutsideGameCards.view(gameData, followUp.notCastZoneOwnerId())
+                    .stream().filter(card -> card.getId().equals(cardId)).findFirst()
+                    .ifPresent(outside -> gameLogService.append(gameData, GameLog.cardThen(outside,
+                            " isn't cast. It stays outside the game.")));
+            return;
+        }
         if (destination == PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_EXILED) {
             ExiledCardEntry exiled = gameData.findExiledCard(cardId);
             if (exiled != null) {
@@ -407,7 +414,8 @@ public class CastSessionService {
                 graveyardService.addCardToGraveyard(gameData, ownerId, card);
                 yield " It is put into its owner's graveyard.";
             }
-            case STAYS_EXILED, STAYS_IN_GRAVEYARD -> throw new IllegalStateException("A card that stays isn't moved");
+            case STAYS_EXILED, STAYS_IN_GRAVEYARD, STAYS_OUTSIDE_GAME ->
+                    throw new IllegalStateException("A card that stays isn't moved");
         };
         gameLogService.append(gameData, GameLog.cardThenUnlessHidden(hidden, card, " isn't cast." + where));
     }

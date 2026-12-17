@@ -12568,12 +12568,13 @@ public class SpellCastingService {
         if (card == null) {
             throw new IllegalStateException("Card not found outside the game");
         }
-        if (!gameData.mayPlayFromOutsideGame(source.cardId())) {
+        boolean resolution = source.resolution() != null;
+        // A cast an effect makes while it resolves has that effect as its permission (CR 608.2g).
+        if (!resolution && !gameData.mayPlayFromOutsideGame(source.cardId())) {
             throw new IllegalStateException("No permission to play this card from outside the game");
         }
         // A split card is judged by the half the cast chooses (CR 709.3a).
         face = selectedSplitModeCharacteristics(face, request.xValue());
-        boolean resolution = source.resolution() != null;
         if (!(resolution ? castingPermissionService.canCastDuringResolution(gameData, playerId, face)
                 : castingPermissionService.isSpellCastingAllowed(gameData, playerId, face))) {
             throw new IllegalStateException("Card is not playable");

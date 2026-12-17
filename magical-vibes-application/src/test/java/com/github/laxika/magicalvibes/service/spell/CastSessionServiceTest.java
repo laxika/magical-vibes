@@ -174,6 +174,44 @@ class CastSessionServiceTest extends BaseCardTest {
     }
 
     @Nested
+    @DisplayName("A cast from outside the game")
+    class FromOutsideTheGame {
+
+        private final Card shock = new Shock();
+
+        @Test
+        @DisplayName("A card an effect casts from its caster's sideboard needs no other permission and leaves it")
+        void castLeavesTheSideboardForTheStack() {
+            gd.playerSideboards.put(player1.getId(), new java.util.ArrayList<>(List.of(shock)));
+
+            cast(shock, FOR_MANA_COST.forGeneric(0));
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard()).isSameAs(shock);
+                assertThat(entry.getSourceZone()).isEqualTo(com.github.laxika.magicalvibes.model.Zone.OUTSIDE_GAME);
+            });
+            assertThat(gd.playerSideboards.get(player1.getId())).isEmpty();
+        }
+
+        @Test
+        @DisplayName("A card not cast stays outside the game, logged as not cast")
+        void notCastStaysOutsideTheGame() {
+            gd.playerSideboards.put(player1.getId(), new java.util.ArrayList<>(List.of(shock)));
+            harness.addMana(player1, ManaColor.RED, 1);
+
+            cast(shock, new CastSource.ResolutionCast(false, false,
+                    GameData.ResolutionCastFollowUp.notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_OUTSIDE_GAME,
+                            player1.getId(), null)).forGeneric(2));
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(shock);
+            assertThat(gd.gameLog.getLast().plainText()).isEqualTo("Shock isn't cast. It stays outside the game.");
+        }
+    }
+
+    @Nested
     @DisplayName("Optional targets")
     class OptionalTargets {
 

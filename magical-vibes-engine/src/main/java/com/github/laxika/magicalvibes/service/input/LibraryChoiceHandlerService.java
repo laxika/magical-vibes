@@ -5755,6 +5755,7 @@ public class LibraryChoiceHandlerService
             }
             case STAYS_EXILED -> " It stays exiled.";
             case STAYS_IN_GRAVEYARD -> " It stays in its owner's graveyard.";
+            case STAYS_OUTSIDE_GAME -> " It stays outside the game.";
             case GRAVEYARD -> {
                 graveyardService.addCardToGraveyard(gameData, zoneOwnerId, card);
                 yield " It is put into its owner's graveyard.";

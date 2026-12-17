@@ -2871,6 +2871,9 @@ public class MayCastHandlerService {
             return;
         }
 
+        if (castOutsideGameCardThroughSession(gameData, player, cardToCast, sideboardOwnerId, pendingEffectType)) {
+            return;
+        }
         if (SplitCardCastSupport.isSplitCard(cardToCast)) {
             sideboard.remove(cardIndex);
             if (splitCardCastSupport.begin(gameData, new SplitCardCast(player.getId(), cardToCast,
@@ -2950,6 +2953,34 @@ public class MayCastHandlerService {
         spellCastFinalizer.becomesCast(gameData, SpellCastFinalizer.BecomesCast.of(stackEntry, Zone.OUTSIDE_GAME)
                 .logged(GameLog.textCardText(playerName + " casts ", cardToCast, " without paying its mana cost.")));
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+    }
+
+    /**
+     * Casts {@code card}, outside the game in {@code player}'s own sideboard, without paying its mana cost through the
+     * cast session's outside-game source (CR 608.2g, 118.9); not cast, it stays outside the game. An offer of one card
+     * among several ({@code pendingEffectType} not null) withdraws the others once its spell is cast. Returns false,
+     * casting nothing, for another player's sideboard (the session's source reads its caster's own), a split card, a
+     * card with a cost the session doesn't ask
+     * ({@link SpellCastingService#sessionAsksEveryCastCostOfEveryFace}) or a modal double-faced card whose face is a
+     * mode of its spell, which the legacy cast makes.
+     */
+    private boolean castOutsideGameCardThroughSession(GameData gameData, Player player, Card card,
+                                                      UUID sideboardOwnerId,
+                                                      Class<? extends CardEffect> pendingEffectType) {
+        if (!player.getId().equals(sideboardOwnerId) || SplitCardCastSupport.isSplitCard(card)
+                || !SpellCastingService.sessionAsksEveryCastCostOfEveryFace(card)
+                || card.isModalDoubleFaced()
+                && card.getSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal)) {
+            return false;
+        }
+        CastOfferRounds.propose(gameData, card.getId(), null, null, pendingEffectType == null ? null
+                : pending -> pending.effects().stream().anyMatch(pendingEffectType::isInstance));
+        castSessionService.castDuringResolution(gameData, player, card.getId(),
+                new CastSource.ResolutionCast(false, false,
+                        GameData.ResolutionCastFollowUp.notCastTo(
+                                PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_OUTSIDE_GAME, player.getId(), null),
+                        java.util.EnumSet.of(SpellFace.CARD)).forGeneric(0), false);
+        return true;
     }
 
     /**
