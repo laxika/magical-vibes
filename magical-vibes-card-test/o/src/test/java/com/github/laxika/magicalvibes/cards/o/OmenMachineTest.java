@@ -25,6 +25,7 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import com.github.laxika.magicalvibes.cards.t.TeferiTimeRaveler;
@@ -489,9 +490,10 @@ class OmenMachineTest extends BaseCardTest {
         advanceToDraw(player1);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain));
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         assertThat(gd.stack).anyMatch(se -> se.getCard() == pyroclasm);
         assertThat(mountain.isTapped()).isTrue();
@@ -511,7 +513,7 @@ class OmenMachineTest extends BaseCardTest {
 
         advanceToDraw(player1);
         harness.passBothPriorities();
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
         assertThat(gd.findExiledCard(pyroclasm.getId())).isNotNull();
         assertThat(gd.stack).noneMatch(se -> se.getCard() == pyroclasm);
@@ -521,7 +523,7 @@ class OmenMachineTest extends BaseCardTest {
 
     @Test
     @CardUsed(BurstLightning.class)
-    @DisplayName("The spell it must cast may still be kicked: the kicker is offered before its target")
+    @DisplayName("The spell it must cast may still be kicked: the kicker is asked before its target")
     void mandatoryCastOffersTheKicker() {
         harness.addToBattlefield(player1, new OmenMachine());
         Card burst = new BurstLightning();
@@ -531,8 +533,7 @@ class OmenMachineTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 4);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, "Pay the kicker cost ({4})");
         harness.handlePermanentChosen(player1, player2.getId());
         harness.passBothPriorities();
 
@@ -543,7 +544,7 @@ class OmenMachineTest extends BaseCardTest {
 
     @Test
     @CardUsed(BurstLightning.class)
-    @DisplayName("Its kicker may be paid with mana from lands tapped while the kicker is offered")
+    @DisplayName("Its kicker is asked when only untapped lands can pay it, and they are tapped at the payment step")
     void kickerOfferedWhenPayableWithManaAbilities() {
         harness.addToBattlefield(player1, new OmenMachine());
         for (int i = 0; i < 4; i++) {
@@ -555,14 +556,19 @@ class OmenMachineTest extends BaseCardTest {
         advanceToDraw(player1);
         harness.passBothPriorities();
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly("Pay the kicker cost ({4})", "Don't pay the kicker cost");
+        harness.handleListChoice(player1, "Pay the kicker cost ({4})");
+        harness.handlePermanentChosen(player1, player2.getId());
+        // Mana abilities are activated at the payment step (CR 601.2g).
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
         for (int i = 0; i < gd.playerBattlefields.get(player1.getId()).size(); i++) {
             if (gd.playerBattlefields.get(player1.getId()).get(i).getCard().getName().equals("Mountain")) {
                 harness.tapPermanent(player1, i);
             }
         }
-        harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, player2.getId());
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player2.getId())).isEqualTo(16);
@@ -583,10 +589,11 @@ class OmenMachineTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, player2.getId());
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
         assertThat(gd.findExiledCard(shock.getId())).isNotNull();
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain));
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         assertThat(gd.stack.getLast().getCard()).isSameAs(shock);
         assertThat(gd.stack.getLast().getTargetId()).isEqualTo(player2.getId());
@@ -607,7 +614,7 @@ class OmenMachineTest extends BaseCardTest {
         advanceToDraw(player1);
         harness.passBothPriorities();
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
         assertThat(gd.findExiledCard(shock.getId())).isNotNull();
         assertThat(gd.stack).noneMatch(se -> se.getCard() == shock);
@@ -631,7 +638,8 @@ class OmenMachineTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.findExiledCard(shock.getId())).isNotNull();
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .filteredOn(line -> line.contains("can't be cast") || line.contains("declines"))
-                .containsExactly("Shock can't be cast: its cost increase isn't paid.");
+                .filteredOn(line -> line.contains("can't be cast") || line.contains("isn't cast")
+                        || line.contains("declines"))
+                .containsExactly("Shock isn't cast. It stays in exile.");
     }
 }

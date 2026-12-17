@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastSource;
+import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
@@ -681,6 +682,63 @@ class CastSessionServiceTest extends BaseCardTest {
 
             harness.assertLife(player2, 18);
             assertThat(gd.playerGraveyards.get(player1.getId())).contains(shock);
+        }
+
+        @Test
+        @DisplayName("Haste given until end of turn wears off as the turn ends")
+        void hasteUntilEndOfTurnWearsOff() {
+            Card bears = exiled(new GrizzlyBears());
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+            cast(bears, followedBy(GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST
+                    .withHaste(GameData.ResolutionCastFollowUp.Haste.UNTIL_END_OF_TURN)).forGeneric(0));
+            harness.passBothPriorities();
+            assertThat(gqs.hasKeyword(gd, findPermanent(player1, "Grizzly Bears"), Keyword.HASTE)).isTrue();
+            harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+            harness.passUntil(TurnStep.END_STEP);
+            harness.passBothPriorities();
+            harness.passUntil(TurnStep.PRECOMBAT_MAIN);
+
+            assertThat(gqs.hasKeyword(gd, findPermanent(player1, "Grizzly Bears"), Keyword.HASTE)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Suspend's haste lasts past the turn while its caster controls the creature")
+        void suspendHasteLastsWhileControlled() {
+            Card bears = exiled(new GrizzlyBears());
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+            cast(bears, followedBy(GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST
+                    .withHaste(GameData.ResolutionCastFollowUp.Haste.UNTIL_CONTROL_IS_LOST)).forGeneric(0));
+            harness.passBothPriorities();
+            assertThat(gqs.hasKeyword(gd, findPermanent(player1, "Grizzly Bears"), Keyword.HASTE)).isTrue();
+            int turn = gd.turnNumber;
+            harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
+            harness.passUntil(TurnStep.END_STEP);
+            harness.passBothPriorities();
+            harness.passUntil(TurnStep.PRECOMBAT_MAIN);
+
+            assertThat(gd.turnNumber).isGreaterThan(turn);
+            assertThat(gqs.hasKeyword(gd, findPermanent(player1, "Grizzly Bears"), Keyword.HASTE)).isTrue();
+        }
+
+        @Test
+        @DisplayName("A card exiled face down that isn't cast goes to its owner's hand unnamed in the log")
+        void faceDownCardNotCastIsNotNamed() {
+            Card shock = new Shock();
+            harness.setExile(player1, List.of());
+            gd.exiledCards.add(new ExiledCardEntry(shock, player1.getId(), null, true));
+            harness.setHand(player1, List.of());
+            harness.addToBattlefieldAndReturn(player1, new Mountain());
+
+            cast(shock, followedBy(notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.HAND)));
+            harness.handlePermanentChosen(player1, player2.getId());
+            harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
+
+            assertThat(gd.playerHands.get(player1.getId())).containsExactly(shock);
+            assertThat(gd.gameLog).noneMatch(entry -> entry.plainText().contains("Shock"));
         }
     }
 }

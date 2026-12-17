@@ -26,6 +26,7 @@ import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import com.github.laxika.magicalvibes.service.battle.BattleDefeatSupport;
 import java.util.List;
 import java.util.UUID;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -108,9 +109,10 @@ class InvasionOfAlaraTest extends BaseCardTest {
 
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(bears);
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
         declineRemainingCastOffers();
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();
@@ -140,11 +142,12 @@ class InvasionOfAlaraTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, bloodPet.getId());
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(bears);
         gs.activateAbility(gd, player1, gd.playerBattlefields.get(player1.getId()).indexOf(bloodPet), 0, null,
                 null, null);
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         assertThat(gd.stack.getLast().getCard()).isSameAs(shock);
         assertThat(gd.stack.getLast().getTargetId()).isEqualTo(bloodPet.getId());
@@ -168,7 +171,7 @@ class InvasionOfAlaraTest extends BaseCardTest {
 
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
         declineRemainingCastOffers();
 
         assertThat(gd.interaction.isAwaitingInput()).isTrue();

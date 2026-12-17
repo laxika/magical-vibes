@@ -5,7 +5,12 @@ import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
+import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.KickerEffect;
+import com.github.laxika.magicalvibes.model.effect.PayManaCost;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -135,6 +140,53 @@ class CastAnnouncerTest {
             assertThat(request.xValue()).isEqualTo(1);
             assertThat(request.modalXValue()).isEqualTo(2);
             assertThat(request.isOpen(CastStep.X)).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("Whether the cast session asks every cost of a face")
+    class SessionAsksEveryCastCost {
+
+        @Test
+        @DisplayName("A face with no additional cost and no kicker has every cost asked")
+        void noCostIsAsked() {
+            assertThat(SpellCastingService.sessionAsksEveryCastCost(new Card())).isTrue();
+        }
+
+        @Test
+        @DisplayName("A kicker that is only mana is asked")
+        void manaKickerIsAsked() {
+            Card card = new Card();
+            card.addStaticEffect(new KickerEffect("{4}"));
+
+            assertThat(CastAnnouncer.asksKicker(new KickerEffect("{4}"))).isTrue();
+            assertThat(SpellCastingService.sessionAsksEveryCastCost(card)).isTrue();
+        }
+
+        @Test
+        @DisplayName("A kicker that taps a permanent isn't asked, so the face isn't")
+        void tapKickerIsNotAsked() {
+            KickerEffect tap = KickerEffect.tap(new PermanentIsCreaturePredicate(), "an untapped creature");
+            Card card = new Card();
+            card.addStaticEffect(tap);
+
+            assertThat(CastAnnouncer.asksKicker(tap)).isFalse();
+            assertThat(SpellCastingService.sessionAsksEveryCastCost(card)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A kicker with {X} isn't asked")
+        void xKickerIsNotAsked() {
+            assertThat(CastAnnouncer.asksKicker(new KickerEffect("{X}"))).isFalse();
+        }
+
+        @Test
+        @DisplayName("An additional cost that exiles several graveyard cards isn't asked")
+        void severalObjectCostIsNotAsked() {
+            Card card = new Card();
+            card.addCastingCost(AnyOfCost.of(new ExileCardsFromGraveyardCost(2, null), new PayManaCost("{1}{W}")));
+
+            assertThat(SpellCastingService.sessionAsksEveryCastCost(card)).isFalse();
         }
     }
 }

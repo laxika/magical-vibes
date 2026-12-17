@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.spell;
 
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CastStep;
@@ -12,7 +13,6 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -59,14 +59,24 @@ public class CastSessionService {
      */
     public void castDuringResolution(GameData gameData, Player player, UUID cardId,
                                      CastSource.ResolutionCast resolution) {
+        castDuringResolution(gameData, player, cardId, resolution, false);
+    }
+
+    /**
+     * As above; {@code inline} when the effect casting it is still resolving and goes on by itself once this returns:
+     * a cast made or not made without asking anything then leaves the resolution to it, and only a cast that stopped
+     * to ask resumes the paused resolution once it ends.
+     */
+    public void castDuringResolution(GameData gameData, Player player, UUID cardId,
+                                     CastSource.ResolutionCast resolution, boolean inline) {
         CastSource source;
         try {
             source = spellCastingService.resolutionSource(gameData, player.getId(), cardId, resolution);
         } catch (IllegalStateException ex) {
-            castFailed(gameData, player, cardId, resolution);
+            castFailed(gameData, player, cardId, resolution, !inline);
             return;
         }
-        cast(gameData, player, openRequest(cardId), source);
+        cast(gameData, player, openRequest(cardId), source, !inline);
     }
 
     /**
@@ -76,25 +86,26 @@ public class CastSessionService {
      */
     public void castFromLibrary(GameData gameData, Player player, UUID ownerId, UUID cardId,
                                 CastSource.ResolutionCast resolution) {
-        cast(gameData, player, openRequest(cardId), new CastSource.Library(ownerId, cardId, resolution));
+        cast(gameData, player, openRequest(cardId), new CastSource.Library(ownerId, cardId, resolution), true);
     }
 
     private static CastRequest openRequest(UUID cardId) {
         return CastRequest.forCard(cardId).openSteps(EnumSet.allOf(CastStep.class)).build();
     }
 
-    private void cast(GameData gameData, Player player, CastRequest request, CastSource source) {
+    /** Makes the cast {@code request} announces so far; {@code resume} resumes the paused resolution once it ends. */
+    private void cast(GameData gameData, Player player, CastRequest request, CastSource source, boolean resume) {
         UUID cardId = request.cardId();
         Card castCard = spellCastingService.resolutionCastCard(gameData, player.getId(), source);
         boolean cast;
         try {
             cast = spellCastingService.castDuringResolution(gameData, player, request, source);
         } catch (IllegalStateException ex) {
-            castFailed(gameData, player, cardId, source.resolution());
+            castFailed(gameData, player, cardId, source.resolution(), resume);
             return;
         }
         if (cast) {
-            castMade(gameData, player.getId(), cardId, castCard, source.resolution().followUp());
+            castMade(gameData, player.getId(), cardId, castCard, source.resolution().followUp(), resume);
         }
     }
 
@@ -111,11 +122,11 @@ public class CastSessionService {
         try {
             cast = spellCastingService.castResolutionReplay(gameData, replay);
         } catch (IllegalStateException ex) {
-            castFailed(gameData, replay.player(), replay.castCardId(), resolution);
+            castFailed(gameData, replay.player(), replay.castCardId(), resolution, true);
             return;
         }
         if (cast) {
-            castMade(gameData, playerId, replay.castCardId(), castCard, resolution.followUp());
+            castMade(gameData, playerId, replay.castCardId(), castCard, resolution.followUp(), true);
         }
     }
 
@@ -132,7 +143,7 @@ public class CastSessionService {
         gameData.interaction.clearAwaitingInput();
         switch (context.step()) {
             case FACE -> cast(gameData, cast.player(), CastAnnouncer.withFace(cast.request(), SpellFace.values()[answer]),
-                    cast.castSource());
+                    cast.castSource(), true);
             case MODES -> {
                 boolean finished = answer == ChoiceContext.CastStepChoice.FINISH_MODES;
                 List<Integer> chosen = new ArrayList<>(context.chosenModes());
@@ -143,7 +154,7 @@ public class CastSessionService {
                 try {
                     request = castAnnouncer.nextMode(gameData, cast, context.face(), chosen, finished);
                 } catch (IllegalStateException ex) {
-                    castFailed(gameData, cast.player(), cast.castCardId(), cast.castSource().resolution());
+                    castFailed(gameData, cast.player(), cast.castCardId(), cast.castSource().resolution(), true);
                     return;
                 }
                 if (request != null) {
@@ -159,7 +170,7 @@ public class CastSessionService {
                     // Still short, it is asked again while mana abilities could add more mana.
                     payAndCast(gameData, cast);
                 } else {
-                    castFailed(gameData, cast.player(), cast.castCardId(), cast.castSource().resolution());
+                    castFailed(gameData, cast.player(), cast.castCardId(), cast.castSource().resolution(), true);
                 }
             }
             default -> throw new IllegalStateException("Not a step chosen from options: " + context.step());
@@ -214,9 +225,12 @@ public class CastSessionService {
         spellCastingService.completeCastAfterCostSacrificeAnswers(gameData, replay);
     }
 
-    /** "If you do": the effect's riders on the cast of {@code cardId} that was made, then the resolution goes on. */
+    /**
+     * "If you do": the effect's riders on the cast of {@code cardId} that was made, then the resolution goes on
+     * ({@code resume}: through the input epilogue).
+     */
     private void castMade(GameData gameData, UUID playerId, UUID cardId, Card castCard,
-                          GameData.ResolutionCastFollowUp followUp) {
+                          GameData.ResolutionCastFollowUp followUp, boolean resume) {
         if (castCard != null) {
             exileCastTargetSupport.resolveAfterSuccessfulCast(gameData, castCard, playerId,
                     followUp.sourcePermanentId(), followUp.afterSuccessfulCastEffect());
@@ -226,44 +240,54 @@ public class CastSessionService {
         }
         restIntoHand(gameData, followUp);
         discovered(gameData, playerId, followUp);
-        goOn(gameData, playerId, cardId, true, followUp);
+        goOn(gameData, playerId, cardId, true, followUp, resume);
     }
 
     /**
      * The paused resolution goes on after the cast of {@code cardId}, made or not ({@code made}): a search the cast was
-     * made during is picked up where it was left (Panglacial Wurm's rulings), else the resolution resumes.
+     * made during is picked up where it was left (Panglacial Wurm's rulings), else the resolution resumes when
+     * {@code resume} (an inline cast that asked nothing leaves it to the effect still resolving).
      */
     private void goOn(GameData gameData, UUID playerId, UUID cardId, boolean made,
-                      GameData.ResolutionCastFollowUp followUp) {
+                      GameData.ResolutionCastFollowUp followUp, boolean resume) {
         if (followUp.searchGoesOn() != null) {
             libraryChoiceHandlerService.continueSearchAfterCast(gameData, playerId, followUp.searchGoesOn(), cardId,
                     made);
             return;
         }
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        if (resume) {
+            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        }
     }
 
     /**
-     * Gives the creature spell just cast from {@code castCard} the haste and "At the beginning of the end step,
-     * sacrifice this creature" {@code followUp} grants it, with no duration, for the permanent it becomes; a
-     * noncreature spell gets neither.
+     * Gives the creature spell just cast from {@code castCard} the haste {@code followUp} grants it, for its duration,
+     * and "At the beginning of the end step, sacrifice this creature", with no duration, for the permanent it becomes;
+     * a noncreature spell gets neither.
      */
     private static void grantCreatureRiders(GameData gameData, Card castCard,
                                             GameData.ResolutionCastFollowUp followUp) {
-        if (!followUp.grantsHaste() && !followUp.sacrificedAtEndStep()) {
+        GameData.ResolutionCastFollowUp.Haste haste = followUp.haste();
+        if (haste == GameData.ResolutionCastFollowUp.Haste.NONE && !followUp.sacrificedAtEndStep()) {
             return;
         }
         UUID castCardId = castCard.getId();
         gameData.stack.stream()
-                .filter(entry -> entry.getEntryType() == StackEntryType.CREATURE_SPELL && entry.getCard() != null
+                .filter(entry -> !entry.getEntryType().isAbility() && entry.getCard() != null
+                        && entry.getCard().hasType(CardType.CREATURE)
                         && (castCardId.equals(entry.getCard().getId()) || entry.getPhysicalCard() != null
                         && castCardId.equals(entry.getPhysicalCard().getId())))
                 .reduce((earlier, later) -> later)
                 .ifPresent(spell -> {
                     UUID spellCardId = spell.getCard().getId();
-                    if (followUp.grantsHaste()) {
-                        gameData.spellsGrantedHasteOnEntry.add(spellCardId);
-                        gameData.spellsGrantedPermanentHasteOnEntry.add(spellCardId);
+                    switch (haste) {
+                        case UNTIL_END_OF_TURN -> gameData.spellsGrantedHasteOnEntry.add(spellCardId);
+                        case NO_DURATION -> {
+                            gameData.spellsGrantedHasteOnEntry.add(spellCardId);
+                            gameData.spellsGrantedPermanentHasteOnEntry.add(spellCardId);
+                        }
+                        case UNTIL_CONTROL_IS_LOST -> spell.setSuspendHasteOnEntry(true);
+                        case NONE -> { }
                     }
                     if (followUp.sacrificedAtEndStep()) {
                         gameData.spellsSacrificedAtEndStepOnEntry.add(spellCardId);
@@ -294,7 +318,17 @@ public class CastSessionService {
      */
     private void moveNotCastCard(GameData gameData, UUID cardId, GameData.ResolutionCastFollowUp followUp) {
         PayFreeCastCostIncreaseEffect.IfNotCast destination = followUp.notCastDestination();
-        if (destination == null || destination == PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_EXILED) {
+        if (destination == null) {
+            return;
+        }
+        // A card exiled face down is never named in the log (CR 406.3).
+        boolean hidden = gameData.isExiledFaceDown(cardId);
+        if (destination == PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_EXILED) {
+            ExiledCardEntry exiled = gameData.findExiledCard(cardId);
+            if (exiled != null) {
+                gameLogService.append(gameData, GameLog.cardThenUnlessHidden(hidden, exiled.card(),
+                        " isn't cast. It stays in exile."));
+            }
             return;
         }
         Card card = takeOutOfLibraryOrExile(gameData, cardId);
@@ -320,9 +354,9 @@ public class CastSessionService {
                 gameData.addCardToHand(ownerId, card);
                 yield " It is put into " + gameData.playerIdToName.get(ownerId) + "'s hand.";
             }
-            case STAYS_EXILED -> "";
+            case STAYS_EXILED -> throw new IllegalStateException("A card that stays in exile isn't moved");
         };
-        gameLogService.append(gameData, GameLog.cardThen(card, " isn't cast." + where));
+        gameLogService.append(gameData, GameLog.cardThenUnlessHidden(hidden, card, " isn't cast." + where));
     }
 
     private static Card takeOutOfLibraryOrExile(GameData gameData, UUID cardId) {
@@ -345,27 +379,35 @@ public class CastSessionService {
      * A cast that couldn't be made, reversed with nothing paid (CR 734.1): the effect's "if you don't" follows, or
      * else the card is put back as it was ({@link #undoUncastCard}).
      */
-    private void castFailed(GameData gameData, Player player, UUID cardId, CastSource.ResolutionCast resolution) {
+    private void castFailed(GameData gameData, Player player, UUID cardId, CastSource.ResolutionCast resolution,
+                            boolean resume) {
         log.info("Game {} - {} could not cast a card during a resolution", gameData.id, player.getUsername());
         CardEffect ifNotCast = resolution.followUp().ifNotCastEffect();
         if (ifNotCast != null) {
-            notCast(gameData, ifNotCast);
+            insertIfNotCast(gameData, ifNotCast);
+            if (resume) {
+                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            }
             return;
         }
         undoUncastCard(gameData, cardId, resolution.copy());
         moveNotCastCard(gameData, cardId, resolution.followUp());
         restIntoHand(gameData, resolution.followUp());
         discovered(gameData, player.getId(), resolution.followUp());
-        goOn(gameData, player.getId(), cardId, false, resolution.followUp());
+        goOn(gameData, player.getId(), cardId, false, resolution.followUp(), resume);
     }
 
     /** "If you don't": {@code ifNotCast} is put next in the paused resolution, which then goes on. */
     public void notCast(GameData gameData, CardEffect ifNotCast) {
+        insertIfNotCast(gameData, ifNotCast);
+        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+    }
+
+    private static void insertIfNotCast(GameData gameData, CardEffect ifNotCast) {
         StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
         if (pendingEntry != null && ifNotCast != null) {
             pendingEntry.insertEffectsToResolve(gameData.pendingEffectResolutionIndex, List.of(ifNotCast));
         }
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
     /**

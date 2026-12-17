@@ -54,7 +54,7 @@ class ChaosWandTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Chooses a mode and target before resolving a modal found spell")
+    @DisplayName("Casts a modal found spell as its only mode with a legal target, choosing that target first")
     void castsModalFoundSpellWithModeAndTarget() {
         activateWithLibrary(List.of(new Forest(), new FuneralCharm()));
         harness.setHand(player2, List.of(new Forest()));
@@ -62,9 +62,7 @@ class ChaosWandTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
-        harness.handleListChoice(player1, "Target player discards a card");
-
+        // With no creature to target, "Target player discards a card" is the only mode that can be chosen.
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, player2.getId());
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Funeral Charm")

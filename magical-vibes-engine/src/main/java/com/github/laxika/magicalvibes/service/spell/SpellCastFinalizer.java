@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.service.effect.normalfx.CastOfferRounds;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -118,6 +119,12 @@ public class SpellCastFinalizer {
         Zone castZone = cast.castZone() != null ? cast.castZone() : Zone.HAND;
         Card castCharacteristics = castCharacteristics(castEntry, card, cast.castModalBackFace());
 
+        // An offer from among several cards this cast took ends its round, before anything else is asked: the
+        // round's other offers are withdrawn (Shell of the Last Kappa's "cast a spell from among them").
+        if (castEntry != null && !castEntry.isCopy()) {
+            CastOfferRounds.cast(gameData, castEntry.getPhysicalCard() != null
+                    ? castEntry.getPhysicalCard().getId() : card.getId());
+        }
         if (castEntry != null) {
             castEntry.getGrantedKeywordsWhileOnStack()
                     .addAll(gameData.getSpellCastSplicedKeywords(card.getId()));

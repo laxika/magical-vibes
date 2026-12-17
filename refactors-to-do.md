@@ -145,6 +145,29 @@ session's own question. Deleted: `castCardFromLibraryWhileSearching` (three over
 `completeLibrarySearchCastAlternativeCostChoice` and `ChoiceContext.LibrarySearchCastAlternativeCostChoice`. Left: a
 Panglacial Wurm the search could also find is found, not offered to cast (`castOnlyCardIds`), as before.
 
+Run 3a (2026-12-17): family D, the single-card exile free casts (`ExileFreeCastSupport`: `castFromExile`, reached from
+suspend, Epochrasite, Omen Machine, Invasion of Alara, Jeleva, Krang, Kaho and the other "cast it without paying" exile
+effects, and `castAdmittedFace`), moved onto the session through `ExileFreeCastSupport.castThroughSession`: the faces
+are those its effect admits (mana value limit, card predicate), the card not cast stays exiled or goes to its owner's
+hand, and the follow-up's haste is now `ResolutionCastFollowUp.Haste`: until end of turn
+(`spellsGrantedHasteOnEntry`), no duration (the old `withCreatureRiders` haste) or, for suspend, until its caster loses
+control of the permanent (`setSuspendHasteOnEntry`, CR 702.62a). `CastSessionService.castDuringResolution` gained an
+inline form (`inline` true) for a cast made inside a resolution that then goes on by itself, so the session doesn't
+resume it a second time. A card not cast that stays in exile is now logged ("isn't cast. It stays in exile."), never
+named when it is face down (CR 406.3). An offer from among several exiled cards now withdraws its round's other offers
+as the spell becomes cast (`SpellCastFinalizer.becomesCast` calls `CastOfferRounds.cast`), so every route, the session
+included, ends the round. Players see: a cost increase is asked as the payment step ("Pay" / "Don't cast it") instead of
+a "may pay" prompt, a kicker as the session's kicker question, and mana abilities are activated at the payment step
+only (CR 601.2g), not while the kicker is announced; a modal spell with only one mode that can have a legal target is
+cast as that mode without asking. Still on the legacy path (`castThroughSession` returns false): a land card (suspend
+plays it), a split card (family E), a modal double-faced card whose spell chooses its face as a mode (Valki through
+Solstice Revelations or Beseech the Mirror), and a face with a cost the session doesn't ask: a cost that takes several
+objects (tapping several creatures, exiling two graveyard cards, forage) or a kicker whose cost isn't only mana
+(`SpellCastingService.sessionAsksEveryCastCost` now checks kickers too, `CastAnnouncer.asksKicker`). Family A's library
+routes now send such cards to the legacy path as well (`sessionAsksEveryCastCostOfEveryFace`; Blood Tribute's tap
+kicker, Soaring Stoneglider, Feed the Cycle). A face whose additional cost nothing can pay isn't offered (Beseech the
+Mirror's mandatory sacrifice).
+
 Family A is too big for one run. Its order: **2a** the session prerequisites: done (payment step, price, kicker on free
 casts, `CastSource.Library`, kicker before modes, cost way). **2b** a follow-up that carries family A's riders (the "if
 you don't" destination: library top, bottom, shuffled in, stays exiled, hand; haste; sacrifice at the end step; discover
@@ -185,7 +208,7 @@ put-back code).
 
 Order, one run each: the session skeleton, proven by moving the existing pipeline resolution casts onto it (`ExileResolutionCastSupport`
 first); A (library and
-cascade); C + D; B + F; E; then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
+cascade); C + D (D done in run 3a; C, `ExileFreeCastQueueSupport`, next); B + F; E; then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
 `FreeCastCostAnnouncementSupport`, `FreeCastCostIncreaseSupport`, the duplicated mode code and the `freeCast*` fields,
 collapse the prohibitions into `canCastDuringResolution`, and rewrite the free-cast entries of `casting-stack.md`.
 Estimated net deletion 6–9k lines. Players see the same prompts as today; no wire or frontend change (that is 73a, 73b).

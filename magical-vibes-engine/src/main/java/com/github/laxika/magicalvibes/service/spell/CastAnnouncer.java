@@ -445,14 +445,22 @@ public class CastAnnouncer {
     }
 
     /**
+     * Whether the cast session asks {@code kicker}: a kicker with a mana cost and no {X}; one with another cost
+     * (tapping or sacrificing a permanent, discarding, life) or an {X} isn't asked yet.
+     */
+    public static boolean asksKicker(KickerEffect kicker) {
+        return kicker.hasManaCost() && !new ManaCost(kicker.cost()).hasX()
+                && FreeCastCostAnnouncementSupport.nonManaKickerCosts(kicker).isEmpty();
+    }
+
+    /**
      * Whether the cast is offered {@code kicker}: a kicker of mana alone, with no {X}, that its caster could pay, with
      * the spell's mana cost when {@code paysManaCost} (CR 601.2b, 702.33a), and, when kicking the spell asks for
      * targets, with those targets.
      */
     private boolean offersKicker(GameData gameData, UUID playerId, Zone zone, Card face, KickerEffect kicker,
                                  boolean paysManaCost) {
-        return kicker.hasManaCost() && !new ManaCost(kicker.cost()).hasX()
-                && FreeCastCostAnnouncementSupport.nonManaKickerCosts(kicker).isEmpty()
+        return asksKicker(kicker)
                 && (paysManaCost
                 ? freeCastCostAnnouncementSupport.kickerPayableWithManaCost(gameData, playerId, face, zone, kicker)
                 : freeCastCostAnnouncementSupport.kickerPayable(gameData, playerId, face, zone, kicker))

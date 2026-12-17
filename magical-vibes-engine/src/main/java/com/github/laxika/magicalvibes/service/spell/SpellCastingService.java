@@ -72,6 +72,7 @@ import com.github.laxika.magicalvibes.model.RevealCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.SacrificeXPermanentsCastingCost;
 import com.github.laxika.magicalvibes.model.SpellTarget;
+import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TapUntappedPermanentsCost;
@@ -13105,6 +13106,32 @@ public class SpellCastingService {
             gameData.floatingEffectsOnPlayer(playerId, RevealTopCardGrantFreePlayUntilEndOfTurnEffect.class)
                     .forEach(gameData::endFloatingEffect);
         }
+    }
+
+    /**
+     * Whether the cast session asks, or needs no answer for, every additional cost of {@code face} cast from outside
+     * its caster's hand: it has none, or its costs are ones {@link #asksForUnnamedSourceCastCost} asks for, and each
+     * kicker it has is one the session asks ({@link CastAnnouncer#asksKicker}). A cost that takes several objects
+     * (tapping several creatures, exiling several graveyard cards) or a kicker with another cost than mana has no
+     * session question yet.
+     */
+    public static boolean sessionAsksEveryCastCost(Card face) {
+        return (face.getCastingCosts().isEmpty() || asksForUnnamedSourceCastCost(face))
+                && face.getStaticEffects().stream()
+                .filter(KickerEffect.class::isInstance)
+                .map(KickerEffect.class::cast)
+                .allMatch(CastAnnouncer::asksKicker);
+    }
+
+    /** {@link #sessionAsksEveryCastCost} for every face {@code card} may be cast as (CR 712.8c, 716.3a). */
+    public static boolean sessionAsksEveryCastCostOfEveryFace(Card card) {
+        for (SpellFace face : SpellFace.values()) {
+            Card characteristics = CastAnnouncer.characteristics(card, face);
+            if (characteristics != null && !sessionAsksEveryCastCost(characteristics)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

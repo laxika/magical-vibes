@@ -1410,7 +1410,8 @@ public class LibraryChoiceHandlerService
             // library searches cast from the library.
             boolean inExile = gameData.exiledCards.stream()
                     .anyMatch(exiled -> exiled.card().getId().equals(chosenCard.getId()));
-            if (!com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport.isSplitCard(chosenCard)) {
+            if (!com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport.isSplitCard(chosenCard)
+                && SpellCastingService.sessionAsksEveryCastCostOfEveryFace(chosenCard)) {
                 castThroughSession(gameData, player, chosenCard, inExile, deckOwnerId, Set.of(), 0,
                         inExile ? IfNotCast.STAYS_EXILED : shuffleAfterSelection ? IfNotCast.LIBRARY_SHUFFLED_IN
                                 : IfNotCast.LIBRARY_BOTTOM, grantHaste, sacrificeAtEndStep);
@@ -4625,7 +4626,8 @@ public class LibraryChoiceHandlerService
         IfNotCast ifNotCast = castFromExile && (restToExile || restStays) ? IfNotCast.STAYS_EXILED
                 : !castFromExile && restStays ? IfNotCast.LIBRARY_TOP : IfNotCast.LIBRARY_BOTTOM;
         Zone sourceZone = castFromExile ? Zone.EXILE : Zone.LIBRARY;
-        if (!com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport.isSplitCard(chosenCard)) {
+        if (!com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport.isSplitCard(chosenCard)
+                && SpellCastingService.sessionAsksEveryCastCostOfEveryFace(chosenCard)) {
             castThroughSession(gameData, player, chosenCard, castFromExile, deckOwnerId, chosenFaces,
                     baseGenericCost, ifNotCast, grantHaste, sacrificeAtEndStep);
             return;
@@ -4888,8 +4890,7 @@ public class LibraryChoiceHandlerService
         }
 
         sourceCards.removeIf(card -> card.getId().equals(discovered.getId()));
-        if (cast && !discovered.getCastingCosts().isEmpty()
-                && !SpellCastingService.asksForUnnamedSourceCastCost(discovered)) {
+        if (cast && !SpellCastingService.sessionAsksEveryCastCostOfEveryFace(discovered)) {
             // An additional cost the cast session doesn't ask for yet (tapping several permanents) is paid through
             // the free-cast queue, which asks for it; a card that isn't cast is put into the discoverer's hand.
             putExiledCardsOnBottom(gameData, deck, sourceCards);
@@ -4937,7 +4938,8 @@ public class LibraryChoiceHandlerService
             return;
         }
 
-        if (!com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport.isSplitCard(chosenCard)) {
+        if (!com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport.isSplitCard(chosenCard)
+                && SpellCastingService.sessionAsksEveryCastCostOfEveryFace(chosenCard)) {
             // Cast from exile; the rest, and the card if it isn't cast, are put into the hand afterwards.
             List<UUID> rest = sourceCards.stream().map(Card::getId)
                     .filter(id -> !id.equals(chosenCard.getId())).toList();

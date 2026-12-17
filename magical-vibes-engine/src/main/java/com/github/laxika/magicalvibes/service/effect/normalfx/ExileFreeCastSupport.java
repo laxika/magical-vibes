@@ -6,6 +6,8 @@ import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CastSource;
+import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.FreeCastKickerOffer;
 import com.github.laxika.magicalvibes.model.ManaCost;
@@ -26,6 +28,8 @@ import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
+import com.github.laxika.magicalvibes.service.spell.CastSessionService;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -78,6 +82,9 @@ public class ExileFreeCastSupport {
     private FreeCastCostIncreaseSupport freeCastCostIncreaseSupport;
     @org.springframework.beans.factory.annotation.Autowired @Lazy
     private PredicateEvaluationService predicateEvaluationService;
+
+    @org.springframework.beans.factory.annotation.Autowired @Lazy
+    private CastSessionService castSessionService;
 
     // @Lazy mirrors ParadigmCastSupport: breaks cycles through InputCompletionService/PlayerInputService.
     public ExileFreeCastSupport(GameLogService gameLogService,
@@ -171,6 +178,10 @@ public class ExileFreeCastSupport {
                                boolean returnToHandIfUnable, boolean suspendHaste, boolean completeInput,
                                int baseGenericCost) {
         ExiledCardEntry exiled = gameData.findExiledCard(exileCardId);
+        if (exiled != null && castThroughSession(gameData, player, exiled, Integer.MAX_VALUE, face -> true,
+                haste(grantHaste, suspendHaste), returnToHandIfUnable, completeInput, baseGenericCost)) {
+            return;
+        }
         java.util.Map<String, Integer> faces = exiled == null
                 || !exiled.card().getCastingOption(AdventureCast.class).isPresent()
                 && !castsModalBackFaceWithoutMode(exiled.card())
@@ -310,6 +321,11 @@ public class ExileFreeCastSupport {
             castSplitCard(gameData, player, card, returnToHandIfUnable, true, maxManaValue, admits, baseGenericCost);
             return;
         }
+        ExiledCardEntry exiled = gameData.findExiledCard(exileCardId);
+        if (exiled != null && castThroughSession(gameData, player, exiled, maxManaValue, admits,
+                haste(grantHaste, false), returnToHandIfUnable, true, baseGenericCost)) {
+            return;
+        }
         java.util.Map<String, Integer> faces = admittedSpellFaces(gameData, card, maxManaValue, admits);
         if (faces.isEmpty()) {
             if (returnToHandIfUnable) returnExiledCardToHand(gameData, exileCardId);
@@ -324,6 +340,62 @@ public class ExileFreeCastSupport {
                             false, true, baseGenericCost),
                     new ArrayList<>(faces.keySet()), "Choose which spell to cast."));
         }
+    }
+
+    /**
+     * Casts the exiled card {@code exiled} through the cast session (CR 608.2g), as one of its faces whose mana value
+     * is at most {@code maxManaValue} and that {@code admits}, each judged by its own characteristics (CR 712.8c,
+     * 716.3a), without paying its mana cost or for {@code baseGenericCost} generic mana instead (CR 118.9). A card that
+     * isn't cast goes to its owner's hand when {@code returnToHandIfUnable}, else stays exiled; a creature spell cast
+     * gains {@code haste}. {@code completeInput} false casts inline, in a resolution that goes on by itself. Returns
+     * false, casting nothing, for a cast the session doesn't make yet: a land card (suspend plays it), a split card
+     * (family E of refactors entry 73), a modal double-faced card whose face is a mode of its spell, a card with no
+     * admitted spell face, and a face with an additional cost the session can't ask
+     * ({@link SpellCastingService#sessionAsksEveryCastCost}).
+     */
+    private boolean castThroughSession(GameData gameData, Player player, ExiledCardEntry exiled, int maxManaValue,
+                                       java.util.function.Predicate<Card> admits,
+                                       GameData.ResolutionCastFollowUp.Haste haste, boolean returnToHandIfUnable,
+                                       boolean completeInput, int baseGenericCost) {
+        Card card = exiled.card();
+        // A modal double-faced card whose spell chooses its face as a mode has its faces asked by that mode, which the
+        // session doesn't ask yet.
+        if (card.hasType(CardType.LAND) || SplitCardCastSupport.isSplitCard(card)
+                || card.isModalDoubleFaced() && card.getSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal)) {
+            return false;
+        }
+        java.util.Set<SpellFace> faces = java.util.EnumSet.noneOf(SpellFace.class);
+        for (SpellFace face : SpellFace.values()) {
+            Card characteristics = CastAnnouncer.characteristics(card, face);
+            if (characteristics == null || characteristics.hasType(CardType.LAND)
+                    || gameData.manaValueOf(characteristics) > maxManaValue || !admits.test(characteristics)) {
+                continue;
+            }
+            if (!SpellCastingService.sessionAsksEveryCastCost(characteristics)) {
+                return false;
+            }
+            // A face whose additional cost nothing can pay leads nowhere, so it isn't offered.
+            if (additionalSpellCostService.satisfiableWithoutManaCost(gameData, player.getId(), characteristics)) {
+                faces.add(face);
+            }
+        }
+        if (faces.isEmpty()) {
+            return false;
+        }
+        GameData.ResolutionCastFollowUp followUp = GameData.ResolutionCastFollowUp.notCastTo(returnToHandIfUnable
+                        ? PayFreeCastCostIncreaseEffect.IfNotCast.HAND : PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_EXILED,
+                exiled.ownerId(), null).withHaste(haste);
+        castSessionService.castDuringResolution(gameData, player, card.getId(),
+                new CastSource.ResolutionCast(false, false, followUp, faces).forGeneric(baseGenericCost),
+                !completeInput);
+        return true;
+    }
+
+    /** The haste a creature spell cast from exile gains: suspend's (CR 702.62a), else until end of turn, or none. */
+    private static GameData.ResolutionCastFollowUp.Haste haste(boolean grantHaste, boolean suspendHaste) {
+        return suspendHaste ? GameData.ResolutionCastFollowUp.Haste.UNTIL_CONTROL_IS_LOST
+                : grantHaste ? GameData.ResolutionCastFollowUp.Haste.UNTIL_END_OF_TURN
+                : GameData.ResolutionCastFollowUp.Haste.NONE;
     }
 
     public void completeFaceChoice(GameData gameData, Player player, String choice,
