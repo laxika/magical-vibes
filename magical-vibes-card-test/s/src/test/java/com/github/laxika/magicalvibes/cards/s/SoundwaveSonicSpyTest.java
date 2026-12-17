@@ -127,8 +127,9 @@ class SoundwaveSonicSpyTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(harness.promptText(player1)).startsWith("Pay the kicker cost ({4})");
-        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly("Pay the kicker cost ({4})", "Don't pay the kicker cost");
+        harness.handleListChoice(player1, "Pay the kicker cost ({4})");
 
         assertThat(soundwave.isTransformed()).isTrue();
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Saproling Migration")
@@ -152,7 +153,7 @@ class SoundwaveSonicSpyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 4);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, "Don't pay the kicker cost");
 
         assertThat(soundwave.isTransformed()).isTrue();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(4);

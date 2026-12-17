@@ -256,10 +256,7 @@ class DemilichTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.handleMayAbilityChosen(player1, true);
 
-        // Only Wear's cost can be paid with this mana, so only Wear is offered (CR 601.2h).
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
-                .containsExactly("Wear — Destroy target artifact");
-        harness.handleListChoice(player1, "Wear — Destroy target artifact");
+        // Only Wear's cost can be paid with this mana, so Wear is cast without a question (CR 601.2h).
         // Demilich's trigger is still resolving while the copy is cast (CR 608.2g, 608.2n).
         assertThat(gd.stack).extracting(entry -> entry.getCard().getName()).containsExactly("Demilich");
         harness.handlePermanentChosen(player1, fountainId);

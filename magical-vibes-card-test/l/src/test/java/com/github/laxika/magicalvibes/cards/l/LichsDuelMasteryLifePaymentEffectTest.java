@@ -985,14 +985,8 @@ class LichsDuelMasteryLifePaymentEffectTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        var halves = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
-        harness.handleListChoice(player1, halves.options().stream()
-                .filter(option -> option.startsWith("Toil")).findFirst().orElseThrow());
-        if (gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class) == null
-                || !gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options()
-                .contains("Exile it")) {
-            harness.handlePermanentChosen(player1, player2.getId());
-        }
+        // Only Toil's {2}{B} can be paid with the mana left, so Toil is cast without a half question.
+        harness.handlePermanentChosen(player1, player2.getId());
 
         assertMasteryAsked(player1);
         harness.assertLife(player1, 20);

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.y;
 
+import com.github.laxika.magicalvibes.cards.b.BrazenBorrower;
 import com.github.laxika.magicalvibes.cards.c.CruxOfFate;
 import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
 import com.github.laxika.magicalvibes.cards.f.Fling;
@@ -19,6 +20,7 @@ import com.github.laxika.magicalvibes.cards.w.WearTear;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -38,6 +40,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class YourWishIsMyCommandTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Offers only the instant and sorcery cards of the sideboard")
     void offersOnlyInstantAndSorcerySideboardCards() {
         Card instant = new Opt();
         Card creature = new GrizzlyBears();
@@ -53,6 +56,7 @@ class YourWishIsMyCommandTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Casting an offered instant pays its mana cost")
     void acceptsAnInstantAndCastsItForItsNormalCost() {
         Card instant = new Opt();
         gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(instant)));
@@ -68,6 +72,7 @@ class YourWishIsMyCommandTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A declined card stays in the sideboard")
     void decliningLeavesTheSideboardCardOutsideTheGame() {
         Card instant = new Opt();
         gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(instant)));
@@ -80,6 +85,7 @@ class YourWishIsMyCommandTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An instant whose mana cost can't be paid isn't cast")
     void cannotCastAnInstantWithoutPayingItsManaCost() {
         Card instant = new Opt();
         gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(instant)));
@@ -93,6 +99,7 @@ class YourWishIsMyCommandTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining one offered card still lets the next one be cast")
     void canDeclineTheFirstEligibleCardAndCastOnlyTheSecond() {
         Card first = new Opt();
         Card second = new Opt();
@@ -110,6 +117,7 @@ class YourWishIsMyCommandTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An empty sideboard offers nothing to cast")
     void emptySideboardLeavesNoCastOffer() {
         gd.playerSideboards.put(player1.getId(), new ArrayList<>());
 
@@ -121,6 +129,7 @@ class YourWishIsMyCommandTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A modal spell may choose one more mode, still paying its mana cost")
     void choosingAnAdditionalModeStillPaysManaAndRemovesTheSideboardCard() {
         Card spell = new CruxOfFate();
         gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(spell)));
@@ -141,6 +150,7 @@ class YourWishIsMyCommandTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A modal spell whose mana cost can't be paid stays in the sideboard once its modes are chosen")
     void choosingOnlyTheNormalModeStillRequiresPayingMana() {
         Card spell = new CruxOfFate();
         gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(spell)));
@@ -156,6 +166,7 @@ class YourWishIsMyCommandTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A spell choosing two modes is cast from outside the game for its mana cost")
     void choosingTwoNormalModesStillPaysManaAndUsesTheSideboardZone() {
         Card spell = new OjutaisCommand();
         gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(spell)));
@@ -180,6 +191,7 @@ class YourWishIsMyCommandTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A sideboard spell with {X} is cast for a chosen nonzero X")
     void canChooseAndPayANonzeroXForASideboardSpell() {
         Card spell = new MindSpring();
         gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(spell)));
@@ -200,6 +212,7 @@ class YourWishIsMyCommandTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A sideboard spell's mandatory sacrifice cost is paid")
     void canPayAMandatoryCreatureSacrificeForASideboardSpell() {
         Card spell = new Fling();
         var creature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -222,6 +235,7 @@ class YourWishIsMyCommandTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A cast that fails leaves no permission to cast the card later")
     void unsuccessfulTargetedCastDoesNotGrantPermissionToCastLater() {
         Card spell = new Shock();
         gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(spell)));
@@ -328,6 +342,33 @@ class YourWishIsMyCommandTest extends BaseCardTest {
         assertThat(gd.stack.getLast().getCard()).isSameAs(journey);
     }
 
+    @Test
+    @DisplayName("An adventurer card is cast as its instant Adventure, the only part that is an instant or sorcery")
+    @CardUsed(BrazenBorrower.class)
+    void castsAnAdventurerCardAsItsInstantAdventure() {
+        Card borrower = new BrazenBorrower();
+        gd.playerSideboards.put(player1.getId(), new ArrayList<>(List.of(borrower)));
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+        castWish();
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.handleMayAbilityChosen(player1, true);
+        // Cast as an Adventure, only Petty Theft's characteristics are evaluated (CR 716.3a).
+        harness.handlePermanentChosen(player1, bears.getId());
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.getPhysicalCard()).isSameAs(borrower);
+            assertThat(entry.isCastWithAdventure()).isTrue();
+            assertThat(entry.getSourceZone()).isEqualTo(Zone.OUTSIDE_GAME);
+        });
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        harness.passBothPriorities();
+
+        harness.assertNotOnBattlefield(player2, "Grizzly Bears");
+        assertThat(gd.getPlayerExiledCards(player1.getId())).contains(borrower);
+    }
+
     private void castWish() {
         harness.castFromHand(player1, new YourWishIsMyCommand(), "{1}{U}");
         harness.passBothPriorities();
@@ -347,10 +388,8 @@ class YourWishIsMyCommandTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.handleMayAbilityChosen(player1, true);
 
-        // Tear's {W} can't be paid, and fuse applies only from a hand (CR 702.102a).
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
-                .containsExactly("Wear — Destroy target artifact");
-        harness.handleListChoice(player1, "Wear — Destroy target artifact");
+        // Tear's {W} can't be paid, and fuse applies only from a hand (CR 702.102a), so Wear is cast without a
+        // question.
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(wearTear.getId()));
         harness.handlePermanentChosen(player1, fountainId);
 
@@ -393,14 +432,12 @@ class YourWishIsMyCommandTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.handleMayAbilityChosen(player1, true);
 
-        // Demand needs {U}, so only Supply can be paid for (CR 601.2h).
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
-                .containsExactly("Supply — Create X 1/1 green Saproling creature tokens");
-        harness.handleListChoice(player1, "Supply — Create X 1/1 green Saproling creature tokens");
-
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
-                .containsExactly("0", "1", "2");
-        harness.handleListChoice(player1, "2");
+        // Demand needs {U}, so only Supply can be paid for (CR 601.2h): it is cast without a question, its X
+        // announced against what is left after its {G}{W}.
+        PendingInteraction.XValueChoice x = gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class);
+        assertThat(x.minValue()).isZero();
+        assertThat(x.maxValue()).isEqualTo(2);
+        harness.handleXValueChosen(player1, 2);
 
         assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Supply");
         assertThat(gd.stack.getLast().getXValue()).isEqualTo(2);

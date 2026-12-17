@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.SplitCardCast;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.ExilePlayCostModifier;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -12,6 +14,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
@@ -21,9 +24,12 @@ import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
+import com.github.laxika.magicalvibes.service.spell.CastSessionService;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -31,8 +37,10 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 /**
- * Starts a cast of a copy that is currently in exile, optionally using a specified mana cost. A
- * split card's copy is cast through {@link SplitCardCastSupport}, so its half is chosen as it is cast.
+ * Starts a cast of a copy that is currently in exile, optionally using a specified mana cost. The cast session makes
+ * it ({@link #castCopyThroughSession}), its caster announcing face, modes, kicker, X and targets as the cast asks for
+ * them; a copy with a cost the session doesn't ask stays on the legacy cast below, a split card's copy through
+ * {@link SplitCardCastSupport}, so its half is chosen as it is cast.
  */
 @Slf4j
 @Component
@@ -55,6 +63,9 @@ public class ExileNormalCostCopySupport {
     @Autowired
     @Lazy
     private ManaSpendRules manaSpendRules;
+    @Autowired
+    @Lazy
+    private CastSessionService castSessionService;
 
     public ExileNormalCostCopySupport(GameLogService gameLogService,
                                       @Lazy PlayerInputService playerInputService,
@@ -97,6 +108,10 @@ public class ExileNormalCostCopySupport {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
+        if (castCopyThroughSession(gameData, player, copy, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST,
+                manaCostOverride, " cannot be cast from exile.")) {
+            return;
+        }
         if (!exileFreeCastQueueSupport.castableFromExile(gameData, player.getId(), copy)) {
             gameData.removeFromExile(copy.getId());
             gameLogService.append(gameData, GameLog.cardThen(copy, " cannot be cast from exile."));
@@ -122,6 +137,34 @@ public class ExileNormalCostCopySupport {
             return;
         }
         continueCast(gameData, player, copy, 0);
+    }
+
+    /**
+     * Casts {@code copy}, in exile, through the cast session while an effect resolves (CR 608.2g, 707.12), as each
+     * nonland face it may be cast as from the zone it was created in (CR 712.8b, 716.3), for {@code price} instead of its
+     * mana cost (CR 118.9; {@code "{0}"} for "without paying its mana cost", {@code null} for its own), with
+     * {@code followUp}'s "if you do" riders once it is cast. A copy that can't be cast ceases to exist (CR 707.10a):
+     * one with no face to cast now is logged with {@code cantCastReason}. Returns false, casting nothing, for a copy
+     * the session doesn't cast ({@link SpellCastingService#sessionCasts}).
+     */
+    public boolean castCopyThroughSession(GameData gameData, Player player, Card copy,
+                                          GameData.ResolutionCastFollowUp followUp, String price,
+                                          String cantCastReason) {
+        if (!SpellCastingService.sessionCasts(copy)) {
+            return false;
+        }
+        Set<SpellFace> faces = CastAnnouncer.facesWhere(copy, face -> !face.hasType(CardType.LAND)
+                && exileFreeCastQueueSupport.castableFromExile(gameData, player.getId(), face));
+        if (faces.isEmpty()) {
+            gameData.removeFromExile(copy.getId());
+            gameLogService.append(gameData, GameLog.cardThen(copy, cantCastReason));
+            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            return true;
+        }
+        CastSource.ResolutionCast resolution = new CastSource.ResolutionCast(true, false, followUp, faces);
+        castSessionService.castDuringResolution(gameData, player, copy.getId(),
+                price == null ? resolution : resolution.forManaCost(price));
+        return true;
     }
 
     /**

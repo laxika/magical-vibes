@@ -168,7 +168,7 @@ class KaervekThePunisherTest extends BaseCardTest {
 
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.ExileCastSpellTarget.class);
+                .isInstanceOf(PermanentChoiceContext.CastStepTargets.class);
         harness.handlePermanentChosen(player1, creature.getId());
 
         // Casting the copy at an opponent's creature is itself a crime (CR 700.13): Kaervek triggers again, and

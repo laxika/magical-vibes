@@ -63,7 +63,7 @@ class NarsetEnlightenedExileTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.ExileCastSpellTarget.class);
+                .isInstanceOf(PermanentChoiceContext.CastStepTargets.class);
         harness.handlePermanentChosen(player1, player2.getId());
         resolveAllTriggers();
 

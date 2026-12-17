@@ -4232,8 +4232,9 @@ public class SpellCastingService {
         }
         BeholdPowerSnapshot beholdPowerSnapshot = snapshotBeholdPower(gameData, player, additionalCosts, costSelection);
 
-        // A permission to cast a modal card from outside the game may let it choose one more mode.
-        if (castSource instanceof CastSource.OutsideGame outside
+        // A permission to cast a modal card from outside the game may let it choose one more mode; a split card's
+        // halves are no modes of a modal spell (CR 709.3).
+        if (castSource instanceof CastSource.OutsideGame outside && !SplitCardCastSupport.isSplitCard(card)
                 && gameData.mayChooseAdditionalModeFromOutsideGame(outside.cardId())) {
             expandOutsideGameModalModeSelection(filteredSpellEffects);
         }
@@ -10980,15 +10981,24 @@ public class SpellCastingService {
 
     private static void expandOutsideGameModalModeSelection(List<CardEffect> effects) {
         for (int i = 0; i < effects.size(); i++) {
-            if (!(effects.get(i) instanceof ChooseOneEffect modal) || !modal.chosenByCaster() || modal.isBudgeted()
-                    || modal.choicesMax() >= modal.options().size()) {
-                continue;
+            if (effects.get(i) instanceof ChooseOneEffect modal) {
+                effects.set(i, withAdditionalMode(modal));
             }
-            int maximumChoices = Math.min(modal.options().size(), modal.choicesMax() + 1);
-            effects.set(i, new ChooseOneEffect(modal.options(), modal.optional(), modal.choicesRequired(),
-                    maximumChoices, modal.allModesWhenOptionalCostPaid(), modal.modesMayRepeat(), null,
-                    modal.modeCosts(), modal.modeBudget(), modal.choicesEqualModalXValue()));
         }
+    }
+
+    /**
+     * {@code modal} with one more mode its caster may choose ("if you cast a modal spell this way, you may choose an
+     * additional mode", Your Wish Is My Command); unchanged when it isn't chosen by its caster, is budgeted or already
+     * lets every mode be chosen.
+     */
+    public static ChooseOneEffect withAdditionalMode(ChooseOneEffect modal) {
+        if (!modal.chosenByCaster() || modal.isBudgeted() || modal.choicesMax() >= modal.options().size()) {
+            return modal;
+        }
+        return new ChooseOneEffect(modal.options(), modal.optional(), modal.choicesRequired(),
+                Math.min(modal.options().size(), modal.choicesMax() + 1), modal.allModesWhenOptionalCostPaid(),
+                modal.modesMayRepeat(), null, modal.modeCosts(), modal.modeBudget(), modal.choicesEqualModalXValue());
     }
 
     /**
@@ -12920,7 +12930,11 @@ public class SpellCastingService {
     }
 
     /** Whether a permission lets {@code playerId} cast the exiled card {@code cardId} by paying life equal to its mana value. */
-    private boolean exileLifePermission(GameData gameData, UUID playerId, UUID cardId) {
+    /**
+     * Whether a permission lets {@code playerId} cast the exiled card {@code cardId} by paying life equal to its mana
+     * value rather than its mana cost (Bismuth Mindrender, Eye of Duskmantle).
+     */
+    public boolean exileLifePermission(GameData gameData, UUID playerId, UUID cardId) {
         return castingPermissionService.hasManaValueLifeAlternativeFromExile(gameData, playerId, cardId)
                 || castingPermissionService.hasManaValueLifeAlternativeFromExiledWithSource(gameData, playerId, cardId)
                 || castingPermissionService.hasExilePlayForLifeEqualToManaValuePermission(gameData, playerId, cardId);
@@ -13365,6 +13379,16 @@ public class SpellCastingService {
             }
         }
         return true;
+    }
+
+    /**
+     * Whether the cast session casts {@code card} for an effect that resolves: it asks every cost of every face
+     * ({@link #sessionAsksEveryCastCostOfEveryFace}), and the card isn't a modal double-faced card whose face is a mode
+     * of its spell, which a legacy cast makes.
+     */
+    public static boolean sessionCasts(Card card) {
+        return sessionAsksEveryCastCostOfEveryFace(card) && !(card.isModalDoubleFaced()
+                && card.getSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal));
     }
 
     /**

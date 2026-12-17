@@ -71,6 +71,45 @@ class CastAnnouncerTest {
             assertThat(CastAnnouncer.characteristics(card, SpellFace.ADVENTURE)).isNull();
             assertThat(CastAnnouncer.characteristics(card, SpellFace.BACK_FACE)).isNull();
         }
+
+        @Test
+        @DisplayName("The faces a kind of spell admits are only the faces the card has that it admits")
+        void facesWhereAdmits() {
+            Card card = new Card();
+
+            assertThat(CastAnnouncer.facesWhere(card, face -> true)).containsExactly(SpellFace.CARD);
+            assertThat(CastAnnouncer.facesWhere(card, face -> false)).isEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("An additional mode a permission gives")
+    class AdditionalMode {
+
+        private static List<ChooseOneEffect.ChooseOneOption> options(int count) {
+            return java.util.stream.IntStream.range(0, count)
+                    .mapToObj(i -> new ChooseOneEffect.ChooseOneOption("mode " + i, List.of())).toList();
+        }
+
+        @Test
+        @DisplayName("A \"choose one\" spell may choose two modes")
+        void chooseOneMayChooseTwo() {
+            ChooseOneEffect modal = new ChooseOneEffect(options(3));
+
+            ChooseOneEffect widened = SpellCastingService.withAdditionalMode(modal);
+
+            assertThat(widened.choicesRequired()).isEqualTo(1);
+            assertThat(widened.choicesMax()).isEqualTo(2);
+            assertThat(widened.options()).isEqualTo(modal.options());
+        }
+
+        @Test
+        @DisplayName("A spell that may already choose every mode is unchanged")
+        void everyModeAlreadyChosenIsUnchanged() {
+            ChooseOneEffect modal = new ChooseOneEffect(options(2), false, 1, 2, false);
+
+            assertThat(SpellCastingService.withAdditionalMode(modal)).isSameAs(modal);
+        }
     }
 
     @Nested

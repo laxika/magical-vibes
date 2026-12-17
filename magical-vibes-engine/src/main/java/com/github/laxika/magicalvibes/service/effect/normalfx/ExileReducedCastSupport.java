@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.SplitCardCast;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.EffectResolution;
@@ -14,6 +15,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -30,11 +32,14 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
+import com.github.laxika.magicalvibes.service.spell.CastSessionService;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,7 +47,10 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 /**
- * Supports a may-cast-from-exile offer that pays the reduced mana cost. A split card is cast through
+ * Supports a may-cast-from-exile offer that pays the reduced mana cost. The cast session makes the cast
+ * ({@link #castThroughSession}): the faces the offer admits are offered, its caster announcing face, modes, kicker, X
+ * and targets as the cast asks for them, and the reduction is taken off its total cost (CR 601.2f). A card with a cost
+ * the session doesn't ask stays on the legacy cast below. A split card is cast through
  * {@link SplitCardCastSupport}, so its half is chosen as it is cast and only that half's cost is paid. An adventurer
  * card may be cast as its Adventure and a modal double-faced card as its nonland back face, the face chosen as it is
  * cast (CR 716.3, 712.8b). An offer for a kind of spell ("an artifact spell") casts only a face that is one, each face
@@ -70,6 +78,9 @@ public class ExileReducedCastSupport {
     @Autowired
     @Lazy
     private ManaSpendRules manaSpendRules;
+    @Autowired
+    @Lazy
+    private CastSessionService castSessionService;
 
     public ExileReducedCastSupport(GameLogService gameLogService,
                                    @Lazy PlayerInputService playerInputService,
@@ -170,6 +181,10 @@ public class ExileReducedCastSupport {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
+        if (chosenX == null && asOtherFace == null && castThroughSession(gameData, player, exiledEntry.card(),
+                genericCostReduction, putOnBottomOfOwnersLibraryInsteadOfGraveyard, spellFilter)) {
+            return;
+        }
 
         Card physicalCard = exiledEntry.card();
         UUID playerId = player.getId();
@@ -261,6 +276,34 @@ public class ExileReducedCastSupport {
                     card.getName(), ex.getMessage());
         }
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+    }
+
+    /**
+     * Casts the exiled {@code card} for its mana cost less {@code genericCostReduction} through the cast session
+     * (CR 608.2g, 601.2f), as any nonland face {@code spellFilter} admits that may be cast from exile now; not cast, it
+     * stays exiled without the reduction. Returns false, casting nothing, for a card the session doesn't cast
+     * ({@link SpellCastingService#sessionCasts}).
+     */
+    private boolean castThroughSession(GameData gameData, Player player, Card card, int genericCostReduction,
+                                       boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard,
+                                       CardPredicate spellFilter) {
+        if (!SpellCastingService.sessionCasts(card)) {
+            return false;
+        }
+        UUID playerId = player.getId();
+        Set<SpellFace> faces = CastAnnouncer.facesWhere(card, face -> !face.hasType(CardType.LAND)
+                && admits(gameData, spellFilter, face)
+                && exileFreeCastQueueSupport.castableFromExile(gameData, playerId, face));
+        if (faces.isEmpty()) {
+            gameLogService.append(gameData, GameLog.cardThen(card, " cannot be cast right now and stays exiled."));
+            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            return true;
+        }
+        installCostReduction(gameData, card.getId(), playerId, genericCostReduction);
+        castSessionService.castDuringResolution(gameData, player, card.getId(),
+                new CastSource.ResolutionCast(false, putOnBottomOfOwnersLibraryInsteadOfGraveyard,
+                        GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST, faces));
+        return true;
     }
 
     private boolean admits(GameData gameData, CardPredicate spellFilter, Card face) {

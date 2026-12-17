@@ -312,10 +312,8 @@ offers name the halves `HandFreeCastOfferSupport` matched, within the offer's ma
 every card through the exile free cast. A resolution cast offers only a half its caster could pay for, as the legacy
 split cast did (`CastAnnouncer.resolutionHalfPayable`: the effect's price or the half's mana cost, or a permanent's
 alternative cost, from the mana window with its cost modifier, CR 601.2f, 601.2h). A half that is the only legal one
-is now cast without a question, so card tests that answered a one-option half question assert the cast instead. Still on `SplitCardCastSupport`: the casts with
-no session route yet (`OutsideGameNormalCostCastSupport`, `ExileReducedCastSupport`, `ExileNormalCostCopySupport`,
-`CopyImprintedCardAndMayCastCopyHandler`, the revealed-card cast, and every legacy fallback the
-session refuses), plus the offer helpers `modesMatching` (`HandFreeCastOfferSupport`,
+is now cast without a question, so card tests that answered a one-option half question assert the cast instead. Still on `SplitCardCastSupport`: the revealed-card
+cast and every legacy fallback the session refuses (the four routes with no session route then moved in run 6k), plus the offer helpers `modesMatching` (`HandFreeCastOfferSupport`,
 `LibraryChoiceHandlerService.canCastSearchedFace`).
 
 Run 6a (2026-12-17): X for a price. A resolution cast whose price includes {X} has its X announced and paid with the
@@ -422,6 +420,33 @@ activate other mana abilities of lands the player controls and/or to play that c
 - Deleted: Word of Command's targeted-card branch (`PermanentChoiceSpellHandlerService.handleWordOfCommandSpellTarget`)
   and its split-card origin (`SplitCardCast.WordOfCommandCast`, `SplitCardCastSupport.playFromHand`). A cast made during
   Word of Command's resolution now asks its graveyard targets before its costs, as any session cast does.
+
+Run 6k (2026-12-17): the last four resolution casts with no session route move onto it, each keeping its legacy cast
+only for a card the session doesn't cast (`SpellCastingService.sessionCasts`: a cost it doesn't ask, a modal
+double-faced card whose face is a mode).
+- Your Wish Is My Command's paid sideboard cast (`OutsideGameNormalCostCastSupport.castThroughSession`): the faces that
+  are an instant or sorcery spell, so an adventurer card is cast as its instant or sorcery Adventure (CR 716.3a; the
+  legacy cast now refuses a face that isn't one). Its offer round is proposed before the cast (`CastOfferRounds`), so a
+  failed cast leaves the other offers open. The permission's additional mode widens the modal's maximum by one
+  (`SpellCastingService.withAdditionalMode`), read through `CastAnnouncer.modalAsCast` by the mode step (the printed
+  modal still judges each mode's legality) and the target step; a split card's halves are no modes of it (CR 709.3), in
+  the pipeline too.
+- The reduced and normal-cost exile casts (`ExileReducedCastSupport.castThroughSession`: Uvilda's refine counter,
+  Chiss-Goria, Kylox's Voltstrider, Improvisation Capstone's paid cast, the paid library and exile cast offers): the
+  nonland faces the spell filter admits that may be cast from exile, the reduction installed as the card's
+  `ExilePlayCostModifier` (cleared if not cast). The X step now asks X for any reduced cost, and its maximum counts a
+  cost change kept for the physical card on an Adventure face too (`CastAnnouncer.maxX`; it missed Horn of Valhalla's
+  reduction). A face or X an earlier legacy prompt chose still resumes on the legacy cast.
+- The copies cast from exile (`ExileNormalCostCopySupport.castCopyThroughSession`: teach, Garth One-Eye;
+  `CopyImprintedCardAndMayCastCopyHandler`'s copies of named cards, Kaervek the Punisher, Narset, Enlightened Exile,
+  Demilich, Soundwave, Sonic Spy): `ResolutionCast.copy`, for the effect's mana cost, "{0}" without paying its mana
+  cost, or its own; the effect's "if you do" through `ResolutionCastFollowUp.afterCast`; a copy with no face to cast
+  ceases to exist (CR 707.10a). The kicker is the session's question, its targets `CastStepTargets`.
+- A split half is judged payable by life equal to its mana value too, when the effect or an exile permission lets it
+  pay that (`CastAnnouncer.resolutionHalfPayable`; Bismuth Mindrender's exiled split card had no half to offer).
+- Card tests that answered the legacy questions now answer the session's (Soundwave's kicker, a single payable split
+  half cast without a question, Kaervek's Toil // Trouble copy with only Toil payable, the X prompt instead of a
+  one-option half choice); Your Wish Is My Command's tests got their missing display names.
 
 Family A is too big for one run. Its order: **2a** the session prerequisites: done (payment step, price, kicker on free
 casts, `CastSource.Library`, kicker before modes, cost way). **2b** a follow-up that carries family A's riders (the "if

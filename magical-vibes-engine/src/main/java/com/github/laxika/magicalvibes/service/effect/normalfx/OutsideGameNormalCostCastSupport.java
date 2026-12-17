@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -24,7 +25,10 @@ import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
+import com.github.laxika.magicalvibes.service.spell.CastSessionService;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
+import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastCardFromOutsideGameWithNormalCostEffect;
@@ -39,11 +43,13 @@ import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 
 /**
- * Starts a normal-cost instant or sorcery cast from a sideboard during resolution. A split card is
- * cast through {@link SplitCardCastSupport}, so only one half is cast and only its cost is paid.
- * A modal double-faced card whose back face alone is an instant or sorcery is cast as that face, only whose
- * characteristics are evaluated (CR 712.8c). A spell with {X} in its mana cost has X announced first (CR 601.2b),
- * before its targets.
+ * Casts an instant or sorcery spell from its caster's sideboard for its mana cost while an effect resolves ("you may
+ * cast an instant or sorcery spell from your sideboard", Your Wish Is My Command). The cast session makes it
+ * ({@link #castThroughSession}): each face that is an instant or sorcery spell may be cast, judged by its own
+ * characteristics (CR 709.3a, 712.8c, 716.3a), its caster announcing its modes, with the one more mode the
+ * permission gives, kicker, X and targets as the cast asks for them. A card with a cost the session doesn't ask stays
+ * on the legacy cast below: a split card through {@link SplitCardCastSupport}, X announced before its targets
+ * (CR 601.2b).
  */
 @Slf4j
 @Component
@@ -68,6 +74,9 @@ public class OutsideGameNormalCostCastSupport {
     @Autowired
     @Lazy
     private ManaSpendRules manaSpendRules;
+    @Autowired
+    @Lazy
+    private CastSessionService castSessionService;
 
     public OutsideGameNormalCostCastSupport(GameLogService gameLogService,
                                             @Lazy PlayerInputService playerInputService,
@@ -93,6 +102,37 @@ public class OutsideGameNormalCostCastSupport {
         castFromOutsideGameWithNormalCost(gameData, player, cardId, null);
     }
 
+    /**
+     * Casts {@code cardId}, in {@code player}'s sideboard, as an instant or sorcery spell for its mana cost through the
+     * cast session (CR 608.2g): the permission lets a modal spell choose one more mode; not cast, the card stays in the
+     * sideboard and the offers {@code otherOffers} names stay open (CR 601.2), withdrawn once it is cast. Returns false,
+     * casting nothing, for a card the session doesn't cast ({@link SpellCastingService#sessionCasts}), which
+     * {@link #castFromOutsideGameWithNormalCost} casts.
+     */
+    public boolean castThroughSession(GameData gameData, Player player, UUID cardId,
+                                      java.util.function.Predicate<PendingMayAbility> otherOffers) {
+        Card card = outsideGameCard(gameData, player.getId(), cardId);
+        if (card == null || !SpellCastingService.sessionCasts(card)) {
+            return false;
+        }
+        if (!castingPermissionService.mayBeginCastDuringResolution(gameData, player.getId(), card)) {
+            gameLogService.append(gameData, GameLog.cardThen(card,
+                    " can't be cast right now and stays outside the game."));
+            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            return true;
+        }
+        if (!gameData.mayPlayFromOutsideGame(cardId)) {
+            gameData.permitPlayFromOutsideGame(card.getName(), null, player.getId(), List.of(cardId), true, true);
+        }
+        CastOfferRounds.propose(gameData, cardId, null, null, otherOffers);
+        castSessionService.castFromSideboard(gameData, player, player.getId(), cardId,
+                new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.notCastTo(
+                        PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_OUTSIDE_GAME, player.getId(), null),
+                        CastAnnouncer.facesWhere(card, OutsideGameNormalCostCastSupport::isInstantOrSorcery)),
+                false);
+        return true;
+    }
+
     /** Resumes a cast after the controller announced the value of X for the spell. */
     public void resumeCastWithX(GameData gameData, Player player, UUID cardId, int chosenX) {
         castFromOutsideGameWithNormalCost(gameData, player, cardId, chosenX);
@@ -107,8 +147,10 @@ public class OutsideGameNormalCostCastSupport {
         }
         Card card = instantOrSorceryFace(physicalCard);
         boolean asModalBackFace = card != physicalCard;
-        // CR 608.2g, CR 601.3: a "can't cast" that applies stops the cast, and the card stays outside the game.
-        if (!castingPermissionService.mayBeginCastDuringResolution(gameData, player.getId(), card)) {
+        // CR 608.2g, CR 601.3: a "can't cast" that applies stops the cast, and the card stays outside the game. This
+        // cast casts no Adventure, so an adventurer card the session doesn't cast isn't cast as an instant or sorcery.
+        if (!isInstantOrSorcery(card)
+                || !castingPermissionService.mayBeginCastDuringResolution(gameData, player.getId(), card)) {
             gameLogService.append(gameData, GameLog.cardThen(card,
                     " can't be cast right now and stays outside the game."));
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
@@ -213,9 +255,12 @@ public class OutsideGameNormalCostCastSupport {
         return backFace != null && !isInstantOrSorcery(card) && isInstantOrSorcery(backFace) ? backFace : card;
     }
 
-    /** Whether {@code card} is an instant or sorcery card, or a modal double-faced card whose back face is one. */
+    /**
+     * Whether {@code card} may be cast as an instant or sorcery spell: it is an instant or sorcery card, or a face it
+     * may be cast as is one, an Adventure or a modal double-faced card's back face (CR 712.8c, 716.3a).
+     */
     public static boolean isInstantOrSorceryCard(Card card) {
-        return isInstantOrSorcery(instantOrSorceryFace(card));
+        return !CastAnnouncer.facesWhere(card, OutsideGameNormalCostCastSupport::isInstantOrSorcery).isEmpty();
     }
 
     private static boolean isInstantOrSorcery(Card card) {

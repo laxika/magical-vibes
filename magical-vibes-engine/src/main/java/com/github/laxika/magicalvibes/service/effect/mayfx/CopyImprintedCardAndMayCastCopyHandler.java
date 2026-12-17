@@ -54,7 +54,8 @@ import java.util.UUID;
  * ask {@link ExileFreeCastQueueSupport#castableFromExile} first, so a copy keeps its own "cast this spell only during
  * ..." restriction and a casting prohibition stops it (CR 601.3). An accepted
  * copy of an imprinted card is cast for free through the free-cast queue; a copy of a card a card subject named is cast
- * as part of the resolution with the effect's cast options (split halves, a modal spell's mode, a modal double-faced
+ * as part of the resolution through the cast session ({@link ExileNormalCostCopySupport#castCopyThroughSession}), a
+ * copy with a cost the session doesn't ask by the legacy cast below, with the effect's cast options (split halves, a modal spell's mode, a modal double-faced
  * card's face and X when its costs are paid, an alternative mana cost paid instead of its own, the life loss and the "if you do" rider after the cast).
  */
 @Component
@@ -112,6 +113,15 @@ public class CopyImprintedCardAndMayCastCopyHandler implements MayEffectHandlerB
         if (exiledEntry == null || copy.hasType(CardType.LAND)) {
             gameData.removeFromExile(copy.getId());
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            return;
+        }
+        // The copy is cast as part of the resolution through the cast session, "if you do" following its cast.
+        String price = effect.alternativeManaCost() != null ? effect.alternativeManaCost()
+                : effect.withoutPayingManaCost() ? "{0}" : null;
+        if (exileNormalCostCopySupport.castCopyThroughSession(gameData, player, copy,
+                GameData.ResolutionCastFollowUp.afterCast(effect.afterSuccessfulCastEffect(),
+                        ability.sourcePermanentId(), effect.lifeLossOnCast()),
+                price, " can't be cast and ceases to exist.")) {
             return;
         }
         if (!effect.withoutPayingManaCost() && copy.isModalDoubleFaced() && copy.getBackFaceCard() != null

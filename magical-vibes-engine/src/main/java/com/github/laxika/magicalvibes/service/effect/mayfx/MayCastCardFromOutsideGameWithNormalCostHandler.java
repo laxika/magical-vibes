@@ -35,10 +35,15 @@ public class MayCastCardFromOutsideGameWithNormalCostHandler implements MayEffec
                 .orElseThrow();
 
         if (accepted && ability.targetCardId() != null) {
-            gameData.pendingMayAbilities.removeIf(pending -> pending != ability
+            java.util.function.Predicate<PendingMayAbility> otherOffers = pending -> pending != ability
                     && pending.effects().stream().anyMatch(candidate ->
                     candidate instanceof MayCastCardFromOutsideGameWithNormalCostEffect other
-                            && other.offerGroupId().equals(effect.offerGroupId())));
+                            && other.offerGroupId().equals(effect.offerGroupId()));
+            if (outsideGameNormalCostCastSupport.castThroughSession(gameData, player, ability.targetCardId(),
+                    otherOffers)) {
+                return;
+            }
+            gameData.pendingMayAbilities.removeIf(otherOffers);
             outsideGameNormalCostCastSupport.castFromOutsideGameWithNormalCost(
                     gameData, player, ability.targetCardId());
             return;

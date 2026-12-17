@@ -2346,7 +2346,8 @@ public class CastingCostService {
                 || HandAlternativeCost.permanentIdOf(announced) != null);
     }
 
-    private boolean canPayLifeEqualToManaValue(GameData gameData, UUID playerId, Card card) {
+    /** Whether {@code playerId} can pay life equal to {@code card}'s mana value (CR 119.4). */
+    public boolean canPayLifeEqualToManaValue(GameData gameData, UUID playerId, Card card) {
         return gameData.getLife(playerId) >= gameData.manaValueOf(card)
                 && gameQueryService.canPlayerLoseLife(gameData, playerId)
                 && gameQueryService.canPayLifeOrSacrificeCreaturesForCosts(gameData);

@@ -53,10 +53,13 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.function.Predicate;
 
 /**
  * Asks the caster of a cast whose {@link CastRequest} leaves steps open ({@link CastRequest#openSteps}) for each of
@@ -174,6 +177,21 @@ public class CastAnnouncer {
         };
     }
 
+    /**
+     * The faces {@code card} may be cast as whose own characteristics {@code admits} (CR 709.3a, 712.8c, 716.3a): what
+     * an effect that lets "a [kind of] spell" be cast offers.
+     */
+    public static Set<SpellFace> facesWhere(Card card, Predicate<Card> admits) {
+        Set<SpellFace> faces = EnumSet.noneOf(SpellFace.class);
+        for (SpellFace face : SpellFace.values()) {
+            Card characteristics = characteristics(card, face);
+            if (characteristics != null && admits.test(characteristics)) {
+                faces.add(face);
+            }
+        }
+        return faces;
+    }
+
     private static Card splitHalf(Card card, int index) {
         if (!SplitCardCastSupport.isSplitCard(card)) {
             return null;
@@ -208,6 +226,7 @@ public class CastAnnouncer {
         if (modal == null || face != physicalCard && physicalCard.isModalDoubleFaced()) {
             return request.answering(CastStep.MODES);
         }
+        ChooseOneEffect castModal = modalAsCast(gameData, face, modal, gameData.castSourceOf(playerId));
         if (request.isOpen(CastStep.KICKER) && FreeCastCostAnnouncementSupport.kickerChangesModeCount(face)) {
             KickerEffect kicker = gameData.kickerOf(face);
             if (kicker != null && offersKicker(gameData, playerId, gameData.castingSourceZone(playerId), face, kicker,
@@ -216,13 +235,13 @@ public class CastAnnouncer {
             }
             request = request.answering(CastStep.KICKER);
         }
-        ModeQuestion question = modeQuestion(gameData, playerId, physicalCard.getId(), face, modal, List.of(),
-                request.kicked(), gameData.castSourceOf(playerId));
+        ModeQuestion question = modeQuestion(gameData, playerId, physicalCard.getId(), face, modal, castModal,
+                List.of(), request.kicked(), gameData.castSourceOf(playerId));
         if (question.offered().isEmpty()) {
             throw new IllegalStateException("No mode of the spell can be chosen");
         }
         if (question.offered().size() == 1 && !question.mayStop() && question.maximumChoices() == 1) {
-            return withModes(request, modal, List.copyOf(question.offered().values()));
+            return withModes(request, castModal, List.copyOf(question.offered().values()));
         }
         throw new CastStepStop(request, cast -> askModes(gameData, cast, face, question, List.of()));
     }
@@ -237,13 +256,14 @@ public class CastAnnouncer {
     CastRequest nextMode(GameData gameData, GameData.SpellCastReplay cast, Card face, List<Integer> chosen,
                          boolean finished) {
         ChooseOneEffect modal = modalOf(face);
+        ChooseOneEffect castModal = modalAsCast(gameData, face, modal, cast.castSource());
         ModeQuestion question = modeQuestion(gameData, cast.player().getId(), cast.castCardId(), face, modal,
-                chosen, cast.request().kicked(), cast.castSource());
+                castModal, chosen, cast.request().kicked(), cast.castSource());
         if (finished || chosen.size() >= question.maximumChoices() || question.offered().isEmpty()) {
             if (!question.mayStop()) {
                 throw new IllegalStateException("Too few modes of the spell can be chosen");
             }
-            return withModes(cast.request(), modal, chosen);
+            return withModes(cast.request(), castModal, chosen);
         }
         askModes(gameData, cast, face, question, chosen);
         return null;
@@ -276,18 +296,22 @@ public class CastAnnouncer {
 
     /**
      * The modes the cast from {@code source} may choose next after {@code chosen}, by label, and whether it may stop
-     * choosing: how many modes it chooses comes from {@code ExileFreeCastQueueSupport.modeCount}, which modes are legal
+     * choosing: how many modes it chooses comes from {@code ExileFreeCastQueueSupport.modeCount}, and up to as many
+     * more as {@code castModal}, the modal as the cast reads it ({@link #modalAsCast}), adds; which modes are legal
      * from {@code ExileFreeCastQueueSupport.legalNextModeIndices} (each needs a legal target, CR 601.2c). A split
      * card's half is offered as {@link #splitHalfMayBeCast} judges it.
      */
     private ModeQuestion modeQuestion(GameData gameData, UUID playerId, UUID cardId, Card face,
-                                      ChooseOneEffect modal, List<Integer> chosen, boolean kicked,
-                                      CastSource source) {
-        ExileFreeCastQueueSupport.ModeCount count = exileFreeCastQueueSupport.modeCount(gameData, playerId, face,
+                                      ChooseOneEffect modal, ChooseOneEffect castModal, List<Integer> chosen,
+                                      boolean kicked, CastSource source) {
+        ExileFreeCastQueueSupport.ModeCount printed = exileFreeCastQueueSupport.modeCount(gameData, playerId, face,
                 cardId, modal, kicked);
-        if (count == null) {
+        if (printed == null) {
             throw new IllegalStateException("The spell's modes can't be chosen");
         }
+        ExileFreeCastQueueSupport.ModeCount count = castModal == modal ? printed
+                : new ExileFreeCastQueueSupport.ModeCount(printed.modeChoice(), Math.min(modal.options().size(),
+                printed.maximumChoices() + castModal.choicesMax() - modal.choicesMax()), printed.requiredOrAllModes());
         Card copy = face.createRuntimeCopy();
         List<Integer> legal = SplitCardCastSupport.isSplitCard(face)
                 ? exileFreeCastQueueSupport.legalNextModeIndices(gameData, copy, playerId, count.modeChoice(), chosen,
@@ -334,11 +358,19 @@ public class CastAnnouncer {
      * Whether {@code playerId} could pay for {@code half}, cast from {@code zone} by {@code resolution}, with the mana
      * in their pool and the mana their permanents can make, X counting as 0 (CR 709.3b, 601.2h): the price the effect
      * sets, or else the half's mana cost or an alternative cost a permanent offers instead (CR 118.9), with its cost
-     * increases and reductions (CR 601.2f).
+     * increases and reductions (CR 601.2f), or the life equal to its mana value the effect or an exile permission lets
+     * it pay instead (CR 119.4).
      */
     private boolean resolutionHalfPayable(GameData gameData, UUID playerId, Card half, Zone zone,
                                           CastSource.ResolutionCast resolution) {
         String price = resolution.replacementManaCost();
+        // Only the half is evaluated (CR 709.3a): life equal to its own mana value.
+        CastSource source = gameData.castSourceOf(playerId);
+        if (price == null && (resolution.paysLifeEqualToManaValue() || source instanceof CastSource.Exile exile
+                && spellCastingService.exileLifePermission(gameData, playerId, exile.cardId()))
+                && castingCostService.canPayLifeEqualToManaValue(gameData, playerId, half)) {
+            return true;
+        }
         String cost = price != null ? price : gameData.baseManaCostOf(half);
         int modifier = castingCostService.getCastCostModifier(gameData, playerId, half, 0, zone);
         if ((cost == null || cost.isBlank()) && modifier <= 0) {
@@ -355,6 +387,19 @@ public class CastAnnouncer {
     private record ModeQuestion(Map<String, Integer> offered, int maximumChoices, boolean mayStop) {
     }
 
+    /**
+     * {@code modal} as the cast from {@code source} chooses its modes: with one more mode when a permission to cast it
+     * from outside the game gives one (Your Wish Is My Command), as the cast itself reads it
+     * ({@link SpellCastingService#withAdditionalMode}), so the modes chosen are encoded as it decodes them.
+     */
+    private static ChooseOneEffect modalAsCast(GameData gameData, Card face, ChooseOneEffect modal,
+                                               CastSource source) {
+        // A split card's halves are no modes of a modal spell (CR 709.3).
+        return source instanceof CastSource.OutsideGame outside && !SplitCardCastSupport.isSplitCard(face)
+                && gameData.mayChooseAdditionalModeFromOutsideGame(outside.cardId())
+                ? SpellCastingService.withAdditionalMode(modal) : modal;
+    }
+
     /** The modal of {@code face} its caster chooses modes from as it is cast, or {@code null}. */
     static ChooseOneEffect modalOf(Card face) {
         return face.getCastingCostsAndSpellEffects().stream()
@@ -362,6 +407,15 @@ public class CastAnnouncer {
                 .map(ChooseOneEffect.class::cast)
                 .findFirst()
                 .orElse(null);
+    }
+
+    /**
+     * The least X a resolution cast's price may be announced with: the price's own "X can't be 0" (a suspend X cost
+     * paid for The Face of Boe); 0 for a player's own cast.
+     */
+    private static int priceMinimumX(GameData gameData) {
+        CastSource.ResolutionCast resolution = gameData.castSource == null ? null : gameData.castSource.resolution();
+        return resolution == null ? 0 : resolution.priceMinimumX();
     }
 
     /**
@@ -378,15 +432,6 @@ public class CastAnnouncer {
      * @throws CastStepStop whenever a step was open
      * @throws IllegalStateException when the spell has no legal target
      */
-    /**
-     * The least X a resolution cast's price may be announced with: the price's own "X can't be 0" (a suspend X cost
-     * paid for The Face of Boe); 0 for a player's own cast.
-     */
-    private static int priceMinimumX(GameData gameData) {
-        CastSource.ResolutionCast resolution = gameData.castSource == null ? null : gameData.castSource.resolution();
-        return resolution == null ? 0 : resolution.priceMinimumX();
-    }
-
     void announceCosts(GameData gameData, UUID playerId, Zone zone, Card physicalCard, Card face,
                        CastRequest request, boolean faceDown, boolean paysManaCost, String xPrice) {
         if (!request.isOpen(CastStep.COST_WAY) && !request.isOpen(CastStep.KICKER) && !request.isOpen(CastStep.X)
@@ -412,7 +457,7 @@ public class CastAnnouncer {
             String xCost = paysOwnX ? gameData.baseManaCostOf(face) : xPrice;
             if (xCost != null) {
                 int minimum = Math.max(0, Math.max(face.getMinimumXValue(), paysOwnX ? 0 : priceMinimumX(gameData)));
-                int maximum = Math.min(maxX(gameData, playerId, zone, face, xCost, request.kicked()),
+                int maximum = Math.min(maxX(gameData, playerId, zone, physicalCard, face, xCost, request.kicked()),
                         xTargetCardCap(gameData, playerId, face));
                 if (maximum > minimum) {
                     CastRequest asked = request;
@@ -434,8 +479,13 @@ public class CastAnnouncer {
             Card prepared = face.createRuntimeCopy();
             List<CardEffect> effects = new ArrayList<>(prepared.getCastingCostsAndSpellEffects());
             int xValue = request.xValue();
-            boolean modal = modalOf(face) != null;
+            ChooseOneEffect printedModal = modalOf(face);
+            boolean modal = printedModal != null;
             if (modal) {
+                ChooseOneEffect castModal = modalAsCast(gameData, face, printedModal, gameData.castSourceOf(playerId));
+                if (castModal != printedModal && effects.contains(printedModal)) {
+                    effects.set(effects.indexOf(printedModal), castModal);
+                }
                 additionalSpellCostService.extractAndRemove(gameData, playerId, prepared, effects, false);
                 // Where it is cast from, a split card cast from its caster's hand fused, comes from the cast source.
                 xValue = spellCastingService.prepareModalSpellCast(gameData, playerId, prepared, effects,
@@ -728,10 +778,14 @@ public class CastAnnouncer {
      * The greatest X its caster's mana could pay for {@code xCost}, {@code face}'s mana cost or the price paid instead,
      * with its kicker when it is kicked.
      */
-    private int maxX(GameData gameData, UUID playerId, Zone zone, Card face, String xCost, boolean kicked) {
+    private int maxX(GameData gameData, UUID playerId, Zone zone, Card physicalCard, Card face, String xCost,
+                     boolean kicked) {
         KickerEffect kicker = kicked ? gameData.kickerOf(face) : null;
         String cost = xCost + (kicker != null && kicker.hasManaCost() ? kicker.cost() : "");
-        int tax = castingCostService.getCastCostModifier(gameData, playerId, face, 0, zone);
+        // A cost change kept for the card (an exile cast's reduction) applies to whichever face it is cast as: an
+        // Adventure face is judged with the card's identity, as its cast pays.
+        Card costed = face.getId().equals(physicalCard.getId()) ? face : physicalCard.createRuntimeCopyWithFace(face);
+        int tax = castingCostService.getCastCostModifier(gameData, playerId, costed, 0, zone);
         ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
         return new ManaCost(cost).calculateMaxX(potential, ManaSpendRules.contextFor(manaSpendRules, gameData,
                 playerId, potential, new ManaPaidFor.Spell(face)), tax);

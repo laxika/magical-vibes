@@ -239,6 +239,29 @@ class UvildaDeanOfPerfectionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A reduced-cost spell's X may count the reduction as well as the mana left")
+    void reducedCostXCountsTheReduction() {
+        MultipleChoice choice = new MultipleChoice();
+        prepareLastCounterCast(choice);
+
+        offerLastCounterCast();
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.handleMayAbilityChosen(player1, true);
+
+        // {X}{U} for {4} less: X = 5 costs {1}{U}.
+        PendingInteraction.XValueChoice x = gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class);
+        assertThat(x.maxValue()).isEqualTo(5);
+        harness.handleXValueChosen(player1, 5);
+
+        assertThat(gd.stack).anySatisfy(entry -> {
+            assertThat(entry.getCard().getId()).isEqualTo(choice.getId());
+            assertThat(entry.getXValue()).isEqualTo(5);
+        });
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
     @DisplayName("An Adventure chosen before its X is cast as that Adventure once X is chosen")
     void adventureChosenBeforeXIsCastOnceXIsChosen() {
         HornOfValhalla horn = new HornOfValhalla();
