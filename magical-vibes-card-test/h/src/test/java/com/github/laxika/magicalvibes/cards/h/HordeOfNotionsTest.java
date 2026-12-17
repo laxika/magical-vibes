@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.cards.s.Smokebraider;
 import com.github.laxika.magicalvibes.cards.t.ThornOfAmethyst;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -251,10 +252,11 @@ class HordeOfNotionsTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, target.getId());
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(spell);
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(forest));
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         assertThat(gd.stack).anyMatch(e -> e.getEntryType() == StackEntryType.INSTANT_SPELL
                 && e.getCard() == spell);

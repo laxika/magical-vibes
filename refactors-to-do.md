@@ -226,6 +226,13 @@ another player's graveyard as the caster's own (Shaman's Trance stopped Memory P
 .canCastSpellFromZone` now takes the zone's owner). The test harness keeps a cast's payment step asked while a test
 activates a mana ability (`activateAbility` no longer forces priority then, CR 601.2g, 605.3a).
 
+Run 4c (2026-12-17): B's "play target card from a graveyard without paying its mana cost" offers
+(`MayCastHandlerService.castGraveyardPlayThroughSession`: Horde of Notions, Kaya's emblem from a graveyard, Flotsam //
+Jetsam's cast from each opponent's graveyard) cast a spell through the session's graveyard source, free, exiled instead
+when the offer says so, a card not cast staying in the graveyard; a land is still played by the legacy handler, and a
+split card, a cost the session doesn't ask, a caster-modal modal double-faced card or an unpayable additional cost stay
+on the legacy cast.
+
 Family A is too big for one run. Its order: **2a** the session prerequisites: done (payment step, price, kicker on free
 casts, `CastSource.Library`, kicker before modes, cost way). **2b** a follow-up that carries family A's riders (the "if
 you don't" destination: library top, bottom, shuffled in, stays exiled, hand; haste; sacrifice at the end step; discover
@@ -266,7 +273,7 @@ put-back code).
 
 Order, one run each: the session skeleton, proven by moving the existing pipeline resolution casts onto it (`ExileResolutionCastSupport`
 first); A (library and
-cascade); C + D (D done in run 3a, C in run 3b, each with legacy leftovers); B + F (F and B's hand offers in run 4a, B's graveyard offers in run 4b, B's other routes next); E; then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
+cascade); C + D (D done in run 3a, C in run 3b, each with legacy leftovers); B + F (F and B's hand offers in run 4a, B's graveyard offers in run 4b, its graveyard plays in run 4c, B's other routes next); E; then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
 `FreeCastCostAnnouncementSupport`, `FreeCastCostIncreaseSupport`, the duplicated mode code and the `freeCast*` fields,
 collapse the prohibitions into `canCastDuringResolution`, and rewrite the free-cast entries of `casting-stack.md`.
 Estimated net deletion 6–9k lines. Players see the same prompts as today; no wire or frontend change (that is 73a, 73b).

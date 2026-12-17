@@ -1670,11 +1670,6 @@ public class MayCastHandlerService {
     }
 
     /**
-     * Ends a graveyard cast offer that didn't stop for a choice: the copies held back for the casts of one resolution
-     * ("copy each of those spells twice") are put on the stack once no other such cast is offered, then the next
-     * offer or the resolution goes on.
-     */
-    /**
      * Casts {@code graveyardCard}, in {@code graveyardOwnerId}'s graveyard, that a graveyard cast offer was accepted
      * for through the cast session (CR 608.2g): as the faces the offer's filter admits ({@code asCard}, its Adventure
      * {@code asAdventure}, or the modal double-faced back face it was offered as, CR 716.3a, 712.8c) whose additional
@@ -1729,6 +1724,36 @@ public class MayCastHandlerService {
         return true;
     }
 
+    /**
+     * Casts {@code graveyardCard}, in {@code graveyardOwnerId}'s graveyard, that a "play target card from a graveyard
+     * without paying its mana cost" offer was accepted for, through the cast session (CR 608.2g, 118.9): as the card,
+     * exiled instead of put into a graveyard when {@code exileInsteadOfGraveyard}; not cast, it stays in the graveyard.
+     * Returns false, casting nothing, for a card with a cost the session doesn't ask
+     * ({@link SpellCastingService#sessionAsksEveryCastCostOfEveryFace}), a modal double-faced card whose face is a mode
+     * of its spell, or one whose additional costs can't be paid, which the legacy cast makes or logs.
+     */
+    private boolean castGraveyardPlayThroughSession(GameData gameData, Player player, Card graveyardCard,
+                                                    UUID graveyardOwnerId, boolean exileInsteadOfGraveyard) {
+        if (!SpellCastingService.sessionAsksEveryCastCostOfEveryFace(graveyardCard)
+                || graveyardCard.isModalDoubleFaced()
+                && graveyardCard.getSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal)
+                || !additionalSpellCostService.satisfiableForGraveyardCast(gameData, player.getId(), graveyardCard)) {
+            return false;
+        }
+        CastSource.ResolutionCast resolution = new CastSource.ResolutionCast(false, false,
+                GameData.ResolutionCastFollowUp.notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_IN_GRAVEYARD,
+                        graveyardOwnerId, null), java.util.EnumSet.of(SpellFace.CARD))
+                .exilingInsteadOfGraveyard(exileInsteadOfGraveyard);
+        castSessionService.castFromGraveyard(gameData, player, graveyardOwnerId, graveyardCard.getId(),
+                resolution.forGeneric(0), false);
+        return true;
+    }
+
+    /**
+     * Ends a graveyard cast offer that didn't stop for a choice: the copies held back for the casts of one resolution
+     * ("copy each of those spells twice") are put on the stack once no other such cast is offered, then the next
+     * offer or the resolution goes on.
+     */
     private void finishGraveyardCast(GameData gameData) {
         copySupport.flushDeferredGraveyardCastCopies(gameData);
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
@@ -1976,6 +2001,11 @@ public class MayCastHandlerService {
             gameLogService.append(gameData, GameLog.cardThen(cardToPlay,
                     " has no half that can be cast and remains in the graveyard."));
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+            return;
+        }
+
+        if (!cardToPlay.hasType(CardType.LAND) && castGraveyardPlayThroughSession(gameData, player, graveyardCard,
+                graveyardOwnerId, exileInsteadOfGraveyard)) {
             return;
         }
 

@@ -1457,7 +1457,7 @@ class MayCastHandlerServiceTest {
     class SpecificGraveyardCast {
 
         @Test
-        @DisplayName("Casts an opponent's non-targeted spell for free with exile replacement")
+        @DisplayName("Casts an opponent's spell for free through the cast session, exiled instead of put into a graveyard")
         void castsOpponentSpellWithExileReplacement() {
             Card card = createSorcery("Borrowed Spell");
             card.addSpellEffect(new DrawCardEffect(1));
@@ -1469,11 +1469,37 @@ class MayCastHandlerServiceTest {
 
             svc.handleCastFromSpecificGraveyardChoice(gd, player1, true, ability, PLAYER2_ID);
 
-            assertThat(gd.stack).hasSize(1);
-            StackEntry stackEntry = gd.stack.getFirst();
-            assertThat(stackEntry.isExileInsteadOfGraveyard()).isTrue();
-            assertThat(stackEntry.getOwnerIdOverride()).isEqualTo(PLAYER2_ID);
-            assertThat(stackEntry.getSourceZone()).isEqualTo(Zone.GRAVEYARD);
+            verify(castSessionService).castFromGraveyard(eq(gd), eq(player1), eq(PLAYER2_ID), eq(card.getId()),
+                    argThat(cast -> cast.exiledInsteadOfGraveyard()
+                            && "{0}".equals(cast.replacementManaCost())
+                            && cast.faces().equals(java.util.Set.of(SpellFace.CARD))
+                            && cast.followUp().notCastDestination()
+                            == PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_IN_GRAVEYARD
+                            && PLAYER2_ID.equals(cast.followUp().notCastZoneOwnerId())), eq(false));
+            verifyNoInteractions(permanentRemovalService);
+            assertThat(gd.stack).isEmpty();
+        }
+
+        @Test
+        @DisplayName("A spell whose additional cost the cast session can't have paid is left to the legacy cast")
+        void unpayableAdditionalCostStaysOnTheLegacyCast() {
+            Card card = createSorcery("Borrowed Spell");
+            card.addSpellEffect(new DrawCardEffect(1));
+            PendingMayAbility ability = abilityFor(card);
+            when(gameQueryService.canCastSpellFromZone(gd, card, Zone.GRAVEYARD, PLAYER1_ID)).thenReturn(true);
+            when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
+            when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
+            when(exileFreeCastQueueSupport.preparedCastCostsPayable(gd, PLAYER1_ID, card)).thenReturn(true);
+            when(additionalSpellCostService.satisfiableForGraveyardCast(gd, PLAYER1_ID, card)).thenReturn(false);
+
+            svc.handleCastFromSpecificGraveyardChoice(gd, player1, true, ability, PLAYER2_ID);
+
+            verifyNoInteractions(castSessionService);
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.isExileInsteadOfGraveyard()).isTrue();
+                assertThat(entry.getOwnerIdOverride()).isEqualTo(PLAYER2_ID);
+                assertThat(entry.getSourceZone()).isEqualTo(Zone.GRAVEYARD);
+            });
             verify(permanentRemovalService).removeCardFromGraveyardById(gd, card.getId());
         }
     }
@@ -1483,7 +1509,7 @@ class MayCastHandlerServiceTest {
     class GraveyardPlayWithdrawingOffers {
 
         @Test
-        @DisplayName("Once its spell is cast, the other offers are withdrawn")
+        @DisplayName("Its spell goes to the cast session with the round proposed, the other offers kept until it is cast")
         void castWithdrawsTheOtherOffers() {
             Card card = createSorcery("Borrowed Spell");
             card.addSpellEffect(new DrawCardEffect(1));
@@ -1493,9 +1519,10 @@ class MayCastHandlerServiceTest {
             svc.handlePlayFromGraveyardChoice(gd, player1, true, abilityFor(card),
                     new PlayTargetCardFromGraveyardWithoutPayingManaCostEffect(null), pending -> pending == other);
 
-            assertThat(gd.stack).hasSize(1);
-            assertThat(gd.pendingMayAbilities).doesNotContain(other);
-            assertThat(gd.proposedCastOfferRounds).isEmpty();
+            verify(castSessionService).castFromGraveyard(eq(gd), eq(player1), eq(PLAYER1_ID), eq(card.getId()),
+                    argThat(cast -> !cast.exiledInsteadOfGraveyard()), eq(false));
+            assertThat(gd.proposedCastOfferRounds).containsKey(card.getId());
+            assertThat(gd.pendingMayAbilities).containsExactly(other);
         }
 
         @Test
@@ -1515,12 +1542,13 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A spell with no legal target stays in the graveyard and keeps the other offers")
+        @DisplayName("Left to the legacy cast, a spell with no legal target stays in the graveyard and keeps the other offers")
         void untargetableCastKeepsTheOtherOffers() {
             Card card = createInstant("Shock");
             card.addSpellEffect(DealDamageEffect.toAnyTarget(2));
             PendingMayAbility other = otherOffer();
             allowPlaying(card);
+            when(additionalSpellCostService.satisfiableForGraveyardCast(gd, PLAYER1_ID, card)).thenReturn(false);
             when(validTargetService.computeValidTargetsForSpell(any(), any(), any(), any(), any(), any()))
                     .thenReturn(new ValidTargetsResponse(List.of(), List.of(), 1, 1, ""));
 
