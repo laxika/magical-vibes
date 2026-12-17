@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.cards.b.BoneSplinters;
 import com.github.laxika.magicalvibes.cards.b.BurstLightning;
 import com.github.laxika.magicalvibes.cards.c.Counterspell;
 import com.github.laxika.magicalvibes.cards.e.EntreatTheDead;
+import com.github.laxika.magicalvibes.cards.f.FightWithFire;
 import com.github.laxika.magicalvibes.cards.f.ForkedBolt;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GravebaneZombie;
@@ -58,7 +59,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         BurstLightning.class, Counterspell.class, GravebaneZombie.class, HillGiant.class, KalitasTraitorOfGhet.class,
         GrizzlyBears.class, InscriptionOfAbundance.class, Mountain.class, Shock.class, WearTear.class,
         ThrashThreat.class, AngelicChorus.class, FountainOfYouth.class, EntreatTheDead.class, ForkedBolt.class,
-        Pyrotechnics.class})
+        Pyrotechnics.class, FightWithFire.class})
 @DisplayName("Cast session")
 class CastSessionServiceTest extends BaseCardTest {
 
@@ -889,6 +890,42 @@ class CastSessionServiceTest extends BaseCardTest {
 
             assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).maxCount())
                     .isEqualTo(4);
+        }
+
+        @Test
+        @DisplayName("A spell that divides only when kicked is asked its division once its kicker is paid")
+        void kickedSpellDividesInstead() {
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            Card fight = exiled(new FightWithFire());
+            harness.addMana(player1, ManaColor.RED, 6);
+
+            cast(fight, FOR_MANA_COST.forGeneric(0));
+            harness.handleListChoice(player1, "Pay the kicker cost ({5}{R})");
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).maxCount())
+                    .isEqualTo(3);
+            harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId(), player2.getId()));
+            harness.handleListChoice(player1, "2");
+            harness.handleListChoice(player1, "8");
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.isKicked()).isTrue();
+                assertThat(entry.getDamageAssignments()).isEqualTo(Map.of(bears.getId(), 2, player2.getId(), 8));
+            });
+        }
+
+        @Test
+        @DisplayName("The same spell cast without its kicker is asked its one target")
+        void unkickedSpellTargetsOne() {
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            Card fight = exiled(new FightWithFire());
+
+            cast(fight, FOR_MANA_COST.forGeneric(0));
+            harness.handlePermanentChosen(player1, bears.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.isKicked()).isFalse();
+                assertThat(entry.getTargetId()).isEqualTo(bears.getId());
+            });
         }
     }
 

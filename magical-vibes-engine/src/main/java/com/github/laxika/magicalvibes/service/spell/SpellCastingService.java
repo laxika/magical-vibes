@@ -13228,11 +13228,11 @@ public class SpellCastingService {
      * kicker it has is one the session asks ({@link CastAnnouncer#asksKicker}). A cost that takes several objects
      * (tapping several creatures, exiling several graveyard cards) or a kicker with another cost than mana has no
      * session question yet, and neither has a division of a spell's damage, prevention or counters among its targets
-     * (CR 601.2d) other than one {@link CastAnnouncer#sessionDivision} announces, so such a spell isn't one either.
+     * (CR 601.2d) other than one {@link CastAnnouncer#sessionDivision} announces, kicked or not, so such a spell isn't
+     * one either.
      */
     public static boolean sessionAsksEveryCastCost(Card face) {
-        return (!dividesAmongTargets(face)
-                || CastAnnouncer.modalOf(face) == null && CastAnnouncer.sessionDivision(face) != null)
+        return sessionAnnouncesEveryDivision(face)
                 && (face.getCastingCosts().isEmpty() || asksForUnnamedSourceCastCost(face))
                 && face.getStaticEffects().stream()
                 .filter(KickerEffect.class::isInstance)
@@ -13240,14 +13240,28 @@ public class SpellCastingService {
                 .allMatch(CastAnnouncer::asksKicker);
     }
 
-    /** Whether {@code face}, or one of the modes its caster may choose, divides an amount among its targets. */
-    private static boolean dividesAmongTargets(Card face) {
+    /**
+     * Whether the cast session announces every division of an amount among {@code face}'s targets (CR 601.2d), cast
+     * kicked or not ({@link CastAnnouncer#sessionDivision}); a modal spell that divides, in a mode or not, has no
+     * session division.
+     */
+    private static boolean sessionAnnouncesEveryDivision(Card face) {
         List<CardEffect> effects = face.getCastingCostsAndSpellEffects();
-        return EffectResolution.needsDamageDistribution(effects) || effects.stream()
-                .filter(ChooseOneEffect::isCastersModal)
-                .map(ChooseOneEffect.class::cast)
-                .flatMap(modal -> modal.options().stream())
-                .anyMatch(option -> EffectResolution.needsDamageDistribution(option.effectsForSelection()));
+        if (CastAnnouncer.modalOf(face) != null) {
+            return !EffectResolution.needsDamageDistribution(effects) && effects.stream()
+                    .filter(ChooseOneEffect::isCastersModal)
+                    .map(ChooseOneEffect.class::cast)
+                    .flatMap(modal -> modal.options().stream())
+                    .noneMatch(option -> EffectResolution.needsDamageDistribution(option.effectsForSelection()));
+        }
+        for (boolean kicked : new boolean[] {false, true}) {
+            List<CardEffect> asCast = EffectResolution.resolveEffects(effects, kicked, null);
+            if (EffectResolution.needsDamageDistribution(asCast)
+                    && CastAnnouncer.sessionDivision(face, asCast) == null) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /**

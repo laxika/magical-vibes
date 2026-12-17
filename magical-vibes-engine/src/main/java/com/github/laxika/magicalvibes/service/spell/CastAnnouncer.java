@@ -430,9 +430,11 @@ public class CastAnnouncer {
                 xValue = spellCastingService.prepareModalSpellCast(gameData, playerId, prepared, effects,
                         request.xValue(), null, request.kicked());
             }
-            CardEffect division = modal ? null : sessionDivision(prepared);
+            // A kicked spell may divide instead (Fight with Fire), so the division is read from the effects as cast.
+            List<CardEffect> asCast = EffectResolution.resolveEffects(effects, request.kicked(), null);
+            CardEffect division = modal ? null : sessionDivision(prepared, asCast);
             if (division != null) {
-                announceDivision(gameData, playerId, face, prepared, effects, division, request, xValue);
+                announceDivision(gameData, playerId, face, prepared, asCast, division, request, xValue);
             }
             if (needsTarget(prepared, effects)) {
                 List<UUID> candidates = exileCastTargetSupport.firstSlotCandidates(gameData, prepared, effects,
@@ -513,11 +515,11 @@ public class CastAnnouncer {
 
     /**
      * The effect dividing an amount among {@code face}'s targets the cast session announces (CR 601.2d), or
-     * {@code null}: divided damage, prevention or counters, not inside a mode, a condition or a kicker, whose targets
-     * are the spell's only ones and whose target count X doesn't scale. Another division stays with the legacy casts.
+     * {@code null}: of {@code effects}, its effects as cast (a kicker's branch chosen), divided damage, prevention or
+     * counters, not inside a mode or a condition, whose targets are the spell's only ones and whose target count X
+     * doesn't scale. Another division stays with the legacy casts.
      */
-    public static CardEffect sessionDivision(Card face) {
-        List<CardEffect> effects = face.getCastingCostsAndSpellEffects();
+    public static CardEffect sessionDivision(Card face, List<CardEffect> effects) {
         List<CardEffect> dividing = effects.stream().filter(EffectResolution::distributesAmountsAmongTargets)
                 .toList();
         if (dividing.size() != 1 || face.getTargetGroups().stream().anyMatch(group -> group.isXScaled())) {

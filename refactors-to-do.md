@@ -280,8 +280,8 @@ route can go:
   Boe) stays legacy, its X counting time counters while the spell's mana cost has none, and so does a miracle with an X
   reduction;
 - **division** (CR 601.2d): done in run 6b for a spell whose only targets are those it divides among; a division beside
-  another target (Fiery Justice, Magma Opus), in a mode (Fire // Ice's Fire, Volcanic Wind), under a kicker (Fight with
-  Fire) or cast for madness (Avacyn's Judgment, whose amount reads the madness payment) stays legacy;
+  another target (Fiery Justice, Magma Opus), in a mode (Fire // Ice's Fire, Volcanic Wind) or cast for madness (Avacyn's
+  Judgment, whose amount reads the madness payment) stays legacy; a kicked division (Fight with Fire) in run 6c;
 - **life as a price**: "cast an artifact from your hand or graveyard by paying life equal to its mana value" and a madness
   cost with a life payment;
 - **convoke on a priced cast**: a madness card with convoke;
@@ -339,7 +339,14 @@ again with the division as `CastRequest.damageAssignments` (`CastSessionService.
 checks as it checks a hand cast's. `sessionAsksEveryCastCost` admits these spells, so every session route casts them
 (Blessings of Nature's miracle among them); the madness cast keeps every dividing spell legacy. A kicker whose kicked
 spell divides (Fight with Fire, Pollen Remedy) isn't refused by the gate yet, though the session's target step doesn't
-announce the kicked division (the hand cast's request carries it): a follow-up.
+announce the kicked division (the hand cast's request carries it): fixed in run 6c.
+
+Run 6c (2026-12-17): a kicked division. The session reads a spell's division from its effects as cast, its kicker's
+branch chosen (`EffectResolution.resolveEffects` with the request's kicker), so a free or priced cast of Fight with Fire
+that pays its kicker is asked its 10 damage's targets and division, and one that doesn't its one target creature;
+before, the kicked cast was asked a single target and its check refused it. The gate
+(`SpellCastingService.sessionAsksEveryCastCost`) judges a face's division kicked and unkicked alike. Pollen Remedy's
+land-sacrifice kicker still keeps it legacy (`CastAnnouncer.asksKicker`).
 
 Family A is too big for one run. Its order: **2a** the session prerequisites: done (payment step, price, kicker on free
 casts, `CastSource.Library`, kicker before modes, cost way). **2b** a follow-up that carries family A's riders (the "if
@@ -381,7 +388,7 @@ put-back code).
 
 Order, one run each: the session skeleton, proven by moving the existing pipeline resolution casts onto it (`ExileResolutionCastSupport`
 first); A (library and
-cascade); C + D (D done in run 3a, C in run 3b, each with legacy leftovers); B + F (F and B's hand offers in run 4a, B's graveyard offers in run 4b, its graveyard plays in run 4c, its library-top cast in run 4d, its miracle cast in run 4e, its madness cast in run 4f, its outside-the-game casts in run 4g, its suspend-cost cast in run 4h, X for a price in run 6a, division in run 6b, B's other routes later); E (the session side and F, D, C in run 5a, A and B in run 5b, the routes without a session cast later); then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
+cascade); C + D (D done in run 3a, C in run 3b, each with legacy leftovers); B + F (F and B's hand offers in run 4a, B's graveyard offers in run 4b, its graveyard plays in run 4c, its library-top cast in run 4d, its miracle cast in run 4e, its madness cast in run 4f, its outside-the-game casts in run 4g, its suspend-cost cast in run 4h, X for a price in run 6a, division in runs 6b and 6c, B's other routes later); E (the session side and F, D, C in run 5a, A and B in run 5b, the routes without a session cast later); then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
 `FreeCastCostAnnouncementSupport`, `FreeCastCostIncreaseSupport`, the duplicated mode code and the `freeCast*` fields,
 collapse the prohibitions into `canCastDuringResolution`, and rewrite the free-cast entries of `casting-stack.md`.
 Estimated net deletion 6–9k lines. Players see the same prompts as today; no wire or frontend change (that is 73a, 73b).
