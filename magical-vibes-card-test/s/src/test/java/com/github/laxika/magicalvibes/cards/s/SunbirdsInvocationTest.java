@@ -129,9 +129,10 @@ class SunbirdsInvocationTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
-                .containsExactly("Tear — Destroy target enchantment");
-        harness.handleListChoice(player1, "Tear — Destroy target enchantment");
+        // Tear, the only half that may be cast, is cast without a question and targets an enchantment, not Wear's
+        // artifact.
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                .contains(chorusId).doesNotContain(harness.getPermanentId(player2, "Fountain of Youth"));
         harness.handlePermanentChosen(player1, chorusId);
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Tear"));
@@ -549,7 +550,6 @@ class SunbirdsInvocationTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
-        harness.handleListChoice(player1, "Tear — Destroy target enchantment");
         harness.handlePermanentChosen(player1, chorusId);
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Tear"));

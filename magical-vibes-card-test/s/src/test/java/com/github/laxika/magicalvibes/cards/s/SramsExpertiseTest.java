@@ -211,10 +211,9 @@ class SramsExpertiseTest extends BaseCardTest {
         castExpertise(List.of(new SramsExpertise(), new AssaultBattery()));
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
-                .containsExactly("Assault — Deal 2 damage to any target");
-        harness.handleListChoice(player1, "Assault — Deal 2 damage to any target");
+        // Assault is the only half with mana value three or less, so it is cast without a choice of half.
         harness.handlePermanentChosen(player1, player2.getId());
+        assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Assault");
         harness.passBothPriorities();
 
         harness.assertLife(player2, 18);

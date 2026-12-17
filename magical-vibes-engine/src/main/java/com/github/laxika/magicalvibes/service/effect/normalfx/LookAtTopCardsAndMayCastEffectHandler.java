@@ -37,6 +37,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.HashMap;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -157,11 +158,22 @@ public class LookAtTopCardsAndMayCastEffectHandler implements NormalEffectHandle
 
     /**
      * The faces {@code card} may be cast as: the card, an adventurer card's Adventure, a modal double-faced card's
-     * back face, each judged by its own characteristics (CR 716.3a, 712.8b). Empty when it isn't offered.
+     * back face, a split card's halves, each judged by its own characteristics (CR 716.3a, 712.8b, 709.3a). Empty when
+     * it isn't offered.
      */
     private Set<SpellFace> offeredFaces(GameData gameData, StackEntry entry, LookAtTopCardsAndMayCastEffect look,
                                         UUID controllerId, Card card, Integer manaValueBound) {
         Set<SpellFace> faces = EnumSet.noneOf(SpellFace.class);
+        if (SplitCardCastSupport.isSplitCard(card)) {
+            for (SpellFace half : List.of(SpellFace.FIRST_HALF, SpellFace.SECOND_HALF)) {
+                Card characteristics = CastAnnouncer.characteristics(card, half);
+                if ((manaValueBound == null || gameData.manaValueOf(characteristics) <= manaValueBound)
+                        && offersFace(gameData, entry, look, controllerId, characteristics, null)) {
+                    faces.add(half);
+                }
+            }
+            return faces;
+        }
         if (offersFace(gameData, entry, look, controllerId, card, manaValueBound)) {
             faces.add(SpellFace.CARD);
         }

@@ -1143,6 +1143,35 @@ class CastSessionServiceTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("Cast for its mana cost, isn't offered as a half its caster's mana couldn't pay for")
+        void unpayableHalfIsNotOffered() {
+            exiled(wearTear);
+            artifactAndEnchantment();
+            UUID fountainId = harness.getPermanentId(player2, "Fountain of Youth");
+            harness.addMana(player1, ManaColor.RED, 1);
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+            cast(wearTear, FOR_MANA_COST);
+
+            // Wear's {1}{R} can be paid, Tear's {W} can't (CR 601.2h): Wear is cast without a question.
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                    .containsExactly(fountainId);
+        }
+
+        @Test
+        @DisplayName("Cast for a price, is offered as each half the price can be paid for, whatever the half's own cost")
+        void pricedCastJudgesThePrice() {
+            exiled(wearTear);
+            artifactAndEnchantment();
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+            cast(wearTear, FOR_MANA_COST.forGeneric(1));
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                    .containsExactly(WEAR, TEAR);
+        }
+
+        @Test
         @DisplayName("Isn't offered as a half that has no legal target")
         void halfWithoutTargetIsNotOffered() {
             exiled(wearTear);

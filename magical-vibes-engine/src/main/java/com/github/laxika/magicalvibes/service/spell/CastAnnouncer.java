@@ -167,7 +167,7 @@ public class CastAnnouncer {
     }
 
     /** The face the mode {@code modeIndex} of the split card {@code card} casts: a half, or both (fuse). */
-    static SpellFace splitFace(Card card, int modeIndex) {
+    public static SpellFace splitFace(Card card, int modeIndex) {
         return modeIndex == 0 ? SpellFace.FIRST_HALF
                 : modeIndex < card.getSplitHalves().size() ? SpellFace.SECOND_HALF : SpellFace.CARD;
     }
@@ -291,7 +291,9 @@ public class CastAnnouncer {
     /**
      * Whether the mode {@code modeIndex} of the split card {@code card} may be cast from {@code source}: the half it
      * casts, judged alone (CR 709.3a), is one the effect lets the card be cast as and may be cast from there; both
-     * halves together only from its caster's own hand, by a card with fuse (CR 702.102a).
+     * halves together only from its caster's own hand, by a card with fuse (CR 702.102a). A cast an effect makes while
+     * it resolves is offered only a half its caster could pay for ({@link #resolutionHalfPayable}), so the choice of
+     * half doesn't lead to a cast that can't be made.
      */
     private boolean splitHalfMayBeCast(GameData gameData, UUID playerId, Card card, int modeIndex,
                                        CastSource source) {
@@ -305,8 +307,32 @@ public class CastAnnouncer {
             return false;
         }
         Card characteristics = characteristics(card, face);
-        return characteristics != null && faceMayBeCast(gameData, playerId, characteristics,
-                source == null ? Zone.HAND : source.zone());
+        Zone zone = source == null ? Zone.HAND : source.zone();
+        return characteristics != null && faceMayBeCast(gameData, playerId, characteristics, zone)
+                && (resolution == null
+                || resolutionHalfPayable(gameData, playerId, characteristics, zone, resolution));
+    }
+
+    /**
+     * Whether {@code playerId} could pay for {@code half}, cast from {@code zone} by {@code resolution}, with the mana
+     * in their pool and the mana their permanents can make, X counting as 0 (CR 709.3b, 601.2h): the price the effect
+     * sets, or else the half's mana cost or an alternative cost a permanent offers instead (CR 118.9), with its cost
+     * increases and reductions (CR 601.2f).
+     */
+    private boolean resolutionHalfPayable(GameData gameData, UUID playerId, Card half, Zone zone,
+                                          CastSource.ResolutionCast resolution) {
+        String price = resolution.replacementManaCost();
+        String cost = price != null ? price : gameData.baseManaCostOf(half);
+        int modifier = castingCostService.getCastCostModifier(gameData, playerId, half, 0, zone);
+        if ((cost == null || cost.isBlank()) && modifier <= 0) {
+            return true;
+        }
+        ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
+        return new ManaCost(cost == null || cost.isBlank() ? "{0}" : cost).canPay(potential,
+                ManaSpendRules.contextFor(manaSpendRules, gameData, playerId, potential, new ManaPaidFor.Spell(half)),
+                0, modifier)
+                || price == null && freeCastCostAnnouncementSupport.offersAlternativeCost(gameData, playerId, half,
+                zone);
     }
 
     private record ModeQuestion(Map<String, Integer> offered, int maximumChoices, boolean mayStop) {

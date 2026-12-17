@@ -359,9 +359,9 @@ class GalvanothTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
-                .containsExactly("Tear — Destroy target enchantment");
-        harness.handleListChoice(player1, "Tear — Destroy target enchantment");
+        // Tear, the only half that may be cast, is cast without a question and targets an enchantment.
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                .containsExactly(chorusId);
         harness.handlePermanentChosen(player1, chorusId);
 
         assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Tear");
@@ -405,8 +405,9 @@ class GalvanothTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.handleCardChosen(player1, 0);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
-                .containsExactly("Wear — Destroy target artifact");
+        // Wear, the only half not named, is cast without a question and targets an artifact.
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                .containsExactly(harness.getPermanentId(player2, "Fountain of Youth"));
     }
 
     @Test

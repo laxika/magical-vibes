@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -211,6 +212,8 @@ class ElectrodominanceTest extends BaseCardTest {
         WearTear wearTear = new WearTear();
         harness.addToBattlefield(player2, new FountainOfYouth());
         harness.addToBattlefield(player2, new AngelicChorus());
+        UUID fountainId = harness.getPermanentId(player2, "Fountain of Youth");
+        UUID chorusId = harness.getPermanentId(player2, "Angelic Chorus");
         harness.setHand(player1, new ArrayList<>(List.of(new Electrodominance(), wearTear)));
         harness.addMana(player1, ManaColor.RED, 3);
 
@@ -218,8 +221,12 @@ class ElectrodominanceTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
-                .containsExactly("Tear — Destroy target enchantment");
+        // Tear is the only half that fits, so it is cast without a choice of half and asks for an enchantment.
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                .contains(chorusId).doesNotContain(fountainId);
+        harness.handlePermanentChosen(player1, chorusId);
+
+        assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Tear");
     }
     @Test
     @CardUsed(BonecrusherGiant.class)

@@ -303,6 +303,21 @@ D's exile casts and C's queue now cast split cards through the session, and Chan
 `SplitCardCastSupport` can go. `PaidResolutionCastTest` had four tests left on the legacy payment question since the
 hand and exile "by paying {N}" casts moved (runs 3a-4a); they now answer the session's payment step.
 
+Run 5b (2026-12-17): the split-card routes that already had a session cast. Family A's library routes (the
+`CAST_WITHOUT_PAYING` search, `handleCastWithoutPayingChoice`, discover, Abstract Performance's cast-one) and the
+look-at-the-top offers name each half whose own mana value fits the bound (CR 709.3a). B's library-top cast, graveyard
+plays and offers, miracle, madness, outside-the-game and suspend-cost casts try the session before the legacy split
+cast and name the halves; fuse comes only from its caster's own hand, which the session decides (CR 702.102a). B's hand
+offers name the halves `HandFreeCastOfferSupport` matched, within the offer's mana value bound. Knowledge Pool casts
+every card through the exile free cast. A resolution cast offers only a half its caster could pay for, as the legacy
+split cast did (`CastAnnouncer.resolutionHalfPayable`: the effect's price or the half's mana cost, or a permanent's
+alternative cost, from the mana window with its cost modifier, CR 601.2f, 601.2h). A half that is the only legal one
+is now cast without a question, so card tests that answered a one-option half question assert the cast instead. Still on `SplitCardCastSupport`: the casts with
+no session route yet (`OutsideGameNormalCostCastSupport`, `ExileReducedCastSupport`, `ExileNormalCostCopySupport`,
+`CopyImprintedCardAndMayCastCopyHandler`, Word of Command, the revealed-card cast, and every legacy fallback the
+session refuses), plus the offer helpers `modesMatching` (`HandFreeCastOfferSupport`,
+`LibraryChoiceHandlerService.canCastSearchedFace`).
+
 Family A is too big for one run. Its order: **2a** the session prerequisites: done (payment step, price, kicker on free
 casts, `CastSource.Library`, kicker before modes, cost way). **2b** a follow-up that carries family A's riders (the "if
 you don't" destination: library top, bottom, shuffled in, stays exiled, hand; haste; sacrifice at the end step; discover
@@ -343,7 +358,7 @@ put-back code).
 
 Order, one run each: the session skeleton, proven by moving the existing pipeline resolution casts onto it (`ExileResolutionCastSupport`
 first); A (library and
-cascade); C + D (D done in run 3a, C in run 3b, each with legacy leftovers); B + F (F and B's hand offers in run 4a, B's graveyard offers in run 4b, its graveyard plays in run 4c, its library-top cast in run 4d, its miracle cast in run 4e, its madness cast in run 4f, its outside-the-game casts in run 4g, its suspend-cost cast in run 4h, B's other routes later); E (the session side and F, D, C in run 5a, the other split-card routes next); then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
+cascade); C + D (D done in run 3a, C in run 3b, each with legacy leftovers); B + F (F and B's hand offers in run 4a, B's graveyard offers in run 4b, its graveyard plays in run 4c, its library-top cast in run 4d, its miracle cast in run 4e, its madness cast in run 4f, its outside-the-game casts in run 4g, its suspend-cost cast in run 4h, B's other routes later); E (the session side and F, D, C in run 5a, A and B in run 5b, the routes without a session cast later); then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
 `FreeCastCostAnnouncementSupport`, `FreeCastCostIncreaseSupport`, the duplicated mode code and the `freeCast*` fields,
 collapse the prohibitions into `canCastDuringResolution`, and rewrite the free-cast entries of `casting-stack.md`.
 Estimated net deletion 6–9k lines. Players see the same prompts as today; no wire or frontend change (that is 73a, 73b).

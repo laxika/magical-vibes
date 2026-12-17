@@ -162,6 +162,7 @@ class SummonsOfSarumanTest extends BaseCardTest {
     void castsMilledSplitCardHalfWithinX() {
         harness.addToBattlefield(player2, new FountainOfYouth());
         harness.addToBattlefield(player2, new AngelicChorus());
+        UUID fountainId = harness.getPermanentId(player2, "Fountain of Youth");
         UUID chorusId = harness.getPermanentId(player2, "Angelic Chorus");
         WearTear wearTear = new WearTear();
         harness.setLibrary(player1, List.of(wearTear));
@@ -173,10 +174,10 @@ class SummonsOfSarumanTest extends BaseCardTest {
         harness.castAndResolveSorcery(player1, 0, 1);
         harness.handleMayAbilityChosen(player1, true);
 
-        // X is 1: Wear // Tear's mana value is 3 and Wear's is 2, but Tear's is 1 (CR 709.3a).
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
-                .containsExactly("Tear — Destroy target enchantment");
-        harness.handleListChoice(player1, "Tear — Destroy target enchantment");
+        // X is 1: Wear // Tear's mana value is 3 and Wear's is 2, but Tear's is 1 (CR 709.3a), so Tear, the only
+        // half that may be cast, is cast and asks for its enchantment target.
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                .contains(chorusId).doesNotContain(fountainId);
         harness.handlePermanentChosen(player1, chorusId);
         harness.passBothPriorities();
 

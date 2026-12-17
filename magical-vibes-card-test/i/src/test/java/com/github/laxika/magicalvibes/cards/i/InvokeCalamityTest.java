@@ -695,8 +695,7 @@ class InvokeCalamityTest extends BaseCardTest {
             castOffered(tidings);
             castOffered(wearTear);
 
-            assertThat(halfOptions()).containsExactly(TEAR);
-            harness.handleListChoice(player1, TEAR);
+            // Tear is the only half that fits, so it is cast without a choice of half.
             harness.handlePermanentChosen(player1, chorusId);
 
             StackEntry tear = gd.stack.getLast();

@@ -78,6 +78,7 @@ class BrainInAJarTest extends BaseCardTest {
         harness.addToBattlefield(player1, new BrainInAJar());
         harness.addToBattlefield(player2, new FountainOfYouth());
         harness.addToBattlefield(player2, new AngelicChorus());
+        UUID fountainId = harness.getPermanentId(player2, "Fountain of Youth");
         UUID chorusId = harness.getPermanentId(player2, "Angelic Chorus");
         WearTear wearTear = new WearTear();
         harness.setHand(player1, List.of(wearTear));
@@ -87,10 +88,10 @@ class BrainInAJarTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        // One charge counter: Tear's mana value is 1, Wear's 2 and the fused spell's 3 (CR 709.3a).
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
-                .containsExactly("Tear — Destroy target enchantment");
-        harness.handleListChoice(player1, "Tear — Destroy target enchantment");
+        // One charge counter: Tear's mana value is 1, Wear's 2 and the fused spell's 3 (CR 709.3a), so Tear, the only
+        // half that may be cast, is cast and asks for its enchantment target.
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                .contains(chorusId).doesNotContain(fountainId);
         harness.handlePermanentChosen(player1, chorusId);
 
         assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Tear");

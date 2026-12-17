@@ -134,7 +134,7 @@ class PaidResolutionCastTest extends BaseCardTest {
 
             resolvePaidCast(Subjects.cardsInYourGraveyard(null), List.of(), 4);
             harness.handleMayAbilityChosen(player1, true);
-            harness.handleListChoice(player1, "Tear — Destroy target enchantment");
+            // Wear has no artifact to target, so Tear, the only half that can be cast, is cast unasked (CR 709.3a).
             harness.handlePermanentChosen(player1, harness.getPermanentId(player2, "Angelic Chorus"));
 
             assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Tear"));
@@ -306,7 +306,7 @@ class PaidResolutionCastTest extends BaseCardTest {
 
             resolvePaidCast(Subjects.cardsInYourHand(null), List.of(wearTear), 4);
             harness.handleMayAbilityChosen(player1, true);
-            harness.handleListChoice(player1, "Tear — Destroy target enchantment");
+            // Wear has no artifact to target, so Tear, the only half that can be cast, is cast unasked (CR 709.3a).
             harness.handlePermanentChosen(player1, harness.getPermanentId(player2, "Angelic Chorus"));
 
             assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Tear"));
@@ -332,7 +332,7 @@ class PaidResolutionCastTest extends BaseCardTest {
             harness.passBothPriorities();
 
             harness.handleMayAbilityChosen(player1, true);
-            harness.handleListChoice(player1, "Tear — Destroy target enchantment");
+            // Wear has no artifact to target, so Tear, the only half that can be cast, is cast unasked (CR 709.3a).
             harness.handlePermanentChosen(player1, harness.getPermanentId(player2, "Angelic Chorus"));
 
             assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Tear"));

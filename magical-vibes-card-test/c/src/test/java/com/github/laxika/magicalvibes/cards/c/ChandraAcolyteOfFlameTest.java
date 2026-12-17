@@ -244,10 +244,10 @@ class ChandraAcolyteOfFlameTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        // Only Wear's cost can be paid with this mana, so only Wear is offered (CR 601.2h).
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
-                .containsExactly("Wear — Destroy target artifact");
-        harness.handleListChoice(player1, "Wear — Destroy target artifact");
+        // Only Wear's cost can be paid with this mana (CR 601.2h), so Wear is cast without a choice of half and asks
+        // for its artifact target.
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                .contains(fountainId).doesNotContain(harness.getPermanentId(player2, "Angelic Chorus"));
         harness.handlePermanentChosen(player1, fountainId);
 
         assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Wear");

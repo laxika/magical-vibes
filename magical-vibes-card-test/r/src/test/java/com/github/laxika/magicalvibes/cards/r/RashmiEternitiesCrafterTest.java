@@ -219,9 +219,9 @@ class RashmiEternitiesCrafterTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleCardChosen(player1, 0);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
-                .containsExactly("Tear — Destroy target enchantment");
-        harness.handleListChoice(player1, "Tear — Destroy target enchantment");
+        // Tear, the only half that may be cast, is cast without a question and targets an enchantment.
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                .containsExactly(chorusId);
         harness.handlePermanentChosen(player1, chorusId);
         assertThat(gd.playerHands.get(player1.getId())).doesNotContain(wearTear);
         harness.passBothPriorities();

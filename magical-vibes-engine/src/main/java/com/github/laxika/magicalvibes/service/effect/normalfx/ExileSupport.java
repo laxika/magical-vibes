@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.SplitCardCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ExileAccessScope;
 import com.github.laxika.magicalvibes.model.ExilePlayCostModifier;
@@ -11,12 +10,10 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
-import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.AllowCastFromCardsExiledWithSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
@@ -46,13 +43,7 @@ public class ExileSupport {
     private final InputCompletionService inputCompletionService;
     @org.springframework.beans.factory.annotation.Autowired
     @Lazy
-    private SplitCardCastSupport splitCardCastSupport;
-    @org.springframework.beans.factory.annotation.Autowired
-    @Lazy
     private ExileFreeCastSupport exileFreeCastSupport;
-    @org.springframework.beans.factory.annotation.Autowired
-    @Lazy
-    private CastingPermissionService castingPermissionService;
 
     // @Lazy mirrors ExileFreeCastSupport: breaks the cycle back through the input services.
     public ExileSupport(GameQueryService gameQueryService,
@@ -261,42 +252,9 @@ public class ExileSupport {
             return;
         }
 
-        if (!SplitCardCastSupport.isSplitCard(chosenCard)) {
-            // Cast as any other free cast from exile: the caster picks a modal double-faced card's face or an adventurer
-            // card's Adventure, and only the face cast is judged (CR 712.8b, 712.8c, 716.3, 716.3a). A card that can't
-            // be cast stays exiled with Knowledge Pool; the cast ends through the input epilogue.
-            exileFreeCastSupport.castFromExileWithoutPaying(gameData, player, chosenCard.getId());
-            return;
-        }
-        if (chosenCard.isCastOnlyFromGraveyard()) {
-            gameLogService.append(gameData, GameLog.cardThen(chosenCard,
-                    " cannot be cast from exile and stays exiled."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-        // CR 608.2g, CR 601.3: a "can't cast" that applies (Rule of Law after the spell that triggered this), or the
-        // card's own "cast only during combat" (only its type's timing is ignored: Knowledge Pool's ruling), stops the
-        // cast; nothing moves the card, so it stays exiled with Knowledge Pool.
-        if (!castingPermissionService.mayBeginCastDuringResolution(gameData, playerId, chosenCard)
-                || !castingPermissionService.canCastWithSpellTimingRestriction(gameData, playerId, chosenCard)
-                || !castingPermissionService.canCastWithCastCondition(gameData, playerId, chosenCard)) {
-            gameLogService.append(gameData, GameLog.cardThen(chosenCard,
-                    " can't be cast right now (Knowledge Pool) and stays exiled."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-        if (chosenCard.getCastingCosts().stream().anyMatch(e -> e instanceof SacrificePermanentCost sacrifice
-                && sacrifice.sacrificesChosenCreature())) {
-            gameLogService.append(gameData, GameLog.cardThen(chosenCard,
-                    " has a mandatory additional cost that can't be paid (Knowledge Pool) and stays exiled."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-        if (!splitCardCastSupport.beginFromExile(gameData, playerId, chosenCard, false,
-                SplitCardCast.ExileCast.ofCard(), Integer.MAX_VALUE, null, null)) {
-            gameLogService.append(gameData, GameLog.cardThen(chosenCard,
-                    " has no half that can be cast (Knowledge Pool) and stays exiled."));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-        }
+        // Cast as any other free cast from exile: the caster picks a modal double-faced card's face, an adventurer card's
+        // Adventure or a split card's half, and only the face or half cast is judged (CR 709.3a, 712.8b, 712.8c, 716.3,
+        // 716.3a). A card that can't be cast stays exiled with Knowledge Pool; the cast ends through the input epilogue.
+        exileFreeCastSupport.castFromExileWithoutPaying(gameData, player, chosenCard.getId());
     }
 }

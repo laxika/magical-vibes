@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.testutil.TestStackDoor;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
-import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 
@@ -51,7 +50,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
-import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -71,7 +69,6 @@ class KnowledgePoolExileAndCastEffectHandlerTest {
     @Mock private ExileService exileService;
     @Mock private InputCompletionService inputCompletionService;
     @Mock private PredicateEvaluationService predicateEvaluationService;
-    @Mock private CastingPermissionService castingPermissionService;
     @Mock private ExileFreeCastSupport exileFreeCastSupport;
     @InjectMocks
     private ExileSupport exileSupport;
@@ -102,11 +99,7 @@ class KnowledgePoolExileAndCastEffectHandlerTest {
         gd.playerGraveyards.put(player2Id, Collections.synchronizedList(new ArrayList<>()));
         gd.playerDecks.put(player1Id, Collections.synchronizedList(new ArrayList<>()));
         gd.playerDecks.put(player2Id, Collections.synchronizedList(new ArrayList<>()));
-        ReflectionTestUtils.setField(exileSupport, "castingPermissionService", castingPermissionService);
         ReflectionTestUtils.setField(exileSupport, "exileFreeCastSupport", exileFreeCastSupport);
-        lenient().when(castingPermissionService.mayBeginCastDuringResolution(any(), any(), any())).thenReturn(true);
-        lenient().when(castingPermissionService.canCastWithSpellTimingRestriction(any(), any(), any())).thenReturn(true);
-        lenient().when(castingPermissionService.canCastWithCastCondition(any(), any(), any())).thenReturn(true);
         InteractionHandlerRegistry registry = new InteractionHandlerRegistry(
                 () -> mock(com.github.laxika.magicalvibes.service.event.GameMutationCoordinator.class));
         registry.register(new KnowledgePoolCastChoiceInteractionHandler(exileSupport));
@@ -280,8 +273,8 @@ class KnowledgePoolExileAndCastEffectHandlerTest {
             }
 
             @Test
-            @DisplayName("A chosen card that isn't a split card is cast as any other free cast from exile, still in the pool until then")
-            void nonSplitCardIsCastThroughTheExileFreeCast() {
+            @DisplayName("The chosen card is cast as any other free cast from exile, still in the pool until then")
+            void chosenCardIsCastThroughTheExileFreeCast() {
                 Player player = new Player(player1Id, "Player1");
                 Card chosenCard = createSorceryCard("Wrath of God");
                 UUID kpId = UUID.randomUUID();

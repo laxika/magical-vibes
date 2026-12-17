@@ -97,6 +97,7 @@ import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.ReflexiveAbilitySupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LibraryRevealSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -1410,8 +1411,7 @@ public class LibraryChoiceHandlerService
             // library searches cast from the library.
             boolean inExile = gameData.exiledCards.stream()
                     .anyMatch(exiled -> exiled.card().getId().equals(chosenCard.getId()));
-            if (!com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport.isSplitCard(chosenCard)
-                && SpellCastingService.sessionAsksEveryCastCostOfEveryFace(chosenCard)) {
+            if (SpellCastingService.sessionAsksEveryCastCostOfEveryFace(chosenCard)) {
                 castThroughSession(gameData, player, chosenCard, inExile, deckOwnerId, Set.of(), 0,
                         inExile ? IfNotCast.STAYS_EXILED : shuffleAfterSelection ? IfNotCast.LIBRARY_SHUFFLED_IN
                                 : IfNotCast.LIBRARY_BOTTOM, grantHaste, sacrificeAtEndStep);
@@ -4626,8 +4626,7 @@ public class LibraryChoiceHandlerService
         IfNotCast ifNotCast = castFromExile && (restToExile || restStays) ? IfNotCast.STAYS_EXILED
                 : !castFromExile && restStays ? IfNotCast.LIBRARY_TOP : IfNotCast.LIBRARY_BOTTOM;
         Zone sourceZone = castFromExile ? Zone.EXILE : Zone.LIBRARY;
-        if (!com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport.isSplitCard(chosenCard)
-                && SpellCastingService.sessionAsksEveryCastCostOfEveryFace(chosenCard)) {
+        if (SpellCastingService.sessionAsksEveryCastCostOfEveryFace(chosenCard)) {
             castThroughSession(gameData, player, chosenCard, castFromExile, deckOwnerId, chosenFaces,
                     baseGenericCost, ifNotCast, grantHaste, sacrificeAtEndStep);
             return;
@@ -4691,11 +4690,24 @@ public class LibraryChoiceHandlerService
     /**
      * The faces of {@code card} it can be cast as now without paying its mana cost, among {@code allowedFaces} (empty
      * for any): an adventurer card as the card or its Adventure, each judged by its own characteristics (CR 716.3a); a
-     * modal double-faced card by the faces its legal modes cast (CR 712.8b); any other card as itself.
+     * modal double-faced card by the faces its legal modes cast (CR 712.8b); a split card as each half whose own mana
+     * value is within the limit, never fused from a library or exile (CR 709.3a, 709.4b, 702.102a); any other card as
+     * itself.
      */
     private Set<SpellFace> castableFaces(GameData gameData, UUID controllerId, Card card, int spellManaValueLimit,
                                          Set<SpellFace> allowedFaces, int baseGenericCost) {
         Set<SpellFace> faces = java.util.EnumSet.noneOf(SpellFace.class);
+        if (SplitCardCastSupport.isSplitCard(card)) {
+            if (freeCastRefusal(gameData, controllerId, card, spellManaValueLimit, Set.of(), baseGenericCost) == null) {
+                for (SpellFace half : List.of(SpellFace.FIRST_HALF, SpellFace.SECOND_HALF)) {
+                    if (allows(allowedFaces, half) && gameData.manaValueOf(
+                            CastAnnouncer.characteristics(card, half)) <= spellManaValueLimit) {
+                        faces.add(half);
+                    }
+                }
+            }
+            return faces;
+        }
         if (isAdventurer(card)) {
             if (allows(allowedFaces, SpellFace.CARD) && !card.hasType(CardType.LAND)
                     && gameData.manaValueOf(card) <= spellManaValueLimit
@@ -4909,11 +4921,6 @@ public class LibraryChoiceHandlerService
             return;
         }
 
-        if (com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport.isSplitCard(discovered)) {
-            castCardWithoutPaying(gameData, player, discovered, discoverValue, false, false, Zone.EXILE,
-                    manaValueLimit, IfNotCast.HAND, player.getId());
-            return;
-        }
         // Cast from exile, its additional costs paid; one not cast is put into the discoverer's hand, and they have
         // discovered either way (CR 701.57a, 701.57b).
         castThroughSession(gameData, player, discovered, true, player.getId(), faces, 0, IfNotCast.HAND, false,
@@ -4938,8 +4945,7 @@ public class LibraryChoiceHandlerService
             return;
         }
 
-        if (!com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport.isSplitCard(chosenCard)
-                && SpellCastingService.sessionAsksEveryCastCostOfEveryFace(chosenCard)) {
+        if (SpellCastingService.sessionAsksEveryCastCostOfEveryFace(chosenCard)) {
             // Cast from exile; the rest, and the card if it isn't cast, are put into the hand afterwards.
             List<UUID> rest = sourceCards.stream().map(Card::getId)
                     .filter(id -> !id.equals(chosenCard.getId())).toList();

@@ -1938,12 +1938,8 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A split card leaves its cost increases to the half it casts, paying none for the whole card")
-        void splitCardPaysNoCostIncreasesForTheWholeCard() {
-            SplitCardCastSupport splitCardCastSupport = mock(SplitCardCastSupport.class);
-            org.springframework.test.util.ReflectionTestUtils.setField(
-                    svc, "splitCardCastSupport", splitCardCastSupport);
-            when(splitCardCastSupport.begin(eq(gd), any())).thenReturn(true);
+        @DisplayName("A split card is cast through the cast session as its halves, paying no cost increases for the whole card")
+        void splitCardIsCastAsItsHalvesThroughTheSession() {
             Card split = splitCard();
             split.setOwnerId(PLAYER1_ID);
             gd.playerHands.get(PLAYER1_ID).add(split);
@@ -1952,7 +1948,11 @@ class MayCastHandlerServiceTest {
             svc.handleMayCastFromHandWithoutPaying(gd, player1, true, new PendingMayAbility(split, PLAYER1_ID,
                     List.of(new MayCastFromHandWithoutPayingManaCostEffect(false)), GameText.plain("Cast it?")));
 
-            verify(splitCardCastSupport).begin(eq(gd), any());
+            // Each half is judged alone (CR 709.3a); the session refuses the fused card, which has no fuse.
+            verify(castSessionService).castFromHand(eq(gd), eq(player1), eq(PLAYER1_ID), eq(split.getId()),
+                    argThat(cast -> "{0}".equals(cast.replacementManaCost())
+                            && cast.faces().containsAll(java.util.Set.of(SpellFace.FIRST_HALF, SpellFace.SECOND_HALF))),
+                    eq(false));
             verify(spellCastingService, never()).paySpellManaCost(any(), any(), any(), anyInt(), anyList());
         }
 
@@ -2000,6 +2000,7 @@ class MayCastHandlerServiceTest {
         @Test
         @DisplayName("A cast from a round that fails after it is accepted keeps the round's other offers and makes no next round")
         void failedCastKeepsTheRound() {
+            // Exiled as it resolves, the spell is cast by the legacy hand cast, whose split cast fails here.
             SplitCardCastSupport splitCardCastSupport = mock(SplitCardCastSupport.class);
             org.springframework.test.util.ReflectionTestUtils.setField(
                     svc, "splitCardCastSupport", splitCardCastSupport);
@@ -2008,7 +2009,7 @@ class MayCastHandlerServiceTest {
             split.setOwnerId(PLAYER1_ID);
             gd.playerHands.get(PLAYER1_ID).add(split);
             when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, split)).thenReturn(true);
-            MayCastFromHandWithoutPayingManaCostEffect offer = roundOffer(new DrawCardEffect(1));
+            MayCastFromHandWithoutPayingManaCostEffect offer = roundOffer(new DrawCardEffect(1), true);
             PendingMayAbility sibling = siblingOffer(offer);
             StackEntry resolving = resolvingEntry();
 
@@ -2042,6 +2043,7 @@ class MayCastHandlerServiceTest {
         @Test
         @DisplayName("A cast from an offer made alone that fails after it is accepted keeps the other offers")
         void failedLoneOfferCastKeepsTheOtherOffers() {
+            // Exiled as it resolves, the spell is cast by the legacy hand cast, whose split cast fails here.
             SplitCardCastSupport splitCardCastSupport = mock(SplitCardCastSupport.class);
             org.springframework.test.util.ReflectionTestUtils.setField(
                     svc, "splitCardCastSupport", splitCardCastSupport);
@@ -2050,7 +2052,8 @@ class MayCastHandlerServiceTest {
             split.setOwnerId(PLAYER1_ID);
             gd.playerHands.get(PLAYER1_ID).add(split);
             when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, split)).thenReturn(true);
-            MayCastFromHandWithoutPayingManaCostEffect offer = new MayCastFromHandWithoutPayingManaCostEffect(false);
+            MayCastFromHandWithoutPayingManaCostEffect offer = new MayCastFromHandWithoutPayingManaCostEffect(false,
+                    null, null, true, null);
             PendingMayAbility other = siblingOffer(offer);
 
             svc.handleMayCastFromHandWithoutPaying(gd, player1, true,

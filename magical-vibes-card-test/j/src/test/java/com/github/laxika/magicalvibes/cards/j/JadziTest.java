@@ -44,7 +44,7 @@ class JadziTest extends BaseCardTest {
 
         harness.castAndResolveInstant(player1, 0, player2.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleListChoice(player1, "Tear — Destroy target enchantment");
+        // Wear has no artifact to target, so Tear is cast without a question.
         harness.handlePermanentChosen(player1, harness.getPermanentId(player2, "Angelic Chorus"));
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Tear"));
