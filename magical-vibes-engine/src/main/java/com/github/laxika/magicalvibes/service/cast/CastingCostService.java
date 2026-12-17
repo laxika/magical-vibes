@@ -2278,9 +2278,11 @@ public class CastingCostService {
                     : null;
         }
         // The permission to cast the top card of a library or a card in exile that offers it is checked as the cast
-        // begins, and only such a cast offers it.
+        // begins, and only such a cast offers it, or an effect that casts the card from a hand for that life.
         if (HandAlternativeCost.Source.PERMISSION_LIFE.id().equals(announced)) {
-            return sourceZone != Zone.HAND
+            com.github.laxika.magicalvibes.model.CastSource source = gameData.castSourceOf(playerId);
+            return (sourceZone != Zone.HAND || source != null && source.resolution() != null
+                    && source.resolution().paysLifeEqualToManaValue())
                     && canPayLifeEqualToManaValue(gameData, playerId, card)
                     && canPayAdditionalManaCost(pool, additionalCostFor.applyAsInt(""))
                     ? new AlternativeCostSelection(null, false, new PayLifeEqualToSpellManaValueCost(), null, false)

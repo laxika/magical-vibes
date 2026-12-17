@@ -282,8 +282,8 @@ route can go:
 - **division** (CR 601.2d): done in run 6b for a spell whose only targets are those it divides among; a division beside
   another target (Fiery Justice, Magma Opus), in a mode (Fire // Ice's Fire, Volcanic Wind) or cast for madness (Avacyn's
   Judgment, whose amount reads the madness payment) stays legacy; a kicked division (Fight with Fire) in run 6c;
-- **life as a price**: "cast an artifact from your hand or graveyard by paying life equal to its mana value" and a madness
-  cost with a life payment;
+- **life as a price**: done in run 6d for "cast an artifact from your hand or graveyard by paying life equal to its mana
+  value" (Anrakyr the Traveller); a madness cost with a life payment stays legacy;
 - **convoke on a priced cast**: a madness card with convoke;
 - **a command-zone resolution source**: `castCardFromCommandZoneWithoutPaying`;
 - **a source for cards held outside every zone**: the revealed-card cast (`castRevealedCardWithoutPaying`: Talent of the
@@ -348,6 +348,16 @@ before, the kicked cast was asked a single target and its check refused it. The 
 (`SpellCastingService.sessionAsksEveryCastCost`) judges a face's division kicked and unkicked alike. Pollen Remedy's
 land-sacrifice kicker still keeps it legacy (`CastAnnouncer.asksKicker`).
 
+Run 6d (2026-12-17): life as a price. `ResolutionCast.forLifeEqualToManaValue` casts a card by paying life equal to
+its mana value rather than its mana cost (CR 118.9), an alternative cost the effect gives it: the hand and graveyard
+sources offer the permission life cost (`SpellCastingService.castAlternativeCosts`, `HandAlternativeCost.Source
+.PERMISSION_LIFE`, which `CastingCostService.alternativeCostSelection` now also allows from a hand for such a cast),
+`castDuringResolution` names it as the one cost the cast pays, and its X is 0 (CR 107.3b). The pipeline pays the life
+with the cost increases in mana (CR 601.2f) and asks the Lich's Duel Mastery questions before it, as for any named life
+alternative. Anrakyr the Traveller's offer casts from the hand or the graveyard through the session
+(`MayCastHandlerService.castForLifeThroughSession`; not cast, the card stays where it was); a card with a cost the
+session doesn't ask or unpayable additional costs stays on the legacy cast.
+
 Family A is too big for one run. Its order: **2a** the session prerequisites: done (payment step, price, kicker on free
 casts, `CastSource.Library`, kicker before modes, cost way). **2b** a follow-up that carries family A's riders (the "if
 you don't" destination: library top, bottom, shuffled in, stays exiled, hand; haste; sacrifice at the end step; discover
@@ -388,7 +398,7 @@ put-back code).
 
 Order, one run each: the session skeleton, proven by moving the existing pipeline resolution casts onto it (`ExileResolutionCastSupport`
 first); A (library and
-cascade); C + D (D done in run 3a, C in run 3b, each with legacy leftovers); B + F (F and B's hand offers in run 4a, B's graveyard offers in run 4b, its graveyard plays in run 4c, its library-top cast in run 4d, its miracle cast in run 4e, its madness cast in run 4f, its outside-the-game casts in run 4g, its suspend-cost cast in run 4h, X for a price in run 6a, division in runs 6b and 6c, B's other routes later); E (the session side and F, D, C in run 5a, A and B in run 5b, the routes without a session cast later); then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
+cascade); C + D (D done in run 3a, C in run 3b, each with legacy leftovers); B + F (F and B's hand offers in run 4a, B's graveyard offers in run 4b, its graveyard plays in run 4c, its library-top cast in run 4d, its miracle cast in run 4e, its madness cast in run 4f, its outside-the-game casts in run 4g, its suspend-cost cast in run 4h, X for a price in run 6a, division in runs 6b and 6c, life as a price in run 6d, B's other routes later); E (the session side and F, D, C in run 5a, A and B in run 5b, the routes without a session cast later); then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
 `FreeCastCostAnnouncementSupport`, `FreeCastCostIncreaseSupport`, the duplicated mode code and the `freeCast*` fields,
 collapse the prohibitions into `canCastDuringResolution`, and rewrite the free-cast entries of `casting-stack.md`.
 Estimated net deletion 6–9k lines. Players see the same prompts as today; no wire or frontend change (that is 73a, 73b).

@@ -29,6 +29,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 class AnrakyrTheTravellerTest extends BaseCardTest {
 
     @Test
+    @DisplayName("Attacking offers an artifact in hand, cast for life equal to its mana value")
     void attacksOfferArtifactFromHandForLifeEqualToManaValue() {
         harness.setLife(player1, 10);
         MindStone mindStone = new MindStone();
@@ -48,6 +49,7 @@ class AnrakyrTheTravellerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Attacking offers an artifact in the graveyard, cast for life equal to its mana value")
     void attacksOfferArtifactFromGraveyardForLifeEqualToManaValue() {
         harness.setLife(player1, 10);
         harness.setHand(player1, List.of());
@@ -68,6 +70,7 @@ class AnrakyrTheTravellerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Attacking offers no nonartifact card")
     void attacksDoNotOfferNonArtifactCards() {
         harness.setHand(player1, List.of(new SisterOfSilence()));
         addReadyAnrakyr();
@@ -80,6 +83,7 @@ class AnrakyrTheTravellerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Declining pays no life and leaves the artifact in hand")
     void mayDeclineWithoutPayingLifeOrMovingTheArtifact() {
         harness.setLife(player1, 10);
         MindStone mindStone = new MindStone();
@@ -96,6 +100,7 @@ class AnrakyrTheTravellerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An artifact costing more life than its caster has isn't offered")
     void cannotPayMoreLifeThanAvailable() {
         harness.setLife(player1, 1);
         MindStone mindStone = new MindStone();
@@ -111,6 +116,7 @@ class AnrakyrTheTravellerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("One attack casts only one artifact, from hand or graveyard")
     void oneAttackCastsOnlyOneArtifactAcrossBothZones() {
         harness.setLife(player1, 10);
         MindStone handCard = new MindStone();
@@ -132,6 +138,7 @@ class AnrakyrTheTravellerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With Biotransference a creature card in hand is an artifact it may cast")
     void biotransferenceAllowsCreatureCardFromHand() {
         harness.setLife(player1, 10);
         harness.setHand(player1, List.of(new SisterOfSilence()));
@@ -150,6 +157,7 @@ class AnrakyrTheTravellerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("With Biotransference a creature card in the graveyard is an artifact it may cast")
     void biotransferenceAllowsCreatureCardFromGraveyard() {
         harness.setLife(player1, 10);
         harness.setHand(player1, List.of());
@@ -169,6 +177,7 @@ class AnrakyrTheTravellerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Grafdigger's Cage stops the cast from the graveyard, so no life is paid")
     void grafdiggersCagePreventsCastingFromGraveyard() {
         harness.setLife(player1, 10);
         harness.setHand(player1, List.of());
@@ -190,6 +199,7 @@ class AnrakyrTheTravellerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Without mana for a cost increase the artifact isn't cast for life alone")
     void thaliaTaxMustBePaidEvenWhenManaCostIsReplacedByLife() {
         harness.setLife(player1, 10);
         MindStone mindStone = new MindStone();
@@ -210,6 +220,27 @@ class AnrakyrTheTravellerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A cost increase is paid in mana beside the life that replaces the mana cost (CR 601.2f)")
+    void costIncreaseIsPaidBesideTheLife() {
+        harness.setLife(player1, 10);
+        MindStone mindStone = new MindStone();
+        harness.setHand(player1, List.of(mindStone));
+        addReadyAnrakyr();
+        harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
+        harness.addMana(player1, com.github.laxika.magicalvibes.model.ManaColor.COLORLESS, 1);
+
+        declareAttackers(List.of(0));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 8);
+        harness.assertOnBattlefield(player1, "Mind Stone");
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+    }
+
+    @Test
+    @DisplayName("An artifact creature can be cast from the graveyard")
     void canCastArtifactCreatureFromGraveyard() {
         harness.setLife(player1, 10);
         harness.setHand(player1, List.of());
@@ -228,6 +259,7 @@ class AnrakyrTheTravellerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("An artifact with mana value 0 is cast for no life")
     void canCastZeroManaValueArtifactWithoutLosingLife() {
         harness.setLife(player1, 10);
         harness.setHand(player1, List.of(new EverflowingChalice()));

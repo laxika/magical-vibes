@@ -3187,6 +3187,33 @@ public class MayCastHandlerService {
         castCardFromHandPayingAlternateCost(gameData, player, card, null, null, 0, false, Zone.COMMAND);
     }
 
+    /**
+     * Casts {@code card}, in {@code player}'s hand ({@code fromHand}) or graveyard, through the cast session by paying
+     * life equal to its mana value rather than its mana cost (CR 118.9, 107.3b: its X is 0), as the effect that allows
+     * it resolves (CR 608.2g); not cast, it stays where it is. Returns false, casting nothing, for a card with a cost
+     * the session doesn't ask ({@link SpellCastingService#sessionAsksEveryCastCostOfEveryFace}), a modal double-faced
+     * card whose face is a mode of its spell, or one whose additional costs can't be paid, which the legacy cast makes
+     * or logs.
+     */
+    private boolean castForLifeThroughSession(GameData gameData, Player player, Card card, boolean fromHand) {
+        if (!SpellCastingService.sessionAsksEveryCastCostOfEveryFace(card)
+                || card.isModalDoubleFaced()
+                && card.getSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal)
+                || !additionalSpellCostService.satisfiable(gameData, player.getId(), card)) {
+            return false;
+        }
+        CastSource.ResolutionCast resolution = new CastSource.ResolutionCast(false, false,
+                GameData.ResolutionCastFollowUp.notCastTo(fromHand ? PayFreeCastCostIncreaseEffect.IfNotCast.HAND
+                        : PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_IN_GRAVEYARD, player.getId(), null),
+                asTheCard(card)).forLifeEqualToManaValue();
+        if (fromHand) {
+            castSessionService.castFromHand(gameData, player, player.getId(), card.getId(), resolution, false);
+        } else {
+            castSessionService.castFromGraveyard(gameData, player, player.getId(), card.getId(), resolution, false);
+        }
+        return true;
+    }
+
     public void handleMayCastArtifactFromHandOrGraveyardByPayingLifeEqualToManaValue(
             GameData gameData, Player player, boolean accepted, PendingMayAbility ability) {
         Card cardToCast = ability.sourceCard();
@@ -3209,6 +3236,9 @@ public class MayCastHandlerService {
                 gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                         " can't be cast by paying life equal to its mana value."));
                 inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+                return;
+            }
+            if (castForLifeThroughSession(gameData, player, cardToCast, true)) {
                 return;
             }
 
@@ -3245,6 +3275,9 @@ public class MayCastHandlerService {
             return;
         }
 
+        if (castForLifeThroughSession(gameData, player, graveyardCard, false)) {
+            return;
+        }
         // An artifact Aura spell targets what it enchants (CR 303.4a), chosen as the hand cast chooses it (CR 601.2c).
         List<CardEffect> graveyardSpellEffects = handCastSpellEffects(graveyardCard);
         List<UUID> validTargets = handCastTargets(gameData, graveyardCard, graveyardSpellEffects, player.getId(), 0,

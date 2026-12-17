@@ -248,27 +248,78 @@ class MayCastHandlerServiceTest {
         return new PendingMayAbility(card, PLAYER1_ID, List.of(), GameText.plain("May cast " + card.getName()));
     }
 
-    @Test
-    void castsArtifactFromGraveyardByPayingManaValueLife() {
-        Card artifact = createArtifact("Mind Stone");
-        artifact.setManaCost("{2}");
-        gd.playerGraveyards.get(PLAYER1_ID).add(artifact);
-        gd.playerLifeTotals.put(PLAYER1_ID, 10);
-        when(gameQueryService.findCardInGraveyardById(gd, artifact.getId())).thenReturn(artifact);
-        when(gameQueryService.findGraveyardOwnerById(gd, artifact.getId())).thenReturn(PLAYER1_ID);
-        when(gameQueryService.canPlayerLoseLife(gd, PLAYER1_ID)).thenReturn(true);
-        when(gameQueryService.canPayLifeForCosts(gd)).thenReturn(true);
-        when(gameQueryService.cardHasType(artifact, CardType.ARTIFACT, gd, PLAYER1_ID)).thenReturn(true);
-        when(gameQueryService.canCastSpellFromZone(gd, artifact, Zone.GRAVEYARD, PLAYER1_ID)).thenReturn(true);
+    @Nested
+    @DisplayName("Casting an artifact by paying life equal to its mana value")
+    class ArtifactForLife {
 
-        svc.handleMayCastArtifactFromHandOrGraveyardByPayingLifeEqualToManaValue(
-                gd, player1, true, abilityFor(artifact));
+        private Card mindStone() {
+            Card artifact = createArtifact("Mind Stone");
+            artifact.setManaCost("{2}");
+            gd.playerLifeTotals.put(PLAYER1_ID, 10);
+            when(gameQueryService.canPlayerLoseLife(gd, PLAYER1_ID)).thenReturn(true);
+            when(gameQueryService.canPayLifeForCosts(gd)).thenReturn(true);
+            when(gameQueryService.cardHasType(artifact, CardType.ARTIFACT, gd, PLAYER1_ID)).thenReturn(true);
+            return artifact;
+        }
 
-        verify(lifeSupport).applyLifePayment(eq(gd), eq(PLAYER1_ID), eq(2), anyString());
-        verify(permanentRemovalService).removeCardFromGraveyardById(gd, artifact.getId());
-        assertThat(gd.stack).hasSize(1);
-        assertThat(gd.stack.getFirst().getCard()).isSameAs(artifact);
-        assertThat(gd.stack.getFirst().getSourceZone()).isEqualTo(Zone.GRAVEYARD);
+        private Card inGraveyard(Card artifact) {
+            gd.playerGraveyards.get(PLAYER1_ID).add(artifact);
+            when(gameQueryService.findCardInGraveyardById(gd, artifact.getId())).thenReturn(artifact);
+            when(gameQueryService.findGraveyardOwnerById(gd, artifact.getId())).thenReturn(PLAYER1_ID);
+            when(gameQueryService.canCastSpellFromZone(gd, artifact, Zone.GRAVEYARD, PLAYER1_ID)).thenReturn(true);
+            return artifact;
+        }
+
+        @Test
+        @DisplayName("An artifact in hand goes to the cast session for life, staying in hand if not cast")
+        void handArtifactGoesToTheCastSession() {
+            Card artifact = mindStone();
+            gd.playerHands.get(PLAYER1_ID).add(artifact);
+
+            svc.handleMayCastArtifactFromHandOrGraveyardByPayingLifeEqualToManaValue(
+                    gd, player1, true, abilityFor(artifact));
+
+            verify(castSessionService).castFromHand(eq(gd), eq(player1), eq(PLAYER1_ID), eq(artifact.getId()),
+                    argThat(cast -> cast.paysLifeEqualToManaValue() && cast.replacementManaCost() == null
+                            && cast.followUp().notCastDestination() == PayFreeCastCostIncreaseEffect.IfNotCast.HAND),
+                    eq(false));
+            verifyNoInteractions(lifeSupport);
+            assertThat(gd.playerHands.get(PLAYER1_ID)).contains(artifact);
+        }
+
+        @Test
+        @DisplayName("An artifact in the graveyard goes to the cast session for life, staying there if not cast")
+        void graveyardArtifactGoesToTheCastSession() {
+            Card artifact = inGraveyard(mindStone());
+
+            svc.handleMayCastArtifactFromHandOrGraveyardByPayingLifeEqualToManaValue(
+                    gd, player1, true, abilityFor(artifact));
+
+            verify(castSessionService).castFromGraveyard(eq(gd), eq(player1), eq(PLAYER1_ID), eq(artifact.getId()),
+                    argThat(cast -> cast.paysLifeEqualToManaValue()
+                            && cast.followUp().notCastDestination()
+                            == PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_IN_GRAVEYARD), eq(false));
+            verifyNoInteractions(permanentRemovalService);
+            assertThat(gd.stack).isEmpty();
+        }
+
+        @Test
+        @DisplayName("One whose additional costs the cast session can't have paid is cast by the legacy cast for life")
+        void unpayableAdditionalCostStaysOnTheLegacyCast() {
+            Card artifact = inGraveyard(mindStone());
+            when(additionalSpellCostService.satisfiable(gd, PLAYER1_ID, artifact)).thenReturn(false);
+
+            svc.handleMayCastArtifactFromHandOrGraveyardByPayingLifeEqualToManaValue(
+                    gd, player1, true, abilityFor(artifact));
+
+            verifyNoInteractions(castSessionService);
+            verify(lifeSupport).applyLifePayment(eq(gd), eq(PLAYER1_ID), eq(2), anyString());
+            verify(permanentRemovalService).removeCardFromGraveyardById(gd, artifact.getId());
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard()).isSameAs(artifact);
+                assertThat(entry.getSourceZone()).isEqualTo(Zone.GRAVEYARD);
+            });
+        }
     }
 
 

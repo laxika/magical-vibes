@@ -10889,9 +10889,11 @@ public class SpellCastingService {
         String previousAnnouncement = gameData.announcedAlternativeCostId;
         try {
             castFromSource(gameData, player.getId(), source, () -> {
-                // A permission's life payment or a foretold card's foretell cost is the one cost it allows.
-                gameData.announcedAlternativeCostId = entry == null ? null
-                        : forcedExileAlternativeCostId(gameData, player.getId(), entry, announced);
+                // A permission's life payment or a foretold card's foretell cost is the one cost it allows, and so is
+                // the life an effect lets the card be cast for (CR 118.9).
+                gameData.announcedAlternativeCostId = paysLifeForResolutionCast(source)
+                        ? HandAlternativeCost.Source.PERMISSION_LIFE.id()
+                        : entry == null ? null : forcedExileAlternativeCostId(gameData, player.getId(), entry, announced);
                 cast[0] = castFromSourceSlot(gameData, player,
                         exileHandRequest(gameData, player.getId(), card, announced));
             });
@@ -11766,7 +11768,7 @@ public class SpellCastingService {
      * As {@link #checkLibraryCast}, for {@code player}'s cast of a card in {@code ownerId}'s hand or graveyard
      * ({@code source}) while the effect that lets them resolves (CR 608.2g): the spell-casting restrictions and its zone
      * restrictions, but no timing; a spell cast for a price rather than its mana cost has X 0 unless the price includes
-     * X (CR 107.3b).
+     * X, and so has one cast for life (CR 107.3b).
      */
     private ZoneCardCastUse checkZoneResolutionCast(GameData gameData, Player player, CastSource source, UUID ownerId,
                                                     Card face, int xValue, CastRequest request) {
@@ -11783,8 +11785,8 @@ public class SpellCastingService {
             throw new IllegalStateException("Card is not playable");
         }
         String priceManaCost = source.resolution().replacementManaCost();
-        if (priceManaCost != null && !priceIncludesX(priceManaCost) && xValue != 0
-                && gameData.manaCostOf(face) != null && gameData.manaCostOf(face).hasX()) {
+        if ((priceManaCost != null && !priceIncludesX(priceManaCost) || paysLifeForResolutionCast(source))
+                && xValue != 0 && gameData.manaCostOf(face) != null && gameData.manaCostOf(face).hasX()) {
             throw new IllegalStateException("X must be 0 when the spell's mana cost isn't paid");
         }
         return new ZoneCardCastUse(card, ownerId, priceManaCost, zone);
@@ -16095,6 +16097,14 @@ public class SpellCastingService {
      * also the flashback, disturb, harmonize or own graveyard cast cost of the permission the cast uses, or the escape
      * or sneak mana a filtered permission grants.
      */
+    /**
+     * Whether the effect casting from {@code source} lets the card be cast by paying life equal to its mana value
+     * rather than its mana cost ({@link CastSource.ResolutionCast#paysLifeEqualToManaValue}).
+     */
+    private static boolean paysLifeForResolutionCast(CastSource source) {
+        return source.resolution() != null && source.resolution().paysLifeEqualToManaValue();
+    }
+
     private List<HandAlternativeCost> castAlternativeCosts(GameData gameData, UUID playerId, Card card, int xValue) {
         CastSource source = gameData.castSourceOf(playerId);
         if (source == null) {
@@ -16112,8 +16122,8 @@ public class SpellCastingService {
             case CastSource.OutsideGame outside -> false;
             case CastSource.Battlefield battlefield -> false;
             case CastSource.Library library -> false;
-            case CastSource.Hand hand -> false;
-            case CastSource.GraveyardResolution graveyard -> false;
+            case CastSource.Hand hand -> paysLifeForResolutionCast(hand);
+            case CastSource.GraveyardResolution graveyard -> paysLifeForResolutionCast(graveyard);
             case CastSource.Graveyard graveyard -> graveyard.grant() instanceof CastSpellsFromGraveyardPermission
                     permission && permission.alternateCost() instanceof PayLifeEqualToSpellManaValueCost;
         };
