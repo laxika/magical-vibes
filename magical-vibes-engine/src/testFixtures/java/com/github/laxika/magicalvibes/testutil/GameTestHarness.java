@@ -2808,22 +2808,22 @@ public class GameTestHarness {
     }
 
     public void activateAbility(Player player, int permanentIndex, Integer xValue, UUID targetId) {
-        ensurePriority(player);
+        ensurePriorityUnlessPayingForACast(player);
         gameService.activateAbility(gameData, player, permanentIndex, 0, xValue, targetId, null);
     }
 
     public void activateAbility(Player player, int permanentIndex, Integer xValue, UUID targetId, Zone Zone) {
-        ensurePriority(player);
+        ensurePriorityUnlessPayingForACast(player);
         gameService.activateAbility(gameData, player, permanentIndex, 0, xValue, targetId, Zone);
     }
 
     public void activateAbility(Player player, int permanentIndex, int abilityIndex, Integer xValue, UUID targetId) {
-        ensurePriority(player);
+        ensurePriorityUnlessPayingForACast(player);
         gameService.activateAbility(gameData, player, permanentIndex, abilityIndex, xValue, targetId, null);
     }
 
     public void activateAbility(Player player, int permanentIndex, int abilityIndex, Integer xValue, UUID targetId, Zone targetZone) {
-        ensurePriority(player);
+        ensurePriorityUnlessPayingForACast(player);
         gameService.activateAbility(gameData, player, permanentIndex, abilityIndex, xValue, targetId, targetZone);
     }
 
@@ -3283,6 +3283,19 @@ public class GameTestHarness {
      * tests don't need to manually set up priority state.
      */
     /** True while {@code player} is answering a "may pay" prompt, where mana abilities are activated mid-prompt. */
+    /**
+     * {@link #ensurePriority}, unless {@code player} is answering a cast's payment step, while which they activate mana
+     * abilities without priority (CR 601.2g, 605.3a): the step stays asked.
+     */
+    private void ensurePriorityUnlessPayingForACast(Player player) {
+        if (!(gameData.interaction.activeInteraction() instanceof PendingInteraction.ColorChoice cc
+                && cc.playerId().equals(player.getId())
+                && cc.context() instanceof com.github.laxika.magicalvibes.model.ChoiceContext.CastStepChoice step
+                && step.step() == com.github.laxika.magicalvibes.model.CastStep.PAYMENT)) {
+            ensurePriority(player);
+        }
+    }
+
     private boolean isPayingMayCost(Player player) {
         return gameData.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice mc
                 && mc.playerId().equals(player.getId()) && mc.manaCost() != null

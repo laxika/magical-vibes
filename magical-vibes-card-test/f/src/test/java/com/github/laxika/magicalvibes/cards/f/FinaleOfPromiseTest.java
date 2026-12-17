@@ -21,6 +21,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -206,8 +207,10 @@ class FinaleOfPromiseTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, thalia.getId());
+        harness.handlePermanentChosen(player1, gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
+                .validPermanentIds().getFirst());
         harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(altar), null, null);
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(splinters);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(thalia);
@@ -427,13 +430,14 @@ class FinaleOfPromiseTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(shock);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .filteredOn(line -> line.contains("can't be cast") || line.contains("declines"))
-                .containsExactly("Shock can't be cast: its cost can't be paid.");
+                .filteredOn(line -> line.contains("can't be cast") || line.contains("isn't cast")
+                        || line.contains("declines"))
+                .containsExactly("Shock isn't cast. It stays in " + player1.getUsername() + "'s graveyard.");
     }
 
     @Test
     @CardUsed({ThaliaGuardianOfThraben.class, Mountain.class})
-    @DisplayName("Declining a chosen spell's cost increase after its target is logged once, as not paying it")
+    @DisplayName("Not casting a chosen spell at its payment after its target is logged once, as not cast")
     void decliningTheCostIncreaseAfterTheTargetLogsOneLine() {
         Shock shock = new Shock();
         harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
@@ -448,13 +452,13 @@ class FinaleOfPromiseTest extends BaseCardTest {
 
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(shock);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
                 .filteredOn(line -> line.contains("doesn't pay") || line.contains("can't be cast")
-                        || line.contains("declines"))
-                .containsExactly(player1.getUsername() + " doesn't pay the cost increase of Shock.");
+                        || line.contains("isn't cast") || line.contains("declines"))
+                .containsExactly("Shock isn't cast. It stays in " + player1.getUsername() + "'s graveyard.");
     }
 }

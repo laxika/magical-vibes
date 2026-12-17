@@ -1868,7 +1868,7 @@ class SpellCastingServiceTest {
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of());
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id, 1)).thenReturn(List.of(0));
             when(castingCostService.getCastCostModifier(
-                    gd, player1Id, convokeCard, 0, null, false, false)).thenReturn(0);
+                    gd, player1Id, convokeCard, 0, Zone.HAND, false, false)).thenReturn(0);
             when(gameQueryService.isCreature(eq(gd), any(Permanent.class))).thenReturn(true);
 
             svc.playCard(gd, player1, CastRequest.forCard(0).convokeCreatureIds(List.of(helperId)).build());
@@ -1908,7 +1908,7 @@ class SpellCastingServiceTest {
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of());
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id, 1)).thenReturn(List.of(0));
             when(castingCostService.getCastCostModifier(
-                    gd, player1Id, improviseCard, 0, null, false, false)).thenReturn(0);
+                    gd, player1Id, improviseCard, 0, Zone.HAND, false, false)).thenReturn(0);
             when(gameQueryService.isArtifact(eq(gd), any(Permanent.class))).thenReturn(true);
             when(gameQueryService.isCreature(eq(gd), any(Permanent.class))).thenReturn(false);
 

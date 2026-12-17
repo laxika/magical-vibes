@@ -766,10 +766,11 @@ public class GameData {
     public ExiledCardEntry castSourceExiledEntry;
     public int castSourceExiledIndex;
     /**
-     * During a cast from a graveyard ({@link CastSource.Graveyard}), the card being cast, which left its owner's
-     * graveyard as the cast began (CR 601.2a), and the position it had there ({@link #castSourceGraveyardIndex}). A cast
-     * that stops or fails puts it back at its position ({@link #putBackGraveyardCastCard}, CR 734.1); one that completes
-     * forgets it ({@link #forgetGraveyardCastCard}). Set only around that cast.
+     * During a cast from a graveyard ({@link CastSource.Graveyard}, {@link CastSource.GraveyardResolution}), the card
+     * being cast, which left its owner's graveyard as the cast began (CR 601.2a), and the position it had there
+     * ({@link #castSourceGraveyardIndex}). A cast that stops or fails puts it back at its position
+     * ({@link #putBackGraveyardCastCard}, CR 734.1); one that completes forgets it ({@link #forgetGraveyardCastCard}).
+     * Set only around that cast.
      */
     public Card castSourceGraveyardCard;
     public UUID castSourceGraveyardOwnerId;
@@ -8302,7 +8303,8 @@ public class GameData {
         }
         if ((castSource instanceof CastSource.Exile || castSource instanceof CastSource.OutsideGame
                 || castSource instanceof CastSource.Battlefield || castSource instanceof CastSource.Graveyard
-                || castSource instanceof CastSource.Library || castSource instanceof CastSource.Hand)
+                || castSource instanceof CastSource.Library || castSource instanceof CastSource.Hand
+                || castSource instanceof CastSource.GraveyardResolution)
                 && playerId.equals(castSourcePlayerId)) {
             return castSourceSlot;
         }

@@ -34,10 +34,11 @@ public sealed interface CastSource {
      * {0} "without paying its mana cost", {N} "by paying {N} rather than paying its mana cost" (CR 118.9), or the
      * card's own alternative cost when {@code ownAlternativeCost} (Sunimret's reverse miracle {B}); {@code null} for
      * its mana cost. Its X is then 0 (CR 107.3b), and its cost increases and additional costs are still paid
-     * (CR 601.2f).
+     * (CR 601.2f). {@code exiledInsteadOfGraveyard}: "if that spell would be put into a graveyard, exile it instead".
      */
     record ResolutionCast(boolean copy, boolean putOnBottomOfOwnersLibrary, GameData.ResolutionCastFollowUp followUp,
-                          Set<SpellFace> faces, String price, boolean ownAlternativeCost) {
+                          Set<SpellFace> faces, String price, boolean ownAlternativeCost,
+                          boolean exiledInsteadOfGraveyard) {
         public ResolutionCast {
             Objects.requireNonNull(followUp, "followUp");
             faces = faces == null ? Set.of() : Set.copyOf(faces);
@@ -46,7 +47,7 @@ public sealed interface CastSource {
         /** One for the card's mana cost, as any of {@code faces}. */
         public ResolutionCast(boolean copy, boolean putOnBottomOfOwnersLibrary,
                               GameData.ResolutionCastFollowUp followUp, Set<SpellFace> faces) {
-            this(copy, putOnBottomOfOwnersLibrary, followUp, faces, null, false);
+            this(copy, putOnBottomOfOwnersLibrary, followUp, faces, null, false, false);
         }
 
         /** One for the card's mana cost, as any face. */
@@ -57,12 +58,20 @@ public sealed interface CastSource {
 
         /** This cast, made for {@code generic} mana instead of the card's mana cost; 0 for free. */
         public ResolutionCast forGeneric(int generic) {
-            return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, "{" + generic + "}", false);
+            return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, "{" + generic + "}", false,
+                    exiledInsteadOfGraveyard);
         }
 
         /** This cast, made for {@code manaCost}, the card's own alternative cost (CR 118.9). */
         public ResolutionCast forOwnAlternativeCost(String manaCost) {
-            return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, manaCost, true);
+            return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, manaCost, true,
+                    exiledInsteadOfGraveyard);
+        }
+
+        /** This cast, its spell exiled instead of put into a graveyard when {@code exiled}. */
+        public ResolutionCast exilingInsteadOfGraveyard(boolean exiled) {
+            return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, price, ownAlternativeCost,
+                    exiled);
         }
 
         /** The mana cost it pays instead of the card's ({@code price}), or {@code null} when it pays the card's. */
@@ -126,6 +135,26 @@ public sealed interface CastSource {
         @Override
         public Zone zone() {
             return Zone.HAND;
+        }
+    }
+
+    /**
+     * The card {@code cardId} in {@code ownerId}'s graveyard, which an effect lets its caster cast while it resolves
+     * ({@code resolution}, CR 608.2g): "you may cast target instant card from your graveyard without paying its mana
+     * cost". As a cast from a hand, the card leaves the graveyard as the cast begins (CR 601.2a) and a cast that stops or
+     * fails puts it back where it was (CR 734.1). A cast through a permission (flashback, "you may cast it from your
+     * graveyard this turn") is a {@link Graveyard}.
+     */
+    record GraveyardResolution(UUID ownerId, UUID cardId, ResolutionCast resolution) implements CastSource {
+        public GraveyardResolution {
+            Objects.requireNonNull(ownerId, "ownerId");
+            Objects.requireNonNull(cardId, "cardId");
+            Objects.requireNonNull(resolution, "resolution");
+        }
+
+        @Override
+        public Zone zone() {
+            return Zone.GRAVEYARD;
         }
     }
 

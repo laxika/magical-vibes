@@ -773,7 +773,7 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("OPPONENT_GRAVEYARD scope accepts card from opponent's graveyard")
+        @DisplayName("OPPONENT_GRAVEYARD scope casts a card from an opponent's graveyard through the cast session, free")
         void opponentScopeAcceptsOpponentGraveyard() {
             allowGraveyardCasting();
             Card card = createSorcery("Divination");
@@ -784,12 +784,17 @@ class MayCastHandlerServiceTest {
 
             svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, opponentGraveyardFree());
 
-            verify(permanentRemovalService).removeCardFromGraveyardById(gd, card.getId());
-            assertThat(gd.stack).hasSize(1);
+            verify(castSessionService).castFromGraveyard(eq(gd), eq(player1), eq(PLAYER2_ID), eq(card.getId()),
+                    argThat(cast -> "{0}".equals(cast.replacementManaCost())
+                            && cast.faces().equals(java.util.Set.of(SpellFace.CARD))
+                            && cast.followUp().notCastDestination()
+                            == PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_IN_GRAVEYARD
+                            && PLAYER2_ID.equals(cast.followUp().notCastZoneOwnerId())), eq(false));
+            verifyNoInteractions(permanentRemovalService);
         }
 
         @Test
-        @DisplayName("CONTROLLERS_GRAVEYARD scope accepts card from controller's graveyard")
+        @DisplayName("CONTROLLERS_GRAVEYARD scope casts a card from the controller's graveyard for its mana cost through the cast session")
         void controllerScopeAcceptsControllerGraveyard() {
             allowGraveyardCasting();
             Card card = createSorcery("Divination");
@@ -800,10 +805,50 @@ class MayCastHandlerServiceTest {
 
             svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, controllerGraveyardPaid());
 
+            verify(castSessionService).castFromGraveyard(eq(gd), eq(player1), eq(PLAYER1_ID), eq(card.getId()),
+                    argThat(cast -> cast.replacementManaCost() == null), eq(false));
+            verify(exileFreeCastQueueSupport, never()).castGraveyardSpellPayingMana(any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("A paid cast that lets mana be spent as though any type stays on the graveyard cast")
+        void anyManaTypePaidCastStaysOnTheGraveyardCast() {
+            allowGraveyardCasting();
+            Card card = createSorcery("Divination");
+            card.addSpellEffect(new DrawCardEffect(2));
+            PendingMayAbility ability = abilityFor(card);
+            when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
+            when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER1_ID);
+
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability,
+                    controllerGraveyardPaid().spendingManaOfAnyType());
+
             verify(permanentRemovalService).removeCardFromGraveyardById(gd, card.getId());
             verify(exileFreeCastQueueSupport).castGraveyardSpellPayingMana(eq(gd),
                     argThat(entry -> entry.getCard() == card),
                     argThat(cast -> !cast.withoutPayingManaCost()));
+            verifyNoInteractions(castSessionService);
+        }
+
+        @Test
+        @DisplayName("An offer's \"exile it instead\" and \"if you do\" go to the cast session with the cast")
+        void exileInsteadAndIfYouDoGoToTheSession() {
+            allowGraveyardCasting();
+            Card card = createSorcery("Divination");
+            card.addSpellEffect(new DrawCardEffect(2));
+            CardEffect afterCast = new DrawCardEffect(1);
+            PendingMayAbility ability = abilityFor(card);
+            when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
+            when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
+            when(predicateEvaluationService.matchesCardPredicate(same(card), any(CardPredicate.class), any(),
+                    any(), any(), any(), any(), any())).thenReturn(true);
+
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability,
+                    allGraveyardsFree().exilingInsteadOfGraveyard().ifCast(afterCast));
+
+            verify(castSessionService).castFromGraveyard(eq(gd), eq(player1), eq(PLAYER2_ID), eq(card.getId()),
+                    argThat(cast -> cast.exiledInsteadOfGraveyard()
+                            && cast.followUp().afterSuccessfulCastEffect() == afterCast), eq(false));
         }
 
         @Test
@@ -822,7 +867,7 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("Non-targeted spell is removed from graveyard, put on the stack and becomes cast from the graveyard")
+        @DisplayName("A cast that copies its spell puts a non-targeted spell on the stack, cast from the graveyard")
         void nonTargetedSpellPutOnStack() {
             allowGraveyardCasting();
             Card card = createSorcery("Divination");
@@ -831,7 +876,7 @@ class MayCastHandlerServiceTest {
             when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
             when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
 
-            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, allGraveyardsFree());
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, allGraveyardsFree().copyingEach(1));
 
             verify(permanentRemovalService).removeCardFromGraveyardById(gd, card.getId());
             assertThat(gd.stack).hasSize(1);
@@ -841,10 +886,11 @@ class MayCastHandlerServiceTest {
             verify(spellCastFinalizer).becomesCast(eq(gd), argThat((SpellCastFinalizer.BecomesCast cast) ->
                     cast.entry() == spell && cast.castZone() == Zone.GRAVEYARD));
             verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
+            verifyNoInteractions(castSessionService);
         }
 
         @Test
-        @DisplayName("A free cast that asks its kicker or how to pay first stops there, the card still in the graveyard")
+        @DisplayName("Copying its spell, a free cast that asks its kicker or how to pay first stops there, the card still in the graveyard")
         void announcementPausesTheCast() {
             allowGraveyardCasting();
             Card card = createSorcery("Divination");
@@ -855,7 +901,7 @@ class MayCastHandlerServiceTest {
             when(freeCastCostAnnouncementSupport.asksBeforeTargets(eq(gd), eq(PLAYER1_ID), eq(card),
                     eq(card.getId()), eq(Zone.GRAVEYARD), any())).thenReturn(true);
 
-            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, allGraveyardsFree());
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, allGraveyardsFree().copyingEach(1));
 
             verify(permanentRemovalService, never()).removeCardFromGraveyardById(any(), any());
             assertThat(gd.stack).isEmpty();
@@ -901,7 +947,7 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A free cast that pauses after paying its cost increase keeps that payment, to give it back")
+        @DisplayName("Copying its spell, a free cast that pauses after paying its cost increase keeps that payment, to give it back")
         void freeCastPausedAfterPayingItsCostIncreaseKeepsThePayment() {
             allowGraveyardCasting();
             Card card = createSorcery("Divination");
@@ -918,14 +964,14 @@ class MayCastHandlerServiceTest {
                         return FreeCastCostIncreaseSupport.Payment.PAID;
                     });
 
-            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, allGraveyardsFree());
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, allGraveyardsFree().copyingEach(1));
 
             assertThat(gd.pausedGraveyardCasts.get(card.getId()).poolBeforeMana().get(ManaColor.COLORLESS))
                     .isEqualTo(1);
         }
 
         @Test
-        @DisplayName("A free cast that doesn't pause for an additional cost keeps no paused graveyard cast")
+        @DisplayName("Copying its spell, a free cast that doesn't pause for an additional cost keeps no paused graveyard cast")
         void freeCastNotPausedKeepsNoPausedGraveyardCast() {
             allowGraveyardCasting();
             Card card = createSorcery("Divination");
@@ -934,7 +980,7 @@ class MayCastHandlerServiceTest {
             when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
             when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
 
-            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, allGraveyardsFree());
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, allGraveyardsFree().copyingEach(1));
 
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.pausedGraveyardCasts).isEmpty();
@@ -952,7 +998,7 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("Non-targeted instant uses INSTANT_SPELL type")
+        @DisplayName("Copying its spell, a non-targeted instant uses INSTANT_SPELL type")
         void nonTargetedInstantUsesInstantType() {
             allowGraveyardCasting();
             Card card = createInstant("Opt");
@@ -961,7 +1007,7 @@ class MayCastHandlerServiceTest {
             when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
             when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
 
-            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, opponentGraveyardFree());
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, opponentGraveyardFree().copyingEach(1));
 
             assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.INSTANT_SPELL);
         }
@@ -984,21 +1030,19 @@ class MayCastHandlerServiceTest {
 
             verify(predicateEvaluationService).matchesCardPredicate(same(backFaceCopy), any(CardPredicate.class),
                     any(), any(), any(), any(), any(), any(), any());
-            verify(permanentRemovalService).removeCardFromGraveyardById(gd, front.getId());
-            assertThat(gd.stack).hasSize(1);
-            assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.INSTANT_SPELL);
-            assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Revel in Silence");
-            assertThat(gd.stack.getFirst().getPhysicalCard()).isSameAs(front);
+            verify(castSessionService).castFromGraveyard(eq(gd), eq(player1), eq(PLAYER2_ID), eq(front.getId()),
+                    argThat(cast -> cast.faces().equals(java.util.Set.of(SpellFace.BACK_FACE))), eq(false));
         }
 
         @Test
-        @DisplayName("A cast accepted from a round withdraws the round's other offers and makes its next round")
+        @DisplayName("Copying its spell, a cast accepted from a round withdraws the round's other offers and makes its next round")
         void castOfferWithdrawsTheRoundAndMakesTheNextOne() {
             allowGraveyardCasting();
             Card card = createSorcery("Divination");
             card.addSpellEffect(new DrawCardEffect(2));
             CardEffect nextRound = new DrawCardEffect(1);
-            CastCardEffect offer = allGraveyardsFree().inChoiceGroup(UUID.randomUUID()).thenOffering(nextRound);
+            CastCardEffect offer = allGraveyardsFree().copyingEach(1).inChoiceGroup(UUID.randomUUID())
+                    .thenOffering(nextRound);
             PendingMayAbility sibling = siblingOffer(offer);
             StackEntry resolving = resolvingEntry();
             when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
@@ -1013,12 +1057,34 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A cast from a round that pays mana leaves the round's other offers to its graveyard cast")
+        @DisplayName("A cast accepted from a round is proposed with its next round and handed to the cast session")
+        void sessionCastProposesTheRound() {
+            allowGraveyardCasting();
+            Card card = createSorcery("Divination");
+            card.addSpellEffect(new DrawCardEffect(2));
+            CastCardEffect offer = allGraveyardsFree().inChoiceGroup(UUID.randomUUID())
+                    .thenOffering(new DrawCardEffect(1));
+            PendingMayAbility sibling = siblingOffer(offer);
+            StackEntry resolving = resolvingEntry();
+            when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
+            when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
+
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, abilityFor(card), offer);
+
+            verify(castSessionService).castFromGraveyard(eq(gd), eq(player1), eq(PLAYER2_ID), eq(card.getId()),
+                    any(), eq(false));
+            assertThat(gd.proposedCastOfferRounds).containsKey(card.getId());
+            assertThat(gd.pendingMayAbilities).containsExactly(sibling);
+            assertThat(resolving.getEffectsToResolve()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Spending mana as though any type, a cast from a round that pays mana leaves the round's other offers to its graveyard cast")
         void paidCastLeavesTheRoundToItsGraveyardCast() {
             allowGraveyardCasting();
             Card card = createSorcery("Divination");
             card.addSpellEffect(new DrawCardEffect(2));
-            CastCardEffect offer = controllerGraveyardPaid().inChoiceGroup(UUID.randomUUID())
+            CastCardEffect offer = controllerGraveyardPaid().spendingManaOfAnyType().inChoiceGroup(UUID.randomUUID())
                     .thenOffering(new DrawCardEffect(1));
             PendingMayAbility sibling = siblingOffer(offer);
             StackEntry resolving = resolvingEntry();
@@ -1036,12 +1102,12 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A cast from a round with no legal target keeps the round's other offers and makes no next round")
+        @DisplayName("Copying its spell, a cast from a round with no legal target keeps the round's other offers and makes no next round")
         void untargetableCastKeepsTheRound() {
             allowGraveyardCasting();
             Card card = createInstant("Shock");
             card.addSpellEffect(DealDamageEffect.toAnyTarget(2));
-            CastCardEffect offer = allGraveyardsFree().inChoiceGroup(UUID.randomUUID())
+            CastCardEffect offer = allGraveyardsFree().copyingEach(1).inChoiceGroup(UUID.randomUUID())
                     .thenOffering(new DrawCardEffect(1));
             PendingMayAbility sibling = siblingOffer(offer);
             StackEntry resolving = resolvingEntry();
@@ -1075,7 +1141,7 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("Targeted spell with valid targets begins permanent choice")
+        @DisplayName("Copying its spell, a targeted spell with valid targets begins permanent choice")
         void targetedSpellWithTargetsBeginsChoice() {
             allowGraveyardCasting();
             Card card = createSorcery("Tome Scour");
@@ -1084,14 +1150,14 @@ class MayCastHandlerServiceTest {
             when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
             when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
 
-            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, opponentGraveyardFree());
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, opponentGraveyardFree().copyingEach(1));
 
             verify(playerInputService).beginPermanentChoice(eq(gd), eq(PLAYER1_ID), anyList(), anyString());
             verify(inputCompletionService, never()).processMayAbilitiesThenAutoPass(gd);
         }
 
         @Test
-        @DisplayName("Targeted spell with no valid targets stays in graveyard")
+        @DisplayName("Copying its spell, a targeted spell with no valid targets stays in the graveyard")
         void targetedSpellNoTargetsStaysInGraveyard() {
             allowGraveyardCasting();
             Card card = createInstant("No Targets");
@@ -1103,7 +1169,7 @@ class MayCastHandlerServiceTest {
             when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
             when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
 
-            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, opponentGraveyardFree());
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, opponentGraveyardFree().copyingEach(1));
 
             verify(permanentRemovalService, never()).removeCardFromGraveyardById(gd, card.getId());
             verify(graveyardService, never()).addCardToGraveyard(any(), any(), any());
@@ -1112,7 +1178,7 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("Player-only targeting spell does not offer permanents as targets (the original bug)")
+        @DisplayName("Copying its spell, a player-only targeting spell does not offer permanents as targets (the original bug)")
         void playerOnlyTargetingDoesNotOfferPermanents() {
             allowGraveyardCasting();
             Card card = createSorcery("Tome Scour");
@@ -1125,7 +1191,7 @@ class MayCastHandlerServiceTest {
             Permanent creature = new Permanent(createCreature("Phantom Warrior"));
             gd.playerBattlefields.get(PLAYER1_ID).add(creature);
 
-            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, opponentGraveyardFree());
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, opponentGraveyardFree().copyingEach(1));
 
             // Verify the target list passed to beginPermanentChoice only contains player IDs
             @SuppressWarnings("unchecked")

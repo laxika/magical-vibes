@@ -1419,6 +1419,11 @@ public class MayCastHandlerService {
             finishGraveyardCast(gameData);
             return;
         }
+        if (chosenX == null && chosenModes == null && castGraveyardCardThroughSession(gameData, player, ability,
+                castEffect, cardToCast, graveyardCard, graveyardOwnerId, modalDoubleFacedCard != null,
+                matchesFilter, matchesAdventureFilter, manaCostNotPaid, baseGenericCost)) {
+            return;
+        }
         if (!castAsAdventure && SplitCardCastSupport.isSplitCard(cardToCast)) {
             boolean exileSplitCard = predicateEvaluationService.matchesCardPredicate(
                     cardToCast, castEffect.exileInsteadOfGraveyardFilter(), cardToCast.getId(), gameData,
@@ -1669,6 +1674,61 @@ public class MayCastHandlerService {
      * ("copy each of those spells twice") are put on the stack once no other such cast is offered, then the next
      * offer or the resolution goes on.
      */
+    /**
+     * Casts {@code graveyardCard}, in {@code graveyardOwnerId}'s graveyard, that a graveyard cast offer was accepted
+     * for through the cast session (CR 608.2g): as the faces the offer's filter admits ({@code asCard}, its Adventure
+     * {@code asAdventure}, or the modal double-faced back face it was offered as, CR 716.3a, 712.8c) whose additional
+     * costs can be paid; for its mana cost, or without paying it or by paying {@code baseGenericCost} rather than it
+     * when {@code manaCostNotPaid} (CR 118.9); exiled instead of put into a graveyard when the offer says so. Not cast,
+     * it stays in the graveyard; cast, the offer's "if you do" follows. Returns false, casting nothing, for a split card
+     * (CR 709.3), an offer that casts copies or lets mana be spent as though any type, a card with a cost the session
+     * doesn't ask ({@link SpellCastingService#sessionAsksEveryCastCostOfEveryFace}), a modal double-faced card whose
+     * face is a mode of its spell, and a card with no face to cast, which the legacy cast makes or logs.
+     */
+    private boolean castGraveyardCardThroughSession(GameData gameData, Player player, PendingMayAbility ability,
+                                                    CastCardEffect castEffect, Card cardToCast, Card graveyardCard,
+                                                    UUID graveyardOwnerId, boolean asModalBackFace, boolean asCard,
+                                                    boolean asAdventure, boolean manaCostNotPaid,
+                                                    int baseGenericCost) {
+        if (SplitCardCastSupport.isSplitCard(cardToCast) || castEffect.copies() > 0
+                || castEffect.anyManaType() && !manaCostNotPaid
+                || !SpellCastingService.sessionAsksEveryCastCostOfEveryFace(graveyardCard)
+                || graveyardCard.isModalDoubleFaced()
+                && graveyardCard.getSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal)) {
+            return false;
+        }
+        java.util.Set<SpellFace> faces = java.util.EnumSet.noneOf(SpellFace.class);
+        if (asModalBackFace) {
+            faces.add(SpellFace.BACK_FACE);
+        } else {
+            if (asCard) {
+                faces.add(SpellFace.CARD);
+            }
+            if (asAdventure) {
+                faces.add(SpellFace.ADVENTURE);
+            }
+        }
+        faces.removeIf(face -> {
+            Card characteristics = com.github.laxika.magicalvibes.service.spell.CastAnnouncer.characteristics(
+                    graveyardCard, face);
+            return characteristics == null
+                    || !additionalSpellCostService.satisfiableForGraveyardCast(gameData, player.getId(), characteristics);
+        });
+        if (faces.isEmpty()) {
+            return false;
+        }
+        boolean exiledInstead = predicateEvaluationService.matchesCardPredicate(
+                cardToCast, castEffect.exileInsteadOfGraveyardFilter(), cardToCast.getId(), gameData,
+                graveyardOwnerId, ability.sourcePermanentId(), ability.sourcePowerAtTrigger(), ability.xValue());
+        CastSource.ResolutionCast resolution = new CastSource.ResolutionCast(false, false,
+                GameData.ResolutionCastFollowUp.notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_IN_GRAVEYARD,
+                        graveyardOwnerId, null).withAfterSuccessfulCast(castEffect.afterSuccessfulCastEffect(),
+                        ability.sourcePermanentId()), faces).exilingInsteadOfGraveyard(exiledInstead);
+        castSessionService.castFromGraveyard(gameData, player, graveyardOwnerId, graveyardCard.getId(),
+                manaCostNotPaid ? resolution.forGeneric(baseGenericCost) : resolution, false);
+        return true;
+    }
+
     private void finishGraveyardCast(GameData gameData) {
         copySupport.flushDeferredGraveyardCastCopies(gameData);
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);

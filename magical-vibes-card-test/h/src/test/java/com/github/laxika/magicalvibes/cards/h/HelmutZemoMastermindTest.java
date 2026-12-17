@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.a.AltarsReap;
 import com.github.laxika.magicalvibes.cards.a.AshnodsAltar;
@@ -245,13 +246,11 @@ class HelmutZemoMastermindTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, player1.getId());
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
 
-        PendingInteraction.MayAbilityChoice payment =
-                gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class);
-        assertThat(payment).isNotNull();
-        assertThat(payment.manaCost()).isEqualTo("{1}{U}");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(firstIsland));
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(secondIsland));
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
         assertThat(gd.stack).hasSize(1);
@@ -262,7 +261,7 @@ class HelmutZemoMastermindTest extends BaseCardTest {
 
     @Test
     @CardUsed({MemorysJourney.class, GrizzlyBears.class, Island.class})
-    @DisplayName("Declining to pay a spell's mana after its graveyard card targets leaves it in the graveyard")
+    @DisplayName("Not casting at the payment step after its graveyard card targets leaves the spell in the graveyard")
     void decliningToPayAfterGraveyardCardTargetsLeavesTheSpellInTheGraveyard() {
         Permanent helmut = addReadyHelmut();
         harness.addToBattlefield(player1, new Island());
@@ -277,7 +276,7 @@ class HelmutZemoMastermindTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, player1.getId());
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(journey, bears);
@@ -302,12 +301,12 @@ class HelmutZemoMastermindTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).manaCost())
-                .isEqualTo("{2}{U}");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
         for (Permanent island : islands) {
             harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(island));
         }
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard()).isSameAs(counsel);
@@ -330,10 +329,10 @@ class HelmutZemoMastermindTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, bears.getId());
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).manaCost())
-                .isEqualTo("{B}");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(swamp));
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
         assertThat(gd.stack).hasSize(1);
@@ -356,9 +355,11 @@ class HelmutZemoMastermindTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, bears.getId());
+        harness.handlePermanentChosen(player1, gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
+                .validPermanentIds().getFirst());
         harness.activateAbility(player1, 1, null, null);
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(swamp));
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(splinters);
@@ -385,9 +386,11 @@ class HelmutZemoMastermindTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, bears.getId());
+        harness.handlePermanentChosen(player1, gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
+                .validPermanentIds().getFirst());
         harness.activateAbility(player1, 1, null, null);
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(swamp));
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(splinters);
@@ -412,11 +415,13 @@ class HelmutZemoMastermindTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(reap.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
+        harness.handlePermanentChosen(player1, gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
+                .validPermanentIds().getFirst());
         List<Permanent> battlefield = gd.playerBattlefields.get(player1.getId());
         harness.activateAbility(player1, battlefield.indexOf(altar), null, null);
         harness.activateAbility(player1, battlefield.indexOf(boseiju), null, null);
         harness.tapPermanent(player1, battlefield.indexOf(swamp));
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(reap);
 
         Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -458,11 +463,12 @@ class HelmutZemoMastermindTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, bears.getId());
+        harness.handlePermanentChosen(player1, prospector.getId());
         List<Permanent> battlefield = gd.playerBattlefields.get(player1.getId());
         harness.tapPermanent(player1, battlefield.indexOf(firstMountain));
         harness.tapPermanent(player1, battlefield.indexOf(secondMountain));
         harness.activateAbility(player1, battlefield.indexOf(prospector), null, null);
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(launch);
         assertThat(gd.getLife(player1.getId())).isEqualTo(20);
@@ -499,9 +505,11 @@ class HelmutZemoMastermindTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, target.getId());
+        harness.handlePermanentChosen(player1, gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
+                .validPermanentIds().getFirst());
         harness.activateAbility(player1, battlefield.indexOf(altar), null, null);
         harness.tapPermanent(player1, battlefield.indexOf(forest));
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(splinters);
 
         Permanent sacrificed = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -539,11 +547,13 @@ class HelmutZemoMastermindTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, bears.getId());
+        harness.handlePermanentChosen(player1, prospector.getId());
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
         List<Permanent> battlefield = gd.playerBattlefields.get(player1.getId());
         mountains.forEach(mountain -> harness.tapPermanent(player1, battlefield.indexOf(mountain)));
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
         if (gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class) != null) {
             harness.handlePermanentChosen(player1, prospector.getId());
         }
@@ -576,11 +586,12 @@ class HelmutZemoMastermindTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, target.getId());
-
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
-        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(forest));
-        harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, sacrificed.getId());
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
+        harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(forest));
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() == splinters);
     }

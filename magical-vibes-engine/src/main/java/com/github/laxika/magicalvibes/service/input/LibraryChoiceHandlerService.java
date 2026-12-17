@@ -5754,6 +5754,7 @@ public class LibraryChoiceHandlerService
                 yield " It stays in its owner's library.";
             }
             case STAYS_EXILED -> " It stays exiled.";
+            case STAYS_IN_GRAVEYARD -> " It stays in its owner's graveyard.";
             case HAND -> {
                 gameData.addCardToHand(zoneOwnerId, card);
                 yield " It is put into " + gameData.playerIdToName.get(zoneOwnerId) + "'s hand.";

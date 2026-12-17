@@ -292,7 +292,9 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
         /** Exile, where it still is. */
         STAYS_EXILED,
         /** Its owner's hand. */
-        HAND
+        HAND,
+        /** Its owner's graveyard, where it still is. */
+        STAYS_IN_GRAVEYARD
     }
 
     /**

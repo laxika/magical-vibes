@@ -209,6 +209,94 @@ class CastSessionServiceTest extends BaseCardTest {
     }
 
     @Nested
+    @DisplayName("A cast from a graveyard")
+    class FromGraveyard {
+
+        private final Card shock = new Shock();
+
+        private void graveyardOf(com.github.laxika.magicalvibes.model.Player owner) {
+            harness.setGraveyard(owner, List.of(new Mountain(), shock, new Mountain()));
+        }
+
+        private void castFromGraveyard(com.github.laxika.magicalvibes.model.Player owner,
+                                       CastSource.ResolutionCast resolution) {
+            harness.inMutationScope(() -> session().castFromGraveyard(gd, player1, owner.getId(), shock.getId(),
+                    resolution, false));
+        }
+
+        @Test
+        @DisplayName("A card cast from its graveyard leaves the graveyard for the stack, as a spell cast from there")
+        void castLeavesGraveyardForStack() {
+            graveyardOf(player1);
+
+            castFromGraveyard(player1, FOR_MANA_COST.forGeneric(0));
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard()).isSameAs(shock);
+                assertThat(entry.getSourceZone()).isEqualTo(com.github.laxika.magicalvibes.model.Zone.GRAVEYARD);
+            });
+            assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2).doesNotContain(shock);
+        }
+
+        @Test
+        @DisplayName("A card whose cast stops to ask its target stays in its place in the graveyard meanwhile")
+        void stoppedCastLeavesCardInPlace() {
+            graveyardOf(player1);
+
+            castFromGraveyard(player1, FOR_MANA_COST.forGeneric(0));
+
+            assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(3);
+            assertThat(gd.playerGraveyards.get(player1.getId()).get(1)).isSameAs(shock);
+        }
+
+        @Test
+        @DisplayName("A card whose cast isn't paid for stays where it was in the graveyard, logged as not cast")
+        void unpaidCastLeavesCardInPlace() {
+            graveyardOf(player1);
+            harness.addToBattlefieldAndReturn(player1, new Mountain());
+
+            castFromGraveyard(player1, new CastSource.ResolutionCast(false, false,
+                    GameData.ResolutionCastFollowUp.notCastTo(com.github.laxika.magicalvibes.model.effect
+                            .PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_IN_GRAVEYARD, player1.getId(), null)));
+            harness.handlePermanentChosen(player1, player2.getId());
+            harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(3);
+            assertThat(gd.playerGraveyards.get(player1.getId()).get(1)).isSameAs(shock);
+            assertThat(gd.gameLog.getLast().plainText())
+                    .isEqualTo("Shock isn't cast. It stays in " + player1.getUsername() + "'s graveyard.");
+        }
+
+        @Test
+        @DisplayName("A spell the effect exiles instead of putting into a graveyard is exiled as it resolves")
+        void exiledInsteadOfGraveyard() {
+            graveyardOf(player1);
+
+            castFromGraveyard(player1, FOR_MANA_COST.forGeneric(0).exilingInsteadOfGraveyard(true));
+            harness.handlePermanentChosen(player1, player2.getId());
+            harness.passBothPriorities();
+
+            assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(shock);
+            assertThat(gd.getPlayerExiledCards(player1.getId())).contains(shock);
+        }
+
+        @Test
+        @DisplayName("A card cast from an opponent's graveyard stays theirs and goes back to their graveyard")
+        void opponentsCardGoesToTheirGraveyard() {
+            graveyardOf(player2);
+
+            castFromGraveyard(player2, FOR_MANA_COST.forGeneric(0));
+            harness.handlePermanentChosen(player1, player2.getId());
+            harness.passBothPriorities();
+
+            assertThat(gd.playerGraveyards.get(player2.getId())).contains(shock);
+            assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(shock);
+        }
+    }
+
+    @Nested
     @DisplayName("A cast from a hand")
     class FromHand {
 

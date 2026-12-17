@@ -4812,6 +4812,20 @@ class GameQueryServiceTest {
             assertThat(gqs.canCastSpellFromZone(gd, own, Zone.GRAVEYARD, player2Id)).isFalse();
             assertThat(gqs.canCastSpellFromZone(gd, other, Zone.GRAVEYARD, player2Id)).isTrue();
         }
+
+        @Test
+        @DisplayName("a card a cast took out of a graveyard is judged by the graveyard owner the caller names")
+        void namedZoneOwnerJudgesACardTakenOut() {
+            addPermanent(player1Id, createEnchantmentWithStaticEffect("Shaman's Trance",
+                    new PlayersCantCastSpellsFromZonesEffect(Subjects.eachPlayer(),
+                            PlayerRestriction.playingCardsFrom(Zone.GRAVEYARD).ofTheirOwn())));
+            Card takenOut = new Card();
+            takenOut.setName("Taken Out Instant");
+            takenOut.setType(CardType.INSTANT);
+
+            assertThat(gqs.canCastSpellFromZone(gd, takenOut, Zone.GRAVEYARD, player2Id, player1Id)).isTrue();
+            assertThat(gqs.canCastSpellFromZone(gd, takenOut, Zone.GRAVEYARD, player2Id, player2Id)).isFalse();
+        }
     }
 
     @Nested

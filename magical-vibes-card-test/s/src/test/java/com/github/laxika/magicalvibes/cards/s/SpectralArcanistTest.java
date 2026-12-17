@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.cards.l.LanternSpirit;
 import com.github.laxika.magicalvibes.cards.v.Vitalize;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -136,7 +137,7 @@ class SpectralArcanistTest extends BaseCardTest {
 
     @Test
     @CardUsed({ThornOfAmethyst.class, Shock.class, Mountain.class})
-    @DisplayName("A targeted free cast chooses its target before its cost increase is asked")
+    @DisplayName("A targeted free cast chooses its target before its payment, cost increase included, is asked")
     void targetIsChosenBeforeTheCostIncrease() {
         var spirit = harness.addToBattlefieldAndReturn(player1, new LanternSpirit());
         spirit.tap();
@@ -155,10 +156,11 @@ class SpectralArcanistTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, player2.getId());
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
         harness.assertInGraveyard(player1, "Shock");
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain));
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() == shock
                 && player2.getId().equals(entry.getTargetId()));
@@ -167,7 +169,7 @@ class SpectralArcanistTest extends BaseCardTest {
 
     @Test
     @CardUsed({ThornOfAmethyst.class, Shock.class, Mountain.class})
-    @DisplayName("A cost increase declined after the target is chosen leaves the card in the graveyard")
+    @DisplayName("Not casting at the payment step after the target is chosen leaves the card in the graveyard")
     void declinedAfterTheTargetLeavesCardInGraveyard() {
         var spirit = harness.addToBattlefieldAndReturn(player1, new LanternSpirit());
         spirit.tap();
@@ -183,7 +185,7 @@ class SpectralArcanistTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getName().equals("Shock"));
         harness.assertInGraveyard(player1, "Shock");
@@ -192,7 +194,7 @@ class SpectralArcanistTest extends BaseCardTest {
 
     @Test
     @CardUsed({Abrade.class})
-    @DisplayName("A modal spell cast from a graveyard offers only the modes that have a legal target")
+    @DisplayName("A modal spell cast from a graveyard is cast as its only mode that has a legal target")
     void offersOnlyModesWithALegalTarget() {
         harness.addToBattlefieldAndReturn(player1, new LanternSpirit()).tap();
         harness.addToBattlefieldAndReturn(player1, new LanternSpirit()).tap();
@@ -206,7 +208,8 @@ class SpectralArcanistTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
-                .containsExactly("Abrade deals 3 damage to target creature");
+        // Only the mode dealing damage to a creature has a legal target: it is chosen, and its target asked.
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
     }
 }

@@ -207,6 +207,25 @@ before). Fixed on the way: Jund 'Em Out's random-copy test, flaky since run 3b (
 exile while its target is asked). B's other routes (graveyard, library top and revealed, miracle, madness, sideboard,
 suspend cost, command zone, artifact for life, imprinted, Word of Command) are next.
 
+Run 4b (2026-12-17): the session gains a graveyard source for resolution casts, `CastSource.GraveyardResolution(ownerId,
+cardId, resolution)` (`CastSessionService.castFromGraveyard`; the card leaves and goes back as a permission cast's does,
+`GameData.takeOutGraveyardCastCard`), `ResolutionCast.exiledInsteadOfGraveyard` ("if that spell would be put into a
+graveyard, exile it instead", stamped on the spell) and the not-cast destination `IfNotCast.STAYS_IN_GRAVEYARD` ("<card>
+isn't cast. It stays in <player>'s graveyard."). Family B's graveyard cast offers (`CastCardEffect` from a graveyard,
+`MayCastHandlerService.castGraveyardCardThroughSession`: "you may cast target instant or sorcery card from a
+graveyard" as Helmut Zemo, Torrential Gearhulk, Finale of Promise, Memory Plunder, Bilbo, Spectral Arcanist, Chandra,
+Flame's Catalyst) cast as the faces the offer's filter admits whose additional costs can be paid, free, for "{N}" or for
+the mana cost, with the offer's "if you do". Players see the session's questions: the payment step instead of the
+"pay the mana" / cost-increase prompts, the sacrifice for an additional cost before the payment, the kicker question, and
+a modal spell's only legal mode chosen silently. Still on the legacy graveyard cast: split cards, an offer that copies
+the spell or lets mana be spent as though any type, a face with a cost the session doesn't ask, a modal double-faced card
+whose face is a mode of its spell. Fixed on the way, for every cast: the hand pipeline priced a cast's total cost as if
+from a hand (`getTotalCostChange` got no zone), so "spells you cast from anywhere other than your hand cost {1} less"
+(Bilbo) missed a graveyard or exile cast's X check; and a zone restriction judged a card a cast had already taken out of
+another player's graveyard as the caster's own (Shaman's Trance stopped Memory Plunder; `GameQueryService
+.canCastSpellFromZone` now takes the zone's owner). The test harness keeps a cast's payment step asked while a test
+activates a mana ability (`activateAbility` no longer forces priority then, CR 601.2g, 605.3a).
+
 Family A is too big for one run. Its order: **2a** the session prerequisites: done (payment step, price, kicker on free
 casts, `CastSource.Library`, kicker before modes, cost way). **2b** a follow-up that carries family A's riders (the "if
 you don't" destination: library top, bottom, shuffled in, stays exiled, hand; haste; sacrifice at the end step; discover
@@ -247,7 +266,7 @@ put-back code).
 
 Order, one run each: the session skeleton, proven by moving the existing pipeline resolution casts onto it (`ExileResolutionCastSupport`
 first); A (library and
-cascade); C + D (D done in run 3a, C in run 3b, each with legacy leftovers); B + F (F and B's hand offers in run 4a, B's other routes next); E; then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
+cascade); C + D (D done in run 3a, C in run 3b, each with legacy leftovers); B + F (F and B's hand offers in run 4a, B's graveyard offers in run 4b, B's other routes next); E; then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
 `FreeCastCostAnnouncementSupport`, `FreeCastCostIncreaseSupport`, the duplicated mode code and the `freeCast*` fields,
 collapse the prohibitions into `canCastDuringResolution`, and rewrite the free-cast entries of `casting-stack.md`.
 Estimated net deletion 6–9k lines. Players see the same prompts as today; no wire or frontend change (that is 73a, 73b).

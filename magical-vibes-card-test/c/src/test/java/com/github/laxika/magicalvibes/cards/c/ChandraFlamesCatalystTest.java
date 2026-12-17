@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -176,10 +177,10 @@ class ChandraFlamesCatalystTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        assertThat(harness.promptText(player1)).contains("kicker");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly("Pay the kicker cost ({4})", "Don't pay the kicker cost");
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.RED)).isEqualTo(5);
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, "Pay the kicker cost ({4})");
         harness.handlePermanentChosen(player1, player2.getId());
 
         assertThat(gd.stack.getLast().isKicked()).isTrue();
@@ -200,7 +201,7 @@ class ChandraFlamesCatalystTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 1, null, burstLightning.getId(), Zone.GRAVEYARD);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, "Don't pay the kicker cost");
         harness.handlePermanentChosen(player1, player2.getId());
 
         assertThat(gd.stack.getLast().isKicked()).isFalse();

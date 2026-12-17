@@ -66,6 +66,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -784,8 +785,10 @@ class TaxTakerTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player2, true);
         harness.handlePermanentChosen(player2, thalia.getId());
+        harness.handlePermanentChosen(player2, gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
+                .validPermanentIds().getFirst());
         harness.activateAbility(player2, gd.playerBattlefields.get(player2.getId()).indexOf(altar), null, null);
-        harness.handleMayAbilityChosen(player2, true);
+        harness.handleListChoice(player2, CastAnnouncer.PAY);
         resolveAllTriggers();
 
         assertThat(gd.playerGraveyards.get(player2.getId())).contains(splinters);

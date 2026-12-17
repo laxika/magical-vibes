@@ -3161,7 +3161,19 @@ public class GameQueryService {
      * restriction covering the zone stops it.
      */
     public boolean canCastSpellFromZone(GameData gameData, Card card, Zone zone, UUID playerId) {
-        boolean ownZone = isInOwnZone(gameData, card, zone, playerId);
+        return canCastSpellFromZone(card, zone, playerId, isInOwnZone(gameData, card, zone, playerId), gameData);
+    }
+
+    /**
+     * As {@link #canCastSpellFromZone(GameData, Card, Zone, UUID)}, for {@code card} in {@code zoneOwnerId}'s
+     * {@code zone}, named by the caller: a card a cast has already taken out of that zone is no longer found there.
+     */
+    public boolean canCastSpellFromZone(GameData gameData, Card card, Zone zone, UUID playerId, UUID zoneOwnerId) {
+        return canCastSpellFromZone(card, zone, playerId, zoneOwnerId == null || zoneOwnerId.equals(playerId),
+                gameData);
+    }
+
+    private boolean canCastSpellFromZone(Card card, Zone zone, UUID playerId, boolean ownZone, GameData gameData) {
         if (card.hasType(CardType.LAND)) {
             return !isPlayerRestricted(gameData, playerId,
                     restriction -> restriction.isZoneBound() && restriction.stopsLandsFrom(zone, ownZone));

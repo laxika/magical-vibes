@@ -102,6 +102,17 @@ public class CastSessionService {
         cast(gameData, player, openRequest(cardId), new CastSource.Hand(ownerId, cardId, resolution), !inline);
     }
 
+    /**
+     * Begins casting the card {@code cardId} in {@code ownerId}'s graveyard as {@code resolution} lets it be cast, with
+     * every step for its caster to announce. The card stays in the graveyard until the cast is made; {@code inline} as
+     * for {@link #castDuringResolution(GameData, Player, UUID, CastSource.ResolutionCast, boolean)}.
+     */
+    public void castFromGraveyard(GameData gameData, Player player, UUID ownerId, UUID cardId,
+                                  CastSource.ResolutionCast resolution, boolean inline) {
+        cast(gameData, player, openRequest(cardId), new CastSource.GraveyardResolution(ownerId, cardId, resolution),
+                !inline);
+    }
+
     private static CastRequest openRequest(UUID cardId) {
         return CastRequest.forCard(cardId).openSteps(EnumSet.allOf(CastStep.class)).build();
     }
@@ -351,6 +362,14 @@ public class CastSessionService {
                 return;
             }
         }
+        if (destination == PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_IN_GRAVEYARD) {
+            gameData.playerGraveyards.getOrDefault(followUp.notCastZoneOwnerId(), List.of()).stream()
+                    .filter(card -> card.getId().equals(cardId)).findFirst()
+                    .ifPresent(inGraveyard -> gameLogService.append(gameData, GameLog.cardThen(inGraveyard,
+                            " isn't cast. It stays in " + gameData.playerIdToName.get(followUp.notCastZoneOwnerId())
+                                    + "'s graveyard.")));
+            return;
+        }
         if (destination == PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_EXILED) {
             ExiledCardEntry exiled = gameData.findExiledCard(cardId);
             if (exiled != null) {
@@ -382,7 +401,7 @@ public class CastSessionService {
                 gameData.addCardToHand(ownerId, card);
                 yield " It is put into " + gameData.playerIdToName.get(ownerId) + "'s hand.";
             }
-            case STAYS_EXILED -> throw new IllegalStateException("A card that stays in exile isn't moved");
+            case STAYS_EXILED, STAYS_IN_GRAVEYARD -> throw new IllegalStateException("A card that stays isn't moved");
         };
         gameLogService.append(gameData, GameLog.cardThenUnlessHidden(hidden, card, " isn't cast." + where));
     }
