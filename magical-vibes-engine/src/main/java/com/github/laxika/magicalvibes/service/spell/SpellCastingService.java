@@ -3799,7 +3799,10 @@ public class SpellCastingService {
             castAnnouncer.announceCosts(gameData, playerId, castSourceZone, physicalHandCard, handCardForTiming,
                     castRequest, castingFaceDown, !castingFaceDown && (sourceUse == null || !sourceUse.freePlay())
                             && chosenAlternativeCost == null && (resolutionCastCostId == null
-                            || HandAlternativeCost.MANA_COST_ID.equals(resolutionCastCostId)));
+                            || HandAlternativeCost.MANA_COST_ID.equals(resolutionCastCostId)),
+                    !castingFaceDown && sourceUse != null && sourceUse.freePlay() && chosenAlternativeCost == null
+                            && priceIncludesX(sourceUse.replacementManaCost())
+                            ? sourceUse.replacementManaCost() : null);
         }
         if (castSource != null && !castingFaceDown) {
             UnnamedCastCost unnamed = unnamedSourceCastCost(gameData, playerId, handCardForTiming, castRequest);
@@ -11725,9 +11728,17 @@ public class SpellCastingService {
     }
 
     /**
+     * Whether {@code price}, a mana cost a resolution cast pays instead of the spell's, includes {X}: the spell's X is
+     * then announced and paid with it (Bonfire of the Damned's miracle {X}{R}), else it is 0 (CR 107.3b).
+     */
+    static boolean priceIncludesX(String price) {
+        return price != null && new ManaCost(price).hasX();
+    }
+
+    /**
      * Checks that {@code player} may cast {@code face}, the characteristics their card in a library is cast with, while
      * the effect that lets them resolves (CR 608.2g): the spell-casting restrictions, but no timing; a spell cast for a
-     * price rather than its mana cost has X 0 (CR 107.3b).
+     * price rather than its mana cost has X 0 unless the price includes X (CR 107.3b).
      */
     private ZoneCardCastUse checkLibraryCast(GameData gameData, Player player, CastSource.Library source, Card face,
                                             int xValue, CastRequest request) {
@@ -11744,8 +11755,8 @@ public class SpellCastingService {
             throw new IllegalStateException("Card is not playable");
         }
         String priceManaCost = source.resolution().replacementManaCost();
-        if (priceManaCost != null && xValue != 0 && gameData.manaCostOf(face) != null
-                && gameData.manaCostOf(face).hasX()) {
+        if (priceManaCost != null && !priceIncludesX(priceManaCost) && xValue != 0
+                && gameData.manaCostOf(face) != null && gameData.manaCostOf(face).hasX()) {
             throw new IllegalStateException("X must be 0 when the spell's mana cost isn't paid");
         }
         return new ZoneCardCastUse(card, source.ownerId(), priceManaCost, Zone.LIBRARY);
@@ -11754,7 +11765,8 @@ public class SpellCastingService {
     /**
      * As {@link #checkLibraryCast}, for {@code player}'s cast of a card in {@code ownerId}'s hand or graveyard
      * ({@code source}) while the effect that lets them resolves (CR 608.2g): the spell-casting restrictions and its zone
-     * restrictions, but no timing; a spell cast for a price rather than its mana cost has X 0 (CR 107.3b).
+     * restrictions, but no timing; a spell cast for a price rather than its mana cost has X 0 unless the price includes
+     * X (CR 107.3b).
      */
     private ZoneCardCastUse checkZoneResolutionCast(GameData gameData, Player player, CastSource source, UUID ownerId,
                                                     Card face, int xValue, CastRequest request) {
@@ -11771,8 +11783,8 @@ public class SpellCastingService {
             throw new IllegalStateException("Card is not playable");
         }
         String priceManaCost = source.resolution().replacementManaCost();
-        if (priceManaCost != null && xValue != 0 && gameData.manaCostOf(face) != null
-                && gameData.manaCostOf(face).hasX()) {
+        if (priceManaCost != null && !priceIncludesX(priceManaCost) && xValue != 0
+                && gameData.manaCostOf(face) != null && gameData.manaCostOf(face).hasX()) {
             throw new IllegalStateException("X must be 0 when the spell's mana cost isn't paid");
         }
         return new ZoneCardCastUse(card, ownerId, priceManaCost, zone);
@@ -12586,8 +12598,8 @@ public class SpellCastingService {
             throw new IllegalStateException("Card is not playable");
         }
         String priceManaCost = resolution ? source.resolution().replacementManaCost() : null;
-        if (priceManaCost != null && xValue != 0 && gameData.manaCostOf(face) != null
-                && gameData.manaCostOf(face).hasX()) {
+        if (priceManaCost != null && !priceIncludesX(priceManaCost) && xValue != 0
+                && gameData.manaCostOf(face) != null && gameData.manaCostOf(face).hasX()) {
             throw new IllegalStateException("X must be 0 when the spell's mana cost isn't paid");
         }
         return new OutsideGameCastUse(card, priceManaCost);
@@ -12786,8 +12798,8 @@ public class SpellCastingService {
         String priceManaCost = resolution == null ? null : resolution.replacementManaCost();
         boolean freePlay = chosenAlternativeCost == null && !gameData.castAnnouncesManaCost()
                 && (gameData.exilePlayWithoutPayingManaCost(cardId) || sourceFreeCast || priceManaCost != null);
-        if ((freePlay || payingLife || waterbend) && xValue != 0 && gameData.manaCostOf(face) != null
-                && gameData.manaCostOf(face).hasX()) {
+        if ((freePlay && !priceIncludesX(priceManaCost) || payingLife || waterbend) && xValue != 0
+                && gameData.manaCostOf(face) != null && gameData.manaCostOf(face).hasX()) {
             throw new IllegalStateException("X must be 0 when the spell's mana cost isn't paid");
         }
         boolean copy = gameData.discordCopySourcePermanents.containsKey(cardId)

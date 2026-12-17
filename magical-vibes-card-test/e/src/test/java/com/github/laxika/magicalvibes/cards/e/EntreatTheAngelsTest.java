@@ -71,7 +71,7 @@ class EntreatTheAngelsTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true); // cast for miracle cost
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.AlternateCastXValueChoice.class);
+                .isInstanceOf(PendingInteraction.XValueChoice.class);
 
         harness.handleXValueChosen(player1, 3);
         harness.passBothPriorities(); // resolve Entreat the Angels

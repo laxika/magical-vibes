@@ -72,6 +72,7 @@ class EntreatTheDeadTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleXValueChosen(player1, 2);
+        // Its X target cards are asked together, once (CR 601.2c).
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
         // Its targets are chosen before its cost is paid (CR 601.2c, 601.2h).
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(4);

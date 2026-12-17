@@ -66,7 +66,7 @@ class FromUnderTheFloorboardsTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.AlternateCastXValueChoice.class);
+                .isInstanceOf(PendingInteraction.XValueChoice.class);
         harness.handleXValueChosen(player1, 4);
         harness.passBothPriorities();
 
@@ -82,7 +82,7 @@ class FromUnderTheFloorboardsTest extends BaseCardTest {
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleXValueChosen(player1, 0);
+        // {B}{B} leaves X only 0, so X isn't asked.
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);
@@ -128,7 +128,7 @@ class FromUnderTheFloorboardsTest extends BaseCardTest {
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.AlternateCastXValueChoice.class).maxValue())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue())
                 .isEqualTo(2);
         tapPlayer1Lands(4);
         harness.handleXValueChosen(player1, 2);
@@ -149,7 +149,7 @@ class FromUnderTheFloorboardsTest extends BaseCardTest {
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.AlternateCastXValueChoice.class).maxValue())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue())
                 .isEqualTo(1);
         tapPlayer1Lands(4);
         harness.handleXValueChosen(player1, 1);
@@ -170,7 +170,7 @@ class FromUnderTheFloorboardsTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.AlternateCastXValueChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class)).isNull();
         assertThat(gd.findExiledCard(card.getId())).isNull();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(card);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(2);

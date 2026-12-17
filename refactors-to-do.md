@@ -276,8 +276,9 @@ other offered cards are withdrawn once its spell is cast. A suspend cost with {X
 Family B after run 4h: the imprinted (hideaway) cast already goes through the session through the exile free cast
 (run 3a). What is left of B needs the session to learn something first, each a run of its own before the legacy
 route can go:
-- **X for a price**: a miracle, madness or suspend cost with {X} (Entreat the Angels, Welcome to the Fold) needs the X
-  step open on a priced cast (a price now casts with X 0, CR 107.3b);
+- **X for a price**: done for miracle and madness in run 6a; a suspend cost with {X} (Detritivore, through The Face of
+  Boe) stays legacy, its X counting time counters while the spell's mana cost has none, and so does a miracle with an X
+  reduction;
 - **division** (CR 601.2d): a spell dividing damage or counters among its targets (Blessings of Nature) has no session
   step, which every family's legacy cast still covers;
 - **life as a price**: "cast an artifact from your hand or graveyard by paying life equal to its mana value" and a madness
@@ -317,6 +318,15 @@ no session route yet (`OutsideGameNormalCostCastSupport`, `ExileReducedCastSuppo
 `CopyImprintedCardAndMayCastCopyHandler`, Word of Command, the revealed-card cast, and every legacy fallback the
 session refuses), plus the offer helpers `modesMatching` (`HandFreeCastOfferSupport`,
 `LibraryChoiceHandlerService.canCastSearchedFace`).
+
+Run 6a (2026-12-17): X for a price. A resolution cast whose price includes {X} has its X announced and paid with the
+price (CR 107.3b, 601.2b): the source checks allow it (`SpellCastingService.priceIncludesX`) and `announceCosts` asks X
+against the price (`xPrice`). Every session X step is capped by the graveyard cards an "X target cards" spell could
+return (`CastAnnouncer.xTargetCardCap`, as the legacy X choice did), and the session's target step leaves graveyard
+targets whose number is chosen as the spell is cast to the cast's own graveyard choice, which asked them a second time
+before (CR 601.2c). Miracle (Entreat the Angels, Bonfire of the Damned) and madness (Welcome to the Fold, From Under the
+Floorboards) costs with {X} go through the session; the legacy `beginAlternateCastXChoice` keeps a miracle with an X
+reduction, madness with life or convoke and the suspend cost with {X}. X that can only be 0 is no longer asked.
 
 Family A is too big for one run. Its order: **2a** the session prerequisites: done (payment step, price, kicker on free
 casts, `CastSource.Library`, kicker before modes, cost way). **2b** a follow-up that carries family A's riders (the "if
@@ -358,7 +368,7 @@ put-back code).
 
 Order, one run each: the session skeleton, proven by moving the existing pipeline resolution casts onto it (`ExileResolutionCastSupport`
 first); A (library and
-cascade); C + D (D done in run 3a, C in run 3b, each with legacy leftovers); B + F (F and B's hand offers in run 4a, B's graveyard offers in run 4b, its graveyard plays in run 4c, its library-top cast in run 4d, its miracle cast in run 4e, its madness cast in run 4f, its outside-the-game casts in run 4g, its suspend-cost cast in run 4h, B's other routes later); E (the session side and F, D, C in run 5a, A and B in run 5b, the routes without a session cast later); then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
+cascade); C + D (D done in run 3a, C in run 3b, each with legacy leftovers); B + F (F and B's hand offers in run 4a, B's graveyard offers in run 4b, its graveyard plays in run 4c, its library-top cast in run 4d, its miracle cast in run 4e, its madness cast in run 4f, its outside-the-game casts in run 4g, its suspend-cost cast in run 4h, X for a price in run 6a, B's other routes later); E (the session side and F, D, C in run 5a, A and B in run 5b, the routes without a session cast later); then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
 `FreeCastCostAnnouncementSupport`, `FreeCastCostIncreaseSupport`, the duplicated mode code and the `freeCast*` fields,
 collapse the prohibitions into `canCastDuringResolution`, and rewrite the free-cast entries of `casting-stack.md`.
 Estimated net deletion 6–9k lines. Players see the same prompts as today; no wire or frontend change (that is 73a, 73b).

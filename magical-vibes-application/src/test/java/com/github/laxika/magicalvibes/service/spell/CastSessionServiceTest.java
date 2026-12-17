@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.b.BoneShards;
 import com.github.laxika.magicalvibes.cards.b.BoneSplinters;
 import com.github.laxika.magicalvibes.cards.b.BurstLightning;
 import com.github.laxika.magicalvibes.cards.c.Counterspell;
+import com.github.laxika.magicalvibes.cards.e.EntreatTheDead;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GravebaneZombie;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -53,7 +54,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         com.github.laxika.magicalvibes.cards.c.ChillingGrasp.class,
         BurstLightning.class, Counterspell.class, GravebaneZombie.class, HillGiant.class, KalitasTraitorOfGhet.class,
         GrizzlyBears.class, InscriptionOfAbundance.class, Mountain.class, Shock.class, WearTear.class,
-        ThrashThreat.class, AngelicChorus.class, FountainOfYouth.class})
+        ThrashThreat.class, AngelicChorus.class, FountainOfYouth.class, EntreatTheDead.class})
 @DisplayName("Cast session")
 class CastSessionServiceTest extends BaseCardTest {
 
@@ -101,6 +102,43 @@ class CastSessionServiceTest extends BaseCardTest {
             harness.handlePermanentChosen(player1, player2.getId());
             assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getXValue()).isZero());
             assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(5);
+        }
+
+        @Test
+        @DisplayName("A cast for a price that includes {X} is asked its X against that price and pays it")
+        void priceWithXAsksX() {
+            Card blaze = exiled(new Blaze());
+            harness.addMana(player1, ManaColor.RED, 4);
+
+            cast(blaze, FOR_MANA_COST.forManaCost("{X}{R}{R}"));
+
+            // {X}{R}{R} out of four red mana leaves X up to 2 (CR 107.3b, 601.2b).
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue())
+                    .isEqualTo(2);
+            harness.handleXValueChosen(player1, 2);
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getXValue()).isEqualTo(2));
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("An X that counts graveyard targets is capped by them, which are asked together once")
+        void xGraveyardTargetsCapX() {
+            Card entreat = new EntreatTheDead();
+            harness.setHand(player1, List.of(entreat));
+            harness.setGraveyard(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
+            harness.addMana(player1, ManaColor.BLACK, 6);
+
+            harness.inMutationScope(() -> session().castFromHand(gd, player1, player1.getId(), entreat.getId(),
+                    FOR_MANA_COST.forManaCost("{X}{B}{B}"), false));
+
+            // Four mana would pay X 4, but there are only two creature cards to return (CR 601.2c).
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue())
+                    .isEqualTo(2);
+            harness.handleXValueChosen(player1, 2);
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).minCount())
+                    .isEqualTo(2);
         }
 
         @Test

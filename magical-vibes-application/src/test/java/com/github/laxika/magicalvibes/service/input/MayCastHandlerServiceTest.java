@@ -34,6 +34,7 @@ import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayTargetCardFromGraveyardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastFromHandWithoutPayingManaCostEffect;
+import com.github.laxika.magicalvibes.model.effect.MayCastForMiracleCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
@@ -1323,6 +1324,26 @@ class MayCastHandlerServiceTest {
             return card;
         }
 
+        /** An exiled X sorcery with convoke, which the cast session doesn't cast for a price: the legacy cast does. */
+        private Card exiledXConvokeSorcery() {
+            Card card = exiledXSorcery();
+            card.setKeywords(java.util.EnumSet.of(com.github.laxika.magicalvibes.model.Keyword.CONVOKE));
+            return card;
+        }
+
+        @Test
+        @DisplayName("A madness cost with X goes to the cast session for that cost, which announces X")
+        void madnessCostWithXGoesToTheCastSession() {
+            Card card = exiledXSorcery();
+
+            svc.handleMayCastForMadnessCost(gd, player1, true, madnessOffer(card));
+
+            verify(castSessionService).castDuringResolution(eq(gd), eq(player1), eq(card.getId()),
+                    argThat(cast -> "{X}{B}{B}".equals(cast.replacementManaCost()) && cast.castForMadness()),
+                    eq(false));
+            verify(interactionHandlerRegistry, never()).begin(any(), any());
+        }
+
         private PendingMayAbility madnessOffer(Card card) {
             return new PendingMayAbility(card, PLAYER1_ID, List.of(), GameText.plain("madness"), null, "{X}{B}{B}");
         }
@@ -1334,9 +1355,9 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("With an empty pool and untapped sources for the coloured part, accepting prompts for X")
+        @DisplayName("Left to the legacy cast, with an empty pool and untapped sources for the coloured part, accepting prompts for X")
         void untappedSourcesOpenTheXPrompt() {
-            Card card = exiledXSorcery();
+            Card card = exiledXConvokeSorcery();
             when(potentialManaService.buildManaWindowPool(gd, PLAYER1_ID)).thenReturn(blackMana(3));
 
             svc.handleMayCastForMadnessCost(gd, player1, true, madnessOffer(card));
@@ -1349,9 +1370,9 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("Untapped sources that pay the coloured part with X=0 still open the X prompt")
+        @DisplayName("Left to the legacy cast, untapped sources that pay the coloured part with X=0 still open the X prompt")
         void untappedSourcesPayingOnlyXZeroOpenTheXPrompt() {
-            Card card = exiledXSorcery();
+            Card card = exiledXConvokeSorcery();
             when(potentialManaService.buildManaWindowPool(gd, PLAYER1_ID)).thenReturn(blackMana(2));
 
             svc.handleMayCastForMadnessCost(gd, player1, true, madnessOffer(card));
@@ -1363,9 +1384,9 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A {1} increase the floating {B}{B} can't cover puts the card into the graveyard")
+        @DisplayName("Left to the legacy cast, a {1} increase the floating {B}{B} can't cover puts the card into the graveyard")
         void unpayableIncreasePutsCardIntoGraveyard() {
-            Card card = exiledXSorcery();
+            Card card = exiledXConvokeSorcery();
             when(castingCostService.getCastCostModifier(gd, PLAYER1_ID, card, 0, Zone.EXILE)).thenReturn(1);
             gd.playerManaPools.put(PLAYER1_ID, blackMana(2));
             when(potentialManaService.buildManaWindowPool(gd, PLAYER1_ID)).thenReturn(blackMana(2));
@@ -1433,32 +1454,36 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A miracle cost with X is left to the legacy cast, which asks X")
-        void miracleCostWithXStaysOnTheLegacyCast() {
+        @DisplayName("A miracle cost with X goes to the cast session for that cost, which announces X")
+        void miracleCostWithXGoesToTheCastSession() {
             Card card = entreat();
-            gd.playerManaPools.put(PLAYER1_ID, poolWith(2, 2));
-            when(potentialManaService.buildManaWindowPool(gd, PLAYER1_ID)).thenReturn(poolWith(2, 2));
 
             svc.handleMayCastForMiracleCost(gd, player1, true,
                     new PendingMayAbility(card, PLAYER1_ID, List.of(), GameText.plain("miracle"), null, "{X}{W}{W}"));
 
-            verifyNoInteractions(castSessionService);
+            verify(castSessionService).castFromHand(eq(gd), eq(player1), eq(PLAYER1_ID), eq(card.getId()),
+                    argThat(cast -> "{X}{W}{W}".equals(cast.replacementManaCost()) && cast.ownAlternativeCost()),
+                    eq(false));
         }
 
         @Test
-        @DisplayName("Accepting the cast prompts for X instead of paying immediately")
+        @DisplayName("With an X reduction, left to the legacy cast, accepting the cast prompts for X instead of paying immediately")
         void acceptingPromptsForX() {
             Card card = entreat();
             gd.playerManaPools.put(PLAYER1_ID, poolWith(2, 2));
             when(potentialManaService.buildManaWindowPool(gd, PLAYER1_ID)).thenReturn(poolWith(2, 2));
 
             svc.handleMayCastForMiracleCost(gd, player1, true,
-                    new PendingMayAbility(card, PLAYER1_ID, List.of(), GameText.plain("miracle"), null, "{X}{W}{W}"));
+                    new PendingMayAbility(card, PLAYER1_ID, List.of(new MayCastForMiracleCostEffect(1)),
+                            GameText.plain("miracle"), null, "{X}{W}{W}"));
+
+            verifyNoInteractions(castSessionService);
 
             var captor = org.mockito.ArgumentCaptor.forClass(
                     com.github.laxika.magicalvibes.model.PendingInteraction.AlternateCastXValueChoice.class);
             verify(interactionHandlerRegistry).begin(eq(gd), captor.capture());
-            assertThat(captor.getValue().maxValue()).isEqualTo(2);
+            // Four mana pay {W}{W} and X 2, and the reduction one more.
+            assertThat(captor.getValue().maxValue()).isEqualTo(3);
             assertThat(captor.getValue().cardId()).isEqualTo(card.getId());
             // Nothing paid yet — X is announced first (CR 601.2b).
             assertThat(gd.playerManaPools.get(PLAYER1_ID).getTotal()).isEqualTo(4);

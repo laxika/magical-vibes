@@ -307,7 +307,7 @@ class BonfireOfTheDamnedTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.AlternateCastXValueChoice.class).maxValue())
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue())
                 .isEqualTo(4);
         gs.activateAbility(gd, player1, gd.playerBattlefields.get(player1.getId()).indexOf(altar),
                 null, null, null, null);

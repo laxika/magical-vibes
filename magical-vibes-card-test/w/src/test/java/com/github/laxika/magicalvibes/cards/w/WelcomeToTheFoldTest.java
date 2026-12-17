@@ -71,7 +71,7 @@ class WelcomeToTheFoldTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.AlternateCastXValueChoice.class);
+                .isInstanceOf(PendingInteraction.XValueChoice.class);
         harness.handleXValueChosen(player1, 4);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, target.getId());
@@ -124,7 +124,8 @@ class WelcomeToTheFoldTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleXValueChosen(player1, 0);
+        // {U}{U} leaves X only 0, so X isn't asked.
+        assertThat(gd.interaction.activeInteraction()).isNotInstanceOf(PendingInteraction.XValueChoice.class);
         harness.handlePermanentChosen(player1, target.getId());
         harness.passBothPriorities();
 

@@ -24,6 +24,7 @@ import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
+import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
@@ -36,6 +37,7 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueue
 import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport;
+import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
@@ -72,6 +74,7 @@ public class CastAnnouncer {
     @Autowired @Lazy private PotentialManaService potentialManaService;
     @Autowired(required = false) @Lazy private ManaSpendRules manaSpendRules;
     @Autowired @Lazy private InteractionHandlerRegistry interactionHandlerRegistry;
+    @Autowired @Lazy private PredicateEvaluationService predicateEvaluationService;
     @Autowired @Lazy private com.github.laxika.magicalvibes.service.battlefield.GameQueryService gameQueryService;
     @Autowired @Lazy private com.github.laxika.magicalvibes.service.cast.CastingPermissionService
             castingPermissionService;
@@ -353,13 +356,16 @@ public class CastAnnouncer {
      * or, when none has, to be made again with each closed.
      *
      * @param faceDown     whether the card is cast face down, without its kicker
-     * @param paysManaCost whether the cast pays {@code face}'s mana cost: its X is announced only then (CR 107.3b);
+     * @param paysManaCost whether the cast pays {@code face}'s mana cost: its X is announced then (CR 107.3b);
      *                     a kicker is announced either way, an additional cost (CR 702.33a)
+     * @param xPrice       the price that includes {X} a resolution cast pays instead of the mana cost (a miracle,
+     *                     madness or suspend cost), whose X is announced instead (CR 107.3b, 601.2b); {@code null} for
+     *                     none
      * @throws CastStepStop whenever a step was open
      * @throws IllegalStateException when the spell has no legal target
      */
     void announceCosts(GameData gameData, UUID playerId, Zone zone, Card physicalCard, Card face,
-                       CastRequest request, boolean faceDown, boolean paysManaCost) {
+                       CastRequest request, boolean faceDown, boolean paysManaCost, String xPrice) {
         if (!request.isOpen(CastStep.COST_WAY) && !request.isOpen(CastStep.KICKER) && !request.isOpen(CastStep.X)
                 && !request.isOpen(CastStep.TARGETS)) {
             return;
@@ -379,9 +385,12 @@ public class CastAnnouncer {
             // A modal spell's X, and a modal double-faced card's back face's, is announced beside the X that
             // selects its modes or its face.
             boolean modalX = modalOf(face) != null || physicalCard.isModalDoubleFaced() && face != physicalCard;
-            if (paysManaCost && manaCost != null && manaCost.hasX()) {
+            String xCost = paysManaCost && manaCost != null && manaCost.hasX() ? gameData.baseManaCostOf(face)
+                    : xPrice;
+            if (xCost != null) {
                 int minimum = Math.max(0, face.getMinimumXValue());
-                int maximum = maxX(gameData, playerId, zone, face, request.kicked());
+                int maximum = Math.min(maxX(gameData, playerId, zone, face, xCost, request.kicked()),
+                        xTargetCardCap(gameData, playerId, face));
                 if (maximum > minimum) {
                     CastRequest asked = request;
                     Map<String, Integer> answers = Map.of(ChoiceContext.CastStepChoice.MODAL_X, modalX ? 1 : 0);
@@ -390,7 +399,7 @@ public class CastAnnouncer {
                                     GameText.builder().text("Choose a value for X to cast ")
                                             .ref(FaceDownVisibility.ref(gameData, face)).text(".").build(),
                                     GameText.of(FaceDownVisibility.ref(gameData, face)),
-                                    gameData.baseManaCostOf(face),
+                                    xCost,
                                     new ChoiceContext.CastStepChoice(cast, CastStep.X, face, answers, List.of()))));
                 }
                 request = withX(request, minimum, modalX);
@@ -414,6 +423,13 @@ public class CastAnnouncer {
                         playerId);
                 if (candidates.isEmpty() && choosesUpToZeroTargets(prepared, xValue)) {
                     // "Up to N targets" with nothing to target is cast with none, unasked (CR 601.2c).
+                    throw new CastStepStop(request.answering(CastStep.TARGETS), null);
+                }
+                if (!candidates.isEmpty() && candidates.stream().allMatch(id -> inAGraveyard(gameData, id))
+                        && spellCastingService.choosesGraveyardTargetsAsCast(gameData, playerId, prepared, effects,
+                        xValue)) {
+                    // Graveyard cards whose number is chosen as it is cast ("X target creature cards") are asked
+                    // together by the cast itself before it is paid for (CR 601.2c, 601.2h).
                     throw new CastStepStop(request.answering(CastStep.TARGETS), null);
                 }
                 // A modal spell's targets are judged by the modes chosen, which its request's X encodes.
@@ -558,14 +574,41 @@ public class CastAnnouncer {
                 && freeCastTargetSupport.kickedTargetsExist(gameData, face, playerId);
     }
 
-    /** The greatest X its caster's mana could pay for {@code face}'s mana cost, with its kicker when it is kicked. */
-    private int maxX(GameData gameData, UUID playerId, Zone zone, Card face, boolean kicked) {
+    /**
+     * The greatest X its caster's mana could pay for {@code xCost}, {@code face}'s mana cost or the price paid instead,
+     * with its kicker when it is kicked.
+     */
+    private int maxX(GameData gameData, UUID playerId, Zone zone, Card face, String xCost, boolean kicked) {
         KickerEffect kicker = kicked ? gameData.kickerOf(face) : null;
-        String cost = gameData.baseManaCostOf(face) + (kicker != null && kicker.hasManaCost() ? kicker.cost() : "");
+        String cost = xCost + (kicker != null && kicker.hasManaCost() ? kicker.cost() : "");
         int tax = castingCostService.getCastCostModifier(gameData, playerId, face, 0, zone);
         ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
         return new ManaCost(cost).calculateMaxX(potential, ManaSpendRules.contextFor(manaSpendRules, gameData,
                 playerId, potential, new ManaPaidFor.Spell(face)), tax);
+    }
+
+    /**
+     * The most X can be when {@code face} returns exactly X target cards from its caster's graveyard ("Return X target
+     * creature cards from your graveyard to the battlefield"): the number of legal targets, so the X announced leaves a
+     * legal set of targets (CR 601.2c). Unbounded for any other spell.
+     */
+    private int xTargetCardCap(GameData gameData, UUID playerId, Card face) {
+        for (CardEffect effect : face.getCastingCostsAndSpellEffects()) {
+            if (effect instanceof ReturnTargetCardsFromGraveyardToBattlefieldEffect returnEffect
+                    && returnEffect.xScaled()) {
+                return (int) gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
+                        .filter(card -> predicateEvaluationService.matchesCardPredicate(card, returnEffect.filter(),
+                                face.getId(), gameData, playerId))
+                        .count();
+            }
+        }
+        return Integer.MAX_VALUE;
+    }
+
+    /** Whether {@code cardId} is a card in a graveyard. */
+    private static boolean inAGraveyard(GameData gameData, UUID cardId) {
+        return gameData.playerGraveyards.values().stream()
+                .anyMatch(graveyard -> graveyard.stream().anyMatch(card -> card.getId().equals(cardId)));
     }
 
     /** {@code request} with X {@code x}, the modal X when {@code modalX}, the X step closed. */

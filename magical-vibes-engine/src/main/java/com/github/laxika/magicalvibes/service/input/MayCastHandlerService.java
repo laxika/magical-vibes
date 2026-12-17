@@ -2358,14 +2358,14 @@ public class MayCastHandlerService {
     /**
      * Casts {@code card}, in {@code player}'s hand, for its miracle cost {@code costStr} through the cast session: its
      * own alternative cost, paid rather than its mana cost (CR 702.94a, 118.9), as the miracle trigger resolves
-     * (CR 608.2g); not cast, it stays in the hand. Returns false, casting nothing, for a miracle cost with an {X} or an
-     * X reduction (the session casts for a price with X 0, CR 107.3b), a card with a cost the session doesn't ask
+     * (CR 608.2g); not cast, it stays in the hand. A miracle cost with {X} has its X announced with it (CR 107.3b,
+     * 601.2b). Returns false, casting nothing, for an X reduction, a card with a cost the session doesn't ask
      * ({@link SpellCastingService#sessionAsksEveryCastCostOfEveryFace}), a modal double-faced card whose face is a
      * mode of its spell, or one whose additional costs can't be paid, which the legacy cast makes or logs.
      */
     private boolean castMiracleThroughSession(GameData gameData, Player player, Card card, String costStr,
                                               int xReduction) {
-        if (xReduction != 0 || new ManaCost(costStr).hasX()
+        if (xReduction != 0
                 || !SpellCastingService.sessionAsksEveryCastCostOfEveryFace(card)
                 || card.isModalDoubleFaced()
                 && card.getSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal)
@@ -2612,12 +2612,6 @@ public class MayCastHandlerService {
             return;
         }
 
-        ManaCost cost = new ManaCost(costStr);
-        ManaPool pool = gameData.playerManaPools.get(player.getId());
-        if (cost.hasX()) {
-            beginAlternateCastXChoice(gameData, player, cardToCast, costStr, "madness");
-            return;
-        }
         if (cardToCast.hasType(CardType.LAND)
                 && !spellCastingService.canPlayLandForMadness(gameData, player.getId(), cardToCast)) {
             gameData.removeFromExile(cardToCast.getId());
@@ -2629,6 +2623,12 @@ public class MayCastHandlerService {
         }
         if (!cardToCast.hasType(CardType.LAND) && ability.additionalLifeCost() <= 0
                 && castMadnessThroughSession(gameData, player, cardToCast, costStr)) {
+            return;
+        }
+        ManaCost cost = new ManaCost(costStr);
+        ManaPool pool = gameData.playerManaPools.get(player.getId());
+        if (cost.hasX()) {
+            beginAlternateCastXChoice(gameData, player, cardToCast, costStr, "madness");
             return;
         }
         int costModifier = cardToCast.hasType(CardType.LAND) ? 0
