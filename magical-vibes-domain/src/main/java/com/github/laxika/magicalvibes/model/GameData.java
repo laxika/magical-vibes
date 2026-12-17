@@ -2467,7 +2467,9 @@ public class GameData {
      * cards {@code restToHand}, in exile, are then put into {@code notCastZoneOwnerId}'s hand, once the cast is made or
      * isn't ("You may cast a spell from among them … Put the rest into your hand", Abstract Performance). A cast made
      * while its caster searches a library ({@code searchGoesOn}: Panglacial Wurm, a reverse miracle) is followed by
-     * that search, picked up where it was left, once the cast is made or isn't.
+     * that search, picked up where it was left, once the cast is made or isn't. A cast of the free-cast queue's card
+     * ({@code freeCastQueueGoesOn}: Brilliant Ultimatum, Eye of the Storm, a copy-and-cast effect) is followed by the
+     * queue's next card, once the cast is made or isn't.
      */
     public record ResolutionCastFollowUp(CardEffect ifNotCastEffect, CardEffect afterSuccessfulCastEffect,
                                          UUID sourcePermanentId, int lifeLossAfterCast,
@@ -2475,7 +2477,8 @@ public class GameData {
                                                  .IfNotCast notCastDestination,
                                          UUID notCastZoneOwnerId, Integer discoverValue, Haste haste,
                                          boolean sacrificedAtEndStep, java.util.List<UUID> restToHand,
-                                         PendingInteraction.LibrarySearch searchGoesOn) {
+                                         PendingInteraction.LibrarySearch searchGoesOn,
+                                         boolean freeCastQueueGoesOn) {
 
         public ResolutionCastFollowUp {
             restToHand = restToHand == null ? java.util.List.of() : java.util.List.copyOf(restToHand);
@@ -2497,7 +2500,7 @@ public class GameData {
         public ResolutionCastFollowUp(CardEffect ifNotCastEffect, CardEffect afterSuccessfulCastEffect,
                                       UUID sourcePermanentId, int lifeLossAfterCast) {
             this(ifNotCastEffect, afterSuccessfulCastEffect, sourcePermanentId, lifeLossAfterCast, null, null, null,
-                    Haste.NONE, false, null, null);
+                    Haste.NONE, false, null, null, false);
         }
 
         /**
@@ -2507,22 +2510,27 @@ public class GameData {
         public ResolutionCastFollowUp withCreatureRiders(boolean haste, boolean sacrifice) {
             return new ResolutionCastFollowUp(ifNotCastEffect, afterSuccessfulCastEffect, sourcePermanentId,
                     lifeLossAfterCast, notCastDestination, notCastZoneOwnerId, discoverValue,
-                    haste ? Haste.NO_DURATION : Haste.NONE, sacrifice, restToHand, searchGoesOn);
+                    haste ? Haste.NO_DURATION : Haste.NONE, sacrifice, restToHand, searchGoesOn,
+                    freeCastQueueGoesOn);
         }
 
         /** This follow-up, with a creature spell cast this way gaining {@code haste}. */
         public ResolutionCastFollowUp withHaste(Haste haste) {
             return new ResolutionCastFollowUp(ifNotCastEffect, afterSuccessfulCastEffect, sourcePermanentId,
                     lifeLossAfterCast, notCastDestination, notCastZoneOwnerId, discoverValue, haste,
-                    sacrificedAtEndStep, restToHand, searchGoesOn);
+                    sacrificedAtEndStep, restToHand, searchGoesOn, freeCastQueueGoesOn);
         }
 
         /** This follow-up, with the exiled cards {@code rest} put into the hand once the cast is made or isn't. */
         public ResolutionCastFollowUp withRestToHand(java.util.List<UUID> rest) {
             return new ResolutionCastFollowUp(ifNotCastEffect, afterSuccessfulCastEffect, sourcePermanentId,
                     lifeLossAfterCast, notCastDestination, notCastZoneOwnerId, discoverValue, haste,
-                    sacrificedAtEndStep, rest, searchGoesOn);
+                    sacrificedAtEndStep, rest, searchGoesOn, freeCastQueueGoesOn);
         }
+
+        /** A cast of the free-cast queue's card, after which the queue goes on with its next card. */
+        public static final ResolutionCastFollowUp FREE_CAST_QUEUE_GOES_ON = new ResolutionCastFollowUp(null, null,
+                null, 0, null, null, null, Haste.NONE, false, null, null, true);
 
         /** A cast undone when it can't be made, with nothing following it. */
         public static final ResolutionCastFollowUp UNDO_IF_NOT_CAST = new ResolutionCastFollowUp(null, null, null, 0);
@@ -2535,13 +2543,13 @@ public class GameData {
                 com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect.IfNotCast destination,
                 UUID zoneOwnerId, Integer discoverValue) {
             return new ResolutionCastFollowUp(null, null, null, 0, destination, zoneOwnerId, discoverValue,
-                    Haste.NONE, false, null, null);
+                    Haste.NONE, false, null, null, false);
         }
 
         /** A cast made while its caster searches a library, which goes on as {@code search} once it is made or isn't. */
         public static ResolutionCastFollowUp whileSearching(PendingInteraction.LibrarySearch search) {
             return new ResolutionCastFollowUp(null, null, null, 0, null, null, null, Haste.NONE, false, null,
-                    java.util.Objects.requireNonNull(search, "search"));
+                    java.util.Objects.requireNonNull(search, "search"), false);
         }
 
         /** A cast offered by "you may cast it. If you don't, {@code ifNotCastEffect}". */

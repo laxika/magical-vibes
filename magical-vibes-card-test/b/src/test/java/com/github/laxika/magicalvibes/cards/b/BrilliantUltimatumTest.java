@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingPileSeparation;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -64,7 +65,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
 
     @Test
     @CardUsed({ThaliaGuardianOfThraben.class, Shock.class, Mountain.class})
-    @DisplayName("A chosen targeted spell chooses its target before its cost increase is asked")
+    @DisplayName("A chosen targeted spell chooses its target before its payment, cost increase included, is asked")
     void targetIsChosenBeforeTheCostIncrease() {
         harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
         Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
@@ -82,9 +83,10 @@ class BrilliantUltimatumTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, player2.getId());
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain));
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() == shock
                 && player2.getId().equals(entry.getTargetId()));
@@ -94,7 +96,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
 
     @Test
     @CardUsed({ThaliaGuardianOfThraben.class, Shock.class, Mountain.class})
-    @DisplayName("A cost increase declined after the target is chosen leaves the spell uncast in exile")
+    @DisplayName("Not casting at the payment step after the target is chosen leaves the spell uncast in exile")
     void declinedAfterTheTargetLeavesTheSpellInExile() {
         harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
         harness.addToBattlefield(player1, new Mountain());
@@ -110,7 +112,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMultipleCardsChosen(player1, List.of(shock.getId()));
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
         assertThat(gd.stack).noneMatch(entry -> entry.getCard() == shock);
         assertThat(gd.findExiledCard(shock.getId())).isNotNull();
@@ -120,7 +122,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
 
     @Test
     @CardUsed({ThaliaGuardianOfThraben.class, ReturnOfTheWildspeaker.class, Mountain.class})
-    @DisplayName("A chosen modal spell chooses its mode before its cost increase is asked")
+    @DisplayName("A chosen modal spell chooses its mode before its payment, cost increase included, is asked")
     void modeIsChosenBeforeTheCostIncrease() {
         harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
         Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
@@ -138,9 +140,10 @@ class BrilliantUltimatumTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isNotInstanceOf(PendingInteraction.MayAbilityChoice.class);
         harness.handleListChoice(player1, "Non-Human creatures you control get +3/+3 until end of turn");
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain));
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(wildspeaker.getId()));
         assertThat(gd.findExiledCard(wildspeaker.getId())).isNull();
@@ -149,7 +152,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
 
     @Test
     @CardUsed({ThaliaGuardianOfThraben.class, ReturnOfTheWildspeaker.class, Mountain.class})
-    @DisplayName("A cost increase declined after the mode is chosen leaves the modal spell uncast in exile")
+    @DisplayName("Not casting at the payment step after the mode is chosen leaves the modal spell uncast in exile")
     void declinedAfterTheModeLeavesTheSpellInExile() {
         harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
         harness.addToBattlefield(player1, new Mountain());
@@ -165,7 +168,7 @@ class BrilliantUltimatumTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMultipleCardsChosen(player1, List.of(wildspeaker.getId()));
         harness.handleListChoice(player1, "Non-Human creatures you control get +3/+3 until end of turn");
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(wildspeaker.getId()));
         assertThat(gd.findExiledCard(wildspeaker.getId())).isNotNull();

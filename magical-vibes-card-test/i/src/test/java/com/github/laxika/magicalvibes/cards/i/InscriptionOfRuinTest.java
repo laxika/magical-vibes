@@ -325,7 +325,7 @@ class InscriptionOfRuinTest extends BaseCardTest {
             Permanent destroyed = harness.addToBattlefieldAndReturn(player2, new CliffhavenSellSword());
             cascadeIntoInscription(4);
 
-            harness.handleMayAbilityChosen(player1, true);
+            harness.handleListChoice(player1, "Pay the kicker cost ({2}{B}{B})");
             harness.handleListChoice(player1, "Target opponent discards two cards");
             harness.handleListChoice(player1, "Destroy target creature with mana value 3 or less");
             harness.handlePermanentChosen(player1, player2.getId());
@@ -348,7 +348,7 @@ class InscriptionOfRuinTest extends BaseCardTest {
             Permanent creature = harness.addToBattlefieldAndReturn(player2, new CliffhavenSellSword());
             cascadeIntoInscription(4);
 
-            harness.handleMayAbilityChosen(player1, true);
+            harness.handleListChoice(player1, "Pay the kicker cost ({2}{B}{B})");
             harness.handleListChoice(player1, ChooseOneEffect.FINISH_MODE_SELECTION);
 
             assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Inscription of Ruin")
@@ -365,7 +365,7 @@ class InscriptionOfRuinTest extends BaseCardTest {
             harness.addToBattlefieldAndReturn(player2, new CliffhavenSellSword());
             cascadeIntoInscription(4);
 
-            harness.handleMayAbilityChosen(player1, false);
+            harness.handleListChoice(player1, "Don't pay the kicker cost");
 
             assertThat(harness.promptText(player1)).isEqualTo("Inscription of Ruin - Choose one.");
             assertThat(harness.optionLabels(player1)).doesNotContain(ChooseOneEffect.FINISH_MODE_SELECTION);

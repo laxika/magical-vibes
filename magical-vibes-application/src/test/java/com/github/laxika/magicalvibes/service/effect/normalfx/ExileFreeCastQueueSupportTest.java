@@ -121,6 +121,8 @@ class ExileFreeCastQueueSupportTest {
                     null, null);
             ReflectionTestUtils.setField(support, "freeCastCostIncreaseSupport", freeCastCostIncreaseSupport);
             ReflectionTestUtils.setField(support, "gameQueryService", mock(GameQueryService.class));
+            when(spellCastingService.payingAnnouncedAlternativeCost(any(), any(), any()))
+                    .thenAnswer(invocation -> invocation.<java.util.function.Supplier<?>>getArgument(2).get());
             gd = new GameData(UUID.randomUUID(), "test-game", PLAYER_ID, "Alice");
             gd.playerManaPools.put(PLAYER_ID, new ManaPool());
             card = new Card();

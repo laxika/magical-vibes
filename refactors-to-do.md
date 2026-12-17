@@ -168,6 +168,28 @@ routes now send such cards to the legacy path as well (`sessionAsksEveryCastCost
 kicker, Soaring Stoneglider, Feed the Cycle). A face whose additional cost nothing can pay isn't offered (Beseech the
 Mirror's mandatory sacrifice).
 
+Run 3b (2026-12-17): family C, the free-cast queue (`ExileFreeCastQueueSupport.castNextFromQueue`: Brilliant
+Ultimatum, Hazoret's Undying Fury, Eye of the Storm, Improvisation Capstone, the copy-and-cast effects,
+`MayPlayExiledCardWithoutPayingManaCost` and the other "cast any number of them" exile effects), casts each queued card
+through the session (`ExileFreeCastQueueSupport.castThroughSession`), free, as the faces the queue admits (an
+Adventure or a back face alone, either face, `offerFaces`) within the shared mana value limit, each with a legal mode or
+target. `ResolutionCastFollowUp.FREE_CAST_QUEUE_GOES_ON` makes the session go on with the queue's next card once the
+cast is made or isn't (`continueAfterSessionCast`: spends the limit by the mana value of the face cast, marks a copy's
+"if you do" rider for the queue's end, logs a card not cast with where the effect will put it). Players see: a cost
+increase is asked as the payment step ("Pay" / "Don't cast it") after the modes and targets, and a kicker as the
+session's question. Still on the queue's own cast: a land, a split card, a modal double-faced card whose face is a mode
+of its spell, a copy of a permanent card or of a card with another face, a card whose X, kicker or cost way its offer
+announced already (Soundwave, Sonic Spy's copy), a face with a cost the session doesn't ask, and a card with no face to
+offer (skipped with its reason as before), so `beginOneCost`, the mode code and the queue's `pendingFreeCast*` fields
+stay until those move. Fixed on the way: a run-3a test the family D list missed (Discover the Impossible: the Adventure
+is on the stack as the hand pipeline puts it, the card its physical card; a face-down card not cast is logged as such)
+and `ExileFreeCastQueueSupportTest`'s mock of `payingAnnouncedAlternativeCost` (run 2c), which now runs the payment.
+Fixed in the session for every route on it: a permanent sacrificed for a session cast's cost has its competing death
+replacements asked before it leaves (CR 616.1; `SpellCastingService.askCostSacrificesFirst` skipped every cast made
+while something resolves, though the session makes the cast again once they are answered: a cascaded Bone Splinters
+sacrificing Gravebane Zombie under Kalitas), and a kicked "choose any number instead" spell may choose no mode
+(CR 107.1c; `ChooseOneEffect.encodeModeSelection` encodes it as 0, as the cast decodes it).
+
 Family A is too big for one run. Its order: **2a** the session prerequisites: done (payment step, price, kicker on free
 casts, `CastSource.Library`, kicker before modes, cost way). **2b** a follow-up that carries family A's riders (the "if
 you don't" destination: library top, bottom, shuffled in, stays exiled, hand; haste; sacrifice at the end step; discover
@@ -208,7 +230,7 @@ put-back code).
 
 Order, one run each: the session skeleton, proven by moving the existing pipeline resolution casts onto it (`ExileResolutionCastSupport`
 first); A (library and
-cascade); C + D (D done in run 3a; C, `ExileFreeCastQueueSupport`, next); B + F; E; then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
+cascade); C + D (D done in run 3a, C in run 3b, each with legacy leftovers); B + F (next); E; then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
 `FreeCastCostAnnouncementSupport`, `FreeCastCostIncreaseSupport`, the duplicated mode code and the `freeCast*` fields,
 collapse the prohibitions into `canCastDuringResolution`, and rewrite the free-cast entries of `casting-stack.md`.
 Estimated net deletion 6–9k lines. Players see the same prompts as today; no wire or frontend change (that is 73a, 73b).

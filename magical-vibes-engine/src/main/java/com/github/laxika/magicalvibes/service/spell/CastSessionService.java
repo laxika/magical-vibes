@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileCastTargetSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.LibraryChoiceHandlerService;
@@ -52,6 +53,7 @@ public class CastSessionService {
     @Autowired @Lazy private ExileCastTargetSupport exileCastTargetSupport;
     @Autowired @Lazy private LifeSupport lifeSupport;
     @Autowired @Lazy private GameLogService gameLogService;
+    @Autowired @Lazy private ExileFreeCastQueueSupport exileFreeCastQueueSupport;
 
     /**
      * Begins casting the exiled card, or card outside the game, {@code cardId} as {@code resolution} lets it be cast,
@@ -245,14 +247,19 @@ public class CastSessionService {
 
     /**
      * The paused resolution goes on after the cast of {@code cardId}, made or not ({@code made}): a search the cast was
-     * made during is picked up where it was left (Panglacial Wurm's rulings), else the resolution resumes when
-     * {@code resume} (an inline cast that asked nothing leaves it to the effect still resolving).
+     * made during is picked up where it was left (Panglacial Wurm's rulings), the free-cast queue the card was cast
+     * from goes on with its next card, else the resolution resumes when {@code resume} (an inline cast that asked
+     * nothing leaves it to the effect still resolving).
      */
     private void goOn(GameData gameData, UUID playerId, UUID cardId, boolean made,
                       GameData.ResolutionCastFollowUp followUp, boolean resume) {
         if (followUp.searchGoesOn() != null) {
             libraryChoiceHandlerService.continueSearchAfterCast(gameData, playerId, followUp.searchGoesOn(), cardId,
                     made);
+            return;
+        }
+        if (followUp.freeCastQueueGoesOn()) {
+            exileFreeCastQueueSupport.continueAfterSessionCast(gameData, playerId, cardId, made);
             return;
         }
         if (resume) {

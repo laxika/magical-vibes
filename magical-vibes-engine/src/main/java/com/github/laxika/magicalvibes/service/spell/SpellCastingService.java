@@ -9060,13 +9060,16 @@ public class SpellCastingService {
     /**
      * Asks, through {@link DepartureService#askBeforePayment}, the death replacement questions of the permanents
      * {@code player} controls among {@code sacrificeIds}, unless the payment can't be stopped and made again: while
-     * something resolves, a resolution is parked or a rerun window is open.
+     * something resolves, a resolution is parked or a rerun window is open, except for a cast the cast session makes
+     * during a resolution ({@link CastSource#resolution()}), which it makes again once they are answered
+     * ({@link CastSessionService#completeResolutionCast}).
      *
      * @return whether a question was asked
      */
     private boolean askCostSacrificesFirst(GameData gameData, Player player, Set<UUID> sacrificeIds) {
-        if (sacrificeIds.isEmpty() || gameData.currentlyResolvingControllerId != null
-                || gameData.pendingEffectResolutionEntry != null || gameData.deathReplacementsCanRerunEffect) {
+        boolean sessionResolutionCast = gameData.castSource != null && gameData.castSource.resolution() != null;
+        if (sacrificeIds.isEmpty() || !sessionResolutionCast && (gameData.currentlyResolvingControllerId != null
+                || gameData.pendingEffectResolutionEntry != null || gameData.deathReplacementsCanRerunEffect)) {
             return false;
         }
         List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(player.getId(), List.of());

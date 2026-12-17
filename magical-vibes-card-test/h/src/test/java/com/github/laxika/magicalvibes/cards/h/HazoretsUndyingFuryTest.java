@@ -31,6 +31,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -243,9 +244,10 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
 
             assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
             harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
-            assertThat(harness.promptText(player1)).contains("{1}");
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                    .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
             harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(island));
-            harness.handleMayAbilityChosen(player1, true);
+            harness.handleListChoice(player1, CastAnnouncer.PAY);
 
             assertThat(gd.stack).anySatisfy(entry -> {
                 assertThat(entry.getCard().getId()).isEqualTo(decompose.getId());
@@ -268,7 +270,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
 
             harness.handleMultipleCardsChosen(player1, List.of(decompose.getId()));
             harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
-            harness.handleMayAbilityChosen(player1, false);
+            harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
             assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(decompose.getId()));
             assertThat(gd.getPlayerExiledCards(player1.getId())).contains(decompose);
@@ -277,7 +279,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
 
         @Test
         @CardUsed({Decompose.class, Island.class})
-        @DisplayName("Declining a free spell's tax after its graveyard card targets logs that it isn't paid, not that it can't be")
+        @DisplayName("Declining a free spell's payment after its graveyard card targets logs that it isn't cast, not that it can't be")
         void decliningTheTaxAfterTheGraveyardTargetsLogsNoDeclinedCast() {
             Decompose decompose = new Decompose();
             Card bears = new GrizzlyBears();
@@ -289,12 +291,11 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
 
             harness.handleMultipleCardsChosen(player1, List.of(decompose.getId()));
             harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
-            harness.handleMayAbilityChosen(player1, false);
+            harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
             assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                    .contains(player1.getUsername() + " doesn't pay the cost increase of Decompose.",
-                            "Decompose isn't cast: its cost increase isn't paid. It stays exiled.")
-                    .noneMatch(line -> line.contains("declines") || line.contains("can't be paid"));
+                    .contains("Decompose isn't cast. It stays in exile.")
+                    .noneMatch(line -> line.contains("declines") || line.contains("can't be"));
         }
 
         @Test
@@ -694,8 +695,9 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
 
         assertThat(gd.stack).noneMatch(entry -> entry.getCard() == shock);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .filteredOn(line -> line.contains("can't be cast") || line.contains("declines"))
-                .containsExactly("Shock can't be cast: its cost can't be paid.");
+                .filteredOn(line -> line.contains("can't be cast") || line.contains("isn't cast")
+                        || line.contains("declines"))
+                .containsExactly("Shock isn't cast. It stays in exile.");
     }
 
     private void cast(List<Card> library) {

@@ -292,7 +292,16 @@ public record ChooseOneEffect(List<ChooseOneOption> options, boolean optional, i
         return encodeModeSelection(choicesRequired, choicesRequired, modeIndices);
     }
 
+    /**
+     * Encodes a selection of {@code modal}'s modes as {@link #decodeModeIndices(int, int)} reads it: as the ranged
+     * selection of {@link #encodeModeSelection(int, int, int...)}, by budget for a budgeted modal, and with no mode
+     * as 0 for a spell that may "choose any number instead" (CR 107.1c: any number may be zero), legal only when its
+     * condition is met.
+     */
     public static int encodeModeSelection(ChooseOneEffect modal, int... modeIndices) {
+        if (modeIndices.length == 0 && modal.anyNumberWhenConditionMet() && !modal.isBudgeted()) {
+            return 0;
+        }
         if (!modal.isBudgeted()) {
             return encodeModeSelection(modal.choicesRequired(), modal.choicesMax(), modeIndices);
         }

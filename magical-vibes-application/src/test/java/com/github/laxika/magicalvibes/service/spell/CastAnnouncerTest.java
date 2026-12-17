@@ -116,6 +116,18 @@ class CastAnnouncerTest {
             assertThat(modal.decodeModeIndices(request.xValue(), modal.effectiveChoicesMax(false)))
                     .containsExactly(2);
         }
+
+        @Test
+        @DisplayName("A kicked spell that chooses any number of modes may name none, which the cast decodes (CR 107.1c)")
+        void noModeOfAKickedSpellThatChoosesAnyNumber() {
+            ChooseOneEffect modal = ChooseOneEffect.anyNumberWhen(List.of(
+                    new ChooseOneEffect.ChooseOneOption("first mode", List.of()),
+                    new ChooseOneEffect.ChooseOneOption("second mode", List.of())), new Kicked());
+
+            CastRequest request = CastAnnouncer.withModes(open(), modal, List.of());
+
+            assertThat(modal.decodeModeIndices(request.xValue(), modal.effectiveChoicesMax(true))).isEmpty();
+        }
     }
 
     @Nested

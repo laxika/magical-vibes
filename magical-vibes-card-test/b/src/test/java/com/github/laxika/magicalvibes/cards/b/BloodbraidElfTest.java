@@ -24,6 +24,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -239,9 +240,10 @@ class BloodbraidElfTest extends BaseCardTest {
         harness.passBothPriorities();
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
 
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain));
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         assertThat(gd.stack).anyMatch(se -> se.getCard() == hit);
         assertThat(mountain.isTapped()).isTrue();
@@ -250,7 +252,7 @@ class BloodbraidElfTest extends BaseCardTest {
 
     @Test
     @CardUsed({ThaliaGuardianOfThraben.class, Pyroclasm.class})
-    @DisplayName("Declining to pay a cascade hit's cost increase leaves it uncast and puts it on the bottom")
+    @DisplayName("Not casting a cascade hit at the payment step for its cost increase leaves it uncast and puts it on the bottom")
     void decliningTheCostIncreaseBottomsTheHit() {
         setupCasterTurn();
         harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
@@ -261,7 +263,7 @@ class BloodbraidElfTest extends BaseCardTest {
         castBloodbraidElf();
         harness.passBothPriorities();
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
         assertThat(gd.stack).noneMatch(se -> se.getCard() == hit);
         assertThat(mountain.isTapped()).isFalse();
@@ -339,7 +341,7 @@ class BloodbraidElfTest extends BaseCardTest {
 
     @Test
     @CardUsed({ThaliaGuardianOfThraben.class, Shock.class})
-    @DisplayName("A targeted cascade hit chooses its target before its cost increase is asked")
+    @DisplayName("A targeted cascade hit chooses its target before its payment, cost increase included, is asked")
     void targetedHitChoosesItsTargetBeforeTheCostIncrease() {
         setupCasterTurn();
         harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
@@ -353,9 +355,10 @@ class BloodbraidElfTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, player2.getId());
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
         harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain));
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, CastAnnouncer.PAY);
 
         assertThat(gd.stack.getLast().getCard()).isSameAs(hit);
         assertThat(gd.stack.getLast().getTargetId()).isEqualTo(player2.getId());
@@ -388,7 +391,7 @@ class BloodbraidElfTest extends BaseCardTest {
 
     @Test
     @CardUsed({ThaliaGuardianOfThraben.class, Shock.class})
-    @DisplayName("Declining a targeted cascade hit's cost increase after its target leaves it uncast")
+    @DisplayName("Not casting a targeted cascade hit at the payment step after its target leaves it uncast")
     void decliningAfterTheTargetLeavesTheHitUncast() {
         setupCasterTurn();
         harness.addToBattlefield(player2, new ThaliaGuardianOfThraben());
@@ -400,7 +403,7 @@ class BloodbraidElfTest extends BaseCardTest {
         harness.passBothPriorities();
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
         harness.handlePermanentChosen(player1, player2.getId());
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
         assertThat(gd.stack).noneMatch(se -> se.getCard() == hit);
         assertThat(gd.playerDecks.get(player1.getId())).contains(hit);

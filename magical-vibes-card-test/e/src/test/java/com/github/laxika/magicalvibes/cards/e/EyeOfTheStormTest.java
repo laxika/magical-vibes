@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -128,7 +129,7 @@ class EyeOfTheStormTest extends BaseCardTest {
 
     @Test
     @CardUsed({Decompose.class, GrizzlyBears.class, ThaliaGuardianOfThraben.class})
-    @DisplayName("A copy whose tax is declined after its graveyard card targets ceases to exist")
+    @DisplayName("A copy not cast at the payment step after its graveyard card targets ceases to exist")
     void copyWhoseTaxIsDeclinedAfterItsGraveyardTargetsCeasesToExist() {
         addEye();
         Card bears = new GrizzlyBears();
@@ -147,7 +148,7 @@ class EyeOfTheStormTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(copyId));
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class)).isNotNull();
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId()));
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
         assertThat(gd.stack).noneMatch(StackEntry::isCopy);
         assertThat(gd.findExiledCard(copyId)).isNull();

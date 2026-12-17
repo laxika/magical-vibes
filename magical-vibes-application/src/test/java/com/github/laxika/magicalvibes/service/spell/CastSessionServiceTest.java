@@ -4,10 +4,14 @@ import com.github.laxika.magicalvibes.cards.b.BitterTriumph;
 import com.github.laxika.magicalvibes.cards.b.Blaze;
 import com.github.laxika.magicalvibes.cards.b.BloodPet;
 import com.github.laxika.magicalvibes.cards.b.BoneShards;
+import com.github.laxika.magicalvibes.cards.b.BoneSplinters;
 import com.github.laxika.magicalvibes.cards.b.BurstLightning;
 import com.github.laxika.magicalvibes.cards.c.Counterspell;
+import com.github.laxika.magicalvibes.cards.g.GravebaneZombie;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.i.InscriptionOfAbundance;
+import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.Card;
@@ -19,6 +23,7 @@ import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -37,7 +42,8 @@ import static org.assertj.core.api.Assertions.assertThat;
  * (CR 118.9, 107.3b), the kicker it may pay on top of it (CR 702.33a), the payment step that lets its caster
  * activate mana abilities before paying (CR 601.2g), and what the effect does after the cast, made or not.
  */
-@CardUsed({BitterTriumph.class, Blaze.class, BloodPet.class, BoneShards.class, BurstLightning.class, Counterspell.class,
+@CardUsed({BitterTriumph.class, Blaze.class, BloodPet.class, BoneShards.class, BoneSplinters.class,
+        BurstLightning.class, Counterspell.class, GravebaneZombie.class, HillGiant.class, KalitasTraitorOfGhet.class,
         GrizzlyBears.class, InscriptionOfAbundance.class, Mountain.class, Shock.class})
 @DisplayName("Cast session")
 class CastSessionServiceTest extends BaseCardTest {
@@ -513,6 +519,32 @@ class CastSessionServiceTest extends BaseCardTest {
     }
 
     @Nested
+    @DisplayName("A sacrifice paid for the cast")
+    class CostSacrifice {
+
+        @Test
+        @DisplayName("Competing death replacements of a permanent sacrificed for the cast are asked before it leaves (CR 616.1)")
+        void deathReplacementIsAskedBeforeTheSacrifice() {
+            harness.addToBattlefield(player2, new KalitasTraitorOfGhet());
+            Permanent zombie = harness.addToBattlefieldAndReturn(player1, new GravebaneZombie());
+            Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+            Card splinters = exiled(new BoneSplinters());
+
+            cast(splinters, FOR_MANA_COST.forGeneric(0));
+            harness.handlePermanentChosen(player1, giant.getId());
+            harness.handlePermanentChosen(player1, zombie.getId());
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                    .containsExactly("Put it into its owner's library", "Kalitas, Traitor of Ghet");
+            harness.assertOnBattlefield(player1, "Gravebane Zombie");
+            harness.handleListChoice(player1, "Put it into its owner's library");
+
+            assertThat(gd.playerDecks.get(player1.getId()).getFirst().getId()).isEqualTo(zombie.getCard().getId());
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(splinters));
+        }
+    }
+
+    @Nested
     @DisplayName("What follows a cast")
     class FollowUp {
 
@@ -595,6 +627,39 @@ class CastSessionServiceTest extends BaseCardTest {
 
             assertThat(gd.findExiledCard(shock.getId())).isNull();
             assertThat(gd.playerHands.get(player1.getId())).containsExactly(shock);
+        }
+
+        @Test
+        @DisplayName("A cast of the free-cast queue's card is followed by the queue's next card once it is made")
+        void freeCastQueueGoesOnAfterTheCast() {
+            Card shock = new Shock();
+            GrizzlyBears bears = new GrizzlyBears();
+            harness.setExile(player1, List.of(shock, bears));
+            gd.pendingFreeCastQueue.add(bears.getId());
+
+            cast(shock, followedBy(GameData.ResolutionCastFollowUp.FREE_CAST_QUEUE_GOES_ON).forGeneric(0));
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(gd.stack).extracting(StackEntry::getCard).containsExactlyInAnyOrder(shock, bears);
+            assertThat(gd.pendingFreeCastQueue).isEmpty();
+        }
+
+        @Test
+        @DisplayName("A cast of the free-cast queue's card that isn't made leaves it in exile and goes on with the queue")
+        void freeCastQueueGoesOnWhenTheCastIsNotMade() {
+            Card shock = new Shock();
+            GrizzlyBears bears = new GrizzlyBears();
+            harness.setExile(player1, List.of(shock, bears));
+            harness.addToBattlefieldAndReturn(player1, new Mountain());
+            gd.pendingFreeCastQueue.add(bears.getId());
+
+            cast(shock, followedBy(GameData.ResolutionCastFollowUp.FREE_CAST_QUEUE_GOES_ON).forGeneric(2));
+            harness.handlePermanentChosen(player1, player2.getId());
+            harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
+
+            assertThat(gd.findExiledCard(shock.getId())).isNotNull();
+            assertThat(gameLogContains("Shock isn't cast. It stays in exile.")).isTrue();
+            assertThat(gd.stack).extracting(StackEntry::getCard).containsExactly(bears);
         }
 
         @Test

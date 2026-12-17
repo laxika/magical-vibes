@@ -233,7 +233,8 @@ class DiscoverTheImpossibleTest extends BaseCardTest {
         // Rimrock Knight is a creature with mana value 2; Boulder Rush an instant with mana value 1.
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
         harness.handlePermanentChosen(player1, bears.getId());
-        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(knight.getId())
+        assertThat(gd.stack).anyMatch(entry -> entry.getPhysicalCard() != null
+                && entry.getPhysicalCard().getId().equals(knight.getId())
                 && entry.getCard().getName().equals("Boulder Rush"));
     }
 
@@ -292,7 +293,8 @@ class DiscoverTheImpossibleTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(incision);
-        assertThat(gameLogContains("A face-down card has no valid targets and is put into its owner's hand.")).isTrue();
+        assertThat(gameLogContains("A face-down card isn't cast. It is put into " + player1.getUsername() + "'s hand."))
+                .isTrue();
         assertThat(gameLogContains("Planar Incision")).isFalse();
     }
 

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.DiscardFollowUp;
 import com.github.laxika.magicalvibes.model.EffectResolution;
@@ -17,6 +18,7 @@ import com.github.laxika.magicalvibes.model.PendingFreeCastLifeLoss;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
@@ -45,6 +47,7 @@ import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostSer
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
@@ -121,6 +124,9 @@ public class ExileFreeCastQueueSupport {
     @Autowired
     @Lazy
     private ManaSpendRules manaSpendRules;
+    @Autowired
+    @Lazy
+    private com.github.laxika.magicalvibes.service.spell.CastSessionService castSessionService;
 
     // @Lazy mirrors ExileFreeCastSupport: breaks the cycle back through the input services.
     public ExileFreeCastQueueSupport(GameLogService gameLogService,
@@ -334,6 +340,9 @@ public class ExileFreeCastQueueSupport {
             finishFreeCastProcess(gameData);
             return;
         }
+        if (castThroughSession(gameData, playerId, gameData.pendingFreeCastQueue.getFirst())) {
+            return;
+        }
 
         if (asksForFace(gameData, playerId, gameData.pendingFreeCastQueue.getFirst())
                 || asksForAnnouncement(gameData, playerId, gameData.pendingFreeCastQueue.getFirst())
@@ -432,6 +441,130 @@ public class ExileFreeCastQueueSupport {
         }
 
         castPreparedSpell(gameData, playerId, card, cardToCast, spellEffects, spellType, asCopy, announcedXValue);
+    }
+
+    /**
+     * Casts the queue's first card, {@code cardId}, through the cast session, which asks each step its caster
+     * announces (CR 601.2) and goes on with the queue once the cast is made or isn't
+     * ({@link #continueAfterSessionCast}). The faces offered are those the effect admits (CR 716.3a, 712.8c) that fit
+     * the mana value the queue has left for it and can be cast now with a legal mode or target and a payable
+     * additional cost. Returns false, leaving the card to the queue's own cast, for a land, a split card (CR 709.3), a
+     * modal double-faced card whose spell chooses its face as a mode, a copy of a permanent card or of a card with
+     * another face, a card whose X, kicker or cost way its offer announced already, a face with a cost the session
+     * doesn't ask ({@link SpellCastingService#sessionAsksEveryCastCost}), and a card with no face to offer, which the
+     * queue skips with its reason.
+     */
+    private boolean castThroughSession(GameData gameData, UUID playerId, UUID cardId) {
+        ExiledCardEntry exiled = gameData.findExiledCard(cardId);
+        if (exiled == null || gameData.pendingFreeCastXValues.containsKey(cardId)
+                || announcedBeforeQueued(gameData, cardId)) {
+            return false;
+        }
+        Card card = exiled.card();
+        boolean asCopy = gameData.pendingFreeCastAsCopyIds.contains(cardId);
+        if (card.hasType(CardType.LAND) || SplitCardCastSupport.isSplitCard(card)
+                || card.isModalDoubleFaced() && card.getSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal)
+                || asCopy && (card.getBackFaceCard() != null
+                || !card.hasType(CardType.INSTANT) && !card.hasType(CardType.SORCERY))) {
+            return false;
+        }
+        int manaValueLeft = manaValueAvailableFor(gameData, cardId);
+        java.util.Set<SpellFace> faces = java.util.EnumSet.noneOf(SpellFace.class);
+        for (SpellFace face : admittedFaces(gameData, card)) {
+            Card characteristics = CastAnnouncer.characteristics(card, face);
+            if (characteristics == null || characteristics.hasType(CardType.LAND)
+                    || gameData.manaValueOf(characteristics) > manaValueLeft) {
+                continue;
+            }
+            if (!SpellCastingService.sessionAsksEveryCastCost(characteristics)) {
+                return false;
+            }
+            if (castableFromExile(gameData, playerId, characteristics)
+                    && hasLegalModeOrTarget(gameData, playerId, characteristics)
+                    && additionalSpellCostService.satisfiableWithoutManaCost(gameData, playerId, characteristics)) {
+                faces.add(face);
+            }
+        }
+        if (faces.isEmpty()) {
+            return false;
+        }
+        gameData.pendingFreeCastQueue.removeFirst();
+        gameData.pendingFreeCastAsCopyIds.remove(cardId);
+        gameData.pendingFreeCastAdventureIds.remove(cardId);
+        gameData.pendingFreeCastEitherFaceIds.remove(cardId);
+        gameData.pendingFreeCastFrontFaceIds.remove(cardId);
+        castSessionService.castDuringResolution(gameData, new Player(playerId, gameData.playerIdToName.get(playerId)),
+                cardId, new CastSource.ResolutionCast(asCopy, false,
+                        GameData.ResolutionCastFollowUp.FREE_CAST_QUEUE_GOES_ON, faces).forGeneric(0), true);
+        return true;
+    }
+
+    /**
+     * Whether the effect that queued the card {@code cardId} had its caster announce part of its cast already, as it
+     * offered it (a copy's kicker, Soundwave, Sonic Spy): the queue's own cast goes on with that announcement.
+     */
+    private static boolean announcedBeforeQueued(GameData gameData, UUID cardId) {
+        return gameData.freeCastKickerDecidedIds.contains(cardId) || gameData.freeCastKickedIds.contains(cardId)
+                || gameData.freeCastKickerXValues.containsKey(cardId)
+                || gameData.freeCastAnnouncedCostWays.containsKey(cardId)
+                || gameData.freeCastModeManaPaidIds.contains(cardId);
+    }
+
+    /**
+     * The faces the effect that queued {@code card} lets it be cast as ({@link #offerFaces}): an adventurer card's
+     * Adventure alone or either face, a modal double-faced card's front or back face alone or either, else the card.
+     */
+    private static java.util.Set<SpellFace> admittedFaces(GameData gameData, Card card) {
+        UUID cardId = card.getId();
+        boolean otherFaceOnly = gameData.pendingFreeCastAdventureIds.contains(cardId);
+        if (modalBackFace(card) != null) {
+            return otherFaceOnly ? java.util.EnumSet.of(SpellFace.BACK_FACE)
+                    : gameData.pendingFreeCastFrontFaceIds.contains(cardId) ? java.util.EnumSet.of(SpellFace.CARD)
+                    : java.util.EnumSet.of(SpellFace.CARD, SpellFace.BACK_FACE);
+        }
+        if (card.getBackFaceCard() != null && card.getCastingOption(AdventureCast.class).isPresent()) {
+            return otherFaceOnly ? java.util.EnumSet.of(SpellFace.ADVENTURE)
+                    : gameData.pendingFreeCastEitherFaceIds.contains(cardId)
+                    ? java.util.EnumSet.of(SpellFace.CARD, SpellFace.ADVENTURE) : java.util.EnumSet.of(SpellFace.CARD);
+        }
+        return java.util.EnumSet.of(SpellFace.CARD);
+    }
+
+    /**
+     * Goes on with the queue after the cast session's cast of its card {@code cardId}, made or not ({@code made}): a
+     * spell cast spends its mana value from a shared limit and marks its copy's "if you do" rider, done as the queue
+     * finishes (CR 608.2c); a card not cast stays in exile for the effect to put where it puts the cards it doesn't
+     * cast (a copy has already ceased to exist, CR 707.10a).
+     */
+    public void continueAfterSessionCast(GameData gameData, UUID playerId, UUID cardId, boolean made) {
+        if (made) {
+            gameData.freeCastCopyRiders.computeIfPresent(cardId, (id, rider) -> rider.casted());
+            if (gameData.pendingFreeCastManaValueBudget != null) {
+                gameData.stack.stream()
+                        .filter(entry -> !entry.getEntryType().isAbility() && entry.getPhysicalCard() != null
+                                && cardId.equals(entry.getPhysicalCard().getId()))
+                        .reduce((earlier, later) -> later)
+                        .ifPresent(spell -> spendManaValueBudget(gameData, gameData.spellManaValueOf(spell)));
+            }
+        } else {
+            forgetUncastAnnouncement(gameData, cardId);
+            ExiledCardEntry exiled = gameData.findExiledCard(cardId);
+            if (exiled != null) {
+                gameLogService.append(gameData, GameLog.cardThenUnlessHidden(gameData, exiled.card(),
+                        " isn't cast." + whereUncastCardGoes(gameData, cardId)));
+            }
+        }
+        castNextFromQueue(gameData, playerId);
+    }
+
+    /** Where the effect puts its exiled card {@code cardId} it doesn't cast, as the log tells it. */
+    private static String whereUncastCardGoes(GameData gameData, UUID cardId) {
+        return gameData.pendingExileFreeCastRemainderToGraveyard.contains(cardId)
+                ? " It will be put into the graveyard."
+                : gameData.pendingExileFreeCastRemainderToLibraryBottom.contains(cardId)
+                ? " It will be put on the bottom of its owner's library."
+                : gameData.pendingExileFreeCastRemainderToHand.contains(cardId)
+                ? " It will be put into its owner's hand." : " It stays in exile.";
     }
 
     /**
