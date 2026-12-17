@@ -1255,9 +1255,11 @@ class MayCastHandlerServiceTest {
     @DisplayName("Madness cast with cost increases")
     class MadnessCostIncrease {
 
+        /** An exiled sorcery with convoke, a madness cast the cast session leaves to the legacy cast. */
         private Card exiledSorcery() {
             Card card = createSorcery("Madness Sorcery");
             card.addSpellEffect(new DrawCardEffect(1));
+            card.setKeywords(java.util.EnumSet.of(com.github.laxika.magicalvibes.model.Keyword.CONVOKE));
             gd.addToExile(PLAYER1_ID, card);
             when(castingCostService.getCastCostModifier(gd, PLAYER1_ID, card, 0, Zone.EXILE)).thenReturn(1);
             return card;
@@ -1268,7 +1270,7 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A {0} madness cost with a {1} increase pays {1} from the pool")
+        @DisplayName("Left to the legacy cast, a {0} madness cost with a {1} increase pays {1} from the pool")
         void paysTheCostIncrease() {
             Card card = exiledSorcery();
             gd.playerManaPools.get(PLAYER1_ID).add(com.github.laxika.magicalvibes.model.ManaColor.COLORLESS, 1);
@@ -1281,7 +1283,7 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A {0} madness cost with a {1} increase and an empty pool puts the card into the graveyard")
+        @DisplayName("Left to the legacy cast, a {0} madness cost with a {1} increase and an empty pool puts the card into the graveyard")
         void unpayableIncreasePutsCardIntoGraveyard() {
             Card card = exiledSorcery();
 
@@ -1290,6 +1292,23 @@ class MayCastHandlerServiceTest {
             assertThat(gd.stack).isEmpty();
             assertThat(gd.findExiledCard(card.getId())).isNull();
             verify(graveyardService).addCardToGraveyard(gd, PLAYER1_ID, card);
+        }
+
+        @Test
+        @DisplayName("A madness cast goes to the cast session for its madness cost, into the graveyard if not cast")
+        void madnessCastGoesToTheCastSession() {
+            Card card = createSorcery("Madness Sorcery");
+            card.addSpellEffect(new DrawCardEffect(1));
+            gd.addToExile(PLAYER1_ID, card);
+
+            svc.handleMayCastForMadnessCost(gd, player1, true,
+                    new PendingMayAbility(card, PLAYER1_ID, List.of(), GameText.plain("madness"), null, "{1}{R}"));
+
+            verify(castSessionService).castDuringResolution(eq(gd), eq(player1), eq(card.getId()),
+                    argThat(cast -> "{1}{R}".equals(cast.replacementManaCost()) && cast.castForMadness()
+                            && cast.followUp().notCastDestination()
+                            == PayFreeCastCostIncreaseEffect.IfNotCast.GRAVEYARD), eq(false));
+            assertThat(gd.findExiledCard(card.getId())).isNotNull();
         }
     }
 

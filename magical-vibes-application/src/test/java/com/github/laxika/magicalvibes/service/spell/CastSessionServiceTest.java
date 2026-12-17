@@ -43,6 +43,7 @@ import static org.assertj.core.api.Assertions.assertThat;
  * activate mana abilities before paying (CR 601.2g), and what the effect does after the cast, made or not.
  */
 @CardUsed({BitterTriumph.class, Blaze.class, BloodPet.class, BoneShards.class, BoneSplinters.class,
+        com.github.laxika.magicalvibes.cards.c.ChillingGrasp.class,
         BurstLightning.class, Counterspell.class, GravebaneZombie.class, HillGiant.class, KalitasTraitorOfGhet.class,
         GrizzlyBears.class, InscriptionOfAbundance.class, Mountain.class, Shock.class})
 @DisplayName("Cast session")
@@ -135,6 +136,59 @@ class CastSessionServiceTest extends BaseCardTest {
             assertThat(gd.stack).isEmpty();
             assertThat(gd.findExiledCard(shock.getId())).isNotNull();
             assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("A cast for its madness cost pays that cost, and the spell is cast for its madness cost")
+        void castForMadnessCostStampsMadness() {
+            Card shock = exiled(new Shock());
+            harness.addMana(player1, ManaColor.BLACK, 1);
+
+            cast(shock, FOR_MANA_COST.forMadnessCost("{B}"));
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.isMadness()).isTrue();
+                assertThat(entry.isAlternateCost()).isTrue();
+            });
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("An exiled card not cast whose effect puts it into the graveyard goes there, logged as not cast")
+        void notCastGoesToTheGraveyard() {
+            Card shock = exiled(new Shock());
+            harness.addMana(player1, ManaColor.RED, 1);
+
+            cast(shock, new CastSource.ResolutionCast(false, false,
+                    GameData.ResolutionCastFollowUp.notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.GRAVEYARD,
+                            player1.getId(), null)).forMadnessCost("{B}"));
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.findExiledCard(shock.getId())).isNull();
+            assertThat(gd.playerGraveyards.get(player1.getId())).contains(shock);
+            assertThat(gd.gameLog.getLast().plainText())
+                    .isEqualTo("Shock isn't cast. It is put into its owner's graveyard.");
+        }
+    }
+
+    @Nested
+    @DisplayName("Optional targets")
+    class OptionalTargets {
+
+        @Test
+        @DisplayName("A spell with up to two targets and nothing to target is cast with none, without a question")
+        void upToTargetsWithNothingToTargetIsCastWithNone() {
+            Card grasp = exiled(new com.github.laxika.magicalvibes.cards.c.ChillingGrasp());
+
+            cast(grasp, FOR_MANA_COST.forGeneric(0));
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard()).isSameAs(grasp);
+                assertThat(entry.getTargetIds()).isEmpty();
+            });
+            assertThat(gd.findExiledCard(grasp.getId())).isNull();
         }
     }
 

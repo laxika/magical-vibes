@@ -55,6 +55,7 @@ public class CastSessionService {
     @Autowired @Lazy private LifeSupport lifeSupport;
     @Autowired @Lazy private GameLogService gameLogService;
     @Autowired @Lazy private ExileFreeCastQueueSupport exileFreeCastQueueSupport;
+    @Autowired @Lazy private com.github.laxika.magicalvibes.service.graveyard.GraveyardService graveyardService;
 
     /**
      * Begins casting the exiled card, or card outside the game, {@code cardId} as {@code resolution} lets it be cast,
@@ -343,7 +344,7 @@ public class CastSessionService {
 
     /**
      * Puts the card {@code cardId} that wasn't cast where {@code followUp} says such a card goes: the top or bottom of
-     * its zone owner's library, shuffled into it, or into their hand; nothing when it stays where it is.
+     * its zone owner's library, shuffled into it, into their hand or graveyard; nothing when it stays where it is.
      */
     private void moveNotCastCard(GameData gameData, UUID cardId, GameData.ResolutionCastFollowUp followUp) {
         PayFreeCastCostIncreaseEffect.IfNotCast destination = followUp.notCastDestination();
@@ -400,6 +401,11 @@ public class CastSessionService {
             case HAND -> {
                 gameData.addCardToHand(ownerId, card);
                 yield " It is put into " + gameData.playerIdToName.get(ownerId) + "'s hand.";
+            }
+            case GRAVEYARD -> {
+                // CR 702.35a: a card not cast for its madness cost is put into its owner's graveyard.
+                graveyardService.addCardToGraveyard(gameData, ownerId, card);
+                yield " It is put into its owner's graveyard.";
             }
             case STAYS_EXILED, STAYS_IN_GRAVEYARD -> throw new IllegalStateException("A card that stays isn't moved");
         };

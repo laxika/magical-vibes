@@ -250,6 +250,15 @@ The session has no step yet for dividing damage or counters among targets (CR 60
 Nature) is now refused by `SpellCastingService.sessionAsksEveryCastCost`, so every session route leaves it to its legacy
 cast. A division step is needed before the legacy casts can go.
 
+Run 4f (2026-12-17): B's madness cast (`MayCastHandlerService.castMadnessThroughSession`, CR 702.35a, 702.35b) casts the
+exiled card through the session for its madness cost (`ResolutionCast.forMadnessCost`, stamping the spell as cast for
+it); not cast, it is put into its owner's graveyard (`IfNotCast.GRAVEYARD`, "<card> isn't cast. It is put into its
+owner's graveyard."). A madness cost with {X} or a life payment, convoke, a land, a split card, a cost the session
+doesn't ask or a caster-modal modal double-faced card stays on the legacy cast. An unpayable madness cast is undone after
+its target is chosen, as every session cast is. Fixed on the way, for every session cast: a spell whose only targets
+are "up to N" and that has nothing to target is cast with none, unasked (Chilling Grasp); its empty target question
+used to complete inside the stopped cast and fail it (`CastAnnouncer`, CR 601.2c).
+
 Family A is too big for one run. Its order: **2a** the session prerequisites: done (payment step, price, kicker on free
 casts, `CastSource.Library`, kicker before modes, cost way). **2b** a follow-up that carries family A's riders (the "if
 you don't" destination: library top, bottom, shuffled in, stays exiled, hand; haste; sacrifice at the end step; discover
@@ -290,7 +299,7 @@ put-back code).
 
 Order, one run each: the session skeleton, proven by moving the existing pipeline resolution casts onto it (`ExileResolutionCastSupport`
 first); A (library and
-cascade); C + D (D done in run 3a, C in run 3b, each with legacy leftovers); B + F (F and B's hand offers in run 4a, B's graveyard offers in run 4b, its graveyard plays in run 4c, its library-top cast in run 4d, its miracle cast in run 4e, B's other routes next); E; then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
+cascade); C + D (D done in run 3a, C in run 3b, each with legacy leftovers); B + F (F and B's hand offers in run 4a, B's graveyard offers in run 4b, its graveyard plays in run 4c, its library-top cast in run 4d, its miracle cast in run 4e, its madness cast in run 4f, B's other routes next); E; then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
 `FreeCastCostAnnouncementSupport`, `FreeCastCostIncreaseSupport`, the duplicated mode code and the `freeCast*` fields,
 collapse the prohibitions into `canCastDuringResolution`, and rewrite the free-cast entries of `casting-stack.md`.
 Estimated net deletion 6–9k lines. Players see the same prompts as today; no wire or frontend change (that is 73a, 73b).

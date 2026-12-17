@@ -35,10 +35,11 @@ public sealed interface CastSource {
      * card's own alternative cost when {@code ownAlternativeCost} (Sunimret's reverse miracle {B}); {@code null} for
      * its mana cost. Its X is then 0 (CR 107.3b), and its cost increases and additional costs are still paid
      * (CR 601.2f). {@code exiledInsteadOfGraveyard}: "if that spell would be put into a graveyard, exile it instead".
+     * {@code castForMadness}: the own alternative cost is its madness cost, so the spell is cast for it (CR 702.35a).
      */
     record ResolutionCast(boolean copy, boolean putOnBottomOfOwnersLibrary, GameData.ResolutionCastFollowUp followUp,
                           Set<SpellFace> faces, String price, boolean ownAlternativeCost,
-                          boolean exiledInsteadOfGraveyard) {
+                          boolean exiledInsteadOfGraveyard, boolean castForMadness) {
         public ResolutionCast {
             Objects.requireNonNull(followUp, "followUp");
             faces = faces == null ? Set.of() : Set.copyOf(faces);
@@ -47,7 +48,7 @@ public sealed interface CastSource {
         /** One for the card's mana cost, as any of {@code faces}. */
         public ResolutionCast(boolean copy, boolean putOnBottomOfOwnersLibrary,
                               GameData.ResolutionCastFollowUp followUp, Set<SpellFace> faces) {
-            this(copy, putOnBottomOfOwnersLibrary, followUp, faces, null, false, false);
+            this(copy, putOnBottomOfOwnersLibrary, followUp, faces, null, false, false, false);
         }
 
         /** One for the card's mana cost, as any face. */
@@ -59,19 +60,25 @@ public sealed interface CastSource {
         /** This cast, made for {@code generic} mana instead of the card's mana cost; 0 for free. */
         public ResolutionCast forGeneric(int generic) {
             return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, "{" + generic + "}", false,
-                    exiledInsteadOfGraveyard);
+                    exiledInsteadOfGraveyard, false);
         }
 
         /** This cast, made for {@code manaCost}, the card's own alternative cost (CR 118.9). */
         public ResolutionCast forOwnAlternativeCost(String manaCost) {
             return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, manaCost, true,
-                    exiledInsteadOfGraveyard);
+                    exiledInsteadOfGraveyard, false);
+        }
+
+        /** This cast, made for {@code manaCost}, the card's madness cost (CR 702.35a, 118.9). */
+        public ResolutionCast forMadnessCost(String manaCost) {
+            return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, manaCost, true,
+                    exiledInsteadOfGraveyard, true);
         }
 
         /** This cast, its spell exiled instead of put into a graveyard when {@code exiled}. */
         public ResolutionCast exilingInsteadOfGraveyard(boolean exiled) {
             return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, price, ownAlternativeCost,
-                    exiled);
+                    exiled, castForMadness);
         }
 
         /** The mana cost it pays instead of the card's ({@code price}), or {@code null} when it pays the card's. */

@@ -13141,6 +13141,9 @@ public class SpellCastingService {
             // "If that spell would be put into a graveyard, exile it instead."
             spell.setExileInsteadOfGraveyard(true);
         }
+        if (resolution != null && resolution.castForMadness()) {
+            spell.setMadness(true);
+        }
     }
 
     /**

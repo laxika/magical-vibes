@@ -2620,6 +2620,10 @@ public class MayCastHandlerService {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
+        if (!cardToCast.hasType(CardType.LAND) && ability.additionalLifeCost() <= 0
+                && castMadnessThroughSession(gameData, player, cardToCast, costStr)) {
+            return;
+        }
         int costModifier = cardToCast.hasType(CardType.LAND) ? 0
                 : castingCostService.getCastCostModifier(gameData, player.getId(), cardToCast, 0, Zone.EXILE);
         int madnessLifeCost = ability.additionalLifeCost();
@@ -2677,6 +2681,30 @@ public class MayCastHandlerService {
         alternativeCostPaymentSupport.payAfterTargets(gameData, cardToCast.getId(), madnessPayment);
         gameData.removeFromExile(cardToCast.getId());
         castCardFromHandPayingAlternateCost(gameData, player, cardToCast, costStr, "madness", 0);
+    }
+
+    /**
+     * Casts {@code card}, exiled by its madness, for its madness cost {@code costStr} through the cast session: its own
+     * alternative cost, paid rather than its mana cost (CR 702.35a, 702.35b, 118.9), the spell cast for its madness
+     * cost; not cast, it is put into its owner's graveyard. Returns false, casting nothing, for a card with convoke, a
+     * split card, a card with a cost the session doesn't ask
+     * ({@link SpellCastingService#sessionAsksEveryCastCostOfEveryFace}), a modal double-faced card whose face is a
+     * mode of its spell, or one whose additional costs can't be paid, which the legacy cast makes or logs.
+     */
+    private boolean castMadnessThroughSession(GameData gameData, Player player, Card card, String costStr) {
+        if (card.getKeywords().contains(Keyword.CONVOKE) || SplitCardCastSupport.isSplitCard(card)
+                || !SpellCastingService.sessionAsksEveryCastCostOfEveryFace(card)
+                || card.isModalDoubleFaced()
+                && card.getSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal)
+                || !additionalSpellCostService.satisfiable(gameData, player.getId(), card)) {
+            return false;
+        }
+        castSessionService.castDuringResolution(gameData, player, card.getId(),
+                new CastSource.ResolutionCast(false, false,
+                        GameData.ResolutionCastFollowUp.notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.GRAVEYARD,
+                                player.getId(), null), java.util.EnumSet.of(SpellFace.CARD))
+                        .forMadnessCost(costStr), false);
+        return true;
     }
 
     /**

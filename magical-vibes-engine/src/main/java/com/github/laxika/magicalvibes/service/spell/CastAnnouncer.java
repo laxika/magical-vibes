@@ -327,6 +327,10 @@ public class CastAnnouncer {
             if (needsTarget(prepared, effects)) {
                 List<UUID> candidates = exileCastTargetSupport.firstSlotCandidates(gameData, prepared, effects,
                         playerId);
+                if (candidates.isEmpty() && choosesUpToZeroTargets(prepared, xValue)) {
+                    // "Up to N targets" with nothing to target is cast with none, unasked (CR 601.2c).
+                    throw new CastStepStop(request.answering(CastStep.TARGETS), null);
+                }
                 boolean hasLegalTargets = prepared.getMaxTargets() > 1
                         ? exileCastTargetSupport.hasLegalTargetSet(gameData, prepared, playerId)
                         : !candidates.isEmpty();
@@ -481,6 +485,15 @@ public class CastAnnouncer {
     static CastRequest withX(CastRequest request, int x, boolean modalX) {
         CastRequest.Builder builder = request.answering(CastStep.X).toBuilder();
         return (modalX ? builder.modalXValue(x) : builder.xValue(x)).build();
+    }
+
+    /**
+     * Whether {@code card} declares a single group of targets, all optional ("up to N"), so it may be cast choosing
+     * none.
+     */
+    private static boolean choosesUpToZeroTargets(Card card, int xValue) {
+        return !card.isAura() && card.getTargetGroups().size() == 1
+                && !card.hasDynamicTargetCount() && card.getEffectiveMinTargets(xValue) == 0;
     }
 
     private static boolean needsTarget(Card card, List<CardEffect> effects) {

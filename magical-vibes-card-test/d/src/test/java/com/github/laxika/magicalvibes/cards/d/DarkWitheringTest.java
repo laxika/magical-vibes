@@ -119,6 +119,9 @@ class DarkWitheringTest extends BaseCardTest {
 
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
+        // Its target is chosen before its cost is paid (CR 601.2c, 601.2h); the unpayable cast is then undone.
+        harness.handlePermanentChosen(player1, gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)
+                .validPermanentIds().getFirst());
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(darkWithering);
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(darkWithering);
