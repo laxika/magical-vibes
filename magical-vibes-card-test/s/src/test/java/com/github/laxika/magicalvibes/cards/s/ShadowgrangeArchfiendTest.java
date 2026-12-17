@@ -84,6 +84,24 @@ class ShadowgrangeArchfiendTest extends BaseCardTest {
                 .anyMatch(permanent -> permanent.getCard().getId().equals(archfiend.getId()));
     }
 
+    @Test
+    @DisplayName("Without 8 life the madness cost can't be paid, so it isn't cast and goes to the graveyard (CR 119.4)")
+    void madnessNeedsTheLife() {
+        ShadowgrangeArchfiend archfiend = discardViaRavensCrime();
+        harness.setLife(player1, 7);
+
+        harness.passBothPriorities();
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.handleMayAbilityChosen(player1, true);
+
+        assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(7);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(archfiend);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(3);
+        assertThat(gd.gameLog).anyMatch(line -> line.plainText()
+                .equals("Shadowgrange Archfiend isn't cast. It is put into its owner's graveyard."));
+    }
+
     private void addNormalMana(com.github.laxika.magicalvibes.model.Player player) {
         harness.addMana(player, ManaColor.BLACK, 1);
         harness.addMana(player, ManaColor.COLORLESS, 6);

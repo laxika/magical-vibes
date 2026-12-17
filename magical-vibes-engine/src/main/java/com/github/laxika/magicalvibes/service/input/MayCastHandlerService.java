@@ -2655,8 +2655,8 @@ public class MayCastHandlerService {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
-        if (!cardToCast.hasType(CardType.LAND) && ability.additionalLifeCost() <= 0
-                && castMadnessThroughSession(gameData, player, cardToCast, costStr)) {
+        if (!cardToCast.hasType(CardType.LAND)
+                && castMadnessThroughSession(gameData, player, cardToCast, costStr, ability.additionalLifeCost())) {
             return;
         }
         ManaCost cost = new ManaCost(costStr);
@@ -2725,16 +2725,18 @@ public class MayCastHandlerService {
     }
 
     /**
-     * Casts {@code card}, exiled by its madness, for its madness cost {@code costStr} through the cast session: its own
-     * alternative cost, paid rather than its mana cost (CR 702.35a, 702.35b, 118.9), the spell cast for its madness
-     * cost; not cast, it is put into its owner's graveyard. Returns false, casting nothing, for a card with convoke, a
+     * Casts {@code card}, exiled by its madness, for its madness cost through the cast session: {@code costStr} and the
+     * {@code life} it pays besides (Shadowgrange Archfiend's "{2}{B}, Pay 8 life", which its caster must be able to
+     * pay, CR 119.4), its own alternative cost, paid rather than its mana cost (CR 702.35a, 702.35b, 118.9), the spell
+     * cast for its madness cost; not cast, it is put into its owner's graveyard. Returns false, casting nothing, for a card with convoke, a
      * card with a cost the session doesn't ask
      * ({@link SpellCastingService#sessionAsksEveryCastCostOfEveryFace}), a modal double-faced card whose face is a
      * mode of its spell, or one whose additional costs can't be paid, which the legacy cast makes or logs. A spell that
      * divides an amount among its targets stays with the legacy cast too: the amount may read whether its madness
      * cost was paid (Avacyn's Judgment), which the cast's check of the announced division doesn't.
      */
-    private boolean castMadnessThroughSession(GameData gameData, Player player, Card card, String costStr) {
+    private boolean castMadnessThroughSession(GameData gameData, Player player, Card card, String costStr,
+                                              int life) {
         if (card.getKeywords().contains(Keyword.CONVOKE)
                 || EffectResolution.needsDamageDistribution(card.getCastingCostsAndSpellEffects())
                 || !SpellCastingService.sessionAsksEveryCastCostOfEveryFace(card)
@@ -2747,7 +2749,7 @@ public class MayCastHandlerService {
                 new CastSource.ResolutionCast(false, false,
                         GameData.ResolutionCastFollowUp.notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.GRAVEYARD,
                                 player.getId(), null), asTheCard(card))
-                        .forMadnessCost(costStr), false);
+                        .forMadnessCost(costStr, Math.max(0, life)), false);
         return true;
     }
 

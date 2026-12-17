@@ -211,13 +211,28 @@ class CastSessionServiceTest extends BaseCardTest {
             Card shock = exiled(new Shock());
             harness.addMana(player1, ManaColor.BLACK, 1);
 
-            cast(shock, FOR_MANA_COST.forMadnessCost("{B}"));
+            cast(shock, FOR_MANA_COST.forMadnessCost("{B}", 0));
             harness.handlePermanentChosen(player1, player2.getId());
 
             assertThat(gd.stack).singleElement().satisfies(entry -> {
                 assertThat(entry.isMadness()).isTrue();
                 assertThat(entry.isAlternateCost()).isTrue();
             });
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("A madness cost with life pays that life beside its mana (CR 702.35b, 601.2h)")
+        void madnessCostPaysItsLife() {
+            Card shock = exiled(new Shock());
+            harness.addMana(player1, ManaColor.BLACK, 1);
+            harness.setLife(player1, 10);
+
+            cast(shock, FOR_MANA_COST.forMadnessCost("{B}", 3));
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isMadness()).isTrue());
+            harness.assertLife(player1, 7);
             assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
         }
 
@@ -229,7 +244,7 @@ class CastSessionServiceTest extends BaseCardTest {
 
             cast(shock, new CastSource.ResolutionCast(false, false,
                     GameData.ResolutionCastFollowUp.notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.GRAVEYARD,
-                            player1.getId(), null)).forMadnessCost("{B}"));
+                            player1.getId(), null)).forMadnessCost("{B}", 0));
             harness.handlePermanentChosen(player1, player2.getId());
 
             assertThat(gd.stack).isEmpty();

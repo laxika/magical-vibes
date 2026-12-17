@@ -282,7 +282,7 @@ route can go:
   another target (Fiery Justice, Magma Opus), in a mode (Fire // Ice's Fire, Volcanic Wind) or cast for madness (Avacyn's
   Judgment, whose amount reads the madness payment) stays legacy; a kicked division (Fight with Fire) in run 6c;
 - **life as a price**: done in run 6d for "cast an artifact from your hand or graveyard by paying life equal to its mana
-  value" (Anrakyr the Traveller); a madness cost with a life payment stays legacy;
+  value" (Anrakyr the Traveller); a madness cost with a life payment in run 6h;
 - **convoke on a priced cast**: a madness card with convoke;
 - **a command-zone resolution source**: done in run 6f (`CastSource.Command`);
 - **a source for cards held outside every zone**: done in run 6g (`CastSource.Revealed`: ripple, scrycast);
@@ -383,6 +383,13 @@ before). `MayCastHandlerService.castRevealedThroughSession` casts through `CastS
 both callers go on by themselves. A ripple cast that failed with another offer still open used to put its card into the
 graveyard; it now waits for the bottom with the rest.
 
+Run 6h (2026-12-17): a madness cost with a life payment. `ResolutionCast.priceLife` is the life a resolution cast's
+price includes besides its mana (`forMadnessCost(manaCost, life)`): the cast checks its caster can pay it before
+anything is paid (CR 119.4), counts it with the cast's other life payments so the Lich's Duel Mastery questions come
+first (`sourceLifePayments`), and pays it with the source's permission costs (`paySourcePermissionCosts`, CR 702.35b,
+601.2h). Shadowgrange Archfiend's "Madness—{2}{B}, Pay 8 life" now casts through the session; without 8 life it isn't
+cast and goes to the graveyard.
+
 Family A is too big for one run. Its order: **2a** the session prerequisites: done (payment step, price, kicker on free
 casts, `CastSource.Library`, kicker before modes, cost way). **2b** a follow-up that carries family A's riders (the "if
 you don't" destination: library top, bottom, shuffled in, stays exiled, hand; haste; sacrifice at the end step; discover
@@ -423,7 +430,7 @@ put-back code).
 
 Order, one run each: the session skeleton, proven by moving the existing pipeline resolution casts onto it (`ExileResolutionCastSupport`
 first); A (library and
-cascade); C + D (D done in run 3a, C in run 3b, each with legacy leftovers); B + F (F and B's hand offers in run 4a, B's graveyard offers in run 4b, its graveyard plays in run 4c, its library-top cast in run 4d, its miracle cast in run 4e, its madness cast in run 4f, its outside-the-game casts in run 4g, its suspend-cost cast in run 4h, X for a price in run 6a, division in runs 6b and 6c, life as a price in run 6d, another player's sideboard in run 6e, the command zone in run 6f, revealed cards in run 6g, B's other routes later); E (the session side and F, D, C in run 5a, A and B in run 5b, the routes without a session cast later); then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
+cascade); C + D (D done in run 3a, C in run 3b, each with legacy leftovers); B + F (F and B's hand offers in run 4a, B's graveyard offers in run 4b, its graveyard plays in run 4c, its library-top cast in run 4d, its miracle cast in run 4e, its madness cast in run 4f, its outside-the-game casts in run 4g, its suspend-cost cast in run 4h, X for a price in run 6a, division in runs 6b and 6c, life as a price in run 6d, another player's sideboard in run 6e, the command zone in run 6f, revealed cards in run 6g, madness with life in run 6h, B's other routes later); E (the session side and F, D, C in run 5a, A and B in run 5b, the routes without a session cast later); then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
 `FreeCastCostAnnouncementSupport`, `FreeCastCostIncreaseSupport`, the duplicated mode code and the `freeCast*` fields,
 collapse the prohibitions into `canCastDuringResolution`, and rewrite the free-cast entries of `casting-stack.md`.
 Estimated net deletion 6–9k lines. Players see the same prompts as today; no wire or frontend change (that is 73a, 73b).

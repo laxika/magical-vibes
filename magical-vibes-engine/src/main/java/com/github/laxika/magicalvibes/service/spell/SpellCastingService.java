@@ -3789,6 +3789,13 @@ public class SpellCastingService {
                 castingFaceDown ? CastingPermissionService.faceDownSpellCharacteristics(physicalHandCard)
                         : handCardForTiming, castingFaceDown, chosenAlternativeCost,
                 sourcePermissionX == null ? 0 : sourcePermissionX, sourcePermissionX, castRequest);
+        // The life a resolution cast's price includes is paid with it, so its caster must be able to pay it (CR 119.4).
+        int priceLife = resolutionPriceLife(gameData, playerId);
+        if (priceLife > 0 && (gameData.getLife(playerId) < priceLife
+                || !gameQueryService.canPlayerLoseLife(gameData, playerId)
+                || !gameQueryService.canPayLifeForCosts(gameData))) {
+            throw new IllegalStateException("Not enough life to pay the cast's cost");
+        }
         if (asksResolutionCastCost(gameData, playerId, castSource, castSourceZone, physicalHandCard,
                 handCardForTiming, castingFaceDown, sourceUse != null && sourceUse.freePlay(),
                 chosenAlternativeCost)) {
@@ -5690,7 +5697,7 @@ public class SpellCastingService {
                     usingAlternateCost && !usingBestowCost
                             && !usingGrantedDiscardAlternativeCost && !usingCollectEvidenceAlternativeCost
                             ? alternateHandCast : null,
-                    (targetingLifeTax > 0 ? 1 : 0) + sourceLifePayments(sourceUse)));
+                    (targetingLifeTax > 0 ? 1 : 0) + sourceLifePayments(gameData, playerId, sourceUse)));
             assistanceTaps.complete(gameData);
             // Clear the previous cast's grants before this cast's payment can grant new counters.
             gameData.clearSpellEntryGrants(card.getId());
@@ -6147,7 +6154,7 @@ public class SpellCastingService {
                             && !usingGrantedDiscardAlternativeCost && !usingCollectEvidenceAlternativeCost
                             ? alternateHandCast : null,
                     (perTargetLifeCost > 0 ? 1 : 0) + (targetingLifeTax > 0 ? 1 : 0)
-                            + sourceLifePayments(sourceUse)));
+                            + sourceLifePayments(gameData, playerId, sourceUse)));
             assistanceTaps.complete(gameData);
 
             int waterbendAdditionalGenericCost = waterbendCostPaid
@@ -12993,12 +13000,17 @@ public class SpellCastingService {
 
     /**
      * Pays the additional costs of the permission a spell cast from the top of a library or from exile uses
-     * ({@code use}): the permanents a library permission's sacrifice takes, the permanents waterbending taps and the
-     * counters a permission removes (CR 601.2h). The triggers removing them makes wait for the spell to become cast.
+     * ({@code use}): the life a resolution cast's price includes, the permanents a library permission's sacrifice
+     * takes, the permanents waterbending taps and the counters a permission removes (CR 601.2h). The triggers removing them makes wait for the spell to become cast.
      */
     private void paySourcePermissionCosts(GameData gameData, Player player, Card card, SourceCastUse use) {
         if (use == null) {
             return;
+        }
+        // The life a resolution cast's price includes besides its mana (a madness cost's, CR 702.35b, 601.2h).
+        int priceLife = resolutionPriceLife(gameData, player.getId());
+        if (priceLife > 0) {
+            lifeSupport.applyLifePayment(gameData, player.getId(), priceLife, card.getName());
         }
         if (use instanceof LibraryTopCastUse top) {
             int selectedIndex = 0;
@@ -16385,9 +16397,22 @@ public class SpellCastingService {
         return paymentZone(gameData, playerId);
     }
 
-    /** The separate life payments the costs of the permission a cast from outside the hand uses make ({@code use}). */
-    private static int sourceLifePayments(SourceCastUse use) {
-        return use instanceof GraveyardCastUse graveyard ? graveyard.lifePayments() : 0;
+    /**
+     * The separate life payments the costs of the permission a cast from outside the hand uses make ({@code use}), and
+     * the life the price of a cast {@code playerId} makes while an effect resolves includes (CR 119.4).
+     */
+    private static int sourceLifePayments(GameData gameData, UUID playerId, SourceCastUse use) {
+        return (use instanceof GraveyardCastUse graveyard ? graveyard.lifePayments() : 0)
+                + (resolutionPriceLife(gameData, playerId) > 0 ? 1 : 0);
+    }
+
+    /**
+     * The life the price of the cast {@code playerId} makes while an effect resolves includes besides its mana
+     * ({@link CastSource.ResolutionCast#priceLife}: a madness cost's), or 0.
+     */
+    private static int resolutionPriceLife(GameData gameData, UUID playerId) {
+        CastSource source = gameData.castSourceOf(playerId);
+        return source == null || source.resolution() == null ? 0 : source.resolution().priceLife();
     }
 
     /**

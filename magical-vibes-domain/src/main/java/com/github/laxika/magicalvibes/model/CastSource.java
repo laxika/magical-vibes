@@ -38,11 +38,13 @@ public sealed interface CastSource {
      * {@code castForMadness}: the own alternative cost is its madness cost, so the spell is cast for it (CR 702.35a).
      * {@code paysLifeEqualToManaValue}: it is cast by paying life equal to its mana value rather than its mana cost, an
      * alternative cost the effect gives it (CR 118.9; Anrakyr the Traveller), with no mana {@code price}; its X is 0.
+     * {@code priceLife}: the life its price includes besides its mana, paid with it (a madness cost of "{2}{B}, Pay 8
+     * life", Shadowgrange Archfiend); 0 for none.
      */
     record ResolutionCast(boolean copy, boolean putOnBottomOfOwnersLibrary, GameData.ResolutionCastFollowUp followUp,
                           Set<SpellFace> faces, String price, boolean ownAlternativeCost,
                           boolean exiledInsteadOfGraveyard, boolean castForMadness,
-                          boolean paysLifeEqualToManaValue) {
+                          boolean paysLifeEqualToManaValue, int priceLife) {
         public ResolutionCast {
             Objects.requireNonNull(followUp, "followUp");
             faces = faces == null ? Set.of() : Set.copyOf(faces);
@@ -51,7 +53,7 @@ public sealed interface CastSource {
         /** One for the card's mana cost, as any of {@code faces}. */
         public ResolutionCast(boolean copy, boolean putOnBottomOfOwnersLibrary,
                               GameData.ResolutionCastFollowUp followUp, Set<SpellFace> faces) {
-            this(copy, putOnBottomOfOwnersLibrary, followUp, faces, null, false, false, false, false);
+            this(copy, putOnBottomOfOwnersLibrary, followUp, faces, null, false, false, false, false, 0);
         }
 
         /** One for the card's mana cost, as any face. */
@@ -71,19 +73,22 @@ public sealed interface CastSource {
          */
         public ResolutionCast forManaCost(String manaCost) {
             return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, manaCost, false,
-                    exiledInsteadOfGraveyard, false, false);
+                    exiledInsteadOfGraveyard, false, false, 0);
         }
 
         /** This cast, made for {@code manaCost}, the card's own alternative cost (CR 118.9). */
         public ResolutionCast forOwnAlternativeCost(String manaCost) {
             return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, manaCost, true,
-                    exiledInsteadOfGraveyard, false, false);
+                    exiledInsteadOfGraveyard, false, false, 0);
         }
 
-        /** This cast, made for {@code manaCost}, the card's madness cost (CR 702.35a, 118.9). */
-        public ResolutionCast forMadnessCost(String manaCost) {
+        /**
+         * This cast, made for the card's madness cost (CR 702.35a, 118.9): {@code manaCost} and {@code life}, 0 for a
+         * madness cost with no life payment.
+         */
+        public ResolutionCast forMadnessCost(String manaCost, int life) {
             return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, manaCost, true,
-                    exiledInsteadOfGraveyard, true, false);
+                    exiledInsteadOfGraveyard, true, false, life);
         }
 
         /**
@@ -92,13 +97,13 @@ public sealed interface CastSource {
          */
         public ResolutionCast forLifeEqualToManaValue() {
             return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, null, false,
-                    exiledInsteadOfGraveyard, false, true);
+                    exiledInsteadOfGraveyard, false, true, 0);
         }
 
         /** This cast, its spell exiled instead of put into a graveyard when {@code exiled}. */
         public ResolutionCast exilingInsteadOfGraveyard(boolean exiled) {
             return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, price, ownAlternativeCost,
-                    exiled, castForMadness, paysLifeEqualToManaValue);
+                    exiled, castForMadness, paysLifeEqualToManaValue, priceLife);
         }
 
         /** The mana cost it pays instead of the card's ({@code price}), or {@code null} when it pays the card's. */
