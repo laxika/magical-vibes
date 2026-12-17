@@ -160,9 +160,9 @@ class BurstLightningTest extends BaseCardTest {
             harness.passBothPriorities();
             harness.handleMayAbilityChosen(player1, true);
 
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-            assertThat(harness.promptText(player1)).contains("kicker");
-            harness.handleMayAbilityChosen(player1, true);
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                    .containsExactly("Pay the kicker cost ({4})", "Don't pay the kicker cost");
+            harness.handleListChoice(player1, "Pay the kicker cost ({4})");
             harness.handlePermanentChosen(player1, giant.getId());
             harness.passBothPriorities();
 

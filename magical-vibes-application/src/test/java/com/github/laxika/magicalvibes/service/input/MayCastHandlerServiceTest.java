@@ -454,6 +454,44 @@ class MayCastHandlerServiceTest {
                     eq(gd), any(Card.class), eq(Zone.LIBRARY), eq(PLAYER1_ID))).thenReturn(true);
         }
 
+        /**
+         * Gives {@code card} an additional cost the cast session doesn't ask yet (a life payment), so the legacy
+         * library cast makes it.
+         */
+        private void leaveToTheLegacyCast(Card card) {
+            card.addCastingCost(new com.github.laxika.magicalvibes.model.effect.PayLifeCost(1));
+        }
+
+        @Test
+        @DisplayName("A spell is cast through the cast session for free, put into its owner's hand if it isn't cast")
+        void spellGoesToTheCastSession() {
+            Card card = createSorcery("Divination");
+            card.addSpellEffect(new DrawCardEffect(2));
+            gd.playerDecks.get(PLAYER1_ID).add(card);
+            PendingMayAbility ability = abilityFor(card);
+
+            svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, ability);
+
+            verify(castSessionService).castFromLibrary(eq(gd), eq(player1), eq(PLAYER1_ID), eq(card.getId()),
+                    argThat(cast -> "{0}".equals(cast.replacementManaCost())
+                            && cast.faces().equals(java.util.Set.of(SpellFace.CARD))
+                            && cast.followUp().notCastDestination() == PayFreeCastCostIncreaseEffect.IfNotCast.HAND
+                            && PLAYER1_ID.equals(cast.followUp().notCastZoneOwnerId())));
+            assertThat(gd.playerDecks.get(PLAYER1_ID)).containsExactly(card);
+            assertThat(gd.stack).isEmpty();
+        }
+
+        @Test
+        @DisplayName("A land is still played by the offer itself, not through the cast session")
+        void landIsNotCastThroughTheSession() {
+            Card land = createLand("Forest");
+            gd.playerDecks.get(PLAYER1_ID).add(land);
+
+            svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, abilityFor(land));
+
+            verifyNoInteractions(castSessionService);
+        }
+
         @Test
         @DisplayName("Declining puts the card into its owner's hand")
         void decliningPutsCardIntoHand() {
@@ -469,11 +507,12 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A cost increase the pool can't cover pauses the play on its payment question, the card on top")
+        @DisplayName("Left to the legacy cast, a cost increase the pool can't cover pauses the play on its payment question, the card on top")
         void costIncreasePausesThePlay() {
             Card card = createSorcery("Taxed Spell");
             gd.playerDecks.get(PLAYER1_ID).add(card);
             PendingMayAbility ability = abilityFor(card);
+            leaveToTheLegacyCast(card);
             when(freeCastCostIncreaseSupport.payOrAsk(eq(gd), eq(PLAYER1_ID), eq(card), eq(card.getId()),
                     eq(Zone.LIBRARY), any())).thenReturn(FreeCastCostIncreaseSupport.Payment.ASKED);
 
@@ -485,11 +524,12 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A play that asks its kicker or how to pay first stops there, the card on top and nothing paid")
+        @DisplayName("Left to the legacy cast, a play that asks its kicker or how to pay first stops there, the card on top and nothing paid")
         void announcementPausesThePlay() {
             Card card = createSorcery("Kicked Spell");
             gd.playerDecks.get(PLAYER1_ID).add(card);
             PendingMayAbility ability = abilityFor(card);
+            leaveToTheLegacyCast(card);
             when(freeCastCostAnnouncementSupport.asksBeforeTargets(eq(gd), eq(PLAYER1_ID), eq(card),
                     eq(card.getId()), eq(Zone.LIBRARY), any())).thenReturn(true);
 
@@ -502,11 +542,12 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("An unpayable cost increase leaves the card unplayed, and it goes where an unplayed card goes")
+        @DisplayName("Left to the legacy cast, an unpayable cost increase leaves the card unplayed, and it goes where an unplayed card goes")
         void unpayableCostIncreasePutsTheCardIntoHand() {
             Card card = createSorcery("Taxed Spell");
             gd.playerDecks.get(PLAYER1_ID).add(card);
             PendingMayAbility ability = abilityFor(card);
+            leaveToTheLegacyCast(card);
             when(freeCastCostIncreaseSupport.payOrAsk(eq(gd), eq(PLAYER1_ID), eq(card), eq(card.getId()),
                     eq(Zone.LIBRARY), any())).thenReturn(FreeCastCostIncreaseSupport.Payment.UNPAYABLE);
 
@@ -547,12 +588,13 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("Non-targeted sorcery is put on the stack and becomes cast from the library")
+        @DisplayName("Left to the legacy cast, non-targeted sorcery is put on the stack and becomes cast from the library")
         void nonTargetedSorceryPutOnStack() {
             Card card = createSorcery("Divination");
             card.addSpellEffect(new DrawCardEffect(2));
             gd.playerDecks.get(PLAYER1_ID).add(card);
             PendingMayAbility ability = abilityFor(card);
+            leaveToTheLegacyCast(card);
 
             svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, ability);
 
@@ -564,12 +606,13 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("Non-targeted instant uses INSTANT_SPELL type")
+        @DisplayName("Left to the legacy cast, non-targeted instant uses INSTANT_SPELL type")
         void nonTargetedInstantUsesInstantType() {
             Card card = createInstant("Think Twice");
             card.addSpellEffect(new DrawCardEffect(1));
             gd.playerDecks.get(PLAYER1_ID).add(card);
             PendingMayAbility ability = abilityFor(card);
+            leaveToTheLegacyCast(card);
 
             svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, ability);
 
@@ -578,11 +621,12 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("Creature spell uses CREATURE_SPELL type")
+        @DisplayName("Left to the legacy cast, creature spell uses CREATURE_SPELL type")
         void creatureSpellUsesCreatureType() {
             Card card = createCreature("Grizzly Bears");
             gd.playerDecks.get(PLAYER1_ID).add(card);
             PendingMayAbility ability = abilityFor(card);
+            leaveToTheLegacyCast(card);
 
             svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, ability);
 
@@ -591,7 +635,7 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("Targeted spell with no valid targets is put into its owner's hand")
+        @DisplayName("Left to the legacy cast, targeted spell with no valid targets is put into its owner's hand")
         void targetedSpellNoTargetsPutsCardIntoHand() {
             Card card = createInstant("No Targets");
             CardEffect permanentOnly = new CardEffect() {
@@ -600,6 +644,7 @@ class MayCastHandlerServiceTest {
             card.addSpellEffect(permanentOnly);
             gd.playerDecks.get(PLAYER1_ID).add(card);
             PendingMayAbility ability = abilityFor(card);
+            leaveToTheLegacyCast(card);
 
             svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, ability);
 
@@ -608,12 +653,13 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("Targeted spell with valid targets begins permanent choice")
+        @DisplayName("Left to the legacy cast, targeted spell with valid targets begins permanent choice")
         void targetedSpellWithTargetsBeginsChoice() {
             Card card = createSorcery("Tome Scour");
             card.addSpellEffect(new MillEffect(5, Subjects.targetPlayer()));
             gd.playerDecks.get(PLAYER1_ID).add(card);
             PendingMayAbility ability = abilityFor(card);
+            leaveToTheLegacyCast(card);
 
             svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, ability);
 

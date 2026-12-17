@@ -587,6 +587,9 @@ public class MayCastHandlerService {
                     notPlayedDestination, publiclyRevealed);
             return;
         } else {
+            if (castLibraryTopThroughSession(gameData, player, cardToPlay, notPlayedDestination)) {
+                return;
+            }
             // CR 601.2b: a modal spell's mode is chosen as it is cast, before its cost increases are paid
             // (completeLibraryFreeCastModeChoice); the card stays on top until then.
             ChooseOneEffect modal = casterModal(cardToPlay);
@@ -795,6 +798,35 @@ public class MayCastHandlerService {
         }
         handlePlayFromLibraryOrExileChoice(gameData, player, true, cast.ability(), cast.notPlayedDestination(),
                 cast.publiclyRevealed());
+    }
+
+    /**
+     * Casts {@code card}, on top of {@code player}'s library, that a "you may cast it without paying its mana cost"
+     * offer was accepted for, through the cast session (CR 608.2g, 118.9): as the card; not cast, it goes where
+     * {@code notPlayedDestination} puts it (Ziatora's Envoy: into its owner's hand). Returns false, casting nothing,
+     * for a destination the session doesn't move a card to, a card with a cost the session doesn't ask
+     * ({@link SpellCastingService#sessionAsksEveryCastCostOfEveryFace}) or a modal double-faced card whose face is a
+     * mode of its spell, which the legacy cast makes; the offer has refused a card whose additional costs can't be
+     * paid ({@link #cannotPlayFromLibrary}).
+     */
+    private boolean castLibraryTopThroughSession(GameData gameData, Player player, Card card,
+                                                 LookDestination notPlayedDestination) {
+        PayFreeCastCostIncreaseEffect.IfNotCast ifNotCast = switch (notPlayedDestination) {
+            case HAND -> PayFreeCastCostIncreaseEffect.IfNotCast.HAND;
+            case BOTTOM_OF_LIBRARY -> PayFreeCastCostIncreaseEffect.IfNotCast.LIBRARY_BOTTOM;
+            case TOP_OF_LIBRARY -> PayFreeCastCostIncreaseEffect.IfNotCast.LIBRARY_TOP;
+            default -> null;
+        };
+        if (ifNotCast == null || !SpellCastingService.sessionAsksEveryCastCostOfEveryFace(card)
+                || card.isModalDoubleFaced()
+                && card.getSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal)) {
+            return false;
+        }
+        castSessionService.castFromLibrary(gameData, player, player.getId(), card.getId(),
+                new CastSource.ResolutionCast(false, false,
+                        GameData.ResolutionCastFollowUp.notCastTo(ifNotCast, player.getId(), null),
+                        java.util.EnumSet.of(SpellFace.CARD)).forGeneric(0));
+        return true;
     }
 
     /**

@@ -212,8 +212,9 @@ class ZiatorasEnvoyTest extends BaseCardTest {
         resolveCombatAndTrigger();
         harness.addMana(player1, ManaColor.BLACK, 4);
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(harness.promptText(player1)).contains("kicker");
-        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly("Pay the kicker cost ({2}{B}{B})", "Don't pay the kicker cost");
+        harness.handleListChoice(player1, "Pay the kicker cost ({2}{B}{B})");
         harness.handleListChoice(player1, "Target opponent discards two cards");
         harness.handleListChoice(player1, "Destroy target creature with mana value 3 or less");
         harness.handlePermanentChosen(player1, player2.getId());
@@ -248,8 +249,8 @@ class ZiatorasEnvoyTest extends BaseCardTest {
         harness.assertInHand(player1, "Opt");
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
                 .filteredOn(line -> line.contains("doesn't pay") || line.contains("can't be cast")
-                        || line.contains("declines"))
-                .containsExactly("Opt can't be cast: its cost increase can't be paid.");
+                        || line.contains("isn't cast") || line.contains("declines"))
+                .containsExactly("Opt isn't cast. It is put into " + player1.getUsername() + "'s hand.");
     }
 
     private Permanent addAttackingEnvoy() {

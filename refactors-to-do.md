@@ -233,6 +233,14 @@ when the offer says so, a card not cast staying in the graveyard; a land is stil
 split card, a cost the session doesn't ask, a caster-modal modal double-faced card or an unpayable additional cost stay
 on the legacy cast.
 
+Run 4d (2026-12-17): B's library-top cast (`MayCastHandlerService.castLibraryTopThroughSession`, Ziatora's Envoy's
+"cast a spell ... from the top of your library without paying its mana cost. If you don't, put that card into your hand")
+casts through the session's library source, free; not cast, the card goes into its owner's hand ("<card> isn't cast. It
+is put into <player>'s hand."). Players see the session's kicker question and payment step. A land is still played by
+the offer, and a split card, a cost the session doesn't ask or a caster-modal modal double-faced card stay on the legacy
+cast. The revealed-card cast (`castRevealedCardWithoutPaying`: Talent of the Telepath, ripple) holds its cards outside
+every zone, which the session has no source for yet; it stays on the legacy cast for now.
+
 Family A is too big for one run. Its order: **2a** the session prerequisites: done (payment step, price, kicker on free
 casts, `CastSource.Library`, kicker before modes, cost way). **2b** a follow-up that carries family A's riders (the "if
 you don't" destination: library top, bottom, shuffled in, stays exiled, hand; haste; sacrifice at the end step; discover
@@ -273,7 +281,7 @@ put-back code).
 
 Order, one run each: the session skeleton, proven by moving the existing pipeline resolution casts onto it (`ExileResolutionCastSupport`
 first); A (library and
-cascade); C + D (D done in run 3a, C in run 3b, each with legacy leftovers); B + F (F and B's hand offers in run 4a, B's graveyard offers in run 4b, its graveyard plays in run 4c, B's other routes next); E; then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
+cascade); C + D (D done in run 3a, C in run 3b, each with legacy leftovers); B + F (F and B's hand offers in run 4a, B's graveyard offers in run 4b, its graveyard plays in run 4c, its library-top cast in run 4d, B's other routes next); E; then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
 `FreeCastCostAnnouncementSupport`, `FreeCastCostIncreaseSupport`, the duplicated mode code and the `freeCast*` fields,
 collapse the prohibitions into `canCastDuringResolution`, and rewrite the free-cast entries of `casting-stack.md`.
 Estimated net deletion 6–9k lines. Players see the same prompts as today; no wire or frontend change (that is 73a, 73b).
