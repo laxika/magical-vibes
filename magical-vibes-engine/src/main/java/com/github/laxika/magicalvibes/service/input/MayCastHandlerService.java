@@ -2696,10 +2696,13 @@ public class MayCastHandlerService {
      * cost; not cast, it is put into its owner's graveyard. Returns false, casting nothing, for a card with convoke, a
      * card with a cost the session doesn't ask
      * ({@link SpellCastingService#sessionAsksEveryCastCostOfEveryFace}), a modal double-faced card whose face is a
-     * mode of its spell, or one whose additional costs can't be paid, which the legacy cast makes or logs.
+     * mode of its spell, or one whose additional costs can't be paid, which the legacy cast makes or logs. A spell that
+     * divides an amount among its targets stays with the legacy cast too: the amount may read whether its madness
+     * cost was paid (Avacyn's Judgment), which the cast's check of the announced division doesn't.
      */
     private boolean castMadnessThroughSession(GameData gameData, Player player, Card card, String costStr) {
         if (card.getKeywords().contains(Keyword.CONVOKE)
+                || EffectResolution.needsDamageDistribution(card.getCastingCostsAndSpellEffects())
                 || !SpellCastingService.sessionAsksEveryCastCostOfEveryFace(card)
                 || card.isModalDoubleFaced()
                 && card.getSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal)

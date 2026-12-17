@@ -202,10 +202,26 @@ class CastAnnouncerTest {
         }
 
         @Test
-        @DisplayName("A spell that divides an amount among its targets isn't one the session asks every choice of")
-        void dividedSpellIsNotAsked() {
+        @DisplayName("A spell whose only targets are those it divides an amount among is asked its division")
+        void dividedSpellIsAsked() {
             Card card = new Card();
             card.addSpellEffect(new com.github.laxika.magicalvibes.model.effect.PreventDividedDamageEffect(3));
+
+            assertThat(SpellCastingService.sessionAsksEveryCastCost(card)).isTrue();
+        }
+
+        @Test
+        @DisplayName("A spell that divides an amount and also targets something else isn't asked")
+        void divisionBesideAnotherTargetIsNotAsked() {
+            Card card = new Card();
+            card.addSpellEffect(com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect
+                    .chosenAmongAnyTargets(5));
+            card.target(new com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter(
+                    new com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate(
+                            com.github.laxika.magicalvibes.model.filter.PlayerRelation.OPPONENT),
+                    "Target must be an opponent"))
+                    .addSpellEffect(new com.github.laxika.magicalvibes.model.effect.GainLifeEffect(5,
+                            com.github.laxika.magicalvibes.model.effect.Subjects.targetPlayer()));
 
             assertThat(SpellCastingService.sessionAsksEveryCastCost(card)).isFalse();
         }

@@ -142,6 +142,21 @@ public sealed interface MultiPermanentChoiceContext {
             implements MultiPermanentChoiceContext {
     }
 
+    /**
+     * The targets a spell cast through the cast session divides an amount among (CR 601.2c, 601.2d): {@code total}
+     * damage, prevention or {@code counterType} counters, chosen for the cast {@code targets} names. Without
+     * {@code allowsNoTargets} at least one target is chosen; {@code allowsPartialDistribution} lets the division
+     * place less than the total ("up to").
+     */
+    record CastStepDivision(PermanentChoiceContext.CastStepTargets targets, Card face, List<CardEffect> effects,
+                            CounterType counterType, int total, boolean allowsNoTargets,
+                            boolean allowsPartialDistribution) implements MultiPermanentChoiceContext {
+
+        public CastStepDivision {
+            effects = List.copyOf(effects);
+        }
+    }
+
     record CounterDistribution(Card sourceCard, UUID controllerId, List<CardEffect> effects,
                                 UUID sourcePermanentId, CounterType counterType, int total,
                                 PermanentChoiceContext.HandCastSpellTarget spellCast)

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.cards.b.BoneSplinters;
 import com.github.laxika.magicalvibes.cards.b.BurstLightning;
 import com.github.laxika.magicalvibes.cards.c.Counterspell;
 import com.github.laxika.magicalvibes.cards.e.EntreatTheDead;
+import com.github.laxika.magicalvibes.cards.f.ForkedBolt;
 import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.g.GravebaneZombie;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -16,6 +17,7 @@ import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.i.InscriptionOfAbundance;
 import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.p.Pyrotechnics;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.ThrashThreat;
 import com.github.laxika.magicalvibes.cards.w.WearTear;
@@ -41,6 +43,7 @@ import org.junit.jupiter.api.Test;
 
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -54,7 +57,8 @@ import static org.assertj.core.api.Assertions.assertThat;
         com.github.laxika.magicalvibes.cards.c.ChillingGrasp.class,
         BurstLightning.class, Counterspell.class, GravebaneZombie.class, HillGiant.class, KalitasTraitorOfGhet.class,
         GrizzlyBears.class, InscriptionOfAbundance.class, Mountain.class, Shock.class, WearTear.class,
-        ThrashThreat.class, AngelicChorus.class, FountainOfYouth.class, EntreatTheDead.class})
+        ThrashThreat.class, AngelicChorus.class, FountainOfYouth.class, EntreatTheDead.class, ForkedBolt.class,
+        Pyrotechnics.class})
 @DisplayName("Cast session")
 class CastSessionServiceTest extends BaseCardTest {
 
@@ -833,6 +837,58 @@ class CastSessionServiceTest extends BaseCardTest {
 
             assertThat(gd.stack.getLast().getCard()).isSameAs(counterspell);
             assertThat(gd.stack.getLast().getTargetId()).isEqualTo(bears.getId());
+        }
+    }
+
+    @Nested
+    @DisplayName("Dividing an amount among targets")
+    class Division {
+
+        @Test
+        @DisplayName("The targets are chosen, then how much each gets (CR 601.2d)")
+        void targetsThenAmounts() {
+            Permanent first = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            Permanent second = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+            Card bolt = exiled(new ForkedBolt());
+
+            cast(bolt, FOR_MANA_COST.forGeneric(0));
+            PendingInteraction.MultiPermanentChoice targets =
+                    gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+            assertThat(targets.maxCount()).isEqualTo(2);
+            assertThat(targets.validIds()).contains(first.getId(), second.getId());
+            assertThat(targets.validPlayerIds()).contains(player2.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
+            harness.handleListChoice(player1, "1");
+            harness.handleListChoice(player1, "1");
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getDamageAssignments())
+                    .isEqualTo(Map.of(first.getId(), 1, second.getId(), 1)));
+        }
+
+        @Test
+        @DisplayName("A single target gets the whole amount, unasked")
+        void singleTargetGetsEverything() {
+            Card bolt = exiled(new ForkedBolt());
+
+            cast(bolt, FOR_MANA_COST.forGeneric(0));
+            harness.handleMultiplePermanentsChosen(player1, List.of(player2.getId()));
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getDamageAssignments())
+                    .isEqualTo(Map.of(player2.getId(), 2)));
+        }
+
+        @Test
+        @DisplayName("Each target gets at least one, so the amount caps how many are chosen")
+        void amountCapsTheTargets() {
+            for (int i = 0; i < 5; i++) {
+                harness.addToBattlefield(player2, new GrizzlyBears());
+            }
+            Card pyrotechnics = exiled(new Pyrotechnics());
+
+            cast(pyrotechnics, FOR_MANA_COST.forGeneric(0));
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).maxCount())
+                    .isEqualTo(4);
         }
     }
 

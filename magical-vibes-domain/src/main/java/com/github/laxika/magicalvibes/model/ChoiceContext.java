@@ -656,7 +656,9 @@ public sealed interface ChoiceContext {
      * Division before a spell or triggered ability is stacked; a null counter type denotes damage.
      * A non-null {@code stackEntryId} names a triggered ability already on the stack whose division
      * is being announced before any player receives priority; the answer is recorded on that entry
-     * instead of pushing a new one. {@code entryTargetIds} and {@code entryTargetGroupSizes}, when
+     * instead of pushing a new one. {@code spellCast} names the spell cast the division is announced for: a hand cast
+     * ({@link PermanentChoiceContext.HandCastSpellTarget}) or a cast-session cast
+     * ({@link PermanentChoiceContext.CastStepTargets}). {@code entryTargetIds} and {@code entryTargetGroupSizes}, when
      * set, are every target of an ETB ability whose counters are divided among only one of its target
      * groups (Rhino, Terrible Trampler also destroys a target land), so the ability's stack entry
      * keeps all of its targets while only {@code targetIds} receive counters.
@@ -665,7 +667,7 @@ public sealed interface ChoiceContext {
                                           UUID sourcePermanentId, CounterType counterType,
                                           List<UUID> targetIds, Map<UUID, Integer> assignments, int total,
                                           int nextTargetIndex, boolean allowsPartialDistribution,
-                                          PermanentChoiceContext.HandCastSpellTarget spellCast,
+                                          PermanentChoiceContext spellCast,
                                           UUID stackEntryId, List<UUID> entryTargetIds,
                                           List<Integer> entryTargetGroupSizes,
                                           StackEntry triggerRecord) implements ChoiceContext {
@@ -674,7 +676,7 @@ public sealed interface ChoiceContext {
                                               UUID sourcePermanentId, CounterType counterType,
                                               List<UUID> targetIds, Map<UUID, Integer> assignments, int total,
                                               int nextTargetIndex, boolean allowsPartialDistribution,
-                                              PermanentChoiceContext.HandCastSpellTarget spellCast,
+                                              PermanentChoiceContext spellCast,
                                               UUID stackEntryId, List<UUID> entryTargetIds,
                                               List<Integer> entryTargetGroupSizes) {
             this(sourceCard, controllerId, effects, sourcePermanentId, counterType, targetIds, assignments,
@@ -697,7 +699,7 @@ public sealed interface ChoiceContext {
                                               UUID sourcePermanentId, CounterType counterType,
                                               List<UUID> targetIds, Map<UUID, Integer> assignments, int total,
                                               int nextTargetIndex, boolean allowsPartialDistribution,
-                                              PermanentChoiceContext.HandCastSpellTarget spellCast,
+                                              PermanentChoiceContext spellCast,
                                               UUID stackEntryId) {
             this(sourceCard, controllerId, effects, sourcePermanentId, counterType, targetIds, assignments,
                     total, nextTargetIndex, allowsPartialDistribution, spellCast, stackEntryId, null, null);
@@ -707,7 +709,7 @@ public sealed interface ChoiceContext {
                                               UUID sourcePermanentId, CounterType counterType,
                                               List<UUID> targetIds, Map<UUID, Integer> assignments, int total,
                                               int nextTargetIndex, boolean allowsPartialDistribution,
-                                              PermanentChoiceContext.HandCastSpellTarget spellCast) {
+                                              PermanentChoiceContext spellCast) {
             this(sourceCard, controllerId, effects, sourcePermanentId, counterType, targetIds, assignments,
                     total, nextTargetIndex, allowsPartialDistribution, spellCast, null);
         }

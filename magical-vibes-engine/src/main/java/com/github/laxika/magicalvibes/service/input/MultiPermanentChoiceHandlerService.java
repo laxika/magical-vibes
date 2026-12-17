@@ -88,6 +88,9 @@ public class MultiPermanentChoiceHandlerService {
     private PermanentChoiceSpellHandlerService permanentChoiceSpellHandlerService;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
+    private com.github.laxika.magicalvibes.service.spell.CastSessionService castSessionService;
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService resolutionCostPaymentService;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
@@ -516,6 +519,10 @@ public class MultiPermanentChoiceHandlerService {
                 && permanentIds.isEmpty()) {
             throw new IllegalStateException("At least one target creature must be selected");
         }
+        if (context instanceof MultiPermanentChoiceContext.CastStepDivision division
+                && !division.allowsNoTargets() && permanentIds.isEmpty()) {
+            throw new IllegalStateException("At least one target must be selected");
+        }
         if (context instanceof MultiPermanentChoiceContext.StackedDividedDamageTargets stacked
                 && !stacked.allowsNoTargets() && permanentIds.isEmpty()) {
             throw new IllegalStateException("At least one target must be selected");
@@ -723,6 +730,8 @@ public class MultiPermanentChoiceHandlerService {
             handleSagaChapterCounterDistribution(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.CounterDistribution ctx) {
             handleCounterDistribution(gameData, permanentIds, ctx);
+        } else if (context instanceof MultiPermanentChoiceContext.CastStepDivision ctx) {
+            handleCastStepDivision(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.StackedDividedDamageTargets ctx) {
             stackedDividedDamageTriggerService.handleTargetsChosen(gameData, permanentIds, ctx);
         } else if (gameData.hasPendingInteraction(com.github.laxika.magicalvibes.model.PendingPileStep.class)) {
@@ -879,6 +888,24 @@ public class MultiPermanentChoiceHandlerService {
                         java.util.Map.of(), context.total(), 0, false, context.spellCast());
         playerInputService.beginCounterDistributionAssignmentChoice(
                 gameData, context.controllerId(), assignment);
+    }
+
+    /**
+     * Takes the targets a cast-session spell divides its amount among (CR 601.2c): none divides nothing, a single
+     * target gets the whole amount, and several go on to how much each gets (CR 601.2d).
+     */
+    private void handleCastStepDivision(GameData gameData, List<UUID> targetIds,
+                                        MultiPermanentChoiceContext.CastStepDivision context) {
+        if (targetIds.isEmpty() || targetIds.size() == 1 && !context.allowsPartialDistribution()) {
+            castSessionService.answerDivision(gameData, targetIds.isEmpty() ? Map.of()
+                    : Map.of(targetIds.getFirst(), context.total()), context.targets());
+            return;
+        }
+        UUID controllerId = context.targets().cast().player().getId();
+        playerInputService.beginCounterDistributionAssignmentChoice(gameData, controllerId,
+                new ChoiceContext.CounterDistributionAssignment(context.face(), controllerId, context.effects(),
+                        null, context.counterType(), targetIds, Map.of(), context.total(), 0,
+                        context.allowsPartialDistribution(), context.targets()));
     }
 
     private void handleSacrificeSelfToDestroy(GameData gameData, UUID playerId, List<UUID> permanentIds,

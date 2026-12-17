@@ -9,12 +9,14 @@ import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
@@ -23,7 +25,10 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTargetsEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
+import com.github.laxika.magicalvibes.model.effect.PreventDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
@@ -31,6 +36,8 @@ import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
+import com.github.laxika.magicalvibes.service.effect.AmountContext;
+import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileCastTargetSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
@@ -38,7 +45,9 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnoun
 import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
+import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
+import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -75,6 +84,9 @@ public class CastAnnouncer {
     @Autowired(required = false) @Lazy private ManaSpendRules manaSpendRules;
     @Autowired @Lazy private InteractionHandlerRegistry interactionHandlerRegistry;
     @Autowired @Lazy private PredicateEvaluationService predicateEvaluationService;
+    @Autowired @Lazy private AmountEvaluationService amountEvaluationService;
+    @Autowired @Lazy private ValidTargetService validTargetService;
+    @Autowired @Lazy private PlayerInputService playerInputService;
     @Autowired @Lazy private com.github.laxika.magicalvibes.service.battlefield.GameQueryService gameQueryService;
     @Autowired @Lazy private com.github.laxika.magicalvibes.service.cast.CastingPermissionService
             castingPermissionService;
@@ -418,6 +430,10 @@ public class CastAnnouncer {
                 xValue = spellCastingService.prepareModalSpellCast(gameData, playerId, prepared, effects,
                         request.xValue(), null, request.kicked());
             }
+            CardEffect division = modal ? null : sessionDivision(prepared);
+            if (division != null) {
+                announceDivision(gameData, playerId, face, prepared, effects, division, request, xValue);
+            }
             if (needsTarget(prepared, effects)) {
                 List<UUID> candidates = exileCastTargetSupport.firstSlotCandidates(gameData, prepared, effects,
                         playerId);
@@ -448,6 +464,117 @@ public class CastAnnouncer {
             request = request.answering(CastStep.TARGETS);
         }
         throw new CastStepStop(request, null);
+    }
+
+    /**
+     * Announces the targets {@code prepared} divides {@code division}'s amount among, then how much each gets
+     * (CR 601.2c, 601.2d): its caster chooses one target for each part at most, every target getting at least one, so
+     * the amount caps their number. An amount of 0 divides nothing among no target; so does a division that may have
+     * no target (CR 115.6) when there is none to choose.
+     *
+     * @throws CastStepStop always: to ask the targets, or with the step closed
+     * @throws IllegalStateException when the spell has no legal target
+     */
+    private void announceDivision(GameData gameData, UUID playerId, Card face, Card prepared, List<CardEffect> effects,
+                                  CardEffect division, CastRequest request, int xValue) {
+        int total = divisionTotal(gameData, playerId, division, xValue);
+        if (total <= 0) {
+            throw new CastStepStop(withDivision(request, Map.of()), null);
+        }
+        var valid = validTargetService.computeValidTargetsForSpell(gameData, prepared, playerId, List.of(), xValue,
+                request.kicked());
+        List<UUID> permanents = gameQueryService.choosablePermanentIds(gameData, valid.validPermanentIds());
+        List<UUID> players = valid.validPlayerIds();
+        boolean mayChooseNone = divisionAllowsNoTargets(division);
+        if (permanents.isEmpty() && players.isEmpty()) {
+            if (mayChooseNone) {
+                throw new CastStepStop(withDivision(request, Map.of()), null);
+            }
+            throw new IllegalStateException("The spell has no legal target");
+        }
+        int maxTargets = Math.min(Math.min(total, divisionMaxTargets(prepared, division, total)),
+                permanents.size() + players.size());
+        CounterType counterType = division instanceof DistributeCountersAmongTargetsEffect counters
+                ? counters.counterType() : null;
+        boolean partial = division instanceof DistributeCountersAmongTargetsEffect counters
+                && counters.allowsPartialDistribution();
+        String amount = counterType != null
+                ? total + " " + counterType.name().toLowerCase().replace('_', ' ') + " counters"
+                : division instanceof PreventDividedDamageEffect ? "the prevention of " + total + " damage"
+                : total + " damage";
+        String prompt = "Choose up to " + maxTargets + " targets to divide " + amount + " among for "
+                + face.getName() + ".";
+        throw new CastStepStop(request, cast -> playerInputService.beginMultiPermanentOrPlayerChoice(gameData,
+                playerId, permanents, players, maxTargets,
+                new MultiPermanentChoiceContext.CastStepDivision(new PermanentChoiceContext.CastStepTargets(cast),
+                        prepared, effects, counterType, total, mayChooseNone, partial),
+                prompt));
+    }
+
+    /**
+     * The effect dividing an amount among {@code face}'s targets the cast session announces (CR 601.2d), or
+     * {@code null}: divided damage, prevention or counters, not inside a mode, a condition or a kicker, whose targets
+     * are the spell's only ones and whose target count X doesn't scale. Another division stays with the legacy casts.
+     */
+    public static CardEffect sessionDivision(Card face) {
+        List<CardEffect> effects = face.getCastingCostsAndSpellEffects();
+        List<CardEffect> dividing = effects.stream().filter(EffectResolution::distributesAmountsAmongTargets)
+                .toList();
+        if (dividing.size() != 1 || face.getTargetGroups().stream().anyMatch(group -> group.isXScaled())) {
+            return null;
+        }
+        CardEffect division = dividing.getFirst();
+        if (!(division instanceof DealDividedDamageEffect || division instanceof DistributeCountersAmongTargetsEffect
+                || division instanceof PreventDividedDamageEffect)) {
+            return null;
+        }
+        List<CardEffect> others = effects.stream().filter(effect -> effect != division).toList();
+        boolean othersTarget = EffectResolution.needsTarget(others, List.of(), false, false)
+                || EffectResolution.needsSpellTarget(others)
+                || others.stream().anyMatch(effect -> face.getEffectTargetIndex(effect) >= 0);
+        return othersTarget ? null : division;
+    }
+
+    /**
+     * The amount {@code division} divides, as the spell is cast with {@code xValue}; the same the cast's check of the
+     * announced division reads.
+     */
+    private int divisionTotal(GameData gameData, UUID playerId, CardEffect division, int xValue) {
+        return switch (division) {
+            case DealDividedDamageEffect damage -> amountEvaluationService.evaluate(gameData, damage.totalDamage(),
+                    AmountContext.forCasting(playerId, xValue));
+            case DistributeCountersAmongTargetsEffect counters -> amountEvaluationService.evaluate(gameData,
+                    counters.total(), AmountContext.forCasting(playerId, xValue));
+            case PreventDividedDamageEffect prevention -> amountEvaluationService.evaluate(gameData,
+                    prevention.amount(), AmountContext.forCasting(playerId));
+            default -> throw new IllegalArgumentException("Not a division: " + division);
+        };
+    }
+
+    /**
+     * The most targets {@code division} names: its own limit, else its spell's target group's ("one or two targets"),
+     * else {@code total}, one each.
+     */
+    private static int divisionMaxTargets(Card face, CardEffect division, int total) {
+        if (division instanceof DealDividedDamageEffect damage && damage.maxTargets() > 0) {
+            return damage.maxTargets();
+        }
+        if (!(division instanceof PreventDividedDamageEffect) && face.getMaxTargets() > 0) {
+            return face.getMaxTargets();
+        }
+        return total;
+    }
+
+    /** Whether {@code division} may be cast with no target (CR 115.6), dividing nothing. */
+    private static boolean divisionAllowsNoTargets(CardEffect division) {
+        return division instanceof DealDividedDamageEffect damage && damage.allowsZeroTargetsWithPositiveTotal()
+                || division instanceof DistributeCountersAmongTargetsEffect counters && counters.allowsNoTargets();
+    }
+
+    /** {@code request} with the division {@code assignments} announced, the targets step closed. */
+    static CastRequest withDivision(CastRequest request, Map<UUID, Integer> assignments) {
+        return request.answering(CastStep.TARGETS).toBuilder().targetId(null).targetIds(List.of())
+                .damageAssignments(assignments).build();
     }
 
     /**

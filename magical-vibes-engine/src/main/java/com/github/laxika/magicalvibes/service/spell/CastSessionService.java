@@ -212,6 +212,9 @@ public class CastSessionService {
             gameData.castTargetsChosenBeforePayment.add(request.targetId());
         }
         gameData.castTargetsChosenBeforePayment.addAll(request.targetIds());
+        if (request.damageAssignments() != null) {
+            gameData.castTargetsChosenBeforePayment.addAll(request.damageAssignments().keySet());
+        }
         try {
             castAgain(gameData, cast);
         } finally {
@@ -244,6 +247,16 @@ public class CastSessionService {
             request.targetId(null).targetIds(targetIds);
         }
         castAgain(gameData, cast.withRequest(request.build()));
+    }
+
+    /**
+     * Takes the division announced for the cast {@code context} names (CR 601.2c, 601.2d): the amount each target gets,
+     * its targets the keys; empty when it divides nothing among no target.
+     */
+    public void answerDivision(GameData gameData, Map<UUID, Integer> assignments,
+                               PermanentChoiceContext.CastStepTargets context) {
+        GameData.SpellCastReplay cast = context.cast();
+        castAgain(gameData, cast.withRequest(CastAnnouncer.withDivision(cast.request(), assignments)));
     }
 
     private void castAgain(GameData gameData, GameData.SpellCastReplay replay) {

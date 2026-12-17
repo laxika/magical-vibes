@@ -4622,8 +4622,12 @@ public class ChoiceHandlerService {
         }
 
         gameData.interaction.clearAwaitingInput();
-        if (ctx.spellCast() != null) {
-            permanentChoiceSpellHandlerService.completeHandCastDistribution(gameData, ctx.spellCast(),
+        if (ctx.spellCast() instanceof PermanentChoiceContext.CastStepTargets castStep) {
+            castSessionServiceProvider.getObject().answerDivision(gameData, assignments, castStep);
+            return;
+        }
+        if (ctx.spellCast() instanceof PermanentChoiceContext.HandCastSpellTarget handCast) {
+            permanentChoiceSpellHandlerService.completeHandCastDistribution(gameData, handCast,
                     ctx.targetIds(), assignments);
             return;
         }

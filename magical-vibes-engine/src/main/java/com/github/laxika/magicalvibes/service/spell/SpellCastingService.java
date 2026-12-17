@@ -13227,11 +13227,12 @@ public class SpellCastingService {
      * its caster's hand: it has none, or its costs are ones {@link #asksForUnnamedSourceCastCost} asks for, and each
      * kicker it has is one the session asks ({@link CastAnnouncer#asksKicker}). A cost that takes several objects
      * (tapping several creatures, exiling several graveyard cards) or a kicker with another cost than mana has no
-     * session question yet, and neither has the division of a spell's damage or counters among its targets
-     * (CR 601.2d), in any of its modes, so such a spell isn't one either.
+     * session question yet, and neither has a division of a spell's damage, prevention or counters among its targets
+     * (CR 601.2d) other than one {@link CastAnnouncer#sessionDivision} announces, so such a spell isn't one either.
      */
     public static boolean sessionAsksEveryCastCost(Card face) {
-        return !dividesAmongTargets(face)
+        return (!dividesAmongTargets(face)
+                || CastAnnouncer.modalOf(face) == null && CastAnnouncer.sessionDivision(face) != null)
                 && (face.getCastingCosts().isEmpty() || asksForUnnamedSourceCastCost(face))
                 && face.getStaticEffects().stream()
                 .filter(KickerEffect.class::isInstance)

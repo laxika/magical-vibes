@@ -189,7 +189,8 @@ class BlessingsOfNatureTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        harness.handlePermanentChosen(player1, bears.getId());
+        // The division's targets are chosen together; a single one gets all four counters (CR 601.2d).
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
         harness.passBothPriorities();
 
         assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
@@ -215,6 +216,7 @@ class BlessingsOfNatureTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A miracle cast divides the counters among several creatures as announced")
     void miracleCanDivideCountersAmongSeveralCreatures() {
         Permanent first = harness.addToBattlefieldAndReturn(player1, new MoorlandInquisitor());
         Permanent second = harness.addToBattlefieldAndReturn(player2, new MoorlandInquisitor());
