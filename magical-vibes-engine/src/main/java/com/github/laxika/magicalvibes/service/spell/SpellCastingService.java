@@ -10712,7 +10712,7 @@ public class SpellCastingService {
         gameData.castSourcePlayerId = playerId;
         gameData.castSource = source;
         if (source instanceof CastSource.OutsideGame outside) {
-            Card card = outsideGameCard(gameData, playerId, outside.cardId());
+            Card card = outsideGameCard(gameData, outside.sideboardOwner(playerId), outside.cardId());
             gameData.castSourceSlot = new ArrayList<>(card == null ? List.of() : List.of(card));
         } else if (source instanceof CastSource.Battlefield battlefield) {
             Permanent permanent = gameQueryService.findPermanentById(gameData, battlefield.permanentId());
@@ -10858,7 +10858,8 @@ public class SpellCastingService {
                 ExiledCardEntry entry = gameData.findExiledCard(exile.cardId());
                 yield entry == null ? null : entry.card();
             }
-            case CastSource.OutsideGame outside -> outsideGameCard(gameData, playerId, outside.cardId());
+            case CastSource.OutsideGame outside -> outsideGameCard(gameData, outside.sideboardOwner(playerId),
+                    outside.cardId());
             case CastSource.Library library -> libraryCard(gameData, library);
             case CastSource.Hand hand -> zoneResolutionCard(gameData, hand);
             case CastSource.GraveyardResolution graveyard -> zoneResolutionCard(gameData, graveyard);
@@ -12543,10 +12544,10 @@ public class SpellCastingService {
     }
 
     /**
-     * How a spell cast from outside the game uses what lets it be cast from there: {@code card}, the card in its
-     * owner's sideboard, which leaves it as the cast completes. It pays its own costs.
+     * How a spell cast from outside the game uses what lets it be cast from there: {@code card}, the card in
+     * {@code ownerId}'s sideboard, which leaves it as the cast completes. It pays its own costs.
      */
-    private record OutsideGameCastUse(Card card, String priceManaCost) implements SourceCastUse {
+    private record OutsideGameCastUse(Card card, String priceManaCost, UUID ownerId) implements SourceCastUse {
         @Override
         public boolean freePlay() {
             return priceManaCost != null;
@@ -12581,7 +12582,8 @@ public class SpellCastingService {
     private OutsideGameCastUse checkOutsideGameCast(GameData gameData, Player player, CastSource.OutsideGame source,
                                                     Card face, int xValue, CastRequest request) {
         UUID playerId = player.getId();
-        Card card = outsideGameCard(gameData, playerId, source.cardId());
+        UUID ownerId = source.sideboardOwner(playerId);
+        Card card = outsideGameCard(gameData, ownerId, source.cardId());
         if (card == null) {
             throw new IllegalStateException("Card not found outside the game");
         }
@@ -12604,7 +12606,7 @@ public class SpellCastingService {
                 && gameData.manaCostOf(face) != null && gameData.manaCostOf(face).hasX()) {
             throw new IllegalStateException("X must be 0 when the spell's mana cost isn't paid");
         }
-        return new OutsideGameCastUse(card, priceManaCost);
+        return new OutsideGameCastUse(card, priceManaCost, ownerId);
     }
 
     /**
@@ -13124,12 +13126,17 @@ public class SpellCastingService {
             case LibraryTopCastUse top -> stampLibraryTopCast(gameData, playerId, spell, card, top);
             case ExileCastUse exile -> stampExileCast(gameData, playerId, spell, card, exile);
             case OutsideGameCastUse outside -> {
-                // The card leaves its owner's sideboard and the permission that let it is used up.
-                commitExileCast(gameData, playerId, outside.card().getId(), false, false, false, false, true, card);
+                // The card leaves its sideboard and the permission that let it is used up; the spell of a card from
+                // another player's sideboard is theirs.
+                commitExileCast(gameData, outside.ownerId(), outside.card().getId(), false, false, false, false, true,
+                        card);
                 if (spell.getPhysicalCard() == null) {
                     spell.setPhysicalCard(outside.card());
                 }
                 spell.setSourceZone(Zone.OUTSIDE_GAME);
+                if (!playerId.equals(outside.ownerId())) {
+                    spell.setOwnerIdOverride(outside.ownerId());
+                }
             }
             case GraveyardCastUse graveyard -> stampGraveyardCast(gameData, playerId, spell, graveyard);
             case ZoneCardCastUse library -> {

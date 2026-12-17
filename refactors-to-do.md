@@ -264,8 +264,7 @@ Spawnsire of Ulamog's Eldrazi, "cast a card from your sideboard without paying i
 caster's own sideboard through the session's outside-game source; not cast, it stays outside the game
 (`IfNotCast.STAYS_OUTSIDE_GAME`), and an offer of one card among several withdraws the others once its spell is cast
 (offer rounds). A cast the resolving effect makes from outside the game needs no other permission now
-(`SpellCastingService.checkOutsideGameCast`, CR 608.2g). Another player's sideboard (the session's source reads its
-caster's own), split cards, costs the session doesn't ask and caster-modal modal double-faced cards stay on the legacy
+(`SpellCastingService.checkOutsideGameCast`, CR 608.2g). Another player's sideboard (moved in run 6e), split cards, costs the session doesn't ask and caster-modal modal double-faced cards stay on the legacy
 cast.
 
 Run 4h (2026-12-17): B's suspend-cost cast (`MayCastHandlerService.castForSuspendCostThroughSession`, The Face of Boe's
@@ -288,7 +287,7 @@ route can go:
 - **a command-zone resolution source**: `castCardFromCommandZoneWithoutPaying`;
 - **a source for cards held outside every zone**: the revealed-card cast (`castRevealedCardWithoutPaying`: Talent of the
   Telepath, ripple);
-- **another player's sideboard** for the outside-game source;
+- **another player's sideboard** for the outside-game source: done in run 6e;
 - **Word of Command**, which casts the opponent's card under its caster's control.
 
 Run 5a (2026-12-17): family E's session side. A split card's half is a mode of its spell, so the session asks it with
@@ -358,6 +357,14 @@ alternative. Anrakyr the Traveller's offer casts from the hand or the graveyard 
 (`MayCastHandlerService.castForLifeThroughSession`; not cast, the card stays where it was); a card with a cost the
 session doesn't ask or unpayable additional costs stays on the legacy cast.
 
+Run 6e (2026-12-17): another player's sideboard. `CastSource.OutsideGame` gains the sideboard's owner (`ownerId`, null
+for the caster's own; `sideboardOwner`), which the cast reads the card from and takes it out of, and
+`CastSessionService.castFromSideboard` casts from it. Command the Chaff ("target opponent's sideboard") and Wormhole
+Warp (the exiled creature's controller's) cast through the session; as the legacy cast had it, the spell of a card from
+an opponent's sideboard stays theirs (`StackEntry.ownerIdOverride`), and one not cast stays in that sideboard. Open
+question for the owner: CR 108.3 says a card brought into the game from outside it is owned by "the player who brought it
+into the game", which reads as the caster; the rulings don't settle it.
+
 Family A is too big for one run. Its order: **2a** the session prerequisites: done (payment step, price, kicker on free
 casts, `CastSource.Library`, kicker before modes, cost way). **2b** a follow-up that carries family A's riders (the "if
 you don't" destination: library top, bottom, shuffled in, stays exiled, hand; haste; sacrifice at the end step; discover
@@ -398,7 +405,7 @@ put-back code).
 
 Order, one run each: the session skeleton, proven by moving the existing pipeline resolution casts onto it (`ExileResolutionCastSupport`
 first); A (library and
-cascade); C + D (D done in run 3a, C in run 3b, each with legacy leftovers); B + F (F and B's hand offers in run 4a, B's graveyard offers in run 4b, its graveyard plays in run 4c, its library-top cast in run 4d, its miracle cast in run 4e, its madness cast in run 4f, its outside-the-game casts in run 4g, its suspend-cost cast in run 4h, X for a price in run 6a, division in runs 6b and 6c, life as a price in run 6d, B's other routes later); E (the session side and F, D, C in run 5a, A and B in run 5b, the routes without a session cast later); then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
+cascade); C + D (D done in run 3a, C in run 3b, each with legacy leftovers); B + F (F and B's hand offers in run 4a, B's graveyard offers in run 4b, its graveyard plays in run 4c, its library-top cast in run 4d, its miracle cast in run 4e, its madness cast in run 4f, its outside-the-game casts in run 4g, its suspend-cost cast in run 4h, X for a price in run 6a, division in runs 6b and 6c, life as a price in run 6d, another player's sideboard in run 6e, B's other routes later); E (the session side and F, D, C in run 5a, A and B in run 5b, the routes without a session cast later); then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
 `FreeCastCostAnnouncementSupport`, `FreeCastCostIncreaseSupport`, the duplicated mode code and the `freeCast*` fields,
 collapse the prohibitions into `canCastDuringResolution`, and rewrite the free-cast entries of `casting-stack.md`.
 Estimated net deletion 6–9k lines. Players see the same prompts as today; no wire or frontend change (that is 73a, 73b).

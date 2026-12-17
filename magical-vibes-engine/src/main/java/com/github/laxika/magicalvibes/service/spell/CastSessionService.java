@@ -84,6 +84,17 @@ public class CastSessionService {
     }
 
     /**
+     * Begins casting the card {@code cardId}, outside the game in {@code ownerId}'s sideboard, as {@code resolution}
+     * lets it be cast, with every step for its caster to announce. A card of another player's stays theirs on the
+     * stack; one not cast stays outside the game. {@code inline} as for
+     * {@link #castDuringResolution(GameData, Player, UUID, CastSource.ResolutionCast, boolean)}.
+     */
+    public void castFromSideboard(GameData gameData, Player player, UUID ownerId, UUID cardId,
+                                  CastSource.ResolutionCast resolution, boolean inline) {
+        cast(gameData, player, openRequest(cardId), new CastSource.OutsideGame(cardId, resolution, ownerId), !inline);
+    }
+
+    /**
      * Begins casting the card {@code cardId} in {@code ownerId}'s library as {@code resolution} lets it be cast, with
      * every step for its caster to announce. The card stays in the library until the cast is made; one that isn't made
      * leaves it where it was, and the effect's "if you don't" follows.

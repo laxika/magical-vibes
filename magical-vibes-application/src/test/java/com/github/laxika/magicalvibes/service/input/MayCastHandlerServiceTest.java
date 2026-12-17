@@ -1643,7 +1643,7 @@ class MayCastHandlerServiceTest {
 
             svc.handleCastFromSideboardWithoutPayingManaCost(gd, player1, true, abilityFor(card), PLAYER1_ID);
 
-            verify(castSessionService).castDuringResolution(eq(gd), eq(player1), eq(card.getId()),
+            verify(castSessionService).castFromSideboard(eq(gd), eq(player1), eq(PLAYER1_ID), eq(card.getId()),
                     argThat(cast -> "{0}".equals(cast.replacementManaCost())
                             && cast.followUp().notCastDestination()
                             == PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_OUTSIDE_GAME), eq(false));
@@ -1652,16 +1652,19 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A card from another player's sideboard is left to the legacy cast")
-        void otherPlayersSideboardCardStaysOnTheLegacyCast() {
+        @DisplayName("A card from another player's sideboard goes to the cast session for that sideboard, staying there if not cast")
+        void otherPlayersSideboardCardGoesToTheCastSession() {
             Card card = sideboardCard(PLAYER2_ID);
 
             svc.handleCastFromSideboardWithoutPayingManaCost(gd, player1, true, abilityFor(card), PLAYER2_ID);
 
-            verifyNoInteractions(castSessionService);
-            assertThat(gd.stack).singleElement().satisfies(entry ->
-                    assertThat(entry.getOwnerIdOverride()).isEqualTo(PLAYER2_ID));
-            assertThat(gd.playerSideboards.get(PLAYER2_ID)).isEmpty();
+            verify(castSessionService).castFromSideboard(eq(gd), eq(player1), eq(PLAYER2_ID), eq(card.getId()),
+                    argThat(cast -> "{0}".equals(cast.replacementManaCost())
+                            && cast.followUp().notCastDestination()
+                            == PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_OUTSIDE_GAME
+                            && PLAYER2_ID.equals(cast.followUp().notCastZoneOwnerId())), eq(false));
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.playerSideboards.get(PLAYER2_ID)).containsExactly(card);
         }
     }
 

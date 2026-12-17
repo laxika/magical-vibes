@@ -275,6 +275,43 @@ class CastSessionServiceTest extends BaseCardTest {
             assertThat(gd.playerSideboards.get(player1.getId())).containsExactly(shock);
             assertThat(gd.gameLog.getLast().plainText()).isEqualTo("Shock isn't cast. It stays outside the game.");
         }
+
+        @Test
+        @DisplayName("A card cast from an opponent's sideboard leaves it, stays theirs and goes to their graveyard")
+        void opponentsCardStaysTheirs() {
+            gd.playerSideboards.put(player2.getId(), new java.util.ArrayList<>(List.of(shock)));
+
+            harness.inMutationScope(() -> session().castFromSideboard(gd, player1, player2.getId(), shock.getId(),
+                    FOR_MANA_COST.forGeneric(0), false));
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(gd.playerSideboards.get(player2.getId())).isEmpty();
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getControllerId()).isEqualTo(player1.getId());
+                assertThat(entry.getOwnerIdOverride()).isEqualTo(player2.getId());
+            });
+            harness.passBothPriorities();
+
+            harness.assertLife(player2, 18);
+            assertThat(gd.playerGraveyards.get(player2.getId())).contains(shock);
+            assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(shock);
+        }
+
+        @Test
+        @DisplayName("A card from an opponent's sideboard not cast stays in it")
+        void opponentsCardNotCastStaysInTheirSideboard() {
+            gd.playerSideboards.put(player2.getId(), new java.util.ArrayList<>(List.of(shock)));
+
+            harness.inMutationScope(() -> session().castFromSideboard(gd, player1, player2.getId(), shock.getId(),
+                    new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.notCastTo(
+                            PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_OUTSIDE_GAME, player2.getId(), null))
+                            .forGeneric(2), false));
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.playerSideboards.get(player2.getId())).containsExactly(shock);
+            assertThat(gd.gameLog.getLast().plainText()).isEqualTo("Shock isn't cast. It stays outside the game.");
+        }
     }
 
     @Nested

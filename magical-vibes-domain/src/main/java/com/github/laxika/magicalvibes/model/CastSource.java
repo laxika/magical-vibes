@@ -208,9 +208,22 @@ public sealed interface CastSource {
      * owner play this turn or an effect lets them cast while it resolves ({@code resolution}). The card stays outside
      * the game until the cast is complete, and the cast reads it through {@link GameData#castSourceSlot}.
      */
-    record OutsideGame(UUID cardId, ResolutionCast resolution) implements CastSource {
+    record OutsideGame(UUID cardId, ResolutionCast resolution, UUID ownerId) implements CastSource {
         public OutsideGame {
             Objects.requireNonNull(cardId, "cardId");
+        }
+
+        /** A card in its caster's own sideboard. */
+        public OutsideGame(UUID cardId, ResolutionCast resolution) {
+            this(cardId, resolution, null);
+        }
+
+        /**
+         * The player whose sideboard holds the card: {@code ownerId}, or {@code casterId} when it is the caster's own
+         * (an effect may cast a card from another player's sideboard, whose spell stays theirs as the legacy cast had it).
+         */
+        public UUID sideboardOwner(UUID casterId) {
+            return ownerId != null ? ownerId : casterId;
         }
 
         @Override
