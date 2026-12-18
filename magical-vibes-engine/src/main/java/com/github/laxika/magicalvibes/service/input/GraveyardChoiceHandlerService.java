@@ -99,6 +99,9 @@ public class GraveyardChoiceHandlerService {
     private com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport exileFreeCastQueueSupport;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
+    private com.github.laxika.magicalvibes.service.spell.CastSessionService castSessionService;
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.battlefield.PreEntryChoiceSupport preEntryChoiceSupport;
     private final PredicateEvaluationService predicateEvaluationService;
     private final BattlefieldEntryService battlefieldEntryService;
@@ -747,6 +750,14 @@ public class GraveyardChoiceHandlerService {
 
         if (gameData.graveyardTargetOperation.replacementGraveyardExile != null) {
             handleReplacementGraveyardExile(gameData, cardIds);
+            return;
+        }
+
+        if (gameData.graveyardTargetOperation.castDelve != null) {
+            // Graveyard cards a cast exiles for delve (CR 702.66a); the cast is made again with them.
+            var delve = gameData.graveyardTargetOperation.castDelve;
+            gameData.graveyardTargetOperation.castDelve = null;
+            castSessionService.answerDelve(gameData, cardIds, delve);
             return;
         }
 

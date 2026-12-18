@@ -228,6 +228,10 @@ public class CastSessionService {
                     context.answers().get(ChoiceContext.CastStepChoice.COST_POSITION), answer)));
             case KICKER -> castAgain(gameData, cast.withRequest(cast.request().answering(CastStep.KICKER)
                     .toBuilder().kicked(answer == 1).build()));
+            case REPEATS -> repeatAnswered(gameData, context, answer);
+            case REVEAL -> castAgain(gameData, cast.withRequest(CastAnnouncer.withReveal(cast.request(),
+                    com.github.laxika.magicalvibes.model.CostKey.additional(
+                            context.answers().get(ChoiceContext.CastStepChoice.COST_POSITION)), answer)));
             case PAYMENT -> {
                 if (answer == 1) {
                     // Still short, it is asked again while mana abilities could add more mana.
@@ -267,8 +271,41 @@ public class CastSessionService {
             throw new IllegalStateException("Not your choice");
         }
         gameData.interaction.clearAwaitingInput();
+        if (context.step() == CastStep.REPEATS) {
+            repeatAnswered(gameData, context, x);
+            return;
+        }
         boolean modalX = context.answers().getOrDefault(ChoiceContext.CastStepChoice.MODAL_X, 0) == 1;
         castAgain(gameData, cast.withRequest(CastAnnouncer.withX(cast.request(), x, modalX)));
+    }
+
+    /**
+     * Takes {@code count}, the times the option of a repeatable additional cost {@code context} asked is paid: the next
+     * option is asked, or the cast is made again with every payment announced.
+     */
+    private void repeatAnswered(GameData gameData, ChoiceContext.CastStepChoice context, int count) {
+        CastRequest request = castAnnouncer.nextRepeat(gameData, context, count);
+        if (request != null) {
+            castAgain(gameData, context.cast().withRequest(request));
+        }
+    }
+
+    /**
+     * Takes the graveyard cards {@code cardIds} the cast {@code delve} names exiles for delve (CR 702.66a) and makes it
+     * again with them.
+     */
+    public void answerDelve(GameData gameData, List<UUID> cardIds,
+                            com.github.laxika.magicalvibes.model.GraveyardTargetOperationState.CastDelve delve) {
+        gameData.interaction.clearAwaitingInput();
+        CastRequest request;
+        try {
+            request = CastAnnouncer.withDelve(gameData, delve.cast(), delve.key(), cardIds);
+        } catch (IllegalStateException ex) {
+            castFailed(gameData, delve.cast().player(), delve.cast().castCardId(),
+                    delve.cast().castSource().resolution(), true);
+            return;
+        }
+        castAgain(gameData, delve.cast().withRequest(request));
     }
 
     /**

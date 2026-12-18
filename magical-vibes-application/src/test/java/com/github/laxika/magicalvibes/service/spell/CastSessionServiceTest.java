@@ -25,6 +25,16 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.t.ThrashThreat;
 import com.github.laxika.magicalvibes.cards.w.WearTear;
 import com.github.laxika.magicalvibes.cards.y.YargleGluttonOfUrborg;
+import com.github.laxika.magicalvibes.cards.p.Pyromatics;
+import com.github.laxika.magicalvibes.cards.i.Illuminate;
+import com.github.laxika.magicalvibes.cards.p.PrimitiveJustice;
+import com.github.laxika.magicalvibes.cards.o.Ornithopter;
+import com.github.laxika.magicalvibes.cards.f.FireMagic;
+import com.github.laxika.magicalvibes.cards.t.ThreeStepsAhead;
+import com.github.laxika.magicalvibes.cards.t.TreasureCruise;
+import com.github.laxika.magicalvibes.cards.s.ScaleguardSentinels;
+import com.github.laxika.magicalvibes.cards.s.ShivanDragon;
+import com.github.laxika.magicalvibes.cards.l.LivingDestiny;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
@@ -62,7 +72,9 @@ import static org.assertj.core.api.Assertions.assertThat;
         BurstLightning.class, Counterspell.class, GravebaneZombie.class, HillGiant.class, KalitasTraitorOfGhet.class,
         GrizzlyBears.class, InscriptionOfAbundance.class, Mountain.class, Forest.class, Shock.class, WearTear.class,
         ThrashThreat.class, AngelicChorus.class, FountainOfYouth.class, EntreatTheDead.class, ForkedBolt.class, ArcLightning.class,
-        Pyrotechnics.class, FightWithFire.class, YargleGluttonOfUrborg.class})
+        Pyrotechnics.class, FightWithFire.class, YargleGluttonOfUrborg.class, Pyromatics.class, Illuminate.class,
+        PrimitiveJustice.class, Ornithopter.class, FireMagic.class, ThreeStepsAhead.class, TreasureCruise.class,
+        ScaleguardSentinels.class, ShivanDragon.class, LivingDestiny.class})
 @DisplayName("Cast session")
 class CastSessionServiceTest extends BaseCardTest {
 
@@ -1209,6 +1221,232 @@ class CastSessionServiceTest extends BaseCardTest {
                 assertThat(entry.isKicked()).isFalse();
                 assertThat(entry.getTargetId()).isEqualTo(bears.getId());
             });
+        }
+    }
+
+    @Nested
+    @DisplayName("A cost paid any number of times, or once")
+    class Repeats {
+
+        @Test
+        @DisplayName("A replicate cost is paid as many times as its caster announces, up to what their mana can pay")
+        void replicateAskedUpToTheMana() {
+            Card pyromatics = exiled(new Pyromatics());
+            harness.addMana(player1, ManaColor.RED, 5);
+
+            cast(pyromatics, FOR_MANA_COST.forGeneric(0));
+
+            // {1}{R} twice out of five red mana (CR 702.56a, 601.2h).
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue())
+                    .isEqualTo(2);
+            harness.handleXValueChosen(player1, 2);
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(gd.stack).filteredOn(entry -> !entry.getEntryType().isAbility()).singleElement()
+                    .satisfies(entry -> assertThat(entry.getRepeatedAdditionalCosts())
+                            .containsExactly("{1}{R}", "{1}{R}"));
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("A cost that may be paid once is asked yes or no, and one its caster can't pay isn't asked")
+        void singlePaymentAskedOnlyWhenPayable() {
+            Card illuminate = exiled(new Illuminate());
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            harness.addMana(player1, ManaColor.BLUE, 4);
+
+            cast(illuminate, FOR_MANA_COST.forGeneric(0));
+
+            // Its {2}{R} kicker has no red mana to pay it, so only the {3}{U} is asked (CR 702.33c).
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                    .containsExactly("Pay {3}{U}", "Don't pay {3}{U}");
+            harness.handleListChoice(player1, "Pay {3}{U}");
+            harness.handlePermanentChosen(player1, bears.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getRepeatedAdditionalCosts()).containsExactly("{3}{U}");
+                assertThat(entry.isKicked()).isFalse();
+            });
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("A cost with nothing to pay it is announced unpaid without a question")
+        void unpayableRepeatIsNotAsked() {
+            Card pyromatics = exiled(new Pyromatics());
+
+            cast(pyromatics, FOR_MANA_COST.forGeneric(0));
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry ->
+                    assertThat(entry.getRepeatedAdditionalCosts()).isEmpty());
+        }
+
+        @Test
+        @DisplayName("Payments that each buy a target are capped by the targets there are, and set how many it takes")
+        void paymentsBuyingTargetsAreCappedByThem() {
+            Card justice = exiled(new PrimitiveJustice());
+            Permanent first = harness.addToBattlefieldAndReturn(player2, new Ornithopter());
+            Permanent second = harness.addToBattlefieldAndReturn(player2, new Ornithopter());
+            harness.addMana(player1, ManaColor.RED, 6);
+
+            cast(justice, FOR_MANA_COST.forGeneric(0));
+
+            // Two artifacts: one payment beyond the first target (CR 601.2c), though the mana pays three.
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue())
+                    .isEqualTo(1);
+            harness.handleXValueChosen(player1, 1);
+            harness.handlePermanentChosen(player1, first.getId());
+            harness.handlePermanentChosen(player1, second.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getRepeatedAdditionalCosts()).containsExactly("{1}{R}");
+                assertThat(entry.getTargetIds()).containsExactlyInAnyOrder(first.getId(), second.getId());
+            });
+        }
+    }
+
+    @Nested
+    @DisplayName("Spree and tiered costs")
+    class ModeCosts {
+
+        @Test
+        @DisplayName("A tiered spell cast without paying its mana cost offers only the tiers its caster can pay")
+        void tieredOffersPayableTiers() {
+            Card fireMagic = exiled(new FireMagic());
+            harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+            cast(fireMagic, FOR_MANA_COST.forGeneric(0));
+
+            // The tier's cost is an additional cost, paid even without the mana cost (CR 702.183a).
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                    .containsExactly("Fire - {0} - Fire Magic deals 1 damage to each creature",
+                            "Fira - {2} - Fire Magic deals 2 damage to each creature");
+            harness.handleListChoice(player1, "Fira - {2} - Fire Magic deals 2 damage to each creature");
+
+            assertThat(gd.stack).singleElement().satisfies(entry ->
+                    assertThat(entry.getCard().getName()).isEqualTo("Fire Magic"));
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("A spree spell offers only the modes whose costs its caster can pay, and pays the one chosen (CR 702.172a)")
+        void spreePaysEachModeChosen() {
+            Card steps = exiled(new ThreeStepsAhead());
+            harness.setHand(player1, List.of());
+            harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+            cast(steps, FOR_MANA_COST.forGeneric(0));
+            // Only the draw mode has its cost paid and something to do; once chosen, no other can be.
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                    .containsExactly("Draw two cards, then discard a card");
+            harness.handleListChoice(player1, "Draw two cards, then discard a card");
+
+            assertThat(gd.stack).singleElement().satisfies(entry ->
+                    assertThat(entry.getCard().getName()).isEqualTo("Three Steps Ahead"));
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+    }
+
+    @Nested
+    @DisplayName("Delve")
+    class Delve {
+
+        private List<Card> graveyardOf(int count) {
+            List<Card> cards = new java.util.ArrayList<>();
+            for (int i = 0; i < count; i++) {
+                cards.add(new GrizzlyBears());
+            }
+            harness.setGraveyard(player1, cards);
+            return cards;
+        }
+
+        @Test
+        @DisplayName("Asks for the cards to exile, at least as many as its caster's mana can't pay and up to its generic mana")
+        void delveAsksTheCards() {
+            Card cruise = exiled(new TreasureCruise());
+            List<Card> graveyard = graveyardOf(5);
+            harness.addMana(player1, ManaColor.BLUE, 4);
+
+            cast(cruise, FOR_MANA_COST);
+
+            // {7}{U} with four blue mana: at least four cards, and no more than the five there are (CR 702.66a).
+            PendingInteraction.MultiGraveyardChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+            assertThat(choice.minCount()).isEqualTo(4);
+            assertThat(choice.maxCount()).isEqualTo(5);
+            harness.handleMultipleCardsChosen(player1, graveyard.subList(0, 4).stream().map(Card::getId).toList());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(cruise));
+            assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(graveyard.get(4));
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("A cast without paying its mana cost has no generic mana to delve for, so nothing is asked")
+        void freeCastDelvesNothing() {
+            Card cruise = exiled(new TreasureCruise());
+            graveyardOf(3);
+
+            cast(cruise, FOR_MANA_COST.forGeneric(0));
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(cruise));
+            assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(3);
+        }
+    }
+
+    @Nested
+    @DisplayName("A card revealed from hand")
+    class Reveal {
+
+        @Test
+        @DisplayName("An optional reveal is asked, and the card revealed counts for the spell")
+        void optionalRevealIsAsked() {
+            Card sentinels = exiled(new ScaleguardSentinels());
+            harness.setHand(player1, List.of(new ShivanDragon(), new GrizzlyBears()));
+            harness.addMana(player1, ManaColor.GREEN, 4);
+
+            cast(sentinels, FOR_MANA_COST);
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                    .containsExactly("Reveal Shivan Dragon", "Don't reveal a card");
+            harness.handleListChoice(player1, "Reveal Shivan Dragon");
+            harness.passBothPriorities();
+
+            assertThat(gd.playerBattlefields.get(player1.getId())).filteredOn(p -> p.getCard() == sentinels)
+                    .singleElement().satisfies(permanent ->
+                            assertThat(permanent.getPlusOnePlusOneCounters()).isEqualTo(1));
+        }
+
+        @Test
+        @DisplayName("An optional reveal declined leaves the spell without it")
+        void optionalRevealDeclined() {
+            Card sentinels = exiled(new ScaleguardSentinels());
+            harness.setHand(player1, List.of(new ShivanDragon()));
+            harness.addMana(player1, ManaColor.GREEN, 4);
+
+            cast(sentinels, FOR_MANA_COST);
+            harness.handleListChoice(player1, "Don't reveal a card");
+            harness.passBothPriorities();
+
+            assertThat(gd.playerBattlefields.get(player1.getId())).filteredOn(p -> p.getCard() == sentinels)
+                    .singleElement().satisfies(permanent ->
+                            assertThat(permanent.getPlusOnePlusOneCounters()).isZero());
+        }
+
+        @Test
+        @DisplayName("A reveal that must be paid with the only card that can pay it names that card unasked")
+        void onlyCardIsRevealedUnasked() {
+            Card destiny = exiled(new LivingDestiny());
+            harness.setHand(player1, List.of(new HillGiant(), new Shock()));
+            harness.addMana(player1, ManaColor.GREEN, 4);
+            int life = gd.getLife(player1.getId());
+
+            cast(destiny, FOR_MANA_COST);
+            harness.passBothPriorities();
+
+            // Hill Giant, mana value 4, is the one creature card to reveal.
+            assertThat(gd.getLife(player1.getId())).isEqualTo(life + 4);
         }
     }
 

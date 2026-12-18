@@ -153,6 +153,7 @@ import com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromGraveya
 import com.github.laxika.magicalvibes.model.effect.SpellCastingAbilityGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.SpliceEffect;
 import com.github.laxika.magicalvibes.model.effect.SpreeAdditionalManaCost;
+import com.github.laxika.magicalvibes.model.effect.TieredManaCost;
 import com.github.laxika.magicalvibes.model.effect.TapAnyNumberOfPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.TapCreaturesForManaCost;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
@@ -13333,16 +13334,16 @@ public class SpellCastingService {
 
     /**
      * Whether the cast session asks, or needs no answer for, every additional cost of {@code face} cast from outside
-     * its caster's hand: it has none, or its costs are ones {@link #asksForUnnamedSourceCastCost} asks for, and each
-     * kicker it has is one the session asks ({@link CastAnnouncer#asksKicker}). A cost that takes several objects
-     * (tapping several creatures, exiling several graveyard cards) or a kicker with another cost than mana has no
-     * session question yet, and neither has a division of a spell's damage, prevention or counters among its targets
+     * its caster's hand: each of its costs is one the session asks ({@link #sessionAsksCastCost}), and each kicker it
+     * has is one the session asks ({@link CastAnnouncer#asksKicker}). A cost that takes several objects (tapping
+     * several creatures, exiling several graveyard cards) or a kicker with another cost than mana has no session
+     * question yet, and neither has a division of a spell's damage, prevention or counters among its targets
      * (CR 601.2d) other than one {@link CastAnnouncer#sessionDivision} announces, kicked or not, so such a spell isn't
      * one either.
      */
     public static boolean sessionAsksEveryCastCost(Card face) {
         return sessionAnnouncesEveryDivision(face)
-                && (face.getCastingCosts().isEmpty() || asksForUnnamedSourceCastCost(face))
+                && face.getCastingCosts().stream().allMatch(cost -> sessionAsksCastCost(face, cost))
                 && face.getStaticEffects().stream()
                 .filter(KickerEffect.class::isInstance)
                 .map(KickerEffect.class::cast)
@@ -13413,10 +13414,33 @@ public class SpellCastingService {
      */
     public static boolean asksForUnnamedSourceCastCost(Card face) {
         List<CostEffect> costs = face.getCastingCosts();
-        return !costs.isEmpty() && costs.stream().allMatch(cost -> cost instanceof ChooseXValueCost
+        return !costs.isEmpty() && costs.stream().allMatch(SpellCastingService::asksForUnnamedCost);
+    }
+
+    /** Whether {@code cost} is a single sacrifice, discard or behold, or an X choice ({@link #unnamedSourceCastCost}). */
+    private static boolean asksForUnnamedCost(CostEffect cost) {
+        return cost instanceof ChooseXValueCost
                 || cost instanceof DiscardCardTypeCost discard && discard.count() == 1
                 || cost instanceof BeholdAndExileCost
-                || cost instanceof SacrificePermanentCost sacrifice && !sacrifice.multiple() && !sacrifice.optional());
+                || cost instanceof SacrificePermanentCost sacrifice && !sacrifice.multiple() && !sacrifice.optional();
+    }
+
+    /**
+     * Whether the cast session asks {@code cost}, an additional cost of {@code face}: one a stopped cast asks the
+     * object of ({@link #asksForUnnamedCost}); a spree or tiered cost, paid for the modes chosen (CR 702.172a,
+     * 702.183a); a cost paid any number of times, or once, in mana alone, as a multikicker, replicate or offspring is
+     * (CR 702.33c, 702.56a, 702.175a), but one that buys a target with each payment beyond the first; the card
+     * revealed from its caster's hand; and delve (CR 702.66a), which {@link CastAnnouncer} asks.
+     */
+    private static boolean sessionAsksCastCost(Card face, CostEffect cost) {
+        return asksForUnnamedCost(cost)
+                || cost instanceof SpreeAdditionalManaCost
+                || cost instanceof TieredManaCost
+                || cost instanceof DelveCost
+                || cost instanceof RevealCardFromHandCost
+                || cost instanceof RepeatableAdditionalManaCost repeatable
+                && repeatable.repeatedGraveyardCardCount() == 0 && repeatable.repeatedHandCardCount() == 0
+                && face.getAdditionalCostPerExtraTarget() == 0;
     }
 
     /**
@@ -13442,10 +13466,12 @@ public class SpellCastingService {
                 }
             }
         }
-        if (!asksForUnnamedSourceCastCost(face)) {
+        List<CostEffect> costs = face.getCastingCosts();
+        if (costs.stream().noneMatch(SpellCastingService::asksForUnnamedCost) || !costs.stream()
+                .allMatch(cost -> asksForUnnamedCost(cost) || sessionAsksCastCost(face, cost))) {
             return null;
         }
-        for (CostEffect cost : face.getCastingCosts()) {
+        for (CostEffect cost : costs) {
             CostKey key = parts.stream().filter(part -> part.cost() == cost).map(CastCosts.PayableCost::key)
                     .findFirst().orElse(null);
             if (key == null || request.names(key)) {

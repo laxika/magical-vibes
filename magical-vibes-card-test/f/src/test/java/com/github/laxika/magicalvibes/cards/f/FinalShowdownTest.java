@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -178,7 +179,7 @@ class FinalShowdownTest extends BaseCardTest {
         }
 
         @Test
-        @DisplayName("When the pool can't pay the chosen modes, their mana is asked for and lands may be tapped for it")
+        @DisplayName("When the pool can't pay the chosen modes, lands may be tapped for their mana before paying (CR 601.2g)")
         void modeManaIsPaidWithManaAbilities() {
             for (int i = 0; i < 6; i++) {
                 harness.addToBattlefield(player1, new Plains());
@@ -188,11 +189,12 @@ class FinalShowdownTest extends BaseCardTest {
 
             harness.handleListChoice(player1, "All creatures lose all abilities until end of turn");
             harness.handleListChoice(player1, "Destroy all creatures");
-            assertThat(harness.promptText(player1)).startsWith("Pay {1}{3}{W}{W} for the modes chosen");
+            assertThat(harness.promptText(player1))
+                    .startsWith("Activate mana abilities to pay for Final Showdown, then pay");
             for (int i = 0; i < 6; i++) {
                 harness.tapPermanent(player1, i);
             }
-            harness.handleMayAbilityChosen(player1, true);
+            harness.handleListChoice(player1, CastAnnouncer.PAY);
 
             assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Final Showdown"));
             assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
@@ -212,7 +214,7 @@ class FinalShowdownTest extends BaseCardTest {
 
             harness.handleListChoice(player1, "All creatures lose all abilities until end of turn");
             harness.handleListChoice(player1, "Destroy all creatures");
-            harness.handleMayAbilityChosen(player1, false);
+            harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
             assertThat(gd.stack).noneMatch(entry -> entry.getCard().getName().equals("Final Showdown"));
             assertThat(gd.playerBattlefields.get(player2.getId())).hasSize(1);

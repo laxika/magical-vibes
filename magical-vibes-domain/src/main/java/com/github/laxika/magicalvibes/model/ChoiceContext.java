@@ -98,14 +98,18 @@ public sealed interface ChoiceContext {
      * that cast, stopped before anything was paid and made again with the answer; {@code step} the step asked;
      * {@code face} the face cast (the card itself while its face is asked); {@code answers} the value each option
      * stands for (a {@link SpellFace} ordinal, a mode index or {@link #FINISH_MODES}, 1 for paying the kicker, the
-     * side of an "[A] or [B]" cost, whose position among the spell's additional costs is under {@link #COST_POSITION}),
-     * or for X whether it is announced as {@link #MODAL_X}; {@code chosenModes} the modes already chosen while the next one is
-     * asked.
+     * side of an "[A] or [B]" cost, whose position among the spell's additional costs is under {@link #COST_POSITION},
+     * the times a repeatable additional cost's option is paid, or the hand index of the card revealed for the
+     * additional cost at {@link #COST_POSITION}, {@link #NONE} for none), or for X whether it is announced as
+     * {@link #MODAL_X}; {@code chosenModes} the modes already chosen while the next one is asked, or, for the repeats
+     * step, the times each earlier option of the repeatable cost is paid.
      */
     record CastStepChoice(GameData.SpellCastReplay cast, CastStep step, Card face, Map<String, Integer> answers,
                           List<Integer> chosenModes) implements ChoiceContext {
         /** The answer that stops choosing modes. */
         public static final int FINISH_MODES = -1;
+        /** The answer that reveals no card for an optional reveal cost. */
+        public static final int NONE = -1;
         /** The key of an X step's answers that says X is the modal X value ({@link CastRequest#modalXValue()}). */
         public static final String MODAL_X = "MODAL_X";
         /** The key of a cost-way step's answers that holds the position of the "[A] or [B]" cost asked. */

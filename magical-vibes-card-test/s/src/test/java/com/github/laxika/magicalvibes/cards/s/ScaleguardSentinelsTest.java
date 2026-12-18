@@ -1,8 +1,12 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -28,6 +32,28 @@ class ScaleguardSentinelsTest extends BaseCardTest {
 
         assertThat(findSentinels().getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
         assertThat(gd.playerHands.get(player1.getId())).contains(dragon);
+    }
+
+    @Test
+    @CardUsed(BloodbraidElf.class)
+    @DisplayName("Cast by cascade, it is offered its optional reveal, and a Dragon revealed gives it the counter")
+    void cascadeCastOffersTheReveal() {
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.forceActivePlayer(player1);
+        ScaleguardSentinels sentinels = new ScaleguardSentinels();
+        harness.setLibrary(player1, List.of(sentinels));
+
+        harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+        gd.playerHands.get(player1.getId()).add(new StormwingDragon());
+        harness.passBothPriorities();
+        gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly("Reveal Stormwing Dragon", "Don't reveal a card");
+        harness.handleListChoice(player1, "Reveal Stormwing Dragon");
+        harness.passBothPriorities();
+
+        assertThat(findSentinels().getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
     }
 
     @Test

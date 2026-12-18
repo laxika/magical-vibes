@@ -29,7 +29,9 @@ import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTargetsEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDividedDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToBattlefieldEffect;
+import com.github.laxika.magicalvibes.model.effect.RevealCardFromHandCost;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
@@ -63,7 +65,9 @@ import java.util.function.Predicate;
 /**
  * Asks the caster of a cast whose {@link CastRequest} leaves steps open ({@link CastRequest#openSteps}) for each of
  * them, in the order a cast announces them (CR 601.2b, 601.2c): its face before the card moves (CR 712.8b), then its
- * modes, whether it pays its kicker, its X, and its targets. A step that doesn't apply to the face cast closes without
+ * modes, whether it pays its kicker, how many times it pays its repeatable additional costs, its X, its targets, the
+ * card it reveals for an additional cost, and the cards it exiles for delve once its total cost is known
+ * (CR 702.66b). A step that doesn't apply to the face cast closes without
  * a question, and so does one with a single legal answer, other than a target. Each question offers only the legal
  * answers; the answer closes the step and the cast is made again with it ({@link CastSessionService}).
  */
@@ -82,6 +86,7 @@ public class CastAnnouncer {
     @Autowired @Lazy private ExileCastTargetSupport exileCastTargetSupport;
     @Autowired @Lazy private AdditionalSpellCostService additionalSpellCostService;
     @Autowired @Lazy private CastingCostService castingCostService;
+    @Autowired @Lazy private CastCosts castCosts;
     @Autowired @Lazy private PotentialManaService potentialManaService;
     @Autowired @Lazy private com.github.laxika.magicalvibes.service.GameActionAvailabilityService
             gameActionAvailabilityService;
@@ -442,8 +447,10 @@ public class CastAnnouncer {
      */
     void announceCosts(GameData gameData, UUID playerId, Zone zone, Card physicalCard, Card face,
                        CastRequest request, boolean faceDown, boolean paysManaCost, String xPrice) {
-        if (!request.isOpen(CastStep.COST_WAY) && !request.isOpen(CastStep.KICKER) && !request.isOpen(CastStep.X)
-                && !request.isOpen(CastStep.TARGETS)) {
+        if (!request.isOpen(CastStep.COST_WAY) && !request.isOpen(CastStep.KICKER)
+                && !request.isOpen(CastStep.REPEATS) && !request.isOpen(CastStep.X)
+                && !request.isOpen(CastStep.TARGETS) && !request.isOpen(CastStep.REVEAL)
+                && !request.isOpen(CastStep.DELVE)) {
             return;
         }
         if (request.isOpen(CastStep.COST_WAY)) {
@@ -455,6 +462,15 @@ public class CastAnnouncer {
                 askKicker(gameData, playerId, face, kicker, request);
             }
             request = request.answering(CastStep.KICKER);
+        }
+        if (request.isOpen(CastStep.REPEATS)) {
+            RepeatQuestion repeat = repeatQuestion(gameData, playerId, zone, physicalCard.getId(), face, request,
+                    gameData.castSourceOf(playerId), List.of());
+            if (repeat.answered() == null) {
+                CastRequest asked = request;
+                throw new CastStepStop(asked, cast -> askRepeat(gameData, cast, face, repeat));
+            }
+            request = repeat.answered();
         }
         if (request.isOpen(CastStep.X)) {
             ManaCost manaCost = gameData.manaCostOf(face);
@@ -523,7 +539,10 @@ public class CastAnnouncer {
                     throw new CastStepStop(request.answering(CastStep.TARGETS), null);
                 }
                 // A modal spell's targets are judged by the modes chosen, which its request's X encodes.
-                boolean hasLegalTargets = prepared.getMaxTargets() > 1
+                // A spell that targets exactly X needs X legal targets, X announced by now (CR 601.2c).
+                boolean hasLegalTargets = paymentsSetTargets(prepared)
+                        ? legalTargetCount(gameData, playerId, prepared, xValue, request.kicked()) >= xValue
+                        : prepared.getMaxTargets() > 1
                         ? exileCastTargetSupport.hasLegalTargetSet(gameData, prepared, playerId,
                         modal ? request.xValue() : null)
                         : !candidates.isEmpty();
@@ -537,7 +556,329 @@ public class CastAnnouncer {
             }
             request = request.answering(CastStep.TARGETS);
         }
+        if (request.isOpen(CastStep.REVEAL)) {
+            request = announceReveal(gameData, playerId, face, request);
+        }
+        if (request.isOpen(CastStep.DELVE)) {
+            request = announceDelve(gameData, playerId, zone, physicalCard, face, request, paysManaCost, xPrice);
+        }
         throw new CastStepStop(request, null);
+    }
+
+    /**
+     * The next question of the repeats step for the cast of {@code face} from {@code zone} by {@code source}
+     * ({@link CastStep#REPEATS}, CR 601.2b): how many times its caster pays the payment option of its repeatable
+     * additional cost after the {@code counts} already announced, one count for each option in order. An option its
+     * caster's mana couldn't pay even once, with the mana the cast pays besides (CR 601.2h), is announced 0 times
+     * unasked; when no option is left to ask, the request is returned with the payments announced
+     * ({@link #withRepeats}).
+     */
+    private RepeatQuestion repeatQuestion(GameData gameData, UUID playerId, Zone zone, UUID physicalCardId,
+                                          Card face, CastRequest request, CastSource source, List<Integer> counts) {
+        RepeatableAdditionalManaCost repeatable = additionalSpellCostService.peek(gameData, playerId, face)
+                .repeatableManaCost();
+        if (repeatable == null) {
+            return new RepeatQuestion(request.answering(CastStep.REPEATS), List.of(), -1, 0);
+        }
+        List<Integer> announced = new ArrayList<>(counts);
+        List<RepeatableAdditionalManaCost.PaymentOption> options = repeatable.paymentOptions();
+        while (announced.size() < options.size()) {
+            int option = announced.size();
+            int most = mostRepeats(gameData, playerId, zone, physicalCardId, face, request, source, repeatable,
+                    announced);
+            if (most > 0) {
+                return new RepeatQuestion(null, List.copyOf(announced), option, most);
+            }
+            announced.add(0);
+        }
+        return new RepeatQuestion(withRepeats(request, face, repeatable, announced), announced, -1, 0);
+    }
+
+    /**
+     * Asks the next count {@code question} holds of the repeats step of {@code cast}: whether to pay an option that may
+     * be paid once, or how many times to pay one that may be paid more.
+     */
+    private void askRepeat(GameData gameData, GameData.SpellCastReplay cast, Card face, RepeatQuestion question) {
+        UUID playerId = cast.player().getId();
+        RepeatableAdditionalManaCost.PaymentOption option = additionalSpellCostService
+                .peek(gameData, playerId, face).repeatableManaCost().paymentOptions().get(question.option());
+        ChoiceContext.CastStepChoice context = new ChoiceContext.CastStepChoice(cast, CastStep.REPEATS, face,
+                Map.of(), question.counts());
+        if (option.maxPayments() == 1) {
+            Map<String, Integer> answers = new LinkedHashMap<>();
+            answers.put("Pay " + option.manaCost(), 1);
+            answers.put("Don't pay " + option.manaCost(), 0);
+            interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(playerId, null, null,
+                    new ChoiceContext.CastStepChoice(cast, CastStep.REPEATS, face, answers, question.counts()),
+                    new ArrayList<>(answers.keySet()),
+                    "Pay the additional cost " + option.manaCost() + " for " + face.getName() + "?"));
+            return;
+        }
+        interactionHandlerRegistry.begin(gameData, PendingInteraction.XValueChoice.forCastStep(playerId, 0,
+                question.most(),
+                GameText.builder().text("Choose how many times to pay " + option.manaCost() + " for ")
+                        .ref(FaceDownVisibility.ref(gameData, face)).text(".").build(),
+                GameText.of(FaceDownVisibility.ref(gameData, face)), option.manaCost(), context));
+    }
+
+    /**
+     * Takes {@code count}, the times its caster pays the option of {@code cast}'s repeatable additional cost the step
+     * {@code context} asked, and asks the next option, or closes the step.
+     *
+     * @return the request with every option's payments announced, or {@code null} when its caster is asked
+     */
+    CastRequest nextRepeat(GameData gameData, ChoiceContext.CastStepChoice context, int count) {
+        GameData.SpellCastReplay cast = context.cast();
+        List<Integer> counts = new ArrayList<>(context.chosenModes());
+        counts.add(count);
+        CastSource source = cast.castSource();
+        RepeatQuestion question = repeatQuestion(gameData, cast.player().getId(),
+                source == null ? Zone.HAND : source.zone(), cast.castCardId(), context.face(), cast.request(),
+                source, counts);
+        if (question.answered() != null) {
+            return question.answered();
+        }
+        askRepeat(gameData, cast, context.face(), question);
+        return null;
+    }
+
+    /**
+     * The most times the option after {@code counts} of {@code repeatable} may be paid: as often as the option lets,
+     * and as its caster's mana and mana abilities could pay for it, beside the mana the cast pays otherwise and the
+     * options already announced (CR 601.2h); for a spell whose number of targets the payments set, no more than it
+     * has legal targets for (CR 601.2c).
+     */
+    private int mostRepeats(GameData gameData, UUID playerId, Zone zone, UUID physicalCardId, Card face,
+                            CastRequest request, CastSource source, RepeatableAdditionalManaCost repeatable,
+                            List<Integer> counts) {
+        List<RepeatableAdditionalManaCost.PaymentOption> options = repeatable.paymentOptions();
+        RepeatableAdditionalManaCost.PaymentOption option = options.get(counts.size());
+        StringBuilder paid = new StringBuilder(paidMana(gameData, face, request, source, physicalCardId));
+        int earlier = 0;
+        for (int i = 0; i < counts.size(); i++) {
+            paid.append(options.get(i).manaCost().repeat(counts.get(i)));
+            earlier += counts.get(i);
+        }
+        int most = Math.min(option.maxPayments(), MOST_REPEATS);
+        if (paymentsSetTargets(face)) {
+            most = Math.min(most, legalTargetCount(gameData, playerId, face, MOST_REPEATS, request.kicked()) - 1
+                    - earlier);
+        }
+        int modifier = castingCostService.getCastCostModifier(gameData, playerId, face, 0, zone);
+        ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
+        var context = spendContext(gameData, playerId, potential, face, source == null ? null : source.resolution());
+        int payable = 0;
+        while (payable < most) {
+            String cost = paid + option.manaCost().repeat(payable + 1);
+            if (!new ManaCost(cost.isEmpty() ? "{0}" : cost).canPay(potential, context, 0, modifier)) {
+                break;
+            }
+            payable++;
+        }
+        return payable;
+    }
+
+    /** How many objects and players {@code face}, cast with {@code xValue}, could choose as its targets. */
+    private int legalTargetCount(GameData gameData, UUID playerId, Card face, int xValue, boolean kicked) {
+        var valid = validTargetService.computeValidTargetsForSpell(gameData, face, playerId, List.of(), xValue,
+                kicked);
+        return gameQueryService.choosablePermanentIds(gameData, valid.validPermanentIds()).size()
+                + valid.validPlayerIds().size();
+    }
+
+    /** The most times one option of a repeatable additional cost is asked to be paid. */
+    private static final int MOST_REPEATS = 20;
+
+    /**
+     * The mana the cast of {@code face} from {@code source} pays besides its repeatable additional cost, its X 0: its
+     * mana cost, or the price the effect sets, and its kicker when it is kicked.
+     */
+    private static String paidMana(GameData gameData, Card face, CastRequest request, CastSource source,
+                                   UUID physicalCardId) {
+        String price = source == null || source.resolution() == null ? null
+                : source.resolution().replacementManaCost();
+        String alternativeCostId = gameData.resolutionCastAlternativeCostIds.get(physicalCardId);
+        String paid = price != null ? price
+                : alternativeCostId == null || HandAlternativeCost.MANA_COST_ID.equals(alternativeCostId)
+                ? gameData.baseManaCostOf(face) : "";
+        KickerEffect kicker = request.kicked() ? gameData.kickerOf(face) : null;
+        return (paid == null ? "" : paid.replace("{X}", ""))
+                + (kicker != null && kicker.hasManaCost() ? kicker.cost() : "");
+    }
+
+    /**
+     * Whether {@code face} has a target group whose count is exactly X: for a spell with a repeatable additional
+     * cost, X is its payments plus one (Primitive Justice).
+     */
+    private static boolean paymentsSetTargets(Card face) {
+        return face.getTargetGroups().stream().anyMatch(group -> group.isExactlyXScaled());
+    }
+
+    /**
+     * {@code request} paying each option of {@code repeatable} as many times as {@code counts} says, the repeats step
+     * closed; a spell whose number of targets the payments set announces X as that number
+     * ({@link #paymentsSetTargets}).
+     */
+    static CastRequest withRepeats(CastRequest request, Card face, RepeatableAdditionalManaCost repeatable,
+                                   List<Integer> counts) {
+        List<String> payments = new ArrayList<>();
+        for (int i = 0; i < counts.size(); i++) {
+            for (int paid = 0; paid < counts.get(i); paid++) {
+                payments.add(repeatable.paymentOptions().get(i).manaCost());
+            }
+        }
+        CastRequest.Builder builder = request.answering(CastStep.REPEATS).toBuilder()
+                .repeatedAdditionalCosts(payments);
+        if (paymentsSetTargets(face)) {
+            builder.xValue(1 + payments.size());
+        }
+        return builder.build();
+    }
+
+    /**
+     * A repeats step's next question: {@code answered} the request with every count announced when none is left to
+     * ask, else the {@code counts} announced so far, the {@code option} asked next and the {@code most} times it may
+     * be paid.
+     */
+    private record RepeatQuestion(CastRequest answered, List<Integer> counts, int option, int most) {
+    }
+
+    /**
+     * Announces the card {@code face} reveals from its caster's hand for its additional cost (CR 601.2b): of the cards
+     * the cost asks for, one of each name, as revealing either of two same-named cards is the same. A cost that must
+     * be paid with one such card names it unasked, and one no card can pay leaves the cast to fail; an optional one
+     * ("you may reveal") is asked with not revealing among its answers, and with no card to reveal is left unpaid.
+     *
+     * @return the request with the card named, the step closed
+     * @throws CastStepStop when its caster is asked
+     */
+    private CastRequest announceReveal(GameData gameData, UUID playerId, Card face, CastRequest request) {
+        RevealCardFromHandCost reveal = additionalSpellCostService.peek(gameData, playerId, face).revealCardCost();
+        CostKey key = reveal == null ? null : castCosts.additionalCosts(gameData, playerId, face).stream()
+                .filter(part -> part.cost() instanceof RevealCardFromHandCost).map(CastCosts.PayableCost::key)
+                .findFirst().orElse(null);
+        if (key == null || request.names(key)) {
+            return request.answering(CastStep.REVEAL);
+        }
+        List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
+        Map<String, Integer> answers = new LinkedHashMap<>();
+        for (int index = 0; index < hand.size(); index++) {
+            Card card = hand.get(index);
+            if (!card.getId().equals(face.getId()) && (reveal.predicate() == null
+                    || predicateEvaluationService.matchesCardPredicate(card, reveal.predicate(), card.getId(),
+                    gameData))) {
+                answers.putIfAbsent("Reveal " + card.getName(), index);
+            }
+        }
+        if (answers.isEmpty()) {
+            return request.answering(CastStep.REVEAL);
+        }
+        if (!reveal.optional() && answers.size() == 1) {
+            return withReveal(request, key, answers.values().iterator().next());
+        }
+        if (reveal.optional()) {
+            answers.put("Don't reveal a card", ChoiceContext.CastStepChoice.NONE);
+        }
+        List<String> options = new ArrayList<>(answers.keySet());
+        answers.put(ChoiceContext.CastStepChoice.COST_POSITION, key.part());
+        String label = reveal.label() == null ? "a card" : "a " + reveal.label() + " card";
+        throw new CastStepStop(request, cast -> interactionHandlerRegistry.begin(gameData,
+                new PendingInteraction.ColorChoice(playerId, null, null,
+                        new ChoiceContext.CastStepChoice(cast, CastStep.REVEAL, face, answers, List.of()), options,
+                        (reveal.optional() ? "You may reveal " : "Reveal ") + label + " from your hand to cast "
+                                + face.getName() + ".")));
+    }
+
+    /**
+     * {@code request} revealing the hand card at {@code handIndex} for the additional cost keyed {@code key}, or none
+     * for {@link ChoiceContext.CastStepChoice#NONE}, the reveal step closed. The index is the card's in the hand as
+     * the cast pays it, the card cast already out of it (CR 601.2a).
+     */
+    static CastRequest withReveal(CastRequest request, CostKey key, int handIndex) {
+        CastRequest answered = request.answering(CastStep.REVEAL);
+        return handIndex == ChoiceContext.CastStepChoice.NONE ? answered
+                : answered.toBuilder().pay(CostPayment.handCard(key, handIndex)).build();
+    }
+
+    /**
+     * Announces the cards {@code face} exiles from its caster's graveyard for delve (CR 702.66a), once its total cost
+     * is known (CR 702.66b): up to one for each generic mana of that cost, at least as many as its caster's mana
+     * couldn't pay otherwise (CR 601.2h). With no card to exile or no generic mana to pay, it exiles none unasked.
+     *
+     * @return the request with the step closed
+     * @throws CastStepStop when its caster is asked
+     */
+    private CastRequest announceDelve(GameData gameData, UUID playerId, Zone zone, Card physicalCard, Card face,
+                                      CastRequest request, boolean paysManaCost, String xPrice) {
+        CostKey key = castCosts.additionalCosts(gameData, playerId, face).stream()
+                .filter(part -> part.cost() instanceof com.github.laxika.magicalvibes.model.effect.DelveCost)
+                .map(CastCosts.PayableCost::key).findFirst().orElse(null);
+        if (key == null || request.names(key)) {
+            return request.answering(CastStep.DELVE);
+        }
+        List<Card> candidates = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
+                .filter(card -> !card.getId().equals(physicalCard.getId())).toList();
+        boolean modalX = modalOf(face) != null || physicalCard.isModalDoubleFaced() && face != physicalCard;
+        int x = modalX ? (request.modalXValue() == null ? 0 : request.modalXValue()) : request.xValue();
+        CastSource source = gameData.castSourceOf(playerId);
+        String price = source == null || source.resolution() == null ? null
+                : source.resolution().replacementManaCost();
+        String paidManaCost = paysManaCost ? null : price != null ? price : xPrice != null ? xPrice : "";
+        int modifier = castingCostService.getCastCostModifier(gameData, playerId, face, x, null, request.kicked(),
+                false);
+        int most = Math.min(candidates.size(), castingCostService.maximumDelveReduction(gameData, playerId, face, x,
+                modifier, paidManaCost));
+        if (most <= 0) {
+            return request.answering(CastStep.DELVE);
+        }
+        String cost = (paysManaCost ? gameData.baseManaCostOf(face) : paidManaCost)
+                + (request.kicked() && gameData.kickerOf(face) != null && gameData.kickerOf(face).hasManaCost()
+                ? gameData.kickerOf(face).cost() : "")
+                + String.join("", request.repeatedAdditionalCosts());
+        ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
+        var context = spendContext(gameData, playerId, potential, face, source == null ? null : source.resolution());
+        ManaCost total = new ManaCost(cost == null || cost.isBlank() ? "{0}" : cost);
+        int least = 0;
+        while (least < most && !total.canPay(potential, context, x, modifier - least)) {
+            least++;
+        }
+        int fewest = least;
+        String prompt = fewest > 0
+                ? "Choose " + fewest + " to " + most + " cards to exile from your graveyard for delve to cast "
+                + face.getName() + "."
+                : "Choose up to " + most + " cards to exile from your graveyard for delve to cast " + face.getName()
+                + ".";
+        throw new CastStepStop(request, cast -> {
+            gameData.graveyardTargetOperation.castDelve =
+                    new com.github.laxika.magicalvibes.model.GraveyardTargetOperationState.CastDelve(cast, key);
+            playerInputService.beginMultiGraveyardChoice(gameData, playerId, candidates, most, fewest, prompt);
+        });
+    }
+
+    /**
+     * {@code request} exiling {@code cardIds}, cards of its caster's graveyard, for delve under {@code key}, the delve
+     * step closed: each is named by its place in that graveyard as the cast pays it, the card cast already out of it
+     * (CR 601.2a).
+     */
+    static CastRequest withDelve(GameData gameData, GameData.SpellCastReplay cast, CostKey key, List<UUID> cardIds) {
+        List<Card> graveyard = gameData.playerGraveyards.getOrDefault(cast.player().getId(), List.of()).stream()
+                .filter(card -> !card.getId().equals(cast.castCardId())).toList();
+        List<Integer> indices = new ArrayList<>();
+        for (UUID cardId : cardIds) {
+            int index = -1;
+            for (int i = 0; i < graveyard.size(); i++) {
+                if (graveyard.get(i).getId().equals(cardId)) {
+                    index = i;
+                }
+            }
+            if (index < 0) {
+                throw new IllegalStateException("The card is no longer in the graveyard");
+            }
+            indices.add(index);
+        }
+        CastRequest answered = cast.request().answering(CastStep.DELVE);
+        return indices.isEmpty() ? answered
+                : answered.toBuilder().pay(CostPayment.graveyardCards(key, indices)).build();
     }
 
     /**

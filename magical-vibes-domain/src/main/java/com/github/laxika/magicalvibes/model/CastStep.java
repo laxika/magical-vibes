@@ -21,10 +21,22 @@ public enum CastStep {
     COST_WAY,
     /** Whether its kicker is paid (CR 601.2b, 702.33). */
     KICKER,
+    /**
+     * How many times it pays each of its additional costs that may be paid any number of times, or once each (a
+     * multikicker, replicate, "[A] and/or [B]" kicker or offspring: CR 601.2b, 702.33c, 702.56a).
+     */
+    REPEATS,
     /** The value of the X in its cost (CR 601.2b, 107.3). */
     X,
     /** Its targets (CR 601.2c). */
     TARGETS,
+    /** The card it reveals from its caster's hand for an additional cost, or, for an optional one, none (CR 601.2b). */
+    REVEAL,
+    /**
+     * The cards it exiles from its caster's graveyard for delve, each paying for one generic mana of its total cost
+     * (CR 702.66a, 702.66b).
+     */
+    DELVE,
     /**
      * Its payment, asked only when the mana its caster has can't pay its total cost but their mana abilities could
      * add more: they activate them, then pay or don't cast it (CR 601.2g, 601.2h, 605.3a).

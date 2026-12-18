@@ -182,7 +182,7 @@ class QuistisTrepeTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("The cheapest tier is cast for the mana cost alone")
+    @DisplayName("The only tier its mana can pay beside the mana cost is cast for the mana cost alone, unasked")
     void cheapestTierCastsForTheManaCostAlone() {
         FireMagic fireMagic = new FireMagic();
         harness.setGraveyard(player1, List.of(fireMagic));
@@ -190,7 +190,13 @@ class QuistisTrepeTest extends BaseCardTest {
         harness.setHand(player1, List.of(new QuistisTrepe()));
         harness.addMana(player1, ManaColor.BLUE, 4);
 
-        castFromGraveyardWithMode(fireMagic, "Fire -");
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        harness.handleMultipleCardsChosen(player1, List.of(fireMagic.getId()));
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        // One blue mana is left: Fire's {0} tier is the only one it can pay, so no tier is asked (CR 702.183a).
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
         harness.passBothPriorities();
 
         Permanent giant = gd.playerBattlefields.get(player2.getId()).stream()

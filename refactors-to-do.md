@@ -481,6 +481,33 @@ divides 2 damage among one or two targets, CR 601.2d); every other split card's 
 - Card tests that answered the legacy half and target questions for Fire now answer the session's division; Start //
   Fire's tests got display names and a resolution cast through Invoke Calamity.
 
+Run 6m (2026-12-18): the session asks five more additional costs, so cards with them leave the legacy casts on every
+route that gates on `SpellCastingService.sessionCasts` (`sessionAsksCastCost`).
+- Spree and tiered costs (21 and 6 cards): the mode step already offered only modes whose own cost could be paid, and the
+  pipeline pays the mode mana on a free cast too, so only the gate held them back (CR 702.172a, 702.183a).
+- Costs paid any number of times or once in mana (`RepeatableAdditionalManaCost` without graveyard or hand cards and not
+  `additionalCostPerExtraTarget`: multikicker, replicate, the Battlemages' and Urborg Lhurgoyf's "[A] and/or [B]"
+  kickers, offspring): a new `CastStep.REPEATS` after the kicker, each payment option asked in turn
+  (`CastAnnouncer.repeatQuestion` / `nextRepeat`), bounded by the mana window beside the price, kicker and earlier
+  options; a spell targeting exactly X (Primitive Justice) gets X = payments + 1, capped by its legal targets. The
+  target step now checks an exactly-X spell's targets against X (`legalTargetCount`); it read the group's sanity cap.
+- The card revealed from hand (`CastStep.REVEAL`, `announceReveal`): Scaleguard Sentinels and the other optional
+  Dragon reveals are offered "Don't reveal a card"; Living Destiny's mandatory reveal names a single card name unasked.
+  A cascaded Scaleguard Sentinels is now offered its reveal (`ScaleguardSentinelsTest`).
+- Delve (`CastStep.DELVE`, `announceDelve`, after the targets, CR 702.66b): a `MultiGraveyardChoice` up to
+  `maximumDelveReduction` and at least what the mana window can't pay; the answer waits in
+  `GraveyardTargetOperationState.castDelve` (deep-copied) and `CastSessionService.answerDelve` names graveyard indices
+  as the cast pays them, the cast card out of its graveyard. The AI delves its least valuable cards.
+- `unnamedSourceCastCost` now also asks a single sacrifice, discard or behold beside the costs above.
+- Still legacy: repeatable costs that exile or discard per payment (squad-like `graveyardExile`, `withDiscard`) or buy
+  a target per payment (Strength of the Tajuru, Comet Storm), and every cost that takes several objects (tap several,
+  exile several graveyard cards, collect evidence, casualty, teamwork, discard X, put counters, return to hand), pay
+  life, and kickers with {X} or a non-mana cost. A cost a permanent grants (a granted delve or replicate) is asked only
+  when the card's own costs let the session cast it.
+- Pre-existing, left alone: the hand pipeline's "X must be 1 + payments" check for Primitive Justice compares a group's
+  `getMinTargets()` to `getMaxTargets()`, which differ for an exactly-X group, so it never fires (`isExactlyXScaled`
+  is the right test).
+
 Family A is too big for one run. Its order: **2a** the session prerequisites: done (payment step, price, kicker on free
 casts, `CastSource.Library`, kicker before modes, cost way). **2b** a follow-up that carries family A's riders (the "if
 you don't" destination: library top, bottom, shuffled in, stays exiled, hand; haste; sacrifice at the end step; discover
@@ -497,9 +524,9 @@ read by the pipeline. The shared supports are `FreeCastTargetSupport` (259 lines
 `FreeCastCostAnnouncementSupport` (904) and `FreeCastCostIncreaseSupport` (420); about 12.6k lines in all.
 
 **Why it matters.** A resolution cast can do less than a hand cast, and each route refuses different things.
-- Only the hand pipeline knows `RevealCardFromHandCost`: a cascaded or otherwise free-cast Scaleguard Sentinels (Orator
-  of Ojutai, Silumgar's Scorn, Foul-Tongue Invocation) is never offered its optional reveal, and the exile queue's
-  whitelist refuses the card as uncastable. Any other cost type outside the whitelist is refused the same way.
+- Only the hand pipeline knew `RevealCardFromHandCost`: a cascaded or otherwise free-cast Scaleguard Sentinels (Orator
+  of Ojutai, Silumgar's Scorn, Foul-Tongue Invocation) was never offered its optional reveal (fixed in run 6m: the
+  session asks it). Any other cost type outside the exile queue's whitelist is still refused as uncastable.
 - `castCardFromLibraryWhileSearching` threw "additional cast cost is not supported" and stacked the spell with no
   targets (fixed in run 2c: the search casts go through the session).
 - Each route asks a different set of cast prohibitions: `resolutionCastProhibited`, `freeCastRefusal`,
@@ -521,7 +548,7 @@ put-back code).
 
 Order, one run each: the session skeleton, proven by moving the existing pipeline resolution casts onto it (`ExileResolutionCastSupport`
 first); A (library and
-cascade); C + D (D done in run 3a, C in run 3b, each with legacy leftovers); B + F (F and B's hand offers in run 4a, B's graveyard offers in run 4b, its graveyard plays in run 4c, its library-top cast in run 4d, its miracle cast in run 4e, its madness cast in run 4f, its outside-the-game casts in run 4g, its suspend-cost cast in run 4h, X for a price in run 6a, division in runs 6b and 6c, life as a price in run 6d, another player's sideboard in run 6e, the command zone in run 6f, revealed cards in run 6g, madness with life in run 6h, suspend X in run 6i, Word of Command in run 6j, B's other routes later); E (the session side and F, D, C in run 5a, A and B in run 5b, the routes without a session cast later); then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
+cascade); C + D (D done in run 3a, C in run 3b, each with legacy leftovers); B + F (F and B's hand offers in run 4a, B's graveyard offers in run 4b, its graveyard plays in run 4c, its library-top cast in run 4d, its miracle cast in run 4e, its madness cast in run 4f, its outside-the-game casts in run 4g, its suspend-cost cast in run 4h, X for a price in run 6a, division in runs 6b and 6c, life as a price in run 6d, another player's sideboard in run 6e, the command zone in run 6f, revealed cards in run 6g, madness with life in run 6h, suspend X in run 6i, Word of Command in run 6j, spree, tiered, repeatable mana, reveal and delve costs in run 6m, B's other routes later); E (the session side and F, D, C in run 5a, A and B in run 5b, the routes without a session cast later); then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
 `FreeCastCostAnnouncementSupport`, `FreeCastCostIncreaseSupport`, the duplicated mode code and the `freeCast*` fields,
 collapse the prohibitions into `canCastDuringResolution`, and rewrite the free-cast entries of `casting-stack.md`.
 Estimated net deletion 6–9k lines. Players see the same prompts as today; no wire or frontend change (that is 73a, 73b).

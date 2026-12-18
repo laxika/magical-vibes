@@ -85,6 +85,10 @@ public class GraveyardTargetOperationState {
      * graveyard its additional cost exiles: an "exile N cards from your graveyard" cost, or a forage when
      * {@code forage} (CR 701.61a). The cast goes on once they are exiled.
      */
+    /** A cast waiting for the graveyard cards it exiles for delve, named for its cost {@code key}. */
+    public record CastDelve(GameData.SpellCastReplay cast, CostKey key) {
+    }
+
     public record FreeCastGraveyardExileContext(StackEntry entry, int count, boolean forage) {
     }
 
@@ -105,6 +109,11 @@ public class GraveyardTargetOperationState {
      * the answer makes it again with them announced. Null otherwise.
      */
     public GameData.SpellCastReplay stoppedCast;
+    /**
+     * The cast that stopped before paying anything to ask which graveyard cards it exiles for delve, under the key of
+     * its delve cost (CR 702.66a); the answer makes it again with them named. Null otherwise.
+     */
+    public CastDelve castDelve;
     /**
      * The prepared spell a cast made while something resolves paused to ask for its graveyard targets (CR 601.2c);
      * the answer names them on it and the cast goes on with its additional costs. Null when no such cast waits.
