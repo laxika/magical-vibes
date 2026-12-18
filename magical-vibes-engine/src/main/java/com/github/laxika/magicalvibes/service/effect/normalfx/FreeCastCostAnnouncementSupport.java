@@ -104,9 +104,6 @@ public class FreeCastCostAnnouncementSupport {
     private CastCardWithoutPayingManaCostIfAbleEffectHandler castCardWithoutPayingManaCostIfAbleEffectHandler;
     @Autowired
     @Lazy
-    private SplitCardCastSupport splitCardCastSupport;
-    @Autowired
-    @Lazy
     private com.github.laxika.magicalvibes.service.effect.mayfx.CopyImprintedCardAndMayCastCopyHandler
             copyImprintedCardAndMayCastCopyHandler;
     @Autowired
@@ -890,8 +887,6 @@ public class FreeCastCostAnnouncementSupport {
         switch (paused.modeChoice()) {
             case ChoiceContext.ExileFreeCastModeChoice choice ->
                     exileFreeCastQueueSupport.handleModeChoice(gameData, player, paused.chosenLabel(), choice);
-            case ChoiceContext.SplitFreeCastHalfChoice choice ->
-                    splitCardCastSupport.handleHalfChoice(gameData, player, paused.chosenLabel(), choice);
             case ChoiceContext.LibraryFreeCastModeChoice choice ->
                     mayCastHandlerService.completeLibraryFreeCastModeChoice(gameData, player, paused.chosenLabel(),
                             choice);

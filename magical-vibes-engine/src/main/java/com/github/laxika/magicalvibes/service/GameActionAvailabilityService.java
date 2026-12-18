@@ -15,7 +15,6 @@ import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.effect.HandCastCardCharacteristicsService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
@@ -27,6 +26,7 @@ import org.springframework.stereotype.Service;
 import java.util.*;
 import java.util.function.Predicate;
 import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
+import com.github.laxika.magicalvibes.service.spell.SplitCards;
 
 /**
  * Pure rules query for actions a player can legally take from the current authoritative state.
@@ -1818,15 +1818,15 @@ public class GameActionAvailabilityService {
 
     /**
      * Each card of {@code graveyard} with the characteristics it may be cast as: a split card cast for its mana cost
-     * as either half, each with its own characteristics ({@link SplitCardCastSupport#castableHalves}); an aftermath
+     * as either half, each with its own characteristics ({@link SplitCards#castableHalves}); an aftermath
      * split card, whose graveyard half is cast as its flashback, and any other card as itself.
      */
     private static List<GraveyardCastCandidate> graveyardCastCandidates(List<Card> graveyard) {
         List<GraveyardCastCandidate> candidates = new ArrayList<>();
         for (int i = 0; i < graveyard.size(); i++) {
             Card card = graveyard.get(i);
-            List<Card> halves = SplitCardCastSupport.isSplitCard(card) && !card.isAftermathSplitCard()
-                    ? SplitCardCastSupport.castableHalves(card) : List.of(card);
+            List<Card> halves = SplitCards.isSplitCard(card) && !card.isAftermathSplitCard()
+                    ? SplitCards.castableHalves(card) : List.of(card);
             for (Card half : halves) {
                 candidates.add(new GraveyardCastCandidate(i, half));
             }

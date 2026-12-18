@@ -10,13 +10,11 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.SpellFace;
-import com.github.laxika.magicalvibes.model.SplitCardCast;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CastCardWithoutPayingManaCostIfAbleEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -34,6 +32,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
+import com.github.laxika.magicalvibes.service.spell.SplitCards;
 
 /**
  * Resolves {@link CastCardWithoutPayingManaCostIfAbleEffect}: the card its subject names is cast by the player whose
@@ -62,9 +61,6 @@ public class CastCardWithoutPayingManaCostIfAbleEffectHandler implements NormalE
     @Autowired
     @Lazy
     private InputCompletionService inputCompletionService;
-    @Autowired
-    @Lazy
-    private SplitCardCastSupport splitCardCastSupport;
     @Autowired
     @Lazy
     private LibraryChoiceHandlerService libraryChoiceHandlerService;
@@ -150,15 +146,12 @@ public class CastCardWithoutPayingManaCostIfAbleEffectHandler implements NormalE
      * Casts {@code card} from its caster's hand through the cast session (CR 608.2g), as any of its spell faces whose
      * additional costs can be paid (CR 712.8c, 716.3a), a split card's halves each judged alone (CR 709.3a), or both
      * halves fused (CR 702.102a), without paying its mana cost; a card that isn't cast stays in
-     * the hand. Returns false, casting nothing, for a card with a cost the session doesn't ask
-     * ({@link SpellCastingService#sessionAsksEveryCastCostOfEveryFace}), a modal double-faced card whose face is a mode
-     * of its spell, and a card with no face whose additional costs can be paid, which the legacy cast below makes or
-     * logs.
+     * the hand. Returns false, casting nothing, for a card the session doesn't cast
+     * ({@link SpellCastingService#sessionCasts}) and a card with no face whose additional costs can be paid, which the
+     * legacy cast below makes or logs.
      */
     private boolean castThroughSession(GameData gameData, Player caster, Card card) {
-        if (!SpellCastingService.sessionAsksEveryCastCostOfEveryFace(card)
-                || card.isModalDoubleFaced()
-                && card.getSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal)) {
+        if (!SpellCastingService.sessionCasts(card)) {
             return false;
         }
         java.util.Set<SpellFace> faces = java.util.EnumSet.noneOf(SpellFace.class);
@@ -191,13 +184,9 @@ public class CastCardWithoutPayingManaCostIfAbleEffectHandler implements NormalE
         if (castThroughSession(gameData, caster, card)) {
             return;
         }
-        if (SplitCardCastSupport.isSplitCard(card)) {
-            hand.remove(cardIndex);
-            if (!splitCardCastSupport.begin(gameData, new SplitCardCast(casterId, card, Zone.HAND, cardIndex,
-                    casterId, false, Integer.MAX_VALUE, null, null))) {
-                gameLogService.append(gameData, GameLog.builder().card(card)
-                        .text(" has no half that can be cast and stays in " + playerName + "'s hand.").build());
-            }
+        if (SplitCards.isSplitCard(card)) {
+            gameLogService.append(gameData, GameLog.builder().card(card)
+                    .text(" has no half that can be cast and stays in " + playerName + "'s hand.").build());
             return;
         }
         if (!libraryChoiceHandlerService.canCastRevealedFromHandWithoutPaying(gameData, casterId, card)) {

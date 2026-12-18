@@ -245,9 +245,6 @@ public class ChoiceHandlerService {
     private com.github.laxika.magicalvibes.service.effect.normalfx.ExileReducedCastSupport
             exileReducedCastSupport;
 
-    @Autowired @Lazy
-    private com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport
-            splitCardCastSupport;
 
     @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.PutCountersEffectHandler
@@ -1261,18 +1258,6 @@ public class ChoiceHandlerService {
         }
         if (colorChoice.context() instanceof ChoiceContext.LibraryCastModeChoice ctx) {
             libraryChoiceHandlerService.handleLibraryCastModeChoice(gameData, player, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.SplitFreeCastHalfChoice ctx) {
-            splitCardCastSupport.handleHalfChoice(gameData, player, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.SplitCastXValueChoice ctx) {
-            splitCardCastSupport.handleXValueChoice(gameData, player, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.SplitFreeCastMoreTargetsChoice ctx) {
-            splitCardCastSupport.handleMoreTargetsChoice(gameData, player, colorName, ctx);
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.ExileFreeCastModeChoice ctx) {

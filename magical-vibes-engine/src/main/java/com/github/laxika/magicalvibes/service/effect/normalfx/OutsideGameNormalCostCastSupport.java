@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.SplitCardCast;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.text.GameText;
@@ -48,8 +47,7 @@ import org.springframework.beans.factory.annotation.Autowired;
  * ({@link #castThroughSession}): each face that is an instant or sorcery spell may be cast, judged by its own
  * characteristics (CR 709.3a, 712.8c, 716.3a), its caster announcing its modes, with the one more mode the
  * permission gives, kicker, X and targets as the cast asks for them. A card with a cost the session doesn't ask stays
- * on the legacy cast below: a split card through {@link SplitCardCastSupport}, X announced before its targets
- * (CR 601.2b).
+ * on the legacy cast below, X announced before its targets (CR 601.2b).
  */
 @Slf4j
 @Component
@@ -64,7 +62,6 @@ public class OutsideGameNormalCostCastSupport {
     private final InputCompletionService inputCompletionService;
     private final ExileCastTargetSupport exileCastTargetSupport;
     private final SpellCastingService spellCastingService;
-    private final SplitCardCastSupport splitCardCastSupport;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final PotentialManaService potentialManaService;
     private final CastingCostService castingCostService;
@@ -83,7 +80,6 @@ public class OutsideGameNormalCostCastSupport {
                                             @Lazy InputCompletionService inputCompletionService,
                                             ExileCastTargetSupport exileCastTargetSupport,
                                             @Lazy SpellCastingService spellCastingService,
-                                            @Lazy SplitCardCastSupport splitCardCastSupport,
                                             @Lazy InteractionHandlerRegistry interactionHandlerRegistry,
                                             @Lazy PotentialManaService potentialManaService,
                                             @Lazy CastingCostService castingCostService) {
@@ -92,7 +88,6 @@ public class OutsideGameNormalCostCastSupport {
         this.inputCompletionService = inputCompletionService;
         this.exileCastTargetSupport = exileCastTargetSupport;
         this.spellCastingService = spellCastingService;
-        this.splitCardCastSupport = splitCardCastSupport;
         this.interactionHandlerRegistry = interactionHandlerRegistry;
         this.potentialManaService = potentialManaService;
         this.castingCostService = castingCostService;
@@ -154,20 +149,6 @@ public class OutsideGameNormalCostCastSupport {
             gameLogService.append(gameData, GameLog.cardThen(card,
                     " can't be cast right now and stays outside the game."));
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-
-        if (!asModalBackFace && SplitCardCastSupport.isSplitCard(card)) {
-            List<Card> outsideGame = OutsideGameCards.view(gameData, player.getId());
-            int index = outsideGame.indexOf(card);
-            outsideGame.remove(index);
-            if (!splitCardCastSupport.begin(gameData, new SplitCardCast(player.getId(), card, Zone.OUTSIDE_GAME,
-                    index, player.getId(), false, Integer.MAX_VALUE, null, null)
-                    .payingManaCost(false).from(new SplitCardCast.OutsideGameCast(false)))) {
-                gameLogService.append(gameData, GameLog.cardThen(card,
-                        " has no half that can be cast and stays outside the game."));
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            }
             return;
         }
 

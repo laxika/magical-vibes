@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.effect.mayfx;
 
-import com.github.laxika.magicalvibes.model.SplitCardCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -31,7 +30,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSuppo
 import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileNormalCostCopySupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -74,9 +72,6 @@ public class CopyImprintedCardAndMayCastCopyHandler implements MayEffectHandlerB
     private final SpellCastingService spellCastingService;
     private final ExileNormalCostCopySupport exileNormalCostCopySupport;
     private final CastCosts castCosts;
-    @Autowired
-    @Lazy
-    private SplitCardCastSupport splitCardCastSupport;
     @Autowired
     @Lazy
     private InteractionHandlerRegistry interactionHandlerRegistry;
@@ -184,17 +179,6 @@ public class CopyImprintedCardAndMayCastCopyHandler implements MayEffectHandlerB
             // "By paying {N} rather than paying its mana cost": the alternative cost replaces its mana cost (CR 118.9).
             gameData.setExilePlayCostModifier(copy.getId(),
                     new ExilePlayCostModifier(player.getId(), null, 0, effect.alternativeManaCost()));
-        }
-        if (SplitCardCastSupport.isSplitCard(copy)) {
-            if (!splitCardCastSupport.beginFromExile(gameData, player.getId(), copy,
-                    !effect.withoutPayingManaCost(),
-                    SplitCardCast.ExileCast.ofCopy().losingLifeOnCast(effect.lifeLossOnCast()), Integer.MAX_VALUE,
-                    effect.afterSuccessfulCastEffect(), ability.sourcePermanentId())) {
-                gameLogService.append(gameData, GameLog.cardThen(copy,
-                        " has no half that can be cast and the copy ceases to exist."));
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            }
-            return;
         }
         if (effect.withoutPayingManaCost() && effect.alternativeManaCost() == null
                 && ExileFreeCastSupport.castsModalBackFaceWithoutMode(copy)) {

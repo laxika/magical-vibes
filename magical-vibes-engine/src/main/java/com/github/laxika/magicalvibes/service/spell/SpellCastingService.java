@@ -201,7 +201,6 @@ import com.github.laxika.magicalvibes.service.effect.WaterbendPaymentService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PerpetuallyBecomeCreatureEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -1759,7 +1758,7 @@ public class SpellCastingService {
                                              List<Integer> chosenModeIndices,
                                              List<ChooseOneEffect.ChooseOneOption> chosenModes,
                                              Boolean castFromOwnHand) {
-        boolean fused = chosenModeIndices.stream().anyMatch(index -> SplitCardCastSupport.isFusedMode(card, index));
+        boolean fused = chosenModeIndices.stream().anyMatch(index -> SplitCards.isFusedMode(card, index));
         if (fused && !card.hasKeyword(Keyword.FUSE)) {
             throw new IllegalStateException("This card has no fuse ability");
         }
@@ -3115,13 +3114,14 @@ public class SpellCastingService {
 
     /**
      * {@code request} casting {@code face} with X 0, a modal double-faced card's back face still selected by its X
-     * field (CR 712.8b).
+     * field (CR 712.8b) and a modal spell's modes, a split card's half among them, by theirs (CR 700.2, 709.3).
      */
     private static CastRequest requestWithoutX(Card face, CastRequest request) {
         if (request.modalXValue() != null) {
             return request.toBuilder().modalXValue(null).build();
         }
-        if (face.isModalDoubleFaced() && face.getBackFaceCard() != null && request.xValue() == 1) {
+        if (face.isModalDoubleFaced() && face.getBackFaceCard() != null && request.xValue() == 1
+                || CastAnnouncer.modalOf(face) != null) {
             return request;
         }
         return request.toBuilder().xValue(0).build();
@@ -4234,7 +4234,7 @@ public class SpellCastingService {
 
         // A permission to cast a modal card from outside the game may let it choose one more mode; a split card's
         // halves are no modes of a modal spell (CR 709.3).
-        if (castSource instanceof CastSource.OutsideGame outside && !SplitCardCastSupport.isSplitCard(card)
+        if (castSource instanceof CastSource.OutsideGame outside && !SplitCards.isSplitCard(card)
                 && gameData.mayChooseAdditionalModeFromOutsideGame(outside.cardId())) {
             expandOutsideGameModalModeSelection(filteredSpellEffects);
         }
@@ -11872,6 +11872,11 @@ public class SpellCastingService {
                 && xValue != 0 && gameData.manaCostOf(face) != null && gameData.manaCostOf(face).hasX()) {
             throw new IllegalStateException("X must be 0 when the spell's mana cost isn't paid");
         }
+        if (source.resolution().anyManaType()) {
+            // "You may spend mana as though it were mana of any type to cast that spell" (CR 609.4b).
+            manaSpendRules.allowForCast(gameData, playerId,
+                    ManaSpendPermissions.of(AnyManaSpending.AS_THOUGH_ANY_COLOR));
+        }
         return new ZoneCardCastUse(card, ownerId, priceManaCost, zone);
     }
 
@@ -12929,7 +12934,6 @@ public class SpellCastingService {
                 && gameData.turnNumber > entry.exiledTurnNumber();
     }
 
-    /** Whether a permission lets {@code playerId} cast the exiled card {@code cardId} by paying life equal to its mana value. */
     /**
      * Whether a permission lets {@code playerId} cast the exiled card {@code cardId} by paying life equal to its mana
      * value rather than its mana cost (Bismuth Mindrender, Eye of Duskmantle).
@@ -12958,13 +12962,15 @@ public class SpellCastingService {
 
     /**
      * The way the permission to cast the exiled card, or the grant of the permission to cast the graveyard card, of the
-     * cast in progress lets mana be spent on it ({@link #graveyardManaSpending}), or {@link AnyManaSpending#NONE} for
-     * another cast.
+     * cast in progress lets mana be spent on it ({@link #graveyardManaSpending}), of any type for a cast an effect makes
+     * that says so (CR 609.4b), or {@link AnyManaSpending#NONE} for another cast.
      */
     private AnyManaSpending exileManaSpending(GameData gameData, UUID playerId) {
         return switch (gameData.castSourceOf(playerId)) {
             case CastSource.Exile exile -> castingPermissionService.anyManaSpending(gameData, playerId, exile.cardId());
             case CastSource.Graveyard graveyard -> graveyardManaSpending(graveyard);
+            case CastSource source when source.resolution() != null && source.resolution().anyManaType() ->
+                    AnyManaSpending.ANY_TYPE;
             case null, default -> AnyManaSpending.NONE;
         };
     }
@@ -13345,8 +13351,10 @@ public class SpellCastingService {
 
     /**
      * Whether the cast session announces every division of an amount among {@code face}'s targets (CR 601.2d), cast
-     * kicked or not ({@link CastAnnouncer#sessionDivision}); a modal spell that divides, in a mode or not, has no
-     * session division.
+     * kicked or not ({@link CastAnnouncer#sessionDivision}). A modal spell's mode that divides is announced only when
+     * the spell chooses exactly one mode ({@link CastAnnouncer#choosesOneMode}: Fire // Ice's Fire), the mode's
+     * division judged as a spell's own; a modal spell that divides outside its modes, or in a mode it may choose with
+     * another, has none.
      */
     private static boolean sessionAnnouncesEveryDivision(Card face) {
         List<CardEffect> effects = face.getCastingCostsAndSpellEffects();
@@ -13354,9 +13362,16 @@ public class SpellCastingService {
             return !EffectResolution.needsDamageDistribution(effects) && effects.stream()
                     .filter(ChooseOneEffect::isCastersModal)
                     .map(ChooseOneEffect.class::cast)
-                    .flatMap(modal -> modal.options().stream())
-                    .noneMatch(option -> EffectResolution.needsDamageDistribution(option.effectsForSelection()));
+                    .allMatch(modal -> modal.options().stream().allMatch(option -> !EffectResolution
+                            .needsDamageDistribution(option.effectsForSelection())
+                            || CastAnnouncer.choosesOneMode(modal)
+                            && announcesEveryDivision(face, option.effectsForSelection())));
         }
+        return announcesEveryDivision(face, effects);
+    }
+
+    /** Whether every division {@code effects}, cast kicked or not, make is one the session announces. */
+    private static boolean announcesEveryDivision(Card face, List<CardEffect> effects) {
         for (boolean kicked : new boolean[] {false, true}) {
             List<CardEffect> asCast = EffectResolution.resolveEffects(effects, kicked, null);
             if (EffectResolution.needsDamageDistribution(asCast)
@@ -13382,12 +13397,12 @@ public class SpellCastingService {
     }
 
     /**
-     * Whether the cast session casts {@code card} for an effect that resolves: it asks every cost of every face
-     * ({@link #sessionAsksEveryCastCostOfEveryFace}), and the card isn't a modal double-faced card whose face is a mode
-     * of its spell, which a legacy cast makes.
+     * Whether the cast session casts {@code card} for an effect that resolves: a split card, which only the session
+     * casts (CR 709.3), or a card it asks every cost of every face of ({@link #sessionAsksEveryCastCostOfEveryFace})
+     * that isn't a modal double-faced card whose face is a mode of its spell, which a legacy cast makes.
      */
     public static boolean sessionCasts(Card card) {
-        return sessionAsksEveryCastCostOfEveryFace(card) && !(card.isModalDoubleFaced()
+        return SplitCards.isSplitCard(card) || sessionAsksEveryCastCostOfEveryFace(card) && !(card.isModalDoubleFaced()
                 && card.getSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal));
     }
 

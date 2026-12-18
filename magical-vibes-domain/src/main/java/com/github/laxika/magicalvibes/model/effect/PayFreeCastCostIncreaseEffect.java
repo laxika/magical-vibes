@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.FreeCastKickerOffer;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.SpellFace;
-import com.github.laxika.magicalvibes.model.SplitCardCast;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -32,7 +31,7 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
 
     /** The cast flow the payment paused. */
     public sealed interface PausedCast permits ExileCast, QueueCast, HandCast, HandOfferCast, LibraryCast,
-            RevealedCast, SplitCast, LibraryTopCast, GraveyardCardCast, GraveyardPlay, AfterTargets,
+            RevealedCast, LibraryTopCast, GraveyardCardCast, GraveyardPlay, AfterTargets,
             AfterGraveyardTargets, AfterModes, QueueEntryCast, CopyCast, ParadigmCast, GraveyardCastMana {
 
         /**
@@ -295,8 +294,10 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
         HAND,
         /** Its owner's graveyard, where it still is. */
         STAYS_IN_GRAVEYARD,
-        /** Its owner's graveyard, from exile (madness, CR 702.35a). */
+        /** Its owner's graveyard, from exile (madness, CR 702.35a) or a library. */
         GRAVEYARD,
+        /** Exile, from its owner's library (the top card an offer looked at). */
+        EXILED,
         /** Outside the game, where it still is. */
         STAYS_OUTSIDE_GAME,
         /** The command zone, where it still is. */
@@ -315,18 +316,6 @@ public record PayFreeCastCostIncreaseEffect(UUID cardId, Zone zone, PausedCast p
         public RevealedCast {
             Objects.requireNonNull(ownerId, "ownerId");
             cardsToBottom = cardsToBottom == null ? null : List.copyOf(cardsToBottom);
-        }
-    }
-
-    /** A split card's chosen half, with its targets chosen, about to be put onto the stack. */
-    public record SplitCast(SplitCardCast.Targeting targeting) implements PausedCast {
-        public SplitCast {
-            Objects.requireNonNull(targeting, "targeting");
-        }
-
-        @Override
-        public int baseGenericCost() {
-            return targeting.cast().baseGenericCost();
         }
     }
 

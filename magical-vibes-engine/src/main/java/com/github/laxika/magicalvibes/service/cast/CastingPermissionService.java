@@ -100,7 +100,6 @@ import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport;
 import com.github.laxika.magicalvibes.service.effect.staticfx.StaticEffectConditionResolver;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import java.util.ArrayList;
@@ -118,6 +117,7 @@ import org.springframework.stereotype.Component;
 import com.github.laxika.magicalvibes.model.effect.MayCastTopInstantOrSorceryFromGraveyardUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantFlashToNextMatchingSpellEffect;
 import com.github.laxika.magicalvibes.model.rules.ZoneMoveHistory;
+import com.github.laxika.magicalvibes.service.spell.SplitCards;
 
 /**
  * Single source of truth for whether a player may cast a given spell: per-turn spell limits,
@@ -1088,13 +1088,13 @@ public class CastingPermissionService {
     /**
      * {@link #canCastDuringResolution(GameData, UUID, Card)} for a card offered as a whole, before a half or a land
      * play is chosen: a land is played, not cast, and the halves of a split card are each judged as they are offered
-     * (CR 709.3a, {@code SplitCardCastSupport}), so only the player-level checks apply to the whole split card.
+     * (CR 709.3a, by the cast session), so only the player-level checks apply to the whole split card.
      */
     public boolean mayBeginCastDuringResolution(GameData gameData, UUID playerId, Card card) {
         if (card.hasType(CardType.LAND)) {
             return true;
         }
-        return SplitCardCastSupport.isSplitCard(card)
+        return SplitCards.isSplitCard(card)
                 ? canCastDuringResolution(gameData, playerId)
                 : canCastDuringResolution(gameData, playerId, card);
     }

@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.SplitCardCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
@@ -45,6 +44,7 @@ import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
+import com.github.laxika.magicalvibes.service.spell.SplitCards;
 
 /**
  * Casts a real (non-copy) card that already sits in exile "without paying its mana cost", choosing a
@@ -76,8 +76,6 @@ public class ExileFreeCastSupport {
     private SpellCastingService spellCastingService;
     @org.springframework.beans.factory.annotation.Autowired @Lazy
     private ExileFreeCastQueueSupport exileFreeCastQueueSupport;
-    @org.springframework.beans.factory.annotation.Autowired @Lazy
-    private SplitCardCastSupport splitCardCastSupport;
     @org.springframework.beans.factory.annotation.Autowired @Lazy
     private FreeCastCostIncreaseSupport freeCastCostIncreaseSupport;
     @org.springframework.beans.factory.annotation.Autowired @Lazy
@@ -247,8 +245,8 @@ public class ExileFreeCastSupport {
      */
     public boolean admitsSomeSpell(GameData gameData, UUID playerId, Card card,
                                    java.util.function.Predicate<Card> admits) {
-        if (SplitCardCastSupport.isSplitCard(card)) {
-            return !splitCardCastSupport.modesMatching(gameData, card, playerId, admits).isEmpty();
+        if (SplitCards.isSplitCard(card)) {
+            return !exileFreeCastQueueSupport.splitModesMatching(gameData, card, playerId, admits).isEmpty();
         }
         return !admittedSpellFaces(gameData, card, Integer.MAX_VALUE, admits).isEmpty();
     }
@@ -322,7 +320,7 @@ public class ExileFreeCastSupport {
                 haste(grantHaste, false), returnToHandIfUnable, true, baseGenericCost)) {
             return;
         }
-        if (SplitCardCastSupport.isSplitCard(card)) {
+        if (SplitCards.isSplitCard(card)) {
             castSplitCard(gameData, player, card, returnToHandIfUnable, true, maxManaValue, admits, baseGenericCost);
             return;
         }
@@ -434,7 +432,7 @@ public class ExileFreeCastSupport {
             if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
-        if (face == 0 && SplitCardCastSupport.isSplitCard(physicalCard)) {
+        if (face == 0 && SplitCards.isSplitCard(physicalCard)) {
             castSplitCard(gameData, player, physicalCard, returnToHandIfUnable, completeInput, Integer.MAX_VALUE,
                     null, baseGenericCost);
             return;
@@ -727,31 +725,27 @@ public class ExileFreeCastSupport {
     }
 
     /**
-     * Casts an exiled split card as one half, chosen with its targets before it is put onto the stack
-     * (CR 709.3); only a half whose mana value is at most {@code maxManaValue} and that {@code admits} accepts (any
-     * when null) is offered, judged alone (CR 709.3a).
+     * Casts an exiled split card as one half, chosen with its targets before it is put onto the stack, through the cast
+     * session (CR 709.3); only a half whose mana value is at most {@code maxManaValue} and that {@code admits} accepts
+     * (any when null) is offered, judged alone (CR 709.3a). With no half to cast, it stays exiled, or is put into its
+     * owner's hand when {@code returnToHandIfUnable}.
      */
     private void castSplitCard(GameData gameData, Player player, Card card, boolean returnToHandIfUnable,
                                boolean completeInput, int maxManaValue, java.util.function.Predicate<Card> admits,
                                int baseGenericCost) {
-        SplitCardCast.ExileCast exileCast = returnToHandIfUnable
-                ? SplitCardCast.ExileCast.ofCard().puttingIntoHandIfNotCast()
-                : SplitCardCast.ExileCast.ofCard();
-        if (!castingPermissionService.canCastDuringResolution(gameData, player.getId())) {
-            if (returnToHandIfUnable) returnExiledCardToHand(gameData, card.getId());
-            if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        ExiledCardEntry exiled = gameData.findExiledCard(card.getId());
+        if (exiled != null && castThroughSession(gameData, player, exiled, maxManaValue,
+                admits == null ? face -> true : admits, GameData.ResolutionCastFollowUp.Haste.NONE,
+                returnToHandIfUnable, completeInput, baseGenericCost)) {
             return;
         }
-        List<Integer> admittedHalves = admits == null ? null
-                : splitCardCastSupport.modesMatching(gameData, card, player.getId(), admits);
-        if (!splitCardCastSupport.beginFromExile(gameData, player.getId(), card, false, exileCast, maxManaValue,
-                null, null, baseGenericCost, admittedHalves)) {
-            if (!returnToHandIfUnable) {
-                gameLogService.append(gameData, GameLog.cardThenUnlessHidden(gameData, card,
-                        " has no half that can be cast and stays exiled."));
-            }
-            if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        if (returnToHandIfUnable) {
+            returnExiledCardToHand(gameData, card.getId());
+        } else {
+            gameLogService.append(gameData, GameLog.cardThenUnlessHidden(gameData, card,
+                    " has no half that can be cast and stays exiled."));
         }
+        if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
     /** Puts the exiled card {@code exileCardId} into its owner's hand; returns whether it was still exiled. */

@@ -43,7 +43,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.ExileCastTargetSup
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -111,7 +110,7 @@ public class CastAnnouncer {
         if (!request.isOpen(CastStep.FACE)) {
             return request;
         }
-        if (SplitCardCastSupport.isSplitCard(card)) {
+        if (SplitCards.isSplitCard(card)) {
             return withFace(request, SpellFace.CARD);
         }
         CastSource.ResolutionCast resolution = source.resolution();
@@ -193,7 +192,7 @@ public class CastAnnouncer {
     }
 
     private static Card splitHalf(Card card, int index) {
-        if (!SplitCardCastSupport.isSplitCard(card)) {
+        if (!SplitCards.isSplitCard(card)) {
             return null;
         }
         Card half = card.createRuntimeCopy();
@@ -313,7 +312,7 @@ public class CastAnnouncer {
                 : new ExileFreeCastQueueSupport.ModeCount(printed.modeChoice(), Math.min(modal.options().size(),
                 printed.maximumChoices() + castModal.choicesMax() - modal.choicesMax()), printed.requiredOrAllModes());
         Card copy = face.createRuntimeCopy();
-        List<Integer> legal = SplitCardCastSupport.isSplitCard(face)
+        List<Integer> legal = SplitCards.isSplitCard(face)
                 ? exileFreeCastQueueSupport.legalNextModeIndices(gameData, copy, playerId, count.modeChoice(), chosen,
                 count.maximumChoices(), kicked,
                 modeIndex -> splitHalfMayBeCast(gameData, playerId, face, modeIndex, source))
@@ -378,8 +377,7 @@ public class CastAnnouncer {
         }
         ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
         return new ManaCost(cost == null || cost.isBlank() ? "{0}" : cost).canPay(potential,
-                ManaSpendRules.contextFor(manaSpendRules, gameData, playerId, potential, new ManaPaidFor.Spell(half)),
-                0, modifier)
+                spendContext(gameData, playerId, potential, half, resolution), 0, modifier)
                 || price == null && freeCastCostAnnouncementSupport.offersAlternativeCost(gameData, playerId, half,
                 zone);
     }
@@ -395,12 +393,22 @@ public class CastAnnouncer {
     private static ChooseOneEffect modalAsCast(GameData gameData, Card face, ChooseOneEffect modal,
                                                CastSource source) {
         // A split card's halves are no modes of a modal spell (CR 709.3).
-        return source instanceof CastSource.OutsideGame outside && !SplitCardCastSupport.isSplitCard(face)
+        return source instanceof CastSource.OutsideGame outside && !SplitCards.isSplitCard(face)
                 && gameData.mayChooseAdditionalModeFromOutsideGame(outside.cardId())
                 ? SpellCastingService.withAdditionalMode(modal) : modal;
     }
 
     /** The modal of {@code face} its caster chooses modes from as it is cast, or {@code null}. */
+    /**
+     * Whether {@code modal} chooses exactly one mode, however it is cast: no kicker, condition, optional cost, budget
+     * or X lets it choose more.
+     */
+    static boolean choosesOneMode(ChooseOneEffect modal) {
+        return modal.choicesRequired() == 1 && modal.choicesMax() == 1 && modal.choicesMaxCondition() == null
+                && !modal.allModesWhenOptionalCostPaid() && !modal.anyNumberWhenConditionMet()
+                && !modal.choicesEqualModalXValue() && !modal.isBudgeted();
+    }
+
     static ChooseOneEffect modalOf(Card face) {
         return face.getCastingCostsAndSpellEffects().stream()
                 .filter(ChooseOneEffect::isCastersModal)
@@ -491,11 +499,14 @@ public class CastAnnouncer {
                 xValue = spellCastingService.prepareModalSpellCast(gameData, playerId, prepared, effects,
                         request.xValue(), null, request.kicked());
             }
-            // A kicked spell may divide instead (Fight with Fire), so the division is read from the effects as cast.
+            // A kicked spell may divide instead (Fight with Fire), so the division is read from the effects as cast:
+            // a modal spell's from the one mode it chooses (Fire // Ice's Fire).
             List<CardEffect> asCast = EffectResolution.resolveEffects(effects, request.kicked(), null);
-            CardEffect division = modal ? null : sessionDivision(prepared, asCast);
+            CardEffect division = modal && !choosesOneMode(printedModal) ? null : sessionDivision(prepared, asCast);
             if (division != null) {
-                announceDivision(gameData, playerId, face, prepared, asCast, division, request, xValue);
+                // A modal spell's targets are judged by the modes chosen, which its request's X encodes.
+                announceDivision(gameData, playerId, face, prepared, asCast, division, request, xValue,
+                        modal ? request.xValue() : xValue);
             }
             if (needsTarget(prepared, effects)) {
                 List<UUID> candidates = exileCastTargetSupport.firstSlotCandidates(gameData, prepared, effects,
@@ -535,17 +546,18 @@ public class CastAnnouncer {
      * the amount caps their number. An amount of 0 divides nothing among no target; so does a division that may have
      * no target (CR 115.6) when there is none to choose.
      *
+     * @param targetsXValue the X its targets are judged with: a modal spell's mode selection, else {@code xValue}
      * @throws CastStepStop always: to ask the targets, or with the step closed
      * @throws IllegalStateException when the spell has no legal target
      */
     private void announceDivision(GameData gameData, UUID playerId, Card face, Card prepared, List<CardEffect> effects,
-                                  CardEffect division, CastRequest request, int xValue) {
+                                  CardEffect division, CastRequest request, int xValue, int targetsXValue) {
         int total = divisionTotal(gameData, playerId, division, xValue);
         if (total <= 0) {
             throw new CastStepStop(withDivision(request, Map.of()), null);
         }
-        var valid = validTargetService.computeValidTargetsForSpell(gameData, prepared, playerId, List.of(), xValue,
-                request.kicked());
+        var valid = validTargetService.computeValidTargetsForSpell(gameData, prepared, playerId, List.of(),
+                targetsXValue, request.kicked());
         List<UUID> permanents = gameQueryService.choosablePermanentIds(gameData, valid.validPermanentIds());
         List<UUID> players = valid.validPlayerIds();
         boolean mayChooseNone = divisionAllowsNoTargets(division);
@@ -577,8 +589,9 @@ public class CastAnnouncer {
     /**
      * The effect dividing an amount among {@code face}'s targets the cast session announces (CR 601.2d), or
      * {@code null}: of {@code effects}, its effects as cast (a kicker's branch chosen), divided damage, prevention or
-     * counters, not inside a mode or a condition, whose targets are the spell's only ones and whose target count X
-     * doesn't scale. Another division stays with the legacy casts.
+     * counters, not inside a condition, whose targets are the spell's only ones and whose target count X doesn't
+     * scale; a modal spell's, from the effects of the one mode it chooses. Another division stays with the legacy
+     * casts.
      */
     public static CardEffect sessionDivision(Card face, List<CardEffect> effects) {
         List<CardEffect> dividing = effects.stream().filter(EffectResolution::distributesAmountsAmongTargets)
@@ -762,14 +775,21 @@ public class CastAnnouncer {
 
     /**
      * Whether the cast is offered {@code kicker}: a kicker of mana alone, with no {X}, that its caster could pay, with
-     * the spell's mana cost when {@code paysManaCost} (CR 601.2b, 702.33a), and, when kicking the spell asks for
-     * targets, with those targets.
+     * the spell's mana cost when {@code paysManaCost} (CR 601.2b, 702.33a), its mana spent as though of any type
+     * when the cast an effect makes lets it be (CR 609.4b), and, when kicking the spell asks for targets, with those
+     * targets.
      */
     private boolean offersKicker(GameData gameData, UUID playerId, Zone zone, Card face, KickerEffect kicker,
                                  boolean paysManaCost) {
+        CastSource source = gameData.castSourceOf(playerId);
+        com.github.laxika.magicalvibes.model.AnyManaSpending spending = source != null
+                && source.resolution() != null && source.resolution().anyManaType()
+                ? com.github.laxika.magicalvibes.model.AnyManaSpending.ANY_TYPE
+                : com.github.laxika.magicalvibes.model.AnyManaSpending.NONE;
         return asksKicker(kicker)
                 && (paysManaCost
-                ? freeCastCostAnnouncementSupport.kickerPayableWithManaCost(gameData, playerId, face, zone, kicker)
+                ? freeCastCostAnnouncementSupport.kickerPayableWithManaCost(gameData, playerId, face, zone, kicker,
+                spending)
                 : freeCastCostAnnouncementSupport.kickerPayable(gameData, playerId, face, zone, kicker))
                 && freeCastTargetSupport.kickedTargetsExist(gameData, face, playerId);
     }
@@ -787,8 +807,25 @@ public class CastAnnouncer {
         Card costed = face.getId().equals(physicalCard.getId()) ? face : physicalCard.createRuntimeCopyWithFace(face);
         int tax = castingCostService.getCastCostModifier(gameData, playerId, costed, 0, zone);
         ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
-        return new ManaCost(cost).calculateMaxX(potential, ManaSpendRules.contextFor(manaSpendRules, gameData,
-                playerId, potential, new ManaPaidFor.Spell(face)), tax);
+        CastSource source = gameData.castSourceOf(playerId);
+        return new ManaCost(cost).calculateMaxX(potential, spendContext(gameData, playerId, potential, face,
+                source == null ? null : source.resolution()), tax);
+    }
+
+    /**
+     * How {@code playerId} may spend the mana of {@code pool} on {@code face}, with mana spent as though it were mana
+     * of any type when the cast {@code resolution} makes says so (CR 609.4b); {@code resolution} {@code null} for a cast
+     * no effect makes.
+     */
+    private com.github.laxika.magicalvibes.model.ManaSpendContext spendContext(GameData gameData, UUID playerId,
+                                                                             ManaPool pool, Card face,
+                                                                             CastSource.ResolutionCast resolution) {
+        if (manaSpendRules == null || resolution == null || !resolution.anyManaType()) {
+            return ManaSpendRules.contextFor(manaSpendRules, gameData, playerId, pool, new ManaPaidFor.Spell(face));
+        }
+        return manaSpendRules.contextFor(gameData, playerId, pool, new ManaPaidFor.Spell(face),
+                com.github.laxika.magicalvibes.model.ManaSpendPermissions.of(
+                        com.github.laxika.magicalvibes.model.AnyManaSpending.AS_THOUGH_ANY_COLOR));
     }
 
     /**

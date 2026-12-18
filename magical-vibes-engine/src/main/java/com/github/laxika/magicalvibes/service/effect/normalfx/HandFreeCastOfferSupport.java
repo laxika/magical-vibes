@@ -15,6 +15,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Predicate;
+import com.github.laxika.magicalvibes.service.spell.SplitCards;
 
 /**
  * Which hand cards a "cast [a spell] from your hand without paying its mana cost" offer is made for, and as what. A
@@ -32,7 +33,7 @@ public class HandFreeCastOfferSupport {
     private final CastingCostService castingCostService;
     @Autowired
     @Lazy
-    private SplitCardCastSupport splitCardCastSupport;
+    private ExileFreeCastQueueSupport exileFreeCastQueueSupport;
 
     /**
      * One offer: {@code card} is the hand card, or a runtime copy of it with its back face up; a split card is cast
@@ -52,8 +53,8 @@ public class HandFreeCastOfferSupport {
             if (card.hasType(CardType.LAND) || !canPayAdditionalCostsOfFreeCast(gameData, playerId, card)) {
                 continue;
             }
-            if (SplitCardCastSupport.isSplitCard(card)) {
-                List<Integer> modes = splitCardCastSupport.modesMatching(gameData, card, playerId, qualifies);
+            if (SplitCards.isSplitCard(card)) {
+                List<Integer> modes = exileFreeCastQueueSupport.splitModesMatching(gameData, card, playerId, qualifies);
                 if (!modes.isEmpty()) {
                     offers.add(new HandOffer(card, modes, false));
                 }

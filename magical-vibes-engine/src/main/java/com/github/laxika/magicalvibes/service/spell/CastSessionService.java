@@ -59,6 +59,8 @@ public class CastSessionService {
     @Autowired @Lazy private com.github.laxika.magicalvibes.service.graveyard.GraveyardService graveyardService;
     @Autowired @Lazy private com.github.laxika.magicalvibes.service.effect.normalfx.RippleFreeCastSupport
             rippleFreeCastSupport;
+    @Autowired @Lazy private com.github.laxika.magicalvibes.service.effect.normalfx.CopySupport copySupport;
+    @Autowired @Lazy private com.github.laxika.magicalvibes.service.exile.ExileService exileService;
 
     /**
      * Begins casting the exiled card, or card outside the game, {@code cardId} as {@code resolution} lets it be cast,
@@ -311,6 +313,7 @@ public class CastSessionService {
             lifeSupport.loseLifeAsStepOfParkedResolution(gameData, Map.of(playerId, followUp.lifeLossAfterCast()),
                     castCard.getName());
             grantCreatureRiders(gameData, castCard, followUp);
+            copyCastSpell(gameData, playerId, castCard, followUp);
         }
         putAwayHeldCards(gameData, cardId, followUp);
         restIntoHand(gameData, followUp);
@@ -341,6 +344,30 @@ public class CastSessionService {
     }
 
     /**
+     * Copies the spell just cast from {@code castCard} as many times as {@code followUp} says ("copy each of those
+     * spells twice"), the copies held back until no other cast of the kind is offered (CR 707.10).
+     */
+    private void copyCastSpell(GameData gameData, UUID playerId, Card castCard,
+                               GameData.ResolutionCastFollowUp followUp) {
+        if (followUp.copies() <= 0) {
+            return;
+        }
+        StackEntry spell = castSpell(gameData, castCard.getId());
+        if (spell != null) {
+            copySupport.copyGraveyardCastSpell(gameData, spell, spell.getCard(), playerId, followUp.copies());
+        }
+    }
+
+    /** The spell on the stack cast last from the card {@code castCardId}; {@code null} for none. */
+    private static StackEntry castSpell(GameData gameData, UUID castCardId) {
+        return gameData.stack.stream()
+                .filter(entry -> !entry.getEntryType().isAbility() && entry.getCard() != null
+                        && (castCardId.equals(entry.getCard().getId()) || entry.getPhysicalCard() != null
+                        && castCardId.equals(entry.getPhysicalCard().getId())))
+                .reduce((earlier, later) -> later).orElse(null);
+    }
+
+    /**
      * Gives the creature spell just cast from {@code castCard} the haste {@code followUp} grants it, for its duration,
      * and "At the beginning of the end step, sacrifice this creature", with no duration, for the permanent it becomes;
      * a noncreature spell gets neither.
@@ -351,13 +378,8 @@ public class CastSessionService {
         if (haste == GameData.ResolutionCastFollowUp.Haste.NONE && !followUp.sacrificedAtEndStep()) {
             return;
         }
-        UUID castCardId = castCard.getId();
-        gameData.stack.stream()
-                .filter(entry -> !entry.getEntryType().isAbility() && entry.getCard() != null
-                        && entry.getCard().hasType(CardType.CREATURE)
-                        && (castCardId.equals(entry.getCard().getId()) || entry.getPhysicalCard() != null
-                        && castCardId.equals(entry.getPhysicalCard().getId())))
-                .reduce((earlier, later) -> later)
+        java.util.Optional.ofNullable(castSpell(gameData, castCard.getId()))
+                .filter(spell -> spell.getCard().hasType(CardType.CREATURE))
                 .ifPresent(spell -> {
                     UUID spellCardId = spell.getCard().getId();
                     switch (haste) {
@@ -416,7 +438,8 @@ public class CastSessionService {
 
     /**
      * Puts the card {@code cardId} that wasn't cast where {@code followUp} says such a card goes: the top or bottom of
-     * its zone owner's library, shuffled into it, into their hand or graveyard; nothing when it stays where it is.
+     * its zone owner's library, shuffled into it, into their hand or graveyard, or exiled; nothing when it stays where
+     * it is.
      */
     private void moveNotCastCard(GameData gameData, UUID cardId, GameData.ResolutionCastFollowUp followUp) {
         PayFreeCastCostIncreaseEffect.IfNotCast destination = followUp.notCastDestination();
@@ -492,6 +515,10 @@ public class CastSessionService {
                 // CR 702.35a: a card not cast for its madness cost is put into its owner's graveyard.
                 graveyardService.addCardToGraveyard(gameData, ownerId, card);
                 yield " It is put into its owner's graveyard.";
+            }
+            case EXILED -> {
+                exileService.exileCard(gameData, ownerId, card);
+                yield " It is exiled.";
             }
             case STAYS_EXILED, STAYS_IN_GRAVEYARD, STAYS_OUTSIDE_GAME, STAYS_IN_COMMAND_ZONE ->
                     throw new IllegalStateException("A card that stays isn't moved");

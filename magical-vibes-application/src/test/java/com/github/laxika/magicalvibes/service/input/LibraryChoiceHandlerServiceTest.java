@@ -338,11 +338,11 @@ class LibraryChoiceHandlerServiceTest {
         }
 
         private void judgeSplitHalves(Card card, Card... halves) {
-            com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport splitCardCastSupport =
-                    mock(com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport.class);
+            com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport queueSupport =
+                    mock(com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport.class);
             org.springframework.test.util.ReflectionTestUtils.setField(
-                    service, "splitCardCastSupport", splitCardCastSupport);
-            when(splitCardCastSupport.modesMatching(eq(gd), eq(card), eq(player1Id), any()))
+                    service, "exileFreeCastQueueSupport", queueSupport);
+            when(queueSupport.splitModesMatching(eq(gd), eq(card), eq(player1Id), any()))
                     .thenAnswer(invocation -> {
                         java.util.function.Predicate<Card> test = invocation.getArgument(3);
                         return java.util.stream.IntStream.range(0, halves.length)

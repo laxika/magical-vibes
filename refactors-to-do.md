@@ -75,7 +75,7 @@ Inventory of the legacy routes (2026-12-16):
 | B. May-cast: `MayCastHandlerService` (3.8k lines) | Word of Command, library-top, revealed/ripple, graveyard and opponent-graveyard, imprinted, miracle, madness (convoke), sideboard, hand without paying, suspend cost, command zone, artifact for life | modes (`nextModes`, `legalNextModes`, queue's `modeCount`), targets (`FreeCastTargetSupport`, graveyard/hand target contexts), announcements, cost increases, alternative cost after targets (`AlternativeCostPaymentSupport`); prohibition `resolutionCastProhibited` | `freeCastCostIncreasesAfterTargets`, `alternativeCostPaymentsAfterTargets`, `freeCastTargetsChosenBeforePayment` |
 | C. Exile queue: `ExileFreeCastQueueSupport` (2.4k lines) | Brilliant Ultimatum, Eye of the Storm, Improvisation Capstone, copy-and-cast effects, `MayPlayExiledCardWithoutPayingManaCost` | modes (`modeCount`, `legalNextModeIndices`, `prepareModalCast`, mode mana), targets (`ExileCastTargetSupport`), announcements, cost increases, its own cost dispatcher (`beginOneCost`) behind an 11-type whitelist (`preparedCostPayable`, `skipCardWithUnsupportedCost`); prohibition `castableFromExile` | the ten `pendingFreeCast*` fields, `freeCastCostsLeftToPay`, `freeCastRevealedCardsToBottom`, `freeCastKickerDecidedIds`, `freeCastKickerXValues`, `freeCastAnnouncedCostWays`, `freeCastCopyRiders` |
 | D. Single exile: `ExileFreeCastSupport`, `ParadigmCastSupport` | cast an exiled or transformed card free, with a mana value limit, as an admitted spell; Paradigm | targets (`ExileCastTargetSupport`, `FreeCastTargetSupport`), announcements, cost increases, costs through the queue | — |
-| E. Split cards: `SplitCardCastSupport` (1k lines) | called by A–D and by four pipeline resolution casts | half and fuse choice, targets, alternative cost question, cost increases | — |
+| E. Split cards: `SplitCardCastSupport` (1k lines; gone, run 6l) | called by A–D and by four pipeline resolution casts | half and fuse choice, targets, alternative cost question, cost increases | — |
 | F. Hand "if able": `CastCardWithoutPayingManaCostIfAbleEffectHandler` | "cast it without paying its mana cost if able" | targets, announcements, cost increases, costs through the queue | — |
 
 **Progress.** Run 1 (2026-12-16): the session skeleton. `CastRequest.openSteps` (`CastStep`: face, modes, kicker, X,
@@ -447,6 +447,39 @@ double-faced card whose face is a mode).
 - Card tests that answered the legacy questions now answer the session's (Soundwave's kicker, a single payable split
   half cast without a question, Kaervek's Toil // Trouble copy with only Toil payable, the X prompt instead of a
   one-option half choice); Your Wish Is My Command's tests got their missing display names.
+
+Run 6l (2026-12-18): the split cards the session refused. Only Fire // Ice and Start // Fire were left (their Fire
+divides 2 damage among one or two targets, CR 601.2d); every other split card's halves already went through the session.
+- A division in the one mode a modal spell chooses (`CastAnnouncer.choosesOneMode`: no kicker, condition, optional cost,
+  budget or X lets it choose more) is announced by the session's division step (`sessionAnnouncesEveryDivision`), its
+  targets judged by the mode the request's X selects (`announceDivision`'s `targetsXValue`; it read Start // Fire's Fire
+  as Start). A division in a mode a spell may choose with another, or outside the modes, stays legacy.
+- `ValidTargetService`: a chosen mode's target group declared without a filter (Fire's "any target") now offers the
+  players its effect can target; it offered none, so the session found no legal mode for Fire.
+- As many division targets as the amount each get one unasked, the only division (CR 601.2d).
+- An alternative cost chosen for a modal spell (Jodah's WUBRG) kept X 0 for the request, which for a modal spell is its
+  mode selection: Ice was cast as Fire. `requestWithoutX` now keeps a modal spell's selection.
+- The routes that refused split cards for reasons of their own now go through the session, and family E is gone:
+  `SplitCardCastSupport` (949 lines), `SplitCardCast`, its choice and target contexts, `PayFreeCastCostIncreaseEffect
+  .SplitCast` and `GameData.SplitCastPaymentReplay` are deleted. Only the session casts a split card
+  (`SpellCastingService.sessionCasts` is true for every one); `SplitCards` keeps what a split card is as a spell
+  (`isSplitCard`, `castableHalves`, `isFusedMode`, `splitModal`) and `ExileFreeCastQueueSupport.splitModesMatching`
+  the halves a "spell with" offer admits. A route whose offer leaves a split card no half logs it and leaves the card.
+  - Library-top offers map every `LookDestination` onto the session; exile is the new `IfNotCast.EXILED` (only Ziatora's
+    Envoy uses the offer, into the hand).
+  - A graveyard cast's "copy each of those spells N times" is `ResolutionCastFollowUp.withCopies`, made by `castMade`
+    through `CopySupport.copyGraveyardCastSpell` (held back as before); its "spend mana as though it were mana of any
+    type" is `ResolutionCast.spendingManaAsAnyType` (CR 609.4b): `checkZoneResolutionCast` lets the cast spend so,
+    `exileManaSpending` pays {C} with any type, and the announcer's payability and X judge with it.
+  - A hand offer's "exile it instead" goes to the session (`exilingInsteadOfGraveyard`).
+  - The graveyard play and miracle routes judge additional costs per face, so a split card's halves are judged alone.
+  - `MayCastHandlerServiceTest` cases that reached the legacy hand and graveyard casts through "exile it instead",
+    copies or any-type mana now reach them with a cost the session doesn't ask (`leaveToTheLegacyCast`).
+  - The announcer's kicker payability judges with the cast's any-type spending too (Quistis Trepe kicks Inscription
+    of Ruin with blue mana, now through the session's kicker question). Invoke Calamity's later split card with only
+    Tear affordable is cast as Tear unasked; Finale of Promise's casts log as session casts.
+- Card tests that answered the legacy half and target questions for Fire now answer the session's division; Start //
+  Fire's tests got display names and a resolution cast through Invoke Calamity.
 
 Family A is too big for one run. Its order: **2a** the session prerequisites: done (payment step, price, kicker on free
 casts, `CastSource.Library`, kicker before modes, cost way). **2b** a follow-up that carries family A's riders (the "if

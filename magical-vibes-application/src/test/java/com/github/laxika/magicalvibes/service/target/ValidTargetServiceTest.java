@@ -11,6 +11,8 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GraveyardChoiceDestination;
@@ -599,6 +601,25 @@ class ValidTargetServiceTest {
 
             assertThat(response.validPermanentIds()).containsExactly(creature.getId());
             assertThat(response.validPlayerIds()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("a chosen mode's target group declared without a filter offers the players its effect can target")
+        void unfilteredModeTargetGroupOffersPlayers() {
+            Card spell = createCard();
+            spell.setColor(CardColor.RED);
+            spell.addSpellEffect(new ChooseOneEffect(List.of(
+                    new ChooseOneEffect.ChooseOneOption("Fire",
+                            List.<CardEffect>of(DealDividedDamageEffect.chosenAmongAnyTargets(2)),
+                            null, null, 1, 2, false, null),
+                    new ChooseOneEffect.ChooseOneOption("Ice", List.of(new DrawCardEffect(1))))));
+            // Fire's "one or two targets", as the cast of that mode declares them.
+            spell.target(1, 2);
+
+            ValidTargetsResponse response = validTargetService.computeValidTargetsForSpell(
+                    gameData, spell, player1Id, List.of(), 0);
+
+            assertThat(response.validPlayerIds()).containsExactlyInAnyOrder(player1Id, player2Id);
         }
 
         @Test

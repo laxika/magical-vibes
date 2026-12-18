@@ -64,6 +64,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
+import com.github.laxika.magicalvibes.service.spell.SplitCards;
 
 /**
  * Casts a queue of exiled cards "without paying their mana costs" one at a time, so a cast that
@@ -517,7 +518,7 @@ public class ExileFreeCastQueueSupport {
      */
     private static java.util.Set<SpellFace> admittedFaces(GameData gameData, Card card) {
         UUID cardId = card.getId();
-        if (SplitCardCastSupport.isSplitCard(card)) {
+        if (SplitCards.isSplitCard(card)) {
             return java.util.EnumSet.of(SpellFace.FIRST_HALF, SpellFace.SECOND_HALF);
         }
         boolean otherFaceOnly = gameData.pendingFreeCastAdventureIds.contains(cardId);
@@ -853,7 +854,7 @@ public class ExileFreeCastQueueSupport {
         // Queued spells are cast from exile, never from a hand, so a split card can't be fused. A modal double-faced
         // card's mode casts one face, which the zone restrictions judge alone (CR 712.8c).
         return legalNextModeIndices(gameData, card, controllerId, modal, chosenModeIndices, maximumChoices, kicked,
-                modeIndex -> !SplitCardCastSupport.isFusedMode(card, modeIndex)
+                modeIndex -> !SplitCards.isFusedMode(card, modeIndex)
                         && (!card.isModalDoubleFaced() || card.getBackFaceCard() == null
                         || castableFromExile(gameData, controllerId,
                         modeIndex == 1 ? card.createRuntimeCopyWithFace(card.getBackFaceCard()) : card)));
@@ -944,6 +945,30 @@ public class ExileFreeCastQueueSupport {
                 modal.allModesWhenOptionalCostPaid(), modal.modesMayRepeat(), null,
                 modal.modeCosts(), modal.modeBudget(), modal.choicesEqualModalXValue());
         return castModal.encodeRepeatedSelection(indices);
+    }
+
+    /**
+     * The modes of the split card {@code card}'s modal spell (its halves, then its fused spell) whose spell, as
+     * {@code controllerId} would cast it, has the characteristics {@code test} asks for. A permission to cast a spell
+     * with certain characteristics considers only the half being cast (CR 709.3a); check while the card is still in its
+     * zone, so counts such as the cards in hand are those the permission sees. A permission worded "cast a card with"
+     * certain characteristics is not checked here: it looks at the whole card's combined characteristics (CR 709.4),
+     * which the card itself reports off the stack.
+     */
+    public List<Integer> splitModesMatching(GameData gameData, Card card, UUID controllerId,
+                                            java.util.function.Predicate<Card> test) {
+        ChooseOneEffect modal = com.github.laxika.magicalvibes.service.spell.SplitCards.splitModal(card);
+        List<Integer> matching = new ArrayList<>();
+        for (int modeIndex = 0; modeIndex < modal.options().size(); modeIndex++) {
+            try {
+                if (test.test(prepareModalCast(gameData, card, controllerId, modal, List.of(modeIndex)).card())) {
+                    matching.add(modeIndex);
+                }
+            } catch (IllegalStateException | IllegalArgumentException ignored) {
+                // A mode that can't be prepared from here can't be cast from here either.
+            }
+        }
+        return matching;
     }
 
     /**

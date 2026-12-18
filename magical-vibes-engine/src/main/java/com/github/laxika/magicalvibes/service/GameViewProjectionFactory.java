@@ -77,7 +77,6 @@ import com.github.laxika.magicalvibes.service.effect.GrantedAbilityViewFactory;
 import com.github.laxika.magicalvibes.service.effect.GrantedAbilityViewFactory.GrantedAbilityText;
 import com.github.laxika.magicalvibes.service.effect.GrantedEffectAttribution;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -87,6 +86,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
+import com.github.laxika.magicalvibes.service.spell.SplitCards;
 
 /**
  * Pure player-specific projection of authoritative game state into immutable networking views.
@@ -1612,10 +1612,10 @@ public class GameViewProjectionFactory {
 
     /**
      * The faces {@code card} can be cast or played as from exile or the top of a library ({@link #playableFaces}); a
-     * split card's are the halves it may be cast as there ({@link SplitCardCastSupport#castableHalves}).
+     * split card's are the halves it may be cast as there ({@link SplitCards#castableHalves}).
      */
     private static List<Card> playableFacesOrHalves(Card card) {
-        return SplitCardCastSupport.isSplitCard(card) ? SplitCardCastSupport.castableHalves(card) : playableFaces(card);
+        return SplitCards.isSplitCard(card) ? SplitCards.castableHalves(card) : playableFaces(card);
     }
 
     /**

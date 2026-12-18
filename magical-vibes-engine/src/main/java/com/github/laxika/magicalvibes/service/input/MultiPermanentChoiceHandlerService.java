@@ -892,13 +892,20 @@ public class MultiPermanentChoiceHandlerService {
 
     /**
      * Takes the targets a cast-session spell divides its amount among (CR 601.2c): none divides nothing, a single
-     * target gets the whole amount, and several go on to how much each gets (CR 601.2d).
+     * target gets the whole amount, as many targets as the amount get one each, the only division where each gets at
+     * least one, and other targets go on to how much each gets (CR 601.2d).
      */
     private void handleCastStepDivision(GameData gameData, List<UUID> targetIds,
                                         MultiPermanentChoiceContext.CastStepDivision context) {
         if (targetIds.isEmpty() || targetIds.size() == 1 && !context.allowsPartialDistribution()) {
             castSessionService.answerDivision(gameData, targetIds.isEmpty() ? Map.of()
                     : Map.of(targetIds.getFirst(), context.total()), context.targets());
+            return;
+        }
+        if (targetIds.size() == context.total() && !context.allowsPartialDistribution()) {
+            Map<UUID, Integer> oneEach = new java.util.LinkedHashMap<>();
+            targetIds.forEach(targetId -> oneEach.put(targetId, 1));
+            castSessionService.answerDivision(gameData, oneEach, context.targets());
             return;
         }
         UUID controllerId = context.targets().cast().player().getId();

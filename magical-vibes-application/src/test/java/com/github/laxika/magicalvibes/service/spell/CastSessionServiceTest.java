@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.spell;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
+import com.github.laxika.magicalvibes.cards.a.ArcLightning;
 import com.github.laxika.magicalvibes.cards.b.BitterTriumph;
 import com.github.laxika.magicalvibes.cards.b.Blaze;
 import com.github.laxika.magicalvibes.cards.b.BloodPet;
@@ -60,7 +61,7 @@ import static org.assertj.core.api.Assertions.assertThat;
         com.github.laxika.magicalvibes.cards.c.ChillingGrasp.class,
         BurstLightning.class, Counterspell.class, GravebaneZombie.class, HillGiant.class, KalitasTraitorOfGhet.class,
         GrizzlyBears.class, InscriptionOfAbundance.class, Mountain.class, Forest.class, Shock.class, WearTear.class,
-        ThrashThreat.class, AngelicChorus.class, FountainOfYouth.class, EntreatTheDead.class, ForkedBolt.class,
+        ThrashThreat.class, AngelicChorus.class, FountainOfYouth.class, EntreatTheDead.class, ForkedBolt.class, ArcLightning.class,
         Pyrotechnics.class, FightWithFire.class, YargleGluttonOfUrborg.class})
 @DisplayName("Cast session")
 class CastSessionServiceTest extends BaseCardTest {
@@ -620,6 +621,62 @@ class CastSessionServiceTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("A spell the effect copies is copied as many times once it is cast (CR 707.10)")
+        void copiedAsManyTimesAsTheEffectSays() {
+            graveyardOf(player1);
+
+            castFromGraveyard(player1, new CastSource.ResolutionCast(false, false,
+                    GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST.withCopies(2)).forGeneric(0));
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            // Each copy of the targeted Shock waits for its caster to choose whether to give it new targets.
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(shock));
+            assertThat(gd.stagedCopies).hasSize(2);
+            assertThat(gd.pendingMayAbilities).hasSize(2);
+        }
+
+        @Test
+        @DisplayName("A spell the effect copies that isn't cast makes no copy")
+        void notCastSpellMakesNoCopy() {
+            graveyardOf(player1);
+            harness.addToBattlefieldAndReturn(player1, new Mountain());
+
+            castFromGraveyard(player1, new CastSource.ResolutionCast(false, false,
+                    GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST.withCopies(2)));
+            harness.handlePermanentChosen(player1, player2.getId());
+            harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.deferredGraveyardCastCopies).isEmpty();
+        }
+
+        @Test
+        @DisplayName("A cast that may spend mana as though it were mana of any type pays {R} with green mana (CR 609.4b)")
+        void spendsManaAsThoughAnyType() {
+            graveyardOf(player1);
+            harness.addMana(player1, ManaColor.GREEN, 1);
+
+            castFromGraveyard(player1, FOR_MANA_COST.spendingManaAsAnyType());
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(shock));
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("Green mana doesn't pay {R} for a cast that doesn't let mana be spent as though any type")
+        void greenManaDoesNotPayRedWithoutThePermission() {
+            graveyardOf(player1);
+            harness.addMana(player1, ManaColor.GREEN, 1);
+
+            castFromGraveyard(player1, FOR_MANA_COST);
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.playerGraveyards.get(player1.getId())).contains(shock);
+        }
+
+        @Test
         @DisplayName("A card cast from an opponent's graveyard stays theirs and goes back to their graveyard")
         void opponentsCardGoesToTheirGraveyard() {
             graveyardOf(player2);
@@ -1061,18 +1118,33 @@ class CastSessionServiceTest extends BaseCardTest {
         void targetsThenAmounts() {
             Permanent first = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
             Permanent second = harness.addToBattlefieldAndReturn(player2, new HillGiant());
-            Card bolt = exiled(new ForkedBolt());
+            Card lightning = exiled(new ArcLightning());
 
-            cast(bolt, FOR_MANA_COST.forGeneric(0));
+            cast(lightning, FOR_MANA_COST.forGeneric(0));
             PendingInteraction.MultiPermanentChoice targets =
                     gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
-            assertThat(targets.maxCount()).isEqualTo(2);
+            assertThat(targets.maxCount()).isEqualTo(3);
             assertThat(targets.validIds()).contains(first.getId(), second.getId());
             assertThat(targets.validPlayerIds()).contains(player2.getId());
             harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
-            harness.handleListChoice(player1, "1");
+            harness.handleListChoice(player1, "2");
             harness.handleListChoice(player1, "1");
 
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getDamageAssignments())
+                    .isEqualTo(Map.of(first.getId(), 2, second.getId(), 1)));
+        }
+
+        @Test
+        @DisplayName("As many targets as the amount are dealt one each, unasked: the only division (CR 601.2d)")
+        void oneEachIsUnasked() {
+            Permanent first = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            Permanent second = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+            Card bolt = exiled(new ForkedBolt());
+
+            cast(bolt, FOR_MANA_COST.forGeneric(0));
+            harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
+
+            assertThat(gd.interaction.activeInteraction()).isNull();
             assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getDamageAssignments())
                     .isEqualTo(Map.of(first.getId(), 1, second.getId(), 1)));
         }
@@ -1234,6 +1306,24 @@ class CastSessionServiceTest extends BaseCardTest {
 
             assertThat(gd.stack).isEmpty();
             assertThat(gd.playerDecks.get(player1.getId())).hasSize(3).last().isSameAs(shock);
+        }
+
+        @Test
+        @DisplayName("A library card that isn't cast is exiled when the effect says so")
+        void notCastLibraryCardIsExiled() {
+            Card shock = new Shock();
+            harness.setLibrary(player1, List.of(shock, new Mountain()));
+            harness.addToBattlefieldAndReturn(player1, new Mountain());
+
+            harness.inMutationScope(() -> session().castFromLibrary(gd, player1, player1.getId(), shock.getId(),
+                    followedBy(notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.EXILED))));
+            harness.handlePermanentChosen(player1, player2.getId());
+            harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.playerDecks.get(player1.getId())).hasSize(1).doesNotContain(shock);
+            assertThat(gd.getPlayerExiledCards(player1.getId())).contains(shock);
+            assertThat(gd.gameLog.getLast().plainText()).isEqualTo("Shock isn't cast. It is exiled.");
         }
 
         @Test

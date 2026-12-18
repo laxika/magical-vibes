@@ -760,7 +760,7 @@ class InvokeCalamityTest extends BaseCardTest {
             WearTear wearTear = new WearTear();
             Tidings tidings = new Tidings();
             harness.addToBattlefield(player2, new FountainOfYouth());
-            harness.addToBattlefield(player2, new AngelicChorus());
+            Permanent chorus = harness.addToBattlefieldAndReturn(player2, new AngelicChorus());
             harness.setHand(player1, List.of(new InvokeCalamity(), wearTear));
             harness.setGraveyard(player1, List.of(tidings));
             addInvokeCalamityMana();
@@ -769,8 +769,10 @@ class InvokeCalamityTest extends BaseCardTest {
 
             castOffered(tidings);
             castOffered(wearTear);
+            // Only Tear fits what is left, so it is cast without a half question, asking only its target.
+            harness.handlePermanentChosen(player1, chorus.getId());
 
-            assertThat(halfOptions()).containsExactly(TEAR);
+            assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Tear");
         }
 
         @Test
@@ -803,10 +805,9 @@ class InvokeCalamityTest extends BaseCardTest {
             castOffered(fireIce);
             int lifeBefore = gd.getLife(player2.getId());
 
-            harness.handleListChoice(player1,
-                    "Fire — Fire deals 2 damage divided as you choose among one or two targets");
-            harness.handlePermanentChosen(player1, player2.getId());
-            harness.handleListChoice(player1, "Done");
+            // Ice has no permanent to tap, so Fire is cast without a half question, its targets chosen with the
+            // division (CR 601.2c, 601.2d).
+            harness.handleMultiplePermanentsChosen(player1, List.of(player2.getId()));
             harness.passBothPriorities();
 
             assertThat(gd.getLife(player2.getId())).isEqualTo(lifeBefore - 2);
@@ -824,11 +825,8 @@ class InvokeCalamityTest extends BaseCardTest {
             int ownLifeBefore = gd.getLife(player1.getId());
             int opponentLifeBefore = gd.getLife(player2.getId());
 
-            harness.handleListChoice(player1,
-                    "Fire — Fire deals 2 damage divided as you choose among one or two targets");
-            harness.handlePermanentChosen(player1, player2.getId());
-            harness.handleListChoice(player1, "Choose another target");
-            harness.handlePermanentChosen(player1, player1.getId());
+            // Two targets for 2 damage: each is dealt 1, the only division (CR 601.2d).
+            harness.handleMultiplePermanentsChosen(player1, List.of(player2.getId(), player1.getId()));
             harness.passBothPriorities();
 
             assertThat(gd.getLife(player2.getId())).isEqualTo(opponentLifeBefore - 1);

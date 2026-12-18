@@ -266,16 +266,29 @@ class CastAnnouncerTest {
         }
 
         @Test
-        @DisplayName("A modal spell with a mode that divides an amount among its targets isn't one either")
-        void modeDividingAnAmountIsNotAsked() {
+        @DisplayName("A \"choose one\" spell with a mode that divides an amount among its targets has the division asked")
+        void chooseOneModeDividingAnAmountIsAsked() {
             Card card = new Card();
-            card.addSpellEffect(new com.github.laxika.magicalvibes.model.effect.ChooseOneEffect(List.of(
-                    new com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.ChooseOneOption("Prevent",
-                            new com.github.laxika.magicalvibes.model.effect.PreventDividedDamageEffect(3)),
-                    new com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.ChooseOneOption("Draw",
-                            new com.github.laxika.magicalvibes.model.effect.DrawCardEffect(1)))));
+            card.addSpellEffect(new ChooseOneEffect(dividingAndDrawingModes()));
+
+            assertThat(SpellCastingService.sessionAsksEveryCastCost(card)).isTrue();
+        }
+
+        @Test
+        @DisplayName("A spell that may choose a dividing mode with another isn't one")
+        void dividingModeChosenWithAnotherIsNotAsked() {
+            Card card = new Card();
+            card.addSpellEffect(new ChooseOneEffect(dividingAndDrawingModes(), false, 1, 2, false));
 
             assertThat(SpellCastingService.sessionAsksEveryCastCost(card)).isFalse();
+        }
+
+        private static List<ChooseOneEffect.ChooseOneOption> dividingAndDrawingModes() {
+            return List.of(
+                    new ChooseOneEffect.ChooseOneOption("Prevent",
+                            new com.github.laxika.magicalvibes.model.effect.PreventDividedDamageEffect(3)),
+                    new ChooseOneEffect.ChooseOneOption("Draw",
+                            new com.github.laxika.magicalvibes.model.effect.DrawCardEffect(1)));
         }
     }
 }

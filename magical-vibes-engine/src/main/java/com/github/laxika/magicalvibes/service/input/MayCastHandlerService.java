@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.SplitCardCast;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
@@ -52,7 +51,6 @@ import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryServic
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CastOfferRounds;
-import com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileCastTargetSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CopySupport;
 import com.github.laxika.magicalvibes.service.spell.SpellCastFinalizer;
@@ -84,6 +82,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
 import java.util.function.Predicate;
+import com.github.laxika.magicalvibes.service.spell.SplitCards;
 
 @Slf4j
 @Service
@@ -97,9 +96,6 @@ public class MayCastHandlerService {
     private com.github.laxika.magicalvibes.service.effect.AmountEvaluationService amountEvaluationService;
     @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport exileFreeCastQueueSupport;
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
-    private SplitCardCastSupport splitCardCastSupport;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.spell.CastSessionService castSessionService;
@@ -555,16 +551,6 @@ public class MayCastHandlerService {
             playLandFromLibrary(gameData, player, cardToPlay, deck);
         } else if (castLibraryTopThroughSession(gameData, player, cardToPlay, notPlayedDestination)) {
             return;
-        } else if (SplitCardCastSupport.isSplitCard(cardToPlay)) {
-            deck.removeFirst();
-            if (splitCardCastSupport.begin(gameData, new SplitCardCast(player.getId(), cardToPlay,
-                    Zone.LIBRARY, 0, libraryOwnerId, false, Integer.MAX_VALUE, null, null))) {
-                return;
-            }
-            gameLogService.append(gameData, GameLog.cardThen(cardToPlay, " has no half that can be cast."));
-            handlePlayFromLibraryOrExileChoice(gameData, player, false, ability,
-                    notPlayedDestination, publiclyRevealed);
-            return;
         } else {
             // CR 601.2b: a modal spell's mode is chosen as it is cast, before its cost increases are paid
             // (completeLibraryFreeCastModeChoice); the card stays on top until then.
@@ -780,22 +766,20 @@ public class MayCastHandlerService {
      * Casts {@code card}, on top of {@code player}'s library, that a "you may cast it without paying its mana cost"
      * offer was accepted for, through the cast session (CR 608.2g, 118.9): as the card; not cast, it goes where
      * {@code notPlayedDestination} puts it (Ziatora's Envoy: into its owner's hand). Returns false, casting nothing,
-     * for a destination the session doesn't move a card to, a card with a cost the session doesn't ask
-     * ({@link SpellCastingService#sessionAsksEveryCastCostOfEveryFace}) or a modal double-faced card whose face is a
-     * mode of its spell, which the legacy cast makes; the offer has refused a card whose additional costs can't be
-     * paid ({@link #cannotPlayFromLibrary}).
+     * for a card the session doesn't cast ({@link SpellCastingService#sessionCasts}), which the legacy cast makes; the
+     * offer has refused a card whose additional costs can't be paid ({@link #cannotPlayFromLibrary}).
      */
     private boolean castLibraryTopThroughSession(GameData gameData, Player player, Card card,
                                                  LookDestination notPlayedDestination) {
         PayFreeCastCostIncreaseEffect.IfNotCast ifNotCast = switch (notPlayedDestination) {
             case HAND -> PayFreeCastCostIncreaseEffect.IfNotCast.HAND;
-            case BOTTOM_OF_LIBRARY -> PayFreeCastCostIncreaseEffect.IfNotCast.LIBRARY_BOTTOM;
+            case BOTTOM_OF_LIBRARY, BOTTOM_OF_LIBRARY_RANDOM -> PayFreeCastCostIncreaseEffect.IfNotCast.LIBRARY_BOTTOM;
             case TOP_OF_LIBRARY -> PayFreeCastCostIncreaseEffect.IfNotCast.LIBRARY_TOP;
-            default -> null;
+            case GRAVEYARD -> PayFreeCastCostIncreaseEffect.IfNotCast.GRAVEYARD;
+            case EXILE -> PayFreeCastCostIncreaseEffect.IfNotCast.EXILED;
+            case SHUFFLE_INTO_LIBRARY -> PayFreeCastCostIncreaseEffect.IfNotCast.LIBRARY_SHUFFLED_IN;
         };
-        if (ifNotCast == null || !SpellCastingService.sessionAsksEveryCastCostOfEveryFace(card)
-                || card.isModalDoubleFaced()
-                && card.getSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal)) {
+        if (!SpellCastingService.sessionCasts(card)) {
             return false;
         }
         castSessionService.castFromLibrary(gameData, player, player.getId(), card.getId(),
@@ -826,7 +810,7 @@ public class MayCastHandlerService {
         if (resolutionCastProhibited(gameData, player.getId(), card)) {
             return false;
         }
-        if (SplitCardCastSupport.isSplitCard(card)) {
+        if (SplitCards.isSplitCard(card)) {
             return true;
         }
         if (!freeCastCostIncreaseSupport.payableWithManaAbilities(gameData, player.getId(), card, Zone.LIBRARY)) {
@@ -864,17 +848,6 @@ public class MayCastHandlerService {
             return;
         }
         String playerName = player.getUsername();
-        if (SplitCardCastSupport.isSplitCard(card)) {
-            SplitCardCast splitCast = new SplitCardCast(player.getId(), card, Zone.LIBRARY, 0, ownerId, false,
-                    Integer.MAX_VALUE, null, null).from(new SplitCardCast.RevealedCast(cardsToBottom));
-            if (!splitCardCastSupport.begin(gameData, splitCast)) {
-                gameLogService.append(gameData, GameLog.cardThen(card, " has no half that can be cast."));
-                if (!deferCompletion && !gameData.interaction.isAwaitingInput()) {
-                    inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-                }
-            }
-            return;
-        }
         StackEntryType spellType = switch (card.getType()) {
             case CREATURE -> StackEntryType.CREATURE_SPELL;
             case ARTIFACT -> StackEntryType.ARTIFACT_SPELL;
@@ -993,9 +966,7 @@ public class MayCastHandlerService {
      */
     private boolean castRevealedThroughSession(GameData gameData, Player player, Card card, UUID ownerId,
                                                List<Card> cardsToBottom) {
-        if (!SpellCastingService.sessionAsksEveryCastCostOfEveryFace(card)
-                || card.isModalDoubleFaced()
-                && card.getSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal)) {
+        if (!SpellCastingService.sessionCasts(card)) {
             return false;
         }
         boolean toBottom = cardsToBottom != null || rippleFreeCastSupport.hasPendingOffers(gameData);
@@ -1316,7 +1287,7 @@ public class MayCastHandlerService {
         ChooseOneEffect modeChoice = count.modeChoice();
         return exileFreeCastQueueSupport.legalNextModeIndices(gameData, card, playerId, modeChoice, chosenModes,
                 count.maximumChoices(),
-                mode -> !modeChoice.options().get(mode).handOnly() && !SplitCardCastSupport.isFusedMode(card, mode),
+                mode -> !modeChoice.options().get(mode).handOnly() && !SplitCards.isFusedMode(card, mode),
                 selection -> {
                     ExileFreeCastQueueSupport.PreparedModalCast prepared;
                     try {
@@ -1427,7 +1398,7 @@ public class MayCastHandlerService {
         // (CR 709.3a), which the split cast below checks.
         Integer manaValueLimit = castEffect.maxSpellManaValue();
         boolean matchesFilter = graveyardCard != null
-                && (manaValueLimit == null || SplitCardCastSupport.isSplitCard(cardToCast)
+                && (manaValueLimit == null || SplitCards.isSplitCard(cardToCast)
                 || gameData.manaValueOf(cardToCast) <= manaValueLimit)
                 && predicateEvaluationService.matchesCardPredicate(
                 modalDoubleFacedCard != null ? cardToCast : graveyardCard, castEffect.filter(), abilitySourceCardId,
@@ -1464,20 +1435,7 @@ public class MayCastHandlerService {
                 matchesFilter, matchesAdventureFilter, manaCostNotPaid, baseGenericCost)) {
             return;
         }
-        if (!castAsAdventure && SplitCardCastSupport.isSplitCard(cardToCast)) {
-            boolean exileSplitCard = predicateEvaluationService.matchesCardPredicate(
-                    cardToCast, castEffect.exileInsteadOfGraveyardFilter(), cardToCast.getId(), gameData,
-                    graveyardOwnerId, ability.sourcePermanentId(), ability.sourcePowerAtTrigger(), ability.xValue());
-            SplitCardCast splitCast = new SplitCardCast(player.getId(), cardToCast, Zone.GRAVEYARD,
-                    setAsideFromGraveyard(gameData, graveyardOwnerId, graveyardCard), graveyardOwnerId,
-                    exileSplitCard, manaValueLimit == null ? Integer.MAX_VALUE : manaValueLimit,
-                    castEffect.afterSuccessfulCastEffect(),
-                    ability.sourcePermanentId()).withCopies(castEffect.copies());
-            if (splitCardCastSupport.begin(gameData, manaCostNotPaid
-                    ? splitCast.payingRatherThanManaCost(baseGenericCost)
-                    : splitCast.payingManaCost(castEffect.anyManaType()))) {
-                return;
-            }
+        if (!castAsAdventure && SplitCards.isSplitCard(cardToCast)) {
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     " has no half that can be cast and remains in the graveyard."));
             finishGraveyardCast(gameData);
@@ -1715,27 +1673,23 @@ public class MayCastHandlerService {
      * {@code asAdventure}, or the modal double-faced back face it was offered as, CR 716.3a, 712.8c) whose additional
      * costs can be paid; for its mana cost, or without paying it or by paying {@code baseGenericCost} rather than it
      * when {@code manaCostNotPaid} (CR 118.9); exiled instead of put into a graveyard when the offer says so. Not cast,
-     * it stays in the graveyard; cast, the offer's "if you do" follows. Returns false, casting nothing, for a split card
-     * (CR 709.3), an offer that casts copies or lets mana be spent as though any type, a card with a cost the session
-     * doesn't ask ({@link SpellCastingService#sessionAsksEveryCastCostOfEveryFace}), a modal double-faced card whose
-     * face is a mode of its spell, and a card with no face to cast, which the legacy cast makes or logs.
+     * it stays in the graveyard; cast, the offer's "if you do" follows, and its spell is copied as many times as the
+     * offer says. Mana may be spent on it as though it were mana of any type when the offer says so (CR 609.4b).
+     * Returns false, casting nothing, for a card the session doesn't cast ({@link SpellCastingService#sessionCasts})
+     * and a card with no face to cast, which the legacy cast makes or logs.
      */
     private boolean castGraveyardCardThroughSession(GameData gameData, Player player, PendingMayAbility ability,
                                                     CastCardEffect castEffect, Card cardToCast, Card graveyardCard,
                                                     UUID graveyardOwnerId, boolean asModalBackFace, boolean asCard,
                                                     boolean asAdventure, boolean manaCostNotPaid,
                                                     int baseGenericCost) {
-        if (castEffect.copies() > 0
-                || castEffect.anyManaType() && !manaCostNotPaid
-                || !SpellCastingService.sessionAsksEveryCastCostOfEveryFace(graveyardCard)
-                || graveyardCard.isModalDoubleFaced()
-                && graveyardCard.getSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal)) {
+        if (!SpellCastingService.sessionCasts(graveyardCard)) {
             return false;
         }
         java.util.Set<SpellFace> faces = java.util.EnumSet.noneOf(SpellFace.class);
         if (asModalBackFace) {
             faces.add(SpellFace.BACK_FACE);
-        } else if (asCard && SplitCardCastSupport.isSplitCard(graveyardCard)) {
+        } else if (asCard && SplitCards.isSplitCard(graveyardCard)) {
             // "A spell with mana value N or less" judges the half cast (CR 709.3a); none is fused from a graveyard.
             Integer manaValueLimit = castEffect.maxSpellManaValue();
             for (SpellFace half : List.of(SpellFace.FIRST_HALF, SpellFace.SECOND_HALF)) {
@@ -1768,9 +1722,15 @@ public class MayCastHandlerService {
         CastSource.ResolutionCast resolution = new CastSource.ResolutionCast(false, false,
                 GameData.ResolutionCastFollowUp.notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_IN_GRAVEYARD,
                         graveyardOwnerId, null).withAfterSuccessfulCast(castEffect.afterSuccessfulCastEffect(),
-                        ability.sourcePermanentId()), faces).exilingInsteadOfGraveyard(exiledInstead);
-        castSessionService.castFromGraveyard(gameData, player, graveyardOwnerId, graveyardCard.getId(),
-                manaCostNotPaid ? resolution.forGeneric(baseGenericCost) : resolution, false);
+                        ability.sourcePermanentId()).withCopies(castEffect.copies()), faces)
+                .exilingInsteadOfGraveyard(exiledInstead);
+        if (manaCostNotPaid) {
+            resolution = resolution.forGeneric(baseGenericCost);
+        } else if (castEffect.anyManaType()) {
+            resolution = resolution.spendingManaAsAnyType();
+        }
+        castSessionService.castFromGraveyard(gameData, player, graveyardOwnerId, graveyardCard.getId(), resolution,
+                false);
         return true;
     }
 
@@ -1778,21 +1738,23 @@ public class MayCastHandlerService {
      * Casts {@code graveyardCard}, in {@code graveyardOwnerId}'s graveyard, that a "play target card from a graveyard
      * without paying its mana cost" offer was accepted for, through the cast session (CR 608.2g, 118.9): as the card,
      * exiled instead of put into a graveyard when {@code exileInsteadOfGraveyard}; not cast, it stays in the graveyard.
-     * Returns false, casting nothing, for a card with a cost the session doesn't ask
-     * ({@link SpellCastingService#sessionAsksEveryCastCostOfEveryFace}), a modal double-faced card whose face is a mode
-     * of its spell, or one whose additional costs can't be paid, which the legacy cast makes or logs.
+     * A split card is cast as a half, each judged alone (CR 709.3a). Returns false, casting nothing, for a card the
+     * session doesn't cast ({@link SpellCastingService#sessionCasts}) or one with no face whose additional costs can be
+     * paid, which the legacy cast makes or logs.
      */
     private boolean castGraveyardPlayThroughSession(GameData gameData, Player player, Card graveyardCard,
                                                     UUID graveyardOwnerId, boolean exileInsteadOfGraveyard) {
-        if (!SpellCastingService.sessionAsksEveryCastCostOfEveryFace(graveyardCard)
-                || graveyardCard.isModalDoubleFaced()
-                && graveyardCard.getSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal)
-                || !additionalSpellCostService.satisfiableForGraveyardCast(gameData, player.getId(), graveyardCard)) {
+        if (!SpellCastingService.sessionCasts(graveyardCard)) {
+            return false;
+        }
+        java.util.Set<SpellFace> faces = facesWhoseAdditionalCostsArePaid(graveyardCard, characteristics ->
+                additionalSpellCostService.satisfiableForGraveyardCast(gameData, player.getId(), characteristics));
+        if (faces.isEmpty()) {
             return false;
         }
         CastSource.ResolutionCast resolution = new CastSource.ResolutionCast(false, false,
                 GameData.ResolutionCastFollowUp.notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_IN_GRAVEYARD,
-                        graveyardOwnerId, null), asTheCard(graveyardCard))
+                        graveyardOwnerId, null), faces)
                 .exilingInsteadOfGraveyard(exileInsteadOfGraveyard);
         castSessionService.castFromGraveyard(gameData, player, graveyardOwnerId, graveyardCard.getId(),
                 resolution.forGeneric(0), false);
@@ -1807,18 +1769,6 @@ public class MayCastHandlerService {
     private void finishGraveyardCast(GameData gameData) {
         copySupport.flushDeferredGraveyardCastCopies(gameData);
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    /**
-     * Sets a split card aside from its graveyard while its half and targets are chosen, and returns
-     * its position there. {@link SplitCardCastSupport} completes the move to the stack once the spell
-     * is cast, or puts the card back where it was.
-     */
-    private static int setAsideFromGraveyard(GameData gameData, UUID graveyardOwnerId, Card graveyardCard) {
-        List<Card> graveyard = gameData.playerGraveyards.get(graveyardOwnerId);
-        int graveyardIndex = graveyard.indexOf(graveyardCard);
-        graveyard.remove(graveyardIndex);
-        return graveyardIndex;
     }
 
     /**
@@ -2045,12 +1995,7 @@ public class MayCastHandlerService {
                 graveyardOwnerId, exileInsteadOfGraveyard)) {
             return;
         }
-        if (SplitCardCastSupport.isSplitCard(cardToPlay)) {
-            if (splitCardCastSupport.begin(gameData, new SplitCardCast(player.getId(), cardToPlay,
-                    Zone.GRAVEYARD, setAsideFromGraveyard(gameData, graveyardOwnerId, graveyardCard),
-                    graveyardOwnerId, exileInsteadOfGraveyard, Integer.MAX_VALUE, null, null))) {
-                return;
-            }
+        if (SplitCards.isSplitCard(cardToPlay)) {
             CastOfferRounds.forget(gameData, cardToPlay.getId());
             gameLogService.append(gameData, GameLog.cardThen(cardToPlay,
                     " has no half that can be cast and remains in the graveyard."));
@@ -2320,15 +2265,10 @@ public class MayCastHandlerService {
         if (castMiracleThroughSession(gameData, player, cardToCast, costStr, xReduction)) {
             return;
         }
-        if (SplitCardCastSupport.isSplitCard(cardToCast)) {
-            hand.remove(cardIndex);
-            if (!splitCardCastSupport.begin(gameData, new SplitCardCast(player.getId(), cardToCast, Zone.HAND,
-                    cardIndex, player.getId(), false, Integer.MAX_VALUE, null, null)
-                    .payingAlternativeCost(costStr))) {
-                gameLogService.append(gameData, GameLog.cardThen(cardToCast,
-                        " has no half that can be cast for its miracle cost."));
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            }
+        if (SplitCards.isSplitCard(cardToCast)) {
+            gameLogService.append(gameData, GameLog.cardThen(cardToCast,
+                    " has no half that can be cast for its miracle cost."));
+            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
         ManaCost cost = new ManaCost(costStr);
@@ -2368,23 +2308,24 @@ public class MayCastHandlerService {
      * Casts {@code card}, in {@code player}'s hand, for its miracle cost {@code costStr} through the cast session: its
      * own alternative cost, paid rather than its mana cost (CR 702.94a, 118.9), as the miracle trigger resolves
      * (CR 608.2g); not cast, it stays in the hand. A miracle cost with {X} has its X announced with it (CR 107.3b,
-     * 601.2b). Returns false, casting nothing, for an X reduction, a card with a cost the session doesn't ask
-     * ({@link SpellCastingService#sessionAsksEveryCastCostOfEveryFace}), a modal double-faced card whose face is a
-     * mode of its spell, or one whose additional costs can't be paid, which the legacy cast makes or logs.
+     * 601.2b); a split card is cast as a half, each judged alone (CR 709.3a). Returns false, casting nothing, for an X
+     * reduction, a card the session doesn't cast ({@link SpellCastingService#sessionCasts}) or one with no face whose
+     * additional costs can be paid, which the legacy cast makes or logs.
      */
     private boolean castMiracleThroughSession(GameData gameData, Player player, Card card, String costStr,
                                               int xReduction) {
-        if (xReduction != 0
-                || !SpellCastingService.sessionAsksEveryCastCostOfEveryFace(card)
-                || card.isModalDoubleFaced()
-                && card.getSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal)
-                || !additionalSpellCostService.satisfiable(gameData, player.getId(), card)) {
+        if (xReduction != 0 || !SpellCastingService.sessionCasts(card)) {
+            return false;
+        }
+        java.util.Set<SpellFace> faces = facesWhoseAdditionalCostsArePaid(card, characteristics ->
+                additionalSpellCostService.satisfiable(gameData, player.getId(), characteristics));
+        if (faces.isEmpty()) {
             return false;
         }
         castSessionService.castFromHand(gameData, player, player.getId(), card.getId(),
                 new CastSource.ResolutionCast(false, false,
                         GameData.ResolutionCastFollowUp.notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.HAND,
-                                player.getId(), null), asTheCard(card))
+                                player.getId(), null), faces)
                         .forOwnAlternativeCost(costStr), false);
         return true;
     }
@@ -2903,17 +2844,7 @@ public class MayCastHandlerService {
         if (castOutsideGameCardThroughSession(gameData, player, cardToCast, sideboardOwnerId, pendingEffectType)) {
             return;
         }
-        if (SplitCardCastSupport.isSplitCard(cardToCast)) {
-            sideboard.remove(cardIndex);
-            if (splitCardCastSupport.begin(gameData, new SplitCardCast(player.getId(), cardToCast,
-                    Zone.OUTSIDE_GAME, cardIndex, sideboardOwnerId, false, Integer.MAX_VALUE, null, null)
-                    .from(new SplitCardCast.OutsideGameCast(true)))) {
-                if (pendingEffectType != null) {
-                    gameData.pendingMayAbilities.removeIf(pma ->
-                            pma.effects().stream().anyMatch(pendingEffectType::isInstance));
-                }
-                return;
-            }
+        if (SplitCards.isSplitCard(cardToCast)) {
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
                     " has no half that can be cast and stays outside the game."));
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
@@ -2993,16 +2924,12 @@ public class MayCastHandlerService {
      * through the cast session's outside-game source (CR 608.2g, 118.9); not cast, it stays outside the game, and a
      * card of another player's cast is its caster's from then on (CR 108.3). An offer of one card among several
      * ({@code pendingEffectType} not null) withdraws the others once its spell is cast. Returns false, casting nothing,
-     * for a split card, a card with a cost the session doesn't ask
-     * ({@link SpellCastingService#sessionAsksEveryCastCostOfEveryFace}) or a modal double-faced card whose face is a
-     * mode of its spell, which the legacy cast makes.
+     * for a card the session doesn't cast ({@link SpellCastingService#sessionCasts}), which the legacy cast makes.
      */
     private boolean castOutsideGameCardThroughSession(GameData gameData, Player player, Card card,
                                                       UUID sideboardOwnerId,
                                                       Class<? extends CardEffect> pendingEffectType) {
-        if (!SpellCastingService.sessionAsksEveryCastCostOfEveryFace(card)
-                || card.isModalDoubleFaced()
-                && card.getSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal)) {
+        if (!SpellCastingService.sessionCasts(card)) {
             return false;
         }
         CastOfferRounds.propose(gameData, card.getId(), null, null, pendingEffectType == null ? null
@@ -3209,9 +3136,24 @@ public class MayCastHandlerService {
      * halves fused, which only a cast from its caster's own hand may be (CR 702.102a); any other card as itself.
      */
     private static java.util.Set<SpellFace> asTheCard(Card card) {
-        return SplitCardCastSupport.isSplitCard(card)
+        return SplitCards.isSplitCard(card)
                 ? java.util.EnumSet.of(SpellFace.CARD, SpellFace.FIRST_HALF, SpellFace.SECOND_HALF)
                 : java.util.EnumSet.of(SpellFace.CARD);
+    }
+
+    /**
+     * The faces of a cast of {@code card} as itself ({@link #asTheCard}) whose additional costs {@code payable} finds
+     * can be paid, each judged by its own characteristics (CR 709.3a).
+     */
+    private static java.util.Set<SpellFace> facesWhoseAdditionalCostsArePaid(Card card,
+                                                                           java.util.function.Predicate<Card> payable) {
+        java.util.Set<SpellFace> faces = asTheCard(card);
+        faces.removeIf(face -> {
+            Card characteristics = com.github.laxika.magicalvibes.service.spell.CastAnnouncer.characteristics(card,
+                    face);
+            return characteristics == null || !payable.test(characteristics);
+        });
+        return faces;
     }
 
     /**
@@ -3560,7 +3502,7 @@ public class MayCastHandlerService {
             return;
         }
 
-        boolean splitCard = SplitCardCastSupport.isSplitCard(cardToCast);
+        boolean splitCard = SplitCards.isSplitCard(cardToCast);
         if (!splitCard && (!choosesUpToZeroGraveyardTargets(cardToCast)
                 && (EffectResolution.needsTarget(cardToCast) || EffectResolution.needsSpellTarget(cardToCast))
                 && buildValidSpellTargets(gameData, cardToCast, cardToCast.getCastingCostsAndSpellEffects(),
@@ -3645,19 +3587,6 @@ public class MayCastHandlerService {
         proposeHandOfferRound(gameData, ability, physicalCard, pendingEffectType);
 
         if (splitCard) {
-            List<Card> sourceHand = hand;
-            UUID handOwnerId = gameData.playerHands.entrySet().stream()
-                    .filter(entry -> entry.getValue() == sourceHand)
-                    .map(Map.Entry::getKey)
-                    .findFirst()
-                    .orElse(player.getId());
-            hand.remove(cardIndex);
-            if (splitCardCastSupport.begin(gameData, new SplitCardCast(
-                    player.getId(), cardToCast, Zone.HAND, cardIndex, handOwnerId, exileInsteadOfGraveyard,
-                    maxSpellManaValue, afterSuccessfulCastEffect, ability.sourcePermanentId())
-                    .limitedToModes(castableSplitModes).payingRatherThanManaCost(baseGenericCost))) {
-                return;
-            }
             CastOfferRounds.forget(gameData, physicalCard.getId());
             queueDeclineEffect(gameData, ability);
             gameLogService.append(gameData, GameLog.cardThen(cardToCast,
@@ -3703,10 +3632,10 @@ public class MayCastHandlerService {
      * Not cast, it stays in the hand (named in the log: it was announced, CR 601.2a) or the offer's "if you don't"
      * follows unless another offer of its choice group is still pending; cast, its "if you do" follows. A split card is
      * cast as one of {@code castableSplitModes} (any when null), a half within {@code maxSpellManaValue} judged alone
-     * (CR 709.3a) or both halves fused (CR 702.102a). Returns false, casting nothing, for a spell exiled instead of put
-     * into a graveyard, a card with a cost
-     * the session doesn't ask ({@link SpellCastingService#sessionAsksEveryCastCostOfEveryFace}) or a modal
-     * double-faced card whose face is a mode of its spell, which the legacy cast makes.
+     * (CR 709.3a) or both halves fused (CR 702.102a); exiled instead of put into a graveyard when
+     * {@code exileInsteadOfGraveyard}. Returns false, casting nothing, for a card the session doesn't cast
+     * ({@link SpellCastingService#sessionCasts}) or a split card with no half the offer lets it be cast as, which the
+     * legacy cast makes or logs.
      */
     private boolean castHandOfferThroughSession(GameData gameData, Player player, PendingMayAbility ability,
                                                 List<Card> hand, Card handCard,
@@ -3714,9 +3643,7 @@ public class MayCastHandlerService {
                                                 boolean castAsAdventure, boolean castAsModalBackFace,
                                                 Class<? extends CardEffect> pendingEffectType, int baseGenericCost,
                                                 int maxSpellManaValue, List<Integer> castableSplitModes) {
-        if (exileInsteadOfGraveyard || !SpellCastingService.sessionAsksEveryCastCostOfEveryFace(handCard)
-                || handCard.isModalDoubleFaced()
-                && handCard.getSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal)) {
+        if (!SpellCastingService.sessionCasts(handCard)) {
             return false;
         }
         UUID handOwnerId = gameData.playerHands.entrySet().stream()
@@ -3727,7 +3654,7 @@ public class MayCastHandlerService {
         SpellFace face = castAsAdventure ? SpellFace.ADVENTURE
                 : castAsModalBackFace ? SpellFace.BACK_FACE : SpellFace.CARD;
         java.util.Set<SpellFace> faces = java.util.EnumSet.of(face);
-        if (face == SpellFace.CARD && SplitCardCastSupport.isSplitCard(handCard)) {
+        if (face == SpellFace.CARD && SplitCards.isSplitCard(handCard)) {
             faces.clear();
             for (int mode = 0; mode <= handCard.getSplitHalves().size(); mode++) {
                 SpellFace splitFace = com.github.laxika.magicalvibes.service.spell.CastAnnouncer.splitFace(handCard,
@@ -3751,7 +3678,7 @@ public class MayCastHandlerService {
         castSessionService.castFromHand(gameData, player, handOwnerId, handCard.getId(),
                 new CastSource.ResolutionCast(false, false,
                         followUp.withAfterSuccessfulCast(afterSuccessfulCastEffect, ability.sourcePermanentId()),
-                        faces).forGeneric(baseGenericCost), false);
+                        faces).forGeneric(baseGenericCost).exilingInsteadOfGraveyard(exileInsteadOfGraveyard), false);
         return true;
     }
 

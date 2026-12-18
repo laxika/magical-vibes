@@ -42,6 +42,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.stream.IntStream;
+import com.github.laxika.magicalvibes.service.spell.SplitCards;
 
 /**
  * Resolves {@link CastCardEffect}: offers the cards its subject names, in a graveyard or (a free cast, maybe exiled
@@ -285,7 +286,7 @@ public class CastCardEffectHandler implements NormalEffectHandlerBean {
                                         Card card) {
         return (effect.withoutPayingManaCost() || effect.alternativeGenericCost() != null)
                 && offeredWithoutRiders(gameData, entry, effect, casterId, card, false)
-                && (card.getBackFaceCard() != null || SplitCardCastSupport.isSplitCard(card)
+                && (card.getBackFaceCard() != null || SplitCards.isSplitCard(card)
                 || libraryChoiceHandlerService.canCastFromLibraryWithoutPaying(gameData, casterId, card,
                 Integer.MAX_VALUE, baseGenericCost(effect)));
     }

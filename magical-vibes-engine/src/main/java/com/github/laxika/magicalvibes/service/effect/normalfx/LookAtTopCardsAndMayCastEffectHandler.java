@@ -42,6 +42,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import com.github.laxika.magicalvibes.service.spell.SplitCards;
 
 /**
  * Resolves {@link LookAtTopCardsAndMayCastEffect}: evaluates the count and the mana-value bound once (CR 608.2h), shows
@@ -164,7 +165,7 @@ public class LookAtTopCardsAndMayCastEffectHandler implements NormalEffectHandle
     private Set<SpellFace> offeredFaces(GameData gameData, StackEntry entry, LookAtTopCardsAndMayCastEffect look,
                                         UUID controllerId, Card card, Integer manaValueBound) {
         Set<SpellFace> faces = EnumSet.noneOf(SpellFace.class);
-        if (SplitCardCastSupport.isSplitCard(card)) {
+        if (SplitCards.isSplitCard(card)) {
             for (SpellFace half : List.of(SpellFace.FIRST_HALF, SpellFace.SECOND_HALF)) {
                 Card characteristics = CastAnnouncer.characteristics(card, half);
                 if ((manaValueBound == null || gameData.manaValueOf(characteristics) <= manaValueBound)
@@ -209,7 +210,7 @@ public class LookAtTopCardsAndMayCastEffectHandler implements NormalEffectHandle
                 entry.getSourcePermanentId(), null, null, entry.getSourcePermanentSnapshot())) {
             return false;
         }
-        return SplitCardCastSupport.isSplitCard(face) || libraryChoiceHandlerService.canCastFromLibraryWithoutPaying(
+        return SplitCards.isSplitCard(face) || libraryChoiceHandlerService.canCastFromLibraryWithoutPaying(
                 gameData, controllerId, face, manaValueBound == null ? Integer.MAX_VALUE : manaValueBound);
     }
 }

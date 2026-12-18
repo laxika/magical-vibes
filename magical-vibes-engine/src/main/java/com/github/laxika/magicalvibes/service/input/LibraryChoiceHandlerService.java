@@ -96,7 +96,6 @@ import com.github.laxika.magicalvibes.service.battlefield.LegendRuleService;
 import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.ReflexiveAbilitySupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LibraryRevealSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport;
 import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
@@ -124,6 +123,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
+import com.github.laxika.magicalvibes.service.spell.SplitCards;
 
 
 @Slf4j
@@ -232,8 +232,6 @@ public class LibraryChoiceHandlerService
     @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService additionalSpellCostService;
 
-    @Autowired @Lazy
-    private SplitCardCastSupport splitCardCastSupport;
 
     @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService conditionEvaluationService;
@@ -4697,7 +4695,7 @@ public class LibraryChoiceHandlerService
     private Set<SpellFace> castableFaces(GameData gameData, UUID controllerId, Card card, int spellManaValueLimit,
                                          Set<SpellFace> allowedFaces, int baseGenericCost) {
         Set<SpellFace> faces = java.util.EnumSet.noneOf(SpellFace.class);
-        if (SplitCardCastSupport.isSplitCard(card)) {
+        if (SplitCards.isSplitCard(card)) {
             if (freeCastRefusal(gameData, controllerId, card, spellManaValueLimit, Set.of(), baseGenericCost) == null) {
                 for (SpellFace half : List.of(SpellFace.FIRST_HALF, SpellFace.SECOND_HALF)) {
                     if (allows(allowedFaces, half) && gameData.manaValueOf(
@@ -4815,8 +4813,8 @@ public class LibraryChoiceHandlerService
     private boolean canCastSearchedFace(GameData gameData, UUID playerId, Card card, Set<CardType> castableTypes,
                                         Integer maxManaValue) {
         if (maxManaValue == null) return false;
-        if (SplitCardCastSupport.isSplitCard(card)) {
-            return !splitCardCastSupport.modesMatching(gameData, card, playerId,
+        if (SplitCards.isSplitCard(card)) {
+            return !exileFreeCastQueueSupport.splitModesMatching(gameData, card, playerId,
                     half -> gameData.manaValueOf(half) <= maxManaValue
                             && ExileFreeCastSupport.hasCastableType(half, castableTypes)).isEmpty();
         }
@@ -5134,7 +5132,7 @@ public class LibraryChoiceHandlerService
         return exileFreeCastQueueSupport.legalNextModeIndices(gameData, card, controllerId, modeChoice, chosenModes,
                 maximumChoices,
                 modeIndex -> {
-                    if (SplitCardCastSupport.isFusedMode(card, modeIndex)
+                    if (SplitCards.isFusedMode(card, modeIndex)
                             || castingPermissionService.isSplitModeForbiddenByName(gameData, controllerId, card,
                             modeIndex)) {
                         return false;
@@ -5766,6 +5764,10 @@ public class LibraryChoiceHandlerService
             case GRAVEYARD -> {
                 graveyardService.addCardToGraveyard(gameData, zoneOwnerId, card);
                 yield " It is put into its owner's graveyard.";
+            }
+            case EXILED -> {
+                exileService.exileCard(gameData, zoneOwnerId, card);
+                yield " It is exiled.";
             }
             case HAND -> {
                 gameData.addCardToHand(zoneOwnerId, card);

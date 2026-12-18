@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.OracleData;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -73,7 +72,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.same;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.lenient;
-import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -192,6 +190,14 @@ class MayCastHandlerServiceTest {
         lenient().when(castingPermissionService.mayBeginCastDuringResolution(any(), any(), any())).thenReturn(true);
         lenient().when(validTargetService.computeValidTargetsForSpell(any(), any(), any(), any(), any(), any()))
                 .thenAnswer(inv -> everyPermanentAndPlayerLegal());
+    }
+
+    /**
+     * Gives {@code card} an additional cost the cast session doesn't ask yet (a life payment), so the legacy cast
+     * makes it.
+     */
+    private static void leaveToTheLegacyCast(Card card) {
+        card.addCastingCost(new com.github.laxika.magicalvibes.model.effect.PayLifeCost(1));
     }
 
     /**
@@ -508,14 +514,6 @@ class MayCastHandlerServiceTest {
         void allowLibraryCasting() {
             lenient().when(gameQueryService.canCastSpellFromZone(
                     eq(gd), any(Card.class), eq(Zone.LIBRARY), eq(PLAYER1_ID))).thenReturn(true);
-        }
-
-        /**
-         * Gives {@code card} an additional cost the cast session doesn't ask yet (a life payment), so the legacy
-         * library cast makes it.
-         */
-        private void leaveToTheLegacyCast(Card card) {
-            card.addCastingCost(new com.github.laxika.magicalvibes.model.effect.PayLifeCost(1));
         }
 
         @Test
@@ -913,8 +911,8 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A paid cast that lets mana be spent as though any type stays on the graveyard cast")
-        void anyManaTypePaidCastStaysOnTheGraveyardCast() {
+        @DisplayName("A paid cast that lets mana be spent as though any type goes to the cast session spending so")
+        void anyManaTypePaidCastGoesToTheSession() {
             allowGraveyardCasting();
             Card card = createSorcery("Divination");
             card.addSpellEffect(new DrawCardEffect(2));
@@ -925,11 +923,26 @@ class MayCastHandlerServiceTest {
             svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability,
                     controllerGraveyardPaid().spendingManaOfAnyType());
 
-            verify(permanentRemovalService).removeCardFromGraveyardById(gd, card.getId());
-            verify(exileFreeCastQueueSupport).castGraveyardSpellPayingMana(eq(gd),
-                    argThat(entry -> entry.getCard() == card),
-                    argThat(cast -> !cast.withoutPayingManaCost()));
-            verifyNoInteractions(castSessionService);
+            verify(castSessionService).castFromGraveyard(eq(gd), eq(player1), eq(PLAYER1_ID), eq(card.getId()),
+                    argThat(cast -> cast.anyManaType() && cast.replacementManaCost() == null), eq(false));
+            verifyNoInteractions(permanentRemovalService);
+        }
+
+        @Test
+        @DisplayName("An offer that copies the spells it casts goes to the cast session with the copies")
+        void copiesGoToTheSession() {
+            allowGraveyardCasting();
+            Card card = createSorcery("Divination");
+            card.addSpellEffect(new DrawCardEffect(2));
+            PendingMayAbility ability = abilityFor(card);
+            when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
+            when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER1_ID);
+
+            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability,
+                    controllerGraveyardPaid().copyingEach(2));
+
+            verify(castSessionService).castFromGraveyard(eq(gd), eq(player1), eq(PLAYER1_ID), eq(card.getId()),
+                    argThat(cast -> cast.followUp().copies() == 2), eq(false));
         }
 
         @Test
@@ -969,10 +982,11 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A cast that copies its spell puts a non-targeted spell on the stack, cast from the graveyard")
+        @DisplayName("Left to the legacy cast, a cast that copies its spell puts a non-targeted spell on the stack, cast from the graveyard")
         void nonTargetedSpellPutOnStack() {
             allowGraveyardCasting();
             Card card = createSorcery("Divination");
+            leaveToTheLegacyCast(card);
             card.addSpellEffect(new DrawCardEffect(2));
             PendingMayAbility ability = abilityFor(card);
             when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
@@ -992,10 +1006,11 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("Copying its spell, a free cast that asks its kicker or how to pay first stops there, the card still in the graveyard")
+        @DisplayName("Left to the legacy cast, a free cast that asks its kicker or how to pay first stops there, the card still in the graveyard")
         void announcementPausesTheCast() {
             allowGraveyardCasting();
             Card card = createSorcery("Divination");
+            leaveToTheLegacyCast(card);
             card.addSpellEffect(new DrawCardEffect(2));
             PendingMayAbility ability = abilityFor(card);
             when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
@@ -1011,10 +1026,11 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A cast that copies each spell hands the cast spell and the copy count to the held-back copies")
+        @DisplayName("Left to the legacy cast, a cast that copies each spell hands the cast spell and the copy count to the held-back copies")
         void castWithCopiesHoldsBackTheCopies() {
             allowGraveyardCasting();
             Card card = createSorcery("Divination");
+            leaveToTheLegacyCast(card);
             card.addSpellEffect(new DrawCardEffect(2));
             PendingMayAbility ability = abilityFor(card);
             when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
@@ -1026,10 +1042,11 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A free cast that pauses for an additional cost is left to finish as the graveyard cast it is")
+        @DisplayName("Left to the legacy cast, a free cast that pauses for an additional cost is left to finish as the graveyard cast it is")
         void freeCastPausedForAnAdditionalCostIsRecordedAsAGraveyardCast() {
             allowGraveyardCasting();
             Card card = createSorcery("Divination");
+            leaveToTheLegacyCast(card);
             card.addSpellEffect(new DrawCardEffect(2));
             PendingMayAbility ability = abilityFor(card);
             when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
@@ -1049,10 +1066,11 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("Copying its spell, a free cast that pauses after paying its cost increase keeps that payment, to give it back")
+        @DisplayName("Left to the legacy cast, a free cast that pauses after paying its cost increase keeps that payment, to give it back")
         void freeCastPausedAfterPayingItsCostIncreaseKeepsThePayment() {
             allowGraveyardCasting();
             Card card = createSorcery("Divination");
+            leaveToTheLegacyCast(card);
             card.addSpellEffect(new DrawCardEffect(2));
             PendingMayAbility ability = abilityFor(card);
             when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
@@ -1073,10 +1091,11 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("Copying its spell, a free cast that doesn't pause for an additional cost keeps no paused graveyard cast")
+        @DisplayName("Left to the legacy cast, a free cast that doesn't pause for an additional cost keeps no paused graveyard cast")
         void freeCastNotPausedKeepsNoPausedGraveyardCast() {
             allowGraveyardCasting();
             Card card = createSorcery("Divination");
+            leaveToTheLegacyCast(card);
             card.addSpellEffect(new DrawCardEffect(2));
             PendingMayAbility ability = abilityFor(card);
             when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
@@ -1100,10 +1119,11 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("Copying its spell, a non-targeted instant uses INSTANT_SPELL type")
+        @DisplayName("Left to the legacy cast, a non-targeted instant uses INSTANT_SPELL type")
         void nonTargetedInstantUsesInstantType() {
             allowGraveyardCasting();
             Card card = createInstant("Opt");
+            leaveToTheLegacyCast(card);
             card.addSpellEffect(new DrawCardEffect(1));
             PendingMayAbility ability = abilityFor(card);
             when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
@@ -1137,10 +1157,11 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("Copying its spell, a cast accepted from a round withdraws the round's other offers and makes its next round")
+        @DisplayName("Left to the legacy cast, a cast accepted from a round withdraws the round's other offers and makes its next round")
         void castOfferWithdrawsTheRoundAndMakesTheNextOne() {
             allowGraveyardCasting();
             Card card = createSorcery("Divination");
+            leaveToTheLegacyCast(card);
             card.addSpellEffect(new DrawCardEffect(2));
             CardEffect nextRound = new DrawCardEffect(1);
             CastCardEffect offer = allGraveyardsFree().copyingEach(1).inChoiceGroup(UUID.randomUUID())
@@ -1181,10 +1202,11 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("Spending mana as though any type, a cast from a round that pays mana leaves the round's other offers to its graveyard cast")
+        @DisplayName("Left to the legacy cast and spending mana as though any type, a cast from a round that pays mana leaves the round's other offers to its graveyard cast")
         void paidCastLeavesTheRoundToItsGraveyardCast() {
             allowGraveyardCasting();
             Card card = createSorcery("Divination");
+            leaveToTheLegacyCast(card);
             card.addSpellEffect(new DrawCardEffect(2));
             CastCardEffect offer = controllerGraveyardPaid().spendingManaOfAnyType().inChoiceGroup(UUID.randomUUID())
                     .thenOffering(new DrawCardEffect(1));
@@ -1204,10 +1226,11 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("Copying its spell, a cast from a round with no legal target keeps the round's other offers and makes no next round")
+        @DisplayName("Left to the legacy cast, a cast from a round with no legal target keeps the round's other offers and makes no next round")
         void untargetableCastKeepsTheRound() {
             allowGraveyardCasting();
             Card card = createInstant("Shock");
+            leaveToTheLegacyCast(card);
             card.addSpellEffect(DealDamageEffect.toAnyTarget(2));
             CastCardEffect offer = allGraveyardsFree().copyingEach(1).inChoiceGroup(UUID.randomUUID())
                     .thenOffering(new DrawCardEffect(1));
@@ -1243,10 +1266,11 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("Copying its spell, a targeted spell with valid targets begins permanent choice")
+        @DisplayName("Left to the legacy cast, a targeted spell with valid targets begins permanent choice")
         void targetedSpellWithTargetsBeginsChoice() {
             allowGraveyardCasting();
             Card card = createSorcery("Tome Scour");
+            leaveToTheLegacyCast(card);
             card.addSpellEffect(new MillEffect(5, Subjects.targetPlayer()));
             PendingMayAbility ability = abilityFor(card);
             when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
@@ -1259,10 +1283,11 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("Copying its spell, a targeted spell with no valid targets stays in the graveyard")
+        @DisplayName("Left to the legacy cast, a targeted spell with no valid targets stays in the graveyard")
         void targetedSpellNoTargetsStaysInGraveyard() {
             allowGraveyardCasting();
             Card card = createInstant("No Targets");
+            leaveToTheLegacyCast(card);
             CardEffect permanentOnly = new CardEffect() {
                 @Override public TargetSpec targetSpec() { return TargetSpec.benign(TargetPredicates.permanent()); }
             };
@@ -1280,10 +1305,11 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("Copying its spell, a player-only targeting spell does not offer permanents as targets (the original bug)")
+        @DisplayName("Left to the legacy cast, a player-only targeting spell does not offer permanents as targets (the original bug)")
         void playerOnlyTargetingDoesNotOfferPermanents() {
             allowGraveyardCasting();
             Card card = createSorcery("Tome Scour");
+            leaveToTheLegacyCast(card);
             card.addSpellEffect(new MillEffect(5, Subjects.targetPlayer()));
             PendingMayAbility ability = abilityFor(card);
             when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
@@ -1939,9 +1965,10 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A card exiled as its spell resolves pays its cost increases on a {0} cost before it is cast")
+        @DisplayName("Left to the legacy cast, a card exiled as its spell resolves pays its cost increases on a {0} cost before it is cast")
         void nonSplitCardPaysCostIncreasesOnAZeroCost() {
             Card creature = createCreature("Taxed Bear");
+            leaveToTheLegacyCast(creature);
             creature.setOwnerId(PLAYER1_ID);
             gd.playerHands.get(PLAYER1_ID).add(creature);
             when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, creature)).thenReturn(true);
@@ -1954,9 +1981,10 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A targeted card exiled as it resolves leaves its cost increases to its target, which may ask for mana")
+        @DisplayName("Left to the legacy cast, a targeted card exiled as it resolves leaves its cost increases to its target, which may ask for mana")
         void targetedCardPaysCostIncreasesAfterItsTarget() {
             Card instant = createInstant("Taxed Mill");
+            leaveToTheLegacyCast(instant);
             instant.setOwnerId(PLAYER1_ID);
             instant.addSpellEffect(new MillEffect(5, Subjects.targetPlayer()));
             gd.playerHands.get(PLAYER1_ID).add(instant);
@@ -1976,9 +2004,10 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A targeted card exiled as it resolves whose cost increases can't be paid isn't cast and stays in hand")
+        @DisplayName("Left to the legacy cast, a targeted card exiled as it resolves whose cost increases can't be paid isn't cast and stays in hand")
         void targetedCardWithUnpayableCostIncreasesStaysInHand() {
             Card instant = createInstant("Unpaid Taxed Mill");
+            leaveToTheLegacyCast(instant);
             instant.setOwnerId(PLAYER1_ID);
             instant.addSpellEffect(new MillEffect(5, Subjects.targetPlayer()));
             gd.playerHands.get(PLAYER1_ID).add(instant);
@@ -1995,9 +2024,10 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A targeted card exiled as it resolves, offered for {N}, leaves the {N} to its target choice")
+        @DisplayName("Left to the legacy cast, a targeted card exiled as it resolves, offered for {N}, leaves the {N} to its target choice")
         void targetedCardLeavesItsGenericCostToItsTargetChoice() {
             Card instant = createInstant("Paid Mill");
+            leaveToTheLegacyCast(instant);
             instant.setOwnerId(PLAYER1_ID);
             instant.addSpellEffect(new MillEffect(5, Subjects.targetPlayer()));
             gd.playerHands.get(PLAYER1_ID).add(instant);
@@ -2018,9 +2048,10 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A targeted card exiled as it resolves, offered for {N} it can't pay, isn't cast and stays in hand")
+        @DisplayName("Left to the legacy cast, a targeted card exiled as it resolves, offered for {N} it can't pay, isn't cast and stays in hand")
         void targetedCardWithUnpayableGenericCostStaysInHand() {
             Card instant = createInstant("Unpaid Mill");
+            leaveToTheLegacyCast(instant);
             instant.setOwnerId(PLAYER1_ID);
             instant.addSpellEffect(new MillEffect(5, Subjects.targetPlayer()));
             gd.playerHands.get(PLAYER1_ID).add(instant);
@@ -2100,9 +2131,10 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A cast of a card exiled as it resolves, accepted from a round, withdraws the other offers and makes the next round")
+        @DisplayName("Left to the legacy cast, a cast of a card exiled as it resolves, accepted from a round, withdraws the other offers and makes the next round")
         void castOfferWithdrawsTheRoundAndMakesTheNextOne() {
             Card creature = createCreature("Round Bear");
+            leaveToTheLegacyCast(creature);
             creature.setOwnerId(PLAYER1_ID);
             gd.playerHands.get(PLAYER1_ID).add(creature);
             when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, creature)).thenReturn(true);
@@ -2141,18 +2173,34 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
+        @DisplayName("A card the offer exiles instead of putting into a graveyard is cast through the cast session so")
+        void exiledInsteadGoesToTheCastSession() {
+            Card creature = createCreature("Exiled Bear");
+            creature.setOwnerId(PLAYER1_ID);
+            gd.playerHands.get(PLAYER1_ID).add(creature);
+            when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, creature)).thenReturn(true);
+            MayCastFromHandWithoutPayingManaCostEffect offer = roundOffer(new DrawCardEffect(1), true);
+            siblingOffer(offer);
+            resolvingEntry();
+
+            svc.handleMayCastFromHandWithoutPaying(gd, player1, true,
+                    new PendingMayAbility(creature, PLAYER1_ID, List.of(offer), GameText.plain("Cast it?")));
+
+            verify(castSessionService).castFromHand(eq(gd), eq(player1), eq(PLAYER1_ID), eq(creature.getId()),
+                    argThat(cast -> cast.exiledInsteadOfGraveyard()), eq(false));
+            assertThat(gd.playerHands.get(PLAYER1_ID)).contains(creature);
+        }
+
+        @Test
         @DisplayName("A cast from a round that fails after it is accepted keeps the round's other offers and makes no next round")
         void failedCastKeepsTheRound() {
-            // Exiled as it resolves, the spell is cast by the legacy hand cast, whose split cast fails here.
-            SplitCardCastSupport splitCardCastSupport = mock(SplitCardCastSupport.class);
-            org.springframework.test.util.ReflectionTestUtils.setField(
-                    svc, "splitCardCastSupport", splitCardCastSupport);
-            when(splitCardCastSupport.begin(eq(gd), any())).thenReturn(false);
+            // The offer lets the split card be cast as no half, so its cast fails once accepted.
             Card split = splitCard();
             split.setOwnerId(PLAYER1_ID);
             gd.playerHands.get(PLAYER1_ID).add(split);
             when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, split)).thenReturn(true);
-            MayCastFromHandWithoutPayingManaCostEffect offer = roundOffer(new DrawCardEffect(1), true);
+            MayCastFromHandWithoutPayingManaCostEffect offer = roundOffer(new DrawCardEffect(1), true)
+                    .withCastableSplitModes(List.of());
             PendingMayAbility sibling = siblingOffer(offer);
             StackEntry resolving = resolvingEntry();
 
@@ -2165,9 +2213,10 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A cast of a card exiled as it resolves, accepted from an offer made alone, withdraws the others once cast")
+        @DisplayName("Left to the legacy cast, a cast of a card exiled as it resolves, accepted from an offer made alone, withdraws the others once cast")
         void loneOfferCastWithdrawsTheOtherOffers() {
             Card creature = createCreature("Lone Bear");
+            leaveToTheLegacyCast(creature);
             creature.setOwnerId(PLAYER1_ID);
             gd.playerHands.get(PLAYER1_ID).add(creature);
             when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, creature)).thenReturn(true);
@@ -2186,17 +2235,13 @@ class MayCastHandlerServiceTest {
         @Test
         @DisplayName("A cast from an offer made alone that fails after it is accepted keeps the other offers")
         void failedLoneOfferCastKeepsTheOtherOffers() {
-            // Exiled as it resolves, the spell is cast by the legacy hand cast, whose split cast fails here.
-            SplitCardCastSupport splitCardCastSupport = mock(SplitCardCastSupport.class);
-            org.springframework.test.util.ReflectionTestUtils.setField(
-                    svc, "splitCardCastSupport", splitCardCastSupport);
-            when(splitCardCastSupport.begin(eq(gd), any())).thenReturn(false);
+            // The offer lets the split card be cast as no half, so its cast fails once accepted.
             Card split = splitCard();
             split.setOwnerId(PLAYER1_ID);
             gd.playerHands.get(PLAYER1_ID).add(split);
             when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, split)).thenReturn(true);
             MayCastFromHandWithoutPayingManaCostEffect offer = new MayCastFromHandWithoutPayingManaCostEffect(false,
-                    null, null, true, null);
+                    null, null, true, null).withCastableSplitModes(List.of());
             PendingMayAbility other = siblingOffer(offer);
 
             svc.handleMayCastFromHandWithoutPaying(gd, player1, true,

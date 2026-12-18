@@ -315,7 +315,7 @@ class QuistisTrepeTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         assertThat(harness.promptText(player1)).contains("kicker");
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, "Pay the kicker cost ({2}{B}{B})");
         harness.handleListChoice(player1, "Target opponent discards two cards");
         harness.handleListChoice(player1, "Destroy target creature with mana value 3 or less");
         harness.handlePermanentChosen(player1, player2.getId());

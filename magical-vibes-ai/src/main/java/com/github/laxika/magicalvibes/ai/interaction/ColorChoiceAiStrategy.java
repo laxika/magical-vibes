@@ -117,14 +117,6 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
             return;
         }
 
-        if (context instanceof ChoiceContext.SplitFreeCastMoreTargetsChoice) {
-            // Optional extra targets of a free split half: cast with the targets already chosen.
-            String done = interaction.keys().getLast();
-            log.info("AI: Choosing \"{}\" for optional split-half targets in game {}", done, gameId);
-            answerWith(ctx, interaction, done);
-            return;
-        }
-
         boolean freeCastModesChosen = context instanceof ChoiceContext.LibraryCastModeChoice modeChoice
                 && !modeChoice.chosenModeIndices().isEmpty()
                 && modeChoice.chosenModeIndices().size() >= modeChoice.effect().choicesRequired()
@@ -142,8 +134,7 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
 
         if (context instanceof ChoiceContext.ChooseModeChoice
                 || context instanceof ChoiceContext.StackedModalTriggerModeChoice
-                || context instanceof ChoiceContext.LibraryCastModeChoice
-                || context instanceof ChoiceContext.SplitFreeCastHalfChoice) {
+                || context instanceof ChoiceContext.LibraryCastModeChoice) {
             // Modal abilities and free-cast modal spells take the first option.
             String chosenMode = interaction.keys().getFirst();
             log.info("AI: Choosing modal option \"{}\" in game {}", chosenMode, gameId);

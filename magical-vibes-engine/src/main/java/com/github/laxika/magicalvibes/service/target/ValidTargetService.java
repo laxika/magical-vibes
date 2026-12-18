@@ -498,8 +498,9 @@ public class ValidTargetService {
             } else {
                 TargetFilter positionFilter = positionIndex < targetFilters.size()
                         ? targetFilters.get(positionIndex) : null;
+                // A mode's slot declared without a filter (Fire's "any target") targets what its effects can.
                 positionAllowsPlayers = modalEffect != null && xValue != null
-                        ? positionFilter instanceof PlayerPredicateTargetFilter
+                        ? positionFilter == null || positionFilter instanceof PlayerPredicateTargetFilter
                         || positionFilter instanceof AnyTargetPredicateTargetFilter
                         : card.doesPositionAllowPlayerTargets(positionIndex, Boolean.TRUE.equals(kicked));
             }

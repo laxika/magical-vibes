@@ -185,7 +185,7 @@ class FinaleOfPromiseTest extends BaseCardTest {
         assertThat(gd.stack).filteredOn(entry -> entry.getCard().getName().equals(rites.getName())).hasSize(3);
         assertThat(gd.stack).filteredOn(entry -> entry.isCopy()).hasSize(2);
         assertThat(gd.gameLog.stream().map(GameLogEntry::plainText))
-                .anyMatch(entry -> entry.contains("casts Village Rites from the graveyard without paying its mana cost."));
+                .anyMatch(entry -> entry.equals("Alice casts Village Rites."));
     }
 
     @Test

@@ -2419,7 +2419,7 @@ public class GameData {
                     GraveyardAbilityCostReplay, HandAbilityCostReplay, InteractionAnswerReplay,
                     HandAbilityActivationReplay, AttackDeclarationReplay, BlockDeclarationReplay,
                     ActivationRequestReplay, ManaAbilityLifeCostReplay, MayPaymentReplay, MadnessConvokeReplay,
-                    PlotReplay, SplitCastPaymentReplay, FreeCastLifeCostReplay,
+                    PlotReplay, FreeCastLifeCostReplay,
                     AlternativeCostAfterTargetsReplay {
     }
 
@@ -2481,7 +2481,8 @@ public class GameData {
      * ({@code freeCastQueueGoesOn}: Brilliant Ultimatum, Eye of the Storm, a copy-and-cast effect) is followed by the
      * queue's next card, once the cast is made or isn't. The revealed cards {@code heldCards}, held outside every zone
      * with the one cast among them (ripple, scrycast), go where {@code notCastDestination} says once the cast is made
-     * or isn't, but for the one cast.
+     * or isn't, but for the one cast. A spell cast from a graveyard is copied {@code copies} times once it is cast, 0 for
+     * none (CR 707.10).
      */
     public record ResolutionCastFollowUp(CardEffect ifNotCastEffect, CardEffect afterSuccessfulCastEffect,
                                          UUID sourcePermanentId, int lifeLossAfterCast,
@@ -2490,7 +2491,8 @@ public class GameData {
                                          UUID notCastZoneOwnerId, Integer discoverValue, Haste haste,
                                          boolean sacrificedAtEndStep, java.util.List<UUID> restToHand,
                                          PendingInteraction.LibrarySearch searchGoesOn,
-                                         boolean freeCastQueueGoesOn, java.util.List<Card> heldCards) {
+                                         boolean freeCastQueueGoesOn, java.util.List<Card> heldCards,
+                                         int copies) {
 
         public ResolutionCastFollowUp {
             restToHand = restToHand == null ? java.util.List.of() : java.util.List.copyOf(restToHand);
@@ -2513,7 +2515,7 @@ public class GameData {
         public ResolutionCastFollowUp(CardEffect ifNotCastEffect, CardEffect afterSuccessfulCastEffect,
                                       UUID sourcePermanentId, int lifeLossAfterCast) {
             this(ifNotCastEffect, afterSuccessfulCastEffect, sourcePermanentId, lifeLossAfterCast, null, null, null,
-                    Haste.NONE, false, null, null, false, null);
+                    Haste.NONE, false, null, null, false, null, 0);
         }
 
         /**
@@ -2524,14 +2526,14 @@ public class GameData {
             return new ResolutionCastFollowUp(ifNotCastEffect, afterSuccessfulCastEffect, sourcePermanentId,
                     lifeLossAfterCast, notCastDestination, notCastZoneOwnerId, discoverValue,
                     haste ? Haste.NO_DURATION : Haste.NONE, sacrifice, restToHand, searchGoesOn,
-                    freeCastQueueGoesOn, heldCards);
+                    freeCastQueueGoesOn, heldCards, copies);
         }
 
         /** This follow-up, with a creature spell cast this way gaining {@code haste}. */
         public ResolutionCastFollowUp withHaste(Haste haste) {
             return new ResolutionCastFollowUp(ifNotCastEffect, afterSuccessfulCastEffect, sourcePermanentId,
                     lifeLossAfterCast, notCastDestination, notCastZoneOwnerId, discoverValue, haste,
-                    sacrificedAtEndStep, restToHand, searchGoesOn, freeCastQueueGoesOn, heldCards);
+                    sacrificedAtEndStep, restToHand, searchGoesOn, freeCastQueueGoesOn, heldCards, copies);
         }
 
         /**
@@ -2541,14 +2543,14 @@ public class GameData {
         public ResolutionCastFollowUp withAfterSuccessfulCast(CardEffect effect, UUID sourcePermanentId) {
             return new ResolutionCastFollowUp(ifNotCastEffect, effect, sourcePermanentId, lifeLossAfterCast,
                     notCastDestination, notCastZoneOwnerId, discoverValue, haste, sacrificedAtEndStep, restToHand,
-                    searchGoesOn, freeCastQueueGoesOn, heldCards);
+                    searchGoesOn, freeCastQueueGoesOn, heldCards, copies);
         }
 
         /** This follow-up, with the exiled cards {@code rest} put into the hand once the cast is made or isn't. */
         public ResolutionCastFollowUp withRestToHand(java.util.List<UUID> rest) {
             return new ResolutionCastFollowUp(ifNotCastEffect, afterSuccessfulCastEffect, sourcePermanentId,
                     lifeLossAfterCast, notCastDestination, notCastZoneOwnerId, discoverValue, haste,
-                    sacrificedAtEndStep, rest, searchGoesOn, freeCastQueueGoesOn, heldCards);
+                    sacrificedAtEndStep, rest, searchGoesOn, freeCastQueueGoesOn, heldCards, copies);
         }
 
         /**
@@ -2559,12 +2561,22 @@ public class GameData {
         public ResolutionCastFollowUp withHeldCards(java.util.List<Card> held) {
             return new ResolutionCastFollowUp(ifNotCastEffect, afterSuccessfulCastEffect, sourcePermanentId,
                     lifeLossAfterCast, notCastDestination, notCastZoneOwnerId, discoverValue, haste,
-                    sacrificedAtEndStep, restToHand, searchGoesOn, freeCastQueueGoesOn, held);
+                    sacrificedAtEndStep, restToHand, searchGoesOn, freeCastQueueGoesOn, held, copies);
+        }
+
+        /**
+         * This follow-up for a cast from a graveyard whose spell is copied {@code count} times once it is cast ("copy
+         * each of those spells twice"), the copies held back until no other such cast is offered (CR 707.10).
+         */
+        public ResolutionCastFollowUp withCopies(int count) {
+            return new ResolutionCastFollowUp(ifNotCastEffect, afterSuccessfulCastEffect, sourcePermanentId,
+                    lifeLossAfterCast, notCastDestination, notCastZoneOwnerId, discoverValue, haste,
+                    sacrificedAtEndStep, restToHand, searchGoesOn, freeCastQueueGoesOn, heldCards, count);
         }
 
         /** A cast of the free-cast queue's card, after which the queue goes on with its next card. */
         public static final ResolutionCastFollowUp FREE_CAST_QUEUE_GOES_ON = new ResolutionCastFollowUp(null, null,
-                null, 0, null, null, null, Haste.NONE, false, null, null, true, null);
+                null, 0, null, null, null, Haste.NONE, false, null, null, true, null, 0);
 
         /** A cast undone when it can't be made, with nothing following it. */
         public static final ResolutionCastFollowUp UNDO_IF_NOT_CAST = new ResolutionCastFollowUp(null, null, null, 0);
@@ -2577,13 +2589,13 @@ public class GameData {
                 com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect.IfNotCast destination,
                 UUID zoneOwnerId, Integer discoverValue) {
             return new ResolutionCastFollowUp(null, null, null, 0, destination, zoneOwnerId, discoverValue,
-                    Haste.NONE, false, null, null, false, null);
+                    Haste.NONE, false, null, null, false, null, 0);
         }
 
         /** A cast made while its caster searches a library, which goes on as {@code search} once it is made or isn't. */
         public static ResolutionCastFollowUp whileSearching(PendingInteraction.LibrarySearch search) {
             return new ResolutionCastFollowUp(null, null, null, 0, null, null, null, Haste.NONE, false, null,
-                    java.util.Objects.requireNonNull(search, "search"), false, null);
+                    java.util.Objects.requireNonNull(search, "search"), false, null, 0);
         }
 
         /** A cast offered by "you may cast it. If you don't, {@code ifNotCastEffect}". */
@@ -2596,14 +2608,6 @@ public class GameData {
                                                        int lifeLossAfterCast) {
             return new ResolutionCastFollowUp(null, afterSuccessfulCastEffect, sourcePermanentId, lifeLossAfterCast);
         }
-    }
-
-    /**
-     * A prepared free or "you may cast it" cast stopped before it paid its mana cost, so that the Lich's Duel Mastery
-     * the life it pays would sacrifice could have its death replacement chosen first (CR 601.2h, CR 616.1): the
-     * prepared cast with its chosen targets, to put on the stack again once every answer is in.
-     */
-    public record SplitCastPaymentReplay(SplitCardCast.Targeting targeting) implements DeathReplacementChoiceReplay {
     }
 
     /**

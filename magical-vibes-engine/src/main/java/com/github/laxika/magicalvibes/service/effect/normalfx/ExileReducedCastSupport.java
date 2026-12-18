@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.SplitCardCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -50,8 +49,8 @@ import org.springframework.stereotype.Component;
  * Supports a may-cast-from-exile offer that pays the reduced mana cost. The cast session makes the cast
  * ({@link #castThroughSession}): the faces the offer admits are offered, its caster announcing face, modes, kicker, X
  * and targets as the cast asks for them, and the reduction is taken off its total cost (CR 601.2f). A card with a cost
- * the session doesn't ask stays on the legacy cast below. A split card is cast through
- * {@link SplitCardCastSupport}, so its half is chosen as it is cast and only that half's cost is paid. An adventurer
+ * the session doesn't ask stays on the legacy cast below. A split card is cast as a half, chosen as it is cast, and only
+ * that half's cost is paid (CR 709.3). An adventurer
  * card may be cast as its Adventure and a modal double-faced card as its nonland back face, the face chosen as it is
  * cast (CR 716.3, 712.8b). An offer for a kind of spell ("an artifact spell") casts only a face that is one, each face
  * judged by its own characteristics (CR 601.3e, 712.8c, 716.3a).
@@ -69,7 +68,6 @@ public class ExileReducedCastSupport {
     private final InputCompletionService inputCompletionService;
     private final ExileCastTargetSupport exileCastTargetSupport;
     private final SpellCastingService spellCastingService;
-    private final SplitCardCastSupport splitCardCastSupport;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final PotentialManaService potentialManaService;
     private final CastingCostService castingCostService;
@@ -87,7 +85,6 @@ public class ExileReducedCastSupport {
                                    @Lazy InputCompletionService inputCompletionService,
                                    ExileCastTargetSupport exileCastTargetSupport,
                                    @Lazy SpellCastingService spellCastingService,
-                                   @Lazy SplitCardCastSupport splitCardCastSupport,
                                    @Lazy InteractionHandlerRegistry interactionHandlerRegistry,
                                    @Lazy PotentialManaService potentialManaService,
                                    @Lazy CastingCostService castingCostService,
@@ -98,7 +95,6 @@ public class ExileReducedCastSupport {
         this.inputCompletionService = inputCompletionService;
         this.exileCastTargetSupport = exileCastTargetSupport;
         this.spellCastingService = spellCastingService;
-        this.splitCardCastSupport = splitCardCastSupport;
         this.interactionHandlerRegistry = interactionHandlerRegistry;
         this.potentialManaService = potentialManaService;
         this.castingCostService = castingCostService;
@@ -189,13 +185,8 @@ public class ExileReducedCastSupport {
         Card physicalCard = exiledEntry.card();
         UUID playerId = player.getId();
         Card otherFace = CastingPermissionService.otherFaceSpellCharacteristics(physicalCard);
-        // A split card's halves are each judged alone (CR 709.3a): only those the filter admits are offered.
-        List<Integer> admittedHalves = spellFilter != null && SplitCardCastSupport.isSplitCard(physicalCard)
-                ? splitCardCastSupport.modesMatching(gameData, physicalCard, playerId,
-                face -> admits(gameData, spellFilter, face))
-                : null;
         boolean cardCastable = !physicalCard.hasType(CardType.LAND)
-                && (admittedHalves != null ? !admittedHalves.isEmpty() : admits(gameData, spellFilter, physicalCard))
+                && admits(gameData, spellFilter, physicalCard)
                 && exileFreeCastQueueSupport.castableFromExile(gameData, playerId, physicalCard);
         boolean otherFaceCastable = otherFace != null
                 && admits(gameData, spellFilter, otherFace)
@@ -222,17 +213,6 @@ public class ExileReducedCastSupport {
         // The face cast: its own characteristics decide its targets, X and costs (CR 716.3a, 712.8c).
         Card card = asOtherFace ? otherFace : physicalCard;
         installCostReduction(gameData, exileCardId, playerId, genericCostReduction);
-        if (!asOtherFace && SplitCardCastSupport.isSplitCard(card)) {
-            SplitCardCast.ExileCast exileCast = SplitCardCast.ExileCast.ofCard()
-                    .puttingOnLibraryBottom(putOnBottomOfOwnersLibraryInsteadOfGraveyard);
-            if (!splitCardCastSupport.beginFromExile(gameData, playerId, card, true, exileCast,
-                    Integer.MAX_VALUE, null, null, 0, admittedHalves)) {
-                gameLogService.append(gameData, GameLog.cardThen(card,
-                        " has no half that can be cast and stays exiled."));
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            }
-            return;
-        }
         if (EffectResolution.needsTarget(card)) {
             List<UUID> candidates = exileCastTargetSupport.firstSlotCandidates(gameData, card, playerId);
             boolean legalTargets = card.getMaxTargets() > 1

@@ -59,8 +59,8 @@ Owner: `SpellCastingService.applyModeManaCost`; `StackEntry.getCard`.
 Why: timing, cost and colour come from the half alone.
 
 ### Only a castable half is offered (CR 709.3a)
-A cast during resolution or by permission goes through `SplitCardCastSupport`: half, X, targets, then payment, and the card returns to its zone if the cast fails. "Cast a spell with" limits test the half; "cast a card with" tests the whole card.
-Owner: `SplitCardCastSupport`.
+A cast during resolution or by permission goes through the cast session: the half is a mode of its spell, asked with the modes, then kicker, X, targets and payment; a cast that fails leaves the card in its zone. "Cast a spell with" limits test the half; "cast a card with" tests the whole card.
+Owner: `CastAnnouncer` (`splitHalfMayBeCast`), `SplitCards`.
 Why: the limit applies to what is actually cast.
 
 ### Fuse only from the owner's hand (CR 702.102a)

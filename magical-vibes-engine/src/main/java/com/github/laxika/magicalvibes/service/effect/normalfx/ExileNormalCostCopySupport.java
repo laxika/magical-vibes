@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
-import com.github.laxika.magicalvibes.model.SplitCardCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastSource;
@@ -39,8 +38,8 @@ import org.springframework.stereotype.Component;
 /**
  * Starts a cast of a copy that is currently in exile, optionally using a specified mana cost. The cast session makes
  * it ({@link #castCopyThroughSession}), its caster announcing face, modes, kicker, X and targets as the cast asks for
- * them; a copy with a cost the session doesn't ask stays on the legacy cast below, a split card's copy through
- * {@link SplitCardCastSupport}, so its half is chosen as it is cast.
+ * them, a split card's copy as a half chosen as it is cast (CR 709.3); a copy with a cost the session doesn't ask stays
+ * on the legacy cast below.
  */
 @Slf4j
 @Component
@@ -58,7 +57,6 @@ public class ExileNormalCostCopySupport {
     private final CastingCostService castingCostService;
     private final PotentialManaService potentialManaService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
-    private final SplitCardCastSupport splitCardCastSupport;
     private final ExileFreeCastQueueSupport exileFreeCastQueueSupport;
     @Autowired
     @Lazy
@@ -75,9 +73,7 @@ public class ExileNormalCostCopySupport {
                                       @Lazy CastingCostService castingCostService,
                                       @Lazy PotentialManaService potentialManaService,
                                       @Lazy InteractionHandlerRegistry interactionHandlerRegistry,
-                                      @Lazy SplitCardCastSupport splitCardCastSupport,
                                       @Lazy ExileFreeCastQueueSupport exileFreeCastQueueSupport) {
-        this.splitCardCastSupport = splitCardCastSupport;
         this.exileFreeCastQueueSupport = exileFreeCastQueueSupport;
         this.castingCostService = castingCostService;
         this.potentialManaService = potentialManaService;
@@ -121,16 +117,6 @@ public class ExileNormalCostCopySupport {
 
         if (manaCostOverride != null) {
             gameData.setExilePlayCostModifier(copy.getId(), new ExilePlayCostModifier(player.getId(), null, 0, manaCostOverride));
-        }
-
-        if (SplitCardCastSupport.isSplitCard(copy)) {
-            if (!splitCardCastSupport.beginFromExile(gameData, player.getId(), copy, true,
-                    SplitCardCast.ExileCast.ofCopy(), Integer.MAX_VALUE, null, null)) {
-                gameLogService.append(gameData, GameLog.cardThen(copy,
-                        " has no half that can be cast and the copy ceases to exist."));
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            }
-            return;
         }
 
         if (ability != null && beginXValueChoice(gameData, player, copy, manaCostOverride, ability)) {

@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.CastCardWithoutPay
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostIncreaseSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport;
 import com.github.laxika.magicalvibes.service.input.LibraryChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.input.MayCastHandlerService;
 import com.github.laxika.magicalvibes.service.input.PermanentChoiceSpellHandlerService;
@@ -56,9 +55,6 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
     @Autowired
     @Lazy
     private MayCastHandlerService mayCastHandlerService;
-    @Autowired
-    @Lazy
-    private SplitCardCastSupport splitCardCastSupport;
     @Autowired
     @Lazy
     private FreeCastCostIncreaseSupport freeCastCostIncreaseSupport;
@@ -132,7 +128,6 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
             case PayFreeCastCostIncreaseEffect.ExileCast ignored -> true;
             case PayFreeCastCostIncreaseEffect.LibraryCast ignored -> true;
             case PayFreeCastCostIncreaseEffect.RevealedCast ignored -> true;
-            case PayFreeCastCostIncreaseEffect.SplitCast ignored -> true;
             case PayFreeCastCostIncreaseEffect.QueueEntryCast ignored -> true;
             case PayFreeCastCostIncreaseEffect.HandOfferCast ignored -> false;
             case PayFreeCastCostIncreaseEffect.LibraryTopCast ignored -> false;
@@ -181,8 +176,6 @@ public class PayFreeCastCostIncreaseHandler implements MayEffectHandlerBean {
                             paid);
             case PayFreeCastCostIncreaseEffect.LibraryTopCast top -> mayCastHandlerService
                     .resumeLibraryTopCastAfterCostIncreaseDecision(gameData, player, top, paid, uncastReported);
-            case PayFreeCastCostIncreaseEffect.SplitCast split -> splitCardCastSupport
-                    .resumeAfterCostIncreaseDecision(gameData, split.targeting(), paid);
             case PayFreeCastCostIncreaseEffect.GraveyardCardCast graveyard -> mayCastHandlerService
                     .resumeGraveyardCastAfterCostIncreaseDecision(gameData, player, graveyard, paid,
                             uncastReported);

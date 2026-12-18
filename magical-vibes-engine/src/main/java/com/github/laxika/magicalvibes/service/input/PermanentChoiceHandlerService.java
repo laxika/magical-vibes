@@ -56,9 +56,6 @@ public class PermanentChoiceHandlerService {
     private com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport exileFreeCastQueueSupport;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport splitCardCastSupport;
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.trigger.StackedModalTriggerService stackedModalTriggerService;
 
     private final PlayerInputService playerInputService;
@@ -125,8 +122,6 @@ public class PermanentChoiceHandlerService {
     private final org.springframework.beans.factory.ObjectProvider<
             com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport>
             exileFreeCastQueueSupportProvider;
-    private final org.springframework.beans.factory.ObjectProvider<
-            com.github.laxika.magicalvibes.service.effect.normalfx.SplitCardCastSupport> splitCardCastSupportProvider;
     private final org.springframework.beans.factory.ObjectProvider<
             com.github.laxika.magicalvibes.service.combat.block.CombatBlockService> combatBlockServiceProvider;
 
@@ -286,9 +281,6 @@ public class PermanentChoiceHandlerService {
             case GameData.TurnFaceUpReplay turnFaceUpReplay -> payAgainAfterDeathReplacements(gameData,
                     () -> gameServiceProvider.getObject()
                             .completeTurnFaceUpAfterCostSacrificeAnswers(gameData, turnFaceUpReplay));
-            case GameData.SplitCastPaymentReplay splitReplay -> payAgainAfterDeathReplacements(gameData,
-                    () -> splitCardCastSupportProvider.getObject()
-                            .putOnStackAfterLifeCostAnswers(gameData, splitReplay));
             case GameData.FreeCastLifeCostReplay lifeCostReplay -> payAgainAfterDeathReplacements(gameData,
                     () -> exileFreeCastQueueSupportProvider.getObject()
                             .completeLifeCostAfterAnswers(gameData, lifeCostReplay));
@@ -640,8 +632,6 @@ public class PermanentChoiceHandlerService {
         } else if (context instanceof PermanentChoiceContext.CastCostChoice castCost) {
             spellCastingServiceProvider.getObject().completeCastCostChoice(gameData, castCost.cast(),
                     castCost.key(), permanentId, null);
-        } else if (context instanceof PermanentChoiceContext.SplitFreeCastTarget splitTarget) {
-            splitCardCastSupport.handleTarget(gameData, permanentId, splitTarget);
         } else if (context instanceof PermanentChoiceContext.ExileCastSpellTarget ect) {
             spellHandler.handleExileCastSpellTarget(gameData, permanentId, ect);
         } else if (context instanceof PermanentChoiceContext.CastStepTargets cst) {

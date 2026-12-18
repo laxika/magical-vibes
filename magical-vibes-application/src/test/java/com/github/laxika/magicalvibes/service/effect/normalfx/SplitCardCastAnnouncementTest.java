@@ -18,7 +18,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * A split card cast without paying its mana cost announces its kicker after its half and before its targets
- * (CR 601.2b), through {@link SplitCardCastSupport}. No printed split card has a kicker, so Fire // Ice is given one.
+ * (CR 601.2b), through the cast session. No printed split card has a kicker, so Fire // Ice is given one.
  */
 @CardUsed({FireIce.class, InvokeCalamity.class, GrizzlyBears.class})
 class SplitCardCastAnnouncementTest extends BaseCardTest {
@@ -34,9 +34,9 @@ class SplitCardCastAnnouncementTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.handleListChoice(player1, ICE);
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-        assertThat(harness.promptText(player1)).contains("kicker");
-        harness.handleMayAbilityChosen(player1, true);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                .containsExactly("Pay the kicker cost ({1})", "Don't pay the kicker cost");
+        harness.handleListChoice(player1, "Pay the kicker cost ({1})");
         harness.handlePermanentChosen(player1, bears.getId());
 
         assertThat(gd.stack.getLast().getCard().getId()).isEqualTo(fireIce.getId());
@@ -53,7 +53,7 @@ class SplitCardCastAnnouncementTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.handleListChoice(player1, ICE);
-        harness.handleMayAbilityChosen(player1, false);
+        harness.handleListChoice(player1, "Don't pay the kicker cost");
         harness.handlePermanentChosen(player1, bears.getId());
 
         assertThat(gd.stack.getLast().isKicked()).isFalse();
