@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.IfNotCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastSource;
@@ -13,7 +14,6 @@ import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.service.spell.CastSessionService;
-import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
@@ -73,7 +73,7 @@ public class OutsideGameNormalCostCastSupport {
         CastOfferRounds.propose(gameData, cardId, null, null, otherOffers);
         castSessionService.castFromSideboard(gameData, player, player.getId(), cardId,
                 new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.notCastTo(
-                        PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_OUTSIDE_GAME, player.getId(), null),
+                        IfNotCast.STAYS_OUTSIDE_GAME, player.getId(), null),
                         CastAnnouncer.facesWhere(card, OutsideGameNormalCostCastSupport::isInstantOrSorcery)),
                 false);
     }

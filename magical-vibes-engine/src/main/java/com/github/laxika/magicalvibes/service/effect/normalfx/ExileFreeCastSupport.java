@@ -1,24 +1,15 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.IfNotCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.AdventureCast;
-import com.github.laxika.magicalvibes.model.ChoiceContext;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.SpellFace;
-import com.github.laxika.magicalvibes.model.EffectResolution;
-import com.github.laxika.magicalvibes.model.FreeCastKickerOffer;
-import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
@@ -28,12 +19,6 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
-import com.github.laxika.magicalvibes.service.input.PlayerInputService;
-import com.github.laxika.magicalvibes.service.spell.SpellCastFinalizer;
-import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
-import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
@@ -41,101 +26,44 @@ import org.springframework.stereotype.Component;
 import com.github.laxika.magicalvibes.service.spell.SplitCards;
 
 /**
- * Casts a real (non-copy) card that already sits in exile "without paying its mana cost", choosing a
- * target first when required. Used when a player is offered to play a card put into exile by an
- * effect such as Guile's counter-replacement. Timing/priority restrictions are ignored (the play is
- * part of another effect's resolution); if the spell can't be legally cast it stays exiled.
+ * Casts a card that sits in exile as an effect that resolves lets it be cast "without paying its mana cost" or for
+ * another cost, through the cast session (CR 608.2g, {@link CastSessionService}): as one of its faces the effect
+ * admits, each judged by its own characteristics (CR 709.3a, 712.8c, 716.3a). Timing restrictions are ignored (the
+ * cast is part of another effect's resolution); a card that can't be cast stays exiled or goes to its owner's hand.
  */
 @Slf4j
 @Component
 public class ExileFreeCastSupport {
 
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport freeCastTargetSupport;
+    /**
+     * The face {@link #spellFaces} names for a modal double-faced card's front face when its spell chooses its face as a
+     * mode: mode 0, each mode {@code m} offered as {@code m + 2}.
+     */
+    private static final int FACE_MODE_OFFSET = 2;
 
     private final GameLogService gameLogService;
     private final AdditionalSpellCostService additionalSpellCostService;
-    private final PlayerInputService playerInputService;
-    private final SpellCastFinalizer spellCastFinalizer;
     private final InputCompletionService inputCompletionService;
-    private final ExileCastTargetSupport exileCastTargetSupport;
-    private final InteractionHandlerRegistry interactionHandlerRegistry;
-    @org.springframework.beans.factory.annotation.Autowired @Lazy
-    private FreeCastCostAnnouncementSupport freeCastCostAnnouncementSupport;
-    @org.springframework.beans.factory.annotation.Autowired @Lazy
-    private CastingPermissionService castingPermissionService;
-
     @org.springframework.beans.factory.annotation.Autowired @Lazy
     private SpellCastingService spellCastingService;
     @org.springframework.beans.factory.annotation.Autowired @Lazy
     private ExileFreeCastQueueSupport exileFreeCastQueueSupport;
     @org.springframework.beans.factory.annotation.Autowired @Lazy
-    private FreeCastCostIncreaseSupport freeCastCostIncreaseSupport;
-    @org.springframework.beans.factory.annotation.Autowired @Lazy
     private PredicateEvaluationService predicateEvaluationService;
-
     @org.springframework.beans.factory.annotation.Autowired @Lazy
     private CastSessionService castSessionService;
 
-    // @Lazy mirrors ParadigmCastSupport: breaks cycles through InputCompletionService/PlayerInputService.
+    // @Lazy breaks the cycle through InputCompletionService.
     public ExileFreeCastSupport(GameLogService gameLogService,
-                                @Lazy PlayerInputService playerInputService,
-                                @Lazy SpellCastFinalizer spellCastFinalizer,
                                 @Lazy InputCompletionService inputCompletionService,
-                                ExileCastTargetSupport exileCastTargetSupport,
-                                AdditionalSpellCostService additionalSpellCostService,
-                                InteractionHandlerRegistry interactionHandlerRegistry) {
+                                AdditionalSpellCostService additionalSpellCostService) {
         this.gameLogService = gameLogService;
         this.additionalSpellCostService = additionalSpellCostService;
-        this.playerInputService = playerInputService;
-        this.spellCastFinalizer = spellCastFinalizer;
         this.inputCompletionService = inputCompletionService;
-        this.exileCastTargetSupport = exileCastTargetSupport;
-        this.interactionHandlerRegistry = interactionHandlerRegistry;
     }
-
-    /**
-     * The {@code face} {@link #castSelectedFace} reads as a transforming double-faced card's back face, cast
-     * transformed: a defeated Siege's "you may cast it transformed without paying its mana cost" (CR 310.12b).
-     */
-    private static final int TRANSFORMED_BACK_FACE = -1;
-
-    /**
-     * The {@code face} {@link #castSelectedFace} reads as the back-face option (mode 1, offered as {@code mode + 2}) of a
-     * modal double-faced card whose spell is its face choice: cast as that back face.
-     */
-    private static final int MODAL_BACK_FACE_MODE = 3;
-
-    /** The {@code face} {@link #castSelectedFace} reads as a spell's mode 0: each mode {@code m} is {@code m + 2}. */
-    private static final int FACE_MODE_OFFSET = 2;
 
     public void castFromExileWithoutPaying(GameData gameData, Player player, UUID exileCardId) {
         castFromExileWithoutPaying(gameData, player, exileCardId, false);
-    }
-
-    /**
-     * Casts the back face of the transforming double-faced card {@code exileCardId} from exile, transformed and
-     * without paying its mana cost (a defeated Siege, CR 310.12b): with the same additional costs, cost increases
-     * (CR 601.2f), targets and exile origin as any other free cast from exile. A card that can't be cast stays exiled.
-     * The caller asks {@link ExileFreeCastQueueSupport#castableFromExile} first; the cast ends through the input
-     * epilogue.
-     */
-    public void castTransformedWithoutPaying(GameData gameData, Player player, UUID exileCardId) {
-        castSelectedFace(gameData, player, exileCardId, false, false, false, true, TRANSFORMED_BACK_FACE, 0);
-    }
-
-    /**
-     * Whether a spell cast from {@code physicalCard} as {@code cast} is that transforming double-faced card's back
-     * face, so it is cast transformed: not an Adventure (CR 716.3) and not a modal double-faced card's back face
-     * (CR 712.11).
-     */
-    public static boolean castsTransformedBackFace(Card physicalCard, Card cast) {
-        return physicalCard != null && cast != null
-                && physicalCard.getBackFaceCard() != null
-                && !physicalCard.isModalDoubleFaced()
-                && physicalCard.getCastingOption(AdventureCast.class).isEmpty()
-                && physicalCard.getBackFaceCard().getName().equals(cast.getName());
     }
 
     public void castFromExileWithoutPaying(GameData gameData, Player player, UUID exileCardId,
@@ -318,7 +246,7 @@ public class ExileFreeCastSupport {
         Card card = exiled.card();
         java.util.Set<SpellFace> faces = java.util.EnumSet.noneOf(SpellFace.class);
         boolean admittedSpell = false;
-        for (SpellFace face : SpellFace.values()) {
+        for (SpellFace face : SpellFace.CASTABLE) {
             Card characteristics = CastAnnouncer.characteristics(card, face);
             if (characteristics == null || characteristics.hasType(CardType.LAND)
                     || gameData.manaValueOf(characteristics) > maxManaValue || !admits.test(characteristics)) {
@@ -339,7 +267,7 @@ public class ExileFreeCastSupport {
             return;
         }
         GameData.ResolutionCastFollowUp followUp = GameData.ResolutionCastFollowUp.notCastTo(returnToHandIfUnable
-                        ? PayFreeCastCostIncreaseEffect.IfNotCast.HAND : PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_EXILED,
+                        ? IfNotCast.HAND : IfNotCast.STAYS_EXILED,
                 exiled.ownerId(), null).withHaste(haste);
         castSessionService.castDuringResolution(gameData, player, card.getId(),
                 new CastSource.ResolutionCast(false, false, followUp, faces).forGeneric(baseGenericCost),
@@ -383,356 +311,6 @@ public class ExileFreeCastSupport {
         return suspendHaste ? GameData.ResolutionCastFollowUp.Haste.UNTIL_CONTROL_IS_LOST
                 : grantHaste ? GameData.ResolutionCastFollowUp.Haste.UNTIL_END_OF_TURN
                 : GameData.ResolutionCastFollowUp.Haste.NONE;
-    }
-
-    public void completeFaceChoice(GameData gameData, Player player, String choice,
-                                   ChoiceContext.ExileFreeCastFaceChoice context) {
-        Integer face = context.faces().get(choice);
-        if (face == null) throw new IllegalStateException("Invalid spell face choice");
-        gameData.interaction.clearAwaitingInput();
-        // An answered prompt is no longer inside the resolution that began it, so the cast ends through the
-        // input epilogue, which resumes that parked resolution.
-        castSelectedFace(gameData, player, context.exileCardId(), context.grantHaste(),
-                context.returnToHandIfUnable(), context.suspendHaste(), true, face, context.baseGenericCost());
-    }
-
-    private void castSelectedFace(GameData gameData, Player player, UUID exileCardId,
-                                  boolean grantHaste, boolean returnToHandIfUnable, boolean suspendHaste,
-                                  boolean completeInput, int face, int baseGenericCost) {
-        UUID playerId = player.getId();
-        ExiledCardEntry exiledEntry = gameData.findExiledCard(exileCardId);
-        if (exiledEntry == null) {
-            if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-
-        Card physicalCard = exiledEntry.card();
-        // Read before the card can go back to a hand: a card exiled face down is never named in the log (CR 406.3).
-        boolean hidden = exiledEntry.faceDown();
-        if (suspendHaste && face == 0 && physicalCard.hasType(CardType.LAND)) {
-            // CR 702.62a: when the last time counter is removed the controller may *play* the card, so a
-            // suspended land (e.g. an animated manland given suspend) is played as a land if able;
-            // otherwise it remains exiled.
-            if (!spellCastingService.playLandFromExileDuringResolution(gameData, player, exileCardId)) {
-                gameLogService.append(gameData, GameLog.cardThenUnlessHidden(hidden, physicalCard,
-                        " cannot be played and stays exiled."));
-            }
-            if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-        if (face == 0 && SplitCards.isSplitCard(physicalCard)) {
-            castSplitCard(gameData, player, physicalCard, returnToHandIfUnable, completeInput, Integer.MAX_VALUE,
-                    null, baseGenericCost);
-            return;
-        }
-        Card modalBackFace = physicalCard.isModalDoubleFaced() ? physicalCard.getBackFaceCard() : null;
-        if (modalBackFace != null && face == MODAL_BACK_FACE_MODE) {
-            // A modal double-faced card's face choice picks its back face (mode 1, as the hand cast's), which is cast as
-            // that face alone, the card staying the spell's physical card (CR 712.8b, 712.8c).
-            face = 1;
-        }
-        Card card = face == 1 || face == TRANSFORMED_BACK_FACE
-                ? physicalCard.createRuntimeCopyWithFace(physicalCard.getBackFaceCard()) : physicalCard;
-        ChooseOneEffect splitModes = card.getSpellEffects().stream()
-                .filter(ChooseOneEffect::isCastersModal).map(ChooseOneEffect.class::cast)
-                .filter(modal -> modal.options().stream().anyMatch(option -> option.manaCost() != null)
-                        || (modal.choicesRequired() == 1 && !modal.modesMayRepeat()))
-                .findFirst().orElse(null);
-        List<CardEffect> chosenEffects = null;
-        if (splitModes != null) {
-            if (face < 2) {
-                java.util.Map<String, Integer> modes = new java.util.LinkedHashMap<>();
-                for (int mode = 0; mode < splitModes.options().size(); mode++) {
-                    if (splitModes.options().get(mode).handOnly()) continue;
-                    // A land face is played, not cast.
-                    if (modalBackFace != null && mode + 2 == MODAL_BACK_FACE_MODE
-                            && modalBackFace.hasType(CardType.LAND)) continue;
-                    modes.put(splitModes.options().get(mode).label(), mode + 2);
-                }
-                interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                        playerId, null, null,
-                        new ChoiceContext.ExileFreeCastFaceChoice(exileCardId, modes, grantHaste,
-                                returnToHandIfUnable, suspendHaste, completeInput, baseGenericCost),
-                        new ArrayList<>(modes.keySet()), "Choose which spell to cast."));
-                return;
-            }
-            card = card.createRuntimeCopy();
-            chosenEffects = new ArrayList<>(card.getCastingCostsAndSpellEffects());
-            spellCastingService.prepareModalSpellCast(gameData, playerId, card, chosenEffects, face - 2);
-        }
-        boolean exileInsteadOfGraveyard = gameData.exilesInsteadOfGraveyard(exileCardId);
-        if (!castingPermissionService.canCastDuringResolution(gameData, playerId, card)) {
-            if (returnToHandIfUnable) returnExiledCardToHand(gameData, exileCardId);
-            if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-        if (!castingPermissionService.canCastWithSpellTimingRestriction(gameData, playerId, card)
-                || !castingPermissionService.canCastWithCastCondition(gameData, playerId, card)) {
-            // "Cast this spell only ..." is a "can't" restriction that still applies to a free cast (CR 601.3,
-            // CR 101.2), so a spell that can't legally be cast right now stays where it was.
-            if (returnToHandIfUnable) returnExiledCardToHand(gameData, exileCardId);
-            gameLogService.append(gameData, GameLog.cardThenUnlessHidden(hidden, card, " cannot be cast right now."));
-            if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-        if (card.isCastOnlyFromGraveyard()) {
-            if (returnToHandIfUnable) {
-                returnExiledCardToHand(gameData, exileCardId);
-                gameLogService.append(gameData,
-                        GameLog.cardThenUnlessHidden(hidden, card,
-                                " cannot be cast from exile and is put into its owner's hand."));
-            } else {
-                gameLogService.append(gameData,
-                        GameLog.cardThenUnlessHidden(hidden, card,
-                                " cannot be cast from exile and stays exiled."));
-            }
-            if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-        if (!additionalSpellCostService.satisfiableWithoutManaCost(gameData, playerId, card)) {
-            if (returnToHandIfUnable) {
-                returnExiledCardToHand(gameData, exileCardId);
-            }
-            gameLogService.append(gameData, GameLog.cardThenUnlessHidden(hidden, card,
-                    " cannot be cast because its additional cost cannot be paid."));
-            if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-        // A spell that can't choose the graveyard cards it must target can't be cast (CR 601.2c).
-        if (!spellCastingService.hasRequiredGraveyardTargets(gameData, playerId, card,
-                chosenEffects != null ? chosenEffects : card.getCastingCostsAndSpellEffects(), 0, null)) {
-            if (returnToHandIfUnable) {
-                returnExiledCardToHand(gameData, exileCardId);
-                gameLogService.append(gameData, GameLog.cardThenUnlessHidden(hidden, card,
-                        " has no valid targets and is put into its owner's hand."));
-            } else {
-                gameLogService.append(gameData, GameLog.cardThenUnlessHidden(hidden, card,
-                        " has no valid targets and stays exiled."));
-            }
-            if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-        // Its kicker and the way it pays an "[A] or [B]" additional cost are announced before its targets
-        // (CR 601.2b); each answer casts it again with the options it was started with.
-        if (freeCastCostAnnouncementSupport.asksBeforeTargets(gameData, player.getId(), card, exileCardId,
-                Zone.EXILE, new PayFreeCastCostIncreaseEffect.ExileCast(
-                        new FreeCastKickerOffer(grantHaste, returnToHandIfUnable, suspendHaste, true, face,
-                                baseGenericCost)))) {
-            return;
-        }
-        String playerName = player.getUsername();
-        StackEntryType spellType = exileCastTargetSupport.mapCardTypeToSpellType(card);
-        List<CardEffect> spellEffects = freeCastCostAnnouncementSupport.announcedEffects(gameData, playerId, card,
-                exileCardId, chosenEffects != null ? chosenEffects : card.getCastingCostsAndSpellEffects());
-
-        // A spell with no declared target groups (auto-derived targeting) cannot be cast without a target.
-        // A modal spell's targets belong to the chosen mode, whose effects were unwrapped above.
-        boolean needsTarget = chosenEffects != null
-                ? EffectResolution.needsTarget(spellEffects, List.of(), card.isAuraThatRequiresAttachment(),
-                card.isEnchantPlayer())
-                : EffectResolution.needsTarget(card) || (!card.getTargetGroups().isEmpty()
-                && !EffectResolution.targetsOnlyWithEtbAbilities(card))
-                || EffectResolution.needsSpellTarget(spellEffects);
-        // Each candidate is judged as a target of the spell (hexproof, protection, its filter; CR 702.11b).
-        List<UUID> firstCandidates = !needsTarget ? List.of()
-                : exileCastTargetSupport.firstSlotCandidates(gameData, card, spellEffects, playerId);
-        if (needsTarget && (card.getMinTargets() > 0 || card.getMaxTargets() == 0
-                || !firstCandidates.isEmpty())) {
-            boolean multiTarget = card.getMaxTargets() > 1;
-            boolean hasLegalTargets = multiTarget
-                    ? exileCastTargetSupport.hasLegalTargetSet(gameData, card, playerId)
-                    : !firstCandidates.isEmpty();
-
-            if (!hasLegalTargets) {
-                gameData.spellsGrantedHasteOnEntry.remove(exileCardId);
-                gameData.spellsGrantedSuspendHasteOnEntry.remove(exileCardId);
-                if (returnToHandIfUnable) {
-                    returnExiledCardToHand(gameData, exileCardId);
-                    gameLogService.append(gameData,
-                            GameLog.cardThenUnlessHidden(hidden, card,
-                                    " has no valid targets and is put into its owner's hand."));
-                } else {
-                    gameLogService.append(gameData,
-                            GameLog.cardThenUnlessHidden(hidden, card,
-                                    " has no valid targets and stays exiled."));
-                }
-                log.info("Game {} - {} exile free-cast has no valid targets", gameData.id, card.getName());
-                if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-                return;
-            }
-
-            // Its cost increases are paid after its targets are chosen (CR 601.2c, 601.2g): when the pool can't pay
-            // them, the target choice asks. The card stays exiled until its targets are chosen, when the
-            // ExileCastSpellTarget flow puts it on the stack, so a cast that can't be completed leaves it there
-            // (CR 601.2, 734.1).
-            FreeCastCostIncreaseSupport.Payment payment = freeCastCostIncreaseSupport.payOrDefer(gameData, playerId,
-                    card, exileCardId, Zone.EXILE, new PayFreeCastCostIncreaseEffect.ExileCast(
-                            new FreeCastKickerOffer(grantHaste, returnToHandIfUnable, suspendHaste, true, face,
-                                baseGenericCost)));
-            if (payment == FreeCastCostIncreaseSupport.Payment.UNPAYABLE) {
-                abandonForUnpaidCostIncrease(gameData, card, exileCardId, returnToHandIfUnable, completeInput,
-                        baseGenericCost);
-                return;
-            }
-            gameData.freeCastKickerDecidedIds.remove(exileCardId);
-            if (grantHaste && card.hasType(CardType.CREATURE)) {
-                gameData.spellsGrantedHasteOnEntry.add(exileCardId);
-            }
-            if (suspendHaste && card.hasType(CardType.CREATURE)) {
-                gameData.spellsGrantedSuspendHasteOnEntry.add(exileCardId);
-            }
-            freeCastTargetSupport.begin(gameData, playerId, new PermanentChoiceContext.ExileCastSpellTarget(
-                    card, playerId, spellEffects, spellType, false, List.of(), physicalCard, returnToHandIfUnable),
-                    card, spellEffects, 0, gameData.freeCastKickedIds.contains(card.getId()) || gameData.freeCastKickedIds.contains(exileCardId), firstCandidates,
-                    "Choose a target for " + card.getName() + ".");
-
-            gameLogService.append(gameData, GameLog.playerPlays(playerName, card,
-                    costPhrase(baseGenericCost) + " — choosing target."));
-            return;
-        }
-
-        if (EffectResolution.needsSpellTarget(spellEffects)
-                && exileCastTargetSupport.flatSingleTargetCandidates(gameData, card, playerId).isEmpty()) {
-            gameData.spellsGrantedHasteOnEntry.remove(exileCardId);
-            gameData.spellsGrantedSuspendHasteOnEntry.remove(exileCardId);
-            if (returnToHandIfUnable) {
-                returnExiledCardToHand(gameData, exileCardId);
-                gameLogService.append(gameData,
-                        GameLog.cardThenUnlessHidden(hidden, card,
-                                " has no valid targets and is put into its owner's hand."));
-            } else {
-                gameLogService.append(gameData,
-                        GameLog.cardThenUnlessHidden(hidden, card,
-                                " has no valid targets and stays exiled."));
-            }
-            log.info("Game {} - {} exile free-cast has no spell to target", gameData.id, card.getName());
-            if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-
-        if (!payCostIncreases(gameData, playerId, card, exileCardId, grantHaste, returnToHandIfUnable, suspendHaste,
-                completeInput, face, baseGenericCost)) {
-            return;
-        }
-        gameData.removeFromExile(exileCardId);
-        StackEntry stackEntry = new StackEntry(
-                spellType, card, playerId, card.getName(),
-                spellEffects, 0, (UUID) null, null
-        );
-        stackEntry.setExileInsteadOfGraveyard(exileInsteadOfGraveyard);
-        stackEntry.setPhysicalCard(physicalCard);
-        stackEntry.setCastWithAdventure(face == 1 && physicalCard.getCastingOption(AdventureCast.class).isPresent());
-        stackEntry.setCastTransformed(face == TRANSFORMED_BACK_FACE);
-        stackEntry.setOwnerIdOverride(exiledEntry.ownerId());
-        stackEntry.setSourceZone(Zone.EXILE);
-        stackEntry.setSuspendHasteOnEntry(suspendHaste && card.hasType(CardType.CREATURE));
-        stackEntry.setKicked(gameData.freeCastKickedIds.remove(exileCardId));
-        gameData.freeCastKickerDecidedIds.remove(exileCardId);
-        if (grantHaste && card.hasType(CardType.CREATURE)) {
-            gameData.spellsGrantedHasteOnEntry.add(exileCardId);
-        }
-        if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, stackEntry)) return;
-        CastOfferRounds.cast(gameData, stackEntry);
-        gameData.stack.add(stackEntry);
-        spellCastFinalizer.becomesCast(gameData, SpellCastFinalizer.BecomesCast.of(stackEntry, Zone.EXILE)
-                .exiledFrom(exiledEntry)
-                .logged(GameLog.playerPlays(playerName, card, costPhrase(baseGenericCost) + ".")));
-        if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    /**
-     * Pays the spell's cost increases (CR 601.2f) once nothing else can stop the cast, from the pool or after a
-     * payment question during which mana abilities may be activated (CR 601.2g); the question's answer resumes the
-     * cast through {@link #resumeAfterCostIncreaseDecision}. When they can't be paid, the card stays exiled (or goes
-     * to its owner's hand) and the flow ends as an uncast card's does.
-     */
-    private boolean payCostIncreases(GameData gameData, UUID playerId, Card card, UUID exileCardId,
-                                     boolean grantHaste, boolean returnToHandIfUnable, boolean suspendHaste,
-                                     boolean completeInput, int face, int baseGenericCost) {
-        FreeCastCostIncreaseSupport.Payment payment = freeCastCostIncreaseSupport.payOrAsk(gameData, playerId, card,
-                exileCardId, Zone.EXILE, new PayFreeCastCostIncreaseEffect.ExileCast(
-                        new FreeCastKickerOffer(grantHaste, returnToHandIfUnable, suspendHaste, true, face,
-                                baseGenericCost)));
-        if (payment == FreeCastCostIncreaseSupport.Payment.PAID) {
-            return true;
-        }
-        if (payment == FreeCastCostIncreaseSupport.Payment.UNPAYABLE) {
-            abandonForUnpaidCostIncrease(gameData, card, exileCardId, returnToHandIfUnable, completeInput,
-                    baseGenericCost);
-        }
-        return false;
-    }
-
-    /**
-     * Answers the cost-increase payment question of a paused cast: paid, the cast is made again from its start with
-     * the mana now in the pool; otherwise the card is not cast. Either way it ends through the input epilogue.
-     */
-    public void resumeAfterCostIncreaseDecision(GameData gameData, Player player, UUID exileCardId,
-                                                FreeCastKickerOffer offer, boolean paid) {
-        ExiledCardEntry exiled = gameData.findExiledCard(exileCardId);
-        if (exiled == null) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-        if (paid) {
-            castSelectedFace(gameData, player, exileCardId, offer.grantHaste(), offer.returnToHandIfUnable(),
-                    offer.suspendHaste(), true, offer.face(), offer.baseGenericCost());
-            return;
-        }
-        abandonForUnpaidCostIncrease(gameData, exiled.card(), exileCardId, offer.returnToHandIfUnable(), true,
-                offer.baseGenericCost());
-    }
-
-    private void abandonForUnpaidCostIncrease(GameData gameData, Card card, UUID exileCardId,
-                                              boolean returnToHandIfUnable, boolean completeInput,
-                                              int baseGenericCost) {
-        gameData.spellsGrantedHasteOnEntry.remove(exileCardId);
-        gameData.spellsGrantedSuspendHasteOnEntry.remove(exileCardId);
-        gameData.freeCastKickerDecidedIds.remove(exileCardId);
-        boolean hidden = gameData.isExiledFaceDown(exileCardId);
-        if (returnToHandIfUnable) {
-            returnExiledCardToHand(gameData, exileCardId);
-        }
-        gameLogService.append(gameData,
-                GameLog.cardThenUnlessHidden(hidden, card, baseGenericCost > 0
-                        ? " can't be cast: its cost isn't paid." : " can't be cast: its cost increase isn't paid."));
-        if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    /** Resumes a free cast that paused for its kicker offer, with the options it was started with. */
-    public void resumeAfterKickerDecision(GameData gameData, Player player, UUID exileCardId,
-                                          FreeCastKickerOffer offer) {
-        castSelectedFace(gameData, player, exileCardId, offer.grantHaste(), offer.returnToHandIfUnable(),
-                offer.suspendHaste(), offer.completeInput(), offer.face(), offer.baseGenericCost());
-    }
-
-    /** How the log says the cast paid: "without paying its mana cost", or "by paying {N}" (CR 118.9). */
-    private static String costPhrase(int baseGenericCost) {
-        return baseGenericCost > 0 ? " by paying {" + baseGenericCost + "}" : " without paying its mana cost";
-    }
-
-    /**
-     * Casts an exiled split card as one half, chosen with its targets before it is put onto the stack, through the cast
-     * session (CR 709.3); only a half whose mana value is at most {@code maxManaValue} and that {@code admits} accepts
-     * (any when null) is offered, judged alone (CR 709.3a). With no half to cast, it stays exiled, or is put into its
-     * owner's hand when {@code returnToHandIfUnable}.
-     */
-    private void castSplitCard(GameData gameData, Player player, Card card, boolean returnToHandIfUnable,
-                               boolean completeInput, int maxManaValue, java.util.function.Predicate<Card> admits,
-                               int baseGenericCost) {
-        ExiledCardEntry exiled = gameData.findExiledCard(card.getId());
-        if (exiled != null) {
-            castThroughSession(gameData, player, exiled, maxManaValue, admits == null ? face -> true : admits,
-                    GameData.ResolutionCastFollowUp.Haste.NONE, returnToHandIfUnable, completeInput, baseGenericCost);
-            return;
-        }
-        if (returnToHandIfUnable) {
-            returnExiledCardToHand(gameData, card.getId());
-        } else {
-            gameLogService.append(gameData, GameLog.cardThenUnlessHidden(gameData, card,
-                    " has no half that can be cast and stays exiled."));
-        }
-        if (completeInput) inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
     /** Puts the exiled card {@code exileCardId} into its owner's hand; returns whether it was still exiled. */

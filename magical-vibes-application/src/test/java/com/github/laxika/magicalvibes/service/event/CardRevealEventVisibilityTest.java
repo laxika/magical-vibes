@@ -4,9 +4,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.event.GameEventAudience;
 import com.github.laxika.magicalvibes.model.event.GameEventBatch;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
@@ -233,36 +231,6 @@ class CardRevealEventVisibilityTest {
                 .isInstanceOfSatisfying(
                         RevealLibraryTopMessage.class,
                         message -> assertThat(message.cards()).isEmpty());
-    }
-
-    @Test
-    @DisplayName("A revealed card keeps its identity while it waits for its spell's target choice")
-    void revealProjectionRetainsIdentityWhileTheRevealedCardIsParkedForTargetSelection() {
-        Card hidden = card("Parked revealed card");
-        gameData.playerHands.get(ownerId).add(hidden);
-
-        coordinator.mutate(gameData, () -> {
-            reveals.revealToPlayer(
-                    gameData,
-                    ownerId,
-                    GameEventFact.RevealZone.HAND,
-                    List.of(hidden),
-                    controllerId);
-            gameData.playerHands.get(ownerId).remove(hidden);
-            gameData.interaction.setPermanentChoiceContext(
-                    new PermanentChoiceContext.ExileCastSpellTarget(
-                            hidden, controllerId, List.of(), StackEntryType.SORCERY_SPELL, false));
-        });
-
-        assertThat(messagesFor(controllerId))
-                .singleElement()
-                .isInstanceOfSatisfying(
-                        RevealHandMessage.class,
-                        message -> assertThat(message.cards())
-                                .extracting(card -> card.name())
-                                .containsExactly("Parked revealed card"));
-        assertThat(messagesFor(ownerId)).isEmpty();
-        assertThat(messagesFor(aiOpponentId)).isEmpty();
     }
 
     private void assertPrivateRevealBatch(

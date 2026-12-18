@@ -45,8 +45,6 @@ import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.MayCastForMadnessCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastForMiracleCostEffect;
-import com.github.laxika.magicalvibes.model.effect.MayPayKickerForFreeCastEffect;
-import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -140,19 +138,6 @@ class MayAbilityHandlerServiceTest {
 
             assertThat(MayAbilityHandlerService.paidFor(gd, PLAYER1_ID, offer))
                     .isEqualTo(new ManaPaidFor.Spell(card).withCast(ManaPaidFor.CastFacts.HAND));
-        }
-
-        @Test
-        @DisplayName("A free cast's kicker offer pays for the kicked spell cast from the offer's zone")
-        void kickerOfferPaysForTheKickedSpellFromItsZone() {
-            Card card = new Card();
-            PendingMayAbility offer = new PendingMayAbility(card, PLAYER1_ID,
-                    List.of(new MayPayKickerForFreeCastEffect(Zone.GRAVEYARD,
-                            new PayFreeCastCostIncreaseEffect.QueueCast())),
-                    GameText.plain("Pay the kicker cost?"));
-
-            assertThat(MayAbilityHandlerService.paidFor(gd, PLAYER1_ID, offer)).isEqualTo(new ManaPaidFor.Spell(
-                    card, false, true, 0, ManaPaidFor.CastFacts.from(Zone.GRAVEYARD)));
         }
 
         @Test

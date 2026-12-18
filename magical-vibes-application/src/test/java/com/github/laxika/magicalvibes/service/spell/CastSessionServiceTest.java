@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.model.IfNotCast;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.b.BlessedAlliance;
 import com.github.laxika.magicalvibes.cards.c.CollectiveBrutality;
@@ -96,7 +97,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
@@ -317,7 +317,7 @@ class CastSessionServiceTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.RED, 1);
 
             cast(shock, new CastSource.ResolutionCast(false, false,
-                    GameData.ResolutionCastFollowUp.notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.GRAVEYARD,
+                    GameData.ResolutionCastFollowUp.notCastTo(IfNotCast.GRAVEYARD,
                             player1.getId(), null)).forMadnessCost("{B}", 0));
             harness.handlePermanentChosen(player1, player2.getId());
 
@@ -464,7 +464,7 @@ class CastSessionServiceTest extends BaseCardTest {
         private final Card shock = new Shock();
         private final Card bears = new GrizzlyBears();
 
-        private void castRevealed(PayFreeCastCostIncreaseEffect.IfNotCast notCast, int price, List<Card> held) {
+        private void castRevealed(IfNotCast notCast, int price, List<Card> held) {
             harness.inMutationScope(() -> session().castRevealed(gd, player1, player1.getId(), shock,
                     new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.notCastTo(
                             notCast, player1.getId(), null).withHeldCards(held)).forGeneric(price), false));
@@ -477,7 +477,7 @@ class CastSessionServiceTest extends BaseCardTest {
             Card mountain = new Mountain();
             harness.setLibrary(player1, List.of(mountain));
 
-            castRevealed(PayFreeCastCostIncreaseEffect.IfNotCast.LIBRARY_BOTTOM, 0, List.of(bears, shock));
+            castRevealed(IfNotCast.LIBRARY_BOTTOM, 0, List.of(bears, shock));
 
             assertThat(gd.stack).singleElement().satisfies(entry -> {
                 assertThat(entry.getCard()).isSameAs(shock);
@@ -491,7 +491,7 @@ class CastSessionServiceTest extends BaseCardTest {
         void notCastJoinsTheRestOnTheBottom() {
             harness.setLibrary(player1, List.of());
 
-            castRevealed(PayFreeCastCostIncreaseEffect.IfNotCast.LIBRARY_BOTTOM, 2, List.of(bears, shock));
+            castRevealed(IfNotCast.LIBRARY_BOTTOM, 2, List.of(bears, shock));
 
             assertThat(gd.stack).isEmpty();
             assertThat(gd.interaction.activeInteraction()).isInstanceOfSatisfying(
@@ -511,7 +511,7 @@ class CastSessionServiceTest extends BaseCardTest {
                     new com.github.laxika.magicalvibes.model.effect.MayCastRippleCardWithoutPayingManaCostEffect()),
                     com.github.laxika.magicalvibes.model.text.GameText.plain("Cast Shock?")));
 
-            castRevealed(PayFreeCastCostIncreaseEffect.IfNotCast.LIBRARY_BOTTOM, 2, List.of(shock));
+            castRevealed(IfNotCast.LIBRARY_BOTTOM, 2, List.of(shock));
 
             assertThat(gd.peekPendingInteraction(PendingInteraction.RippleFreeCastGroup.class).heldCards())
                     .containsExactlyInAnyOrder(bears, otherShock, shock);
@@ -520,7 +520,7 @@ class CastSessionServiceTest extends BaseCardTest {
         @Test
         @DisplayName("A revealed card bound for the graveyard that isn't cast is put into it")
         void notCastGoesToTheGraveyard() {
-            castRevealed(PayFreeCastCostIncreaseEffect.IfNotCast.GRAVEYARD, 2, List.of(shock));
+            castRevealed(IfNotCast.GRAVEYARD, 2, List.of(shock));
 
             assertThat(gd.stack).isEmpty();
             assertThat(gd.playerGraveyards.get(player1.getId())).contains(shock);
@@ -542,7 +542,7 @@ class CastSessionServiceTest extends BaseCardTest {
         private void castFromCommandZone() {
             harness.inMutationScope(() -> session().castFromCommandZone(gd, player1, yargle.getId(),
                     new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.notCastTo(
-                            PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_IN_COMMAND_ZONE, player1.getId(), null))
+                            IfNotCast.STAYS_IN_COMMAND_ZONE, player1.getId(), null))
                             .forGeneric(0), false));
         }
 
@@ -606,7 +606,7 @@ class CastSessionServiceTest extends BaseCardTest {
             harness.addMana(player1, ManaColor.RED, 1);
 
             cast(shock, new CastSource.ResolutionCast(false, false,
-                    GameData.ResolutionCastFollowUp.notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_OUTSIDE_GAME,
+                    GameData.ResolutionCastFollowUp.notCastTo(IfNotCast.STAYS_OUTSIDE_GAME,
                             player1.getId(), null)).forGeneric(2));
             harness.handlePermanentChosen(player1, player2.getId());
 
@@ -646,7 +646,7 @@ class CastSessionServiceTest extends BaseCardTest {
 
             harness.inMutationScope(() -> session().castFromSideboard(gd, player1, player2.getId(), shock.getId(),
                     new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.notCastTo(
-                            PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_OUTSIDE_GAME, player2.getId(), null))
+                            IfNotCast.STAYS_OUTSIDE_GAME, player2.getId(), null))
                             .forGeneric(2), false));
             harness.handlePermanentChosen(player1, player2.getId());
 
@@ -795,8 +795,8 @@ class CastSessionServiceTest extends BaseCardTest {
             harness.addToBattlefieldAndReturn(player1, new Mountain());
 
             castFromGraveyard(player1, new CastSource.ResolutionCast(false, false,
-                    GameData.ResolutionCastFollowUp.notCastTo(com.github.laxika.magicalvibes.model.effect
-                            .PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_IN_GRAVEYARD, player1.getId(), null)));
+                    GameData.ResolutionCastFollowUp.notCastTo(com.github.laxika.magicalvibes.model
+                            .IfNotCast.STAYS_IN_GRAVEYARD, player1.getId(), null)));
             harness.handlePermanentChosen(player1, player2.getId());
             harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
@@ -940,7 +940,7 @@ class CastSessionServiceTest extends BaseCardTest {
 
             castFromHand(player1, new CastSource.ResolutionCast(false, false,
                     GameData.ResolutionCastFollowUp.notCastTo(
-                            com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect.IfNotCast.HAND,
+                            com.github.laxika.magicalvibes.model.IfNotCast.HAND,
                             player1.getId(), null)));
             harness.handlePermanentChosen(player1, player2.getId());
             harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
@@ -2884,7 +2884,7 @@ class CastSessionServiceTest extends BaseCardTest {
             return new CastSource.ResolutionCast(false, false, followUp);
         }
 
-        private GameData.ResolutionCastFollowUp notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast destination) {
+        private GameData.ResolutionCastFollowUp notCastTo(IfNotCast destination) {
             return GameData.ResolutionCastFollowUp.notCastTo(destination, player1.getId(), null);
         }
 
@@ -2938,7 +2938,7 @@ class CastSessionServiceTest extends BaseCardTest {
             harness.addToBattlefieldAndReturn(player1, new Mountain());
 
             harness.inMutationScope(() -> session().castFromLibrary(gd, player1, player1.getId(), shock.getId(),
-                    followedBy(notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.LIBRARY_BOTTOM))));
+                    followedBy(notCastTo(IfNotCast.LIBRARY_BOTTOM))));
             harness.handlePermanentChosen(player1, player2.getId());
             harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
@@ -2954,7 +2954,7 @@ class CastSessionServiceTest extends BaseCardTest {
             harness.addToBattlefieldAndReturn(player1, new Mountain());
 
             harness.inMutationScope(() -> session().castFromLibrary(gd, player1, player1.getId(), shock.getId(),
-                    followedBy(notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.EXILED))));
+                    followedBy(notCastTo(IfNotCast.EXILED))));
             harness.handlePermanentChosen(player1, player2.getId());
             harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
@@ -2971,7 +2971,7 @@ class CastSessionServiceTest extends BaseCardTest {
             harness.setHand(player1, List.of());
             harness.addToBattlefieldAndReturn(player1, new Mountain());
 
-            cast(shock, followedBy(notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.HAND)));
+            cast(shock, followedBy(notCastTo(IfNotCast.HAND)));
             harness.handlePermanentChosen(player1, player2.getId());
             harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 
@@ -3020,7 +3020,7 @@ class CastSessionServiceTest extends BaseCardTest {
             harness.setExile(player1, List.of(shock, bears));
             harness.setHand(player1, List.of());
 
-            cast(shock, followedBy(notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.HAND)
+            cast(shock, followedBy(notCastTo(IfNotCast.HAND)
                     .withRestToHand(List.of(bears.getId()))).forGeneric(0));
             assertThat(gd.playerHands.get(player1.getId())).isEmpty();
             harness.handlePermanentChosen(player1, player2.getId());
@@ -3038,7 +3038,7 @@ class CastSessionServiceTest extends BaseCardTest {
             harness.setHand(player1, List.of());
             harness.addToBattlefieldAndReturn(player1, new Mountain());
 
-            cast(shock, followedBy(notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.HAND)
+            cast(shock, followedBy(notCastTo(IfNotCast.HAND)
                     .withRestToHand(List.of(bears.getId()))));
             harness.handlePermanentChosen(player1, player2.getId());
             harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
@@ -3148,7 +3148,7 @@ class CastSessionServiceTest extends BaseCardTest {
             harness.setHand(player1, List.of());
             harness.addToBattlefieldAndReturn(player1, new Mountain());
 
-            cast(shock, followedBy(notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.HAND)));
+            cast(shock, followedBy(notCastTo(IfNotCast.HAND)));
             harness.handlePermanentChosen(player1, player2.getId());
             harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
 

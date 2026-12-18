@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.networking.message.RevealHandMessage;
@@ -67,14 +66,6 @@ public class PrivateInformationProjectionFactory {
             if (entry.getCard().getId().equals(cardId)) {
                 return entry.getCard();
             }
-        }
-        PermanentChoiceContext choiceContext = gameData.interaction.permanentChoiceContext();
-        Card parkedCard = switch (choiceContext) {
-            case PermanentChoiceContext.ExileCastSpellTarget context -> context.cardToCast();
-            case null, default -> null;
-        };
-        if (parkedCard != null && parkedCard.getId().equals(cardId)) {
-            return parkedCard;
         }
         throw new IllegalStateException("Revealed card " + cardId + " is absent from authoritative game state");
     }

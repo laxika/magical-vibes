@@ -8,7 +8,6 @@ import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.effect.ManaSpendRestriction;
-import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import lombok.Builder;
@@ -77,15 +76,6 @@ public sealed interface ChoiceContext {
             implements ChoiceContext {}
 
     /**
-     * Announces how a spell cast without paying its mana cost pays its "[A] or [B]" additional cost, before its targets
-     * are chosen (CR 601.2b, 601.2c): {@code card} is the face cast from {@code zone}, the answer is kept by
-     * {@code cardId} and the cast goes on as {@code resume} says.
-     */
-    record FreeCastCostWayChoice(UUID playerId, UUID cardId, Card card, Zone zone,
-                                 com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect.PausedCast resume)
-            implements ChoiceContext {}
-
-    /**
      * Which cost a cast an effect makes while it resolves through the hand's cast pipeline pays (CR 601.2b, 118.9a):
      * {@code cast} is that cast, stopped before it paid anything, made again with the answer; {@code face} the face
      * it casts.
@@ -139,22 +129,6 @@ public sealed interface ChoiceContext {
         public CastStepChoice {
             answers = answers == null ? Map.of() : Map.copyOf(answers);
             chosenModes = chosenModes == null ? List.of() : List.copyOf(chosenModes);
-        }
-    }
-
-    /**
-     * Announces the X of a kicker with {X} a spell cast during a resolution may pay, or that it isn't kicked, before its
-     * targets are chosen (CR 601.2b): {@code card} is the face cast from {@code zone}, the answer is kept by
-     * {@code cardId} and the cast goes on as {@code resume} says.
-     */
-    record FreeCastKickerXChoice(UUID playerId, UUID cardId, Card card, Zone zone,
-                                 com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect.PausedCast resume)
-            implements ChoiceContext {}
-
-    /** Chooses whether to discard or pay mana for a prepared spell cast without its mana cost. */
-    record FreeCastAdditionalCostChoice(StackEntry entry) implements ChoiceContext {
-        public FreeCastAdditionalCostChoice {
-            entry = new StackEntry(entry);
         }
     }
 
@@ -455,25 +429,6 @@ public sealed interface ChoiceContext {
             previews = List.copyOf(previews);
         }
 
-    }
-
-    /**
-     * Chooses a legal front, Adventure or modal double-faced back spell face for a cast granted during resolution;
-     * {@code baseGenericCost} is the generic mana it is cast for rather than its mana cost (CR 118.9), 0 for a cast
-     * without paying it.
-     */
-    record ExileFreeCastFaceChoice(UUID exileCardId, Map<String, Integer> faces,
-                                  boolean grantHaste, boolean returnToHandIfUnable,
-                                  boolean suspendHaste, boolean completeInput, int baseGenericCost)
-            implements ChoiceContext {
-        public ExileFreeCastFaceChoice {
-            faces = Map.copyOf(faces);
-        }
-
-        public ExileFreeCastFaceChoice(UUID exileCardId, Map<String, Integer> faces, boolean grantHaste,
-                                       boolean returnToHandIfUnable, boolean suspendHaste, boolean completeInput) {
-            this(exileCardId, faces, grantHaste, returnToHandIfUnable, suspendHaste, completeInput, 0);
-        }
     }
 
     /** Adds chosen fixed-color mana before resolving the remaining effects of a mana ability. */

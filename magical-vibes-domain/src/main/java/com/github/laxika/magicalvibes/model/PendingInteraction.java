@@ -2353,9 +2353,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                         order.subsequentTargets(), order.originalCount(), order.placed(), order.placerId(),
                         order.subsequentChoices()));
             }
-            if (context instanceof ChoiceContext.FreeCastAdditionalCostChoice costChoice) {
-                return withContext(new ChoiceContext.FreeCastAdditionalCostChoice(costChoice.entry()));
-            }
             if (!(context instanceof ChoiceContext.CardTypeOnEnterChoice typeChoice)
                     || typeChoice.preparedPermanent() == null) {
                 return this;

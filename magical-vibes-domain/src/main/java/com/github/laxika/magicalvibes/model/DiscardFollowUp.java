@@ -37,7 +37,6 @@ import java.util.UUID;
  * @param discardedCardIds                  the cards discarded so far, when {@code collectsDiscardedCards}
  * @param enteringPermanent                 a permanent whose entry completes after its controller discards
  * @param enteringControllerId              that permanent's controller
- * @param pendingSpellCast                  a queued exile cast completed after its mandatory discard payment
  * @param castCostReplay                    a cast stopped before paying anything to ask which card its discard cost
  *                                          discards: the choice names that card and nothing is discarded until the
  *                                          cast is made again and pays its costs
@@ -56,7 +55,7 @@ public record DiscardFollowUp(int rummageDrawCount,
                               boolean resolveThenDuringSameResolution,
                               boolean collectsDiscardedCards, List<UUID> discardedCardIds,
                               Permanent enteringPermanent, UUID enteringControllerId,
-                              StackEntry pendingSpellCast, GameData.SpellCastReplay castCostReplay,
+                              GameData.SpellCastReplay castCostReplay,
                               CostKey castCostKey) {
 
     public static final DiscardFollowUp NONE = new Builder().build();
@@ -134,13 +133,6 @@ public record DiscardFollowUp(int rummageDrawCount,
         return eachPlayerControllerId != null;
     }
 
-    /** Completes an exile cast after its mandatory discard cost is paid. */
-    public DiscardFollowUp withPendingSpellCast(StackEntry pendingCast) {
-        Builder b = toBuilder();
-        b.pendingSpellCast = pendingCast;
-        return b.build();
-    }
-
     /**
      * Names the card {@code replay}'s cast discards for its discard cost {@code key}, a cast stopped before paying
      * anything to ask for it; the choice discards nothing itself.
@@ -177,11 +169,10 @@ public record DiscardFollowUp(int rummageDrawCount,
         return b.build();
     }
 
-    /** Copies unresolved entry and spell payloads for an independent simulated choice. */
+    /** Copies the unresolved entering permanent for an independent simulated choice. */
     public DiscardFollowUp deepCopyEntryPayloads() {
         Builder b = toBuilder();
         b.enteringPermanent = enteringPermanent == null ? null : new Permanent(enteringPermanent);
-        b.pendingSpellCast = pendingSpellCast == null ? null : new StackEntry(pendingSpellCast);
         return b.build();
     }
 
@@ -214,7 +205,6 @@ public record DiscardFollowUp(int rummageDrawCount,
         b.discardedCardIds = discardedCardIds;
         b.enteringPermanent = enteringPermanent;
         b.enteringControllerId = enteringControllerId;
-        b.pendingSpellCast = pendingSpellCast;
         b.castCostReplay = castCostReplay;
         b.castCostKey = castCostKey;
         return b;
@@ -243,7 +233,6 @@ public record DiscardFollowUp(int rummageDrawCount,
         private List<UUID> discardedCardIds = List.of();
         private Permanent enteringPermanent;
         private UUID enteringControllerId;
-        private StackEntry pendingSpellCast;
         private GameData.SpellCastReplay castCostReplay;
         private CostKey castCostKey;
 
@@ -259,7 +248,7 @@ public record DiscardFollowUp(int rummageDrawCount,
                     resolveThenDuringSameResolution,
                     collectsDiscardedCards, discardedCardIds,
                     enteringPermanent, enteringControllerId,
-                    pendingSpellCast, castCostReplay, castCostKey);
+                    castCostReplay, castCostKey);
         }
     }
 }

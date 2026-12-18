@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.IfNotCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Player;
@@ -7,7 +8,6 @@ import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CastCardWithoutPayingManaCostIfAbleEffect;
-import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.EffectHandlerTestFixtures;
@@ -44,7 +44,6 @@ class CastCardWithoutPayingManaCostIfAbleEffectHandlerTest {
     @Mock private SubjectResolutionService subjectResolutionService;
     @Mock private ExileFreeCastSupport exileFreeCastSupport;
     @Mock private ExileFreeCastQueueSupport exileFreeCastQueueSupport;
-    @Mock private ExileCastTargetSupport exileCastTargetSupport;
     @Mock private GameLogService gameLogService;
     @Mock private PlayerInputService playerInputService;
     @Mock private SpellCastFinalizer spellCastFinalizer;
@@ -89,7 +88,7 @@ class CastCardWithoutPayingManaCostIfAbleEffectHandlerTest {
         verify(castSessionService).castFromHand(eq(gd), any(Player.class), eq(player1Id), eq(instant.getId()),
                 argThat(cast -> "{0}".equals(cast.replacementManaCost())
                         && cast.faces().equals(Set.of(SpellFace.CARD))
-                        && cast.followUp().notCastDestination() == PayFreeCastCostIncreaseEffect.IfNotCast.HAND
+                        && cast.followUp().notCastDestination() == IfNotCast.HAND
                         && player1Id.equals(cast.followUp().notCastZoneOwnerId())), eq(true));
     }
 

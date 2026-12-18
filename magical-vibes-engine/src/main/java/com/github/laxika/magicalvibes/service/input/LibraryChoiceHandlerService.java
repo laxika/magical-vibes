@@ -68,9 +68,8 @@ import com.github.laxika.magicalvibes.model.effect.MayCastExiledCardWithNormalCo
 import com.github.laxika.magicalvibes.model.effect.MayCastExiledCardWithoutPayingManaCostOrPutIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPlayExiledCardWithoutPayingManaCostEffect;
-import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect.IfNotCast;
+import com.github.laxika.magicalvibes.model.IfNotCast;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostIncreaseSupport;
 import com.github.laxika.magicalvibes.model.effect.OpponentMayReturnExiledCardOrDrawEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
 import com.github.laxika.magicalvibes.model.filter.CardNamedPredicate;
@@ -205,7 +204,7 @@ public class LibraryChoiceHandlerService
     private com.github.laxika.magicalvibes.service.spell.CastSessionService castSessionService;
 
     @Autowired @Lazy
-    private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostIncreaseSupport freeCastCostIncreaseSupport;
+    private com.github.laxika.magicalvibes.service.spell.CastPayability castPayability;
 
     @Autowired @Lazy
     private TargetLegalityService targetLegalityService;
@@ -220,7 +219,7 @@ public class LibraryChoiceHandlerService
     private com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport exileFreeCastQueueSupport;
 
     @Autowired @Lazy
-    private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport freeCastTargetSupport;
+    private com.github.laxika.magicalvibes.service.spell.CastTargetSupport castTargetSupport;
 
 
     @Autowired @Lazy
@@ -4710,17 +4709,6 @@ public class LibraryChoiceHandlerService
         return faces;
     }
 
-    /**
-     * Whether {@code face}, the characteristics a spell is cast with, may be cast from {@code sourceZone} while an
-     * effect resolves: no zone restriction (a card cast only from a graveyard, Haakon), casting prohibition or "cast
-     * only during" restriction stops it (CR 601.3). A modal double-faced card's faces are judged apart (CR 712.8c).
-     */
-    private boolean faceMayBeCast(GameData gameData, UUID controllerId, Card face, Zone sourceZone) {
-        return (sourceZone == Zone.GRAVEYARD || !face.isCastOnlyFromGraveyard())
-                && gameQueryService.canCastSpellFromZone(gameData, face, sourceZone, controllerId)
-                && castingPermissionService.canCastDuringResolution(gameData, controllerId, face)
-                && castingPermissionService.canCastWithSpellTimingRestriction(gameData, controllerId, face);
-    }
 
     /** {@code card}'s nonland back face as a runtime copy keeping the card's id, or null for any other card. */
     private static Card modalBackFace(Card card) {
@@ -4993,7 +4981,7 @@ public class LibraryChoiceHandlerService
      * (Wild Evocation): permanents, players, spells on the stack and graveyard cards it can target.
      */
     public List<UUID> legalTargetsForCastWithoutPaying(GameData gameData, UUID controllerId, Card card) {
-        return freeCastTargetSupport.castableTargets(gameData, card, card.getCastingCostsAndSpellEffects(),
+        return castTargetSupport.castableTargets(gameData, card, card.getCastingCostsAndSpellEffects(),
                 controllerId, 0, false, computeCastWithoutPayingTargets(gameData, card, controllerId));
     }
 
@@ -5081,7 +5069,7 @@ public class LibraryChoiceHandlerService
                             && !allows(faces, backFaceMode ? SpellFace.BACK_FACE : SpellFace.CARD)) {
                         return false;
                     }
-                    return !doubleFaced || faceMayBeCast(gameData, controllerId,
+                    return !doubleFaced || castingPermissionService.canCastDuringResolution(gameData, controllerId,
                             backFaceMode ? card.createRuntimeCopyWithFace(card.getBackFaceCard()) : card, sourceZone);
                 },
                 selection -> {
@@ -5101,8 +5089,8 @@ public class LibraryChoiceHandlerService
                             prepared.card().isAuraThatRequiresAttachment(), prepared.card().isEnchantPlayer())) {
                         return true;
                     }
-                    return !freeCastTargetSupport.castableTargets(gameData, prepared.card(), prepared.effects(),
-                            controllerId, 0, gameData.freeCastKickedIds.contains(card.getId()),
+                    return !castTargetSupport.castableTargets(gameData, prepared.card(), prepared.effects(),
+                            controllerId, 0, false,
                             computeCastWithoutPayingTargets(gameData, prepared.card(), prepared.effects(),
                                     controllerId)).isEmpty();
                 });
@@ -5131,7 +5119,7 @@ public class LibraryChoiceHandlerService
     }
 
     /**
-     * {@link #canCastRevealedFromHandWithoutPaying} for a card looked at or revealed in {@code controllerId}'s
+     * {@link #canCastWithoutPaying(GameData, UUID, Card)} for a card looked at or revealed in {@code controllerId}'s
      * library, under a "spell with mana value N or less" limit: a spell that couldn't be cast now is no option of a
      * "you may cast a spell from among them" (CR 608.2d). Used by {@code LookAtTopCardsAndMayCastEffect}.
      */
@@ -5202,9 +5190,11 @@ public class LibraryChoiceHandlerService
                                    Zone sourceZone, Set<SpellFace> faces, int baseGenericCost) {
         Card back = modalBackFace(card);
         boolean anyFaceCastable = back == null
-                ? faceMayBeCast(gameData, controllerId, card, sourceZone)
-                : allows(faces, SpellFace.CARD) && faceMayBeCast(gameData, controllerId, card, sourceZone)
-                || allows(faces, SpellFace.BACK_FACE) && faceMayBeCast(gameData, controllerId, back, sourceZone);
+                ? castingPermissionService.canCastDuringResolution(gameData, controllerId, card, sourceZone)
+                : allows(faces, SpellFace.CARD)
+                && castingPermissionService.canCastDuringResolution(gameData, controllerId, card, sourceZone)
+                || allows(faces, SpellFace.BACK_FACE)
+                && castingPermissionService.canCastDuringResolution(gameData, controllerId, back, sourceZone);
         if (!anyFaceCastable) {
             return " can't be cast";
         }
@@ -5221,7 +5211,7 @@ public class LibraryChoiceHandlerService
             return " has no legal targets, so it can't be cast";
         }
         if ((sourceZone != Zone.HAND || baseGenericCost > 0)
-                && !freeCastCostIncreaseSupport.payableWithManaAbilities(gameData, controllerId, card, sourceZone,
+                && !castPayability.payableWithManaAbilities(gameData, controllerId, card, sourceZone,
                 baseGenericCost)) {
             return baseGenericCost > 0 ? " can't be cast: its cost can't be paid"
                     : " can't be cast: its cost increase can't be paid";

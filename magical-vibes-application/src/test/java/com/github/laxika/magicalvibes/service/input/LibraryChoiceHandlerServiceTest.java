@@ -1253,14 +1253,14 @@ class LibraryChoiceHandlerServiceTest {
     @DisplayName("A library cast for generic mana rather than the card's mana cost")
     class PaidLibraryCast {
 
-        private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostIncreaseSupport costSupport;
+        private com.github.laxika.magicalvibes.service.spell.CastPayability costSupport;
         private com.github.laxika.magicalvibes.service.spell.SpellCastingService spells;
         private Card sorcery;
 
         @BeforeEach
         void castableSorcery() {
-            costSupport = mock(com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostIncreaseSupport.class);
-            org.springframework.test.util.ReflectionTestUtils.setField(service, "freeCastCostIncreaseSupport",
+            costSupport = mock(com.github.laxika.magicalvibes.service.spell.CastPayability.class);
+            org.springframework.test.util.ReflectionTestUtils.setField(service, "castPayability",
                     costSupport);
             com.github.laxika.magicalvibes.service.cast.CastingPermissionService permissions =
                     (com.github.laxika.magicalvibes.service.cast.CastingPermissionService)
@@ -1268,10 +1268,8 @@ class LibraryChoiceHandlerServiceTest {
                                     "castingPermissionService");
             sorcery = createCard("Revealed sorcery", CardType.SORCERY);
             gd.playerDecks.get(player1Id).add(sorcery);
-            when(gameQueryService.canCastSpellFromZone(gd, sorcery,
-                    com.github.laxika.magicalvibes.model.Zone.LIBRARY, player1Id)).thenReturn(true);
-            when(permissions.canCastDuringResolution(gd, player1Id, sorcery)).thenReturn(true);
-            when(permissions.canCastWithSpellTimingRestriction(gd, player1Id, sorcery)).thenReturn(true);
+            when(permissions.canCastDuringResolution(gd, player1Id, sorcery,
+                    com.github.laxika.magicalvibes.model.Zone.LIBRARY)).thenReturn(true);
             when(castingCostService.canPayAdditionalSpellCosts(gd, player1Id, sorcery)).thenReturn(true);
             com.github.laxika.magicalvibes.service.spell.SpellCastingService spells =
                     mock(com.github.laxika.magicalvibes.service.spell.SpellCastingService.class);

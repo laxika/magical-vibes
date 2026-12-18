@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.IfNotCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastSource;
@@ -12,7 +13,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CastCardWithoutPayingManaCostIfAbleEffect;
-import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
@@ -88,7 +88,7 @@ public class CastCardWithoutPayingManaCostIfAbleEffectHandler implements NormalE
      */
     private void castThroughSession(GameData gameData, Player caster, Card card) {
         java.util.Set<SpellFace> faces = java.util.EnumSet.noneOf(SpellFace.class);
-        for (SpellFace face : SpellFace.values()) {
+        for (SpellFace face : SpellFace.CASTABLE) {
             Card characteristics = CastAnnouncer.characteristics(card, face);
             if (characteristics != null && !characteristics.hasType(CardType.LAND)
                     && additionalSpellCostService.satisfiableWithoutManaCost(gameData, caster.getId(),
@@ -104,7 +104,7 @@ public class CastCardWithoutPayingManaCostIfAbleEffectHandler implements NormalE
         }
         castSessionService.castFromHand(gameData, caster, caster.getId(), card.getId(),
                 new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.notCastTo(
-                        PayFreeCastCostIncreaseEffect.IfNotCast.HAND, caster.getId(), null), faces).forGeneric(0),
+                        IfNotCast.HAND, caster.getId(), null), faces).forGeneric(0),
                 true);
     }
 

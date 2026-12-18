@@ -158,24 +158,6 @@ class MultiGraveyardChoiceAiStrategyTest {
     }
 
     @Test
-    @DisplayName("Exiling graveyard cards to pay a free cast's additional cost, the AI gives up its least valuable cards")
-    void freeCastGraveyardExileGivesUpLeastValuable() throws Exception {
-        Card expensive = cardWithManaValue(5);
-        Card cheap = cardWithManaValue(1);
-        Card middling = cardWithManaValue(3);
-        gameData.graveyardTargetOperation.effects = new ArrayList<>();
-        gameData.graveyardTargetOperation.freeCastGraveyardExile =
-                new GraveyardTargetOperationState.FreeCastGraveyardExileContext(new StackEntry(
-                        StackEntryType.CREATURE_SPELL, new Card(), aiPlayerId, "Spell", List.of(), (UUID) null,
-                        (UUID) null), 2, false);
-
-        strategy.answer(new PendingInteraction.MultiGraveyardChoice(
-                aiPlayerId, List.of(expensive, cheap, middling), 2, "Choose two cards.", 2), context());
-
-        assertChosen(cheap.getId(), middling.getId());
-    }
-
-    @Test
     @DisplayName("Paying a cast's additional cost with cards, the AI gives up as few as it must, the least valuable")
     void castCostCardsGivesUpTheFewestLeastValuable() throws Exception {
         Card expensive = cardWithManaValue(5);

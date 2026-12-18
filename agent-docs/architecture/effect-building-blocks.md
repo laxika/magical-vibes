@@ -221,15 +221,12 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   Ethersworn Canonist, split second; it asks `isPlayerPreventedFromCasting`, the one player-level check) on every casting path, and
   `canCastDuringResolution(gameData, player, card)` / `mayBeginCastDuringResolution` (a land is played, not cast; a split card is
   judged half by half, CR 709.3a) before any cast during a resolution (CR 601.3, 608.2g). Refused, the flow ends as a decline does.
-  A free cast pays its cost increases (CR 601.2f) through `FreeCastCostIncreaseSupport.payOrAsk`: from the pool, or after a
-  `PayFreeCastCostIncreaseEffect` question in which mana abilities may be activated (CR 601.2g), with a `PausedCast` that says how
-  the flow resumes and where an uncast card goes; a flow's "can it be cast" check asks `payableWithManaAbilities`. A targeted
-  spell's payment comes after its targets (CR 601.2c, 601.2g): its flow calls `payOrDefer` instead, leaves the card in its zone,
-  and the target choice's completion (`PermanentChoiceSpellHandlerService`) calls `askAfterTargets` before anything else; the
-  paid answer (`PausedCast.AfterTargets`) moves the card out of its zone and completes the choice again without rechecking the
-  target. A modal spell's payment comes after its mode (CR 601.2b): the mode choice's completion pays, judged for the face the
-  mode casts, deferring to the target choice for a targeted mode and otherwise asking with `PausedCast.AfterModes`, whose paid
-  answer completes the mode choice again (the free-cast queue: `QueueEntryCast`).
+  `canCastDuringResolution(gameData, player, face, zone)` adds the zone restriction (a card cast only from a graveyard,
+  Soulless Jailer, Drannith Magistrate; a copy in exile judged by `GameData.exileCastZone`) and the card's own "cast only
+  during" restriction for the face cast (CR 707.12, 712.8c, 716.3a). Every cast an effect makes while it resolves runs through
+  the cast session (`CastSessionService`), which asks its face, modes, X, costs and targets as steps and pays its total cost,
+  cost increases included, as a hand cast does (CR 601.2b-h); a flow's "can it be cast" check asks
+  `CastPayability.payableWithManaAbilities`, and its target candidates come from `CastTargetSupport`.
 - "Until [source] leaves the battlefield" is `UNTIL_SOURCE_LEAVES`, and a control effect with it (or "until you lose control")
   holds while its source is phased out (`DurationClock.holds`; CR 702.26d); a resolution's "for as long as that Aura is attached"
   is `WHILE_REMAINS_ATTACHED` (CR 702.26f).

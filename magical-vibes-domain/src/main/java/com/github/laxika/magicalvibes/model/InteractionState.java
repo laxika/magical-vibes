@@ -141,8 +141,6 @@ public class InteractionState {
         if (context instanceof PermanentChoiceContext.PucasMischiefOpponentTarget opponent) {
             return opponent.withTriggerRecordCopy();
         }
-        if (context instanceof PermanentChoiceContext.FreeCastSacrificeCost cost) return cost.deepCopy();
-        if (context instanceof PermanentChoiceContext.FreeCastBeholdCost cost) return cost.deepCopy();
         if (context instanceof PermanentChoiceContext.TargetPlayerGraveyardCardsTrigger choice) return choice.deepCopy();
         if (context instanceof PermanentChoiceContext.AuraEntryBatchChoice batch) return batch.deepCopy();
         if (context instanceof PermanentChoiceContext.PreparedTokenCopyAttachments copies) return copies.deepCopy();

@@ -1,6 +1,10 @@
 package com.github.laxika.magicalvibes.service.battle;
 
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
+import com.github.laxika.magicalvibes.model.IfNotCast;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastSource;
+import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
@@ -20,11 +24,11 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport;
+import com.github.laxika.magicalvibes.service.spell.CastSessionService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityRequest;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
@@ -49,21 +53,21 @@ public class BattleDefeatSupport {
     private final GameLogService gameLogService;
     private final PermanentRemovalService permanentRemovalService;
     private final TriggeredAbilityStackService triggeredAbilityStackService;
-    private final ExileFreeCastSupport exileFreeCastSupport;
-    private final ExileFreeCastQueueSupport exileFreeCastQueueSupport;
+    private final CastSessionService castSessionService;
+    private final CastingPermissionService castingPermissionService;
 
     public BattleDefeatSupport(GameQueryService gameQueryService,
                                GameLogService gameLogService,
                                PermanentRemovalService permanentRemovalService,
                                @Lazy TriggeredAbilityStackService triggeredAbilityStackService,
-                               @Lazy ExileFreeCastSupport exileFreeCastSupport,
-                               @Lazy ExileFreeCastQueueSupport exileFreeCastQueueSupport) {
+                               @Lazy CastSessionService castSessionService,
+                               @Lazy CastingPermissionService castingPermissionService) {
         this.gameQueryService = gameQueryService;
         this.gameLogService = gameLogService;
         this.permanentRemovalService = permanentRemovalService;
         this.triggeredAbilityStackService = triggeredAbilityStackService;
-        this.exileFreeCastSupport = exileFreeCastSupport;
-        this.exileFreeCastQueueSupport = exileFreeCastQueueSupport;
+        this.castSessionService = castSessionService;
+        this.castingPermissionService = castingPermissionService;
     }
     /**
      * Called once a removal of defense counters from {@code battle} is complete ({@code CounterTriggers}). If it has
@@ -168,8 +172,8 @@ public class BattleDefeatSupport {
 
     /**
      * Casts a defeated battle that is still in exile, transformed and without paying its mana cost, when its
-     * controller accepts the optional cast (CR 310.12b). The cast goes through the shared free cast from exile, so a
-     * restriction on casting from exile (Drannith Magistrate) or any other "can't cast" stops it (CR 601.3), its
+     * controller accepts the optional cast (CR 310.12b): through the cast session, with its back face up (CR 712.8a), so
+     * a restriction on casting from exile (Drannith Magistrate) or any other "can't cast" stops it (CR 601.3), its
      * additional costs and cost increases are paid (CR 601.2f), its targets are chosen, and it is cast from exile. A
      * card that can't be cast stays in exile (CR 310.12b says "you may").
      *
@@ -186,13 +190,18 @@ public class BattleDefeatSupport {
         }
         Card castCharacteristics = frontCard.createRuntimeCopyWithFace(backFace);
         castCharacteristics.freeze();
-        if (!exileFreeCastQueueSupport.castableFromExile(gameData, player.getId(), castCharacteristics)) {
+        if (!castingPermissionService.canCastDuringResolution(gameData, player.getId(), castCharacteristics,
+                        gameData.exileCastZone(castCharacteristics.getId()))) {
             gameLogService.append(gameData, GameLog.cardThen(backFace, " can't be cast right now and stays exiled."));
             return false;
         }
         log.info("Game {} - {} casts defeated battle {} transformed", gameData.id, player.getUsername(),
                 frontCard.getName());
-        exileFreeCastSupport.castTransformedWithoutPaying(gameData, player, frontCard.getId());
+        ExiledCardEntry exiled = gameData.findExiledCard(frontCard.getId());
+        castSessionService.castDuringResolution(gameData, player, frontCard.getId(), new CastSource.ResolutionCast(
+                false, false, GameData.ResolutionCastFollowUp.notCastTo(
+                        IfNotCast.STAYS_EXILED, exiled.ownerId(), null),
+                Set.of(SpellFace.TRANSFORMED)).forGeneric(0));
         return true;
     }
 

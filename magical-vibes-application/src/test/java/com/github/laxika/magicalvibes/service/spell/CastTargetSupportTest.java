@@ -1,17 +1,17 @@
-package com.github.laxika.magicalvibes.service.effect.normalfx;
+package com.github.laxika.magicalvibes.service.spell;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
-import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.input.PermanentChoiceSpellHandlerService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
+import com.github.laxika.magicalvibes.service.target.ValidTargetService;
+import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService.TargetGroupBounds;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -43,24 +43,26 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
-class FreeCastTargetSupportTest {
+class CastTargetSupportTest {
 
     private static final UUID PLAYER1_ID = UUID.randomUUID();
     private static final UUID PLAYER2_ID = UUID.randomUUID();
 
     @Mock private GameQueryService gameQueryService;
     @Mock private TargetLegalityService targetLegalityService;
+    @Mock private PredicateEvaluationService predicateEvaluationService;
+    @Mock private ValidTargetService validTargetService;
     @Mock private PlayerInputService playerInputService;
     @Mock private PermanentChoiceSpellHandlerService permanentChoiceSpellHandlerService;
 
-    private FreeCastTargetSupport support;
+    private CastTargetSupport support;
     private GameData gd;
     private Permanent firstCreature;
     private Permanent secondCreature;
 
     @BeforeEach
     void setUp() {
-        support = new FreeCastTargetSupport(gameQueryService, targetLegalityService);
+        support = new CastTargetSupport(gameQueryService, targetLegalityService, predicateEvaluationService, validTargetService);
         ReflectionTestUtils.setField(support, "playerInputService", playerInputService);
         ReflectionTestUtils.setField(support, "permanentChoiceSpellHandlerService", permanentChoiceSpellHandlerService);
 
@@ -251,8 +253,10 @@ class FreeCastTargetSupportTest {
     }
 
     private static PermanentChoiceContext castChoice(Card card) {
-        return new PermanentChoiceContext.ExileCastSpellTarget(card, PLAYER1_ID, List.of(),
-                StackEntryType.SORCERY_SPELL, false);
+        return new PermanentChoiceContext.CastStepTargets(new GameData.SpellCastReplay(
+                new com.github.laxika.magicalvibes.model.Player(PLAYER1_ID, "Alice"),
+                com.github.laxika.magicalvibes.model.CastRequest.forCard(card.getId()).build(), card.getId(), null,
+                null, null, null, null, false, null));
     }
 
     private static Card spell(CardType type) {

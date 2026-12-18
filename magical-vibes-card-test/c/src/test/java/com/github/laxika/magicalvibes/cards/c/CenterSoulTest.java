@@ -51,7 +51,7 @@ class CenterSoulTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.ExileCastSpellTarget.class);
+                .isInstanceOf(PermanentChoiceContext.CastStepTargets.class);
         harness.handlePermanentChosen(player1, bear.getId());
         harness.passBothPriorities();
         harness.handleListChoice(player1, "BLUE");

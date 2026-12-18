@@ -35,7 +35,6 @@ import com.github.laxika.magicalvibes.model.effect.TriggeredManaAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastForMadnessCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastForMiracleCostEffect;
-import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.ControlStealingEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
@@ -3316,9 +3315,8 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         if (pending.effects().size() == 1 && pending.effects().getFirst() instanceof UnlessPaysEffect unless) {
             return spellEvaluator.unlessPaymentValue(gameData, pending, unless, aiPlayer.getId());
         }
-        // Paying a cast's mana (its cost increases, or a madness or miracle cost) is worth what the spell is.
-        if (pending.effects().size() == 1 && (pending.effects().getFirst() instanceof PayFreeCastCostIncreaseEffect
-                || pending.effects().getFirst() instanceof MayCastForMadnessCostEffect
+        // Paying a madness or miracle cost is worth what the spell is.
+        if (pending.effects().size() == 1 && (pending.effects().getFirst() instanceof MayCastForMadnessCostEffect
                 || pending.effects().getFirst() instanceof MayCastForMiracleCostEffect)) {
             return spellEvaluator.estimateSpellValue(gameData, pending.sourceCard(), aiPlayer.getId());
         }

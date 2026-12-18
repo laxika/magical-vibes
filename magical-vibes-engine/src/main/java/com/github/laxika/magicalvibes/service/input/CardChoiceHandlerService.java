@@ -64,7 +64,6 @@ import com.github.laxika.magicalvibes.service.effect.EffectHandlerRegistry;
 import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.ReflexiveAbilitySupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PerpetualCardPowerToughnessSupport;
@@ -104,7 +103,6 @@ public class CardChoiceHandlerService {
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.StepDepartureSupport stepDepartureSupport;
 
-    private final ExileFreeCastQueueSupport exileFreeCastQueueSupport;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.spell.SpellCastingService spellCastingService;
@@ -1205,15 +1203,6 @@ public class CardChoiceHandlerService {
 
         if (followUp.thenEffect() instanceof com.github.laxika.magicalvibes.model.effect.AsEntersDiscardEntry entry) {
             asEntersDiscardSupport.complete(gameData, entry, followUp.discardedCardIds());
-            return;
-        }
-
-        if (followUp.pendingSpellCast() != null) {
-            // The spell remembers the card discarded to cast it ("the discarded card's mana value").
-            if (discardedCard != null && followUp.pendingSpellCast().getDiscardedCardSnapshot() == null) {
-                followUp.pendingSpellCast().setDiscardedCardSnapshot(discardedCard);
-            }
-            exileFreeCastQueueSupport.completeCastAfterDiscard(gameData, followUp.pendingSpellCast());
             return;
         }
 

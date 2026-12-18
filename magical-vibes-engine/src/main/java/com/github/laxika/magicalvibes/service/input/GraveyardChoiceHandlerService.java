@@ -65,7 +65,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileDragonApproachAndSearchSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CollectEvidenceEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.AlternativeCostPaymentSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.DredgeSupport;
 import lombok.RequiredArgsConstructor;
@@ -94,9 +93,6 @@ public class GraveyardChoiceHandlerService {
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService resolutionCostPaymentService;
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport exileFreeCastQueueSupport;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.spell.CastSessionService castSessionService;
@@ -137,9 +133,6 @@ public class GraveyardChoiceHandlerService {
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private TriggeredAbilityStackService triggeredAbilityStackService;
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
-    private AlternativeCostPaymentSupport alternativeCostPaymentSupport;
 
     public void handleGraveyardCardChosen(GameData gameData, Player player, int cardIndex) {
         if (gameData.interaction.activeInteraction(PendingInteraction.GraveyardChoice.class) == null) {
@@ -774,13 +767,6 @@ public class GraveyardChoiceHandlerService {
             return;
         }
 
-        if (gameData.graveyardTargetOperation.freeCastGraveyardExile != null) {
-            // Graveyard cards exiled to pay a free cast's additional cost (CR 601.2h); the cast goes on.
-            exileFreeCastQueueSupport.completeGraveyardExileCost(gameData, cardIds,
-                    gameData.graveyardTargetOperation.freeCastGraveyardExile);
-            return;
-        }
-
         if (gameData.graveyardTargetOperation.resolutionCostLibraryBottom != null) {
             // Cards put on the bottom of a library to pay a ransom; the asking resolution resumes (CR 118.12).
             gameData.interaction.clearAwaitingInput();
@@ -1360,7 +1346,6 @@ public class GraveyardChoiceHandlerService {
         CardSubtype pendingChosenCreatureType = gameData.graveyardTargetOperation.chosenCreatureType;
         UUID pendingTargetPlayerId = gameData.graveyardTargetOperation.targetPlayerId;
         GameData.SpellCastReplay pendingHandCast = gameData.graveyardTargetOperation.stoppedCast;
-        StackEntry pendingFreeCast = gameData.graveyardTargetOperation.freeCastEntry;
         BiConsumer<GameData, StackEntry> pendingHandCastCompletion =
                 gameData.graveyardTargetOperation.handCastCompletion;
         boolean pendingGiftPromised = gameData.graveyardTargetOperation.giftPromised;
@@ -1413,7 +1398,6 @@ public class GraveyardChoiceHandlerService {
         gameData.graveyardTargetOperation.totalManaValueCap = null;
         gameData.graveyardTargetOperation.targetPlayerId = null;
         gameData.graveyardTargetOperation.stoppedCast = null;
-        gameData.graveyardTargetOperation.freeCastEntry = null;
         gameData.graveyardTargetOperation.handCastCompletion = null;
         gameData.graveyardTargetOperation.physicalCard = null;
         gameData.graveyardTargetOperation.castWithAdventure = false;
@@ -1440,14 +1424,6 @@ public class GraveyardChoiceHandlerService {
         gameData.graveyardTargetOperation.independentTargetCardIds.clear();
         gameData.graveyardTargetOperation.independentTargetGroupSizes.clear();
 
-        if (pendingFreeCast != null) {
-            // A cast made while something resolves paused before paying anything to ask for these targets
-            // (CR 601.2c, 608.2g): it goes on with them named.
-            exileFreeCastQueueSupport.completeCastAfterGraveyardTargets(gameData, pendingFreeCast,
-                    List.copyOf(cardIds));
-            return;
-        }
-
         List<String> targetNames = new ArrayList<>();
         for (UUID cardId : cardIds) {
             Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
@@ -1457,18 +1433,6 @@ public class GraveyardChoiceHandlerService {
         }
 
         if (pendingEntryType != null) {
-            // An alternative-cost cast made during a resolution pays once its targets are chosen (CR 601.2c, 601.2h).
-            AlternativeCostPaymentSupport.Paid paid = pendingHandCast != null ? null
-                    : alternativeCostPaymentSupport.pay(gameData, controllerId, pendingCard, null);
-            if (paid != null && paid.status() == AlternativeCostPaymentSupport.Status.UNPAYABLE) {
-                Card physical = pendingPhysicalCard != null ? pendingPhysicalCard : pendingCard;
-                MayCastHandlerService.returnFailedHandCastCard(gameData,
-                        physical.getOwnerId() != null ? physical.getOwnerId() : controllerId, physical);
-                gameLogService.append(gameData, GameLog.cardThen(pendingCard,
-                        " can't be cast because its cost can't be paid. It remains in its owner's hand."));
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-                return;
-            }
             // Spell casting — put spell on stack with targets. When a modal "both" mode also
             // countered a spell (Soul Manipulation), the counter's spell-on-stack target rides in
             // targetId alongside the graveyard return's targetCardIds. Otherwise targetId carries
@@ -1520,7 +1484,6 @@ public class GraveyardChoiceHandlerService {
                         gameData, pendingHandCast, spellEntry);
                 return;
             }
-            paid.markConvoked(spellEntry);
             CastOfferRounds.cast(gameData, spellEntry);
             gameData.stack.add(spellEntry);
             log.info("Game {} - {} casts {} with {} graveyard targets", gameData.id, pendingCard.getName(),

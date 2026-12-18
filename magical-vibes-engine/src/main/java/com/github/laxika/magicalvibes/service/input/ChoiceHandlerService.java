@@ -153,9 +153,7 @@ public class ChoiceHandlerService {
     private final LibraryRevealSupport libraryRevealSupport;
     private final org.springframework.beans.factory.ObjectProvider<com.github.laxika.magicalvibes.service.effect.normalfx.VentureIntoDungeonEffectHandler> ventureHandlerProvider;
     private final org.springframework.beans.factory.ObjectProvider<com.github.laxika.magicalvibes.service.GameService> gameServiceProvider;
-    private final org.springframework.beans.factory.ObjectProvider<com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport> exileFreeCastSupportProvider;
     private final org.springframework.beans.factory.ObjectProvider<com.github.laxika.magicalvibes.service.spell.CastSessionService> castSessionServiceProvider;
-    private final org.springframework.beans.factory.ObjectProvider<com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport> freeCastCostAnnouncementSupportProvider;
 
     private final GameQueryService gameQueryService;
     private final ResolutionCostPaymentService resolutionCostPaymentService;
@@ -230,12 +228,6 @@ public class ChoiceHandlerService {
 
     @Autowired @Lazy
     private DestructionSupport destructionSupport;
-
-    @Autowired @Lazy
-    private com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport
-            exileFreeCastQueueSupport;
-
-
 
     @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.PutCountersEffectHandler
@@ -814,32 +806,13 @@ public class ChoiceHandlerService {
             return;
         }
 
-        if (colorChoice.context() instanceof ChoiceContext.ExileFreeCastFaceChoice ctx) {
-            exileFreeCastSupportProvider.getObject().completeFaceChoice(gameData, player, colorName, ctx);
-            return;
-        }
         if (colorChoice.context() instanceof ChoiceContext.CastStepChoice ctx) {
             castSessionServiceProvider.getObject().answerChoice(gameData, player, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.FreeCastCostWayChoice ctx) {
-            if (!colorChoice.keys().contains(colorName)) throw new IllegalStateException("Invalid additional cost choice");
-            freeCastCostAnnouncementSupportProvider.getObject().completeCostWayChoice(gameData, player, colorName, ctx);
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.CastAlternativeCostChoice ctx) {
             if (!colorChoice.keys().contains(colorName)) throw new IllegalStateException("Invalid cost choice");
             spellCastingService.completeCastAlternativeCostChoice(gameData, player, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.FreeCastKickerXChoice ctx) {
-            if (!colorChoice.keys().contains(colorName)) throw new IllegalStateException("Invalid kicker choice");
-            freeCastCostAnnouncementSupportProvider.getObject().completeKickerXChoice(gameData, player, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.FreeCastAdditionalCostChoice ctx) {
-            if (!colorChoice.keys().contains(colorName)) throw new IllegalStateException("Invalid additional cost choice");
-            exileFreeCastQueueSupport.completeAdditionalCostChoice(gameData, colorName, ctx);
             return;
         }
 

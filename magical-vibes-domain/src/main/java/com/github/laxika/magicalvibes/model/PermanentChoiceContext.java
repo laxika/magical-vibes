@@ -29,12 +29,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     /** Panglacial Shinobi: choose the unblocked attacker returned for library ninjutsu. */
     record LibraryNinjutsu(PendingInteraction.LibrarySearch search, Card card, String manaCost)
             implements PermanentChoiceContext {}
-    /** Pays a selected creature sacrifice after a free spell's targets have been announced. */
-    record FreeCastSacrificeCost(StackEntry entry) implements PermanentChoiceContext {
-        public FreeCastSacrificeCost deepCopy() {
-            return new FreeCastSacrificeCost(new StackEntry(entry));
-        }
-    }
 
     /**
      * Names the object {@code cast}'s single sacrifice or behold (a {@link CostKey.Group#ADDITIONAL} key), or
@@ -43,13 +37,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
      * behold, named for {@code key}, and pays its costs then.
      */
     record CastCostChoice(GameData.SpellCastReplay cast, CostKey key) implements PermanentChoiceContext {}
-
-    /** Pays a matching permanent or hand card exiled as a prepared spell's behold cost. */
-    record FreeCastBeholdCost(StackEntry entry) implements PermanentChoiceContext {
-        public FreeCastBeholdCost deepCopy() {
-            return new FreeCastBeholdCost(new StackEntry(entry));
-        }
-    }
 
     /**
      * The player target of a triggered ability that also targets cards in that player's graveyard ("target player
@@ -1099,7 +1086,7 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
 
     /**
      * The next target of a spell an effect casts that takes more than one target (CR 601.2c), chosen one at a time in
-     * its target groups' order: {@code castChoice} is that cast's own one-target choice ({@link ExileCastSpellTarget}),
+     * its target groups' order: {@code castChoice} is that cast's own target choice ({@link CastStepTargets}),
      * completed with every target once they are all chosen. {@code chosenTargets} holds the targets chosen so far and {@code groupSizes} how many each finished
      * group took, by group index; {@code xValue} and {@code kicked} are the cast's, which bound its groups.
      */
@@ -1131,25 +1118,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
         /** How many targets the group being chosen has taken so far. */
         public int chosenInGroup() {
             return chosenTargets.size() - groupSizes.stream().mapToInt(Integer::intValue).sum();
-        }
-    }
-
-    /**
-     * The target choice of a spell cast from exile. {@code copy} marks a copy that ceases to exist rather than being
-     * put into a zone (CR 707.10a), both as it resolves and when it can't be cast. {@code chosenTargets} accumulates the
-     * targets chosen so far, in the card's declared target order, while a multi-target spell walks its target slots one
-     * at a time; empty for the single-target path. {@code physicalCard} is the card cast when {@code cardToCast} is one
-     * of its faces (an Adventure, a modal double-faced card's back face), else null. {@code putIntoHandIfNotCast} marks a
-     * cast whose card goes to its owner's hand when it isn't cast ("if you don't, put it into your hand"); any other
-     * real card that isn't cast stays exiled.
-     */
-    record ExileCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects, StackEntryType spellType,
-                                boolean copy, List<UUID> chosenTargets, Card physicalCard, boolean putIntoHandIfNotCast)
-            implements PermanentChoiceContext {
-
-        public ExileCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                                    StackEntryType spellType, boolean copy) {
-            this(cardToCast, controllerId, spellEffects, spellType, copy, List.of(), null, false);
         }
     }
 

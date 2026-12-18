@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.input;
 
+import com.github.laxika.magicalvibes.model.IfNotCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
@@ -25,10 +26,8 @@ import com.github.laxika.magicalvibes.model.effect.MayCastForMiracleCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastFromHandWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastSpellWithSuspendCostFromHandEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastFromSideboardWithoutPayingManaCostEffect;
-import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayTargetCardFromGraveyardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
-import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostIncreaseSupport;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
@@ -50,7 +49,6 @@ import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.AlternativeCostPaymentSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
@@ -77,24 +75,23 @@ import com.github.laxika.magicalvibes.service.spell.SplitCards;
 public class MayCastHandlerService {
 
     @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostIncreaseSupport freeCastCostIncreaseSupport;
+    private com.github.laxika.magicalvibes.service.spell.CastPayability castPayability;
     @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport exileFreeCastQueueSupport;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.spell.CastSessionService castSessionService;
     @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport freeCastTargetSupport;
+    private com.github.laxika.magicalvibes.service.spell.CastTargetSupport castTargetSupport;
     @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
     private AlternativeCostPaymentSupport alternativeCostPaymentSupport;
     @org.springframework.beans.factory.annotation.Autowired @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.RippleFreeCastSupport rippleFreeCastSupport;
 
     /**
-     * CR 601.2h and CR 616.1: before an accepted "you may cast it" of an untargeted spell pays any cost, asks the death
-     * replacement questions of the Lich's Duel Mastery that its {@code lifeCost} life payment would sacrifice instead
-     * ({@link AlternativeCostPaymentSupport#asksLifeCostFirst}). A spell that chooses targets asks once they are
-     * chosen, as its payment follows them ({@link AlternativeCostPaymentSupport#pay}).
+     * CR 601.2h and CR 616.1: before an accepted madness play of a land card pays its {@code lifeCost} life, asks the
+     * death replacement questions of the Lich's Duel Mastery that payment would sacrifice instead
+     * ({@link AlternativeCostPaymentSupport#asksLifeCostFirst}).
      *
      * @return {@code true} when the cast stopped to ask
      */
@@ -196,7 +193,7 @@ public class MayCastHandlerService {
         }
         castSessionService.castFromHand(gameData, controlled, playerId, card.getId(),
                 new CastSource.ResolutionCast(false, false,
-                        GameData.ResolutionCastFollowUp.notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.HAND,
+                        GameData.ResolutionCastFollowUp.notCastTo(IfNotCast.HAND,
                                 playerId, null), asTheCard(card)).castIfAble(), false);
     }
 
@@ -340,13 +337,13 @@ public class MayCastHandlerService {
      */
     private void castLibraryTopThroughSession(GameData gameData, Player player, Card card,
                                                  LookDestination notPlayedDestination) {
-        PayFreeCastCostIncreaseEffect.IfNotCast ifNotCast = switch (notPlayedDestination) {
-            case HAND -> PayFreeCastCostIncreaseEffect.IfNotCast.HAND;
-            case BOTTOM_OF_LIBRARY, BOTTOM_OF_LIBRARY_RANDOM -> PayFreeCastCostIncreaseEffect.IfNotCast.LIBRARY_BOTTOM;
-            case TOP_OF_LIBRARY -> PayFreeCastCostIncreaseEffect.IfNotCast.LIBRARY_TOP;
-            case GRAVEYARD -> PayFreeCastCostIncreaseEffect.IfNotCast.GRAVEYARD;
-            case EXILE -> PayFreeCastCostIncreaseEffect.IfNotCast.EXILED;
-            case SHUFFLE_INTO_LIBRARY -> PayFreeCastCostIncreaseEffect.IfNotCast.LIBRARY_SHUFFLED_IN;
+        IfNotCast ifNotCast = switch (notPlayedDestination) {
+            case HAND -> IfNotCast.HAND;
+            case BOTTOM_OF_LIBRARY, BOTTOM_OF_LIBRARY_RANDOM -> IfNotCast.LIBRARY_BOTTOM;
+            case TOP_OF_LIBRARY -> IfNotCast.LIBRARY_TOP;
+            case GRAVEYARD -> IfNotCast.GRAVEYARD;
+            case EXILE -> IfNotCast.EXILED;
+            case SHUFFLE_INTO_LIBRARY -> IfNotCast.LIBRARY_SHUFFLED_IN;
         };
         castSessionService.castFromLibrary(gameData, player, player.getId(), card.getId(),
                 new CastSource.ResolutionCast(false, false,
@@ -368,7 +365,7 @@ public class MayCastHandlerService {
         if (SplitCards.isSplitCard(card)) {
             return true;
         }
-        if (!freeCastCostIncreaseSupport.payableWithManaAbilities(gameData, player.getId(), card, Zone.LIBRARY)) {
+        if (!castPayability.payableWithManaAbilities(gameData, player.getId(), card, Zone.LIBRARY)) {
             return false;
         }
         boolean permanentSpell = card.hasType(CardType.CREATURE)
@@ -412,8 +409,8 @@ public class MayCastHandlerService {
         castSessionService.castRevealed(gameData, player, ownerId, card,
                 new CastSource.ResolutionCast(false, false,
                         GameData.ResolutionCastFollowUp.notCastTo(toBottom
-                                        ? PayFreeCastCostIncreaseEffect.IfNotCast.LIBRARY_BOTTOM
-                                        : PayFreeCastCostIncreaseEffect.IfNotCast.GRAVEYARD, ownerId, null)
+                                        ? IfNotCast.LIBRARY_BOTTOM
+                                        : IfNotCast.GRAVEYARD, ownerId, null)
                                 .withHeldCards(held),
                         asTheCard(card)).forGeneric(0), true);
     }
@@ -536,7 +533,6 @@ public class MayCastHandlerService {
         String playerName = player.getUsername();
         UUID libraryOwnerId = player.getId();
         List<Card> deck = gameData.playerDecks.get(libraryOwnerId);
-        FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, cardToPlay.getId());
         switch (notPlayedDestination) {
             case HAND -> putTopCardIntoHand(gameData, libraryOwnerId, deck, cardToPlay, playerName,
                     publiclyRevealed);
@@ -584,7 +580,6 @@ public class MayCastHandlerService {
         boolean manaCostNotPaid = castEffect.withoutPayingManaCost() || castEffect.alternativeGenericCost() != null;
 
         if (!accepted) {
-            FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, cardToCast.getId());
             gameLogService.append(gameData, GameLog.textCardText(
                     playerName + " declines to cast ", cardToCast, " from the graveyard."));
             finishGraveyardCast(gameData);
@@ -704,7 +699,7 @@ public class MayCastHandlerService {
                 cardToCast, castEffect.exileInsteadOfGraveyardFilter(), cardToCast.getId(), gameData,
                 graveyardOwnerId, ability.sourcePermanentId(), ability.sourcePowerAtTrigger(), ability.xValue());
         CastSource.ResolutionCast resolution = new CastSource.ResolutionCast(false, false,
-                GameData.ResolutionCastFollowUp.notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_IN_GRAVEYARD,
+                GameData.ResolutionCastFollowUp.notCastTo(IfNotCast.STAYS_IN_GRAVEYARD,
                         graveyardOwnerId, null).withAfterSuccessfulCast(castEffect.afterSuccessfulCastEffect(),
                         ability.sourcePermanentId()).withCopies(castEffect.copies()), faces)
                 .exilingInsteadOfGraveyard(exiledInstead);
@@ -738,7 +733,7 @@ public class MayCastHandlerService {
             return;
         }
         CastSource.ResolutionCast resolution = new CastSource.ResolutionCast(false, false,
-                GameData.ResolutionCastFollowUp.notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_IN_GRAVEYARD,
+                GameData.ResolutionCastFollowUp.notCastTo(IfNotCast.STAYS_IN_GRAVEYARD,
                         graveyardOwnerId, null), faces)
                 .exilingInsteadOfGraveyard(exileInsteadOfGraveyard);
         castSessionService.castFromGraveyard(gameData, player, graveyardOwnerId, graveyardCard.getId(),
@@ -823,7 +818,6 @@ public class MayCastHandlerService {
         String playerName = player.getUsername();
 
         if (!accepted) {
-            FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, cardToPlay.getId());
             gameLogService.append(gameData, GameLog.textCardText(playerName + " declines to play " , cardToPlay, "."));
             log.info("Game {} - {} declines to play {} from graveyard", gameData.id, playerName, cardToPlay.getName());
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
@@ -1072,7 +1066,7 @@ public class MayCastHandlerService {
         }
         castSessionService.castFromHand(gameData, player, player.getId(), card.getId(),
                 new CastSource.ResolutionCast(false, false,
-                        GameData.ResolutionCastFollowUp.notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.HAND,
+                        GameData.ResolutionCastFollowUp.notCastTo(IfNotCast.HAND,
                                 player.getId(), null), faces)
                         .forOwnAlternativeCost(costStr).withPriceXReduction(xReduction), false);
     }
@@ -1199,7 +1193,7 @@ public class MayCastHandlerService {
         }
         castSessionService.castDuringResolution(gameData, player, card.getId(),
                 new CastSource.ResolutionCast(false, false,
-                        GameData.ResolutionCastFollowUp.notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.GRAVEYARD,
+                        GameData.ResolutionCastFollowUp.notCastTo(IfNotCast.GRAVEYARD,
                                 player.getId(), null), asTheFaceWithItsOwnCost(card))
                         .forMadnessCost(costStr, Math.max(0, life)), false);
     }
@@ -1287,7 +1281,7 @@ public class MayCastHandlerService {
         castSessionService.castFromSideboard(gameData, player, sideboardOwnerId, card.getId(),
                 new CastSource.ResolutionCast(false, false,
                         GameData.ResolutionCastFollowUp.notCastTo(
-                                PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_OUTSIDE_GAME, sideboardOwnerId, null),
+                                IfNotCast.STAYS_OUTSIDE_GAME, sideboardOwnerId, null),
                         asTheCard(card)).forGeneric(0), false);
     }
 
@@ -1421,7 +1415,7 @@ public class MayCastHandlerService {
                 .anyMatch(effect -> effect.getClass() == MayCastSpellWithSuspendCostFromHandEffect.class));
         castSessionService.castFromHand(gameData, player, player.getId(), card.getId(),
                 new CastSource.ResolutionCast(false, false,
-                        GameData.ResolutionCastFollowUp.notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.HAND,
+                        GameData.ResolutionCastFollowUp.notCastTo(IfNotCast.HAND,
                                 player.getId(), null), asTheFaceWithItsOwnCost(card))
                         .forManaCost(suspendAbility.getManaCost(), suspendMinimumX(suspendAbility)), false);
     }
@@ -1506,7 +1500,7 @@ public class MayCastHandlerService {
         castSessionService.castFromCommandZone(gameData, player, card.getId(),
                 new CastSource.ResolutionCast(false, false,
                         GameData.ResolutionCastFollowUp.notCastTo(
-                                PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_IN_COMMAND_ZONE, player.getId(), null),
+                                IfNotCast.STAYS_IN_COMMAND_ZONE, player.getId(), null),
                         asTheCard(card)).forGeneric(0), false);
     }
 
@@ -1528,8 +1522,8 @@ public class MayCastHandlerService {
             return;
         }
         CastSource.ResolutionCast resolution = new CastSource.ResolutionCast(false, false,
-                GameData.ResolutionCastFollowUp.notCastTo(fromHand ? PayFreeCastCostIncreaseEffect.IfNotCast.HAND
-                        : PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_IN_GRAVEYARD, player.getId(), null),
+                GameData.ResolutionCastFollowUp.notCastTo(fromHand ? IfNotCast.HAND
+                        : IfNotCast.STAYS_IN_GRAVEYARD, player.getId(), null),
                 faces).forLifeEqualToManaValue();
         if (fromHand) {
             castSessionService.castFromHand(gameData, player, player.getId(), card.getId(), resolution, false);
@@ -1789,7 +1783,7 @@ public class MayCastHandlerService {
         CardEffect ifNotCast = hasSiblingChoiceGroupOffers(gameData, ability) ? null : declineEffect(ability);
         GameData.ResolutionCastFollowUp followUp = ifNotCast != null
                 ? GameData.ResolutionCastFollowUp.ifNotCast(ifNotCast)
-                : GameData.ResolutionCastFollowUp.notCastTo(PayFreeCastCostIncreaseEffect.IfNotCast.HAND,
+                : GameData.ResolutionCastFollowUp.notCastTo(IfNotCast.HAND,
                         handOwnerId, null);
         castSessionService.castFromHand(gameData, player, handOwnerId, handCard.getId(),
                 new CastSource.ResolutionCast(false, false,
@@ -1921,7 +1915,7 @@ public class MayCastHandlerService {
                 || !EffectResolution.needsTarget(card) && !EffectResolution.needsSpellTarget(card)) {
             return null;
         }
-        return freeCastTargetSupport.castableTargets(gameData, card, spellEffects, playerId, xValue, false,
+        return castTargetSupport.castableTargets(gameData, card, spellEffects, playerId, xValue, false,
                 buildValidSpellTargets(gameData, card, spellEffects, playerId, xValue, castForMadnessCost));
     }
 
@@ -1957,7 +1951,7 @@ public class MayCastHandlerService {
         ManaCost cost = new ManaCost("{" + genericCost + "}");
         ManaPool pool = gameData.playerManaPools.get(playerId);
         ManaSpendContext context = ManaSpendRules.contextFor(manaSpendRules, gameData, playerId, pool,
-                FreeCastCostIncreaseSupport.freeCast(gameData, playerId, card, false, 0, Zone.OUTSIDE_GAME));
+                com.github.laxika.magicalvibes.service.spell.CastPayability.freeCast(gameData, playerId, card, false, 0, Zone.OUTSIDE_GAME));
         if (genericCost > 0 && !cost.canPay(pool, context, 0)) return false;
         if (pay && genericCost > 0) {
             cost.pay(pool, context, 0);

@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
-import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.effect.MayEffectHandlerRegistry;
@@ -51,9 +50,6 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class PermanentChoiceHandlerService {
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport exileFreeCastQueueSupport;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.trigger.StackedModalTriggerService stackedModalTriggerService;
@@ -118,9 +114,6 @@ public class PermanentChoiceHandlerService {
             gameServiceProvider;
     private final org.springframework.beans.factory.ObjectProvider<
             com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService> combatAttackServiceProvider;
-    private final org.springframework.beans.factory.ObjectProvider<
-            com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport>
-            exileFreeCastQueueSupportProvider;
     private final org.springframework.beans.factory.ObjectProvider<
             com.github.laxika.magicalvibes.service.combat.block.CombatBlockService> combatBlockServiceProvider;
 
@@ -240,11 +233,6 @@ public class PermanentChoiceHandlerService {
         GameData.DeathReplacementChoiceReplay replay = gameData.pendingDeathReplacementChoiceReplay;
         gameData.pendingDeathReplacementChoiceReplay = null;
         switch (replay) {
-            case GameData.PermanentChoiceReplay choiceReplay
-                    when choiceReplay.choice().context() instanceof PermanentChoiceContext.FreeCastSacrificeCost
-                    && choiceReplay.permanentId() == null ->
-                    payAgainAfterDeathReplacements(gameData, () -> completeAskingDeathReplacementsFirst(
-                            gameData, choiceReplay.choice(), null));
             case GameData.PermanentChoiceReplay choiceReplay ->
                     completeAskingDeathReplacementsFirst(gameData, choiceReplay.choice(), choiceReplay.permanentId());
             case GameData.MultiPermanentChoiceReplay multiReplay ->
@@ -280,9 +268,6 @@ public class PermanentChoiceHandlerService {
             case GameData.TurnFaceUpReplay turnFaceUpReplay -> payAgainAfterDeathReplacements(gameData,
                     () -> gameServiceProvider.getObject()
                             .completeTurnFaceUpAfterCostSacrificeAnswers(gameData, turnFaceUpReplay));
-            case GameData.FreeCastLifeCostReplay lifeCostReplay -> payAgainAfterDeathReplacements(gameData,
-                    () -> exileFreeCastQueueSupportProvider.getObject()
-                            .completeLifeCostAfterAnswers(gameData, lifeCostReplay));
             case GameData.PlotReplay plotReplay -> payAgainAfterDeathReplacements(gameData,
                     () -> spellCastingServiceProvider.getObject().plotAfterLifeCostAnswers(gameData, plotReplay));
             case GameData.MayPaymentReplay mayReplay -> payAgainAfterDeathReplacements(gameData,
@@ -353,22 +338,7 @@ public class PermanentChoiceHandlerService {
                 || context instanceof PermanentChoiceContext.MaySacrificeForCounterOnSource
                 || context instanceof PermanentChoiceContext.TormentSacrifice
                 || context instanceof PermanentChoiceContext.LandEquilibriumSacrifice
-                || context instanceof PermanentChoiceContext.FreeCastSacrificeCost freeCast
-                        && paysOnlySacrificeCosts(freeCast.entry())
                 || context instanceof PermanentChoiceContext.CelestialJudgmentChoice;
-    }
-
-    /**
-     * Whether every cost still to pay for a prepared free cast is a sacrifice, so paying the chosen permanent
-     * sacrifices it before anything else changes (the same prompt also picks a permanent to return or to put
-     * counters on).
-     */
-    private static boolean paysOnlySacrificeCosts(com.github.laxika.magicalvibes.model.StackEntry entry) {
-        java.util.List<com.github.laxika.magicalvibes.model.effect.CardEffect> costs = entry.getEffectsToResolve().stream()
-                .filter(com.github.laxika.magicalvibes.model.effect.CostEffect.class::isInstance)
-                .toList();
-        return !costs.isEmpty() && costs.stream().allMatch(cost ->
-                cost instanceof SacrificePermanentCost sacrifice && (sacrifice.exactCount() || sacrifice.allForm()));
     }
 
     private void completeKillingChoice(GameData gameData, PendingInteraction.PermanentChoice choice,
@@ -396,8 +366,6 @@ public class PermanentChoiceHandlerService {
                     battlefieldHandler.handleMaySacrificeForCounterOnSource(gameData, permanentId, msfc);
             case PermanentChoiceContext.TormentSacrifice tormentSacrifice ->
                     battlefieldHandler.handleTormentSacrifice(gameData, permanentId, tormentSacrifice);
-            case PermanentChoiceContext.FreeCastSacrificeCost freeCastSacrifice ->
-                    exileFreeCastQueueSupport.completeSacrificeCost(gameData, permanentId, freeCastSacrifice);
             case PermanentChoiceContext.CelestialJudgmentChoice celestialJudgmentChoice -> {
                 celestialJudgmentEffectHandler.completeChoice(gameData, permanentId, celestialJudgmentChoice);
                 if (!gameData.interaction.isAwaitingInput()) {
@@ -617,15 +585,9 @@ public class PermanentChoiceHandlerService {
         } else if (context instanceof PermanentChoiceContext.AnyPlayerPaymentPick pick) {
             resolutionCostPaymentService.completePick(gameData, pick.playerId(), java.util.List.of(permanentId));
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        } else if (context instanceof PermanentChoiceContext.FreeCastSacrificeCost sacrificeCost) {
-            exileFreeCastQueueSupport.completeSacrificeCost(gameData, permanentId, sacrificeCost);
-        } else if (context instanceof PermanentChoiceContext.FreeCastBeholdCost beholdCost) {
-            exileFreeCastQueueSupport.completeBeholdCost(gameData, permanentId, beholdCost);
         } else if (context instanceof PermanentChoiceContext.CastCostChoice castCost) {
             spellCastingServiceProvider.getObject().completeCastCostChoice(gameData, castCost.cast(),
                     castCost.key(), permanentId, null);
-        } else if (context instanceof PermanentChoiceContext.ExileCastSpellTarget ect) {
-            spellHandler.handleExileCastSpellTarget(gameData, permanentId, ect);
         } else if (context instanceof PermanentChoiceContext.CastStepTargets cst) {
             spellHandler.handleCastStepTarget(gameData, permanentId, cst);
         } else if (context instanceof PermanentChoiceContext.FreeCastTargets freeCastTargets) {

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.model.IfNotCast;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -11,14 +12,16 @@ import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
-import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CastOfferRounds;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExileCastTargetSupport;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
+import com.github.laxika.magicalvibes.service.effect.ReflexiveAbilitySupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
@@ -52,7 +55,8 @@ public class CastSessionService {
     @Autowired @Lazy private CastAnnouncer castAnnouncer;
     @Autowired @Lazy private InputCompletionService inputCompletionService;
     @Autowired @Lazy private LibraryChoiceHandlerService libraryChoiceHandlerService;
-    @Autowired @Lazy private ExileCastTargetSupport exileCastTargetSupport;
+    @Autowired @Lazy private GameQueryService gameQueryService;
+    @Autowired @Lazy private EffectResolutionService effectResolutionService;
     @Autowired @Lazy private LifeSupport lifeSupport;
     @Autowired @Lazy private GameLogService gameLogService;
     @Autowired @Lazy private ExileFreeCastQueueSupport exileFreeCastQueueSupport;
@@ -161,9 +165,8 @@ public class CastSessionService {
         UUID cardId = request.cardId();
         Card castCard = spellCastingService.resolutionCastCard(gameData, player.getId(), source);
         if (castCard != null && !SpellCastingService.sessionCasts(castCard)) {
-            // A cost the casting steps can't ask (a life payment of half the caster's life) leaves it uncast.
-            gameLogService.append(gameData, GameLog.cardThen(castCard,
-                    " can't be cast this way: one of its costs can't be paid."));
+            // A division among its targets the casting steps can't announce (CR 601.2d) leaves it uncast.
+            gameLogService.append(gameData, GameLog.cardThen(castCard, " can't be cast this way."));
             castFailed(gameData, player, cardId, source.resolution(), resume);
             return;
         }
@@ -433,7 +436,7 @@ public class CastSessionService {
     private void castMade(GameData gameData, UUID playerId, UUID cardId, Card castCard,
                           GameData.ResolutionCastFollowUp followUp, boolean resume) {
         if (castCard != null) {
-            exileCastTargetSupport.resolveAfterSuccessfulCast(gameData, castCard, playerId,
+            resolveAfterSuccessfulCast(gameData, castCard, playerId,
                     followUp.sourcePermanentId(), followUp.afterSuccessfulCastEffect());
             lifeSupport.loseLifeAsStepOfParkedResolution(gameData, Map.of(playerId, followUp.lifeLossAfterCast()),
                     castCard.getName());
@@ -444,6 +447,29 @@ public class CastSessionService {
         restIntoHand(gameData, followUp);
         discovered(gameData, playerId, followUp);
         goOn(gameData, playerId, cardId, true, followUp, resume);
+    }
+
+    /**
+     * The ability's "if you do" effect {@code afterCastEffect} once its cast was made: part of the ability that let the
+     * spell be cast (CR 608.2c), so it happens as that ability resolves, before anyone can respond to the spell. It
+     * reads what that ability's entry recorded; a cast answered after that ability parked for the choice resolves
+     * inside the parked resolution, so the ability still leaves the stack once it finishes (CR 608.2n).
+     */
+    private void resolveAfterSuccessfulCast(GameData gameData, Card fallbackSourceCard, UUID controllerId,
+                                            UUID sourcePermanentId, CardEffect afterCastEffect) {
+        if (afterCastEffect == null || sourcePermanentId == null) {
+            return;
+        }
+        Permanent sourcePermanent = gameQueryService.findPermanentById(gameData, sourcePermanentId);
+        Card scheme = sourcePermanent == null ? gameData.findFaceUpSchemeBySourceId(sourcePermanentId) : null;
+        Card sourceCard = sourcePermanent != null ? sourcePermanent.getCard()
+                : scheme != null ? scheme : fallbackSourceCard;
+        StackEntry resolving = ReflexiveAbilitySupport.recordFor(gameData,
+                ReflexiveAbilitySupport.resolvingEntryOf(gameData, sourceCard, sourcePermanentId),
+                sourceCard, controllerId, List.of(afterCastEffect), sourceCard.getName() + "'s ability",
+                sourcePermanentId);
+        resolving.setNonTargeting(true);
+        effectResolutionService.resolveNestedInCurrentResolution(gameData, resolving);
     }
 
     /**
@@ -534,7 +560,7 @@ public class CastSessionService {
             return;
         }
         UUID ownerId = followUp.notCastZoneOwnerId();
-        if (followUp.notCastDestination() == PayFreeCastCostIncreaseEffect.IfNotCast.GRAVEYARD) {
+        if (followUp.notCastDestination() == IfNotCast.GRAVEYARD) {
             for (Card card : rest) {
                 graveyardService.addCardToGraveyard(gameData, ownerId, card, Zone.LIBRARY);
                 gameLogService.append(gameData, GameLog.cardThen(card, " is put into the graveyard."));
@@ -567,13 +593,13 @@ public class CastSessionService {
      * it is.
      */
     private void moveNotCastCard(GameData gameData, UUID cardId, GameData.ResolutionCastFollowUp followUp) {
-        PayFreeCastCostIncreaseEffect.IfNotCast destination = followUp.notCastDestination();
+        IfNotCast destination = followUp.notCastDestination();
         if (destination == null) {
             return;
         }
         // A card exiled face down is never named in the log (CR 406.3).
         boolean hidden = gameData.isExiledFaceDown(cardId);
-        if (destination == PayFreeCastCostIncreaseEffect.IfNotCast.HAND) {
+        if (destination == IfNotCast.HAND) {
             Card inHand = gameData.playerHands.getOrDefault(followUp.notCastZoneOwnerId(), List.of()).stream()
                     .filter(card -> card.getId().equals(cardId)).findFirst().orElse(null);
             if (inHand != null) {
@@ -583,7 +609,7 @@ public class CastSessionService {
                 return;
             }
         }
-        if (destination == PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_IN_GRAVEYARD) {
+        if (destination == IfNotCast.STAYS_IN_GRAVEYARD) {
             gameData.playerGraveyards.getOrDefault(followUp.notCastZoneOwnerId(), List.of()).stream()
                     .filter(card -> card.getId().equals(cardId)).findFirst()
                     .ifPresent(inGraveyard -> gameLogService.append(gameData, GameLog.cardThen(inGraveyard,
@@ -591,21 +617,21 @@ public class CastSessionService {
                                     + "'s graveyard.")));
             return;
         }
-        if (destination == PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_OUTSIDE_GAME) {
+        if (destination == IfNotCast.STAYS_OUTSIDE_GAME) {
             com.github.laxika.magicalvibes.service.OutsideGameCards.view(gameData, followUp.notCastZoneOwnerId())
                     .stream().filter(card -> card.getId().equals(cardId)).findFirst()
                     .ifPresent(outside -> gameLogService.append(gameData, GameLog.cardThen(outside,
                             " isn't cast. It stays outside the game.")));
             return;
         }
-        if (destination == PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_IN_COMMAND_ZONE) {
+        if (destination == IfNotCast.STAYS_IN_COMMAND_ZONE) {
             gameData.playerCommandZones.getOrDefault(followUp.notCastZoneOwnerId(), List.of()).stream()
                     .filter(card -> card.getId().equals(cardId)).findFirst()
                     .ifPresent(inCommandZone -> gameLogService.append(gameData, GameLog.cardThen(inCommandZone,
                             " isn't cast. It stays in the command zone.")));
             return;
         }
-        if (destination == PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_EXILED) {
+        if (destination == IfNotCast.STAYS_EXILED) {
             ExiledCardEntry exiled = gameData.findExiledCard(cardId);
             if (exiled != null) {
                 gameLogService.append(gameData, GameLog.cardThenUnlessHidden(hidden, exiled.card(),

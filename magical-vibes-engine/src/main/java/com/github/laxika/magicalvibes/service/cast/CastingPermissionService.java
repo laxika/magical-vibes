@@ -1086,6 +1086,23 @@ public class CastingPermissionService {
     }
 
     /**
+     * Whether {@code playerId} may begin to cast {@code face}, the characteristics a spell is cast with, from
+     * {@code zone} while another spell or ability resolves (CR 601.3, 608.2g): every check of
+     * {@link #canCastDuringResolution(GameData, UUID, Card)}, no zone restriction stops it from that zone (a card cast
+     * only from a graveyard, Haakon; Soulless Jailer, Drannith Magistrate), and its own "cast this spell only during
+     * ..." restriction holds ({@link #canCastWithSpellTimingRestriction}). The effect ignores the timing of the card's
+     * type, not that restriction (the Chandra, Torch of Defiance, Elite Arcanist and Mizzix's Mastery rulings). A
+     * double-faced card's faces and an Adventurer's Adventure are each judged as the face cast (CR 712.8c, 716.3a); a
+     * copy cast from exile is judged by the zone it was created in ({@link GameData#exileCastZone}, CR 707.12).
+     */
+    public boolean canCastDuringResolution(GameData gameData, UUID playerId, Card face, Zone zone) {
+        return (zone == Zone.GRAVEYARD || !face.isCastOnlyFromGraveyard())
+                && gameQueryService.canCastSpellFromZone(gameData, face, zone, playerId)
+                && canCastDuringResolution(gameData, playerId, face)
+                && canCastWithSpellTimingRestriction(gameData, playerId, face);
+    }
+
+    /**
      * {@link #canCastDuringResolution(GameData, UUID, Card)} for a card offered as a whole, before a half or a land
      * play is chosen: a land is played, not cast, and the halves of a split card are each judged as they are offered
      * (CR 709.3a, by the cast session), so only the player-level checks apply to the whole split card.

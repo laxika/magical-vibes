@@ -80,9 +80,6 @@ public class MultiPermanentChoiceHandlerService {
     private com.github.laxika.magicalvibes.service.battlefield.PreEntryChoiceSupport preEntryChoiceSupport;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport exileFreeCastQueueSupport;
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.trigger.StackedDividedDamageTriggerService stackedDividedDamageTriggerService;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
@@ -101,7 +98,7 @@ public class MultiPermanentChoiceHandlerService {
     private com.github.laxika.magicalvibes.service.combat.CombatDamageService combatDamageService;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport freeCastTargetSupport;
+    private com.github.laxika.magicalvibes.service.spell.CastTargetSupport castTargetSupport;
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final PermanentRemovalService permanentRemovalService;
@@ -285,7 +282,7 @@ public class MultiPermanentChoiceHandlerService {
             throw new IllegalStateException("Too few targets selected");
         }
         if (context instanceof MultiPermanentChoiceContext.FreeCastTargetGroup freeCastGroup) {
-            freeCastTargetSupport.validateGroupAnswer(gameData, freeCastGroup, permanentIds);
+            castTargetSupport.validateGroupAnswer(gameData, freeCastGroup, permanentIds);
         }
         if ((context instanceof MultiPermanentChoiceContext.EachPlayerSacrificeOneOfEachTypeChoice
                 || context instanceof MultiPermanentChoiceContext.EachPlayerSacrificeOneOfEachTypeChoice
@@ -418,10 +415,6 @@ public class MultiPermanentChoiceHandlerService {
         }
         if (context instanceof MultiPermanentChoiceContext.ResolutionCostPayment payment) {
             resolutionCostPaymentService.validateMultiPermanentChoice(gameData, playerId, permanentIds, payment);
-        }
-        if (context instanceof MultiPermanentChoiceContext.FreeCastTapCost tapCost
-                && permanentIds.size() != tapCost.requiredCount()) {
-            throw new IllegalStateException("Must select exactly " + tapCost.requiredCount() + " permanents");
         }
         if (context instanceof MultiPermanentChoiceContext.TapPermanentsForAmount tapCtx) {
             if (permanentIds.size() != tapCtx.requiredCount()) {
@@ -609,7 +602,7 @@ public class MultiPermanentChoiceHandlerService {
         } else if (context instanceof MultiPermanentChoiceContext.PutPermanentsOnTopOfOwnersLibraries ctx) {
             putMatchingPermanentsOnTopOfOwnersLibrariesEffectHandler.completeChoice(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.FreeCastTargetGroup ctx) {
-            freeCastTargetSupport.answerGroup(gameData, ctx, permanentIds);
+            castTargetSupport.answerGroup(gameData, ctx, permanentIds);
         } else if (context instanceof MultiPermanentChoiceContext.TargetsAfterOpponentModeChoice ctx) {
             handleTargetsAfterOpponentModeChoice(gameData, playerId, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.TapChosenPermanents ctx) {
@@ -700,15 +693,6 @@ public class MultiPermanentChoiceHandlerService {
             handleChooseCreaturesToAttackNextTurn(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.CulturalExchange ctx) {
             culturalExchangeSupport.completeChoice(gameData, permanentIds, ctx);
-        } else if (context instanceof MultiPermanentChoiceContext.FreeCastTapCost tapCost
-                && tapCost.entry().getEffectsToResolve().stream()
-                        .filter(com.github.laxika.magicalvibes.model.effect.CostEffect.class::isInstance)
-                        .allMatch(cost -> cost instanceof com.github.laxika.magicalvibes.model.effect.EscalateCost escalate
-                                && escalate.sacrifices())) {
-            // An escalate or entwine cost paid by sacrificing: its death replacements are asked before anything leaves.
-            completeAskingDeathReplacementsFirst(gameData, multiPermanentChoice, permanentIds);
-        } else if (context instanceof MultiPermanentChoiceContext.FreeCastTapCost tapCost) {
-            exileFreeCastQueueSupport.completeTapCost(gameData, permanentIds, tapCost);
         } else if (context instanceof MultiPermanentChoiceContext.CastStepConvoke ctx) {
             castSessionService.answerConvoke(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.RemoveAllCountersAsEntersForCounters ctx) {
@@ -1397,10 +1381,6 @@ public class MultiPermanentChoiceHandlerService {
             case MultiPermanentChoiceContext.ResolutionCostPayment ctx -> {
                 resolutionCostPaymentService.completeMultiPermanentChoice(gameData, playerId, permanentIds, ctx);
                 inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-                return;
-            }
-            case MultiPermanentChoiceContext.FreeCastTapCost ctx -> {
-                exileFreeCastQueueSupport.completeTapCost(gameData, permanentIds, ctx);
                 return;
             }
             case MultiPermanentChoiceContext.ForcedDestroy ctx -> {

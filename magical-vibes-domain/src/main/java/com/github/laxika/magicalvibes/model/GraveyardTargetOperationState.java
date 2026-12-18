@@ -57,8 +57,6 @@ public class GraveyardTargetOperationState {
     public ReplacementGraveyardExileContext replacementGraveyardExile;
     /** In-progress resolution ransom that puts cards from the payer's graveyard on the bottom of their library. */
     public ResolutionCostLibraryBottomContext resolutionCostLibraryBottom;
-    /** In-progress graveyard exile paying an additional cost of a spell cast without paying its mana cost. */
-    public FreeCastGraveyardExileContext freeCastGraveyardExile;
 
     /**
      * The payer of a cumulative upkeep "put {@code cardsPerPayment} cards from a single graveyard on the bottom of their
@@ -94,9 +92,6 @@ public class GraveyardTargetOperationState {
     public record CastCostCards(GameData.SpellCastReplay cast, CostKey key, CastStep step, Zone zone) {
     }
 
-    public record FreeCastGraveyardExileContext(StackEntry entry, int count, boolean forage) {
-    }
-
     /** Nefarious Lich: {@code playerId} chooses exactly {@code count} cards to exile instead of taking damage. */
     public record ReplacementGraveyardExileContext(UUID playerId, int count) {
     }
@@ -120,11 +115,6 @@ public class GraveyardTargetOperationState {
      * again with them named. Null otherwise.
      */
     public CastCostCards castCostCards;
-    /**
-     * The prepared spell a cast made while something resolves paused to ask for its graveyard targets (CR 601.2c);
-     * the answer names them on it and the cast goes on with its additional costs. Null when no such cast waits.
-     */
-    public StackEntry freeCastEntry;
     /**
      * For a cast from hand that stopped to ask for its graveyard targets once its costs were paid: given the spell
      * just put on the stack with them, it stamps what the cast chose and paid on it and makes it cast (CR 601.2i), as

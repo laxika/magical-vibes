@@ -85,8 +85,8 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
         if (costCards != null && costCards.step() != com.github.laxika.magicalvibes.model.CastStep.DELVE) {
             return castCostCards(validIds, interaction, ctx.gameData());
         }
-        if (ctx.gameData().graveyardTargetOperation.freeCastGraveyardExile != null || costCards != null) {
-            // Cards exiled to pay a free cast's additional cost, or for delve: the least valuable go.
+        if (costCards != null) {
+            // Cards exiled for delve: the least valuable go.
             return validIds.stream().sorted(byManaValue(interaction, ctx.gameData())).limit(maxCount).toList();
         }
         BattlefieldAndGraveyardCardChoosingEffect mixedZoneTargets = mixedZoneTargets(ctx.gameData());

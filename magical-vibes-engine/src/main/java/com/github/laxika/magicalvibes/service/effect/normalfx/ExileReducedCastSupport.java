@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -38,7 +39,7 @@ public class ExileReducedCastSupport {
 
     private final GameLogService gameLogService;
     private final InputCompletionService inputCompletionService;
-    private final ExileFreeCastQueueSupport exileFreeCastQueueSupport;
+    private final CastingPermissionService castingPermissionService;
     private final PredicateEvaluationService predicateEvaluationService;
     @Autowired
     @Lazy
@@ -46,11 +47,11 @@ public class ExileReducedCastSupport {
 
     public ExileReducedCastSupport(GameLogService gameLogService,
                                    @Lazy InputCompletionService inputCompletionService,
-                                   @Lazy ExileFreeCastQueueSupport exileFreeCastQueueSupport,
+                                   @Lazy CastingPermissionService castingPermissionService,
                                    @Lazy PredicateEvaluationService predicateEvaluationService) {
         this.gameLogService = gameLogService;
         this.inputCompletionService = inputCompletionService;
-        this.exileFreeCastQueueSupport = exileFreeCastQueueSupport;
+        this.castingPermissionService = castingPermissionService;
         this.predicateEvaluationService = predicateEvaluationService;
     }
 
@@ -103,7 +104,8 @@ public class ExileReducedCastSupport {
         UUID playerId = player.getId();
         Set<SpellFace> faces = CastAnnouncer.facesWhere(card, face -> !face.hasType(CardType.LAND)
                 && admits(gameData, spellFilter, face)
-                && exileFreeCastQueueSupport.castableFromExile(gameData, playerId, face));
+                && castingPermissionService.canCastDuringResolution(gameData, playerId, face,
+                        gameData.exileCastZone(face.getId())));
         if (faces.isEmpty()) {
             gameLogService.append(gameData, GameLog.cardThen(card, " cannot be cast right now and stays exiled."));
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);

@@ -11,9 +11,6 @@ import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.MayCastForMadnessCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastForMiracleCostEffect;
-import com.github.laxika.magicalvibes.model.effect.MayPayKickerForFreeCastEffect;
-import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
-import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostIncreaseSupport;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -423,8 +420,7 @@ public class MayAbilityHandlerService {
     /**
      * What {@code payerId}'s mana pays for when they accept {@code ability}, a question with a mana cost, as its
      * handler pays it: casting its card for a madness cost from exile or a miracle cost from hand (CR 702.35a,
-     * 702.94a) or a free cast's mana (the modes', its cost increases', a graveyard cast's from the graveyard), the
-     * kicked spell for a free cast's kicker, and otherwise a cost paid while a spell or ability resolves.
+     * 702.94a), and otherwise a cost paid while a spell or ability resolves.
      */
     public static ManaPaidFor paidFor(GameData gameData, UUID payerId, PendingMayAbility ability) {
         Card card = ability.sourceCard();
@@ -437,12 +433,6 @@ public class MayAbilityHandlerService {
                 case MayCastForMiracleCostEffect ignored -> {
                     return new ManaPaidFor.Spell(card)
                             .withCast(ManaSpendRules.castFacts(gameData, payerId, Zone.HAND));
-                }
-                case MayPayKickerForFreeCastEffect kicker -> {
-                    return FreeCastCostIncreaseSupport.freeCast(gameData, payerId, card, true, 0, kicker.zone());
-                }
-                case PayFreeCastCostIncreaseEffect increase -> {
-                    return FreeCastCostIncreaseSupport.freeCast(gameData, payerId, card, false, 0, increase.zone());
                 }
                 default -> {
                 }

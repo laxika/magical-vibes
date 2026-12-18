@@ -1605,6 +1605,65 @@ class CastingPermissionServiceTest {
     }
 
     @Nested
+    @DisplayName("canCastDuringResolution from a zone: a face cast while a spell or ability resolves")
+    class CastDuringResolutionFromZone {
+
+        private Card sorcery() {
+            Card sorcery = new Card();
+            sorcery.setType(CardType.SORCERY);
+            return sorcery;
+        }
+
+        @Test
+        @DisplayName("Allowed when nothing prohibits the cast from that zone")
+        void allowedWithoutProhibition() {
+            Card spell = sorcery();
+            when(gameQueryService.canCastSpellFromZone(gd, spell, Zone.EXILE, player1Id)).thenReturn(true);
+
+            assertThat(svc.canCastDuringResolution(gd, player1Id, spell, Zone.EXILE)).isTrue();
+        }
+
+        @Test
+        @DisplayName("Refused when a zone restriction stops casting from that zone")
+        void refusedByZoneRestriction() {
+            Card spell = sorcery();
+            when(gameQueryService.canCastSpellFromZone(gd, spell, Zone.EXILE, player1Id)).thenReturn(false);
+
+            assertThat(svc.canCastDuringResolution(gd, player1Id, spell, Zone.EXILE)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A card cast only from a graveyard is refused from exile, without asking the zone restrictions")
+        void graveyardOnlyCardRefusedFromExile() {
+            Card spell = sorcery();
+            spell.addCastingOption(GraveyardCast.castOnlyFromGraveyard());
+
+            assertThat(svc.canCastDuringResolution(gd, player1Id, spell, Zone.EXILE)).isFalse();
+            verify(gameQueryService, never()).canCastSpellFromZone(gd, spell, Zone.EXILE, player1Id);
+        }
+
+        @Test
+        @DisplayName("A card cast only from a graveyard is allowed from a graveyard")
+        void graveyardOnlyCardAllowedFromGraveyard() {
+            Card spell = sorcery();
+            spell.addCastingOption(GraveyardCast.castOnlyFromGraveyard());
+            when(gameQueryService.canCastSpellFromZone(gd, spell, Zone.GRAVEYARD, player1Id)).thenReturn(true);
+
+            assertThat(svc.canCastDuringResolution(gd, player1Id, spell, Zone.GRAVEYARD)).isTrue();
+        }
+
+        @Test
+        @DisplayName("Refused when the player can't cast spells at all")
+        void refusedWhenThePlayerCantCastSpells() {
+            Card spell = sorcery();
+            when(gameQueryService.canCastSpellFromZone(gd, spell, Zone.EXILE, player1Id)).thenReturn(true);
+            when(gameQueryService.isPlayerRestricted(eq(gd), eq(player1Id), any())).thenReturn(true);
+
+            assertThat(svc.canCastDuringResolution(gd, player1Id, spell, Zone.EXILE)).isFalse();
+        }
+    }
+
+    @Nested
     @DisplayName("Exile permissions and Adventures")
     class ExilePermissionsAndAdventures {
 

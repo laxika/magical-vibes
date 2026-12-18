@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastSource;
@@ -28,15 +29,15 @@ public class ExileNormalCostCopySupport {
 
     private final GameLogService gameLogService;
     private final InputCompletionService inputCompletionService;
-    private final ExileFreeCastQueueSupport exileFreeCastQueueSupport;
+    private final CastingPermissionService castingPermissionService;
     @Autowired
     @Lazy
     private CastSessionService castSessionService;
 
     public ExileNormalCostCopySupport(GameLogService gameLogService,
                                       @Lazy InputCompletionService inputCompletionService,
-                                      @Lazy ExileFreeCastQueueSupport exileFreeCastQueueSupport) {
-        this.exileFreeCastQueueSupport = exileFreeCastQueueSupport;
+                                      @Lazy CastingPermissionService castingPermissionService) {
+        this.castingPermissionService = castingPermissionService;
         this.gameLogService = gameLogService;
         this.inputCompletionService = inputCompletionService;
     }
@@ -66,7 +67,8 @@ public class ExileNormalCostCopySupport {
                                        GameData.ResolutionCastFollowUp followUp, String price,
                                        String cantCastReason) {
         Set<SpellFace> faces = CastAnnouncer.facesWhere(copy, face -> !face.hasType(CardType.LAND)
-                && exileFreeCastQueueSupport.castableFromExile(gameData, player.getId(), face));
+                && castingPermissionService.canCastDuringResolution(gameData, player.getId(), face,
+                        gameData.exileCastZone(face.getId())));
         if (faces.isEmpty()) {
             gameData.removeFromExile(copy.getId());
             gameLogService.append(gameData, GameLog.cardThen(copy, cantCastReason));

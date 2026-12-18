@@ -52,7 +52,7 @@ class EphemerateTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class)).isNotNull();
         harness.handleMayAbilityChosen(player1, true);
         assertThat(gd.interaction.permanentChoiceContext())
-                .isInstanceOf(PermanentChoiceContext.ExileCastSpellTarget.class);
+                .isInstanceOf(PermanentChoiceContext.CastStepTargets.class);
         harness.handlePermanentChosen(player1, harness.getPermanentId(player1, "Grizzly Bears"));
         harness.passBothPriorities();
 

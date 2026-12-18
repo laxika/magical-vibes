@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.model;
 
+import java.util.Collections;
+import java.util.EnumSet;
+import java.util.Set;
+
 /**
  * Which face of a card a spell is cast as, for an effect that lets a player cast a card with certain characteristics:
  * only the characteristics of the face being cast are evaluated (CR 716.3a for an Adventure, CR 712.8b for a modal
@@ -18,5 +22,14 @@ public enum SpellFace {
     /** A split card's first half. */
     FIRST_HALF,
     /** A split card's second half. */
-    SECOND_HALF
+    SECOND_HALF,
+    /**
+     * A transforming double-faced card's back face, the card cast transformed and put onto the stack with that face up
+     * (CR 712.8a): a defeated Siege's "you may cast it transformed" (CR 310.12b). Only an effect that names it casts a
+     * card this way, so it is never among {@link #CASTABLE}.
+     */
+    TRANSFORMED;
+
+    /** The faces a card may be cast as when an effect doesn't name {@link #TRANSFORMED}. */
+    public static final Set<SpellFace> CASTABLE = Collections.unmodifiableSet(EnumSet.range(CARD, SECOND_HALF));
 }

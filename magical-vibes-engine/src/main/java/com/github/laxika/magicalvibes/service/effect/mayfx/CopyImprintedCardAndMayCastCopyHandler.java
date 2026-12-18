@@ -23,7 +23,9 @@ import java.util.List;
 /**
  * Accept/decline half of {@link CopyImprintedCardAndMayCastCopyEffect}. A declined copy is removed from the exile zone
  * it was parked in, since a copy of a card outside the stack or battlefield ceases to exist (CR 707.10a). Both paths
- * ask {@link ExileFreeCastQueueSupport#castableFromExile} first, so a copy keeps its own "cast this spell only during
+ * ask {@link com.github.laxika.magicalvibes.service.cast.CastingPermissionService#canCastDuringResolution(
+ * com.github.laxika.magicalvibes.model.GameData, java.util.UUID, com.github.laxika.magicalvibes.model.Card,
+ * com.github.laxika.magicalvibes.model.Zone)} first, so a copy keeps its own "cast this spell only during
  * ..." restriction and a casting prohibition stops it (CR 601.3). An accepted
  * copy of an imprinted card is cast for free through the free-cast queue; a copy of a card a card subject named is cast
  * as part of the resolution through the cast session ({@link ExileNormalCostCopySupport#castCopyThroughSession}),

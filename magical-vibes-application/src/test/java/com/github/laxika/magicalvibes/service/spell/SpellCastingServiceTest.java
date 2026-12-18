@@ -211,8 +211,7 @@ class SpellCastingServiceTest {
 
     private SpellCastingService svc;
     @Mock
-    private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport
-            freeCastCostAnnouncementSupport;
+    private CastAnnouncer castAnnouncer;
 
     @Test
     void graveyardCounterPaymentDoesNotRequireSacrificingTheSelectedCreatures() {
@@ -449,8 +448,7 @@ class SpellCastingServiceTest {
         org.springframework.test.util.ReflectionTestUtils.setField(svc, "departureService",
                 new com.github.laxika.magicalvibes.service.battlefield.DepartureService(gameQueryService,
                         permanentRemovalService, graveyardService, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport.class), gameLogService));
-        org.springframework.test.util.ReflectionTestUtils.setField(svc, "freeCastCostAnnouncementSupport",
-                freeCastCostAnnouncementSupport);
+        org.springframework.test.util.ReflectionTestUtils.setField(svc, "castAnnouncer", castAnnouncer);
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();
         player1 = new Player(player1Id, "Player1");
@@ -2417,55 +2415,8 @@ class SpellCastingServiceTest {
     }
 
     @Nested
-    @DisplayName("payFreeCastCostIncreases")
-    class PayFreeCastCostIncreases {
-
-        @Test
-        @DisplayName("Paying an opponent's tax for a spell cast without paying its mana cost tells that a tax was paid")
-        void paidTaxIsNotified() {
-            Card card = createInstant("Free Bolt", "{R}");
-            addMana(player1Id, ManaColor.COLORLESS, 1);
-            when(castingCostService.getCastCostModifier(gd, player1Id, card, 0, Zone.GRAVEYARD)).thenReturn(1);
-            when(castingCostService.getOpponentSpellTaxByController(
-                    gd, player1Id, card, 0, Zone.GRAVEYARD, false, false)).thenReturn(Map.of(player2Id, 1));
-
-            boolean paid = svc.payFreeCastCostIncreases(gd, player1Id, card, Zone.GRAVEYARD);
-
-            assertThat(paid).isTrue();
-            assertThat(gd.playerManaPools.get(player1Id).getTotal()).isZero();
-            assertThat(rulesEvents(gd)).contains(new ActionEvent.TaxPaid(player1Id, player2Id, 1));
-        }
-
-        @Test
-        @DisplayName("A spell cast without paying its mana cost with no cost increase pays and notifies nothing")
-        void nothingToPayNotifiesNothing() {
-            Card card = createInstant("Free Bolt", "{R}");
-
-            boolean paid = svc.payFreeCastCostIncreases(gd, player1Id, card, Zone.GRAVEYARD);
-
-            assertThat(paid).isTrue();
-            assertThat(rulesEvents(gd)).noneMatch(ActionEvent.TaxPaid.class::isInstance);
-            verify(castingCostService, never()).getOpponentSpellTaxByController(
-                    any(), any(), any(), anyInt(), any(), anyBoolean(), anyBoolean());
-        }
-
-        @Test
-        @DisplayName("A spell cast without paying its mana cost pays its chosen target's tax and tells that it was paid")
-        void targetingTaxIsPaidAndNotified() {
-            Card card = createInstant("Free Bolt", "{R}");
-            UUID targetId = UUID.randomUUID();
-            addMana(player1Id, ManaColor.COLORLESS, 2);
-            when(castingCostService.getTargetingSpellCostModifier(gd, player1Id, card, null, List.of(targetId)))
-                    .thenReturn(2);
-            when(castingCostService.getTargetingSubtypeTaxByController(gd, player1Id, null, List.of(targetId), false))
-                    .thenReturn(Map.of(player2Id, 2));
-
-            boolean paid = svc.payFreeCastCostIncreases(gd, player1Id, card, Zone.HAND, 0, List.of(targetId));
-
-            assertThat(paid).isTrue();
-            assertThat(gd.playerManaPools.get(player1Id).getTotal()).isZero();
-            assertThat(rulesEvents(gd)).contains(new ActionEvent.TaxPaid(player1Id, player2Id, 2));
-        }
+    @DisplayName("Whether a spell cast without paying its mana cost could pay its cost increases")
+    class CanPayFreeCastCostIncreases {
 
         @Test
         @DisplayName("A chosen target's tax the pool can't cover can't be paid, and nothing is paid")
@@ -2478,8 +2429,22 @@ class SpellCastingServiceTest {
 
             assertThat(svc.canPayFreeCastCostIncreases(gd, player1Id, card, Zone.HAND, 0, List.of(targetId)))
                     .isFalse();
-            assertThat(svc.payFreeCastCostIncreases(gd, player1Id, card, Zone.HAND, 0, List.of(targetId))).isFalse();
             assertThat(gd.playerManaPools.get(player1Id).getTotal()).isEqualTo(1);
+            assertThat(rulesEvents(gd)).noneMatch(ActionEvent.TaxPaid.class::isInstance);
+        }
+
+        @Test
+        @DisplayName("A chosen target's tax the pool covers can be paid, and nothing is paid yet")
+        void targetingTaxWithinThePoolIsPayable() {
+            Card card = createInstant("Free Bolt", "{R}");
+            UUID targetId = UUID.randomUUID();
+            addMana(player1Id, ManaColor.COLORLESS, 2);
+            when(castingCostService.getTargetingSpellCostModifier(gd, player1Id, card, null, List.of(targetId)))
+                    .thenReturn(2);
+
+            assertThat(svc.canPayFreeCastCostIncreases(gd, player1Id, card, Zone.HAND, 0, List.of(targetId)))
+                    .isTrue();
+            assertThat(gd.playerManaPools.get(player1Id).getTotal()).isEqualTo(2);
             assertThat(rulesEvents(gd)).noneMatch(ActionEvent.TaxPaid.class::isInstance);
         }
     }
@@ -2525,61 +2490,6 @@ class SpellCastingServiceTest {
     /** The rules events the game emitted so far, in order. */
     private static List<RulesEvent> rulesEvents(GameData gameData) {
         return gameData.rulesEvents.pending().stream().flatMap(batch -> batch.events().stream()).toList();
-    }
-
-    @Nested
-    @DisplayName("Graveyard targets of a cast made while something resolves")
-    class ResolutionCastGraveyardTargets {
-
-        private StackEntry plunderEntry() {
-            Card plunder = createSorcery("Plunder", "{1}{B}{B}");
-            ReturnTargetCardsFromGraveyardToHandEffect returnEffect =
-                    new ReturnTargetCardsFromGraveyardToHandEffect(new CardTypePredicate(CardType.CREATURE), 2);
-            plunder.addSpellEffect(returnEffect);
-            return new StackEntry(StackEntryType.SORCERY_SPELL, plunder, player1Id, plunder.getName(),
-                    new ArrayList<>(plunder.getSpellEffects()), 0, (UUID) null, null);
-        }
-
-        @Test
-        @DisplayName("Asks for the graveyard cards the prepared spell targets and keeps it waiting for the answer")
-        void asksAndParksThePreparedSpell() {
-            gd.playerGraveyards.get(player1Id).add(createCreature("Bear", "{1}{G}"));
-            when(gameQueryService.canGraveyardCardsBeTargeted(gd)).thenReturn(true);
-            when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(), any(), eq(gd), eq(player1Id)))
-                    .thenReturn(true);
-            StackEntry entry = plunderEntry();
-
-            assertThat(svc.beginResolutionCastGraveyardTargetChoice(gd, entry)).isTrue();
-
-            assertThat(gd.graveyardTargetOperation.freeCastEntry).isSameAs(entry);
-            verify(graveyardTargetingService).handleUpToNGraveyardSpellTargeting(eq(gd), eq(player1Id),
-                    eq(entry.getCard()), eq(StackEntryType.SORCERY_SPELL),
-                    any(ReturnTargetCardsFromGraveyardToHandEffect.class), eq(2), anyList(), eq(0));
-        }
-
-        @Test
-        @DisplayName("Asks nothing when the prepared spell's graveyard targets are already chosen")
-        void asksNothingWhenTargetsAreChosen() {
-            StackEntry entry = plunderEntry();
-            entry.setTargetCardIds(List.of(UUID.randomUUID()));
-
-            assertThat(svc.beginResolutionCastGraveyardTargetChoice(gd, entry)).isFalse();
-
-            assertThat(gd.graveyardTargetOperation.freeCastEntry).isNull();
-            verifyNoInteractions(graveyardTargetingService);
-        }
-
-        @Test
-        @DisplayName("Asks nothing when no graveyard card can be chosen")
-        void asksNothingWithoutCandidates() {
-            when(gameQueryService.canGraveyardCardsBeTargeted(gd)).thenReturn(true);
-            StackEntry entry = plunderEntry();
-
-            assertThat(svc.beginResolutionCastGraveyardTargetChoice(gd, entry)).isFalse();
-
-            assertThat(gd.graveyardTargetOperation.freeCastEntry).isNull();
-            verifyNoInteractions(graveyardTargetingService);
-        }
     }
 
     @Nested

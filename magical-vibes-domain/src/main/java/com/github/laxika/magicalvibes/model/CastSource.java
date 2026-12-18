@@ -167,9 +167,17 @@ public sealed interface CastSource {
             return price;
         }
 
-        /** Whether the effect lets the card be cast as {@code face}. */
+        /**
+         * Whether the effect lets the card be cast as {@code face}: any face it may be cast as when it names none,
+         * {@link SpellFace#TRANSFORMED} only when it names it.
+         */
         public boolean allows(SpellFace face) {
-            return faces.isEmpty() || faces.contains(face);
+            return faces.isEmpty() ? SpellFace.CASTABLE.contains(face) : faces.contains(face);
+        }
+
+        /** Whether the effect casts the card transformed, its back face up (CR 712.8a). */
+        public boolean castsTransformed() {
+            return faces.contains(SpellFace.TRANSFORMED);
         }
     }
 

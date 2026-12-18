@@ -41,16 +41,16 @@ public class ExileResolutionCastSupport {
 
     private final GameLogService gameLogService;
     private final PredicateEvaluationService predicateEvaluationService;
-    private final ExileFreeCastQueueSupport exileFreeCastQueueSupport;
+    private final CastingPermissionService castingPermissionService;
     private final CastSessionService castSessionService;
 
     public ExileResolutionCastSupport(GameLogService gameLogService,
                                       PredicateEvaluationService predicateEvaluationService,
-                                      @Lazy ExileFreeCastQueueSupport exileFreeCastQueueSupport,
+                                      @Lazy CastingPermissionService castingPermissionService,
                                       @Lazy CastSessionService castSessionService) {
         this.gameLogService = gameLogService;
         this.predicateEvaluationService = predicateEvaluationService;
-        this.exileFreeCastQueueSupport = exileFreeCastQueueSupport;
+        this.castingPermissionService = castingPermissionService;
         this.castSessionService = castSessionService;
     }
 
@@ -89,10 +89,11 @@ public class ExileResolutionCastSupport {
         StackEntry resolving = gameData.pendingEffectResolutionEntry;
         UUID sourceCardId = resolving == null ? null : resolving.getCard().getId();
         Set<SpellFace> faces = EnumSet.noneOf(SpellFace.class);
-        for (SpellFace face : SpellFace.values()) {
+        for (SpellFace face : SpellFace.CASTABLE) {
             Card characteristics = CastAnnouncer.characteristics(physicalCard, face);
             if (admits(gameData, sourceCardId, castEffect.filter(), characteristics)
-                    && exileFreeCastQueueSupport.castableFromExile(gameData, player.getId(), characteristics)) {
+                    && castingPermissionService.canCastDuringResolution(gameData, player.getId(), characteristics,
+                        gameData.exileCastZone(characteristics.getId()))) {
                 faces.add(face);
             }
         }

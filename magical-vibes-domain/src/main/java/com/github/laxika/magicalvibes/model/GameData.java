@@ -1444,7 +1444,6 @@ public class GameData {
     public final Map<UUID, RingState> ringStates = new ConcurrentHashMap<>();
     public final List<Emblem> emblems = Collections.synchronizedList(new ArrayList<>());
 
-
     /** Temporary characteristic changes applied to a card while it remains in a graveyard: an effect on that card. */
     public record GraveyardCardAnimation(int power, int toughness, Set<CardColor> grantedColors,
                                          Set<CardSubtype> grantedSubtypes, Set<CardType> grantedCardTypes)
@@ -1455,11 +1454,6 @@ public class GameData {
             grantedCardTypes = Set.copyOf(grantedCardTypes);
         }
     }
-
-
-
-
-
 
     /** Card IDs of individual spells on the stack that have been made uncounterable (e.g. Vexing Shusher's
      *  "Target spell can't be countered"). Only relevant while the spell is on the stack. */
@@ -1475,42 +1469,13 @@ public class GameData {
      *  indefinitely. */
     public final Map<UUID, Set<CardColor>> spellColorOverrides = new ConcurrentHashMap<>();
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     /** Land subtype -&gt; the mana color lands of that subtype produce instead of any other type this
      *  turn (Chaos Moon's even branch: "that Mountain produces colorless mana instead of any other
      *  type"). Amount is unchanged. Cleared at end of turn. */
 
-
     /** The mana color every land produces instead of any other color this turn (Hall of Gemstone,
      *  chosen by the player whose upkeep it is). Amount is unchanged. Null when inactive; cleared at
      *  end of turn. */
-
-
-
-
-
-
-
-
-
-
-
-
 
     /**
      * Whether {@code playerId} may play lands and cast spells from {@code handOwnerId}'s hand this turn: Sen Triplets'
@@ -1548,9 +1513,6 @@ public class GameData {
                 .anyMatch(fe -> playerId.equals(fe.controllerId()));
     }
 
-
-
-
     /** Exile entries created by Warp, bound to the specific stay in exile. */
     public final Map<UUID, Long> warpExileEntryVersions = new ConcurrentHashMap<>();
 
@@ -1560,17 +1522,6 @@ public class GameData {
         return warpEntryVersion != null && warpEntryVersion.equals(exileEntryVersions.getOrDefault(cardId, 0L));
     }
 
-
-
-
-
-
-
-
-
-
-
-
     /** Extra +1/+1 counters a spell being cast grants its permanent, by what is paid to cast it (Guildmages' Forum's
      *  mana) or by the permission it is cast with, keyed by card id while the cast is under way. Moved onto the spell's
      *  {@link StackEntry} as it becomes cast ({@code SpellEvents}), and dropped by {@link #clearSpellEntryGrants} as its
@@ -1579,7 +1530,6 @@ public class GameData {
 
     /** Subtypes granted to a permanent spell by a one-shot graveyard cast permission. */
     public final Map<UUID, Set<CardSubtype>> spellGrantedSubtypesOnEntry = new ConcurrentHashMap<>();
-
 
     /** Mystic Reflection replacements already applied to the current simultaneous entry event. */
     public final List<PendingMysticReflection> activeMysticReflectionsForEntryBatch =
@@ -1603,9 +1553,6 @@ public class GameData {
     /** Card ids of creature spells paid for with riot-granting mana, so the permanents they become
      *  enter with riot. Consumed by {@code BattlefieldEntryService} and cleared at end of turn. */
     public final Set<UUID> spellsGrantedRiotOnEntry = ConcurrentHashMap.newKeySet();
-
-
-
 
     /**
      * A one-shot permission to cast a specific graveyard card for its normal cost.
@@ -1680,7 +1627,6 @@ public class GameData {
 
     /** "You may play that card from the graveyard", as an effect on the card; {@code entersTapped} is its rider. */
     public record GraveyardCardPlayGrant(UUID playerId, boolean entersTapped) implements CardEffect {}
-
 
     /** A turn-scoped grant letting {@code playerId} cast cards matching {@code filter} from a
      *  permitted graveyard, paying their normal costs. */
@@ -1774,8 +1720,6 @@ public class GameData {
     public record ForetoldCardCastPermission(UUID playerId, boolean singleUse) implements CardEffect {
     }
 
-
-
     /** Number of conspire copies still to queue for each spell cast with conspire cost(s) paid
      *  (CR 702.78). Each instance of conspire is paid separately and queues its own "copy it, you
      *  may choose a new target" trigger. Taken into the cast's rules event as the spell becomes cast
@@ -1802,14 +1746,8 @@ public class GameData {
         return castCopyCreationZones.getOrDefault(cardId, Zone.EXILE);
     }
 
-
-
-
-
-
     /** Spells whose mana was paid using a pending any-type mana permission. */
     public final Set<UUID> spellsPaidUsingPendingAnyManaTypeThisTurn = ConcurrentHashMap.newKeySet();
-
 
     /** Spell names a player has already resolved while controlling (for Paradigm's "first time" check). */
     public final Map<UUID, Set<String>> paradigmResolvedSpellNames = new ConcurrentHashMap<>();
@@ -1826,30 +1764,12 @@ public class GameData {
      * and cease to exist on resolution (CR 707.10a) instead of being put into a graveyard.
      */
     public final Set<UUID> pendingFreeCastAsCopyIds = ConcurrentHashMap.newKeySet();
-    /** The value of X already announced and paid for a queued copy that is cast without paying its mana cost. */
-    public final Map<UUID, Integer> pendingFreeCastXValues = new ConcurrentHashMap<>();
 
     /**
      * Offered free-cast spells whose owner loses life equal to the spell's mana value if it is cast
      * (Kefka, Dancing Mad); resolved and cleared when the free-cast queue finishes.
      */
     public final List<PendingFreeCastLifeLoss> pendingFreeCastLifeLosses = new ArrayList<>();
-
-    /** Cards whose free cast in progress already had its kicker offer answered (so it is not offered twice). */
-    public final Set<UUID> freeCastKickerDecidedIds = ConcurrentHashMap.newKeySet();
-
-    /**
-     * Targeted free casts whose cost-increase payment waits for their targets (CR 601.2c, 601.2g), by the id of the
-     * card being cast; the target choice's completion asks for it.
-     */
-    public final Map<UUID, com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect.Deferred>
-            freeCastCostIncreasesAfterTargets = new ConcurrentHashMap<>();
-
-    /**
-     * Free casts whose cost increases were paid after their targets were chosen, by the id of the card being cast:
-     * completing the target choice again doesn't recheck the target, which a mana ability may have made illegal.
-     */
-    public final Set<UUID> freeCastTargetsChosenBeforePayment = ConcurrentHashMap.newKeySet();
 
     /**
      * The targets of the cast being cast again once its caster answered its mana payment question: chosen, and legal,
@@ -1859,60 +1779,12 @@ public class GameData {
     public final Set<UUID> castTargetsChosenBeforePayment = ConcurrentHashMap.newKeySet();
 
     /**
-     * Alternative-cost casts made during a resolution whose payment waits for their targets (CR 601.2c, 601.2h), by
-     * the id of the card being cast; the target choice's completion pays it.
-     */
-    public final Map<UUID, AlternativeCostPayment> alternativeCostPaymentsAfterTargets = new ConcurrentHashMap<>();
-
-    /** Cards whose kicker was accepted for the free cast in progress; the spell enters the stack kicked. */
-    public final Set<UUID> freeCastKickedIds = ConcurrentHashMap.newKeySet();
-
-    /**
-     * Free-cast modal spells, by the id of the card being cast, whose chosen modes' mana (spree, tiered, escalate) was
-     * paid as it was offered, with mana abilities the caster activated then (CR 601.2g): the cast pays it no more.
-     */
-    public final Set<UUID> freeCastModeManaPaidIds = ConcurrentHashMap.newKeySet();
-
-    /**
-     * The X a free cast in progress announced for its kicker with {X} (CR 601.2b), by the id of the card being cast:
-     * its kicker is offered for that X, and the spell enters the stack with it.
-     */
-    public final Map<UUID, Integer> freeCastKickerXValues = new ConcurrentHashMap<>();
-
-    /**
-     * How the free cast in progress of a card, by its id, announced it pays its "[A] or [B]" additional cost (CR 601.2b):
-     * the label of the way its caster chose before its targets. A forage's way is read again as it is paid.
-     */
-    public final Map<UUID, String> freeCastAnnouncedCostWays = new ConcurrentHashMap<>();
-
-    /**
      * The cost a cast an effect makes while it resolves, paying its mana cost, announced it pays (CR 601.2b, 118.9a), by
      * the id of the card being cast: the {@link HandAlternativeCost#id()} of a permanent's or a "next spell"
      * permission's alternative cost paid through the spell's mana payment, or {@link HandAlternativeCost#MANA_COST_ID}
      * for the mana cost. Kept from the announcement until the cast pays or isn't made.
      */
     public final Map<UUID, String> resolutionCastAlternativeCostIds = new ConcurrentHashMap<>();
-
-    /**
-     * The additional costs a free cast still pays after the one it is paying now, by the id of the card being cast:
-     * its costs are paid one after another (CR 601.2h), each with the payment it asks for.
-     */
-    public final Map<UUID, java.util.List<com.github.laxika.magicalvibes.model.effect.CardEffect>>
-            freeCastCostsLeftToPay = new ConcurrentHashMap<>();
-
-    /**
-     * The revealed cards a free cast puts on the bottom of their owner's library once it is cast (ripple's "then put
-     * all revealed cards not cast on the bottom", CR 702.60a), by the id of the card being cast, while the cast pays
-     * its additional costs.
-     */
-    public final Map<UUID, RevealedCardsToBottom> freeCastRevealedCardsToBottom = new ConcurrentHashMap<>();
-
-    /**
-     * What follows a queued copy's cast as part of the ability that offered it, by the copy's id ("You may cast the
-     * copy. If you do, you lose 2 life", Kaervek the Punisher; "if you do, convert Soundwave"): marked once the queue
-     * casts the copy, and done as the queue finishes (CR 608.2c). A copy that isn't cast is forgotten.
-     */
-    public final Map<UUID, CopyCastRider> freeCastCopyRiders = new ConcurrentHashMap<>();
 
     /**
      * Free cast offers accepted from a hand, a graveyard or exile whose spell isn't cast yet, by the id of the card
@@ -1930,33 +1802,6 @@ public class GameData {
     public record ProposedCastOfferRound(UUID choiceGroupId, CardEffect nextOffers,
                                          Predicate<PendingMayAbility> withdrawnOffers) {
     }
-
-    /**
-     * The "if you do" part of the ability that offered the cast of {@code copy}: {@code lifeLoss} lost by
-     * {@code controllerId} and {@code afterCastEffect} done for {@code sourcePermanentId}, once {@code cast}.
-     */
-    public record CopyCastRider(UUID controllerId, Card copy, int lifeLoss,
-                                com.github.laxika.magicalvibes.model.effect.CardEffect afterCastEffect,
-                                UUID sourcePermanentId, boolean cast) {
-
-        /** This rider, its copy having been cast. */
-        public CopyCastRider casted() {
-            return new CopyCastRider(controllerId, copy, lifeLoss, afterCastEffect, sourcePermanentId, true);
-        }
-    }
-
-    /** Revealed cards held outside every zone that go on the bottom of {@code ownerId}'s library. */
-    public record RevealedCardsToBottom(UUID ownerId, java.util.List<Card> cards) {
-        public RevealedCardsToBottom {
-            cards = java.util.List.copyOf(cards);
-        }
-    }
-
-    /**
-     * Number of modes chosen for a queued free cast of an escalate spell, keyed by the id of the card
-     * being cast, when more than one mode was chosen; its escalate cost is paid once targets are chosen.
-     */
-    public final Map<UUID, Integer> freeCastEscalateModeCounts = new ConcurrentHashMap<>();
 
     /**
      * Lands in {@link #pendingFreeCastQueue} that the resolving effect lets its controller play
@@ -2013,9 +1858,6 @@ public class GameData {
 
     /** The players who have cast a spell this game: "their first spell of the game" (Chancellor of the Annex). */
     public final Set<UUID> playersWhoCastFirstSpellInGame = ConcurrentHashMap.newKeySet();
-
-
-
 
     /** Remaining plays for each shared limited exile-play permission group. */
     public final Map<UUID, Integer> exilePlayPermissionGroupUsesRemaining = new ConcurrentHashMap<>();
@@ -2351,7 +2193,7 @@ public class GameData {
                     GraveyardAbilityCostReplay, HandAbilityCostReplay, InteractionAnswerReplay,
                     HandAbilityActivationReplay, AttackDeclarationReplay, BlockDeclarationReplay,
                     ActivationRequestReplay, ManaAbilityLifeCostReplay, MayPaymentReplay,
-                    PlotReplay, FreeCastLifeCostReplay {
+                    PlotReplay {
     }
 
     /**
@@ -2396,8 +2238,7 @@ public class GameData {
      */
     public record ResolutionCastFollowUp(CardEffect ifNotCastEffect, CardEffect afterSuccessfulCastEffect,
                                          UUID sourcePermanentId, int lifeLossAfterCast,
-                                         com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect
-                                                 .IfNotCast notCastDestination,
+                                         IfNotCast notCastDestination,
                                          UUID notCastZoneOwnerId, Integer discoverValue, Haste haste,
                                          boolean sacrificedAtEndStep, java.util.List<UUID> restToHand,
                                          PendingInteraction.LibrarySearch searchGoesOn,
@@ -2496,7 +2337,7 @@ public class GameData {
          * hand, with {@code discoverValue} for a discover cast ({@code null} otherwise).
          */
         public static ResolutionCastFollowUp notCastTo(
-                com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect.IfNotCast destination,
+                IfNotCast destination,
                 UUID zoneOwnerId, Integer discoverValue) {
             return new ResolutionCastFollowUp(null, null, null, 0, destination, zoneOwnerId, discoverValue,
                     Haste.NONE, false, null, null, false, null, 0);
@@ -2520,14 +2361,6 @@ public class GameData {
         }
     }
 
-    /**
-     * A prepared free cast paused before it paid life for its "discard a card or pay life" cost, so that the Lich's
-     * Duel Mastery that payment would sacrifice could have its death replacement chosen first (CR 601.2h, CR 616.1):
-     * the prepared spell, which its completion changes as it pays the cost.
-     */
-    public record FreeCastLifeCostReplay(StackEntry entry)
-            implements DeathReplacementChoiceReplay {
-    }
 
     /**
      * Plotting a card from hand (a special action) stopped before it paid its plot cost, so that the Lich's Duel
@@ -2735,28 +2568,10 @@ public class GameData {
     }
 
     /**
-     * {@code replay} for a simulation copy: a prepared free cast's spell, which its completion changes as it pays the
-     * cost, and an as-enters sacrifice's entering permanent are copied; every other replay is plain data and is shared.
+     * {@code replay} for a simulation copy: an as-enters sacrifice's entering permanent is copied; every other replay is
+     * plain data and is shared.
      */
     private static DeathReplacementChoiceReplay copyDeathReplacementChoiceReplay(DeathReplacementChoiceReplay replay) {
-        if (replay instanceof FreeCastLifeCostReplay lifeCostReplay) {
-            return new FreeCastLifeCostReplay(new StackEntry(lifeCostReplay.entry()));
-        }
-        if (replay instanceof PermanentChoiceReplay choiceReplay
-                && choiceReplay.choice().context() instanceof PermanentChoiceContext.FreeCastSacrificeCost cost) {
-            PendingInteraction.PermanentChoice choice = choiceReplay.choice();
-            return new PermanentChoiceReplay(new PendingInteraction.PermanentChoice(choice.playerId(),
-                    choice.validPermanentIds(), choice.validPlayerIds(), cost.deepCopy(), choice.prompt()),
-                    choiceReplay.permanentId());
-        }
-        if (replay instanceof MultiPermanentChoiceReplay multiReplay
-                && multiReplay.choice().context() instanceof MultiPermanentChoiceContext.FreeCastTapCost cost) {
-            PendingInteraction.MultiPermanentChoice choice = multiReplay.choice();
-            return new MultiPermanentChoiceReplay(new PendingInteraction.MultiPermanentChoice(choice.playerId(),
-                    choice.validIds(), choice.validPlayerIds(), choice.validCardIds(), choice.maxCount(),
-                    new MultiPermanentChoiceContext.FreeCastTapCost(new StackEntry(cost.entry()),
-                            cost.requiredCount()), choice.prompt()), multiReplay.permanentIds());
-        }
         if (replay instanceof MultiPermanentChoiceReplay multiReplay) {
             PendingInteraction.MultiPermanentChoice choice = InteractionState.copyMultiPermanentChoice(
                     multiReplay.choice());
@@ -2859,14 +2674,12 @@ public class GameData {
 
     /** Counts colored mana symbols on the most recently milled card. */
 
-
     /** Revealed hand cards waiting to be stamped onto the spell whose additional cost they paid. */
     public final Map<UUID, Card> pendingRevealedPowerCostCards = new ConcurrentHashMap<>();
 
     /** Card discarded to pay a spell's discard cost, keyed by the spell's card id, waiting to be stamped
      *  onto the spell's stack entry when a kicker discard is what it paid for. */
     public final Map<UUID, Card> pendingDiscardedCostCards = new ConcurrentHashMap<>();
-
 
     /** Tracks how much life each player lost during the immediately preceding turn. */
     public final Map<UUID, Integer> lifeLostLastTurn = new ConcurrentHashMap<>();
@@ -2879,13 +2692,9 @@ public class GameData {
     public final Set<UUID> playersDealtCombatDamageSinceTheirLastTurn = ConcurrentHashMap.newKeySet();
     public final Set<UUID> playersDealtCombatDamageLastTurn = ConcurrentHashMap.newKeySet();
 
-
-
-
     /** Names of permanents that dealt damage to each player during the immediately preceding turn. */
     public final Map<UUID, Set<String>> permanentDamageSourceNamesToPlayersLastTurn =
             new ConcurrentHashMap<>();
-
 
     /** Players directly attacked during the current combat's attacker declaration. */
     public final Set<UUID> playersAttackedThisCombat = ConcurrentHashMap.newKeySet();
@@ -2920,7 +2729,6 @@ public class GameData {
                         .add(attackingPlayerId));
         playersWhoAttackedPlayersLastTurn.entrySet().removeIf(entry -> entry.getValue().isEmpty());
     }
-
 
     /** Tracks source objects that have dealt damage at least once. */
     public final Set<UUID> permanentsThatHaveDealtDamage = ConcurrentHashMap.newKeySet();
@@ -2978,7 +2786,6 @@ public class GameData {
     /** Tracks which permanents' shared once-each-turn library-top play permissions have been used. */
     public final Set<UUID> oncePerTurnLibraryPlayPermissionsUsedThisTurn = ConcurrentHashMap.newKeySet();
 
-
     /**
      * The once-each-turn limits used this turn, by source permanent or graveyard card and then by the limited
      * ability's key ({@code TriggeredAbility.limitKey()}): "triggers only once each turn" as the ability triggers, "do
@@ -2995,7 +2802,6 @@ public class GameData {
     /** Tracks source permanent IDs to creature IDs whose first counter-placement trigger has fired
      *  this turn. Cleared at start of new turn. */
     public final Map<UUID, Set<UUID>> oncePerCreatureTriggersFiredThisTurn = new ConcurrentHashMap<>();
-
 
     /** Tracks permanents that have added mana with a source ability this turn. */
     public final Set<UUID> permanentsThatAddedManaWithAbilityThisTurn = ConcurrentHashMap.newKeySet();
@@ -3031,9 +2837,6 @@ public class GameData {
      */
     public final List<com.github.laxika.magicalvibes.model.replacement.TokenCreationEvent> deferredTokenCopyCreations =
             Collections.synchronizedList(new ArrayList<>());
-
-
-
 
     /**
      * Creatures dying together in the current simultaneous-death event (CR 700.1 / destroy batch /
@@ -3076,24 +2879,10 @@ public class GameData {
     public final Map<UUID, List<TriggeredAbility>> simultaneousDyingGrantedZoneChangeAbilities =
             new ConcurrentHashMap<>();
 
-
-
-
-
-
-
-
-
-
-
-
     /** Tracks, per creature, the creatures it blocked or was blocked by in the current combat.
      *  Unlike the turn-scoped map above, this is cleared when the next combat begins so last-known
      *  combat relationships remain precise while end-of-combat triggers resolve. */
     public final Map<UUID, Set<UUID>> combatBlockOpponentIdsThisCombat = new ConcurrentHashMap<>();
-
-
-
 
     /** Tracks which Leonin Arbiter permanent IDs each player has paid {2} for this turn. */
     public final Map<UUID, Set<UUID>> paidSearchTaxPermanentIds = new ConcurrentHashMap<>();
@@ -3141,7 +2930,6 @@ public class GameData {
                     DelayedReferents.permanents(chosenIds).afterTurn(turnNumber)));
         }
     }
-
 
     /**
      * Whether {@code permanentId} assigns no combat damage: an effect that says so lasts this turn or this combat. It
@@ -7179,7 +6967,6 @@ public class GameData {
         return false;
     }
 
-
     /** Records a commander cast for cast paths that do not use the ordinary spell stack recorder. */
     public void recordCommanderCastFromCommandZone(UUID playerId) {
         if (playerId != null) {
@@ -7303,7 +7090,6 @@ public class GameData {
     public void clearSpellCastTreasureMana(UUID spellCardId) {
         spellCastUsedTreasureMana.remove(spellCardId);
     }
-
 
     public void addSpellCastManaSource(UUID spellCardId, UUID sourcePermanentId) {
         if (sourcePermanentId != null) {
@@ -10803,17 +10589,9 @@ public class GameData {
                 this.graveyardTargetOperation.replacementGraveyardExile;
         copy.graveyardTargetOperation.resolutionCostLibraryBottom =
                 this.graveyardTargetOperation.resolutionCostLibraryBottom;
-        GraveyardTargetOperationState.FreeCastGraveyardExileContext freeCastGraveyardExile =
-                this.graveyardTargetOperation.freeCastGraveyardExile;
-        copy.graveyardTargetOperation.freeCastGraveyardExile = freeCastGraveyardExile == null ? null
-                : new GraveyardTargetOperationState.FreeCastGraveyardExileContext(
-                new StackEntry(freeCastGraveyardExile.entry()), freeCastGraveyardExile.count(),
-                freeCastGraveyardExile.forage());
         copy.graveyardTargetOperation.targetPlayerId = this.graveyardTargetOperation.targetPlayerId;
         copy.graveyardTargetOperation.stoppedCast = this.graveyardTargetOperation.stoppedCast;
         copy.graveyardTargetOperation.castCostCards = this.graveyardTargetOperation.castCostCards;
-        copy.graveyardTargetOperation.freeCastEntry = this.graveyardTargetOperation.freeCastEntry == null ? null
-                : new StackEntry(this.graveyardTargetOperation.freeCastEntry);
         copy.graveyardTargetOperation.handCastCompletion = this.graveyardTargetOperation.handCastCompletion;
         copy.graveyardTargetOperation.physicalCard = this.graveyardTargetOperation.physicalCard;
         copy.graveyardTargetOperation.castWithAdventure = this.graveyardTargetOperation.castWithAdventure;
@@ -11189,24 +10967,10 @@ public class GameData {
         });
         copy.pendingFreeCastQueue.addAll(this.pendingFreeCastQueue);
         copy.pendingFreeCastAsCopyIds.addAll(this.pendingFreeCastAsCopyIds);
-        copy.pendingFreeCastXValues.putAll(this.pendingFreeCastXValues);
         copy.pendingFreeCastLifeLosses.addAll(this.pendingFreeCastLifeLosses);
-        copy.freeCastKickerDecidedIds.addAll(this.freeCastKickerDecidedIds);
-        copy.freeCastCostIncreasesAfterTargets.putAll(this.freeCastCostIncreasesAfterTargets);
-        copy.freeCastTargetsChosenBeforePayment.addAll(this.freeCastTargetsChosenBeforePayment);
         copy.castTargetsChosenBeforePayment.addAll(this.castTargetsChosenBeforePayment);
-        copy.alternativeCostPaymentsAfterTargets.putAll(this.alternativeCostPaymentsAfterTargets);
-        copy.freeCastKickedIds.addAll(this.freeCastKickedIds);
-        copy.freeCastKickerXValues.putAll(this.freeCastKickerXValues);
-        copy.freeCastModeManaPaidIds.addAll(this.freeCastModeManaPaidIds);
-        copy.freeCastAnnouncedCostWays.putAll(this.freeCastAnnouncedCostWays);
         copy.resolutionCastAlternativeCostIds.putAll(this.resolutionCastAlternativeCostIds);
-        this.freeCastCostsLeftToPay.forEach((cardId, costs) ->
-                copy.freeCastCostsLeftToPay.put(cardId, java.util.List.copyOf(costs)));
-        copy.freeCastRevealedCardsToBottom.putAll(this.freeCastRevealedCardsToBottom);
-        copy.freeCastCopyRiders.putAll(this.freeCastCopyRiders);
         copy.proposedCastOfferRounds.putAll(this.proposedCastOfferRounds);
-        copy.freeCastEscalateModeCounts.putAll(this.freeCastEscalateModeCounts);
         copy.pendingFreeCastLandPlayIds.addAll(this.pendingFreeCastLandPlayIds);
         copy.pendingFreeCastAdventureIds.addAll(this.pendingFreeCastAdventureIds);
         copy.pendingFreeCastEitherFaceIds.addAll(this.pendingFreeCastEitherFaceIds);

@@ -1,11 +1,10 @@
 package com.github.laxika.magicalvibes.service.input;
+import com.github.laxika.magicalvibes.model.IfNotCast;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
-import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostIncreaseSupport;
 import com.github.laxika.magicalvibes.model.effect.MayCastCommanderFromCommandZoneWithoutPayingManaCostEffect;
-import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 
 import com.github.laxika.magicalvibes.model.Card;
@@ -97,7 +96,6 @@ class MayCastHandlerServiceTest {
     @Mock private SpellCastingService spellCastingService;
     @Mock private TargetLegalityService targetLegalityService;
     @Mock private ValidTargetService validTargetService;
-    @Mock private com.github.laxika.magicalvibes.service.effect.normalfx.ExileCastTargetSupport exileCastTargetSupport;
 
     @Mock private com.github.laxika.magicalvibes.service.effect.normalfx.CopySupport copySupport;
     @Mock private com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService additionalSpellCostService;
@@ -107,7 +105,7 @@ class MayCastHandlerServiceTest {
     @Mock private com.github.laxika.magicalvibes.service.cast.CastingPermissionService castingPermissionService;
     @Mock private com.github.laxika.magicalvibes.service.GameActionAvailabilityService gameActionAvailabilityService;
     @Mock private com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport exileFreeCastQueueSupport;
-    @Mock private FreeCastCostIncreaseSupport freeCastCostIncreaseSupport;
+    @Mock private com.github.laxika.magicalvibes.service.spell.CastPayability castPayability;
 
     @Mock private com.github.laxika.magicalvibes.service.spell.CastSessionService castSessionService;
 
@@ -145,35 +143,27 @@ class MayCastHandlerServiceTest {
         org.springframework.test.util.ReflectionTestUtils.setField(
                 svc, "exileFreeCastQueueSupport", exileFreeCastQueueSupport);
         org.springframework.test.util.ReflectionTestUtils.setField(
-                svc, "freeCastCostIncreaseSupport", freeCastCostIncreaseSupport);
+                svc, "castPayability", castPayability);
         // The real target collector over the mocked legality checks: a spell those take as one target keeps its
         // cast's own one-target choice.
-        com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport freeCastTargetSupport =
-                new com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport(
-                        gameQueryService, targetLegalityService);
+        com.github.laxika.magicalvibes.service.spell.CastTargetSupport castTargetSupport =
+                new com.github.laxika.magicalvibes.service.spell.CastTargetSupport(
+                        gameQueryService, targetLegalityService, predicateEvaluationService, validTargetService);
         org.springframework.test.util.ReflectionTestUtils.setField(
-                freeCastTargetSupport, "playerInputService", playerInputService);
+                castTargetSupport, "playerInputService", playerInputService);
         org.springframework.test.util.ReflectionTestUtils.setField(
-                svc, "freeCastTargetSupport", freeCastTargetSupport);
+                svc, "castTargetSupport", castTargetSupport);
         org.springframework.test.util.ReflectionTestUtils.setField(svc, "castSessionService", castSessionService);
         org.springframework.test.util.ReflectionTestUtils.setField(svc, "rippleFreeCastSupport",
                 new com.github.laxika.magicalvibes.service.effect.normalfx.RippleFreeCastSupport(
                         interactionHandlerRegistry));
-        // The real payment recorder over the mocked spell payment: a targeted alternative-cost cast pays once its
-        // target is chosen.
         AlternativeCostPaymentSupport alternativeCostPaymentSupport =
-                new AlternativeCostPaymentSupport(gameQueryService, lifeSupport);
-        org.springframework.test.util.ReflectionTestUtils.setField(
-                alternativeCostPaymentSupport, "spellCastingService", spellCastingService);
+                new AlternativeCostPaymentSupport(lifeSupport);
         org.springframework.test.util.ReflectionTestUtils.setField(
                 svc, "alternativeCostPaymentSupport", alternativeCostPaymentSupport);
         lenient().when(spellCastingService.hasRequiredGraveyardTargets(any(), any(), any(), any(), anyInt(), any()))
                 .thenReturn(true);
-        lenient().when(freeCastCostIncreaseSupport.payOrAsk(any(), any(), any(), any(), any(), any()))
-                .thenReturn(FreeCastCostIncreaseSupport.Payment.PAID);
-        lenient().when(freeCastCostIncreaseSupport.payOrDefer(any(), any(), any(), any(), any(), any()))
-                .thenReturn(FreeCastCostIncreaseSupport.Payment.PAID);
-        lenient().when(freeCastCostIncreaseSupport.payableWithManaAbilities(any(), any(), any(), any()))
+        lenient().when(castPayability.payableWithManaAbilities(any(), any(), any(), any()))
                 .thenReturn(true);
         lenient().when(additionalSpellCostService.satisfiable(any(), any(), any())).thenReturn(true);
         lenient().when(additionalSpellCostService.satisfiableForGraveyardCast(any(), any(), any())).thenReturn(true);
@@ -285,7 +275,7 @@ class MayCastHandlerServiceTest {
 
             verify(castSessionService).castFromHand(eq(gd), eq(player1), eq(PLAYER1_ID), eq(artifact.getId()),
                     argThat(cast -> cast.paysLifeEqualToManaValue() && cast.replacementManaCost() == null
-                            && cast.followUp().notCastDestination() == PayFreeCastCostIncreaseEffect.IfNotCast.HAND),
+                            && cast.followUp().notCastDestination() == IfNotCast.HAND),
                     eq(false));
             verifyNoInteractions(lifeSupport);
             assertThat(gd.playerHands.get(PLAYER1_ID)).contains(artifact);
@@ -302,7 +292,7 @@ class MayCastHandlerServiceTest {
             verify(castSessionService).castFromGraveyard(eq(gd), eq(player1), eq(PLAYER1_ID), eq(artifact.getId()),
                     argThat(cast -> cast.paysLifeEqualToManaValue()
                             && cast.followUp().notCastDestination()
-                            == PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_IN_GRAVEYARD), eq(false));
+                            == IfNotCast.STAYS_IN_GRAVEYARD), eq(false));
             verifyNoInteractions(permanentRemovalService);
             assertThat(gd.stack).isEmpty();
         }
@@ -545,7 +535,7 @@ class MayCastHandlerServiceTest {
             verify(castSessionService).castFromLibrary(eq(gd), eq(player1), eq(PLAYER1_ID), eq(card.getId()),
                     argThat(cast -> "{0}".equals(cast.replacementManaCost())
                             && cast.faces().equals(java.util.Set.of(SpellFace.CARD))
-                            && cast.followUp().notCastDestination() == PayFreeCastCostIncreaseEffect.IfNotCast.HAND
+                            && cast.followUp().notCastDestination() == IfNotCast.HAND
                             && PLAYER1_ID.equals(cast.followUp().notCastZoneOwnerId())));
             assertThat(gd.playerDecks.get(PLAYER1_ID)).containsExactly(card);
             assertThat(gd.stack).isEmpty();
@@ -774,7 +764,7 @@ class MayCastHandlerServiceTest {
                     argThat(cast -> "{0}".equals(cast.replacementManaCost())
                             && cast.faces().equals(java.util.Set.of(SpellFace.CARD))
                             && cast.followUp().notCastDestination()
-                            == PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_IN_GRAVEYARD
+                            == IfNotCast.STAYS_IN_GRAVEYARD
                             && PLAYER2_ID.equals(cast.followUp().notCastZoneOwnerId())), eq(false));
             verifyNoInteractions(permanentRemovalService);
         }
@@ -971,7 +961,7 @@ class MayCastHandlerServiceTest {
             verify(castSessionService).castDuringResolution(eq(gd), eq(player1), eq(card.getId()),
                     argThat(cast -> "{1}{R}".equals(cast.replacementManaCost()) && cast.castForMadness()
                             && cast.followUp().notCastDestination()
-                            == PayFreeCastCostIncreaseEffect.IfNotCast.GRAVEYARD), eq(false));
+                            == IfNotCast.GRAVEYARD), eq(false));
             assertThat(gd.findExiledCard(card.getId())).isNotNull();
         }
     }
@@ -1049,7 +1039,7 @@ class MayCastHandlerServiceTest {
 
             verify(castSessionService).castFromHand(eq(gd), eq(player1), eq(PLAYER1_ID), eq(card.getId()),
                     argThat(cast -> "{1}{U}".equals(cast.replacementManaCost()) && cast.ownAlternativeCost()
-                            && cast.followUp().notCastDestination() == PayFreeCastCostIncreaseEffect.IfNotCast.HAND),
+                            && cast.followUp().notCastDestination() == IfNotCast.HAND),
                     eq(false));
             assertThat(gd.playerHands.get(PLAYER1_ID)).contains(card);
             assertThat(gd.stack).isEmpty();
@@ -1084,7 +1074,7 @@ class MayCastHandlerServiceTest {
 
             verify(castSessionService).castRevealed(eq(gd), eq(player1), eq(PLAYER1_ID), eq(card),
                     argThat(cast -> "{0}".equals(cast.replacementManaCost())
-                            && cast.followUp().notCastDestination() == PayFreeCastCostIncreaseEffect.IfNotCast.GRAVEYARD
+                            && cast.followUp().notCastDestination() == IfNotCast.GRAVEYARD
                             && cast.followUp().heldCards().equals(List.of(card))), eq(true));
             assertThat(gd.stack).isEmpty();
         }
@@ -1100,7 +1090,7 @@ class MayCastHandlerServiceTest {
 
             verify(castSessionService).castRevealed(eq(gd), eq(player1), eq(PLAYER1_ID), eq(card),
                     argThat(cast -> cast.followUp().notCastDestination()
-                            == PayFreeCastCostIncreaseEffect.IfNotCast.LIBRARY_BOTTOM
+                            == IfNotCast.LIBRARY_BOTTOM
                             && cast.followUp().heldCards().equals(List.of(rest, card))), eq(true));
             verifyNoInteractions(interactionHandlerRegistry);
         }
@@ -1122,7 +1112,7 @@ class MayCastHandlerServiceTest {
             verify(castSessionService).castFromCommandZone(eq(gd), eq(player1), eq(commander.getId()),
                     argThat(resolution -> "{0}".equals(resolution.replacementManaCost())
                             && resolution.followUp().notCastDestination()
-                            == PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_IN_COMMAND_ZONE
+                            == IfNotCast.STAYS_IN_COMMAND_ZONE
                             && PLAYER1_ID.equals(resolution.followUp().notCastZoneOwnerId())), eq(false));
             assertThat(gd.proposedCastOfferRounds).containsKey(commander.getId());
             assertThat(gd.playerCommandZones.get(PLAYER1_ID)).containsExactly(commander);
@@ -1185,7 +1175,7 @@ class MayCastHandlerServiceTest {
             verify(castSessionService).castFromSideboard(eq(gd), eq(player1), eq(PLAYER1_ID), eq(card.getId()),
                     argThat(cast -> "{0}".equals(cast.replacementManaCost())
                             && cast.followUp().notCastDestination()
-                            == PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_OUTSIDE_GAME), eq(false));
+                            == IfNotCast.STAYS_OUTSIDE_GAME), eq(false));
             assertThat(gd.proposedCastOfferRounds).containsKey(card.getId());
             assertThat(gd.playerSideboards.get(PLAYER1_ID)).containsExactly(card);
         }
@@ -1200,7 +1190,7 @@ class MayCastHandlerServiceTest {
             verify(castSessionService).castFromSideboard(eq(gd), eq(player1), eq(PLAYER2_ID), eq(card.getId()),
                     argThat(cast -> "{0}".equals(cast.replacementManaCost())
                             && cast.followUp().notCastDestination()
-                            == PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_OUTSIDE_GAME
+                            == IfNotCast.STAYS_OUTSIDE_GAME
                             && PLAYER2_ID.equals(cast.followUp().notCastZoneOwnerId())), eq(false));
             assertThat(gd.stack).isEmpty();
             assertThat(gd.playerSideboards.get(PLAYER2_ID)).containsExactly(card);
@@ -1229,7 +1219,7 @@ class MayCastHandlerServiceTest {
                             && "{0}".equals(cast.replacementManaCost())
                             && cast.faces().equals(java.util.Set.of(SpellFace.CARD))
                             && cast.followUp().notCastDestination()
-                            == PayFreeCastCostIncreaseEffect.IfNotCast.STAYS_IN_GRAVEYARD
+                            == IfNotCast.STAYS_IN_GRAVEYARD
                             && PLAYER2_ID.equals(cast.followUp().notCastZoneOwnerId())), eq(false));
             verifyNoInteractions(permanentRemovalService);
             assertThat(gd.stack).isEmpty();
@@ -1345,7 +1335,7 @@ class MayCastHandlerServiceTest {
             verify(castSessionService).castFromHand(eq(gd), eq(player1), eq(PLAYER2_ID), eq(creature.getId()),
                     argThat(cast -> "{0}".equals(cast.replacementManaCost())
                             && cast.faces().equals(java.util.Set.of(SpellFace.CARD))
-                            && cast.followUp().notCastDestination() == PayFreeCastCostIncreaseEffect.IfNotCast.HAND
+                            && cast.followUp().notCastDestination() == IfNotCast.HAND
                             && PLAYER2_ID.equals(cast.followUp().notCastZoneOwnerId())), eq(false));
             assertThat(gd.playerHands.get(PLAYER2_ID)).containsExactly(creature);
         }

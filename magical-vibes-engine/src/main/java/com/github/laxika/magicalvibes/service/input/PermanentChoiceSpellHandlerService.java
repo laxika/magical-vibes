@@ -4,26 +4,20 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
-import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TargetGroup;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExileCastTargetSupport;
 import com.github.laxika.magicalvibes.service.spell.CastSessionService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CopySupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PsychicBattleSupport;
-import com.github.laxika.magicalvibes.service.spell.SpellCastFinalizer;
+import com.github.laxika.magicalvibes.service.spell.CastTargetSupport;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.spell.SpellCastingService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
@@ -32,9 +26,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
-import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.CastOfferRounds;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -53,14 +44,8 @@ import java.util.UUID;
 public class PermanentChoiceSpellHandlerService {
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
-    private final SpellCastFinalizer spellCastFinalizer;
     private final TargetTriggers targetTriggers;
     private final PlayerInputService playerInputService;
-    // @Lazy breaks the cycle: PermanentChoiceSpellHandlerService → ExileFreeCastQueueSupport →
-    // PlayerInputService → InteractionHandlerRegistry → ImprovisationCapstoneCastChoiceInteractionHandler
-    // → ExileFreeCastQueueSupport.
-    private final ExileFreeCastQueueSupport exileFreeCastQueueSupport;
-    private final ExileCastTargetSupport exileCastTargetSupport;
     private final InputCompletionService inputCompletionService;
     private final PsychicBattleSupport psychicBattleSupport;
     private final SpellCastingService spellCastingService;
@@ -68,19 +53,12 @@ public class PermanentChoiceSpellHandlerService {
     private final TargetLegalityService targetLegalityService;
     @Autowired
     @Lazy
-    private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostIncreaseSupport
-            freeCastCostIncreaseSupport;
-    @Autowired
-    @Lazy
-    private FreeCastTargetSupport freeCastTargetSupport;
+    private CastTargetSupport castTargetSupport;
 
     public PermanentChoiceSpellHandlerService(GameQueryService gameQueryService,
                                               GameLogService gameLogService,
-                                              SpellCastFinalizer spellCastFinalizer,
                                               TargetTriggers targetTriggers,
                                               PlayerInputService playerInputService,
-                                              @Lazy ExileFreeCastQueueSupport exileFreeCastQueueSupport,
-                                              ExileCastTargetSupport exileCastTargetSupport,
                                               @Lazy InputCompletionService inputCompletionService,
                                               PsychicBattleSupport psychicBattleSupport,
                                               @Lazy SpellCastingService spellCastingService,
@@ -88,11 +66,8 @@ public class PermanentChoiceSpellHandlerService {
                                               TargetLegalityService targetLegalityService) {
         this.gameQueryService = gameQueryService;
         this.gameLogService = gameLogService;
-        this.spellCastFinalizer = spellCastFinalizer;
         this.targetTriggers = targetTriggers;
         this.playerInputService = playerInputService;
-        this.exileFreeCastQueueSupport = exileFreeCastQueueSupport;
-        this.exileCastTargetSupport = exileCastTargetSupport;
         this.inputCompletionService = inputCompletionService;
         this.psychicBattleSupport = psychicBattleSupport;
         this.spellCastingService = spellCastingService;
@@ -227,312 +202,24 @@ public class PermanentChoiceSpellHandlerService {
 
     /**
      * Completes the target choice of a spell an effect casts that takes more than one target, with every target
-     * chosen ({@link FreeCastTargetSupport}): the cast's own target choice is completed with the whole list.
+     * chosen ({@link CastTargetSupport}): the cast session's target step is answered with the whole list.
      */
     public void completeFreeCastTargets(GameData gameData, PermanentChoiceContext.FreeCastTargets targets) {
-        switch (targets.castChoice()) {
-            case PermanentChoiceContext.ExileCastSpellTarget ect -> {
-                if (!gameData.freeCastTargetsChosenBeforePayment.contains(ect.cardToCast().getId())
-                        && !freeCastTargetsLegal(gameData, ect.cardToCast(), targets)) {
-                    abandonExileCastTargets(gameData, ect);
-                    return;
-                }
-                completeExileCast(gameData, ect, targets.chosenTargets(), targets.groupSizes(), targets, null);
-            }
-            case PermanentChoiceContext.CastStepTargets cst ->
-                    castSessionService.answerTargets(gameData, targets.chosenTargets(), false, cst);
-            default -> throw new IllegalStateException("Not a free-cast target choice: " + targets.castChoice());
+        if (!(targets.castChoice() instanceof PermanentChoiceContext.CastStepTargets cst)) {
+            throw new IllegalStateException("Not a free-cast target choice: " + targets.castChoice());
         }
+        castSessionService.answerTargets(gameData, targets.chosenTargets(), false, cst);
     }
 
     /** Takes the next target of a free cast that takes more than one, chosen one at a time. */
     public void handleFreeCastTarget(GameData gameData, UUID targetId, PermanentChoiceContext.FreeCastTargets targets) {
-        freeCastTargetSupport.answerTarget(gameData, targetId, targets);
-    }
-
-    /** Whether the targets chosen for a free cast are still legal together, as a hand cast's would be (CR 601.2c). */
-    private boolean freeCastTargetsLegal(GameData gameData, Card spellCard,
-                                         PermanentChoiceContext.FreeCastTargets targets) {
-        try {
-            targetLegalityService.validateMultiSpellTargets(gameData, spellCard, targets.chosenTargets(),
-                    targets.controllerId(), targets.xValue(), targets.kicked(), targets.spellEffects(),
-                    targets.groupSizes());
-            return true;
-        } catch (IllegalStateException illegal) {
-            return false;
-        }
-    }
-
-    public void handleExileCastSpellTarget(GameData gameData, UUID permanentId, PermanentChoiceContext.ExileCastSpellTarget ect) {
-        // Multi-target spells (e.g. Echocasting Symposium: target player + target creature you control)
-        // collect their targets one slot at a time, in the card's declared order.
-        if (ect.cardToCast().getMaxTargets() > 1) {
-            handleMultiTargetExileCast(gameData, permanentId, ect);
-            return;
-        }
-
-        Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
-        boolean isPlayerTarget = gameData.playerIds.contains(permanentId);
-        boolean isSpellTarget = isValidSpellTarget(gameData, ect.cardToCast(), ect.spellEffects(), permanentId,
-                ect.controllerId(), 0);
-        boolean isLegalPlayerTarget = isPlayerTarget
-                && targetLegalityService.checkSpellTargeting(
-                gameData, ect.cardToCast(), permanentId, null, ect.controllerId()).isEmpty();
-        // A cipher copy of a graveyard-targeting spell (Midnight Recovery) targets a card in a
-        // graveyard, which is neither a permanent nor a player.
-        boolean isGraveyardTarget = gameQueryService.findCardInGraveyardById(gameData, permanentId) != null;
-        boolean chosenBeforePayment = gameData.freeCastTargetsChosenBeforePayment.remove(ect.cardToCast().getId());
-
-        if (chosenBeforePayment || target != null || isLegalPlayerTarget || isGraveyardTarget || isSpellTarget) {
-            if (freeCastCostIncreaseSupport.askAfterTargets(gameData, ect.controllerId(), ect.cardToCast(),
-                    ect.cardToCast().getId(), ect, permanentId, List.of(permanentId))) {
-                return;
-            }
-            StackEntry entry = isGraveyardTarget
-                    ? new StackEntry(
-                            ect.spellType(),
-                            ect.cardToCast(),
-                            ect.controllerId(),
-                            ect.cardToCast().getName(),
-                            new ArrayList<>(ect.spellEffects()),
-                            permanentId,
-                            Zone.GRAVEYARD)
-                    : new StackEntry(
-                            ect.spellType(),
-                            ect.cardToCast(),
-                            ect.controllerId(),
-                            ect.cardToCast().getName(),
-                            new ArrayList<>(ect.spellEffects()),
-                            0,
-                            permanentId,
-                            null,
-                            null,
-                            isSpellTarget ? Zone.STACK : null,
-                            null,
-                            null
-            );
-            entry.setCopy(ect.copy());
-            entry.setCastCopy(ect.copy());
-            entry.setPhysicalCard(ect.physicalCard());
-            boolean kickedFreeCast = gameData.freeCastKickedIds.remove(ect.cardToCast().getId());
-            if (ect.physicalCard() != null) {
-                kickedFreeCast |= gameData.freeCastKickedIds.remove(ect.physicalCard().getId());
-            }
-            entry.setKicked(kickedFreeCast);
-            entry.setCastWithAdventure(castsAdventure(ect));
-            entry.setCastTransformed(ExileFreeCastSupport.castsTransformedBackFace(ect.physicalCard(), ect.cardToCast()));
-            entry.setSourceZone(Zone.EXILE);
-            var exiledEntry = gameData.findExiledCard(entry.getPhysicalCard().getId());
-            if (!ect.copy()) {
-                UUID exiledOwnerId = exiledEntry == null
-                        ? entry.getPhysicalCard().getOwnerId() : exiledEntry.ownerId();
-                if (exiledOwnerId == null) {
-                    exiledOwnerId = gameData.startingDeckCardIds.entrySet().stream()
-                            .filter(owned -> owned.getValue().contains(entry.getPhysicalCard().getId()))
-                            .map(java.util.Map.Entry::getKey)
-                            .findFirst().orElse(null);
-                }
-                entry.setOwnerIdOverride(exiledOwnerId);
-            }
-            entry.setExileInsteadOfGraveyard(gameData.endExileInsteadOfGraveyard(ect.cardToCast().getId()));
-            if (gameData.spellsGrantedHasteOnEntry.remove(ect.cardToCast().getId())) {
-                entry.getGrantedKeywordsOnEntry().add(Keyword.HASTE);
-            }
-            entry.setSuspendHasteOnEntry(gameData.spellsGrantedSuspendHasteOnEntry.remove(ect.cardToCast().getId()));
-            if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, entry)) return;
-            gameData.removeFromExile(entry.getPhysicalCard().getId());
-            CastOfferRounds.cast(gameData, entry);
-            gameData.stack.add(entry);
-
-            GameText targetName = getTargetDisplayName(gameData, permanentId);
-            spellCastFinalizer.becomesCast(gameData, SpellCastFinalizer.BecomesCast.of(entry, Zone.EXILE)
-                    .exiledFrom(exiledEntry)
-                    .logged(GameLog.builder().card(ect.cardToCast()).text(" targets ").text(targetName)
-                            .text(" (Knowledge Pool).").build()));
-            markCopyRiderCast(gameData, entry);
-        } else {
-            gameData.spellsGrantedHasteOnEntry.remove(ect.cardToCast().getId());
-            gameData.spellsGrantedSuspendHasteOnEntry.remove(ect.cardToCast().getId());
-            gameLogService.append(gameData, GameLog.cardThen(ect.cardToCast(),
-                    "'s target is no longer valid." + returnUncastExileCard(gameData, ect)));
-            log.info("Game {} - {} cast-from-exile target no longer exists", gameData.id, ect.cardToCast().getName());
-        }
-
-        resumeAfterExileCast(gameData, ect.controllerId());
-    }
-
-    /**
-     * Puts the card of a free exile cast that can't be completed back where it was cast from (CR 601.2, 734.1), the
-     * offer it was accepted from no longer proposed, and returns the log's account of it: the card is still exiled,
-     * unless the cast puts a card it doesn't cast into its owner's hand, and a card cast from outside the game stays
-     * there. A copy, already out of exile, ceases to exist (CR 707.10a).
-     */
-    private String returnUncastExileCard(GameData gameData, PermanentChoiceContext.ExileCastSpellTarget ect) {
-        if (ect.copy()) {
-            return " The copy ceases to exist.";
-        }
-        if (gameData.mayPlayFromOutsideGame(ect.cardToCast().getId())) {
-            gameData.spendPlayFromOutsideGame(ect.cardToCast().getId());
-            return " It stays outside the game.";
-        }
-        UUID exiledCardId = ect.physicalCard() != null ? ect.physicalCard().getId() : ect.cardToCast().getId();
-        CastOfferRounds.forget(gameData, exiledCardId);
-        if (ect.putIntoHandIfNotCast() && ExileFreeCastSupport.returnExiledCardToHand(gameData, exiledCardId)) {
-            return " It is put into its owner's hand.";
-        }
-        return " It stays exiled.";
-    }
-
-    /** Whether the exile cast {@code ect} completes casts its adventurer card as its Adventure (CR 716.3). */
-    private static boolean castsAdventure(PermanentChoiceContext.ExileCastSpellTarget ect) {
-        return ect.physicalCard() != null
-                && ect.physicalCard().getCastingOption(com.github.laxika.magicalvibes.model.AdventureCast.class)
-                .isPresent()
-                && ect.physicalCard().getBackFaceCard() != null
-                && ect.physicalCard().getBackFaceCard().getName().equals(ect.cardToCast().getName());
+        castTargetSupport.answerTarget(gameData, targetId, targets);
     }
 
     /** Takes the one target of a spell its caster announces as the engine asks ({@link CastSessionService}). */
     public void handleCastStepTarget(GameData gameData, UUID targetId,
                                      PermanentChoiceContext.CastStepTargets context) {
         castSessionService.answerTargets(gameData, List.of(targetId), true, context);
-    }
-
-    /**
-     * Collects the targets of a multi-target spell cast from exile one slot at a time. Each response
-     * fills the next declared target slot; while slots remain, computes the legal candidates for the
-     * following slot and prompts again. Once every slot is filled the spell is put on the stack with
-     * its ordered target list.
-     */
-    private void handleMultiTargetExileCast(GameData gameData, UUID permanentId,
-                                            PermanentChoiceContext.ExileCastSpellTarget ect) {
-        Card card = ect.cardToCast();
-        List<UUID> chosen = new ArrayList<>(ect.chosenTargets());
-        chosen.add(permanentId);
-
-        int totalSlots = card.getMaxTargets();
-        if (chosen.size() < totalSlots) {
-            List<UUID> nextCandidates = gameQueryService.choosablePermanentIds(gameData,
-                    exileCastTargetSupport.nextSlotCandidates(gameData, card, ect.controllerId(), chosen));
-            if (nextCandidates.isEmpty() && chosen.size() < card.getMinTargets()) {
-                // The full target set was pre-validated before prompting, so this only happens if a
-                // remaining slot's targets vanished mid-selection.
-                abandonExileCastTargets(gameData, ect);
-                return;
-            }
-
-            if (!nextCandidates.isEmpty()) {
-                gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ExileCastSpellTarget(
-                        card, ect.controllerId(), ect.spellEffects(), ect.spellType(), ect.copy(), chosen,
-                        ect.physicalCard(), ect.putIntoHandIfNotCast()));
-                playerInputService.beginPermanentChoice(gameData, ect.controllerId(), nextCandidates,
-                        "Choose a target for " + card.getName() + ".");
-                gameLogService.append(gameData, GameLog.builder().card(card).text(" targets ")
-                        .text(getTargetDisplayName(gameData, permanentId)).text(" — choosing next target.").build());
-                return;
-            }
-        }
-
-        completeExileCast(gameData, ect, chosen, List.of(), ect, permanentId);
-    }
-
-    /**
-     * A multi-target spell cast from exile whose targets are gone before they are all chosen can't be legally cast:
-     * a copy ceases to exist (CR 707.10a), and a real card is back where it was cast from
-     * ({@link #returnUncastExileCard}).
-     */
-    private void abandonExileCastTargets(GameData gameData, PermanentChoiceContext.ExileCastSpellTarget ect) {
-        Card card = ect.cardToCast();
-        FreeCastCostAnnouncementSupport.forgetAnnouncement(gameData, card.getId());
-        gameData.spellsGrantedHasteOnEntry.remove(card.getId());
-        gameData.spellsGrantedSuspendHasteOnEntry.remove(card.getId());
-        String destination = returnUncastExileCard(gameData, ect);
-        gameLogService.append(gameData, GameLog.cardThen(card, "'s targets are no longer valid." + destination));
-        log.info("Game {} - {} multi-target cast-from-exile has no legal target for a remaining slot",
-                gameData.id, card.getName());
-        resumeAfterExileCast(gameData, ect.controllerId());
-    }
-
-    /**
-     * Casts a multi-target spell from exile once every target is chosen ({@code chosen}, in its target groups' order,
-     * each group's size in {@code groupSizes}, empty when every group took its most). Its cost increases are paid now,
-     * asked when the pool can't pay them ({@code targetChoice} and {@code lastTargetId} complete the choice again).
-     */
-    private void completeExileCast(GameData gameData, PermanentChoiceContext.ExileCastSpellTarget ect,
-                                   List<UUID> chosen, List<Integer> groupSizes,
-                                   PermanentChoiceContext targetChoice, UUID lastTargetId) {
-        Card card = ect.cardToCast();
-        gameData.freeCastTargetsChosenBeforePayment.remove(card.getId());
-        if (freeCastCostIncreaseSupport.askAfterTargets(gameData, ect.controllerId(), card, card.getId(),
-                targetChoice, lastTargetId, chosen)) {
-            return;
-        }
-
-        StackEntry entry = new StackEntry(
-                ect.spellType(),
-                card,
-                ect.controllerId(),
-                card.getName(),
-                new ArrayList<>(ect.spellEffects()),
-                0,
-                chosen
-        );
-        if (!groupSizes.isEmpty()) {
-            entry.setTargetGroupSizes(groupSizes);
-        }
-        entry.setCopy(ect.copy());
-        entry.setCastCopy(ect.copy());
-        entry.setPhysicalCard(ect.physicalCard());
-        entry.setCastWithAdventure(ect.physicalCard() != null
-                && ect.physicalCard().getCastingOption(com.github.laxika.magicalvibes.model.AdventureCast.class).isPresent()
-                && ect.physicalCard().getBackFaceCard() != null
-                && ect.physicalCard().getBackFaceCard().getName().equals(card.getName()));
-        entry.setCastTransformed(ExileFreeCastSupport.castsTransformedBackFace(ect.physicalCard(), card));
-        entry.setSourceZone(Zone.EXILE);
-        var exiledEntry = gameData.findExiledCard(entry.getPhysicalCard().getId());
-        if (!ect.copy()) {
-            entry.setOwnerIdOverride(exiledEntry == null
-                    ? entry.getPhysicalCard().getOwnerId() : exiledEntry.ownerId());
-        }
-        entry.setExileInsteadOfGraveyard(gameData.endExileInsteadOfGraveyard(card.getId()));
-        if (gameData.spellsGrantedHasteOnEntry.remove(card.getId())) {
-            entry.getGrantedKeywordsOnEntry().add(Keyword.HASTE);
-        }
-        entry.setSuspendHasteOnEntry(gameData.spellsGrantedSuspendHasteOnEntry.remove(card.getId()));
-        if (exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(gameData, entry)) return;
-        gameData.removeFromExile(entry.getPhysicalCard().getId());
-        CastOfferRounds.cast(gameData, entry);
-        gameData.stack.add(entry);
-
-        GameText.Builder targets = GameText.builder();
-        for (int i = 0; i < chosen.size(); i++) {
-            targets.text(i == 0 ? "" : ", ").append(getTargetDisplayName(gameData, chosen.get(i)));
-        }
-        GameText targetNames = targets.build();
-        spellCastFinalizer.becomesCast(gameData, SpellCastFinalizer.BecomesCast.of(entry, Zone.EXILE)
-                .exiledFrom(exiledEntry)
-                .logged(GameLog.builder().card(card).text(" targets ").text(targetNames).text(".").build()));
-        markCopyRiderCast(gameData, entry);
-
-        resumeAfterExileCast(gameData, ect.controllerId());
-    }
-
-    /**
-     * A queued copy cast with its targets chosen: what follows its cast ("if you do, you lose N life") is done once
-     * the queue finishes ({@link GameData#freeCastCopyRiders}, CR 608.2c).
-     */
-    private static void markCopyRiderCast(GameData gameData, StackEntry entry) {
-        gameData.freeCastCopyRiders.computeIfPresent(entry.getCard().getId(), (id, rider) -> rider.casted());
-        gameData.freeCastCopyRiders.computeIfPresent(entry.getPhysicalCard().getId(), (id, rider) -> rider.casted());
-    }
-
-    /**
-     * Resumes turn flow after a spell cast from exile has been placed on the stack (or fizzled).
-     * Improvisation Capstone casts a batch of exiled spells; a targeted one pauses for target
-     * selection, so resume casting the remainder of the queue before yielding priority.
-     */
-    private void resumeAfterExileCast(GameData gameData, UUID controllerId) {
-        exileFreeCastQueueSupport.castNextFromQueue(gameData, controllerId);
     }
 
     public void handleOpponentChosenSpellTarget(GameData gameData, UUID chosenId,
@@ -635,13 +322,6 @@ public class PermanentChoiceSpellHandlerService {
             positionOffset += targetCount;
         }
         throw new IllegalArgumentException("Unknown spell target position");
-    }
-
-    private boolean isValidSpellTarget(GameData gameData, Card card, List<CardEffect> spellEffects,
-                                       UUID targetId, UUID controllerId, int xValue) {
-        return EffectResolution.needsSpellTarget(spellEffects)
-                && targetLegalityService.checkSpellTargetOnStack(
-                        gameData, targetId, card.getTargetFilter(), controllerId, null, xValue).isEmpty();
     }
 
     /** The target {@code targetId} as the log names it: a face-down one only to the players who may look at it. */

@@ -16,6 +16,7 @@ import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import java.util.List;
 import java.util.UUID;
+import com.github.laxika.magicalvibes.service.spell.CastTargetSupport;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -29,7 +30,7 @@ import org.springframework.stereotype.Component;
 public class ExileTopUntilNonlandMayCastByDiscardEffectHandler implements NormalEffectHandlerBean {
 
     private final ExileService exileService;
-    private final ExileCastTargetSupport exileCastTargetSupport;
+    private final CastTargetSupport castTargetSupport;
     private final GameLogService gameLogService;
     private final ValidTargetService validTargetService;
 
@@ -76,7 +77,7 @@ public class ExileTopUntilNonlandMayCastByDiscardEffectHandler implements Normal
             return;
         }
 
-        if (hit.getMaxTargets() > 0 && !exileCastTargetSupport.hasLegalTargetSet(gameData, hit, controllerId)) {
+        if (hit.getMaxTargets() > 0 && !castTargetSupport.hasLegalTargetSet(gameData, hit, controllerId)) {
             gameLogService.append(gameData, GameLog.text(
                     playerName + " exiles cards until a nonland card is found, but " + hit.getName()
                             + " has no legal targets to cast it with."));

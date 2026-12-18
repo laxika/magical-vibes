@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.model.effect;
 
-import com.github.laxika.magicalvibes.model.FreeCastKickerOffer;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -42,14 +41,5 @@ class GenericBaseCostOfferTest {
         assertThat(offer.baseGenericCost()).isEqualTo(3);
         assertThat(offer.choiceGroupId()).isEqualTo(group);
         assertThat(new MayPlayExiledCardWithoutPayingManaCostEffect().baseGenericCost()).isZero();
-    }
-
-    @Test
-    @DisplayName("A paused exile cast asks for the {N} it was cast for")
-    void pausedCastsReadTheirBase() {
-        assertThat(new PayFreeCastCostIncreaseEffect.ExileCast(new FreeCastKickerOffer(false, false, false, true, 0, 3))
-                .baseGenericCost()).isEqualTo(3);
-        assertThat(new PayFreeCastCostIncreaseEffect.ExileCast(new FreeCastKickerOffer(false, false, false, true, 0))
-                .baseGenericCost()).isZero();
     }
 }

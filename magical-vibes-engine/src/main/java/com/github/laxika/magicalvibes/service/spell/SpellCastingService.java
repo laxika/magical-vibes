@@ -129,9 +129,6 @@ import com.github.laxika.magicalvibes.model.effect.CastSpellsFromGraveyardPermis
 import com.github.laxika.magicalvibes.model.effect.GrantTriggeredAbilityToCastSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeInsteadOfCommanderTaxEffect;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
-import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
-import com.github.laxika.magicalvibes.model.effect.DiscardHandCost;
-import com.github.laxika.magicalvibes.model.effect.LandDropCost;
 import com.github.laxika.magicalvibes.model.effect.PerpetuallyBecomeCreatureEffect;
 import com.github.laxika.magicalvibes.model.effect.PreventDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnControlledCreatureCost;
@@ -156,7 +153,6 @@ import com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromGraveya
 import com.github.laxika.magicalvibes.model.effect.SpellCastingAbilityGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.SpliceEffect;
 import com.github.laxika.magicalvibes.model.effect.SpreeAdditionalManaCost;
-import com.github.laxika.magicalvibes.model.effect.TieredManaCost;
 import com.github.laxika.magicalvibes.model.effect.TapAnyNumberOfPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.TapCreaturesForManaCost;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
@@ -233,7 +229,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
-import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 import java.util.function.ToIntFunction;
@@ -354,11 +349,6 @@ public class SpellCastingService {
     @org.springframework.beans.factory.annotation.Autowired
     @Lazy
     private DepartureService departureService;
-
-    @org.springframework.beans.factory.annotation.Autowired
-    @Lazy
-    private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport
-            freeCastCostAnnouncementSupport;
 
     @org.springframework.beans.factory.annotation.Autowired
     @Lazy
@@ -1029,68 +1019,8 @@ public class SpellCastingService {
     }
 
     /**
-     * Runs {@code beginChoice} with the card {@code sourceCardId} out of {@code sourceGraveyard} (null when the spell
-     * isn't cast from a graveyard): the spell has moved to the stack before its targets are chosen (CR 601.2a), an
-     * illegal target for itself (CR 115.5), though the cast flow leaves the card there until its cost is paid.
-     */
-    private static boolean beginGraveyardTargetChoiceWithoutCastCard(List<Card> sourceGraveyard, UUID sourceCardId,
-                                                                    BooleanSupplier beginChoice) {
-        int sourceIndex = -1;
-        Card castCard = null;
-        for (int i = 0; sourceGraveyard != null && i < sourceGraveyard.size(); i++) {
-            if (sourceGraveyard.get(i).getId().equals(sourceCardId)) {
-                sourceIndex = i;
-                castCard = sourceGraveyard.remove(i);
-                break;
-            }
-        }
-        try {
-            return beginChoice.getAsBoolean();
-        } finally {
-            if (castCard != null) {
-                sourceGraveyard.add(sourceIndex, castCard);
-            }
-        }
-    }
-
-    /**
-     * CR 601.2c, 608.2g: asks the caster of a spell cast while something resolves, prepared as {@code entry} and not
-     * yet paid for, for the graveyard cards it targets, as a cast from hand asks for them. Such a cast can't be stopped
-     * and made again, so the prepared spell waits in {@code graveyardTargetOperation.freeCastEntry}; the answer names
-     * the chosen cards on it and the cast goes on with its additional costs. Nothing is asked when its targets are
-     * already chosen, when it has none to choose this way, or when the choice can't begin. A spell cast from a
-     * graveyard it is still in is no candidate.
-     *
-     * @return whether the choice began and the cast waits for it
-     */
-    public boolean beginResolutionCastGraveyardTargetChoice(GameData gameData, StackEntry entry) {
-        if ((entry.getTargetCardIds() != null && !entry.getTargetCardIds().isEmpty())
-                || (entry.getTargetId() != null && entry.getTargetZone() == Zone.GRAVEYARD)) {
-            return false;
-        }
-        UUID castCardId = entry.getPhysicalCard() != null ? entry.getPhysicalCard().getId() : entry.getCard().getId();
-        List<Card> sourceGraveyard = entry.getSourceZone() != Zone.GRAVEYARD ? null
-                : gameData.playerGraveyards.values().stream()
-                .filter(graveyard -> graveyard.stream().anyMatch(c -> c.getId().equals(castCardId)))
-                .findFirst().orElse(null);
-        boolean began;
-        try {
-            began = beginGraveyardTargetChoiceWithoutCastCard(sourceGraveyard, castCardId,
-                    () -> beginZoneCastGraveyardTargetChoice(gameData, entry.getControllerId(), entry.getCard(),
-                            entry.getEffectsToResolve(), entry.getXValue(), entry.getTargetId(), true));
-        } catch (IllegalStateException noLegalTargets) {
-            return false;
-        }
-        if (began) {
-            gameData.graveyardTargetOperation.freeCastEntry = entry;
-        }
-        return began;
-    }
-
-    /**
      * Whether casting {@code card} with {@code effects} and {@code xValue} as X would ask {@code playerId} for graveyard
-     * card targets whose number is chosen as it is cast ({@link #beginResolutionCastGraveyardTargetChoice}), a target
-     * player's graveyard aside: it changes nothing. A spell that couldn't choose as many as it needs doesn't ask.
+     * card targets whose number is chosen as it is cast, a target player's graveyard aside: it changes nothing. A spell that couldn't choose as many as it needs doesn't ask.
      */
     public boolean choosesGraveyardTargetsAsCast(GameData gameData, UUID playerId, Card card,
                                                  List<CardEffect> effects, int xValue) {
@@ -3033,7 +2963,7 @@ public class SpellCastingService {
         } catch (CastStoppedForAlternativeCost stopped) {
             restoreAttemptedCardAfterFailedCast(gameData, sourceCards, attempted, cardIndex);
             com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice question =
-                    freeCastCostAnnouncementSupport.alternativeCostQuestion(gameData, player.getId(), stopped.face,
+                    castAnnouncer.alternativeCostQuestion(gameData, player.getId(), stopped.face,
                             stopped.zone, new com.github.laxika.magicalvibes.model.ChoiceContext
                                     .CastAlternativeCostChoice(announcedCast(gameData, player, request, attempted),
                                     stopped.face));
@@ -3071,7 +3001,7 @@ public class SpellCastingService {
 
     /**
      * Whether the cast of {@code physicalCard} as {@code face} from {@code zone} stops before it pays anything to ask
-     * which cost it pays ({@code FreeCastCostAnnouncementSupport.alternativeCostQuestion}, CR 601.2b, 118.9a): a cast an
+     * which cost it pays ({@link CastAnnouncer#alternativeCostQuestion}, CR 601.2b, 118.9a): a cast an
      * effect makes while it resolves ({@code castSource}) that pays its mana cost (not face down, not cast for nothing
      * or for another cost its permission or the exile it is cast from sets, nor for an alternative cost it already
      * names) and that has a {0} a permanent would apply by itself or an alternative cost a permanent offers it, asked
@@ -3090,7 +3020,7 @@ public class SpellCastingService {
                 && exileCostModifier.replacementManaCost() != null) {
             return false;
         }
-        return freeCastCostAnnouncementSupport.offersAlternativeCost(gameData, playerId, face, zone);
+        return castAnnouncer.offersAlternativeCost(gameData, playerId, face, zone);
     }
 
     /**
@@ -3454,7 +3384,8 @@ public class SpellCastingService {
     /**
      * The face {@code request} casts {@code card} as: its Adventure, the granted one when the cast names it
      * (CR 716.3), a modal double-faced card's back face when X names it (CR 712.8c), an aftermath card's aftermath
-     * half when cast from a graveyard through its flashback (CR 702.127a), else the card.
+     * half when cast from a graveyard through its flashback (CR 702.127a), the back face of a card the effect casting it
+     * casts transformed (CR 712.8a), else the card.
      */
     private Card castFace(GameData gameData, UUID playerId, CastRequest request, Card card) {
         if (card == null) {
@@ -3468,6 +3399,11 @@ public class SpellCastingService {
             return adventurerCard.getBackFaceCard();
         }
         if (card.isModalDoubleFaced() && card.getBackFaceCard() != null && request.xValue() == 1) {
+            return card.getBackFaceCard();
+        }
+        CastSource source = gameData.castSourceOf(playerId);
+        if (source != null && source.resolution() != null && source.resolution().castsTransformed()
+                && CastAnnouncer.transformedCharacteristics(card) != null) {
             return card.getBackFaceCard();
         }
         return card;
@@ -3756,14 +3692,19 @@ public class SpellCastingService {
         boolean selectingModalBackFace = physicalHandCard.isModalDoubleFaced()
                 && physicalHandCard.getBackFaceCard() != null
                 && effectiveXValue == 1;
-        // A cast transformed (CR 702.146a, More Than Meets the Eye) is its back face alone (CR 712.8c): its printed
-        // alternative cost says so, or the disturb cost of a cast from a graveyard.
+        // A cast transformed (CR 702.146a, More Than Meets the Eye) is its back face alone (CR 712.8a, 712.8c): its
+        // printed alternative cost says so, the disturb cost of a cast from a graveyard, or the effect casting it
+        // (a defeated Siege's, CR 310.12b).
+        boolean castingTransformedByEffect = castSource != null && castSource.resolution() != null
+                && castSource.resolution().castsTransformed()
+                && CastAnnouncer.transformedCharacteristics(physicalHandCard) != null;
         boolean castingTransformedAlternateCost = usingAlternateCost && readsCardPrintedAlternativeCost
                 && physicalHandCard.getCastingOption(AlternateHandCast.class)
                 .map(AlternateHandCast::castTransformed)
                 .orElse(false)
                 || chosenAlternativeCostSource == HandAlternativeCost.Source.DISTURB
-                && physicalHandCard.getBackFaceCard() != null;
+                && physicalHandCard.getBackFaceCard() != null
+                || castingTransformedByEffect;
         if (adventure && (physicalHandCard.getBackFaceCard() == null
                 || physicalHandCard.getCastingOption(AdventureCast.class).isEmpty())) {
             throw new IllegalStateException("Card does not have an Adventure face");
@@ -4038,7 +3979,8 @@ public class SpellCastingService {
         boolean playingModalBackLand = selectingModalBackFace
                 && preparedCard.getBackFaceCard().hasType(CardType.LAND);
         final Card card = adventure || playingModalBackLand ? preparedCard.getBackFaceCard()
-                : chosenAlternativeCostSource == HandAlternativeCost.Source.DISTURB && castingTransformedAlternateCost
+                : (chosenAlternativeCostSource == HandAlternativeCost.Source.DISTURB || castingTransformedByEffect)
+                && castingTransformedAlternateCost
                 ? preparedCard.createRuntimeCopyWithFace(preparedCard.getBackFaceCard())
                 : castingAftermathHalf ? preparedCard.createRuntimeCopyWithFace(preparedCard.graveyardCastHalf())
                 : preparedCard;
@@ -8106,6 +8048,11 @@ public class SpellCastingService {
         if (cast.adventure()) {
             spell.setCastWithAdventure(true);
         }
+        // A transforming double-faced card's back face is on the stack transformed (CR 712.8a), a modal one's isn't.
+        if (cast.castModalBackFace() && cast.physicalSourceCard() != null
+                && !cast.physicalSourceCard().isModalDoubleFaced()) {
+            spell.setCastTransformed(true);
+        }
         if (cast.kickerAnnounced()) {
             spell.setKicked(true);
         }
@@ -10976,59 +10923,11 @@ public class SpellCastingService {
     }
 
     /**
-     * The pool payment of a spell cast "without paying its mana cost" (CR 118.9): its total cost is {0} plus its cost
-     * increases, less its reductions (CR 601.2f), paid from the caster's mana pool with the spell's own mana
-     * restrictions. Its additional costs are paid by the cast flow itself. Returns {@code false}, paying nothing, when
-     * the pool can't cover the increase. A tax paid this way triggers what an opponent paying a tax triggers (Tax
-     * Taker), as a cast paying its mana cost does. A cast flow goes through
-     * {@code FreeCastCostIncreaseSupport.payOrAsk}, which first lets the caster activate mana abilities (CR 601.2g).
+     * Whether the caster's mana pool could pay the total cost of a spell cast "without paying its mana cost" (CR 118.9)
+     * or for {@code baseGenericCost} generic mana rather than its mana cost: that mana plus its cost increases, less
+     * its reductions, never less than {0} (CR 601.2f, 118.9d), those of its chosen targets {@code targetIds} included
+     * (Icefall Regent), with the spell's own mana restrictions. Pays nothing.
      */
-    public boolean payFreeCastCostIncreases(GameData gameData, UUID playerId, Card card, Zone sourceZone) {
-        return payFreeCastCostIncreases(gameData, playerId, card, sourceZone, 0);
-    }
-
-    /**
-     * As {@link #payFreeCastCostIncreases(GameData, UUID, Card, Zone)}, for a spell cast for {@code baseGenericCost}
-     * generic mana rather than its mana cost ("by paying {1}", CR 118.9): its total cost is that mana plus its cost
-     * increases, less its reductions, and never less than {0} (CR 601.2f, 118.9d).
-     */
-    public boolean payFreeCastCostIncreases(GameData gameData, UUID playerId, Card card, Zone sourceZone,
-                                            int baseGenericCost) {
-        return payFreeCastCostIncreases(gameData, playerId, card, sourceZone, baseGenericCost, List.of());
-    }
-
-    /**
-     * As {@link #payFreeCastCostIncreases(GameData, UUID, Card, Zone, int)}, for a spell whose targets
-     * {@code targetIds} are chosen: their targeting cost changes are part of its total cost (Icefall Regent,
-     * CR 601.2f), and a targeting tax paid is reported with the others.
-     */
-    public boolean payFreeCastCostIncreases(GameData gameData, UUID playerId, Card card, Zone sourceZone,
-                                            int baseGenericCost, List<UUID> targetIds) {
-        try {
-            int additionalCost = freeCastCostIncrease(gameData, playerId, card, sourceZone, baseGenericCost,
-                    targetIds);
-            payFreeCastManaPortion(gameData, playerId, card, sourceZone, additionalCost, true);
-            if (additionalCost > 0) {
-                notifyTaxPayment(gameData, playerId, card, 0, sourceZone, false, false, targetIds);
-            }
-            return true;
-        } catch (IllegalStateException unpayable) {
-            return false;
-        }
-    }
-
-    /** Whether {@link #payFreeCastCostIncreases} could pay the spell's cost increases now; pays nothing. */
-    public boolean canPayFreeCastCostIncreases(GameData gameData, UUID playerId, Card card, Zone sourceZone) {
-        return canPayFreeCastCostIncreases(gameData, playerId, card, sourceZone, 0);
-    }
-
-    /** As above, for a spell cast for {@code baseGenericCost} generic mana rather than its mana cost. */
-    public boolean canPayFreeCastCostIncreases(GameData gameData, UUID playerId, Card card, Zone sourceZone,
-                                               int baseGenericCost) {
-        return canPayFreeCastCostIncreases(gameData, playerId, card, sourceZone, baseGenericCost, List.of());
-    }
-
-    /** As above, for a spell whose targets {@code targetIds} are chosen, their targeting cost changes included. */
     public boolean canPayFreeCastCostIncreases(GameData gameData, UUID playerId, Card card, Zone sourceZone,
                                                int baseGenericCost, List<UUID> targetIds) {
         int additionalCost = freeCastCostIncrease(gameData, playerId, card, sourceZone, baseGenericCost, targetIds);
@@ -13306,15 +13205,12 @@ public class SpellCastingService {
     }
 
     /**
-     * Whether the cast session asks, or needs no answer for, every additional cost of {@code face} cast from outside
-     * its caster's hand: each of its costs is one the session asks ({@link #sessionAsksCastCost}); its kicker, of any
-     * cost, the session's kicker step offers and its costs step asks the objects of. A division of a spell's damage,
-     * prevention or counters among its targets (CR 601.2d) other than one {@link CastAnnouncer#sessionDivision}
-     * announces, kicked or not, has no session question yet, so such a spell isn't one.
+     * Whether the cast session announces everything a cast of {@code face} from outside its caster's hand chooses: its
+     * costs are each asked by the session's steps, and a division of a spell's damage, prevention or counters among its
+     * targets (CR 601.2d) must be one {@link CastAnnouncer#sessionDivision} announces, kicked or not.
      */
     public static boolean sessionAsksEveryCastCost(Card face) {
-        return sessionAnnouncesEveryDivision(face)
-                && face.getCastingCosts().stream().allMatch(cost -> sessionAsksCastCost(face, cost));
+        return sessionAnnouncesEveryDivision(face);
     }
 
     /**
@@ -13355,7 +13251,7 @@ public class SpellCastingService {
      * halves included (CR 709.3a).
      */
     public static boolean sessionAsksEveryCastCostOfEveryFace(Card card) {
-        for (SpellFace face : SpellFace.values()) {
+        for (SpellFace face : SpellFace.CASTABLE) {
             Card characteristics = CastAnnouncer.characteristics(card, face);
             if (characteristics != null && !sessionAsksEveryCastCost(characteristics)) {
                 return false;
@@ -13366,8 +13262,8 @@ public class SpellCastingService {
 
     /**
      * Whether the cast session casts {@code card} for an effect that resolves: a split card, which only the session
-     * casts (CR 709.3), or a card it asks every cost of every face of ({@link #sessionAsksEveryCastCostOfEveryFace}),
-     * a modal double-faced card's faces each judged alone (CR 712.8c).
+     * casts (CR 709.3), or a card it announces every choice of every face of
+     * ({@link #sessionAsksEveryCastCostOfEveryFace}), a modal double-faced card's faces each judged alone (CR 712.8c).
      */
     public static boolean sessionCasts(Card card) {
         return SplitCards.isSplitCard(card) || sessionAsksEveryCastCostOfEveryFace(card);
@@ -13379,55 +13275,6 @@ public class SpellCastingService {
                 || cost instanceof DiscardCardTypeCost discard && discard.count() == 1
                 || cost instanceof BeholdAndExileCost
                 || cost instanceof SacrificePermanentCost sacrifice && !sacrifice.multiple() && !sacrifice.optional();
-    }
-
-    /**
-     * Whether the cast session asks {@code cost}, an additional cost of {@code face}: one a stopped cast asks the
-     * object of ({@link #asksForUnnamedCost}); a spree or tiered cost, paid for the modes chosen (CR 702.172a,
-     * 702.183a); a cost paid any number of times, or once, in mana alone, as a multikicker, replicate or offspring is
-     * (CR 702.33c, 702.56a, 702.175a), a multikicker that buys a target with each payment among them; the card
-     * revealed from its caster's hand; delve (CR 702.66a); the permanents its costs step asks
-     * ({@link CastAnnouncer#asksPermanents}), and sacrificing every permanent of a kind; the graveyard and hand cards
-     * its costs step asks ({@link CastAnnouncer#asksCards}: graveyard exiles, evidence, discards of X or several, hand
-     * exiles), and the cards each payment of a repeatable cost exiles or discards (squad, CR 702.157a); a cost that
-     * takes no object (paying N or X life, X announced as the X step's, discarding at random or the whole hand,
-     * forgoing a land play); an "[A] or [B]" cost each side of which is life, mana, one of those that takes
-     * permanents, or one that takes cards, a forage among them (CR 701.61a); and the costs its costs step asks by what
-     * they choose ({@link CastAnnouncer#asksChosenObjects}: casualty, teamwork, waterbend, behold, a creature type, a
-     * creature or a card chosen, and the optional cost whose payment makes the spell choose every mode); and escalate
-     * and entwine, whose modes its modes step offers as its caster could pay for them and whose discards, taps and
-     * sacrifices its costs step asks (CR 702.42a, 702.120a), which {@link CastAnnouncer} asks.
-     */
-    private static boolean sessionAsksCastCost(Card face, CostEffect cost) {
-        return asksForUnnamedCost(cost)
-                || cost instanceof EscalateCost
-                || cost instanceof AnyOfCost anyOf && anyOf.alternatives().stream().allMatch(side ->
-                side instanceof PayManaCost || sessionAsksSide(face, side) || CastAnnouncer.asksCards(side, true))
-                || sessionAsksSide(face, cost)
-                || CastAnnouncer.asksCards(cost, false)
-                || CastAnnouncer.asksChosenObjects(face, cost)
-                || cost instanceof SacrificePermanentCost sacrifice && sacrifice.allForm()
-                || cost instanceof DiscardRandomCardCost
-                || cost instanceof DiscardHandCost
-                || cost instanceof LandDropCost
-                || cost instanceof SpreeAdditionalManaCost
-                || cost instanceof TieredManaCost
-                || cost instanceof DelveCost
-                || cost instanceof RevealCardFromHandCost
-                || cost instanceof RepeatableAdditionalManaCost repeatable
-                && (repeatable.repeatedGraveyardCardCount() == 0 || repeatable.repeatedHandCardCount() == 0);
-    }
-
-    /**
-     * Whether the cast session asks {@code cost}, an additional cost of {@code face} or a side of an "[A] or [B]" one:
-     * a life payment of N or of X ({@code CastAnnouncer} bounds X by the life its caster could pay, CR 119.4), a
-     * single sacrifice asked as the cast pays, or a cost whose permanents the costs step asks
-     * ({@link CastAnnouncer#asksPermanents}).
-     */
-    private static boolean sessionAsksSide(Card face, CostEffect cost) {
-        return cost instanceof PayLifeCost life && (life.amount() instanceof Fixed || life.amount() instanceof XValue)
-                || cost instanceof SacrificePermanentCost sacrifice && !sacrifice.multiple() && !sacrifice.optional()
-                || CastAnnouncer.asksPermanents(face, cost);
     }
 
     /**
@@ -13454,8 +13301,7 @@ public class SpellCastingService {
             }
         }
         List<CostEffect> costs = face.getCastingCosts();
-        if (costs.stream().noneMatch(SpellCastingService::asksForUnnamedCost) || !costs.stream()
-                .allMatch(cost -> asksForUnnamedCost(cost) || sessionAsksCastCost(face, cost))) {
+        if (costs.stream().noneMatch(SpellCastingService::asksForUnnamedCost)) {
             return null;
         }
         for (CostEffect cost : costs) {

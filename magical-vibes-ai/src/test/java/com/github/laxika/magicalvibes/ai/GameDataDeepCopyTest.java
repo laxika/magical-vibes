@@ -289,88 +289,16 @@ class GameDataDeepCopyTest {
     }
 
     @Test
-    @DisplayName("Deep copy keeps what free casts announced, the costs they still pay and their graveyard exile, independently")
-    void deepCopyKeepsFreeCastAnnouncementsIndependent() {
+    @DisplayName("Deep copy keeps the cost a resolution cast announced it pays, independently")
+    void deepCopyKeepsResolutionCastAlternativeCostIdsIndependent() {
         UUID cardId = UUID.randomUUID();
-        gd.freeCastAnnouncedCostWays.put(cardId, "Forage: sacrifice a Food");
         gd.resolutionCastAlternativeCostIds.put(cardId, "permanent-" + cardId);
-        gd.freeCastCostsLeftToPay.put(cardId,
-                List.of(new com.github.laxika.magicalvibes.model.effect.PayLifeCost(2)));
-        StackEntry paying = new StackEntry(
-                StackEntryType.CREATURE_SPELL, new GrizzlyBears(), player1.getId(), "Paying spell", List.of());
-        gd.graveyardTargetOperation.freeCastGraveyardExile =
-                new com.github.laxika.magicalvibes.model.GraveyardTargetOperationState.FreeCastGraveyardExileContext(
-                        paying, 2, true);
 
         GameData copy = gd.simulationCopy();
-        assertThat(copy.freeCastAnnouncedCostWays).containsEntry(cardId, "Forage: sacrifice a Food");
         assertThat(copy.resolutionCastAlternativeCostIds).containsEntry(cardId, "permanent-" + cardId);
-        assertThat(copy.freeCastCostsLeftToPay.get(cardId)).hasSize(1);
-        assertThat(copy.graveyardTargetOperation.freeCastGraveyardExile.count()).isEqualTo(2);
-        assertThat(copy.graveyardTargetOperation.freeCastGraveyardExile.forage()).isTrue();
-        assertThat(copy.graveyardTargetOperation.freeCastGraveyardExile.entry()).isNotSameAs(paying);
-        copy.freeCastAnnouncedCostWays.remove(cardId);
         copy.resolutionCastAlternativeCostIds.remove(cardId);
-        copy.freeCastCostsLeftToPay.remove(cardId);
 
-        assertThat(gd.freeCastAnnouncedCostWays).containsKey(cardId);
         assertThat(gd.resolutionCastAlternativeCostIds).containsKey(cardId);
-        assertThat(gd.freeCastCostsLeftToPay).containsKey(cardId);
-    }
-
-    @Test
-    @DisplayName("Deep copy keeps the revealed cards a free cast puts on the bottom once cast, independently")
-    void deepCopyKeepsRevealedCardsToBottomIndependent() {
-        UUID cardId = UUID.randomUUID();
-        GrizzlyBears revealed = new GrizzlyBears();
-        gd.freeCastRevealedCardsToBottom.put(cardId,
-                new GameData.RevealedCardsToBottom(player1.getId(), List.of(revealed)));
-
-        GameData copy = gd.simulationCopy();
-        assertThat(copy.freeCastRevealedCardsToBottom.get(cardId).cards()).containsExactly(revealed);
-        copy.freeCastRevealedCardsToBottom.remove(cardId);
-
-        assertThat(gd.freeCastRevealedCardsToBottom).containsKey(cardId);
-    }
-
-    @Test
-    @DisplayName("Deep copy keeps the X a free cast announced for its kicker, independently")
-    void deepCopyKeepsFreeCastKickerXIndependent() {
-        UUID cardId = UUID.randomUUID();
-        gd.freeCastKickerXValues.put(cardId, 2);
-
-        GameData copy = gd.simulationCopy();
-        assertThat(copy.freeCastKickerXValues).containsEntry(cardId, 2);
-        copy.freeCastKickerXValues.remove(cardId);
-
-        assertThat(gd.freeCastKickerXValues).containsEntry(cardId, 2);
-    }
-
-    @Test
-    @DisplayName("Deep copy keeps the free casts whose modes' mana was paid, independently")
-    void deepCopyKeepsModeManaPaidIdsIndependent() {
-        UUID cardId = UUID.randomUUID();
-        gd.freeCastModeManaPaidIds.add(cardId);
-
-        GameData copy = gd.simulationCopy();
-        assertThat(copy.freeCastModeManaPaidIds).contains(cardId);
-        copy.freeCastModeManaPaidIds.remove(cardId);
-
-        assertThat(gd.freeCastModeManaPaidIds).contains(cardId);
-    }
-
-    @Test
-    @DisplayName("Deep copy keeps what follows a queued copy's cast, independently")
-    void deepCopyKeepsCopyCastRidersIndependent() {
-        UUID copyId = UUID.randomUUID();
-        gd.freeCastCopyRiders.put(copyId, new GameData.CopyCastRider(player1.getId(), new GrizzlyBears(), 2, null, null, false));
-
-        GameData copy = gd.simulationCopy();
-        assertThat(copy.freeCastCopyRiders.get(copyId).lifeLoss()).isEqualTo(2);
-        copy.freeCastCopyRiders.put(copyId, copy.freeCastCopyRiders.get(copyId).casted());
-        copy.freeCastCopyRiders.remove(copyId);
-
-        assertThat(gd.freeCastCopyRiders.get(copyId).cast()).isFalse();
     }
 
     @Test

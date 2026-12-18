@@ -1,6 +1,10 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.LifeCastingCost;
+import com.github.laxika.magicalvibes.model.ManaCastingCost;
+import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastRequest;
@@ -82,10 +86,7 @@ import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExileCastTargetSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
@@ -135,9 +136,8 @@ public class CastAnnouncer {
 
     @Autowired @Lazy private SpellCastingService spellCastingService;
     @Autowired @Lazy private ExileFreeCastQueueSupport exileFreeCastQueueSupport;
-    @Autowired @Lazy private FreeCastCostAnnouncementSupport freeCastCostAnnouncementSupport;
-    @Autowired @Lazy private FreeCastTargetSupport freeCastTargetSupport;
-    @Autowired @Lazy private ExileCastTargetSupport exileCastTargetSupport;
+    @Autowired @Lazy private CastPayability castPayability;
+    @Autowired @Lazy private CastTargetSupport castTargetSupport;
     @Autowired @Lazy private AdditionalSpellCostService additionalSpellCostService;
     @Autowired @Lazy private CastingCostService castingCostService;
     @Autowired @Lazy private CastCosts castCosts;
@@ -152,8 +152,7 @@ public class CastAnnouncer {
     @Autowired @Lazy private ValidTargetService validTargetService;
     @Autowired @Lazy private PlayerInputService playerInputService;
     @Autowired @Lazy private com.github.laxika.magicalvibes.service.battlefield.GameQueryService gameQueryService;
-    @Autowired @Lazy private com.github.laxika.magicalvibes.service.cast.CastingPermissionService
-            castingPermissionService;
+    @Autowired @Lazy private CastingPermissionService castingPermissionService;
 
     /**
      * Announces the face {@code card} is cast as, before it moves (CR 712.8b): of the faces the effect lets it be cast
@@ -178,7 +177,7 @@ public class CastAnnouncer {
         for (SpellFace face : SpellFace.values()) {
             Card characteristics = characteristics(card, face);
             if (characteristics != null && !characteristics.hasType(CardType.LAND)
-                    && (resolution == null || resolution.allows(face))
+                    && (resolution == null ? SpellFace.CASTABLE.contains(face) : resolution.allows(face))
                     && faceMayBeCast(gameData, player.getId(), characteristics, source.zone())) {
                 faces.put("Cast " + characteristics.getName(), face.ordinal());
             }
@@ -199,14 +198,11 @@ public class CastAnnouncer {
 
     /**
      * Whether {@code face}, the characteristics a spell is cast with, may be cast from {@code zone} while an effect
-     * resolves: no zone restriction (a card cast only from a graveyard), casting prohibition or "cast only during"
-     * restriction stops it (CR 601.3).
+     * resolves: nothing prohibits it ({@link CastingPermissionService#canCastDuringResolution(GameData, UUID, Card,
+     * Zone)}, CR 601.3) and its additional costs that take objects or life could be paid.
      */
     private boolean faceMayBeCast(GameData gameData, UUID playerId, Card face, Zone zone) {
-        return (zone == Zone.GRAVEYARD || !face.isCastOnlyFromGraveyard())
-                && gameQueryService.canCastSpellFromZone(gameData, face, zone, playerId)
-                && castingPermissionService.canCastDuringResolution(gameData, playerId, face)
-                && castingPermissionService.canCastWithSpellTimingRestriction(gameData, playerId, face)
+        return castingPermissionService.canCastDuringResolution(gameData, playerId, face, zone)
                 && additionalCostsPayable(gameData, playerId, face);
     }
 
@@ -247,7 +243,7 @@ public class CastAnnouncer {
         switch (face) {
             case ADVENTURE -> builder.adventure(true);
             case BACK_FACE -> builder.xValue(1);
-            case CARD -> { }
+            case CARD, TRANSFORMED -> { }
             case FIRST_HALF, SECOND_HALF -> throw new IllegalArgumentException("A split card's half is a mode");
         }
         return builder.build();
@@ -256,7 +252,7 @@ public class CastAnnouncer {
     /**
      * The characteristics {@code card} is cast with as {@code face}, or {@code null} when it has no such face: a split
      * card's half has that half's characteristics alone (CR 709.3b), and the card cast as itself both halves'
-     * (CR 702.102b).
+     * (CR 702.102b); a transforming double-faced card cast transformed its back face's (CR 712.8a).
      */
     public static Card characteristics(Card card, SpellFace face) {
         return switch (face) {
@@ -265,7 +261,19 @@ public class CastAnnouncer {
             case BACK_FACE -> CastingPermissionService.modalBackFaceSpellCharacteristics(card);
             case FIRST_HALF -> splitHalf(card, 0);
             case SECOND_HALF -> splitHalf(card, 1);
+            case TRANSFORMED -> transformedCharacteristics(card);
         };
+    }
+
+    /**
+     * The characteristics {@code card} is cast with transformed, its back face up (CR 712.8a): the card's identity with
+     * its back face's characteristics alone; {@code null} for a card that isn't a transforming double-faced card (a
+     * modal double-faced card, an adventurer card, a single-faced card).
+     */
+    public static Card transformedCharacteristics(Card card) {
+        Card backFace = card.getBackFaceCard();
+        return backFace != null && !card.isModalDoubleFaced() && card.getCastingOption(AdventureCast.class).isEmpty()
+                ? card.createRuntimeCopyWithFace(backFace) : null;
     }
 
     /**
@@ -274,7 +282,7 @@ public class CastAnnouncer {
      */
     public static Set<SpellFace> facesWhere(Card card, Predicate<Card> admits) {
         Set<SpellFace> faces = EnumSet.noneOf(SpellFace.class);
-        for (SpellFace face : SpellFace.values()) {
+        for (SpellFace face : SpellFace.CASTABLE) {
             Card characteristics = characteristics(card, face);
             if (characteristics != null && admits.test(characteristics)) {
                 faces.add(face);
@@ -322,7 +330,7 @@ public class CastAnnouncer {
             return withModes(request, modal, List.of(0));
         }
         ChooseOneEffect castModal = modalAsCast(gameData, face, modal, gameData.castSourceOf(playerId));
-        if (request.isOpen(CastStep.KICKER) && FreeCastCostAnnouncementSupport.kickerChangesModeCount(face)) {
+        if (request.isOpen(CastStep.KICKER) && CastPayability.kickerChangesModeCount(face)) {
             KickerEffect kicker = gameData.kickerOf(face);
             if (kicker != null && offersKicker(gameData, playerId, gameData.castingSourceZone(playerId), physicalCard,
                     face, kicker, paysManaCost(gameData, playerId, physicalCard))) {
@@ -632,7 +640,7 @@ public class CastAnnouncer {
         ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
         return new ManaCost(cost == null || cost.isBlank() ? "{0}" : cost).canPay(potential,
                 spendContext(gameData, playerId, potential, half, resolution), 0, modifier)
-                || price == null && freeCastCostAnnouncementSupport.offersAlternativeCost(gameData, playerId, half,
+                || price == null && offersAlternativeCost(gameData, playerId, half,
                 zone);
     }
 
@@ -824,7 +832,7 @@ public class CastAnnouncer {
                             xValue);
                 }
             } else if (needsTarget(prepared, effects)) {
-                List<UUID> candidates = exileCastTargetSupport.firstSlotCandidates(gameData, prepared, effects,
+                List<UUID> candidates = castTargetSupport.firstSlotCandidates(gameData, prepared, effects,
                         playerId);
                 if (candidates.isEmpty() && choosesUpToZeroTargets(prepared, xValue)) {
                     // "Up to N targets" with nothing to target is cast with none, unasked (CR 601.2c).
@@ -842,14 +850,14 @@ public class CastAnnouncer {
                 boolean hasLegalTargets = paymentsSetTargets(prepared)
                         ? legalTargetCount(gameData, playerId, prepared, xValue, request.kicked()) >= xValue
                         : prepared.getMaxTargets() > 1
-                        ? exileCastTargetSupport.hasLegalTargetSet(gameData, prepared, playerId,
+                        ? castTargetSupport.hasLegalTargetSet(gameData, prepared, playerId,
                         modal ? request.xValue() : null)
                         : !candidates.isEmpty();
                 if (!hasLegalTargets) {
                     throw new IllegalStateException("The spell has no legal target");
                 }
                 int targetX = xValue;
-                throw new CastStepStop(request, cast -> freeCastTargetSupport.begin(gameData, playerId,
+                throw new CastStepStop(request, cast -> castTargetSupport.begin(gameData, playerId,
                         new PermanentChoiceContext.CastStepTargets(cast), prepared, effects, targetX,
                         cast.request().kicked(), candidates, "Choose a target for " + face.getName() + "."));
             }
@@ -1538,7 +1546,7 @@ public class CastAnnouncer {
         List<UUID> permanents = gameQueryService.choosablePermanentIds(gameData, valid.validPermanentIds());
         List<UUID> players = valid.validPlayerIds();
         if (!ownTargets && divisionBesideOtherTargets(prepared, division)) {
-            Set<UUID> leavingALegalSet = Set.copyOf(freeCastTargetSupport.castableTargets(gameData, prepared, effects,
+            Set<UUID> leavingALegalSet = Set.copyOf(castTargetSupport.castableTargets(gameData, prepared, effects,
                     playerId, xValue, request.kicked(), List.of()));
             permanents = permanents.stream().filter(leavingALegalSet::contains).toList();
             players = players.stream().filter(leavingALegalSet::contains).toList();
@@ -1590,16 +1598,16 @@ public class CastAnnouncer {
                                           int xValue) {
         String prompt = "Choose a target for " + face.getName() + ".";
         if (prepared.getEffectTargetIndex(division) < 0) {
-            List<UUID> candidates = exileCastTargetSupport.firstSlotCandidates(gameData, prepared, effects, playerId);
+            List<UUID> candidates = castTargetSupport.firstSlotCandidates(gameData, prepared, effects, playerId);
             if (candidates.isEmpty()) {
                 throw new IllegalStateException("The spell has no legal target");
             }
-            throw new CastStepStop(request, cast -> freeCastTargetSupport.begin(gameData, playerId,
+            throw new CastStepStop(request, cast -> castTargetSupport.begin(gameData, playerId,
                     new PermanentChoiceContext.CastStepTargets(cast), prepared, effects, xValue,
                     cast.request().kicked(), candidates, prompt));
         }
         List<UUID> divided = List.copyOf(request.damageAssignments().keySet());
-        throw new CastStepStop(request, cast -> freeCastTargetSupport.beginAfterFirstGroup(gameData, playerId,
+        throw new CastStepStop(request, cast -> castTargetSupport.beginAfterFirstGroup(gameData, playerId,
                 new PermanentChoiceContext.CastStepTargets(cast), prepared, effects, xValue, cast.request().kicked(),
                 divided));
     }
@@ -1776,8 +1784,8 @@ public class CastAnnouncer {
                 continue;
             }
             Map<String, Integer> answers = new LinkedHashMap<>();
-            for (FreeCastCostAnnouncementSupport.CostWay way
-                    : freeCastCostAnnouncementSupport.payableWays(gameData, playerId, face, anyOf)) {
+            for (CastPayability.CostWay way
+                    : castPayability.payableWays(gameData, playerId, face, anyOf)) {
                 int side = anyOf.alternatives().indexOf(way.alternative());
                 if (side >= 0 && !answers.containsValue(side) && !(way.alternative() instanceof PayManaCost)) {
                     answers.put(AdditionalSpellCostService.alternativeLabel(way.alternative()), side);
@@ -1923,7 +1931,7 @@ public class CastAnnouncer {
                                               CastRequest request, CastCosts.PayableCost part, KickerEffect kicker) {
         CostKey key = part.key();
         String forKicker = " for the kicker of " + face.getName() + ".";
-        CostEffect cost = FreeCastCostAnnouncementSupport.nonManaKickerCosts(kicker).stream()
+        CostEffect cost = CastPayability.nonManaKickerCosts(kicker).stream()
                 .filter(candidate -> switch (part.action()) {
                     case SACRIFICE -> candidate instanceof SacrificePermanentCost;
                     case TAP -> candidate instanceof TapMultiplePermanentsCost;
@@ -2532,7 +2540,7 @@ public class CastAnnouncer {
      */
     private CastRequest announceForage(GameData gameData, UUID playerId, Card physicalCard, Card face,
                                        CastRequest request, CostKey key, ForageCost forage) {
-        List<UUID> foods = freeCastCostAnnouncementSupport.foodCandidates(gameData, playerId, forage);
+        List<UUID> foods = castPayability.foodCandidates(gameData, playerId, forage);
         List<Card> cards = additionalSpellCostService.costCardCandidates(gameData, playerId, physicalCard.getId(),
                 forage);
         int count = ForageCost.GRAVEYARD_CARD_COUNT;
@@ -2586,7 +2594,7 @@ public class CastAnnouncer {
             case ReturnPermanentToHandCost returned -> !returned.anyController() && returned.count() == 1;
             case PutCounterOnControlledCreatureCost counters -> (counters.amount() instanceof Fixed
                     || counters.amount() instanceof XValue && face.getXValueCap() != null)
-                    && !counters.equals(FreeCastCostAnnouncementSupport.optionalAllModesCost(face));
+                    && !counters.equals(CastPayability.optionalAllModesCost(face));
             case ExilePermanentCost ignored -> true;
             default -> false;
         };
@@ -2718,7 +2726,7 @@ public class CastAnnouncer {
     /** Stops the cast to ask whether {@code face}'s {@code kicker} is paid. */
     private void askKicker(GameData gameData, UUID playerId, Card face, KickerEffect kicker, CastRequest request) {
         Map<String, Integer> answers = new LinkedHashMap<>();
-        answers.put("Pay the kicker cost (" + FreeCastCostAnnouncementSupport.kickerWords(kicker, kicker.cost())
+        answers.put("Pay the kicker cost (" + CastPayability.kickerWords(kicker, kicker.cost())
                 + ")", 1);
         answers.put("Don't pay the kicker cost", 0);
         throw new CastStepStop(request, cast -> interactionHandlerRegistry.begin(gameData,
@@ -2824,8 +2832,8 @@ public class CastAnnouncer {
      */
     private boolean offersKicker(GameData gameData, UUID playerId, Zone zone, Card physicalCard, Card face,
                                  KickerEffect kicker, boolean paysManaCost) {
-        if (!freeCastTargetSupport.kickedTargetsExist(gameData, face, playerId)
-                || !FreeCastCostAnnouncementSupport.nonManaKickerCosts(kicker).stream().allMatch(cost ->
+        if (!castTargetSupport.kickedTargetsExist(gameData, face, playerId)
+                || !CastPayability.nonManaKickerCosts(kicker).stream().allMatch(cost ->
                 additionalSpellCostService.alternativeSatisfiable(gameData, playerId, face, cost, true))) {
             return false;
         }
@@ -2844,9 +2852,9 @@ public class CastAnnouncer {
                 ? com.github.laxika.magicalvibes.model.AnyManaSpending.ANY_TYPE
                 : com.github.laxika.magicalvibes.model.AnyManaSpending.NONE;
         if (!(paysManaCost
-                ? freeCastCostAnnouncementSupport.kickerPayableWithManaCost(gameData, playerId, face, zone, kicker,
+                ? castPayability.kickerPayableWithManaCost(gameData, playerId, face, zone, kicker,
                 spending)
-                : freeCastCostAnnouncementSupport.kickerPayable(gameData, playerId, face, zone, kicker))) {
+                : castPayability.kickerPayable(gameData, playerId, face, zone, kicker))) {
             return false;
         }
         String paid = paidMana(gameData, face, true, source, physicalCard.getId());
@@ -2990,5 +2998,90 @@ public class CastAnnouncer {
                 card.isEnchantPlayer())
                 || EffectResolution.needsSpellTarget(effects)
                 || EffectResolution.requiresTargetOnlyThroughTargetGroup(card, effects, card.getTargetFilter());
+    }
+
+    /**
+     * Whether {@code playerId}'s cast of {@code card} from {@code zone} that pays its mana cost has another cost to
+     * name instead ({@link #alternativeCostQuestion}): a {0} a permanent, an emblem or an effect would apply by itself
+     * (As Foretold), or an alternative cost they could pay through its mana payment.
+     */
+    public boolean offersAlternativeCost(GameData gameData, UUID playerId, Card card, Zone zone) {
+        return castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, card, zone)
+                || !castingCostService.payableManaPaymentAlternativeCosts(gameData, playerId, card, zone,
+                potentialManaService.buildManaWindowPool(gameData, playerId)).isEmpty();
+    }
+
+    /**
+     * The question naming the cost {@code playerId}'s cast of {@code card} from {@code zone} pays, answered through
+     * {@code context}: the {0} a permanent, an emblem or an effect would apply by itself
+     * ({@link HandAlternativeCost#FREE_CAST_ID}), its mana cost ({@link HandAlternativeCost#MANA_COST_ID}, which declines
+     * that free cast, greyed out when the mana the caster has and could make doesn't pay it) or each alternative cost
+     * they could pay through its mana payment ({@link CastingCostService#payableManaPaymentAlternativeCosts});
+     * null when there is neither a free cast nor such an alternative cost.
+     */
+    public PendingInteraction.ColorChoice alternativeCostQuestion(GameData gameData, UUID playerId, Card card,
+                                                                  Zone zone, ChoiceContext context) {
+        ManaPool manaWindow = potentialManaService.buildManaWindowPool(gameData, playerId);
+        List<HandAlternativeCost> alternatives = castingCostService.payableManaPaymentAlternativeCosts(gameData,
+                playerId, card, zone, manaWindow);
+        boolean free = castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, card, zone);
+        if (alternatives.isEmpty() && !free) {
+            return null;
+        }
+        String manaCost = gameData.baseManaCostOf(card);
+        List<ChoiceOption> options = new ArrayList<>();
+        if (free) {
+            options.add(new ChoiceOption(HandAlternativeCost.FREE_CAST_ID, freeCastLabel(gameData, playerId, card,
+                    zone)));
+        }
+        options.add(new ChoiceOption(HandAlternativeCost.MANA_COST_ID,
+                GameText.plain("Mana cost " + (manaCost == null || manaCost.isEmpty() ? "{0}" : manaCost))));
+        for (HandAlternativeCost alternative : alternatives) {
+            options.add(new ChoiceOption(alternative.id(), alternativeCostLabel(gameData, alternative)));
+        }
+        List<String> disabled = manaCostPayable(gameData, playerId, card, zone, manaCost)
+                ? List.of() : List.of(HandAlternativeCost.MANA_COST_ID);
+        return new PendingInteraction.ColorChoice(playerId, null, null, context, options,
+                GameText.builder().text("Choose the cost to pay for ").ref(FaceDownVisibility.ref(gameData, card))
+                        .text(".").build(), disabled);
+    }
+
+    /**
+     * What a player reads for {@code alternative}: the permanent that offers it and what it pays (its mana, or the life
+     * or energy it pays), or the life a "next spell" permission lets them pay.
+     */
+    public GameText alternativeCostLabel(GameData gameData, HandAlternativeCost alternative) {
+        String payment = alternative.energyPayment() > 0 ? "pay " + alternative.energyPayment() + " energy"
+                : alternative.cast().getCost(LifeCastingCost.class).map(life -> "pay " + life.amount() + " life")
+                .orElseGet(() -> alternative.cast().getCost(ManaCastingCost.class)
+                        .map(ManaCastingCost::manaCost).orElse(""));
+        Permanent source = alternative.sourcePermanentId() == null ? null
+                : gameQueryService.findPermanentById(gameData, alternative.sourcePermanentId());
+        if (source == null) {
+            return GameText.plain(Character.toUpperCase(payment.charAt(0)) + payment.substring(1));
+        }
+        return GameText.builder().ref(FaceDownVisibility.ref(gameData, source)).text(": " + payment).build();
+    }
+
+    /** What a player reads for the free cast {@code card} would get: the permanent that offers it, and {0}. */
+    private GameText freeCastLabel(GameData gameData, UUID playerId, Card card, Zone zone) {
+        Permanent source = castingCostService.freeCastSourcePermanent(gameData, playerId, card, zone);
+        if (source == null) {
+            return GameText.plain("Without paying its mana cost {0}");
+        }
+        return GameText.builder().ref(FaceDownVisibility.ref(gameData, source)).text(": {0}").build();
+    }
+
+    /**
+     * Whether the mana {@code playerId} has and could make pays {@code manaCost}, {@code card}'s mana cost, with its
+     * cost changes for a cast from {@code zone} (CR 601.2f).
+     */
+    private boolean manaCostPayable(GameData gameData, UUID playerId, Card card, Zone zone, String manaCost) {
+        ManaCost cost = new ManaCost(manaCost == null || manaCost.isEmpty() ? "{0}" : manaCost);
+        int modifier = castingCostService.getCastCostModifier(gameData, playerId, card, 0, zone);
+        cost = modifier >= 0 ? cost.increasedBy(new ManaCost("{" + modifier + "}"))
+                : cost.reducedBy(new ManaCost("{" + -modifier + "}"));
+        return castPayability.manaPayableWithManaAbilities(gameData, playerId,
+                new ManaPaidFor.Spell(card).withCast(ManaPaidFor.CastFacts.from(zone)), cost);
     }
 }
