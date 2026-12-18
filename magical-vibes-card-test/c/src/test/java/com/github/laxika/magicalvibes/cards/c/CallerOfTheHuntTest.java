@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.d.DeadlyInsect;
 import com.github.laxika.magicalvibes.cards.f.FreshVolunteers;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -14,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({CallerOfTheHunt.class, DeadlyInsect.class, FreshVolunteers.class})
+@CardUsed({CallerOfTheHunt.class, DeadlyInsect.class, FreshVolunteers.class, BloodbraidElf.class})
 class CallerOfTheHuntTest extends BaseCardTest {
 
     @Test
@@ -94,5 +98,30 @@ class CallerOfTheHuntTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreatureWithChosenType(player1, 0, CardSubtype.FOREST))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("A cascade cast asks the creature type, the most common one offered first")
+    void cascadeCastAsksCreatureType() {
+        harness.addToBattlefield(player1, new DeadlyInsect());
+        harness.addToBattlefield(player2, new DeadlyInsect());
+        cascadeInto(new CallerOfTheHunt());
+
+        assertThat(harness.optionLabels(player1).getFirst()).isEqualTo(CardSubtype.INSECT.name());
+        harness.handleListChoice(player1, CardSubtype.INSECT.name());
+        harness.passBothPriorities();
+
+        Permanent caller = findPermanent(player1, "Caller of the Hunt");
+        assertThat(gqs.getEffectivePower(gd, caller)).isEqualTo(2);
+        assertThat(gqs.getEffectiveToughness(gd, caller)).isEqualTo(2);
+    }
+
+    private void cascadeInto(com.github.laxika.magicalvibes.model.Card card) {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setLibrary(player1, List.of(card));
+        harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
     }
 }

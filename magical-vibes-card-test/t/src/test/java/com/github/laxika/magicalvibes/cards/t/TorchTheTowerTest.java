@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.t;
 
 import com.github.laxika.magicalvibes.cards.a.AshiokWickedManipulator;
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.c.CandyGrapple;
 import com.github.laxika.magicalvibes.cards.e.EdgewallPack;
 import com.github.laxika.magicalvibes.cards.f.FranticFirebolt;
@@ -18,6 +19,7 @@ import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -27,7 +29,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({TorchTheTower.class, EdgewallPack.class, PropheticPrism.class, Island.class,
         AshiokWickedManipulator.class, CandyGrapple.class, Gingerbrute.class, UpTheBeanstalk.class,
-        SafePassage.class, FranticFirebolt.class, HarmsWay.class})
+        SafePassage.class, FranticFirebolt.class, HarmsWay.class, BloodbraidElf.class})
 class TorchTheTowerTest extends BaseCardTest {
 
     @Test
@@ -298,5 +300,30 @@ class TorchTheTowerTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player2, "Edgewall Pack");
         harness.assertNotInGraveyard(player2, "Edgewall Pack");
         assertThat(gd.exiledCards).anyMatch(entry -> entry.card().getId().equals(target.getCard().getId()));
+    }
+
+    @Test
+    @DisplayName("Cast by cascade, its bargain is offered and the artifact it sacrifices is asked")
+    void cascadeCastAsksWhichPermanentToBargain() {
+        Permanent sacrificed = harness.addToBattlefieldAndReturn(player1, new PropheticPrism());
+        Permanent kept = harness.addToBattlefieldAndReturn(player1, new PropheticPrism());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new EdgewallPack());
+        harness.setLibrary(player1, List.of(new TorchTheTower(), new Island()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        harness.handleListChoice(player1,
+                "Pay the kicker cost (sacrifice an artifact, enchantment, or token)");
+        harness.handlePermanentChosen(player1, target.getId());
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+                .containsExactlyInAnyOrder(sacrificed.getId(), kept.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(sacrificed.getId()));
+
+        assertThat(gd.stack.getLast().getCard()).isInstanceOf(TorchTheTower.class);
+        assertThat(gd.stack.getLast().isKicked()).isTrue();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(kept).doesNotContain(sacrificed);
     }
 }

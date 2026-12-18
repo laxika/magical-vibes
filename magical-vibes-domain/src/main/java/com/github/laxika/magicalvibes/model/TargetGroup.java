@@ -102,6 +102,12 @@ public final class TargetGroup {
                 giftPromisedMinTargets, index, dynamicMinTargets, dynamicMaxTargets, xScaled, scope);
     }
 
+    /** This group taking exactly {@code count} targets, kicked or not. */
+    TargetGroup withCount(int count) {
+        return new TargetGroup(filter, kickedFilter, count, count, count, count, count, index, null, null, xScaled,
+                distinctScope);
+    }
+
     /** This group at position {@code newIndex} of another card's groups, without a mode scope. */
     TargetGroup atIndex(int newIndex) {
         return new TargetGroup(filter, kickedFilter, minTargets, maxTargets, kickedMinTargets, kickedMaxTargets,

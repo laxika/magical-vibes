@@ -1864,74 +1864,6 @@ public class GameData {
      */
     public final Map<UUID, AlternativeCostPayment> alternativeCostPaymentsAfterTargets = new ConcurrentHashMap<>();
 
-    /**
-     * Graveyard casts whose spell paused for its graveyard card targets, its mana or an additional cost once its other
-     * targets were chosen, by the id of the card being cast: the paused cast finishes as the graveyard cast it is, copied,
-     * followed by its "if you do" and its target triggers, once it goes on the stack (CR 601.2c, 601.2h, 601.2i).
-     */
-    public final Map<UUID, PausedGraveyardCast> pausedGraveyardCasts = new ConcurrentHashMap<>();
-
-    /**
-     * A graveyard cast paused before it was put on the stack ({@link #pausedGraveyardCasts}).
-     *
-     * @param cast       the graveyard cast's target choice, naming what follows its cast
-     * @param targetName how its targets chosen before the pause are logged; null for a cast that chose none
-     * @param manaUnpaid whether the mana it is cast for (its mana cost, a chosen tier or kicker) is still to be paid,
-     *                   once all its targets are chosen and mana abilities may be activated (CR 601.2c, 601.2g,
-     *                   601.2h)
-     * @param poolBeforeMana its caster's mana pool as it was before the cast first paid mana (that mana, or the cost
-     *                       increases of a cast without paying its mana cost), given back to them if the cast can't be
-     *                       finished (CR 734.1); null while it has paid none
-     * @param manaPaymentTriggers the abilities paying that mana triggered (a tax paid, Tax Taker), taken off the stack
-     *                            if the cast can't be finished, as nothing triggers from an undone action (CR 734.1)
-     * @param lifePaid the life its caster lost paying that mana (Phyrexian mana, black mana paid with life), given back
-     *                 to them if the cast can't be finished (CR 734.1)
-     */
-    public record PausedGraveyardCast(PermanentChoiceContext.GraveyardCastSpellTarget cast, GameText targetName,
-                                      boolean manaUnpaid, ManaPool poolBeforeMana,
-                                      List<StackEntry> manaPaymentTriggers, int lifePaid) {
-
-        public PausedGraveyardCast(PermanentChoiceContext.GraveyardCastSpellTarget cast, GameText targetName,
-                                   boolean manaUnpaid) {
-            this(cast, targetName, manaUnpaid, null, List.of(), 0);
-        }
-
-        /**
-         * This paused cast with its mana paid out of {@code poolBeforeMana} and {@code lifePaid} life, the payment
-         * triggering {@code manaPaymentTriggers}. A pool recorded by an earlier payment ({@link #withCostIncreasePaid})
-         * is kept.
-         */
-        public PausedGraveyardCast withManaPaid(ManaPool poolBeforeMana, List<StackEntry> manaPaymentTriggers,
-                                                int lifePaid) {
-            return new PausedGraveyardCast(cast, targetName, false,
-                    this.poolBeforeMana != null ? this.poolBeforeMana : poolBeforeMana,
-                    withTriggers(manaPaymentTriggers), this.lifePaid + lifePaid);
-        }
-
-        /**
-         * This paused cast with the cost increases of a cast without paying its mana cost paid out of
-         * {@code poolBeforeIncrease}, the payment triggering {@code paymentTriggers}; a pool recorded by an earlier
-         * payment is kept.
-         */
-        public PausedGraveyardCast withCostIncreasePaid(ManaPool poolBeforeIncrease, List<StackEntry> paymentTriggers) {
-            return new PausedGraveyardCast(cast, targetName, manaUnpaid,
-                    poolBeforeMana != null ? poolBeforeMana : poolBeforeIncrease, withTriggers(paymentTriggers),
-                    lifePaid);
-        }
-
-        /** This paused cast, its mana payment having triggered {@code manaPaymentTriggers}. */
-        public PausedGraveyardCast withManaPaymentTriggers(List<StackEntry> manaPaymentTriggers) {
-            return new PausedGraveyardCast(cast, targetName, manaUnpaid, poolBeforeMana, manaPaymentTriggers,
-                    lifePaid);
-        }
-
-        private List<StackEntry> withTriggers(List<StackEntry> moreTriggers) {
-            List<StackEntry> triggers = new ArrayList<>(manaPaymentTriggers);
-            triggers.addAll(moreTriggers);
-            return List.copyOf(triggers);
-        }
-    }
-
     /** Cards whose kicker was accepted for the free cast in progress; the spell enters the stack kicked. */
     public final Set<UUID> freeCastKickedIds = ConcurrentHashMap.newKeySet();
 
@@ -2418,9 +2350,8 @@ public class GameData {
                     ActivationCostReplay, SpellCastReplay, TurnFaceUpReplay,
                     GraveyardAbilityCostReplay, HandAbilityCostReplay, InteractionAnswerReplay,
                     HandAbilityActivationReplay, AttackDeclarationReplay, BlockDeclarationReplay,
-                    ActivationRequestReplay, ManaAbilityLifeCostReplay, MayPaymentReplay, MadnessConvokeReplay,
-                    PlotReplay, FreeCastLifeCostReplay,
-                    AlternativeCostAfterTargetsReplay {
+                    ActivationRequestReplay, ManaAbilityLifeCostReplay, MayPaymentReplay,
+                    PlotReplay, FreeCastLifeCostReplay {
     }
 
     /**
@@ -2430,32 +2361,11 @@ public class GameData {
      * {@code preResolvedSource} tells whether the request named it directly rather than by its battlefield index.
      */
     /**
-     * An accepted "you may cast it" (a madness cast, an artifact cast by paying life equal to its mana value) stopped
+     * An accepted "you may cast it" (a land played for its madness cost) stopped
      * before it paid any cost, so that the Lich's Duel Mastery its life payment would sacrifice could have its death
      * replacement chosen first (CR 601.2h, CR 616.1): the prompt to accept again once every answer is in.
      */
     public record MayPaymentReplay(Player player, PendingMayAbility ability) implements DeathReplacementChoiceReplay {
-    }
-
-    /**
-     * A madness cast paid with convoke stopped before it tapped or paid anything, so that the Lich's Duel Mastery its
-     * life payment would sacrifice could have its death replacement chosen first (CR 601.2h, CR 616.1): the convoke
-     * choice to complete again once every answer is in.
-     */
-    /**
-     * An alternative-cost cast made during a resolution stopped once its targets were chosen and before it paid
-     * anything, so that the Lich's Duel Mastery its life payment would sacrifice could have its death replacement
-     * chosen first (CR 601.2h, CR 616.1): its target choice to complete again once every answer is in, with the one
-     * target chosen ({@code chosenId}) or, for a spell dividing among targets, every target and its share
-     * ({@code targetIds}, {@code assignments}).
-     */
-    public record AlternativeCostAfterTargetsReplay(PermanentChoiceContext targetChoice, UUID chosenId,
-                                                    java.util.List<UUID> targetIds, Map<UUID, Integer> assignments)
-            implements DeathReplacementChoiceReplay {
-    }
-
-    public record MadnessConvokeReplay(Player player, MultiPermanentChoiceContext.MadnessConvoke context,
-                                       java.util.List<UUID> creatureIds) implements DeathReplacementChoiceReplay {
     }
 
     /**
@@ -10901,7 +10811,7 @@ public class GameData {
                 freeCastGraveyardExile.forage());
         copy.graveyardTargetOperation.targetPlayerId = this.graveyardTargetOperation.targetPlayerId;
         copy.graveyardTargetOperation.stoppedCast = this.graveyardTargetOperation.stoppedCast;
-        copy.graveyardTargetOperation.castDelve = this.graveyardTargetOperation.castDelve;
+        copy.graveyardTargetOperation.castCostCards = this.graveyardTargetOperation.castCostCards;
         copy.graveyardTargetOperation.freeCastEntry = this.graveyardTargetOperation.freeCastEntry == null ? null
                 : new StackEntry(this.graveyardTargetOperation.freeCastEntry);
         copy.graveyardTargetOperation.handCastCompletion = this.graveyardTargetOperation.handCastCompletion;
@@ -11286,9 +11196,6 @@ public class GameData {
         copy.freeCastTargetsChosenBeforePayment.addAll(this.freeCastTargetsChosenBeforePayment);
         copy.castTargetsChosenBeforePayment.addAll(this.castTargetsChosenBeforePayment);
         copy.alternativeCostPaymentsAfterTargets.putAll(this.alternativeCostPaymentsAfterTargets);
-        this.pausedGraveyardCasts.forEach((cardId, paused) -> copy.pausedGraveyardCasts.put(cardId,
-                paused.withManaPaymentTriggers(paused.manaPaymentTriggers().stream()
-                        .map(trigger -> copyOnStack(copy, trigger, trigger)).toList())));
         copy.freeCastKickedIds.addAll(this.freeCastKickedIds);
         copy.freeCastKickerXValues.putAll(this.freeCastKickerXValues);
         copy.freeCastModeManaPaidIds.addAll(this.freeCastModeManaPaidIds);

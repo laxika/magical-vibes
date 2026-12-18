@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.h;
 
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.w.WalkingCorpse;
 import com.github.laxika.magicalvibes.cards.t.TyphoidRats;
 import com.github.laxika.magicalvibes.cards.g.Geistflame;
@@ -17,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({HarvestPyre.class, WalkingCorpse.class, TyphoidRats.class, Geistflame.class})
+@CardUsed({HarvestPyre.class, WalkingCorpse.class, TyphoidRats.class, Geistflame.class, BloodbraidElf.class})
 class HarvestPyreTest extends BaseCardTest {
 
     @Test
@@ -205,5 +209,30 @@ class HarvestPyreTest extends BaseCardTest {
         assertThat(target.getMarkedDamage()).isEqualTo(1);
         assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(1);
         harness.assertInGraveyard(player1, "Harvest Pyre");
+    }
+
+    @Test
+    @DisplayName("A cascade cast asks X up to the graveyard's cards, then which cards, and deals X damage")
+    void cascadeCastAsksXThenTheCards() {
+        Card first = new WalkingCorpse();
+        Card second = new TyphoidRats();
+        Card kept = new Geistflame();
+        harness.setGraveyard(player1, List.of(first, second, kept));
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new WalkingCorpse());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setLibrary(player1, List.of(new HarvestPyre()));
+        harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue()).isEqualTo(3);
+        harness.handleXValueChosen(player1, 2);
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(kept).doesNotContain(first, second);
+        harness.assertNotOnBattlefield(player2, "Walking Corpse");
     }
 }

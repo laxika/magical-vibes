@@ -134,11 +134,6 @@ class PlayerInputServiceTest {
                 mock(com.github.laxika.magicalvibes.service.ability.AbilityActivationService.class),
                 mock(org.springframework.beans.factory.ObjectProvider.class),
                 mock(org.springframework.beans.factory.ObjectProvider.class),
-                mock(org.springframework.beans.factory.ObjectProvider.class),
-                mock(org.springframework.beans.factory.ObjectProvider.class),
-                mock(org.springframework.beans.factory.ObjectProvider.class),
-                mock(org.springframework.beans.factory.ObjectProvider.class),
-                mock(org.springframework.beans.factory.ObjectProvider.class),
                 mock(org.springframework.beans.factory.ObjectProvider.class)));
         svc = new PlayerInputService(registry);
         ReflectionTestUtils.setField(svc, "gameQueryService", gameQueryService);

@@ -49,6 +49,7 @@ import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
+import com.github.laxika.magicalvibes.model.effect.ForageCost;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -85,9 +86,6 @@ public class MultiPermanentChoiceHandlerService {
     private com.github.laxika.magicalvibes.service.trigger.StackedDividedDamageTriggerService stackedDividedDamageTriggerService;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
-    private PermanentChoiceSpellHandlerService permanentChoiceSpellHandlerService;
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.spell.CastSessionService castSessionService;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
@@ -104,7 +102,6 @@ public class MultiPermanentChoiceHandlerService {
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport freeCastTargetSupport;
-    private final MayCastHandlerService mayCastHandlerService;
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final PermanentRemovalService permanentRemovalService;
@@ -515,13 +512,32 @@ public class MultiPermanentChoiceHandlerService {
             abilityActivationService.validateActivatedAbilitySacrificeAnyNumberChoice(
                     gameData, sacrificeContext, permanentIds);
         }
-        if (context instanceof MultiPermanentChoiceContext.CounterDistribution
-                && permanentIds.isEmpty()) {
-            throw new IllegalStateException("At least one target creature must be selected");
+        if (context instanceof MultiPermanentChoiceContext.CastStepCosts costs
+                && permanentIds.size() < costs.minimum()) {
+            throw new IllegalStateException("Choose at least " + costs.minimum() + " permanents to pay the cost");
+        }
+        if (context instanceof MultiPermanentChoiceContext.CastStepCosts costs && costs.minimumTotalPower() > 0
+                && !permanentIds.isEmpty() && permanentIds.stream()
+                .map(id -> gameQueryService.findPermanentById(gameData, id))
+                .mapToInt(permanent -> permanent == null ? 0 : gameQueryService.getEffectivePower(gameData, permanent))
+                .sum() < costs.minimumTotalPower()) {
+            // Teamwork's creatures must have the total power it names.
+            throw new IllegalStateException("The creatures chosen must have total power "
+                    + costs.minimumTotalPower() + " or greater");
+        }
+        if (context instanceof MultiPermanentChoiceContext.CastStepCosts costs && costs.forage()) {
+            // To forage is to exile three graveyard cards or sacrifice a Food (CR 701.61a), never some of each.
+            long cards = permanentIds.stream().filter(validCardIds::contains).count();
+            boolean oneFood = permanentIds.size() == 1 && cards == 0;
+            boolean threeCards = cards == ForageCost.GRAVEYARD_CARD_COUNT && permanentIds.size() == cards;
+            if (!oneFood && !threeCards) {
+                throw new IllegalStateException("Choose a Food to sacrifice or three cards to exile to forage");
+            }
         }
         if (context instanceof MultiPermanentChoiceContext.CastStepDivision division
-                && !division.allowsNoTargets() && permanentIds.isEmpty()) {
-            throw new IllegalStateException("At least one target must be selected");
+                && permanentIds.size() < division.minimumTargets()) {
+            throw new IllegalStateException(division.minimumTargets() == 1 ? "At least one target must be selected"
+                    : "At least " + division.minimumTargets() + " targets must be selected");
         }
         if (context instanceof MultiPermanentChoiceContext.StackedDividedDamageTargets stacked
                 && !stacked.allowsNoTargets() && permanentIds.isEmpty()) {
@@ -536,11 +552,8 @@ public class MultiPermanentChoiceHandlerService {
             validateAtMostOnePermanentPerController(gameData, attackTargets.pending().sourceCard(), permanentIds);
             validateOnePermanentPerPlayer(gameData, attackTargets.pending().sourceCard(), permanentIds);
         }
-        if (context instanceof MultiPermanentChoiceContext.MadnessConvoke madnessConvoke
-                && !permanentIds.isEmpty()
-                && mayCastHandlerService.madnessConvokeContributions(
-                gameData, playerId, madnessConvoke, permanentIds) == null) {
-            throw new IllegalStateException("The chosen creatures can't pay the madness cost with convoke");
+        if (context instanceof MultiPermanentChoiceContext.CastStepConvoke convoke) {
+            castSessionService.validateConvoke(gameData, playerId, convoke, permanentIds);
         }
 
         if (votingSupport.offerAdditionalVote(gameData, playerId, multiPermanentChoice, null, permanentIds)) {
@@ -696,8 +709,8 @@ public class MultiPermanentChoiceHandlerService {
             completeAskingDeathReplacementsFirst(gameData, multiPermanentChoice, permanentIds);
         } else if (context instanceof MultiPermanentChoiceContext.FreeCastTapCost tapCost) {
             exileFreeCastQueueSupport.completeTapCost(gameData, permanentIds, tapCost);
-        } else if (context instanceof MultiPermanentChoiceContext.MadnessConvoke madnessConvoke) {
-            mayCastHandlerService.completeMadnessConvokeChoice(gameData, player, madnessConvoke, permanentIds);
+        } else if (context instanceof MultiPermanentChoiceContext.CastStepConvoke ctx) {
+            castSessionService.answerConvoke(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.RemoveAllCountersAsEntersForCounters ctx) {
             preEntryChoiceSupport.completeCounterRemoval(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.AsEntersPayment ctx) {
@@ -728,10 +741,10 @@ public class MultiPermanentChoiceHandlerService {
             handleSagaChapterTargetSelection(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.SagaChapterCounterDistribution ctx) {
             handleSagaChapterCounterDistribution(gameData, permanentIds, ctx);
-        } else if (context instanceof MultiPermanentChoiceContext.CounterDistribution ctx) {
-            handleCounterDistribution(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.CastStepDivision ctx) {
             handleCastStepDivision(gameData, permanentIds, ctx);
+        } else if (context instanceof MultiPermanentChoiceContext.CastStepCosts ctx) {
+            castSessionService.answerCosts(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.StackedDividedDamageTargets ctx) {
             stackedDividedDamageTriggerService.handleTargetsChosen(gameData, permanentIds, ctx);
         } else if (gameData.hasPendingInteraction(com.github.laxika.magicalvibes.model.PendingPileStep.class)) {
@@ -871,23 +884,6 @@ public class MultiPermanentChoiceHandlerService {
         });
         targetTriggers.checkTargetChoiceTriggers(gameData, entry);
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    private void handleCounterDistribution(
-            GameData gameData, List<UUID> permanentIds,
-            MultiPermanentChoiceContext.CounterDistribution context) {
-        if (context.spellCast() != null && context.counterType() == null && permanentIds.size() == 1) {
-            permanentChoiceSpellHandlerService.completeHandCastDistribution(gameData, context.spellCast(),
-                    permanentIds, java.util.Map.of(permanentIds.getFirst(), context.total()));
-            return;
-        }
-        ChoiceContext.CounterDistributionAssignment assignment =
-                new ChoiceContext.CounterDistributionAssignment(
-                        context.sourceCard(), context.controllerId(), context.effects(),
-                        context.sourcePermanentId(), context.counterType(), permanentIds,
-                        java.util.Map.of(), context.total(), 0, false, context.spellCast());
-        playerInputService.beginCounterDistributionAssignmentChoice(
-                gameData, context.controllerId(), assignment);
     }
 
     /**

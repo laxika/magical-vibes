@@ -28,7 +28,6 @@ import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.LegacyWordSupport;
-import com.github.laxika.magicalvibes.model.LibraryBottomReorderRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
@@ -111,7 +110,6 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TapTriggers;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -137,8 +135,6 @@ public class ChoiceHandlerService {
     @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
     @Autowired @Lazy
-    private PermanentChoiceSpellHandlerService permanentChoiceSpellHandlerService;
-    @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport manaAbilityManaSupport;
     @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.battlefield.PreEntryChoiceSupport preEntryChoiceSupport;
@@ -160,8 +156,6 @@ public class ChoiceHandlerService {
     private final org.springframework.beans.factory.ObjectProvider<com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastSupport> exileFreeCastSupportProvider;
     private final org.springframework.beans.factory.ObjectProvider<com.github.laxika.magicalvibes.service.spell.CastSessionService> castSessionServiceProvider;
     private final org.springframework.beans.factory.ObjectProvider<com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport> freeCastCostAnnouncementSupportProvider;
-    private final org.springframework.beans.factory.ObjectProvider<com.github.laxika.magicalvibes.service.effect.mayfx.CopyImprintedCardAndMayCastCopyHandler> exileCopyCastHandlerProvider;
-    private final org.springframework.beans.factory.ObjectProvider<MayCastHandlerService> mayCastHandlerServiceProvider;
 
     private final GameQueryService gameQueryService;
     private final ResolutionCostPaymentService resolutionCostPaymentService;
@@ -241,9 +235,6 @@ public class ChoiceHandlerService {
     private com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport
             exileFreeCastQueueSupport;
 
-    @Autowired @Lazy
-    private com.github.laxika.magicalvibes.service.effect.normalfx.ExileReducedCastSupport
-            exileReducedCastSupport;
 
 
     @Autowired @Lazy
@@ -823,36 +814,12 @@ public class ChoiceHandlerService {
             return;
         }
 
-        if (colorChoice.context() instanceof ChoiceContext.LibraryFreeCastModeChoice ctx) {
-            mayCastHandlerServiceProvider.getObject().completeLibraryFreeCastModeChoice(gameData, player, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.GraveyardCastModeChoice ctx) {
-            mayCastHandlerServiceProvider.getObject().completeGraveyardCastModeChoice(gameData, player, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.ExileCopyCastFaceChoice ctx) {
-            exileCopyCastHandlerProvider.getObject().completeFaceChoice(gameData, player, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.ExileCopyCastModeChoice ctx) {
-            exileCopyCastHandlerProvider.getObject().completeModeChoice(gameData, player, colorName, ctx);
-            return;
-        }
         if (colorChoice.context() instanceof ChoiceContext.ExileFreeCastFaceChoice ctx) {
             exileFreeCastSupportProvider.getObject().completeFaceChoice(gameData, player, colorName, ctx);
             return;
         }
-        if (colorChoice.context() instanceof ChoiceContext.ExileReducedCastFaceChoice ctx) {
-            exileReducedCastSupport.completeFaceChoice(gameData, player, colorName, ctx);
-            return;
-        }
         if (colorChoice.context() instanceof ChoiceContext.CastStepChoice ctx) {
             castSessionServiceProvider.getObject().answerChoice(gameData, player, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.FreeCastQueueFaceChoice ctx) {
-            exileFreeCastQueueSupport.completeFaceChoice(gameData, player.getId(), colorName, ctx);
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.FreeCastCostWayChoice ctx) {
@@ -863,12 +830,6 @@ public class ChoiceHandlerService {
         if (colorChoice.context() instanceof ChoiceContext.CastAlternativeCostChoice ctx) {
             if (!colorChoice.keys().contains(colorName)) throw new IllegalStateException("Invalid cost choice");
             spellCastingService.completeCastAlternativeCostChoice(gameData, player, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.ResolutionCastAlternativeCostChoice ctx) {
-            if (!colorChoice.keys().contains(colorName)) throw new IllegalStateException("Invalid cost choice");
-            freeCastCostAnnouncementSupportProvider.getObject().completeAlternativeCostChoice(gameData, player,
-                    colorName, ctx);
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.FreeCastKickerXChoice ctx) {
@@ -1254,14 +1215,6 @@ public class ChoiceHandlerService {
             if (!gameData.interaction.isAwaitingInput()) {
                 inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             }
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.LibraryCastModeChoice ctx) {
-            libraryChoiceHandlerService.handleLibraryCastModeChoice(gameData, player, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.ExileFreeCastModeChoice ctx) {
-            exileFreeCastQueueSupport.handleModeChoice(gameData, player, colorName, ctx);
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.ChooseModeChoice ctx) {
@@ -4609,11 +4562,6 @@ public class ChoiceHandlerService {
         gameData.interaction.clearAwaitingInput();
         if (ctx.spellCast() instanceof PermanentChoiceContext.CastStepTargets castStep) {
             castSessionServiceProvider.getObject().answerDivision(gameData, assignments, castStep);
-            return;
-        }
-        if (ctx.spellCast() instanceof PermanentChoiceContext.HandCastSpellTarget handCast) {
-            permanentChoiceSpellHandlerService.completeHandCastDistribution(gameData, handCast,
-                    ctx.targetIds(), assignments);
             return;
         }
         if (ctx.stackEntryId() != null) {

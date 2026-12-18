@@ -1,6 +1,35 @@
 package com.github.laxika.magicalvibes.service.spell;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.b.BlessedAlliance;
+import com.github.laxika.magicalvibes.cards.c.CollectiveBrutality;
+import com.github.laxika.magicalvibes.cards.s.SolarTide;
+import com.github.laxika.magicalvibes.cards.t.ToothAndNail;
+import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.cards.c.CelestialReunion;
+import com.github.laxika.magicalvibes.cards.c.CausticExhale;
+import com.github.laxika.magicalvibes.cards.c.CrashingWave;
+import com.github.laxika.magicalvibes.cards.b.BenevolentRiverSpirit;
+import com.github.laxika.magicalvibes.cards.g.GoNuts;
+import com.github.laxika.magicalvibes.cards.t.TimelineInquiry;
+import com.github.laxika.magicalvibes.cards.o.ObNixilisTheAdversary;
+import com.github.laxika.magicalvibes.cards.s.SkaabGoliath;
+import com.github.laxika.magicalvibes.cards.h.HarvestPyre;
+import com.github.laxika.magicalvibes.cards.g.GorexTheTombshell;
+import com.github.laxika.magicalvibes.cards.c.CrimestopperSprite;
+import com.github.laxika.magicalvibes.cards.s.ScorchedEarth;
+import com.github.laxika.magicalvibes.cards.c.CatharticReunion;
+import com.github.laxika.magicalvibes.cards.m.MarchOfWretchedSorrow;
+import com.github.laxika.magicalvibes.cards.f.FeedTheCycle;
+import com.github.laxika.magicalvibes.cards.r.RuthlessRadrat;
+import com.github.laxika.magicalvibes.cards.b.BankruptInBlood;
+import com.github.laxika.magicalvibes.cards.p.PlumbTheForbidden;
+import com.github.laxika.magicalvibes.cards.t.TectonicSplit;
+import com.github.laxika.magicalvibes.cards.e.ExplosiveSingularity;
+import com.github.laxika.magicalvibes.cards.f.Fumarole;
+import com.github.laxika.magicalvibes.cards.b.BondOfAgony;
+import com.github.laxika.magicalvibes.cards.l.LiquidFire;
+import com.github.laxika.magicalvibes.cards.s.SoulImmolation;
 import com.github.laxika.magicalvibes.cards.a.AngelicChorus;
 import com.github.laxika.magicalvibes.cards.a.ArcLightning;
 import com.github.laxika.magicalvibes.cards.b.BitterTriumph;
@@ -22,6 +51,7 @@ import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.p.Pyrotechnics;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.cards.s.StokeTheFlames;
 import com.github.laxika.magicalvibes.cards.t.ThrashThreat;
 import com.github.laxika.magicalvibes.cards.w.WearTear;
 import com.github.laxika.magicalvibes.cards.y.YargleGluttonOfUrborg;
@@ -35,6 +65,24 @@ import com.github.laxika.magicalvibes.cards.t.TreasureCruise;
 import com.github.laxika.magicalvibes.cards.s.ScaleguardSentinels;
 import com.github.laxika.magicalvibes.cards.s.ShivanDragon;
 import com.github.laxika.magicalvibes.cards.l.LivingDestiny;
+import com.github.laxika.magicalvibes.cards.c.CometStorm;
+import com.github.laxika.magicalvibes.cards.m.MagmaBurst;
+import com.github.laxika.magicalvibes.cards.p.PhyrexianScuta;
+import com.github.laxika.magicalvibes.cards.d.DwarvenLandslide;
+import com.github.laxika.magicalvibes.cards.b.BiogenicUpgrade;
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
+import com.github.laxika.magicalvibes.cards.f.FieryJustice;
+import com.github.laxika.magicalvibes.cards.f.FlamescrollCelebrant;
+import com.github.laxika.magicalvibes.cards.k.KabiraTakedown;
+import com.github.laxika.magicalvibes.cards.m.MagmaOpus;
+import com.github.laxika.magicalvibes.cards.m.MeteorSwarm;
+import com.github.laxika.magicalvibes.cards.m.MythosOfVadrok;
+import com.github.laxika.magicalvibes.cards.s.ShatterskullSmashing;
+import com.github.laxika.magicalvibes.cards.s.SunderingStroke;
+import com.github.laxika.magicalvibes.cards.v.ValkiGodOfLies;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.cards.v.VerdelothTheAncient;
+import com.github.laxika.magicalvibes.cards.v.ViciousOffering;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
@@ -42,6 +90,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.SpellFace;
@@ -61,6 +110,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /**
  * Casts made while something resolves through the cast session: the price a resolution cast is made for
@@ -74,7 +124,17 @@ import static org.assertj.core.api.Assertions.assertThat;
         ThrashThreat.class, AngelicChorus.class, FountainOfYouth.class, EntreatTheDead.class, ForkedBolt.class, ArcLightning.class,
         Pyrotechnics.class, FightWithFire.class, YargleGluttonOfUrborg.class, Pyromatics.class, Illuminate.class,
         PrimitiveJustice.class, Ornithopter.class, FireMagic.class, ThreeStepsAhead.class, TreasureCruise.class,
-        ScaleguardSentinels.class, ShivanDragon.class, LivingDestiny.class})
+        ScaleguardSentinels.class, ShivanDragon.class, LivingDestiny.class, BankruptInBlood.class,
+        PlumbTheForbidden.class, TectonicSplit.class, ExplosiveSingularity.class, Fumarole.class, BondOfAgony.class,
+        LiquidFire.class, SoulImmolation.class, SkaabGoliath.class, HarvestPyre.class, GorexTheTombshell.class,
+        CrimestopperSprite.class, ScorchedEarth.class, CatharticReunion.class, MarchOfWretchedSorrow.class,
+        FeedTheCycle.class, RuthlessRadrat.class, ObNixilisTheAdversary.class, TimelineInquiry.class, GoNuts.class,
+        BenevolentRiverSpirit.class, CrashingWave.class, CausticExhale.class, CelestialReunion.class,
+        ViciousOffering.class, DwarvenLandslide.class, VerdelothTheAncient.class, CometStorm.class,
+        MagmaBurst.class, PhyrexianScuta.class, FieryJustice.class, MagmaOpus.class, BiogenicUpgrade.class,
+        SunderingStroke.class, MythosOfVadrok.class, MeteorSwarm.class, ShatterskullSmashing.class,
+        BloodbraidElf.class, FlamescrollCelebrant.class, KabiraTakedown.class, ValkiGodOfLies.class,
+        StokeTheFlames.class})
 @DisplayName("Cast session")
 class CastSessionServiceTest extends BaseCardTest {
 
@@ -266,6 +326,134 @@ class CastSessionServiceTest extends BaseCardTest {
             assertThat(gd.playerGraveyards.get(player1.getId())).contains(shock);
             assertThat(gd.gameLog.getLast().plainText())
                     .isEqualTo("Shock isn't cast. It is put into its owner's graveyard.");
+        }
+    }
+
+    @Nested
+    @DisplayName("A price whose {X} is reduced once X is announced")
+    class PriceXReduction {
+
+        @Test
+        @DisplayName("X may go as far beyond the mana as the reduction pays, and the reduction is taken off X's mana")
+        void reductionLetsXGoBeyondTheMana() {
+            Card blaze = exiled(new Blaze());
+            harness.addMana(player1, ManaColor.RED, 1);
+
+            cast(blaze, FOR_MANA_COST.forManaCost("{X}{R}").withPriceXReduction(2));
+
+            // {X}{R} reduced by {2} once X is announced: one red mana pays X up to 2 (CR 601.2f).
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue())
+                    .isEqualTo(2);
+            harness.handleXValueChosen(player1, 2);
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getXValue()).isEqualTo(2));
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("Past the reduction, each further point of X costs its mana again")
+        void xPastTheReductionCostsMana() {
+            Card blaze = exiled(new Blaze());
+            harness.addMana(player1, ManaColor.RED, 3);
+
+            cast(blaze, FOR_MANA_COST.forManaCost("{X}{R}").withPriceXReduction(2));
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue())
+                    .isEqualTo(4);
+            harness.handleXValueChosen(player1, 3);
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getXValue()).isEqualTo(3));
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(1);
+        }
+    }
+
+    @Nested
+    @DisplayName("Convoke")
+    class Convoke {
+
+        private List<UUID> bears(int count) {
+            List<UUID> ids = new java.util.ArrayList<>();
+            for (int i = 0; i < count; i++) {
+                ids.add(harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()).getId());
+            }
+            return ids;
+        }
+
+        private void answerTargetIfAsked() {
+            if (gd.interaction.activeInteraction() instanceof PendingInteraction.PermanentChoice) {
+                harness.handlePermanentChosen(player1, player2.getId());
+            }
+        }
+
+        @Test
+        @DisplayName("The caster is asked which creatures to tap, at least as many as the mana can't pay")
+        void asksForTheCreaturesToTap() {
+            Card stoke = exiled(new StokeTheFlames());
+            List<UUID> bears = bears(3);
+            harness.addMana(player1, ManaColor.RED, 2);
+
+            cast(stoke, FOR_MANA_COST);
+            answerTargetIfAsked();
+
+            PendingInteraction.MultiPermanentChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+            assertThat(choice.validIds()).containsExactlyInAnyOrderElementsOf(bears);
+            assertThat(choice.maxCount()).isEqualTo(3);
+        }
+
+        @Test
+        @DisplayName("Each creature chosen pays for one mana of the cost and is tapped (CR 702.51a)")
+        void chosenCreaturesPayAndTap() {
+            Card stoke = exiled(new StokeTheFlames());
+            List<UUID> bears = bears(3);
+            harness.addMana(player1, ManaColor.RED, 2);
+
+            cast(stoke, FOR_MANA_COST);
+            answerTargetIfAsked();
+            harness.handleMultiplePermanentsChosen(player1, bears.subList(0, 2));
+            answerTargetIfAsked();
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(stoke));
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+            assertThat(gd.playerBattlefields.get(player1.getId()))
+                    .filteredOn(permanent -> bears.subList(0, 2).contains(permanent.getId()))
+                    .allMatch(Permanent::isTapped);
+            assertThat(gd.playerBattlefields.get(player1.getId()))
+                    .filteredOn(permanent -> permanent.getId().equals(bears.get(2)))
+                    .noneMatch(Permanent::isTapped);
+        }
+
+        @Test
+        @DisplayName("Too few creatures to pay the cost with the caster's mana are refused")
+        void tooFewCreaturesAreRefused() {
+            Card stoke = exiled(new StokeTheFlames());
+            List<UUID> bears = bears(3);
+            harness.addMana(player1, ManaColor.RED, 2);
+
+            cast(stoke, FOR_MANA_COST);
+            answerTargetIfAsked();
+
+            assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, bears.subList(0, 1)))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThat(gd.stack).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Creatures for every mana of the cost are tapped without asking when they are all needed")
+        void everyCreatureNeededIsTappedWithoutAsking() {
+            Card stoke = exiled(new StokeTheFlames());
+            List<UUID> bears = bears(2);
+            harness.addMana(player1, ManaColor.RED, 2);
+
+            cast(stoke, FOR_MANA_COST);
+            answerTargetIfAsked();
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(stoke));
+            assertThat(gd.playerBattlefields.get(player1.getId()))
+                    .filteredOn(permanent -> bears.contains(permanent.getId()))
+                    .allMatch(Permanent::isTapped);
         }
     }
 
@@ -883,17 +1071,23 @@ class CastSessionServiceTest extends BaseCardTest {
         @Test
         @DisplayName("Discarding asks which card, then pays only the discard and leaves the life total alone")
         void discardSide() {
-            harness.setHand(player1, List.of(new Mountain()));
+            Card discarded = new Mountain();
+            Card kept = new Forest();
+            harness.setHand(player1, List.of(discarded, kept));
 
             cast(triumph, FOR_MANA_COST);
             harness.handleListChoice(player1, "Discard a card");
             harness.handlePermanentChosen(player1, bears.getId());
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
-            harness.handleCardChosen(player1, 0);
+            PendingInteraction.MultiGraveyardChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+            assertThat(choice.validCardIds()).containsExactly(discarded.getId(), kept.getId());
+            assertThat(choice.minCount()).isEqualTo(1);
+            harness.handleMultipleCardsChosen(player1, List.of(discarded.getId()));
             harness.passBothPriorities();
 
             assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
-            assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+            assertThat(gd.playerHands.get(player1.getId())).containsExactly(kept);
+            assertThat(gd.playerGraveyards.get(player1.getId())).contains(discarded);
             harness.assertNotOnBattlefield(player2, "Grizzly Bears");
         }
 
@@ -961,6 +1155,181 @@ class CastSessionServiceTest extends BaseCardTest {
 
             assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isKicked()).isFalse());
             assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(3);
+        }
+    }
+
+    @Nested
+    @DisplayName("Kickers that aren't only mana, and kickers with {X}")
+    class OtherKickers {
+
+        @Test
+        @DisplayName("A sacrifice kicker is offered, and once paid its creature is asked after the target and sacrificed")
+        void sacrificeKickerAsksItsCreature() {
+            Card offering = exiled(new ViciousOffering());
+            Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent dragon = harness.addToBattlefieldAndReturn(player2, new ShivanDragon());
+
+            cast(offering, FOR_MANA_COST.forGeneric(0));
+            assertThat(harness.optionLabels(player1)).containsExactly(
+                    "Pay the kicker cost (sacrifice a creature)", "Don't pay the kicker cost");
+            harness.handleListChoice(player1, "Pay the kicker cost (sacrifice a creature)");
+            harness.handlePermanentChosen(player1, dragon.getId());
+
+            PendingInteraction.MultiPermanentChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+            assertThat(choice.validIds()).containsExactlyInAnyOrder(first.getId(), second.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(first.getId()));
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.isKicked()).isTrue();
+                assertThat(entry.getTargetId()).isEqualTo(dragon.getId());
+            });
+            assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(second);
+        }
+
+        @Test
+        @DisplayName("A sacrifice kicker its caster has no creature for isn't offered")
+        void unpayableSacrificeKickerIsNotOffered() {
+            Card offering = exiled(new ViciousOffering());
+            Permanent dragon = harness.addToBattlefieldAndReturn(player2, new ShivanDragon());
+
+            cast(offering, FOR_MANA_COST.forGeneric(0));
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
+            harness.handlePermanentChosen(player1, dragon.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isKicked()).isFalse());
+        }
+
+        @Test
+        @DisplayName("A kicker of mana and a sacrifice pays both, its only land sacrificed unasked")
+        void manaAndSacrificeKickerPaysBoth() {
+            Card landslide = exiled(new DwarvenLandslide());
+            Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
+            Permanent firstForest = harness.addToBattlefieldAndReturn(player2, new Forest());
+            Permanent secondForest = harness.addToBattlefieldAndReturn(player2, new Forest());
+            harness.addMana(player1, ManaColor.RED, 3);
+
+            cast(landslide, FOR_MANA_COST.forGeneric(0));
+            harness.handleListChoice(player1, "Pay the kicker cost ({2}{R}, sacrifice a land)");
+            harness.handlePermanentChosen(player1, firstForest.getId());
+            harness.handlePermanentChosen(player1, secondForest.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.isKicked()).isTrue();
+                assertThat(entry.getTargetIds()).containsExactly(firstForest.getId(), secondForest.getId());
+            });
+            assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(mountain);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("A kicker of mana and a sacrifice isn't offered when its mana can't be paid")
+        void manaAndSacrificeKickerNeedsItsMana() {
+            Card landslide = exiled(new DwarvenLandslide());
+            harness.addToBattlefield(player1, new Forest());
+            Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
+            harness.addMana(player1, ManaColor.RED, 1);
+
+            cast(landslide, FOR_MANA_COST.forGeneric(0));
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
+            harness.handlePermanentChosen(player1, forest.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isKicked()).isFalse());
+        }
+
+        @Test
+        @DisplayName("A kicker that sacrifices two lands asks which two of three, after both targets")
+        void twoLandKickerAsksWhichLands() {
+            Card burst = exiled(new MagmaBurst());
+            Permanent first = harness.addToBattlefieldAndReturn(player1, new Mountain());
+            Permanent second = harness.addToBattlefieldAndReturn(player1, new Mountain());
+            Permanent kept = harness.addToBattlefieldAndReturn(player1, new Mountain());
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+            cast(burst, FOR_MANA_COST.forGeneric(0));
+            harness.handleListChoice(player1, "Pay the kicker cost (sacrifice two lands)");
+            harness.handlePermanentChosen(player1, player2.getId());
+            harness.handlePermanentChosen(player1, bears.getId());
+            PendingInteraction.MultiPermanentChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+            assertThat(choice.maxCount()).isEqualTo(2);
+            harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.isKicked()).isTrue();
+                assertThat(entry.getTargetIds()).containsExactly(player2.getId(), bears.getId());
+            });
+            assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(kept);
+        }
+
+        @Test
+        @DisplayName("A kicker paid in life is offered while its caster has the life, and paid on the cast")
+        void lifeKickerIsPaid() {
+            Card scuta = exiled(new PhyrexianScuta());
+
+            cast(scuta, FOR_MANA_COST.forGeneric(0));
+            harness.handleListChoice(player1, "Pay the kicker cost (pay 3 life)");
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isKicked()).isTrue());
+            assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(17);
+        }
+
+        @Test
+        @DisplayName("A kicker with {X} has X announced up to what its caster's mana pays, even on a free cast")
+        void xKickerBoundedByMana() {
+            Card verdeloth = exiled(new VerdelothTheAncient());
+            harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+            cast(verdeloth, FOR_MANA_COST.forGeneric(0));
+            harness.handleListChoice(player1, "Pay the kicker cost ({X})");
+            // A kicker is an additional cost, its X announced whatever pays the mana cost (CR 107.3a).
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue())
+                    .isEqualTo(3);
+            harness.handleXValueChosen(player1, 2);
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.isKicked()).isTrue();
+                assertThat(entry.getXValue()).isEqualTo(2);
+            });
+            harness.passBothPriorities();
+            harness.passBothPriorities();
+
+            assertThat(gd.playerBattlefields.get(player1.getId()))
+                    .filteredOn(permanent -> permanent.getCard().getName().equals("Saproling")).hasSize(2);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("Comet Storm's payments are capped by the targets there are, and it takes one more target each")
+        void multikickerBuyingTargetsIsCappedByThem() {
+            Card storm = exiled(new CometStorm());
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            harness.addMana(player1, ManaColor.RED, 10);
+            int lifeBefore = gd.playerLifeTotals.get(player2.getId());
+
+            cast(storm, FOR_MANA_COST);
+
+            // The bears and the two players are its only targets: two payments beyond the first (CR 601.2c).
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue())
+                    .isEqualTo(2);
+            harness.handleXValueChosen(player1, 1);
+            // {X}{R}{R} and one {1} out of ten red mana.
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue())
+                    .isEqualTo(7);
+            harness.handleXValueChosen(player1, 2);
+            harness.handlePermanentChosen(player1, bears.getId());
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getTargetIds()).containsExactly(bears.getId(), player2.getId());
+                assertThat(entry.getRepeatedAdditionalCosts()).containsExactly("{1}");
+            });
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(5);
+            harness.passBothPriorities();
+
+            assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(bears);
+            assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(lifeBefore - 2);
         }
     }
 
@@ -1222,6 +1591,218 @@ class CastSessionServiceTest extends BaseCardTest {
                 assertThat(entry.getTargetId()).isEqualTo(bears.getId());
             });
         }
+
+        @Test
+        @DisplayName("A division beside another target has its division announced, then its other target asked")
+        void divisionBesideAnotherTarget() {
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            Card justice = exiled(new FieryJustice());
+
+            cast(justice, FOR_MANA_COST.forGeneric(0));
+            harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                    .containsExactly(player2.getId());
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getDamageAssignments()).isEqualTo(Map.of(bears.getId(), 5));
+                assertThat(entry.getTargetId()).isEqualTo(player2.getId());
+            });
+        }
+
+        @Test
+        @DisplayName("A division among its first target group has the groups after it asked once it is announced")
+        void divisionBeforeLaterTargetGroups() {
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+            Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
+            Card opus = exiled(new MagmaOpus());
+
+            cast(opus, FOR_MANA_COST.forGeneric(0));
+            harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
+            harness.handlePermanentChosen(player1, giant.getId());
+            harness.handlePermanentChosen(player1, forest.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getDamageAssignments()).isEqualTo(Map.of(bears.getId(), 4));
+                assertThat(entry.getTargetIds()).contains(giant.getId(), forest.getId());
+            });
+            harness.passBothPriorities();
+            assertThat(giant.isTapped()).isTrue();
+            assertThat(forest.isTapped()).isTrue();
+            harness.assertInGraveyard(player2, "Grizzly Bears");
+        }
+
+        @Test
+        @DisplayName("A division whose other effects act on its targets divides its counters, then they are doubled")
+        void counterDivisionWithEffectOnItsTargets() {
+            Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent second = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+            Card upgrade = exiled(new BiogenicUpgrade());
+
+            cast(upgrade, FOR_MANA_COST.forGeneric(0));
+            harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
+            harness.handleListChoice(player1, "2");
+            harness.handleListChoice(player1, "1");
+            harness.passBothPriorities();
+
+            assertThat(first.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
+            assertThat(second.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("A division announced beside a condition that may replace it is announced all the same")
+        void divisionInsideACondition() {
+            Card stroke = exiled(new SunderingStroke());
+
+            cast(stroke, FOR_MANA_COST.forGeneric(0));
+            harness.handleMultiplePermanentsChosen(player1, List.of(player2.getId()));
+            harness.passBothPriorities();
+
+            harness.assertLife(player2, 13);
+        }
+
+        @Test
+        @DisplayName("A division whose conditional effect acts on its targets is announced among them")
+        void divisionWithConditionalEffectOnItsTargets() {
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            Card mythos = exiled(new MythosOfVadrok());
+
+            cast(mythos, FOR_MANA_COST.forGeneric(0));
+            harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getDamageAssignments())
+                    .isEqualTo(Map.of(bears.getId(), 5)));
+        }
+
+        @Test
+        @DisplayName("A division among exactly X targets has X capped by its legal targets and takes exactly X")
+        void divisionAmongExactlyXTargets() {
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+            Card swarm = exiled(new MeteorSwarm());
+            harness.addMana(player1, ManaColor.RED, 8);
+
+            cast(swarm, FOR_MANA_COST);
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue())
+                    .isEqualTo(2);
+            harness.handleXValueChosen(player1, 2);
+            PendingInteraction.MultiPermanentChoice targets =
+                    gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+            assertThat(targets.maxCount()).isEqualTo(2);
+            assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId())))
+                    .isInstanceOf(IllegalStateException.class);
+            harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId(), giant.getId()));
+            harness.handleListChoice(player1, "3");
+            harness.handleListChoice(player1, "5");
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getXValue()).isEqualTo(2);
+                assertThat(entry.getDamageAssignments()).isEqualTo(Map.of(bears.getId(), 3, giant.getId(), 5));
+            });
+        }
+
+        @Test
+        @DisplayName("A division among exactly X targets cast free has X 0 and no targets")
+        void freeDivisionAmongExactlyXTargetsHasNone() {
+            harness.addToBattlefield(player2, new GrizzlyBears());
+            Card swarm = exiled(new MeteorSwarm());
+
+            cast(swarm, FOR_MANA_COST.forGeneric(0));
+
+            assertThat(gd.interaction.activeInteraction()).isNull();
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getDamageAssignments())
+                    .isEmpty());
+        }
+
+        @Test
+        @DisplayName("A modal double-faced card's X chooses what it divides: X 6 or more divides twice X")
+        void modalDoubleFacedDivisionReadsItsX() {
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+            Card smashing = exiled(new ShatterskullSmashing());
+            harness.addMana(player1, ManaColor.RED, 8);
+
+            cast(smashing, FOR_MANA_COST);
+            harness.handleXValueChosen(player1, 6);
+            harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId(), giant.getId()));
+            harness.handleListChoice(player1, "4");
+            harness.handleListChoice(player1, "8");
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard().getName()).isEqualTo("Shatterskull Smashing");
+                assertThat(entry.getDamageAssignments()).isEqualTo(Map.of(bears.getId(), 4, giant.getId(), 8));
+            });
+        }
+    }
+
+    @Nested
+    @DisplayName("Modal double-faced cards")
+    class ModalDoubleFacedCards {
+
+        private void cascadeInto(Card hit) {
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.forceActivePlayer(player1);
+            harness.setLibrary(player1, List.of(hit));
+            harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+            harness.passBothPriorities();
+            harness.handleCardChosen(player1, 0);
+        }
+
+        @Test
+        @DisplayName("A cascade into one with two spell faces offers both, and casts the face chosen (CR 712.8b)")
+        void cascadeOffersBothSpellFaces() {
+            Card celebrant = new FlamescrollCelebrant();
+
+            cascadeInto(celebrant);
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                    .containsExactly("Cast Flamescroll Celebrant", "Cast Revel in Silence");
+            harness.handleListChoice(player1, "Cast Revel in Silence");
+
+            assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(celebrant.getId())
+                    && entry.getCard().getName().equals("Revel in Silence"));
+        }
+
+        @Test
+        @DisplayName("A land back face is never offered, so the front face is cast unasked (CR 305.9)")
+        void landBackFaceIsNotOffered() {
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            Card takedown = new KabiraTakedown();
+
+            cascadeInto(takedown);
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
+            harness.handlePermanentChosen(player1, bears.getId());
+
+            assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(takedown.getId())
+                    && entry.getCard().getName().equals("Kabira Takedown")
+                    && bears.getId().equals(entry.getTargetId()));
+        }
+
+        @Test
+        @DisplayName("A face whose own mana value isn't below the cascade spell's isn't offered (CR 702.85a, 712.8c)")
+        void faceAboveTheLimitIsNotOffered() {
+            Card valki = new ValkiGodOfLies();
+
+            cascadeInto(valki);
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
+            assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(valki.getId())
+                    && entry.getCard().getName().equals("Valki, God of Lies"));
+        }
+
+        @Test
+        @DisplayName("A free cast from exile offers each spell face, its front face cast as its first mode")
+        void exileCastOffersEachSpellFace() {
+            Card celebrant = exiled(new FlamescrollCelebrant());
+
+            cast(celebrant, FOR_MANA_COST.forGeneric(0));
+            harness.handleListChoice(player1, "Cast Flamescroll Celebrant");
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard().getName()).isEqualTo("Flamescroll Celebrant");
+                assertThat(entry.getXValue()).isZero();
+            });
+        }
     }
 
     @Nested
@@ -1307,6 +1888,684 @@ class CastSessionServiceTest extends BaseCardTest {
     }
 
     @Nested
+    @DisplayName("Additional costs that take permanents or life")
+    class CostObjects {
+
+        @Test
+        @DisplayName("A sacrifice of two among three creatures asks which two, and sacrifices those")
+        void exactSacrificeAsksWhichPermanents() {
+            Card bankrupt = exiled(new BankruptInBlood());
+            Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent kept = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+
+            cast(bankrupt, FOR_MANA_COST.forGeneric(0));
+
+            PendingInteraction.MultiPermanentChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+            assertThat(choice.maxCount()).isEqualTo(2);
+            assertThat(choice.validIds()).containsExactlyInAnyOrder(first.getId(), second.getId(), kept.getId());
+            org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                    harness.handleMultiplePermanentsChosen(player1, List.of(first.getId())))
+                    .isInstanceOf(IllegalStateException.class);
+            harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(bankrupt));
+            assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(kept);
+        }
+
+        @Test
+        @DisplayName("A sacrifice whose only legal answer is every creature its caster has takes them unasked")
+        void forcedSacrificeIsNotAsked() {
+            Card bankrupt = exiled(new BankruptInBlood());
+            harness.addToBattlefield(player1, new GrizzlyBears());
+            harness.addToBattlefield(player1, new GrizzlyBears());
+
+            cast(bankrupt, FOR_MANA_COST.forGeneric(0));
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(bankrupt));
+            assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
+        }
+
+        @Test
+        @DisplayName("A sacrifice its caster has too few creatures for isn't cast, and the card stays exiled (CR 118.3)")
+        void unpayableSacrificeIsNotCast() {
+            Card bankrupt = exiled(new BankruptInBlood());
+            Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+
+            cast(bankrupt, FOR_MANA_COST.forGeneric(0));
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.findExiledCard(bankrupt.getId())).isNotNull();
+            assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(bears);
+        }
+
+        @Test
+        @DisplayName("A sacrifice of any number may take none")
+        void anyNumberMayTakeNone() {
+            Card plumb = exiled(new PlumbTheForbidden());
+            Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+
+            cast(plumb, FOR_MANA_COST.forGeneric(0));
+            harness.handleMultiplePermanentsChosen(player1, List.of());
+
+            assertThat(gd.stack).filteredOn(entry -> !entry.getEntryType().isAbility()).singleElement()
+                    .satisfies(entry -> assertThat(entry.getCard()).isSameAs(plumb));
+            assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(bears);
+        }
+
+        @Test
+        @DisplayName("A sacrifice of half the lands, rounded up, takes two of three")
+        void halfRoundedUpTakesHalf() {
+            Card split = exiled(new TectonicSplit());
+            Permanent first = harness.addToBattlefieldAndReturn(player1, new Forest());
+            Permanent second = harness.addToBattlefieldAndReturn(player1, new Forest());
+            Permanent kept = harness.addToBattlefieldAndReturn(player1, new Forest());
+
+            cast(split, FOR_MANA_COST.forGeneric(0));
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).maxCount())
+                    .isEqualTo(2);
+            harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
+
+            assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(kept);
+        }
+
+        @Test
+        @DisplayName("Creatures tapped to pay for {1} each are at least as many as the mana leaves unpaid (CR 601.2h)")
+        void tappedCreaturesCoverWhatTheManaCant() {
+            Card singularity = exiled(new ExplosiveSingularity());
+            List<Permanent> bears = new java.util.ArrayList<>();
+            for (int i = 0; i < 5; i++) {
+                bears.add(harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()));
+            }
+            harness.addMana(player1, ManaColor.RED, 6);
+
+            cast(singularity, FOR_MANA_COST);
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            List<UUID> three = bears.subList(0, 3).stream().map(Permanent::getId).toList();
+            org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                    harness.handleMultiplePermanentsChosen(player1, three))
+                    .isInstanceOf(IllegalStateException.class);
+            harness.handleMultiplePermanentsChosen(player1, bears.subList(0, 4).stream().map(Permanent::getId)
+                    .toList());
+
+            assertThat(gd.stack).singleElement().satisfies(entry ->
+                    assertThat(entry.getCard()).isSameAs(singularity));
+            assertThat(bears.subList(0, 4)).allMatch(Permanent::isTapped);
+            assertThat(bears.get(4).isTapped()).isFalse();
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("A life payment its caster's life total can't cover makes the card uncastable (CR 119.4)")
+        void unpayableLifeIsNotCast() {
+            Card fumarole = exiled(new Fumarole());
+            harness.addToBattlefield(player2, new GrizzlyBears());
+            harness.addToBattlefield(player2, new Forest());
+            harness.setLife(player1, 2);
+
+            cast(fumarole, FOR_MANA_COST.forGeneric(0));
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.findExiledCard(fumarole.getId())).isNotNull();
+            harness.assertLife(player1, 2);
+        }
+
+        @Test
+        @DisplayName("X paid in life is asked up to the life total beside the mana X (CR 107.3a, 119.4)")
+        void lifeXIsBoundedByLife() {
+            Card bond = exiled(new BondOfAgony());
+            harness.setLife(player1, 3);
+            harness.addMana(player1, ManaColor.BLACK, 6);
+
+            cast(bond, FOR_MANA_COST);
+
+            PendingInteraction.XValueChoice x =
+                    gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class);
+            assertThat(x.maxValue()).isEqualTo(3);
+            assertThat(x.lifePayment()).isTrue();
+            harness.handleXValueChosen(player1, 3);
+
+            harness.assertLife(player1, 0);
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getXValue()).isEqualTo(3));
+        }
+
+        @Test
+        @DisplayName("A free cast of a spell with X in its mana cost pays X life as 0, unasked (CR 107.3b)")
+        void freeCastOfManaXPaysNoLife() {
+            Card bond = exiled(new BondOfAgony());
+
+            cast(bond, FOR_MANA_COST.forGeneric(0));
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getXValue()).isZero());
+            harness.assertLife(player1, 20);
+        }
+
+        @Test
+        @DisplayName("A number chosen as an additional cost is asked within its range on a free cast (CR 107.3a)")
+        void chosenNumberIsAskedWithinItsRange() {
+            Card fire = exiled(new LiquidFire());
+            Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+
+            cast(fire, FOR_MANA_COST.forGeneric(0));
+
+            PendingInteraction.XValueChoice x =
+                    gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class);
+            assertThat(x.minValue()).isZero();
+            assertThat(x.maxValue()).isEqualTo(5);
+            harness.handleXValueChosen(player1, 3);
+            harness.handlePermanentChosen(player1, giant.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getXValue()).isEqualTo(3));
+        }
+
+        @Test
+        @DisplayName("Blight X is asked up to the card's bound on X, then which creature gets the counters")
+        void blightXIsBoundedThenAsksTheCreature() {
+            Card immolation = exiled(new SoulImmolation());
+            Permanent giant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+            Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+
+            cast(immolation, FOR_MANA_COST.forGeneric(0));
+
+            // The greatest toughness among the caster's creatures is Hill Giant's 3.
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue())
+                    .isEqualTo(3);
+            harness.handleXValueChosen(player1, 2);
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
+                    .containsExactlyInAnyOrder(giant.getId(), bears.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(giant.getId()));
+
+            assertThat(giant.getCounterCount(com.github.laxika.magicalvibes.model.CounterType.MINUS_ONE_MINUS_ONE))
+                    .isEqualTo(2);
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getXValue()).isEqualTo(2));
+        }
+
+        @Test
+        @DisplayName("A \"pay N life or pay {M}\" cost asks which, and paying life spends no mana for it (CR 601.2b)")
+        void lifeOrManaAsksWhich() {
+            Card shock = new Shock();
+            shock.addCastingCost(com.github.laxika.magicalvibes.model.effect.AnyOfCost.lifeOrMana(5, "{2}"));
+            exiled(shock);
+            harness.addMana(player1, ManaColor.RED, 3);
+
+            cast(shock, FOR_MANA_COST);
+
+            assertThat(harness.optionLabels(player1)).containsExactly("Pay 5 life", "Pay {2}");
+            harness.handleListChoice(player1, "Pay 5 life");
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            harness.assertLife(player1, 15);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(2);
+        }
+    }
+
+    @Nested
+    @DisplayName("Additional costs that take cards")
+    class CostCards {
+
+        private List<Card> graveyardOf(Card... cards) {
+            List<Card> graveyard = List.of(cards);
+            harness.setGraveyard(player1, graveyard);
+            return graveyard;
+        }
+
+        @Test
+        @DisplayName("Exiling two creature cards asks which two of those that match, and exiles those")
+        void exactGraveyardExileAsksTheCards() {
+            Card goliath = exiled(new SkaabGoliath());
+            Card first = new GrizzlyBears();
+            Card second = new HillGiant();
+            Card kept = new GrizzlyBears();
+            graveyardOf(first, new Shock(), second, kept);
+
+            cast(goliath, FOR_MANA_COST.forGeneric(0));
+
+            PendingInteraction.MultiGraveyardChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+            assertThat(choice.validCardIds()).containsExactly(first.getId(), second.getId(), kept.getId());
+            assertThat(choice.minCount()).isEqualTo(2);
+            assertThat(choice.maxCount()).isEqualTo(2);
+            org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                    harness.handleMultipleCardsChosen(player1, List.of(first.getId())))
+                    .isInstanceOf(IllegalStateException.class);
+            harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(goliath));
+            assertThat(gd.getPlayerExiledCards(player1.getId())).contains(first, second);
+            assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(first, second).contains(kept);
+        }
+
+        @Test
+        @DisplayName("Exiling cards its caster's graveyard has too few of isn't cast, and the card stays exiled (CR 118.3)")
+        void unpayableGraveyardExileIsNotCast() {
+            Card goliath = exiled(new SkaabGoliath());
+            graveyardOf(new GrizzlyBears(), new Shock());
+
+            cast(goliath, FOR_MANA_COST.forGeneric(0));
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.findExiledCard(goliath.getId())).isNotNull();
+            assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2);
+        }
+
+        @Test
+        @DisplayName("Exiling X cards asks X up to the cards there are, then which X cards (CR 107.3a)")
+        void xGraveyardExileAsksXThenTheCards() {
+            Card pyre = exiled(new HarvestPyre());
+            Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+            List<Card> graveyard = graveyardOf(new GrizzlyBears(), new Shock(), new Mountain());
+
+            cast(pyre, FOR_MANA_COST.forGeneric(0));
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue())
+                    .isEqualTo(3);
+            harness.handleXValueChosen(player1, 2);
+            harness.handlePermanentChosen(player1, giant.getId());
+            PendingInteraction.MultiGraveyardChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+            assertThat(choice.minCount()).isEqualTo(2);
+            assertThat(choice.maxCount()).isEqualTo(2);
+            harness.handleMultipleCardsChosen(player1, List.of(graveyard.get(0).getId(), graveyard.get(1).getId()));
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getXValue()).isEqualTo(2));
+            assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(graveyard.get(2));
+        }
+
+        @Test
+        @DisplayName("Exiling any number of cards, each reducing the cost, asks at least as many as the mana leaves unpaid")
+        void anyNumberExileCoversWhatTheManaCant() {
+            Card gorex = exiled(new GorexTheTombshell());
+            List<Card> graveyard = graveyardOf(new GrizzlyBears(), new GrizzlyBears(), new HillGiant(),
+                    new Shock());
+            harness.addMana(player1, ManaColor.BLACK, 6);
+
+            cast(gorex, FOR_MANA_COST);
+
+            // {6}{B}{B} with six mana: one creature card takes {2} off (CR 601.2h).
+            PendingInteraction.MultiGraveyardChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+            assertThat(choice.minCount()).isEqualTo(1);
+            assertThat(choice.validCardIds()).hasSize(3);
+            harness.handleMultipleCardsChosen(player1, List.of(graveyard.get(0).getId()));
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(gorex));
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+            assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(3);
+        }
+
+        @Test
+        @DisplayName("Optional evidence is asked with a total mana value to reach, refusing less (CR 701.59a)")
+        void optionalEvidenceMustReachItsTotal() {
+            Card sprite = exiled(new CrimestopperSprite());
+            Card giant = new HillGiant();
+            Card dragon = new ShivanDragon();
+            graveyardOf(giant, dragon);
+
+            cast(sprite, FOR_MANA_COST.forGeneric(0));
+
+            PendingInteraction.MultiGraveyardChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+            assertThat(choice.minCount()).isZero();
+            assertThat(choice.minimumTotalManaValue()).isEqualTo(6);
+            org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                    harness.handleMultipleCardsChosen(player1, List.of(giant.getId())))
+                    .isInstanceOf(IllegalStateException.class);
+            harness.handleMultipleCardsChosen(player1, List.of(dragon.getId()));
+
+            assertThat(gd.stack).singleElement().satisfies(entry ->
+                    assertThat(entry.isCollectEvidenceCostPaid()).isTrue());
+            assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(giant);
+        }
+
+        @Test
+        @DisplayName("Optional evidence its caster's graveyard can't reach isn't offered (CR 701.59b)")
+        void unreachableEvidenceIsNotOffered() {
+            Card sprite = exiled(new CrimestopperSprite());
+            graveyardOf(new HillGiant(), new Shock());
+
+            cast(sprite, FOR_MANA_COST.forGeneric(0));
+
+            assertThat(gd.stack).singleElement().satisfies(entry ->
+                    assertThat(entry.isCollectEvidenceCostPaid()).isFalse());
+            assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2);
+        }
+
+        @Test
+        @DisplayName("Discarding X land cards caps X by the land cards in hand, the card cast aside")
+        void discardXIsCappedByTheHand() {
+            Card scorched = new ScorchedEarth();
+            Card land = new Mountain();
+            Card spell = new Shock();
+            harness.setHand(player1, List.of(scorched, spell, land));
+            Permanent target = harness.addToBattlefieldAndReturn(player2, new Forest());
+            harness.addMana(player1, ManaColor.RED, 5);
+
+            harness.inMutationScope(() -> session().castFromHand(gd, player1, player1.getId(), scorched.getId(),
+                    FOR_MANA_COST, false));
+
+            // Four mana would pay X 4, but there is one land card to discard.
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue())
+                    .isEqualTo(1);
+            harness.handleXValueChosen(player1, 1);
+            harness.handlePermanentChosen(player1, target.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(scorched));
+            assertThat(gd.playerHands.get(player1.getId())).containsExactly(spell);
+            assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(land);
+        }
+
+        @Test
+        @DisplayName("Discarding two cards from the hand the card is cast from names them without the card cast")
+        void discardTwoFromTheHandItIsCastFrom() {
+            Card reunion = new CatharticReunion();
+            Card first = new Mountain();
+            Card second = new Shock();
+            Card kept = new Forest();
+            harness.setHand(player1, List.of(first, reunion, second, kept));
+            harness.setLibrary(player1, List.of(new Mountain(), new Mountain(), new Mountain()));
+
+            harness.inMutationScope(() -> session().castFromHand(gd, player1, player1.getId(), reunion.getId(),
+                    FOR_MANA_COST.forGeneric(0), false));
+
+            PendingInteraction.MultiGraveyardChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+            assertThat(choice.validCardIds()).containsExactly(first.getId(), second.getId(), kept.getId());
+            harness.handleMultipleCardsChosen(player1, List.of(second.getId(), kept.getId()));
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(reunion));
+            assertThat(gd.playerHands.get(player1.getId())).containsExactly(first);
+            assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyInAnyOrder(second, kept);
+        }
+
+        @Test
+        @DisplayName("Exiling any number of cards of a colour from hand may exile none on a free cast")
+        void handExileMayTakeNone() {
+            Card march = exiled(new MarchOfWretchedSorrow());
+            Card black = new BloodPet();
+            harness.setHand(player1, List.of(black, new Mountain()));
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+            cast(march, FOR_MANA_COST.forGeneric(0));
+            harness.handlePermanentChosen(player1, bears.getId());
+
+            PendingInteraction.MultiGraveyardChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+            assertThat(choice.validCardIds()).containsExactly(black.getId());
+            assertThat(choice.minCount()).isZero();
+            harness.handleMultipleCardsChosen(player1, List.of());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(march));
+            assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
+        }
+
+        @Test
+        @DisplayName("A forage side offers its Foods and graveyard cards together, taking one Food or three cards (CR 701.61a)")
+        void forageTakesAFoodOrThreeCards() {
+            Card feed = exiled(new FeedTheCycle());
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            Card foodCard = new Card();
+            foodCard.setName("Food");
+            foodCard.setType(com.github.laxika.magicalvibes.model.CardType.ARTIFACT);
+            foodCard.setManaCost("");
+            foodCard.setToken(true);
+            foodCard.setSubtypes(List.of(com.github.laxika.magicalvibes.model.CardSubtype.FOOD));
+            Permanent food = harness.addToBattlefieldAndReturn(player1, foodCard);
+            List<Card> graveyard = graveyardOf(new GrizzlyBears(), new Shock(), new Mountain(), new Forest());
+
+            cast(feed, FOR_MANA_COST.forGeneric(0));
+            harness.handlePermanentChosen(player1, bears.getId());
+
+            PendingInteraction.MultiPermanentChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+            assertThat(choice.validIds()).containsExactly(food.getId());
+            assertThat(choice.validCardIds()).hasSize(4);
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1,
+                    List.of(food.getId(), graveyard.get(0).getId())))
+                    .isInstanceOf(IllegalStateException.class);
+            harness.handleMultiplePermanentsChosen(player1, graveyard.subList(0, 3).stream().map(Card::getId)
+                    .toList());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(feed));
+            assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(graveyard.get(3));
+            assertThat(gd.playerBattlefields.get(player1.getId())).contains(food);
+        }
+
+        @Test
+        @DisplayName("Squad's payments are capped by the graveyard cards they exile, then which cards are asked (CR 702.157a)")
+        void squadPaymentsAreCappedByTheCards() {
+            Card radrat = exiled(new RuthlessRadrat());
+            List<Card> graveyard = new java.util.ArrayList<>();
+            for (int i = 0; i < 9; i++) {
+                graveyard.add(new GrizzlyBears());
+            }
+            harness.setGraveyard(player1, graveyard);
+
+            cast(radrat, FOR_MANA_COST.forGeneric(0));
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue())
+                    .isEqualTo(2);
+            harness.handleXValueChosen(player1, 1);
+            PendingInteraction.MultiGraveyardChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+            assertThat(choice.minCount()).isEqualTo(4);
+            assertThat(choice.maxCount()).isEqualTo(4);
+            harness.handleMultipleCardsChosen(player1, graveyard.subList(0, 4).stream().map(Card::getId).toList());
+
+            assertThat(gd.stack).singleElement().satisfies(entry ->
+                    assertThat(entry.getRepeatedAdditionalCosts()).containsExactly("{0}"));
+            assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(5);
+        }
+    }
+
+    @Nested
+    @DisplayName("Additional costs asked by what they choose")
+    class ChoosingCosts {
+
+        @Test
+        @DisplayName("Casualty X offers only creatures with power X or greater, X announced first (CR 702.153a)")
+        void casualtyXOffersCreaturesWithEnoughPower() {
+            Card obNixilis = exiled(new ObNixilisTheAdversary());
+            Permanent giant = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+            harness.addToBattlefield(player1, new GrizzlyBears());
+
+            cast(obNixilis, FOR_MANA_COST.forGeneric(0));
+            harness.handleXValueChosen(player1, 3);
+
+            PendingInteraction.MultiPermanentChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+            assertThat(choice.validIds()).containsExactly(giant.getId());
+            assertThat(choice.maxCount()).isEqualTo(1);
+            harness.handleMultiplePermanentsChosen(player1, List.of(giant.getId()));
+
+            assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(giant);
+            assertThat(gd.stack).anySatisfy(entry -> assertThat(entry.getCard()).isSameAs(obNixilis));
+        }
+
+        @Test
+        @DisplayName("Teamwork whose creatures' total power can't reach it is declined unasked")
+        void teamworkOutOfReachIsNotAsked() {
+            Card inquiry = exiled(new TimelineInquiry());
+            Permanent thopter = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
+
+            cast(inquiry, FOR_MANA_COST.forGeneric(0));
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(inquiry));
+            assertThat(thopter.isTapped()).isFalse();
+        }
+
+        @Test
+        @DisplayName("Teamwork's creatures must reach its total power, or be none")
+        void teamworkCreaturesMustReachItsPower() {
+            Card inquiry = exiled(new TimelineInquiry());
+            Permanent thopter = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
+            Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+
+            cast(inquiry, FOR_MANA_COST.forGeneric(0));
+
+            org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+                    harness.handleMultiplePermanentsChosen(player1, List.of(thopter.getId())))
+                    .isInstanceOf(IllegalStateException.class);
+            harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(inquiry));
+            assertThat(bears.isTapped()).isTrue();
+            assertThat(thopter.isTapped()).isFalse();
+        }
+
+        @Test
+        @DisplayName("Teamwork that chooses every mode is offered with the modes when its creatures reach its power")
+        void teamworkForEveryModeIsOfferedWithTheModes() {
+            Card goNuts = exiled(new GoNuts());
+            harness.addToBattlefield(player1, new HillGiant());
+            harness.addToBattlefield(player2, new GrizzlyBears());
+
+            cast(goNuts, FOR_MANA_COST.forGeneric(0));
+
+            assertThat(harness.optionLabels(player1)).contains(CastAnnouncer.PAY_FOR_ALL_MODES);
+        }
+
+        @Test
+        @DisplayName("Teamwork that chooses every mode isn't offered when its creatures can't reach its power")
+        void teamworkForEveryModeOutOfReachIsNotOffered() {
+            Card goNuts = exiled(new GoNuts());
+            harness.addToBattlefield(player1, new GrizzlyBears());
+            harness.addToBattlefield(player2, new GrizzlyBears());
+
+            cast(goNuts, FOR_MANA_COST.forGeneric(0));
+
+            assertThat(harness.optionLabels(player1)).doesNotContain(CastAnnouncer.PAY_FOR_ALL_MODES);
+        }
+
+        @Test
+        @DisplayName("A waterbend taps at least as many artifacts and creatures as the mana leaves unpaid (CR 701.67a)")
+        void waterbendTapsWhatTheManaCantPay() {
+            Card spirit = exiled(new BenevolentRiverSpirit());
+            List<Permanent> thopters = new java.util.ArrayList<>();
+            for (int i = 0; i < 4; i++) {
+                thopters.add(harness.addToBattlefieldAndReturn(player1, new Ornithopter()));
+            }
+            harness.addMana(player1, ManaColor.BLUE, 2);
+
+            cast(spirit, FOR_MANA_COST.forGeneric(0));
+
+            PendingInteraction.MultiPermanentChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+            assertThat(choice.maxCount()).isEqualTo(4);
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1,
+                    thopters.subList(0, 2).stream().map(Permanent::getId).toList()))
+                    .isInstanceOf(IllegalStateException.class);
+            harness.handleMultiplePermanentsChosen(player1,
+                    thopters.subList(0, 3).stream().map(Permanent::getId).toList());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(spirit));
+            assertThat(thopters.subList(0, 3)).allMatch(Permanent::isTapped);
+            assertThat(thopters.get(3).isTapped()).isFalse();
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("A waterbend its caster's taps and mana can't pay isn't cast, and the card stays exiled")
+        void unpayableWaterbendIsNotCast() {
+            Card spirit = exiled(new BenevolentRiverSpirit());
+            harness.addToBattlefield(player1, new Ornithopter());
+            harness.addToBattlefield(player1, new Ornithopter());
+            harness.addMana(player1, ManaColor.BLUE, 2);
+
+            cast(spirit, FOR_MANA_COST.forGeneric(0));
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.findExiledCard(spirit.getId())).isNotNull();
+        }
+
+        @Test
+        @DisplayName("Waterbend X is bounded by the artifacts and creatures to tap and the mana beside them")
+        void waterbendXIsBoundedByTapsAndMana() {
+            Card wave = exiled(new CrashingWave());
+            harness.addToBattlefield(player1, new Ornithopter());
+            harness.addToBattlefield(player1, new Ornithopter());
+            harness.addMana(player1, ManaColor.BLUE, 1);
+            for (int i = 0; i < 5; i++) {
+                harness.addToBattlefield(player2, new GrizzlyBears());
+            }
+
+            cast(wave, FOR_MANA_COST.forGeneric(0));
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue())
+                    .isEqualTo(3);
+        }
+
+        @Test
+        @DisplayName("\"Behold a Dragon or pay {1}\" beholds the only Dragon unasked when the mana can't be paid")
+        void beholdIsForcedWithoutTheMana() {
+            Card exhale = exiled(new CausticExhale());
+            Permanent dragon = harness.addToBattlefieldAndReturn(player1, new ShivanDragon());
+            Permanent target = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+
+            cast(exhale, FOR_MANA_COST.forGeneric(0));
+            harness.handlePermanentChosen(player1, target.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(exhale));
+            assertThat(gd.playerBattlefields.get(player1.getId())).contains(dragon);
+        }
+
+        @Test
+        @DisplayName("\"Behold a Dragon or pay {1}\" pays the mana unasked without a Dragon")
+        void manaIsPaidWithoutADragon() {
+            Card exhale = exiled(new CausticExhale());
+            Permanent target = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+            harness.addMana(player1, ManaColor.BLACK, 1);
+
+            cast(exhale, FOR_MANA_COST.forGeneric(0));
+            harness.handlePermanentChosen(player1, target.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(exhale));
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("A behold of a chosen creature type offers the types with enough creatures, then names them")
+        void beholdOfAChosenTypeAsksTheType() {
+            Card reunion = exiled(new CelestialReunion());
+            // The random opening hand's creature cards would be beheld too.
+            harness.setHand(player1, List.of());
+            Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            harness.addToBattlefield(player1, new HillGiant());
+
+            cast(reunion, FOR_MANA_COST.forGeneric(0));
+
+            assertThat(harness.optionLabels(player1)).containsExactly(CardSubtype.BEAR.name(),
+                    CastAnnouncer.DONT_CHOOSE_TYPE);
+            harness.handleListChoice(player1, CardSubtype.BEAR.name());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard()).isSameAs(reunion);
+                assertThat(entry.getBeholdChosenSubtype()).isEqualTo(CardSubtype.BEAR);
+            });
+            assertThat(gd.playerBattlefields.get(player1.getId())).contains(first, second);
+        }
+
+        @Test
+        @DisplayName("A behold of a chosen creature type may be declined")
+        void beholdOfAChosenTypeMayBeDeclined() {
+            Card reunion = exiled(new CelestialReunion());
+            harness.addToBattlefield(player1, new GrizzlyBears());
+            harness.addToBattlefield(player1, new GrizzlyBears());
+
+            cast(reunion, FOR_MANA_COST.forGeneric(0));
+            harness.handleListChoice(player1, CastAnnouncer.DONT_CHOOSE_TYPE);
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard()).isSameAs(reunion);
+                assertThat(entry.getBeholdChosenSubtype()).isNull();
+            });
+        }
+    }
+
+    @Nested
     @DisplayName("Spree and tiered costs")
     class ModeCosts {
 
@@ -1345,6 +2604,147 @@ class CastSessionServiceTest extends BaseCardTest {
             assertThat(gd.stack).singleElement().satisfies(entry ->
                     assertThat(entry.getCard().getName()).isEqualTo("Three Steps Ahead"));
             assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+    }
+
+    @Nested
+    @DisplayName("Entwine and escalate")
+    class EntwineAndEscalate {
+
+        private static final String SEARCH =
+                "Search your library for up to two creature cards, reveal them, and put them into your hand";
+        private static final String GAIN_LIFE = "Target player gains 4 life";
+
+        @Test
+        @DisplayName("Entwine is offered with the modes, and paying it chooses every mode and pays its mana on a free cast (CR 702.42a)")
+        void entwinePaidChoosesEveryMode() {
+            Card tooth = exiled(new ToothAndNail());
+            harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+            cast(tooth, FOR_MANA_COST.forGeneric(0));
+            assertThat(harness.optionLabels(player1)).containsExactly(SEARCH,
+                    "Put up to two creature cards from your hand onto the battlefield", CastAnnouncer.ENTWINE);
+            harness.handleListChoice(player1, CastAnnouncer.ENTWINE);
+
+            assertThat(gd.stack).singleElement().satisfies(entry ->
+                    assertThat(entry.getCard().getName()).isEqualTo(tooth.getName()));
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("Entwine declined chooses one mode and pays nothing for it")
+        void entwineDeclinedPaysNothing() {
+            Card tooth = exiled(new ToothAndNail());
+            harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+            cast(tooth, FOR_MANA_COST.forGeneric(0));
+            harness.handleListChoice(player1, SEARCH);
+
+            assertThat(gd.stack).singleElement().satisfies(entry ->
+                    assertThat(entry.getCard().getName()).isEqualTo(tooth.getName()));
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("Entwine its caster's mana can't pay beside the rest of the cast isn't offered (CR 601.2h)")
+        void unaffordableEntwineIsNotOffered() {
+            Card tooth = exiled(new ToothAndNail());
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+            cast(tooth, FOR_MANA_COST.forGeneric(0));
+
+            assertThat(harness.optionLabels(player1)).doesNotContain(CastAnnouncer.ENTWINE);
+        }
+
+        @Test
+        @DisplayName("Entwine by sacrificing two lands asks which lands, and the spell does every mode (CR 702.42b)")
+        void solarTideSacrificesTwoLandsForEntwine() {
+            Card tide = exiled(new SolarTide());
+            Permanent first = harness.addToBattlefieldAndReturn(player1, new Forest());
+            Permanent second = harness.addToBattlefieldAndReturn(player1, new Forest());
+            Permanent kept = harness.addToBattlefieldAndReturn(player1, new Forest());
+            harness.addToBattlefield(player2, new GrizzlyBears());
+            harness.addToBattlefield(player2, new HillGiant());
+
+            cast(tide, FOR_MANA_COST.forGeneric(0));
+            harness.handleListChoice(player1, CastAnnouncer.ENTWINE);
+            PendingInteraction.MultiPermanentChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+            assertThat(choice.validIds()).containsExactly(first.getId(), second.getId(), kept.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
+
+            assertThat(gd.stack).singleElement().satisfies(entry ->
+                    assertThat(entry.getCard().getName()).isEqualTo(tide.getName()));
+            assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(kept);
+            harness.passBothPriorities();
+            assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Entwine by sacrificing two lands isn't offered with one land")
+        void solarTideEntwineNeedsTwoLands() {
+            Card tide = exiled(new SolarTide());
+            harness.addToBattlefield(player1, new Forest());
+
+            cast(tide, FOR_MANA_COST.forGeneric(0));
+
+            assertThat(harness.optionLabels(player1)).doesNotContain(CastAnnouncer.ENTWINE);
+        }
+
+        @Test
+        @DisplayName("Escalate offers no mode beyond the first that its caster's mana can't pay beside the mana cost (CR 702.120a)")
+        void escalateCappedByManaBesideTheManaCost() {
+            Card alliance = exiled(new BlessedAlliance());
+            harness.addMana(player1, ManaColor.WHITE, 1);
+            harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+            cast(alliance, FOR_MANA_COST);
+            harness.handleListChoice(player1, GAIN_LIFE);
+
+            assertThat(gd.interaction.activeInteraction()).isNotInstanceOf(PendingInteraction.ColorChoice.class);
+        }
+
+        @Test
+        @DisplayName("Escalate offers another mode while its caster's mana could pay one more escalate cost")
+        void escalateOffersAnAffordableMode() {
+            Card alliance = exiled(new BlessedAlliance());
+            harness.addMana(player1, ManaColor.WHITE, 1);
+            harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+            cast(alliance, FOR_MANA_COST);
+            harness.handleListChoice(player1, GAIN_LIFE);
+
+            assertThat(harness.optionLabels(player1)).contains(ChooseOneEffect.FINISH_MODE_SELECTION,
+                    "Untap up to two target creatures");
+        }
+
+        @Test
+        @DisplayName("Escalate by discarding asks a card to discard for each mode beyond the first, the card cast aside")
+        void collectiveBrutalityDiscardsPerExtraMode() {
+            Card brutality = new CollectiveBrutality();
+            Card discarded = new Mountain();
+            Card kept = new Forest();
+            harness.setHand(player1, List.of(discarded, brutality, kept));
+
+            harness.inMutationScope(() -> session().castFromHand(gd, player1, player1.getId(), brutality.getId(),
+                    FOR_MANA_COST.forGeneric(0), false));
+            harness.handleListChoice(player1, "Target opponent reveals their hand. You choose an instant or sorcery "
+                    + "card from it. That player discards that card");
+            harness.handleListChoice(player1, "Target opponent loses 2 life and you gain 2 life");
+            harness.handlePermanentChosen(player1, player2.getId());
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            PendingInteraction.MultiGraveyardChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+            assertThat(choice.validCardIds()).containsExactly(discarded.getId(), kept.getId());
+            assertThat(choice.minCount()).isEqualTo(1);
+            assertThat(choice.maxCount()).isEqualTo(1);
+            harness.handleMultipleCardsChosen(player1, List.of(discarded.getId()));
+
+            assertThat(gd.stack).singleElement().satisfies(entry ->
+                    assertThat(entry.getCard().getName()).isEqualTo(brutality.getName()));
+            assertThat(gd.playerHands.get(player1.getId())).containsExactly(kept);
+            assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(discarded);
         }
     }
 
@@ -1879,6 +3279,49 @@ class CastSessionServiceTest extends BaseCardTest {
             // control".
             assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
                     .containsExactly(ownBears.getId());
+        }
+    }
+
+    @Nested
+    @DisplayName("The free-cast queue's copies")
+    class FreeCastQueueCopies {
+
+        private com.github.laxika.magicalvibes.service.effect.normalfx.CopySupport copySupport() {
+            return GameTestEngineContext.get().getBean(
+                    com.github.laxika.magicalvibes.service.effect.normalfx.CopySupport.class);
+        }
+
+        private void queue(Card copy) {
+            harness.setExile(player1, List.of(copy));
+            harness.inMutationScope(() -> GameTestEngineContext.get().getBean(
+                            com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport.class)
+                    .queueCopiesForFreeCast(gd, player1.getId(), List.of(copy.getId())));
+        }
+
+        @Test
+        @DisplayName("A copy of a creature card is cast through the session as a copy, which resolves into a token")
+        void creatureCardCopyIsCastAsACopy() {
+            Card copy = copySupport().createCopyCard(new GrizzlyBears());
+
+            queue(copy);
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard().getName()).isEqualTo("Grizzly Bears");
+                assertThat(entry.isCopy()).isTrue();
+            });
+            harness.passBothPriorities();
+            assertThat(findPermanent(player1, "Grizzly Bears").getCard().isToken()).isTrue();
+        }
+
+        @Test
+        @DisplayName("A copy of a modal double-faced card asks which face it is cast as (CR 712.8b)")
+        void modalDoubleFacedCardCopyAsksItsFace() {
+            Card copy = copySupport().createCardCopyToCast(new ValkiGodOfLies());
+
+            queue(copy);
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                    .containsExactly("Cast Valki, God of Lies", "Cast Tibalt, Cosmic Impostor");
         }
     }
 }

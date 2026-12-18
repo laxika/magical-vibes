@@ -68,6 +68,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
+import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
@@ -2565,6 +2566,148 @@ public class AdditionalSpellCostService {
 
     private int fixedTapCount(TapMultiplePermanentsCost cost) {
         return fixedTapCount(cost, 0);
+    }
+
+    /**
+     * The permanents {@code playerId} could each name to pay {@code cost}, one of a spell's additional costs that
+     * takes permanents they control, as its validator would take them: those they may choose to sacrifice for a
+     * sacrifice (CR 118.3), untapped ones that may become tapped for a tap, creatures that may get its counters for
+     * a counter cost, and those matching its filter for a return or an exile; the creatures of the power it names
+     * for casualty (CR 702.153a), untapped creatures for teamwork, untapped artifacts and creatures for a waterbend
+     * (CR 701.67a), the permanents of a behold's subtype (CR 701.4a), and creatures for a cost that chooses one; none
+     * can be chosen when an effect says it can't. Empty for any other cost.
+     */
+    public List<UUID> costPermanentCandidates(GameData gameData, UUID playerId, CostEffect cost) {
+        Predicate<Permanent> fits = switch (cost) {
+            case SacrificePermanentCost sacrifice -> permanent -> predicateEvaluationService
+                    .matchesPermanentPredicate(gameData, permanent, sacrifice.filter())
+                    && gameQueryService.canChooseToSacrificeForCosts(gameData, permanent);
+            case TapMultiplePermanentsCost tap -> permanent -> tappable(gameData, permanent, tap.filter());
+            case TapAnyNumberOfPermanentsCost tap -> permanent -> tappable(gameData, permanent, tap.filter());
+            case TapCreaturesForManaCost tap -> permanent -> tappable(gameData, permanent,
+                    tap.consumedPermanentFilter());
+            case ReturnPermanentToHandCost returned -> permanent -> predicateEvaluationService
+                    .matchesPermanentPredicate(gameData, permanent, returned.filter())
+                    && !gameQueryService.cantBeChosen(gameData, permanent);
+            case ExilePermanentCost exile -> permanent -> predicateEvaluationService
+                    .matchesPermanentPredicate(gameData, permanent, exile.filter())
+                    && !gameQueryService.cantBeChosen(gameData, permanent);
+            case PutCounterOnControlledCreatureCost counters -> permanent -> isChoosableCreature(gameData, permanent)
+                    && canReceiveCounters(gameData, permanent, counters.counterType());
+            case CasualtyCost casualty -> permanent -> gameQueryService.canSacrificeCreaturesForCosts(gameData)
+                    && predicateEvaluationService.matchesPermanentPredicate(gameData, permanent,
+                    casualty.consumedPermanentFilter())
+                    && gameQueryService.canChooseToSacrificeForCosts(gameData, permanent);
+            case TeamworkCost teamwork -> permanent -> tappable(gameData, permanent,
+                    teamwork.consumedPermanentFilter());
+            case WaterbendCost ignored -> permanent -> !permanent.isTapped()
+                    && !permanent.isTapRestrictedUnlessAttacking()
+                    && (gameQueryService.isArtifact(gameData, permanent)
+                    || gameQueryService.isCreature(gameData, permanent))
+                    && !gameQueryService.cantBeChosen(gameData, permanent);
+            case BeholdCost behold when !behold.chosenCreatureType() -> permanent -> predicateEvaluationService
+                    .matchesPermanentPredicate(gameData, permanent, new PermanentHasSubtypePredicate(behold.subtype()))
+                    && !gameQueryService.cantBeChosen(gameData, permanent);
+            case ChooseCreatureOrRevealCreatureCardCost ignored -> permanent -> isChoosableCreature(gameData,
+                    permanent);
+            case ChooseCreatureOrWarpedCardCost ignored -> permanent -> isChoosableCreature(gameData, permanent);
+            default -> null;
+        };
+        if (fits == null) {
+            return List.of();
+        }
+        return gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream().filter(fits)
+                .map(Permanent::getId).toList();
+    }
+
+    /**
+     * The objects {@code playerId} could behold for a behold of creatures of {@code subtype} (CR 701.4a), the quality
+     * of an optional "choose a creature type and behold two creatures of that type" cost: the creatures of that type
+     * they control that can be chosen, and then the creature cards of that type in their hand, without the card cast,
+     * {@code castCardId}.
+     */
+    public List<UUID> creatureBeholdCandidates(GameData gameData, UUID playerId, UUID castCardId,
+                                               CardSubtype subtype) {
+        List<UUID> candidates = new ArrayList<>(gameData.playerBattlefields.getOrDefault(playerId, List.of())
+                .stream().filter(permanent -> isChoosableCreature(gameData, permanent)
+                        && predicateEvaluationService.matchesPermanentPredicate(gameData, permanent,
+                        new PermanentHasSubtypePredicate(subtype)))
+                .map(Permanent::getId).toList());
+        gameData.playerHands.getOrDefault(playerId, List.of()).stream()
+                .filter(card -> !card.getId().equals(castCardId) && card.hasType(CardType.CREATURE)
+                        && predicateEvaluationService.matchesCardPredicate(card, new CardSubtypePredicate(subtype),
+                        card.getId(), gameData))
+                .map(Card::getId).forEach(candidates::add);
+        return candidates;
+    }
+
+    /**
+     * The cards in exile {@code playerId} could choose for {@code cost}, a spell's additional cost that chooses a card
+     * in exile: a warped creature card they own, face up, for "choose a creature you control or a warped creature
+     * card you own in exile", or a card an opponent owns for "put a card an opponent owns from exile into that
+     * player's graveyard". Empty for any other cost.
+     */
+    public List<UUID> costExiledCardCandidates(GameData gameData, UUID playerId, CostEffect cost) {
+        return switch (cost) {
+            case ChooseCreatureOrWarpedCardCost ignored -> gameData.exiledCards.stream()
+                    .filter(entry -> playerId.equals(entry.ownerId()) && !entry.faceDown()
+                            && entry.card().hasType(CardType.CREATURE)
+                            && gameData.isWarpedExileStay(entry.card().getId()))
+                    .map(entry -> entry.card().getId()).toList();
+            case PutOpponentOwnedExiledCardIntoGraveyardCost ignored -> gameData.exiledCards.stream()
+                    .filter(entry -> gameData.playerIds.contains(entry.ownerId())
+                            && !playerId.equals(entry.ownerId()))
+                    .map(entry -> entry.card().getId()).toList();
+            default -> List.of();
+        };
+    }
+
+    /**
+     * The cards {@code playerId} could each name to pay {@code cost}, one of a spell's additional costs that takes cards
+     * of their graveyard or hand, without the card cast, {@code castCardId}, which is out of its zone as the cast pays
+     * (CR 601.2a): the graveyard cards of an exile's type and filter, or that may be collected as evidence
+     * (CR 701.59a), every graveyard card for a forage (CR 701.61a), the hand cards a discard's or a hand exile's
+     * filter matches, the hand cards of a behold's subtype (CR 701.4a), and the creature cards a cost may reveal
+     * instead of choosing a creature. Empty for any other cost.
+     */
+    public List<Card> costCardCandidates(GameData gameData, UUID playerId, UUID castCardId, CostEffect cost) {
+        List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, List.of());
+        List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
+        Predicate<Card> notCast = card -> !card.getId().equals(castCardId);
+        return switch (cost) {
+            case ExileCardsFromGraveyardCost exile -> graveyard.stream().filter(notCast)
+                    .filter(card -> (exile.requiredType() == null || card.hasType(exile.requiredType()))
+                            && (exile.predicate() == null || predicateEvaluationService.matchesCardPredicate(card,
+                            exile.predicate(), null, gameData))).toList();
+            case CollectEvidenceCost evidence -> graveyard.stream().filter(notCast)
+                    .filter(card -> matchesCollectEvidenceCard(gameData, card, evidence)).toList();
+            case ForageCost ignored -> graveyard.stream().filter(notCast).toList();
+            case DiscardCardTypeCost discard -> handMatching(gameData, hand, notCast, discard.predicate());
+            case DiscardXCardsCost discard -> handMatching(gameData, hand, notCast, discard.predicate());
+            case ExileCardFromHandCost exile -> handMatching(gameData, hand, notCast, exile.predicate());
+            case BeholdCost behold when !behold.chosenCreatureType() -> hand.stream().filter(notCast)
+                    .filter(card -> predicateEvaluationService.matchesCardPredicate(card,
+                            new CardSubtypePredicate(behold.subtype()), card.getId(), gameData)).toList();
+            case ChooseCreatureOrRevealCreatureCardCost ignored -> hand.stream().filter(notCast)
+                    .filter(card -> card.hasType(CardType.CREATURE)).toList();
+            default -> List.of();
+        };
+    }
+
+    private List<Card> handMatching(GameData gameData, List<Card> hand, Predicate<Card> notCast,
+                                    CardPredicate predicate) {
+        return hand.stream().filter(notCast).filter(card -> predicate == null
+                || predicateEvaluationService.matchesCardPredicate(card, predicate, card.getId(), gameData)).toList();
+    }
+
+    /**
+     * Whether {@code permanent} could be tapped to pay a spell's tap cost of {@code filter}: untapped, matching, able to
+     * become tapped for it and choosable ({@link #validateTapMultiplePermanentsCost}).
+     */
+    private boolean tappable(GameData gameData, Permanent permanent, PermanentPredicate filter) {
+        return !permanent.isTapped() && !permanent.isTapRestrictedUnlessAttacking()
+                && predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, filter)
+                && !gameQueryService.cantBeChosen(gameData, permanent);
     }
 
     private int fixedTapCount(TapMultiplePermanentsCost cost, int announcedXValue) {

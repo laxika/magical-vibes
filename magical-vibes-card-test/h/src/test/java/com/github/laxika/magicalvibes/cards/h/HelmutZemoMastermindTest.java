@@ -225,7 +225,6 @@ class HelmutZemoMastermindTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(journey, bears);
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(journey);
         assertThat(helmut.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-        assertThat(gd.pausedGraveyardCasts).isEmpty();
     }
 
     @Test
@@ -281,7 +280,6 @@ class HelmutZemoMastermindTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(journey, bears);
         assertThat(helmut.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
-        assertThat(gd.pausedGraveyardCasts).isEmpty();
     }
 
     @Test
@@ -365,7 +363,6 @@ class HelmutZemoMastermindTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(splinters);
         assertThat(gd.getPlayerExiledCards(player1.getId())).doesNotContain(splinters);
         assertThat(gd.playerBattlefields.get(player2.getId())).contains(bears);
-        assertThat(gd.pausedGraveyardCasts).isEmpty();
     }
 
     @Test

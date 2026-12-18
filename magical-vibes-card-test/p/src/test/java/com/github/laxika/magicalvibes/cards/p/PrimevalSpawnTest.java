@@ -128,7 +128,9 @@ class PrimevalSpawnTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMultipleCardsChosen(player1, List.of(avatar.getId(), splitCard.getId()));
-        harness.handleListChoice(player1, "Wear — Destroy target artifact");
+        // Tear has no enchantment to target, so Wear is the only half that can be cast: no question is asked.
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                .containsExactly(harness.getPermanentId(player2, "Sol Ring"));
         harness.handlePermanentChosen(player1, harness.getPermanentId(player2, "Sol Ring"));
         resolveAllTriggers();
 
@@ -152,11 +154,10 @@ class PrimevalSpawnTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(splitCard.getId(), leviathan.getId()));
 
-        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(
-                PendingInteraction.ColorChoice.class);
-        assertThat(choice.options()).containsExactly("Tear — Destroy target enchantment");
+        // Tear is the only half that fits the remaining limit, so it is cast without a question about the half.
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                .containsExactly(harness.getPermanentId(player2, "Glorious Anthem"));
 
-        harness.handleListChoice(player1, "Tear — Destroy target enchantment");
         harness.handlePermanentChosen(player1, harness.getPermanentId(player2, "Glorious Anthem"));
         resolveAllTriggers();
 
@@ -178,10 +179,8 @@ class PrimevalSpawnTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(avatar.getId(), halvar.getId()));
 
-        PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(
-                PendingInteraction.ColorChoice.class);
-        assertThat(choice.options()).containsExactly("Sword of the Realms");
-        harness.handleListChoice(player1, "Sword of the Realms");
+        // Halvar's front face doesn't fit beside Avatar of Might, so its back face is cast unasked.
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Avatar of Might");

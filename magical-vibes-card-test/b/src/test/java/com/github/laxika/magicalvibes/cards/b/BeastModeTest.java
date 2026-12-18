@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -16,7 +19,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BeastMode.class, GrizzlyBears.class, Forest.class})
+@CardUsed({BeastMode.class, GrizzlyBears.class, Forest.class, BloodbraidElf.class})
 class BeastModeTest extends BaseCardTest {
 
     @Test
@@ -149,5 +152,48 @@ class BeastModeTest extends BaseCardTest {
     private void addMana() {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
+    }
+
+    @Test
+    @DisplayName("A cascade cast asks which creatures to tap for teamwork and puts the counter when they are tapped")
+    void cascadeCastAsksTeamwork() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent helper = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        cascadeInto(new BeastMode());
+
+        harness.handlePermanentChosen(player1, target.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).containsExactlyInAnyOrder(target.getId(), helper.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(helper.getId()));
+        harness.passBothPriorities();
+
+        assertThat(helper.isTapped()).isTrue();
+        assertThat(target.isTapped()).isFalse();
+        assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A cascade cast that declines teamwork taps nothing and puts no counter")
+    void cascadeCastMayDeclineTeamwork() {
+        Permanent target = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        cascadeInto(new BeastMode());
+
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
+        harness.passBothPriorities();
+
+        assertThat(target.isTapped()).isFalse();
+        assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(gqs.getEffectivePower(gd, target)).isEqualTo(4);
+    }
+
+    private void cascadeInto(com.github.laxika.magicalvibes.model.Card card) {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setLibrary(player1, List.of(card));
+        harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
     }
 }

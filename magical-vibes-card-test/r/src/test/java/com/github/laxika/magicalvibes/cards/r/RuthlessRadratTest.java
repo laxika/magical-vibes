@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.u.UnderworldBreach;
@@ -25,7 +27,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({RuthlessRadrat.class, Forest.class, FutureSight.class, UnderworldBreach.class})
+@CardUsed({RuthlessRadrat.class, Forest.class, FutureSight.class, UnderworldBreach.class, BloodbraidElf.class})
 class RuthlessRadratTest extends BaseCardTest {
 
     @Test
@@ -282,5 +284,29 @@ class RuthlessRadratTest extends BaseCardTest {
             }
             return cards;
         }
+    }
+
+    @Test
+    @DisplayName("A cascade cast's squad payments are capped by the graveyard, then which four cards are asked")
+    void cascadeCastPaysSquadFromTheGraveyard() {
+        List<Card> graveyard = new ArrayList<>();
+        for (int i = 0; i < 5; i++) {
+            graveyard.add(new Forest());
+        }
+        harness.setGraveyard(player1, graveyard);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setLibrary(player1, List.of(new RuthlessRadrat()));
+        harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue()).isEqualTo(1);
+        harness.handleXValueChosen(player1, 1);
+        harness.handleMultipleCardsChosen(player1, graveyard.subList(0, 4).stream().map(Card::getId).toList());
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() instanceof RuthlessRadrat
+                && entry.getRepeatedAdditionalCosts().equals(List.of("{0}")));
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(graveyard.get(4));
     }
 }

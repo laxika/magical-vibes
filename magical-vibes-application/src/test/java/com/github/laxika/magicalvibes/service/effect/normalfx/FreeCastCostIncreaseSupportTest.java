@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.FreeCastKickerOffer;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -11,10 +12,8 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
-import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
-import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.effect.mayfx.PayFreeCastCostIncreaseHandler;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -47,8 +46,6 @@ class FreeCastCostIncreaseSupportTest {
     @Mock private SpellCastingService spellCastingService;
     @Mock private PlayerInputService playerInputService;
     @Mock private PermanentRemovalService permanentRemovalService;
-    @Mock private GameQueryService gameQueryService;
-    @Mock private CastingPermissionService castingPermissionService;
     @Mock private PayFreeCastCostIncreaseHandler payFreeCastCostIncreaseHandler;
 
     private FreeCastCostIncreaseSupport support;
@@ -62,8 +59,6 @@ class FreeCastCostIncreaseSupportTest {
         ReflectionTestUtils.setField(support, "spellCastingService", spellCastingService);
         ReflectionTestUtils.setField(support, "playerInputService", playerInputService);
         ReflectionTestUtils.setField(support, "permanentRemovalService", permanentRemovalService);
-        ReflectionTestUtils.setField(support, "gameQueryService", gameQueryService);
-        ReflectionTestUtils.setField(support, "castingPermissionService", castingPermissionService);
         ReflectionTestUtils.setField(support, "payFreeCastCostIncreaseHandler", payFreeCastCostIncreaseHandler);
         casterId = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", casterId, "Player1");
@@ -72,10 +67,10 @@ class FreeCastCostIncreaseSupportTest {
         card.setType(CardType.SORCERY);
     }
 
-    private static PayFreeCastCostIncreaseEffect.LibraryCast paidLibraryCast(int genericMana) {
-        return new PayFreeCastCostIncreaseEffect.LibraryCast(UUID.randomUUID(), null, false, false,
-                Integer.MAX_VALUE, PayFreeCastCostIncreaseEffect.IfNotCast.LIBRARY_TOP)
-                .payingRatherThanManaCost(genericMana);
+    /** An exile cast paying {@code genericMana} rather than its mana cost ("by paying {N}", CR 118.9). */
+    private static PayFreeCastCostIncreaseEffect.ExileCast paidExileCast(int genericMana) {
+        return new PayFreeCastCostIncreaseEffect.ExileCast(
+                new FreeCastKickerOffer(false, false, false, true, 0, genericMana));
     }
 
     @Test
@@ -84,7 +79,7 @@ class FreeCastCostIncreaseSupportTest {
         when(spellCastingService.payFreeCastCostIncreases(gd, casterId, card, Zone.LIBRARY, 1)).thenReturn(true);
 
         FreeCastCostIncreaseSupport.Payment payment = support.payOrAsk(gd, casterId, card, card.getId(),
-                Zone.LIBRARY, paidLibraryCast(1));
+                Zone.LIBRARY, paidExileCast(1));
 
         assertThat(payment).isEqualTo(FreeCastCostIncreaseSupport.Payment.PAID);
     }
@@ -101,7 +96,7 @@ class FreeCastCostIncreaseSupportTest {
         when(potentialManaService.buildManaWindowPool(gd, casterId)).thenReturn(potential);
 
         FreeCastCostIncreaseSupport.Payment payment = support.payOrAsk(gd, casterId, card, card.getId(),
-                Zone.LIBRARY, paidLibraryCast(1));
+                Zone.LIBRARY, paidExileCast(1));
 
         assertThat(payment).isEqualTo(FreeCastCostIncreaseSupport.Payment.ASKED);
         PendingMayAbility question = gd.pendingMayAbilities.getFirst();
@@ -122,7 +117,7 @@ class FreeCastCostIncreaseSupportTest {
         when(potentialManaService.buildManaWindowPool(gd, casterId)).thenReturn(potential);
 
         FreeCastCostIncreaseSupport.Payment payment = support.payOrAsk(gd, casterId, card, card.getId(),
-                Zone.LIBRARY, paidLibraryCast(1));
+                Zone.LIBRARY, paidExileCast(1));
 
         assertThat(payment).isEqualTo(FreeCastCostIncreaseSupport.Payment.UNPAYABLE);
         assertThat(gd.pendingMayAbilities).isEmpty();
@@ -150,7 +145,7 @@ class FreeCastCostIncreaseSupportTest {
         when(potentialManaService.buildManaWindowPool(gd, casterId)).thenReturn(potential);
 
         FreeCastCostIncreaseSupport.Payment payment = support.payOrDefer(gd, casterId, card, card.getId(),
-                Zone.LIBRARY, paidLibraryCast(1));
+                Zone.LIBRARY, paidExileCast(1));
 
         assertThat(payment).isEqualTo(FreeCastCostIncreaseSupport.Payment.DEFERRED);
         assertThat(gd.freeCastCostIncreasesAfterTargets.get(card.getId()).origin().baseGenericCost()).isEqualTo(1);
@@ -164,7 +159,7 @@ class FreeCastCostIncreaseSupportTest {
                 .thenReturn(true);
 
         FreeCastCostIncreaseSupport.Payment payment = support.payOrDefer(gd, casterId, card, card.getId(),
-                Zone.LIBRARY, paidLibraryCast(0));
+                Zone.LIBRARY, paidExileCast(0));
 
         assertThat(payment).isEqualTo(FreeCastCostIncreaseSupport.Payment.DEFERRED);
         assertThat(gd.freeCastCostIncreasesAfterTargets).containsKey(card.getId());
@@ -179,7 +174,7 @@ class FreeCastCostIncreaseSupportTest {
                 .thenReturn(true);
 
         FreeCastCostIncreaseSupport.Payment payment = support.payOrDefer(gd, casterId, card, card.getId(),
-                Zone.LIBRARY, paidLibraryCast(0));
+                Zone.LIBRARY, paidExileCast(0));
 
         assertThat(payment).isEqualTo(FreeCastCostIncreaseSupport.Payment.DEFERRED);
         assertThat(gd.freeCastCostIncreasesAfterTargets).containsKey(card.getId());
@@ -189,7 +184,7 @@ class FreeCastCostIncreaseSupportTest {
     @DisplayName("A targeted spell with no cost increase and no targeting tax that could apply pays nothing at once")
     void noIncreaseIsPaidAtOnce() {
         FreeCastCostIncreaseSupport.Payment payment = support.payOrDefer(gd, casterId, card, card.getId(),
-                Zone.LIBRARY, paidLibraryCast(0));
+                Zone.LIBRARY, paidExileCast(0));
 
         assertThat(payment).isEqualTo(FreeCastCostIncreaseSupport.Payment.PAID);
         assertThat(gd.freeCastCostIncreasesAfterTargets).isEmpty();
@@ -202,22 +197,23 @@ class FreeCastCostIncreaseSupportTest {
         when(potentialManaService.buildManaWindowPool(gd, casterId)).thenReturn(new VirtualManaPool());
 
         FreeCastCostIncreaseSupport.Payment payment = support.payOrDefer(gd, casterId, card, card.getId(),
-                Zone.LIBRARY, paidLibraryCast(0));
+                Zone.LIBRARY, paidExileCast(0));
 
         assertThat(payment).isEqualTo(FreeCastCostIncreaseSupport.Payment.UNPAYABLE);
         assertThat(gd.freeCastCostIncreasesAfterTargets).isEmpty();
     }
 
-    private PermanentChoiceContext.HandCastSpellTarget deferHandCast() {
+    private PermanentChoiceContext.ExileCastSpellTarget deferQueueCast() {
         gd.freeCastCostIncreasesAfterTargets.put(card.getId(), new PayFreeCastCostIncreaseEffect.Deferred(
-                Zone.HAND, new PayFreeCastCostIncreaseEffect.HandCast()));
-        return new PermanentChoiceContext.HandCastSpellTarget(card, casterId, List.of(), StackEntryType.SORCERY_SPELL);
+                Zone.HAND, new PayFreeCastCostIncreaseEffect.QueueCast()));
+        return new PermanentChoiceContext.ExileCastSpellTarget(card, casterId, List.of(), StackEntryType.SORCERY_SPELL,
+                false);
     }
 
     @Test
     @DisplayName("The payment left for a spell's targets asks for its targeting tax once they are chosen")
     void paymentAfterTargetsAsksForTheirTargetingTax() {
-        PermanentChoiceContext.HandCastSpellTarget targetChoice = deferHandCast();
+        PermanentChoiceContext.ExileCastSpellTarget targetChoice = deferQueueCast();
         UUID targetId = UUID.randomUUID();
         List<UUID> targets = List.of(targetId);
         when(spellCastingService.payFreeCastCostIncreases(gd, casterId, card, Zone.HAND, 0, targets))
@@ -233,7 +229,7 @@ class FreeCastCostIncreaseSupportTest {
         PendingMayAbility question = gd.pendingMayAbilities.getFirst();
         assertThat(question.manaCost()).isEqualTo("{2}");
         assertThat(question.effects()).containsExactly(new PayFreeCastCostIncreaseEffect(card.getId(), Zone.HAND,
-                new PayFreeCastCostIncreaseEffect.AfterTargets(new PayFreeCastCostIncreaseEffect.HandCast(),
+                new PayFreeCastCostIncreaseEffect.AfterTargets(new PayFreeCastCostIncreaseEffect.QueueCast(),
                         targetChoice, targetId, targets)));
         verify(playerInputService).processNextMayAbility(gd);
     }
@@ -241,7 +237,7 @@ class FreeCastCostIncreaseSupportTest {
     @Test
     @DisplayName("A targeting tax beyond every source abandons the cast once the targets are chosen, asking nothing")
     void unpayableTargetingTaxAbandonsTheCast() {
-        PermanentChoiceContext.HandCastSpellTarget targetChoice = deferHandCast();
+        PermanentChoiceContext.ExileCastSpellTarget targetChoice = deferQueueCast();
         UUID targetId = UUID.randomUUID();
         List<UUID> targets = List.of(targetId);
         when(castingCostService.getTargetingSpellCostModifier(gd, casterId, card, null, targets)).thenReturn(2);
@@ -265,7 +261,7 @@ class FreeCastCostIncreaseSupportTest {
                 casterId, null);
         entry.setTargetCardIds(List.of(UUID.randomUUID()));
         gd.freeCastCostIncreasesAfterTargets.put(card.getId(), new PayFreeCastCostIncreaseEffect.Deferred(
-                Zone.GRAVEYARD, new PayFreeCastCostIncreaseEffect.HandCast()));
+                Zone.GRAVEYARD, new PayFreeCastCostIncreaseEffect.QueueCast()));
         return entry;
     }
 
@@ -287,12 +283,12 @@ class FreeCastCostIncreaseSupportTest {
         PayFreeCastCostIncreaseEffect question = (PayFreeCastCostIncreaseEffect)
                 gd.pendingMayAbilities.getFirst().effects().getFirst();
         assertThat(question.paused()).isEqualTo(new PayFreeCastCostIncreaseEffect.AfterGraveyardTargets(
-                new PayFreeCastCostIncreaseEffect.HandCast(), entry, List.of(casterId)));
+                new PayFreeCastCostIncreaseEffect.QueueCast(), entry, List.of(casterId)));
         verify(permanentRemovalService, never()).removeCardFromGraveyardById(any(), any());
     }
 
     @Test
-    @DisplayName("A payment left for the graveyard card targets that the pool covers is paid and the card leaves its graveyard")
+    @DisplayName("A payment left for a queued card's graveyard card targets that the pool covers is paid without asking")
     void poolPaysThePaymentLeftForGraveyardTargets() {
         StackEntry entry = graveyardCastEntry();
         when(spellCastingService.payFreeCastCostIncreases(gd, casterId, card, Zone.GRAVEYARD, 0,
@@ -302,7 +298,8 @@ class FreeCastCostIncreaseSupportTest {
 
         assertThat(asked).isFalse();
         assertThat(gd.pendingMayAbilities).isEmpty();
-        verify(permanentRemovalService).removeCardFromGraveyardById(gd, card.getId());
+        // The queue took the card up already, so it isn't moved again.
+        verify(permanentRemovalService, never()).removeCardFromGraveyardById(any(), any());
     }
 
     @Test
@@ -313,78 +310,5 @@ class FreeCastCostIncreaseSupportTest {
 
         assertThat(support.askAfterGraveyardTargets(gd, entry)).isFalse();
         verify(spellCastingService, never()).payFreeCastCostIncreases(any(), any(), any(), any(), anyInt());
-    }
-
-    private PermanentChoiceContext.GraveyardCastSpellTarget paidGraveyardCast(int xValue) {
-        return new PermanentChoiceContext.GraveyardCastSpellTarget(card, casterId, List.of(),
-                StackEntryType.SORCERY_SPELL, false, false, casterId, false, false, 0, false, null, null, xValue,
-                "", 0);
-    }
-
-    @Test
-    @DisplayName("A paid graveyard cast's mana its sources could make is asked for as its whole mana cost and tax")
-    void paidGraveyardCastAsksForItsWholeManaCost() {
-        card.setManaCost("{X}{U}");
-        StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, card, casterId, card.getName(), List.of(), 2,
-                casterId, null);
-        when(castingCostService.getCastCostModifier(gd, casterId, card, 2, Zone.GRAVEYARD)).thenReturn(1);
-        VirtualManaPool potential = new VirtualManaPool();
-        potential.add(ManaColor.BLUE, 4);
-        when(potentialManaService.buildManaWindowPool(gd, casterId)).thenReturn(potential);
-
-        assertThat(support.askGraveyardCastMana(gd, entry, paidGraveyardCast(2))).isTrue();
-
-        PendingMayAbility question = gd.pendingMayAbilities.getFirst();
-        assertThat(question.manaCost()).isEqualTo("{3}{U}");
-        assertThat(question.effects()).containsExactly(new PayFreeCastCostIncreaseEffect(card.getId(),
-                Zone.GRAVEYARD, new PayFreeCastCostIncreaseEffect.GraveyardCastMana(entry)));
-        verify(playerInputService).processNextMayAbility(gd);
-    }
-
-    @Test
-    @DisplayName("A paid graveyard cast's mana beyond every source isn't asked for")
-    void paidGraveyardCastBeyondItsSourcesIsNotAsked() {
-        card.setManaCost("{1}{U}");
-        StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, card, casterId, card.getName(), List.of(), 0,
-                casterId, null);
-        VirtualManaPool potential = new VirtualManaPool();
-        potential.add(ManaColor.RED, 2);
-        when(potentialManaService.buildManaWindowPool(gd, casterId)).thenReturn(potential);
-
-        assertThat(support.askGraveyardCastMana(gd, entry, paidGraveyardCast(0))).isFalse();
-
-        assertThat(gd.pendingMayAbilities).isEmpty();
-    }
-
-    @Test
-    @DisplayName("A paid graveyard cast whose black mana its caster may pay with life is asked for at its printed cost")
-    void paidGraveyardCastPayableWithLifeForBlackManaIsAsked() {
-        card.setManaCost("{1}{B}");
-        StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, card, casterId, card.getName(), List.of(), 0,
-                casterId, null);
-        VirtualManaPool potential = new VirtualManaPool();
-        potential.add(ManaColor.RED, 1);
-        when(potentialManaService.buildManaWindowPool(gd, casterId)).thenReturn(potential);
-        when(gameQueryService.canPayBlackManaWithLife(gd, casterId)).thenReturn(true);
-
-        assertThat(support.askGraveyardCastMana(gd, entry, paidGraveyardCast(0))).isTrue();
-
-        assertThat(gd.pendingMayAbilities.getFirst().manaCost()).isEqualTo("{1}{B}");
-    }
-
-    @Test
-    @DisplayName("A paid graveyard cast its caster may pay with mana of any type is asked for")
-    void paidGraveyardCastPayableWithAnyTypeIsAsked() {
-        card.setManaCost("{1}{U}");
-        StackEntry entry = new StackEntry(StackEntryType.SORCERY_SPELL, card, casterId, card.getName(), List.of(), 0,
-                casterId, null);
-        VirtualManaPool potential = new VirtualManaPool();
-        potential.add(ManaColor.RED, 2);
-        when(potentialManaService.buildManaWindowPool(gd, casterId)).thenReturn(potential);
-        when(castingPermissionService.canSpendAnyManaTypeToCast(gd, casterId, card)).thenReturn(true);
-
-        assertThat(support.askGraveyardCastMana(gd, entry, paidGraveyardCast(0))).isTrue();
-
-        assertThat(gd.pendingMayAbilities.getFirst().manaCost()).isEqualTo("{1}{U}");
     }
 }

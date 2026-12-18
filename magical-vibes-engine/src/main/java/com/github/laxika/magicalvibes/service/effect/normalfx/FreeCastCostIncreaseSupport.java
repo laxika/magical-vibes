@@ -14,10 +14,8 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
-import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
-import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.effect.mayfx.PayFreeCastCostIncreaseHandler;
@@ -48,7 +46,7 @@ import org.springframework.stereotype.Component;
  * ability activated while it is asked can't keep a chosen target from being targeted. A total cost the caster can't
  * pay even then means the spell isn't cast, as if the payment were declined. A modal spell's waits for its mode the
  * same way: its flow asks once the mode is chosen, deferring to the target choice for a mode that
- * needs a target ({@link PayFreeCastCostIncreaseEffect.AfterModes}).
+ * needs a target.
  */
 @Component
 public class FreeCastCostIncreaseSupport {
@@ -76,12 +74,6 @@ public class FreeCastCostIncreaseSupport {
     @Autowired
     @Lazy
     private PermanentRemovalService permanentRemovalService;
-    @Autowired
-    @Lazy
-    private GameQueryService gameQueryService;
-    @Autowired
-    @Lazy
-    private CastingPermissionService castingPermissionService;
     @Autowired
     @Lazy
     private PayFreeCastCostIncreaseHandler payFreeCastCostIncreaseHandler;
@@ -159,11 +151,6 @@ public class FreeCastCostIncreaseSupport {
                         targetIds));
     }
 
-    /** Whether the cast of the card with id {@code cardId} still waits for its targets to pay ({@link #payOrDefer}). */
-    public boolean paysAfterTargets(GameData gameData, UUID cardId) {
-        return gameData.freeCastCostIncreasesAfterTargets.containsKey(cardId);
-    }
-
     /**
      * As {@link #askAfterTargets}, for a prepared spell whose target choice left the payment for its graveyard card
      * targets, chosen after its other targets: every target is chosen before the total cost is paid (CR 601.2c,
@@ -205,73 +192,6 @@ public class FreeCastCostIncreaseSupport {
     }
 
     /**
-     * Asks for the mana of the graveyard cast {@code gct}, prepared as {@code entry} with all its targets chosen, when
-     * its caster's pool doesn't cover it: a "you may" question with that mana as its cost, during which mana abilities
-     * may be activated before the total cost is paid (CR 601.2g, 601.2h). Its answer goes on with {@code entry}'s cast
-     * ({@link PayFreeCastCostIncreaseEffect.GraveyardCastMana}). Nothing is asked when even the mana the caster's
-     * untapped sources could make doesn't cover it, paid as the payment may pay it: its black mana with life (K'rrik,
-     * Son of Yawgmoth), and mana of any type with a permission to spend it so (North Star, CR 118.14), as a hand cast's
-     * payability check reads them.
-     *
-     * @return whether the cast paused on the question
-     */
-    public boolean askGraveyardCastMana(GameData gameData, StackEntry entry,
-                                        PermanentChoiceContext.GraveyardCastSpellTarget gct) {
-        Card spellCard = gct.castWithAdventure() ? gct.cardToCast().getBackFaceCard() : gct.cardToCast();
-        ManaCost cost = graveyardCastManaCost(gameData, gct, spellCard);
-        boolean anyManaType = gct.anyManaType()
-                || castingPermissionService.canSpendAnyManaTypeToCast(gameData, gct.controllerId(), spellCard);
-        ManaPaidFor.Spell spell = freeCast(gameData, gct.controllerId(), spellCard,
-                gameData.freeCastKickedIds.contains(gct.cardToCast().getId()), gct.xValue(), Zone.GRAVEYARD);
-        if (!manaPayableWithManaAbilities(gameData, gct.controllerId(), spell, cost,
-                AnyManaSpending.of(anyManaType, false))
-                && !(gameQueryService.canPayBlackManaWithLife(gameData, gct.controllerId())
-                && manaPayableWithManaAbilities(gameData, gct.controllerId(), spell,
-                cost.withBlackManaAsPhyrexian()))) {
-            return false;
-        }
-        String manaCost = cost.toManaCostString();
-        UUID cardId = gct.cardToCast().getId();
-        gameData.pendingMayAbilities.addFirst(new PendingMayAbility(spellCard, gct.controllerId(),
-                List.of(new PayFreeCastCostIncreaseEffect(cardId, Zone.GRAVEYARD,
-                        new PayFreeCastCostIncreaseEffect.GraveyardCastMana(entry))),
-                GameText.builder()
-                        .text("Pay " + manaCost + " to cast ")
-                        .ref(FaceDownVisibility.ref(gameData, spellCard))
-                        .text("?")
-                        .build(), cardId, manaCost));
-        if (!gameData.interaction.isAwaitingInput()) {
-            playerInputService.processNextMayAbility(gameData);
-        }
-        return true;
-    }
-
-    /**
-     * The mana a graveyard cast pays, as one total (CR 601.2f): its mana cost with X as announced, the mana of the
-     * permanent's alternative cost it named instead ({@link FreeCastCostAnnouncementSupport#asksAlternativeCost}), or the
-     * generic mana it is cast for instead (CR 118.9), with a chosen tier's or kicker's cost, plus its cost increases and
-     * less its reductions.
-     */
-    private ManaCost graveyardCastManaCost(GameData gameData, PermanentChoiceContext.GraveyardCastSpellTarget gct,
-                                           Card spellCard) {
-        ManaCost printed = gameData.manaCostOf(spellCard);
-        String alternative = FreeCastCostAnnouncementSupport.announcesAlternativeCost(gameData,
-                gct.cardToCast().getId())
-                ? castingCostService.manaPaymentAlternativeManaCost(gameData, gct.controllerId(), spellCard,
-                Zone.GRAVEYARD, FreeCastCostAnnouncementSupport.announcedAlternativeCostId(gameData,
-                        gct.cardToCast().getId()))
-                : null;
-        String base = gct.withoutPayingManaCost() ? "{" + gct.baseGenericCost() + "}"
-                : alternative != null ? (alternative.isEmpty() ? "{0}" : alternative)
-                : printed == null ? "{0}" : printed.toManaCostString().replace("{X}", "{" + gct.xValue() + "}");
-        ManaCost cost = new ManaCost(base + (gct.tieredManaCost() == null ? "" : gct.tieredManaCost()));
-        int modifier = castingCostService.getCastCostModifier(gameData, gct.controllerId(), spellCard, gct.xValue(),
-                Zone.GRAVEYARD);
-        return modifier >= 0 ? cost.increasedBy(new ManaCost("{" + modifier + "}"))
-                : cost.reducedBy(new ManaCost("{" + -modifier + "}"));
-    }
-
-    /**
      * Moves a card whose payment was made out of the zone its flow left it in, as casting it does (CR 601.2a): its
      * hand, graveyard or library, or exile for a searched card; a face being cast (a modal double-faced card's back
      * face, an Adventure) moves the card it is a face of. An exile cast's target choice moves the card itself, and a
@@ -282,8 +202,7 @@ public class FreeCastCostIncreaseSupport {
                 || origin instanceof PayFreeCastCostIncreaseEffect.QueueCast) {
             return;
         }
-        UUID physicalId = origin instanceof PayFreeCastCostIncreaseEffect.LibraryCast library
-                && library.physicalCard() != null ? library.physicalCard().getId() : cardId;
+        UUID physicalId = cardId;
         switch (zone) {
             case HAND -> gameData.playerHands.values().forEach(hand -> hand.removeIf(c -> c.getId().equals(physicalId)));
             case GRAVEYARD -> permanentRemovalService.removeCardFromGraveyardById(gameData, physicalId);

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -159,7 +160,7 @@ class KayasGuileTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Cast for free from exile, it may pay entwine to choose all four modes, with no stop at three")
+    @DisplayName("Cast for free from exile, it may pay entwine with its modes to choose all four (CR 702.42a)")
     void freeCastMayPayEntwineForAllModes() {
         KayasGuile guile = new KayasGuile();
         harness.setLife(player1, 20);
@@ -168,12 +169,8 @@ class KayasGuileTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.handleMultipleCardsChosen(player1, List.of(guile.getId()));
-        harness.handleListChoice(player1, "You gain 4 life");
-        harness.handleListChoice(player1, "Create a 1/1 white and black Spirit creature token with flying");
-        assertThat(modeOptions()).contains(ChooseOneEffect.FINISH_MODE_SELECTION);
-        harness.handleListChoice(player1, "Exile all opponents' graveyards");
-        assertThat(modeOptions()).containsExactly("Each opponent sacrifices a creature of their choice");
-        harness.handleListChoice(player1, "Each opponent sacrifices a creature of their choice");
+        assertThat(modeOptions()).contains(CastAnnouncer.ENTWINE);
+        harness.handleListChoice(player1, CastAnnouncer.ENTWINE);
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
         harness.passBothPriorities();
@@ -182,7 +179,7 @@ class KayasGuileTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Cast for free from exile, it may stop at two modes without paying entwine")
+    @DisplayName("Cast for free from exile, it chooses two modes without paying entwine, the step closing at two")
     void freeCastStopsAtTwoModesWithoutEntwine() {
         KayasGuile guile = new KayasGuile();
         harness.setLife(player1, 20);
@@ -193,7 +190,6 @@ class KayasGuileTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(guile.getId()));
         harness.handleListChoice(player1, "You gain 4 life");
         harness.handleListChoice(player1, "Create a 1/1 white and black Spirit creature token with flying");
-        harness.handleListChoice(player1, ChooseOneEffect.FINISH_MODE_SELECTION);
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(3);
         harness.passBothPriorities();

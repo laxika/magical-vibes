@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import lombok.extern.slf4j.Slf4j;
 
 import com.github.laxika.magicalvibes.model.effect.SacrificeCreaturesWithTotalPowerCost;
+import com.github.laxika.magicalvibes.model.effect.ForageCost;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -25,7 +26,11 @@ import java.util.UUID;
  * per graveyard falls back to the first offered card of each graveyard. Exact-count untap choices fill any remaining mandatory slots from the
  * valid permanents. Power-limited keep choices use the permanents' effective power and never
  * submit a selection above the limit. A "for each player, target permanent that player controls" trigger takes
- * exactly one valid permanent of every player. A free cast's target group gets at least its least number of targets.
+ * exactly one valid permanent of every player. A free cast's target group, and a cast's division, gets at least its
+ * least number of targets (a division of beneficial counters going on the AI's own biggest creatures), and a cast's
+ * additional cost the
+ * least valuable permanents it must take, then the cards offered, and teamwork its most powerful creatures until
+ * they reach its power; a forage its three cheapest graveyard cards when offered, else a Food.
  */
 @Slf4j
 class MultiPermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.MultiPermanentChoice> {
@@ -65,7 +70,9 @@ class MultiPermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInt
                             ? List.of(validPlayerIds.getFirst())
                             : List.of(validPermanentIds.getFirst());
         } else if (interaction.context() instanceof MultiPermanentChoiceContext.StackedDividedDamageTargets divided
-                && isBeneficialCounter(divided.counterType())) {
+                && isBeneficialCounter(divided.counterType())
+                || interaction.context() instanceof MultiPermanentChoiceContext.CastStepDivision castDivision
+                && isBeneficialCounter(castDivision.counterType())) {
             // +1/+1 counters go on the AI's own biggest creatures.
             chosen = gameData.playerBattlefields.getOrDefault(ctx.aiPlayerId(), List.of()).stream()
                     .filter(p -> validPermanentIds != null && validPermanentIds.contains(p.getId()))
@@ -76,6 +83,33 @@ class MultiPermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInt
                     .toList();
             if (chosen.isEmpty() && validPermanentIds != null && !validPermanentIds.isEmpty()) {
                 chosen = List.of(validPermanentIds.getFirst());
+            }
+        } else if (interaction.context() instanceof MultiPermanentChoiceContext.CastStepCosts costs
+                && costs.forage() && validCardIds != null && validCardIds.size() >= ForageCost.GRAVEYARD_CARD_COUNT) {
+            // A forage exiles its three cheapest graveyard cards rather than sacrifice a Food.
+            chosen = validCardIds.stream()
+                    .map(id -> gameData.playerGraveyards.getOrDefault(ctx.aiPlayerId(), List.of()).stream()
+                            .filter(card -> card.getId().equals(id)).findFirst().orElse(null))
+                    .filter(java.util.Objects::nonNull)
+                    .sorted(Comparator.comparingInt(gameData::manaValueOf))
+                    .limit(ForageCost.GRAVEYARD_CARD_COUNT)
+                    .map(com.github.laxika.magicalvibes.model.Card::getId)
+                    .toList();
+        } else if (interaction.context() instanceof MultiPermanentChoiceContext.CastStepConvoke convoke) {
+            // Taps as few creatures for convoke as the mana leaves unpaid, a set the cast offered as paying it.
+            chosen = convoke.fewest();
+        } else if (interaction.context() instanceof MultiPermanentChoiceContext.CastStepCosts costs) {
+            // Teamwork's creatures the most powerful first, until they reach its power; otherwise as few of the
+            // least valuable permanents as the cost needs, then cards (a behold's hand cards, an exiled card).
+            List<UUID> permanents = validPermanentIds == null ? List.of() : validPermanentIds;
+            chosen = new ArrayList<>(costs.minimumTotalPower() > 0 && costs.minimum() > 0
+                    ? creaturesReachingPower(permanents, ctx, costs.minimumTotalPower())
+                    : leastValuable(permanents, ctx, costs.minimum()));
+            for (UUID cardId : validCardIds == null ? List.<UUID>of() : validCardIds) {
+                if (chosen.size() >= costs.minimum()) {
+                    break;
+                }
+                chosen.add(cardId);
             }
         } else if (interaction.context() instanceof MultiPermanentChoiceContext.ResolutionCostPayment payment
                 && payment.cost() instanceof SacrificeCreaturesWithTotalPowerCost power) {
@@ -122,9 +156,28 @@ class MultiPermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInt
         if (interaction.context() instanceof MultiPermanentChoiceContext.FreeCastTargetGroup group) {
             chosen = atLeast(chosen, group.minTargets(), validPermanentIds, validPlayerIds, validCardIds);
         }
+        if (interaction.context() instanceof MultiPermanentChoiceContext.CastStepDivision division) {
+            chosen = atLeast(chosen, division.minimumTargets(), validPermanentIds, validPlayerIds, validCardIds);
+        }
 
         log.info("AI: Choosing {} permanents or players in game {}", chosen.size(), ctx.gameId());
         ctx.gameActions().answerInteraction(new InteractionAnswer.PermanentsChosen(chosen));
+    }
+
+    /**
+     * The {@code count} offered permanents worth least, by mana value and then effective power: what a cast's
+     * additional cost takes, no more than it must.
+     */
+    private static List<UUID> leastValuable(List<UUID> validPermanentIds, AiInteractionContext ctx, int count) {
+        GameData gameData = ctx.gameData();
+        return validPermanentIds.stream()
+                .map(id -> ctx.gameQueryService().findPermanentById(gameData, id))
+                .filter(java.util.Objects::nonNull)
+                .sorted(Comparator.comparingInt((Permanent p) -> gameData.manaValueOf(p.getCard()))
+                        .thenComparingInt(p -> ctx.gameQueryService().getEffectivePower(gameData, p)))
+                .limit(count)
+                .map(Permanent::getId)
+                .toList();
     }
 
     /**

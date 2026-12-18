@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.b;
 
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.f.FistOfSuns;
 import com.github.laxika.magicalvibes.cards.g.GristTheHungerTide;
 import com.github.laxika.magicalvibes.cards.o.OrnithopterOfParadise;
@@ -29,7 +33,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 @CardUsed({BoneShards.class, GristTheHungerTide.class, OrnithopterOfParadise.class, MistyRainforest.class,
-        FistOfSuns.class, Omniscience.class})
+        FistOfSuns.class, Omniscience.class, BloodbraidElf.class})
 class BoneShardsTest extends BaseCardTest {
 
     @Test
@@ -293,5 +297,28 @@ class BoneShardsTest extends BaseCardTest {
         private List<AdditionalCostAlternativeView> boneShardsAlternatives() {
             return harness.publishedHand(player1).getFirst().additionalCostAlternatives();
         }
+    }
+
+    @Test
+    @DisplayName("A cascade cast with no creature to sacrifice discards, asking which card after its target")
+    void cascadeCastAsksTheDiscard() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new OrnithopterOfParadise());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setLibrary(player1, List.of(new BoneShards()));
+        harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+        Card discarded = new MistyRainforest();
+        Card kept = new FistOfSuns();
+        harness.setHand(player1, List.of(discarded, kept));
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(discarded.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(kept);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(discarded);
+        harness.assertNotOnBattlefield(player2, "Ornithopter of Paradise");
     }
 }

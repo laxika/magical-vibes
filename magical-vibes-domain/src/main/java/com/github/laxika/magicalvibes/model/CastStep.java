@@ -30,6 +30,14 @@ public enum CastStep {
     X,
     /** Its targets (CR 601.2c). */
     TARGETS,
+    /**
+     * The objects each of its additional costs takes that the cast still has to name: the permanents it sacrifices,
+     * taps, returns, exiles or puts counters on, the graveyard cards it exiles or collects as evidence, the hand cards
+     * it discards or exiles, a forage's Food or cards, and the cards each payment of a repeatable cost takes, one cost
+     * at a time in the order of its costs (CR 601.2b, 601.2h). Declining an optional cost, or taking none for a cost of
+     * "any number", is one of its answers.
+     */
+    COSTS,
     /** The card it reveals from its caster's hand for an additional cost, or, for an optional one, none (CR 601.2b). */
     REVEAL,
     /**
@@ -37,6 +45,11 @@ public enum CastStep {
      * (CR 702.66a, 702.66b).
      */
     DELVE,
+    /**
+     * The untapped creatures its caster taps for convoke, each paying for one mana of its total cost: a colored mana
+     * of the creature's color or a generic mana (CR 702.51a), once that total cost is known (CR 702.51b).
+     */
+    CONVOKE,
     /**
      * Its payment, asked only when the mana its caster has can't pay its total cost but their mana abilities could
      * add more: they activate them, then pay or don't cast it (CR 601.2g, 601.2h, 605.3a).

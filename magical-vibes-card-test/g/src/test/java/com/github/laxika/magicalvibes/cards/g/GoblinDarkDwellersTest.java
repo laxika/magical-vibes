@@ -121,9 +121,11 @@ class GoblinDarkDwellersTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The cast spell waits for the land returned for its additional cost and isn't put on the stack before it")
     void cannotPutSpellOnStackWithoutPayingMandatoryAdditionalCost() {
         DevourInFlames spell = new DevourInFlames();
         Permanent land = harness.addToBattlefieldAndReturn(player1, new Wastes());
+        harness.addToBattlefield(player1, new Wastes());
         harness.setGraveyard(player1, List.of(spell));
         Permanent goblin = harness.enterBattlefieldAndReturn(player1, new GoblinDarkDwellers());
         harness.handleMultipleCardsChosen(player1, List.of(spell.getId()));
@@ -134,7 +136,7 @@ class GoblinDarkDwellersTest extends BaseCardTest {
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(spell.getId())
                 && gd.playerBattlefields.get(player1.getId()).contains(land));
 
-        harness.handlePermanentChosen(player1, land.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(land.getId()));
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(spell.getId()));
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(land);

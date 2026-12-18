@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -196,7 +195,7 @@ class FallingTimberTest extends BaseCardTest {
         @Test
         @DisplayName("A cascade cast offers the sacrifice-a-land kicker before its targets and sacrifices the chosen land")
         void cascadeCastIsKickedBySacrificingALand() {
-            Permanent land = harness.addToBattlefieldAndReturn(player1, new MeteorCrater());
+            harness.addToBattlefield(player1, new MeteorCrater());
             Permanent firstTarget = addCreatureReady(player2, new AlphaKavu());
             Permanent secondTarget = addCreatureReady(player2, new AlphaKavu());
             harness.forceActivePlayer(player1);
@@ -206,11 +205,12 @@ class FallingTimberTest extends BaseCardTest {
             harness.passBothPriorities();
             harness.handleCardChosen(player1, 0);
 
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-            harness.handleMayAbilityChosen(player1, true);
+            assertThat(harness.optionLabels(player1)).containsExactly(
+                    "Pay the kicker cost (sacrifice a land)", "Don't pay the kicker cost");
+            harness.handleListChoice(player1, "Pay the kicker cost (sacrifice a land)");
             harness.handlePermanentChosen(player1, firstTarget.getId());
+            // Its only land is sacrificed for the kicker unasked.
             harness.handlePermanentChosen(player1, secondTarget.getId());
-            harness.handlePermanentChosen(player1, land.getId());
 
             harness.assertInGraveyard(player1, "Meteor Crater");
             assertThat(gd.stack.getLast().getCard()).isInstanceOf(FallingTimber.class);

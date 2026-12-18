@@ -24,6 +24,7 @@ import com.github.laxika.magicalvibes.service.GameViewProjectionFactory;
 import com.github.laxika.magicalvibes.service.PrivateInformationProjectionFactory;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
@@ -81,6 +82,7 @@ class CardRevealEventVisibilityTest {
     }
 
     @Test
+    @DisplayName("A private look at a non-empty hand reaches only the controller and projects no state")
     void nonemptyPrivateHandLookReachesOnlyTheControllerAndDoesNotImplyStateProjection() {
         Card hidden = card("Hidden hand card");
         gameData.playerHands.get(ownerId).add(hidden);
@@ -111,6 +113,7 @@ class CardRevealEventVisibilityTest {
     }
 
     @Test
+    @DisplayName("A private look at an empty hand projects the empty hand shape only to the controller")
     void emptyPrivateHandLookStillProjectsTheExistingEmptyHandShapeOnlyToTheController() {
         coordinator.mutate(gameData, () ->
                 reveals.lookAtHand(gameData, controllerId, ownerId));
@@ -126,6 +129,7 @@ class CardRevealEventVisibilityTest {
     }
 
     @Test
+    @DisplayName("A private look at a hand's creature cards reaches only the controller, with those cards")
     void privateCreatureHandLookOnlyReachesControllerWithCreatureCards() {
         Card creature = card("Hidden creature");
         creature.setType(CardType.CREATURE);
@@ -149,6 +153,7 @@ class CardRevealEventVisibilityTest {
     }
 
     @Test
+    @DisplayName("A public hand reveal reaches every seated player, the AI included, but no spectator")
     void rulesPublicHandRevealNamesEverySeatedPlayerIncludingAiButNotSpectators() {
         Card revealed = card("Publicly revealed card");
         gameData.playerHands.get(ownerId).add(revealed);
@@ -177,6 +182,7 @@ class CardRevealEventVisibilityTest {
     }
 
     @Test
+    @DisplayName("An empty public hand reveal projects an empty hand to every seated player")
     void emptyRulesPublicHandRevealProjectsAnEmptyHandToEverySeatedPlayer() {
         coordinator.mutate(gameData, () ->
                 reveals.revealHandToAllPlayers(gameData, ownerId));
@@ -190,6 +196,7 @@ class CardRevealEventVisibilityTest {
     }
 
     @Test
+    @DisplayName("A private library look uses the library shape for non-empty and empty libraries")
     void privateLibraryLookUsesLibraryShapeForNonemptyAndEmptyLibraries() {
         Card top = card("Secret top card");
         gameData.playerDecks.get(ownerId).add(top);
@@ -229,6 +236,7 @@ class CardRevealEventVisibilityTest {
     }
 
     @Test
+    @DisplayName("A revealed card keeps its identity while it waits for its spell's target choice")
     void revealProjectionRetainsIdentityWhileTheRevealedCardIsParkedForTargetSelection() {
         Card hidden = card("Parked revealed card");
         gameData.playerHands.get(ownerId).add(hidden);
@@ -242,8 +250,8 @@ class CardRevealEventVisibilityTest {
                     controllerId);
             gameData.playerHands.get(ownerId).remove(hidden);
             gameData.interaction.setPermanentChoiceContext(
-                    new PermanentChoiceContext.HandCastSpellTarget(
-                            hidden, controllerId, List.of(), StackEntryType.SORCERY_SPELL));
+                    new PermanentChoiceContext.ExileCastSpellTarget(
+                            hidden, controllerId, List.of(), StackEntryType.SORCERY_SPELL, false));
         });
 
         assertThat(messagesFor(controllerId))

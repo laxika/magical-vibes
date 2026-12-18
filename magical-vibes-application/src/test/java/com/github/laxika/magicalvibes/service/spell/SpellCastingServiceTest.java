@@ -258,8 +258,9 @@ class SpellCastingServiceTest {
         var followUp = com.github.laxika.magicalvibes.model.GameData.ResolutionCastFollowUp.ifNotCast(ifNotCast);
         boolean[] cast = {true};
 
-        harness.inMutationScope(() -> cast[0] = harness.getSpellCastingService().playCardFromExileAsResolutionCast(
-                game, player, plunder.getId(), 0, null, List.of(), false, false, false, false, followUp));
+        harness.inMutationScope(() -> cast[0] = harness.getSpellCastingService().castDuringResolution(
+                game, player, CastRequest.forCard(plunder.getId()).build(),
+                new com.github.laxika.magicalvibes.model.CastSource.ResolutionCast(false, false, followUp)));
 
         assertThat(game.interaction.activeInteraction())
                 .isInstanceOf(com.github.laxika.magicalvibes.model.PendingInteraction.MultiGraveyardChoice.class);
@@ -284,9 +285,10 @@ class SpellCastingServiceTest {
         harness.addMana(player, ManaColor.GREEN, 2);
         boolean[] cast = {false};
 
-        harness.inMutationScope(() -> cast[0] = harness.getSpellCastingService().playCardFromExileAsResolutionCast(
-                game, player, bears.getId(), 0, null, List.of(), false, false, false, false,
-                com.github.laxika.magicalvibes.model.GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST));
+        harness.inMutationScope(() -> cast[0] = harness.getSpellCastingService().castDuringResolution(
+                game, player, CastRequest.forCard(bears.getId()).build(),
+                new com.github.laxika.magicalvibes.model.CastSource.ResolutionCast(false, false,
+                        com.github.laxika.magicalvibes.model.GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST)));
 
         assertThat(cast[0]).isTrue();
         assertThat(game.playerManaPools.get(player.getId()).getTotalAllMana()).isZero();
@@ -306,9 +308,10 @@ class SpellCastingServiceTest {
         game.addToExile(player.getId(), shock);
         harness.addMana(player, ManaColor.RED, 1);
 
-        harness.inMutationScope(() -> harness.getSpellCastingService().playCardFromExileAsResolutionCast(
-                game, player, shock.getId(), 0, harness.getPlayer2().getId(), List.of(), false, false, false, false,
-                com.github.laxika.magicalvibes.model.GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST));
+        harness.inMutationScope(() -> harness.getSpellCastingService().castDuringResolution(
+                game, player, CastRequest.forCard(shock.getId()).targetId(harness.getPlayer2().getId()).build(),
+                new com.github.laxika.magicalvibes.model.CastSource.ResolutionCast(false, false,
+                        com.github.laxika.magicalvibes.model.GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST)));
 
         assertThat(game.stack).hasSize(2);
         assertThat(game.stack.getFirst().getCard()).isSameAs(shock);
@@ -2232,8 +2235,10 @@ class SpellCastingServiceTest {
                     argThat(face -> "Exiled Sword".equals(face.getName())))).thenReturn(true);
             addMana(player1Id, ManaColor.WHITE, 2);
 
-            svc.playCardFromExileAsResolutionCast(gd, player1, creature.getId(), 0, null, List.of(), false, false,
-                    false, true, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST);
+            // A modal double-faced card's back face is selected with X = 1.
+            svc.castDuringResolution(gd, player1, CastRequest.forCard(creature.getId()).xValue(1).build(),
+                    new com.github.laxika.magicalvibes.model.CastSource.ResolutionCast(false, false,
+                            GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST));
 
             StackEntry entry = gd.stack.getLast();
             assertThat(entry.getEntryType()).isEqualTo(StackEntryType.ARTIFACT_SPELL);
@@ -2242,20 +2247,6 @@ class SpellCastingServiceTest {
             assertThat(entry.getPhysicalCard()).isSameAs(creature);
             assertThat(gd.getPlayerExiledCards(player1Id)).isEmpty();
             assertThat(gd.playerManaPools.get(player1Id).getTotal()).isZero();
-        }
-
-        @Test
-        @DisplayName("A cast naming a back face is refused for a card without a castable back face")
-        void resolutionCastNamingBackFaceOfCardWithoutOneIsRefused() {
-            Card creature = createCreature("Exiled Bear", "{1}{G}");
-            gd.addToExile(player1Id, creature);
-            addMana(player1Id, ManaColor.GREEN, 2);
-
-            assertThatThrownBy(() -> svc.playCardFromExileAsResolutionCast(gd, player1, creature.getId(), 0, null,
-                    List.of(), false, false, false, true, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST)).isInstanceOf(IllegalStateException.class);
-
-            assertThat(gd.stack).isEmpty();
-            assertThat(gd.getPlayerExiledCards(player1Id)).containsExactly(creature);
         }
 
         @Test
@@ -2653,87 +2644,10 @@ class SpellCastingServiceTest {
         }
     }
 
-    @Nested
-    @DisplayName("Which unnamed additional costs a cast from outside the hand stops to ask for")
-    class AsksForUnnamedSourceCastCost {
-
-        @Test
-        @DisplayName("A lone sacrifice is asked for")
-        void loneSacrificeIsAsked() {
-            assertThat(SpellCastingService.asksForUnnamedSourceCastCost(
-                    new com.github.laxika.magicalvibes.cards.v.VillageRites())).isTrue();
-        }
-
-        @Test
-        @DisplayName("An \"[A] or [B]\" cost is not asked for")
-        void costWithTwoWaysIsNotAsked() {
-            assertThat(SpellCastingService.asksForUnnamedSourceCastCost(
-                    new com.github.laxika.magicalvibes.cards.d.DemandAnswers())).isFalse();
-        }
-
-        @Test
-        @DisplayName("An exile of several graveyard cards is not asked for")
-        void graveyardExileIsNotAsked() {
-            assertThat(SpellCastingService.asksForUnnamedSourceCastCost(
-                    new com.github.laxika.magicalvibes.cards.a.AbhorrentOculus())).isFalse();
-        }
-
-        @Test
-        @DisplayName("A spell without additional costs has nothing to ask for")
-        void noAdditionalCostIsNotAsked() {
-            assertThat(SpellCastingService.asksForUnnamedSourceCastCost(
-                    new com.github.laxika.magicalvibes.cards.g.GrizzlyBears())).isFalse();
-        }
-    }
-
     /** How many times the mocked {@code SpellEvents} was told a spell became cast, through any of its overloads. */
     private long castAnnouncements() {
         return org.mockito.Mockito.mockingDetails(spellEvents).getInvocations().stream()
                 .filter(invocation -> invocation.getMethod().getName().equals("cast"))
                 .count();
-    }
-
-    @Nested
-    @DisplayName("Paying a resolution cast's mana as the cost it named")
-    class PayingAnnouncedAlternativeCost {
-
-        @Test
-        @DisplayName("A named alternative cost is the cast's announcement only while its payment runs")
-        void namedAlternativeCostIsAnnouncedDuringThePaymentOnly() {
-            String jodahsCost = HandAlternativeCost.permanentCostId(UUID.randomUUID());
-            gd.announcedAlternativeCostId = "outer";
-
-            String seen = svc.payingAnnouncedAlternativeCost(gd, jodahsCost, () -> gd.announcedAlternativeCostId);
-
-            assertThat(seen).isEqualTo(jodahsCost);
-            assertThat(gd.announcedAlternativeCostId).isEqualTo("outer");
-        }
-
-        @Test
-        @DisplayName("Naming the mana cost announces it during the payment, declining a free cast")
-        void manaCostNamedIsAnnouncedDuringThePayment() {
-            assertThat(svc.payingAnnouncedAlternativeCost(gd, HandAlternativeCost.MANA_COST_ID,
-                    gd::castAnnouncesManaCost)).isTrue();
-            assertThat(gd.announcedAlternativeCostId).isNull();
-        }
-
-        @Test
-        @DisplayName("The free cast, or no named cost, leaves the announcement as it is")
-        void freeCastOrNothingNamedLeavesTheAnnouncement() {
-            assertThat(svc.payingAnnouncedAlternativeCost(gd, HandAlternativeCost.FREE_CAST_ID,
-                    () -> gd.announcedAlternativeCostId)).isNull();
-            assertThat(svc.payingAnnouncedAlternativeCost(gd, null, () -> gd.announcedAlternativeCostId)).isNull();
-        }
-
-        @Test
-        @DisplayName("The announcement is restored when the payment fails")
-        void announcementRestoredWhenThePaymentFails() {
-            String jodahsCost = HandAlternativeCost.permanentCostId(UUID.randomUUID());
-
-            assertThatThrownBy(() -> svc.payingAnnouncedAlternativeCost(gd, jodahsCost, () -> {
-                throw new IllegalStateException("Not enough mana");
-            })).isInstanceOf(IllegalStateException.class);
-            assertThat(gd.announcedAlternativeCostId).isNull();
-        }
     }
 }

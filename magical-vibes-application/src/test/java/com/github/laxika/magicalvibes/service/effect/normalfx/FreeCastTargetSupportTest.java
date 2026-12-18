@@ -251,8 +251,8 @@ class FreeCastTargetSupportTest {
     }
 
     private static PermanentChoiceContext castChoice(Card card) {
-        return new PermanentChoiceContext.LibraryCastSpellTarget(card, PLAYER1_ID, List.of(),
-                StackEntryType.SORCERY_SPELL);
+        return new PermanentChoiceContext.ExileCastSpellTarget(card, PLAYER1_ID, List.of(),
+                StackEntryType.SORCERY_SPELL, false);
     }
 
     private static Card spell(CardType type) {

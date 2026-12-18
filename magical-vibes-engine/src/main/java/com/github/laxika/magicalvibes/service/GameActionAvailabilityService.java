@@ -86,6 +86,11 @@ public class GameActionAvailabilityService {
                 new ManaSpendRules(gameQueryService, predicateEvaluationService, castingPermissionService));
     }
 
+    /** The additional spell cost rules the availability checks use. */
+    public AdditionalSpellCostService additionalSpellCostService() {
+        return additionalSpellCostService;
+    }
+
     /**
      * The potential-mana model this service answers playability with. Exposed so AI planning shares
      * the one instance rather than building a second: a planner that disagrees with this service

@@ -10,6 +10,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -106,6 +107,7 @@ class ViolentEruptionTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A madness cast that can't be paid for, its division announced first (CR 601.2d), puts the card into the graveyard")
     void cannotCastForMadnessWithoutEnoughMana() {
         discardViaUnhinge();
         harness.addMana(player1, ManaColor.RED, 1);
@@ -113,6 +115,7 @@ class ViolentEruptionTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
+        harness.handleMultiplePermanentsChosen(player1, List.of(player2.getId()));
 
         harness.assertInGraveyard(player1, "Violent Eruption");
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();

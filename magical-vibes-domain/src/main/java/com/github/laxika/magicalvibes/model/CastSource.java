@@ -44,12 +44,15 @@ public sealed interface CastSource {
      * mana they could still make would pay for it. {@code priceMinimumX}: the least X its {@code price} may be announced
      * with (CR 107.3a), the price's own "X can't be 0" (a suspend X cost paid for The Face of Boe); 0 for none.
      * {@code anyManaType}: mana may be spent on it as though it were mana of any type (CR 609.4b).
+     * {@code priceXReduction}: the generic mana its {@code price}'s {X} is reduced by once X is announced, as far as X
+     * goes (a granted miracle cost "equal to its mana cost reduced by {4}" whose generic mana is less than that, Aminatou,
+     * Veil Piercer; CR 601.2f); 0 for none.
      */
     record ResolutionCast(boolean copy, boolean putOnBottomOfOwnersLibrary, GameData.ResolutionCastFollowUp followUp,
                           Set<SpellFace> faces, String price, boolean ownAlternativeCost,
                           boolean exiledInsteadOfGraveyard, boolean castForMadness,
                           boolean paysLifeEqualToManaValue, int priceLife, boolean mustCast,
-                          int priceMinimumX, boolean anyManaType) {
+                          int priceMinimumX, boolean anyManaType, int priceXReduction) {
         public ResolutionCast {
             Objects.requireNonNull(followUp, "followUp");
             faces = faces == null ? Set.of() : Set.copyOf(faces);
@@ -58,7 +61,8 @@ public sealed interface CastSource {
         /** One for the card's mana cost, as any of {@code faces}. */
         public ResolutionCast(boolean copy, boolean putOnBottomOfOwnersLibrary,
                               GameData.ResolutionCastFollowUp followUp, Set<SpellFace> faces) {
-            this(copy, putOnBottomOfOwnersLibrary, followUp, faces, null, false, false, false, false, 0, false, 0, false);
+            this(copy, putOnBottomOfOwnersLibrary, followUp, faces, null, false, false, false, false, 0, false, 0, false,
+                    0);
         }
 
         /** One for the card's mana cost, as any face. */
@@ -86,13 +90,13 @@ public sealed interface CastSource {
          */
         public ResolutionCast forManaCost(String manaCost, int minimumX) {
             return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, manaCost, false,
-                    exiledInsteadOfGraveyard, false, false, 0, mustCast, minimumX, anyManaType);
+                    exiledInsteadOfGraveyard, false, false, 0, mustCast, minimumX, anyManaType, priceXReduction);
         }
 
         /** This cast, made for {@code manaCost}, the card's own alternative cost (CR 118.9). */
         public ResolutionCast forOwnAlternativeCost(String manaCost) {
             return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, manaCost, true,
-                    exiledInsteadOfGraveyard, false, false, 0, mustCast, 0, anyManaType);
+                    exiledInsteadOfGraveyard, false, false, 0, mustCast, 0, anyManaType, priceXReduction);
         }
 
         /**
@@ -101,7 +105,7 @@ public sealed interface CastSource {
          */
         public ResolutionCast forMadnessCost(String manaCost, int life) {
             return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, manaCost, true,
-                    exiledInsteadOfGraveyard, true, false, life, mustCast, 0, anyManaType);
+                    exiledInsteadOfGraveyard, true, false, life, mustCast, 0, anyManaType, priceXReduction);
         }
 
         /**
@@ -110,20 +114,42 @@ public sealed interface CastSource {
          */
         public ResolutionCast forLifeEqualToManaValue() {
             return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, null, false,
-                    exiledInsteadOfGraveyard, false, true, 0, mustCast, 0, anyManaType);
+                    exiledInsteadOfGraveyard, false, true, 0, mustCast, 0, anyManaType, priceXReduction);
+        }
+
+        /**
+         * This cast, its price's {X} reduced by {@code reduction} generic mana once X is announced, as far as X goes
+         * (CR 601.2f): a granted miracle cost "equal to its mana cost reduced by {4}" (Aminatou, Veil Piercer).
+         */
+        public ResolutionCast withPriceXReduction(int reduction) {
+            return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, price, ownAlternativeCost,
+                    exiledInsteadOfGraveyard, castForMadness, paysLifeEqualToManaValue, priceLife, mustCast,
+                    priceMinimumX, anyManaType, reduction);
+        }
+
+        /**
+         * The generic mana the price's {X} is reduced by for {@code xValue} announced: {@code priceXReduction}, at most
+         * X for each {X} of the price (CR 601.2f).
+         */
+        public int priceXReductionFor(int xValue) {
+            if (priceXReduction <= 0 || price == null) {
+                return 0;
+            }
+            return Math.min(priceXReduction, Math.max(0, xValue) * new ManaCost(price).getXSymbolCount());
         }
 
         /** This cast, its spell exiled instead of put into a graveyard when {@code exiled}. */
         public ResolutionCast exilingInsteadOfGraveyard(boolean exiled) {
             return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, price, ownAlternativeCost,
-                    exiled, castForMadness, paysLifeEqualToManaValue, priceLife, mustCast, priceMinimumX, anyManaType);
+                    exiled, castForMadness, paysLifeEqualToManaValue, priceLife, mustCast, priceMinimumX, anyManaType,
+                    priceXReduction);
         }
 
         /** This cast, which its caster must make if able ("plays that card if able", Word of Command). */
         public ResolutionCast castIfAble() {
             return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, price, ownAlternativeCost,
                     exiledInsteadOfGraveyard, castForMadness, paysLifeEqualToManaValue, priceLife, true,
-                    priceMinimumX, anyManaType);
+                    priceMinimumX, anyManaType, priceXReduction);
         }
 
         /**
@@ -133,7 +159,7 @@ public sealed interface CastSource {
         public ResolutionCast spendingManaAsAnyType() {
             return new ResolutionCast(copy, putOnBottomOfOwnersLibrary, followUp, faces, price, ownAlternativeCost,
                     exiledInsteadOfGraveyard, castForMadness, paysLifeEqualToManaValue, priceLife, mustCast,
-                    priceMinimumX, true);
+                    priceMinimumX, true, priceXReduction);
         }
 
         /** The mana cost it pays instead of the card's ({@code price}), or {@code null} when it pays the card's. */

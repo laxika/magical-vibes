@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostIncreaseSupport;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.effect.MayCastCommanderFromCommandZoneWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
@@ -34,7 +33,6 @@ import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.PlayTargetCardFromGraveyardWithoutPayingManaCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastFromHandWithoutPayingManaCostEffect;
-import com.github.laxika.magicalvibes.model.effect.MayCastForMiracleCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MillEffect;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
@@ -63,7 +61,6 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -111,8 +108,6 @@ class MayCastHandlerServiceTest {
     @Mock private com.github.laxika.magicalvibes.service.GameActionAvailabilityService gameActionAvailabilityService;
     @Mock private com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport exileFreeCastQueueSupport;
     @Mock private FreeCastCostIncreaseSupport freeCastCostIncreaseSupport;
-    @Mock private com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostAnnouncementSupport
-            freeCastCostAnnouncementSupport;
 
     @Mock private com.github.laxika.magicalvibes.service.spell.CastSessionService castSessionService;
 
@@ -151,8 +146,6 @@ class MayCastHandlerServiceTest {
                 svc, "exileFreeCastQueueSupport", exileFreeCastQueueSupport);
         org.springframework.test.util.ReflectionTestUtils.setField(
                 svc, "freeCastCostIncreaseSupport", freeCastCostIncreaseSupport);
-        org.springframework.test.util.ReflectionTestUtils.setField(
-                svc, "freeCastCostAnnouncementSupport", freeCastCostAnnouncementSupport);
         // The real target collector over the mocked legality checks: a spell those take as one target keeps its
         // cast's own one-target choice.
         com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastTargetSupport freeCastTargetSupport =
@@ -176,8 +169,6 @@ class MayCastHandlerServiceTest {
                 svc, "alternativeCostPaymentSupport", alternativeCostPaymentSupport);
         lenient().when(spellCastingService.hasRequiredGraveyardTargets(any(), any(), any(), any(), anyInt(), any()))
                 .thenReturn(true);
-        lenient().when(freeCastCostAnnouncementSupport.announcedEffects(any(), any(), any(), any(), any()))
-                .thenAnswer(invocation -> new ArrayList<>(invocation.<List<?>>getArgument(4)));
         lenient().when(freeCastCostIncreaseSupport.payOrAsk(any(), any(), any(), any(), any(), any()))
                 .thenReturn(FreeCastCostIncreaseSupport.Payment.PAID);
         lenient().when(freeCastCostIncreaseSupport.payOrDefer(any(), any(), any(), any(), any(), any()))
@@ -192,12 +183,15 @@ class MayCastHandlerServiceTest {
                 .thenAnswer(inv -> everyPermanentAndPlayerLegal());
     }
 
-    /**
-     * Gives {@code card} an additional cost the cast session doesn't ask yet (a life payment), so the legacy cast
-     * makes it.
-     */
-    private static void leaveToTheLegacyCast(Card card) {
-        card.addCastingCost(new com.github.laxika.magicalvibes.model.effect.PayLifeCost(1));
+    /** A modal double-faced card whose faces are both spells: a creature, and a sorcery on its back face. */
+    private Card modalDoubleFacedCard() {
+        Card back = createSorcery("Back Face Sorcery");
+        back.addSpellEffect(new DrawCardEffect(1));
+        Card front = createCreature("Front Face Creature");
+        front.setBackFaceCard(back);
+        front.setModalDoubleFaced(true);
+        front.setOwnerId(PLAYER1_ID);
+        return front;
     }
 
     /**
@@ -314,8 +308,8 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("One whose additional costs the cast session can't have paid is cast by the legacy cast for life")
-        void unpayableAdditionalCostStaysOnTheLegacyCast() {
+        @DisplayName("One whose additional costs can't be paid isn't cast: no life is paid and it stays in the graveyard")
+        void unpayableAdditionalCostIsNotCast() {
             Card artifact = inGraveyard(mindStone());
             when(additionalSpellCostService.satisfiable(gd, PLAYER1_ID, artifact)).thenReturn(false);
 
@@ -323,12 +317,9 @@ class MayCastHandlerServiceTest {
                     gd, player1, true, abilityFor(artifact));
 
             verifyNoInteractions(castSessionService);
-            verify(lifeSupport).applyLifePayment(eq(gd), eq(PLAYER1_ID), eq(2), anyString());
-            verify(permanentRemovalService).removeCardFromGraveyardById(gd, artifact.getId());
-            assertThat(gd.stack).singleElement().satisfies(entry -> {
-                assertThat(entry.getCard()).isSameAs(artifact);
-                assertThat(entry.getSourceZone()).isEqualTo(Zone.GRAVEYARD);
-            });
+            verify(lifeSupport, never()).applyLifePayment(any(), any(), anyInt(), anyString());
+            verify(permanentRemovalService, never()).removeCardFromGraveyardById(any(), any());
+            assertThat(gd.stack).isEmpty();
         }
     }
 
@@ -517,6 +508,31 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
+        @DisplayName("A modal double-faced card is offered as either face, its caster choosing as it is cast (CR 712.8b)")
+        void modalDoubleFacedCardIsOfferedAsEitherFace() {
+            Card card = modalDoubleFacedCard();
+            gd.playerDecks.get(PLAYER1_ID).add(card);
+
+            svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, abilityFor(card));
+
+            verify(castSessionService).castFromLibrary(eq(gd), eq(player1), eq(PLAYER1_ID), eq(card.getId()),
+                    argThat(cast -> cast.faces().equals(java.util.Set.of(SpellFace.CARD, SpellFace.BACK_FACE))));
+        }
+
+        @Test
+        @DisplayName("A modal double-faced card whose front face can't be cast from the library is still cast as its back face")
+        void modalDoubleFacedCardWithAnUncastableFrontFaceIsStillCast() {
+            Card card = modalDoubleFacedCard();
+            gd.playerDecks.get(PLAYER1_ID).add(card);
+            when(gameQueryService.canCastSpellFromZone(gd, card, Zone.LIBRARY, PLAYER1_ID)).thenReturn(false);
+
+            svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, abilityFor(card));
+
+            verify(castSessionService).castFromLibrary(eq(gd), eq(player1), eq(PLAYER1_ID), eq(card.getId()),
+                    any());
+        }
+
+        @Test
         @DisplayName("A spell is cast through the cast session for free, put into its owner's hand if it isn't cast")
         void spellGoesToTheCastSession() {
             Card card = createSorcery("Divination");
@@ -561,57 +577,6 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("Left to the legacy cast, a cost increase the pool can't cover pauses the play on its payment question, the card on top")
-        void costIncreasePausesThePlay() {
-            Card card = createSorcery("Taxed Spell");
-            gd.playerDecks.get(PLAYER1_ID).add(card);
-            PendingMayAbility ability = abilityFor(card);
-            leaveToTheLegacyCast(card);
-            when(freeCastCostIncreaseSupport.payOrAsk(eq(gd), eq(PLAYER1_ID), eq(card), eq(card.getId()),
-                    eq(Zone.LIBRARY), any())).thenReturn(FreeCastCostIncreaseSupport.Payment.ASKED);
-
-            svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, ability);
-
-            assertThat(gd.stack).isEmpty();
-            assertThat(gd.playerDecks.get(PLAYER1_ID)).containsExactly(card);
-            verify(inputCompletionService, never()).processMayAbilitiesThenAutoPass(gd);
-        }
-
-        @Test
-        @DisplayName("Left to the legacy cast, a play that asks its kicker or how to pay first stops there, the card on top and nothing paid")
-        void announcementPausesThePlay() {
-            Card card = createSorcery("Kicked Spell");
-            gd.playerDecks.get(PLAYER1_ID).add(card);
-            PendingMayAbility ability = abilityFor(card);
-            leaveToTheLegacyCast(card);
-            when(freeCastCostAnnouncementSupport.asksBeforeTargets(eq(gd), eq(PLAYER1_ID), eq(card),
-                    eq(card.getId()), eq(Zone.LIBRARY), any())).thenReturn(true);
-
-            svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, ability);
-
-            assertThat(gd.stack).isEmpty();
-            assertThat(gd.playerDecks.get(PLAYER1_ID)).containsExactly(card);
-            verify(freeCastCostIncreaseSupport, never()).payOrAsk(any(), any(), any(), any(), any(), any());
-            verify(inputCompletionService, never()).processMayAbilitiesThenAutoPass(gd);
-        }
-
-        @Test
-        @DisplayName("Left to the legacy cast, an unpayable cost increase leaves the card unplayed, and it goes where an unplayed card goes")
-        void unpayableCostIncreasePutsTheCardIntoHand() {
-            Card card = createSorcery("Taxed Spell");
-            gd.playerDecks.get(PLAYER1_ID).add(card);
-            PendingMayAbility ability = abilityFor(card);
-            leaveToTheLegacyCast(card);
-            when(freeCastCostIncreaseSupport.payOrAsk(eq(gd), eq(PLAYER1_ID), eq(card), eq(card.getId()),
-                    eq(Zone.LIBRARY), any())).thenReturn(FreeCastCostIncreaseSupport.Payment.UNPAYABLE);
-
-            svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, ability);
-
-            assertThat(gd.stack).isEmpty();
-            assertThat(gd.playerHands.get(PLAYER1_ID)).containsExactly(card);
-        }
-
-        @Test
         @DisplayName("Card no longer on top returns early")
         void cardNoLongerOnTopReturnsEarly() {
             Card card = createSorcery("Gone Spell");
@@ -641,85 +606,6 @@ class MayCastHandlerServiceTest {
             verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
         }
 
-        @Test
-        @DisplayName("Left to the legacy cast, non-targeted sorcery is put on the stack and becomes cast from the library")
-        void nonTargetedSorceryPutOnStack() {
-            Card card = createSorcery("Divination");
-            card.addSpellEffect(new DrawCardEffect(2));
-            gd.playerDecks.get(PLAYER1_ID).add(card);
-            PendingMayAbility ability = abilityFor(card);
-            leaveToTheLegacyCast(card);
-
-            svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, ability);
-
-            assertThat(gd.stack).hasSize(1);
-            assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.SORCERY_SPELL);
-            StackEntry spell = gd.stack.getFirst();
-            verify(spellCastFinalizer).becomesCast(eq(gd), argThat((SpellCastFinalizer.BecomesCast cast) ->
-                    cast.entry() == spell && cast.castZone() == Zone.LIBRARY));
-        }
-
-        @Test
-        @DisplayName("Left to the legacy cast, non-targeted instant uses INSTANT_SPELL type")
-        void nonTargetedInstantUsesInstantType() {
-            Card card = createInstant("Think Twice");
-            card.addSpellEffect(new DrawCardEffect(1));
-            gd.playerDecks.get(PLAYER1_ID).add(card);
-            PendingMayAbility ability = abilityFor(card);
-            leaveToTheLegacyCast(card);
-
-            svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, ability);
-
-            assertThat(gd.stack).hasSize(1);
-            assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.INSTANT_SPELL);
-        }
-
-        @Test
-        @DisplayName("Left to the legacy cast, creature spell uses CREATURE_SPELL type")
-        void creatureSpellUsesCreatureType() {
-            Card card = createCreature("Grizzly Bears");
-            gd.playerDecks.get(PLAYER1_ID).add(card);
-            PendingMayAbility ability = abilityFor(card);
-            leaveToTheLegacyCast(card);
-
-            svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, ability);
-
-            assertThat(gd.stack).hasSize(1);
-            assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.CREATURE_SPELL);
-        }
-
-        @Test
-        @DisplayName("Left to the legacy cast, targeted spell with no valid targets is put into its owner's hand")
-        void targetedSpellNoTargetsPutsCardIntoHand() {
-            Card card = createInstant("No Targets");
-            CardEffect permanentOnly = new CardEffect() {
-                @Override public TargetSpec targetSpec() { return TargetSpec.benign(TargetPredicates.permanent()); }
-            };
-            card.addSpellEffect(permanentOnly);
-            gd.playerDecks.get(PLAYER1_ID).add(card);
-            PendingMayAbility ability = abilityFor(card);
-            leaveToTheLegacyCast(card);
-
-            svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, ability);
-
-            assertThat(gd.playerHands.get(PLAYER1_ID)).containsExactly(card);
-            assertThat(gd.stack).isEmpty();
-        }
-
-        @Test
-        @DisplayName("Left to the legacy cast, targeted spell with valid targets begins permanent choice")
-        void targetedSpellWithTargetsBeginsChoice() {
-            Card card = createSorcery("Tome Scour");
-            card.addSpellEffect(new MillEffect(5, Subjects.targetPlayer()));
-            gd.playerDecks.get(PLAYER1_ID).add(card);
-            PendingMayAbility ability = abilityFor(card);
-            leaveToTheLegacyCast(card);
-
-            svc.handleLookAtTopCardMayPlayLandOrCastFreeChoice(gd, player1, true, ability);
-
-            verify(playerInputService).beginPermanentChoice(eq(gd), eq(PLAYER1_ID), anyList(), anyString());
-            verify(inputCompletionService, never()).processMayAbilitiesThenAutoPass(gd);
-        }
     }
 
 
@@ -907,7 +793,6 @@ class MayCastHandlerServiceTest {
 
             verify(castSessionService).castFromGraveyard(eq(gd), eq(player1), eq(PLAYER1_ID), eq(card.getId()),
                     argThat(cast -> cast.replacementManaCost() == null), eq(false));
-            verify(exileFreeCastQueueSupport, never()).castGraveyardSpellPayingMana(any(), any(), any());
         }
 
         @Test
@@ -982,132 +867,6 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("Left to the legacy cast, a cast that copies its spell puts a non-targeted spell on the stack, cast from the graveyard")
-        void nonTargetedSpellPutOnStack() {
-            allowGraveyardCasting();
-            Card card = createSorcery("Divination");
-            leaveToTheLegacyCast(card);
-            card.addSpellEffect(new DrawCardEffect(2));
-            PendingMayAbility ability = abilityFor(card);
-            when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
-            when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
-
-            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, allGraveyardsFree().copyingEach(1));
-
-            verify(permanentRemovalService).removeCardFromGraveyardById(gd, card.getId());
-            assertThat(gd.stack).hasSize(1);
-            assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.SORCERY_SPELL);
-            assertThat(gd.stack.getFirst().getCard()).isEqualTo(card);
-            StackEntry spell = gd.stack.getFirst();
-            verify(spellCastFinalizer).becomesCast(eq(gd), argThat((SpellCastFinalizer.BecomesCast cast) ->
-                    cast.entry() == spell && cast.castZone() == Zone.GRAVEYARD));
-            verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
-            verifyNoInteractions(castSessionService);
-        }
-
-        @Test
-        @DisplayName("Left to the legacy cast, a free cast that asks its kicker or how to pay first stops there, the card still in the graveyard")
-        void announcementPausesTheCast() {
-            allowGraveyardCasting();
-            Card card = createSorcery("Divination");
-            leaveToTheLegacyCast(card);
-            card.addSpellEffect(new DrawCardEffect(2));
-            PendingMayAbility ability = abilityFor(card);
-            when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
-            when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
-            when(freeCastCostAnnouncementSupport.asksBeforeTargets(eq(gd), eq(PLAYER1_ID), eq(card),
-                    eq(card.getId()), eq(Zone.GRAVEYARD), any())).thenReturn(true);
-
-            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, allGraveyardsFree().copyingEach(1));
-
-            verify(permanentRemovalService, never()).removeCardFromGraveyardById(any(), any());
-            assertThat(gd.stack).isEmpty();
-            verify(inputCompletionService, never()).processMayAbilitiesThenAutoPass(gd);
-        }
-
-        @Test
-        @DisplayName("Left to the legacy cast, a cast that copies each spell hands the cast spell and the copy count to the held-back copies")
-        void castWithCopiesHoldsBackTheCopies() {
-            allowGraveyardCasting();
-            Card card = createSorcery("Divination");
-            leaveToTheLegacyCast(card);
-            card.addSpellEffect(new DrawCardEffect(2));
-            PendingMayAbility ability = abilityFor(card);
-            when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
-            when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
-
-            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, allGraveyardsFree().copyingEach(2));
-
-            verify(copySupport).copyGraveyardCastSpell(gd, gd.stack.getFirst(), card, PLAYER1_ID, 2);
-        }
-
-        @Test
-        @DisplayName("Left to the legacy cast, a free cast that pauses for an additional cost is left to finish as the graveyard cast it is")
-        void freeCastPausedForAnAdditionalCostIsRecordedAsAGraveyardCast() {
-            allowGraveyardCasting();
-            Card card = createSorcery("Divination");
-            leaveToTheLegacyCast(card);
-            card.addSpellEffect(new DrawCardEffect(2));
-            PendingMayAbility ability = abilityFor(card);
-            when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
-            when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
-            when(exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(eq(gd), any(StackEntry.class)))
-                    .thenReturn(true);
-
-            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, allGraveyardsFree().copyingEach(2));
-
-            assertThat(gd.stack).isEmpty();
-            verifyNoInteractions(copySupport);
-            assertThat(gd.pausedGraveyardCasts.get(card.getId())).satisfies(paused -> {
-                assertThat(paused.cast().copyCount()).isEqualTo(2);
-                assertThat(paused.cast().withoutPayingManaCost()).isTrue();
-                assertThat(paused.manaUnpaid()).isFalse();
-            });
-        }
-
-        @Test
-        @DisplayName("Left to the legacy cast, a free cast that pauses after paying its cost increase keeps that payment, to give it back")
-        void freeCastPausedAfterPayingItsCostIncreaseKeepsThePayment() {
-            allowGraveyardCasting();
-            Card card = createSorcery("Divination");
-            leaveToTheLegacyCast(card);
-            card.addSpellEffect(new DrawCardEffect(2));
-            PendingMayAbility ability = abilityFor(card);
-            when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
-            when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
-            when(exileFreeCastQueueSupport.beginSacrificeCostIfNeeded(eq(gd), any(StackEntry.class)))
-                    .thenReturn(true);
-            gd.playerManaPools.get(PLAYER1_ID).add(ManaColor.COLORLESS, 1);
-            when(freeCastCostIncreaseSupport.payOrAsk(eq(gd), eq(PLAYER1_ID), eq(card), eq(card.getId()),
-                    eq(Zone.GRAVEYARD), any())).thenAnswer(invocation -> {
-                        gd.playerManaPools.put(PLAYER1_ID, new com.github.laxika.magicalvibes.model.ManaPool());
-                        return FreeCastCostIncreaseSupport.Payment.PAID;
-                    });
-
-            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, allGraveyardsFree().copyingEach(1));
-
-            assertThat(gd.pausedGraveyardCasts.get(card.getId()).poolBeforeMana().get(ManaColor.COLORLESS))
-                    .isEqualTo(1);
-        }
-
-        @Test
-        @DisplayName("Left to the legacy cast, a free cast that doesn't pause for an additional cost keeps no paused graveyard cast")
-        void freeCastNotPausedKeepsNoPausedGraveyardCast() {
-            allowGraveyardCasting();
-            Card card = createSorcery("Divination");
-            leaveToTheLegacyCast(card);
-            card.addSpellEffect(new DrawCardEffect(2));
-            PendingMayAbility ability = abilityFor(card);
-            when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
-            when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
-
-            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, allGraveyardsFree().copyingEach(1));
-
-            assertThat(gd.stack).hasSize(1);
-            assertThat(gd.pausedGraveyardCasts).isEmpty();
-        }
-
-        @Test
         @DisplayName("Declining puts on the stack the copies held back for earlier casts")
         void decliningFlushesHeldBackCopies() {
             Card card = createSorcery("Tome Scour");
@@ -1116,22 +875,6 @@ class MayCastHandlerServiceTest {
             svc.handleCastCardFromGraveyardChoice(gd, player1, false, ability, opponentGraveyardFree());
 
             verify(copySupport).flushDeferredGraveyardCastCopies(gd);
-        }
-
-        @Test
-        @DisplayName("Left to the legacy cast, a non-targeted instant uses INSTANT_SPELL type")
-        void nonTargetedInstantUsesInstantType() {
-            allowGraveyardCasting();
-            Card card = createInstant("Opt");
-            leaveToTheLegacyCast(card);
-            card.addSpellEffect(new DrawCardEffect(1));
-            PendingMayAbility ability = abilityFor(card);
-            when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
-            when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
-
-            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, opponentGraveyardFree().copyingEach(1));
-
-            assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.INSTANT_SPELL);
         }
 
         @Test
@@ -1157,29 +900,6 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("Left to the legacy cast, a cast accepted from a round withdraws the round's other offers and makes its next round")
-        void castOfferWithdrawsTheRoundAndMakesTheNextOne() {
-            allowGraveyardCasting();
-            Card card = createSorcery("Divination");
-            leaveToTheLegacyCast(card);
-            card.addSpellEffect(new DrawCardEffect(2));
-            CardEffect nextRound = new DrawCardEffect(1);
-            CastCardEffect offer = allGraveyardsFree().copyingEach(1).inChoiceGroup(UUID.randomUUID())
-                    .thenOffering(nextRound);
-            PendingMayAbility sibling = siblingOffer(offer);
-            StackEntry resolving = resolvingEntry();
-            when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
-            when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
-
-            svc.handleCastCardFromGraveyardChoice(gd, player1, true, abilityFor(card), offer);
-
-            assertThat(gd.stack).hasSize(1);
-            assertThat(gd.pendingMayAbilities).doesNotContain(sibling);
-            assertThat(resolving.getEffectsToResolve()).containsExactly(nextRound);
-            assertThat(gd.proposedCastOfferRounds).isEmpty();
-        }
-
-        @Test
         @DisplayName("A cast accepted from a round is proposed with its next round and handed to the cast session")
         void sessionCastProposesTheRound() {
             allowGraveyardCasting();
@@ -1201,53 +921,6 @@ class MayCastHandlerServiceTest {
             assertThat(resolving.getEffectsToResolve()).isEmpty();
         }
 
-        @Test
-        @DisplayName("Left to the legacy cast and spending mana as though any type, a cast from a round that pays mana leaves the round's other offers to its graveyard cast")
-        void paidCastLeavesTheRoundToItsGraveyardCast() {
-            allowGraveyardCasting();
-            Card card = createSorcery("Divination");
-            leaveToTheLegacyCast(card);
-            card.addSpellEffect(new DrawCardEffect(2));
-            CastCardEffect offer = controllerGraveyardPaid().spendingManaOfAnyType().inChoiceGroup(UUID.randomUUID())
-                    .thenOffering(new DrawCardEffect(1));
-            PendingMayAbility sibling = siblingOffer(offer);
-            StackEntry resolving = resolvingEntry();
-            when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
-            when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER1_ID);
-
-            svc.handleCastCardFromGraveyardChoice(gd, player1, true, abilityFor(card), offer);
-
-            verify(spellCastingService, never()).paySpellManaCostFromNonHandZone(any(), any(), any(), anyInt(),
-                    any(Zone.class), anyBoolean(), any(), any());
-            verify(exileFreeCastQueueSupport).castGraveyardSpellPayingMana(eq(gd), any(StackEntry.class), any());
-            assertThat(gd.stack).isEmpty();
-            assertThat(gd.pendingMayAbilities).containsExactly(sibling);
-            assertThat(resolving.getEffectsToResolve()).isEmpty();
-        }
-
-        @Test
-        @DisplayName("Left to the legacy cast, a cast from a round with no legal target keeps the round's other offers and makes no next round")
-        void untargetableCastKeepsTheRound() {
-            allowGraveyardCasting();
-            Card card = createInstant("Shock");
-            leaveToTheLegacyCast(card);
-            card.addSpellEffect(DealDamageEffect.toAnyTarget(2));
-            CastCardEffect offer = allGraveyardsFree().copyingEach(1).inChoiceGroup(UUID.randomUUID())
-                    .thenOffering(new DrawCardEffect(1));
-            PendingMayAbility sibling = siblingOffer(offer);
-            StackEntry resolving = resolvingEntry();
-            when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
-            when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
-            when(validTargetService.computeValidTargetsForSpell(any(), any(), any(), any(), any(), any()))
-                    .thenReturn(new ValidTargetsResponse(List.of(), List.of(), 1, 1, ""));
-
-            svc.handleCastCardFromGraveyardChoice(gd, player1, true, abilityFor(card), offer);
-
-            assertThat(gd.stack).isEmpty();
-            assertThat(gd.pendingMayAbilities).containsExactly(sibling);
-            assertThat(resolving.getEffectsToResolve()).isEmpty();
-        }
-
         /** Another card's offer from the same round as {@code offer}, still pending. */
         private PendingMayAbility siblingOffer(CastCardEffect offer) {
             PendingMayAbility sibling = new PendingMayAbility(createSorcery("Tome Scour"), PLAYER1_ID,
@@ -1265,72 +938,6 @@ class MayCastHandlerServiceTest {
             return resolving;
         }
 
-        @Test
-        @DisplayName("Left to the legacy cast, a targeted spell with valid targets begins permanent choice")
-        void targetedSpellWithTargetsBeginsChoice() {
-            allowGraveyardCasting();
-            Card card = createSorcery("Tome Scour");
-            leaveToTheLegacyCast(card);
-            card.addSpellEffect(new MillEffect(5, Subjects.targetPlayer()));
-            PendingMayAbility ability = abilityFor(card);
-            when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
-            when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
-
-            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, opponentGraveyardFree().copyingEach(1));
-
-            verify(playerInputService).beginPermanentChoice(eq(gd), eq(PLAYER1_ID), anyList(), anyString());
-            verify(inputCompletionService, never()).processMayAbilitiesThenAutoPass(gd);
-        }
-
-        @Test
-        @DisplayName("Left to the legacy cast, a targeted spell with no valid targets stays in the graveyard")
-        void targetedSpellNoTargetsStaysInGraveyard() {
-            allowGraveyardCasting();
-            Card card = createInstant("No Targets");
-            leaveToTheLegacyCast(card);
-            CardEffect permanentOnly = new CardEffect() {
-                @Override public TargetSpec targetSpec() { return TargetSpec.benign(TargetPredicates.permanent()); }
-            };
-            card.addSpellEffect(permanentOnly);
-            PendingMayAbility ability = abilityFor(card);
-            when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
-            when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
-
-            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, opponentGraveyardFree().copyingEach(1));
-
-            verify(permanentRemovalService, never()).removeCardFromGraveyardById(gd, card.getId());
-            verify(graveyardService, never()).addCardToGraveyard(any(), any(), any());
-            assertThat(gd.stack).isEmpty();
-            verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
-        }
-
-        @Test
-        @DisplayName("Left to the legacy cast, a player-only targeting spell does not offer permanents as targets (the original bug)")
-        void playerOnlyTargetingDoesNotOfferPermanents() {
-            allowGraveyardCasting();
-            Card card = createSorcery("Tome Scour");
-            leaveToTheLegacyCast(card);
-            card.addSpellEffect(new MillEffect(5, Subjects.targetPlayer()));
-            PendingMayAbility ability = abilityFor(card);
-            when(gameQueryService.findCardInGraveyardById(gd, card.getId())).thenReturn(card);
-            when(gameQueryService.findGraveyardOwnerById(gd, card.getId())).thenReturn(PLAYER2_ID);
-
-            // Add a creature on the battlefield — should NOT be offered as a target
-            Permanent creature = new Permanent(createCreature("Phantom Warrior"));
-            gd.playerBattlefields.get(PLAYER1_ID).add(creature);
-
-            svc.handleCastCardFromGraveyardChoice(gd, player1, true, ability, opponentGraveyardFree().copyingEach(1));
-
-            // Verify the target list passed to beginPermanentChoice only contains player IDs
-            @SuppressWarnings("unchecked")
-            var targetsCaptor = org.mockito.ArgumentCaptor.forClass(List.class);
-            verify(playerInputService).beginPermanentChoice(eq(gd), eq(PLAYER1_ID), targetsCaptor.capture(), anyString());
-
-            @SuppressWarnings("unchecked")
-            List<UUID> capturedTargets = (List<UUID>) targetsCaptor.getValue();
-            assertThat(capturedTargets).containsExactlyInAnyOrder(PLAYER1_ID, PLAYER2_ID);
-            assertThat(capturedTargets).doesNotContain(creature.getId());
-        }
     }
 
     @Nested
@@ -1349,31 +956,6 @@ class MayCastHandlerServiceTest {
 
         private PendingMayAbility madnessOffer(Card card) {
             return new PendingMayAbility(card, PLAYER1_ID, List.of(), GameText.plain("madness"), null, "{0}");
-        }
-
-        @Test
-        @DisplayName("Left to the legacy cast, a {0} madness cost with a {1} increase pays {1} from the pool")
-        void paysTheCostIncrease() {
-            Card card = exiledSorcery();
-            gd.playerManaPools.get(PLAYER1_ID).add(com.github.laxika.magicalvibes.model.ManaColor.COLORLESS, 1);
-
-            svc.handleMayCastForMadnessCost(gd, player1, true, madnessOffer(card));
-
-            assertThat(gd.stack).hasSize(1);
-            assertThat(gd.playerManaPools.get(PLAYER1_ID).getTotal()).isZero();
-            assertThat(gd.findExiledCard(card.getId())).isNull();
-        }
-
-        @Test
-        @DisplayName("Left to the legacy cast, a {0} madness cost with a {1} increase and an empty pool puts the card into the graveyard")
-        void unpayableIncreasePutsCardIntoGraveyard() {
-            Card card = exiledSorcery();
-
-            svc.handleMayCastForMadnessCost(gd, player1, true, madnessOffer(card));
-
-            assertThat(gd.stack).isEmpty();
-            assertThat(gd.findExiledCard(card.getId())).isNull();
-            verify(graveyardService).addCardToGraveyard(gd, PLAYER1_ID, card);
         }
 
         @Test
@@ -1435,67 +1017,6 @@ class MayCastHandlerServiceTest {
             return pool;
         }
 
-        @Test
-        @DisplayName("Left to the legacy cast, with an empty pool and untapped sources for the coloured part, accepting prompts for X")
-        void untappedSourcesOpenTheXPrompt() {
-            Card card = exiledXConvokeSorcery();
-            when(potentialManaService.buildManaWindowPool(gd, PLAYER1_ID)).thenReturn(blackMana(3));
-
-            svc.handleMayCastForMadnessCost(gd, player1, true, madnessOffer(card));
-
-            var captor = org.mockito.ArgumentCaptor.forClass(
-                    com.github.laxika.magicalvibes.model.PendingInteraction.AlternateCastXValueChoice.class);
-            verify(interactionHandlerRegistry).begin(eq(gd), captor.capture());
-            assertThat(captor.getValue().maxValue()).isEqualTo(1);
-            assertThat(gd.findExiledCard(card.getId())).isNotNull();
-        }
-
-        @Test
-        @DisplayName("Left to the legacy cast, untapped sources that pay the coloured part with X=0 still open the X prompt")
-        void untappedSourcesPayingOnlyXZeroOpenTheXPrompt() {
-            Card card = exiledXConvokeSorcery();
-            when(potentialManaService.buildManaWindowPool(gd, PLAYER1_ID)).thenReturn(blackMana(2));
-
-            svc.handleMayCastForMadnessCost(gd, player1, true, madnessOffer(card));
-
-            var captor = org.mockito.ArgumentCaptor.forClass(
-                    com.github.laxika.magicalvibes.model.PendingInteraction.AlternateCastXValueChoice.class);
-            verify(interactionHandlerRegistry).begin(eq(gd), captor.capture());
-            assertThat(captor.getValue().maxValue()).isZero();
-        }
-
-        @Test
-        @DisplayName("Left to the legacy cast, a {1} increase the floating {B}{B} can't cover puts the card into the graveyard")
-        void unpayableIncreasePutsCardIntoGraveyard() {
-            Card card = exiledXConvokeSorcery();
-            when(castingCostService.getCastCostModifier(gd, PLAYER1_ID, card, 0, Zone.EXILE)).thenReturn(1);
-            gd.playerManaPools.put(PLAYER1_ID, blackMana(2));
-            when(potentialManaService.buildManaWindowPool(gd, PLAYER1_ID)).thenReturn(blackMana(2));
-
-            svc.handleMayCastForMadnessCost(gd, player1, true, madnessOffer(card));
-
-            verify(interactionHandlerRegistry, never()).begin(any(), any());
-            assertThat(gd.findExiledCard(card.getId())).isNull();
-            verify(graveyardService).addCardToGraveyard(gd, PLAYER1_ID, card);
-            assertThat(gd.playerManaPools.get(PLAYER1_ID).getTotal()).isEqualTo(2);
-        }
-
-        @Test
-        @DisplayName("An announced X that even untapped sources can't pay puts the card into the graveyard")
-        void unpayableAnnouncementPutsCardIntoGraveyard() {
-            Card card = exiledXSorcery();
-            gd.playerManaPools.put(PLAYER1_ID, blackMana(2));
-            when(potentialManaService.buildManaWindowPool(gd, PLAYER1_ID)).thenReturn(blackMana(2));
-
-            svc.completeAlternateCastXChoice(gd, player1,
-                    new com.github.laxika.magicalvibes.model.PendingInteraction.AlternateCastXValueChoice(
-                            PLAYER1_ID, card.getId(), "{X}{B}{B}", 2, "prompt", card.getName(), "madness"),
-                    2);
-
-            assertThat(gd.stack).isEmpty();
-            assertThat(gd.findExiledCard(card.getId())).isNull();
-            verify(graveyardService).addCardToGraveyard(gd, PLAYER1_ID, card);
-        }
     }
 
     @Nested
@@ -1547,111 +1068,6 @@ class MayCastHandlerServiceTest {
                     eq(false));
         }
 
-        @Test
-        @DisplayName("With an X reduction, left to the legacy cast, accepting the cast prompts for X instead of paying immediately")
-        void acceptingPromptsForX() {
-            Card card = entreat();
-            gd.playerManaPools.put(PLAYER1_ID, poolWith(2, 2));
-            when(potentialManaService.buildManaWindowPool(gd, PLAYER1_ID)).thenReturn(poolWith(2, 2));
-
-            svc.handleMayCastForMiracleCost(gd, player1, true,
-                    new PendingMayAbility(card, PLAYER1_ID, List.of(new MayCastForMiracleCostEffect(1)),
-                            GameText.plain("miracle"), null, "{X}{W}{W}"));
-
-            verifyNoInteractions(castSessionService);
-
-            var captor = org.mockito.ArgumentCaptor.forClass(
-                    com.github.laxika.magicalvibes.model.PendingInteraction.AlternateCastXValueChoice.class);
-            verify(interactionHandlerRegistry).begin(eq(gd), captor.capture());
-            // Four mana pay {W}{W} and X 2, and the reduction one more.
-            assertThat(captor.getValue().maxValue()).isEqualTo(3);
-            assertThat(captor.getValue().cardId()).isEqualTo(card.getId());
-            // Nothing paid yet — X is announced first (CR 601.2b).
-            assertThat(gd.playerManaPools.get(PLAYER1_ID).getTotal()).isEqualTo(4);
-            assertThat(gd.playerHands.get(PLAYER1_ID)).contains(card);
-        }
-
-        @Test
-        @DisplayName("Announcing X charges the cost and puts the spell on the stack carrying X")
-        void announcingXCastsWithThatX() {
-            Card card = entreat();
-            gd.playerManaPools.put(PLAYER1_ID, poolWith(2, 2));
-
-            svc.completeAlternateCastXChoice(gd, player1,
-                    new com.github.laxika.magicalvibes.model.PendingInteraction.AlternateCastXValueChoice(
-                            PLAYER1_ID, card.getId(), "{X}{W}{W}", 2, "prompt", card.getName(), "miracle"),
-                    2);
-
-            assertThat(gd.playerHands.get(PLAYER1_ID)).doesNotContain(card);
-            assertThat(gd.stack).hasSize(1);
-            assertThat(gd.stack.getFirst().getXValue()).isEqualTo(2);
-            assertThat(gd.playerManaPools.get(PLAYER1_ID).getTotal()).isZero();
-        }
-
-        @Test
-        @DisplayName("An unpayable announcement with no untapped sources abandons the cast")
-        void unpayableAnnouncementAbandonsTheCast() {
-            Card card = entreat();
-            gd.playerManaPools.put(PLAYER1_ID, poolWith(2, 0));
-            when(potentialManaService.buildManaWindowPool(gd, PLAYER1_ID)).thenReturn(poolWith(2, 0));
-
-            svc.completeAlternateCastXChoice(gd, player1,
-                    new com.github.laxika.magicalvibes.model.PendingInteraction.AlternateCastXValueChoice(
-                            PLAYER1_ID, card.getId(), "{X}{W}{W}", 2, "prompt", card.getName(), "miracle"),
-                    2);
-
-            assertThat(gd.stack).isEmpty();
-            assertThat(gd.playerHands.get(PLAYER1_ID)).contains(card);
-            assertThat(gd.playerManaPools.get(PLAYER1_ID).getTotal()).isEqualTo(2);
-            verify(interactionHandlerRegistry, never()).begin(any(), any());
-            verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
-        }
-
-        @Test
-        @DisplayName("Announcing X for a spell with no legal target pays nothing and leaves the card in hand")
-        void announcingXWithoutLegalTargetPaysNothing() {
-            Card card = createSorcery("Permanent Bolt");
-            card.setManaCost("XR");
-            card.addSpellEffect(new CardEffect() {
-                @Override public TargetSpec targetSpec() { return TargetSpec.benign(TargetPredicates.permanent()); }
-            });
-            gd.playerHands.get(PLAYER1_ID).add(card);
-            gd.playerManaPools.put(PLAYER1_ID, poolWith(2, 2));
-
-            svc.completeAlternateCastXChoice(gd, player1,
-                    new com.github.laxika.magicalvibes.model.PendingInteraction.AlternateCastXValueChoice(
-                            PLAYER1_ID, card.getId(), "{X}{W}", 2, "prompt", card.getName(), "miracle"),
-                    2);
-
-            assertThat(gd.stack).isEmpty();
-            assertThat(gd.playerHands.get(PLAYER1_ID)).containsExactly(card);
-            assertThat(gd.playerManaPools.get(PLAYER1_ID).getTotal()).isEqualTo(4);
-            verify(playerInputService, never()).beginPermanentChoice(any(), any(), anyList(), anyString());
-            verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
-        }
-
-        @Test
-        @DisplayName("Announcing X for a targeted spell asks for its target and leaves the cost to be paid after it")
-        void announcingXForATargetedSpellPaysAfterTheTarget() {
-            Card card = createSorcery("X Mill");
-            card.setManaCost("XU");
-            card.addSpellEffect(new MillEffect(5, Subjects.targetPlayer()));
-            gd.playerHands.get(PLAYER1_ID).add(card);
-            gd.playerManaPools.put(PLAYER1_ID, poolWith(2, 2));
-
-            svc.completeAlternateCastXChoice(gd, player1,
-                    new com.github.laxika.magicalvibes.model.PendingInteraction.AlternateCastXValueChoice(
-                            PLAYER1_ID, card.getId(), "{X}{W}", 2, "prompt", card.getName(), "miracle"),
-                    2);
-
-            verify(playerInputService).beginPermanentChoice(eq(gd), eq(PLAYER1_ID), anyList(), anyString());
-            assertThat(gd.playerManaPools.get(PLAYER1_ID).getTotal()).isEqualTo(4);
-            assertThat(gd.alternativeCostPaymentsAfterTargets.get(card.getId())).satisfies(payment -> {
-                assertThat(payment.manaCost()).isEqualTo("{X}{W}");
-                assertThat(payment.xValue()).isEqualTo(2);
-                assertThat(payment.zone()).isEqualTo(Zone.HAND);
-            });
-        }
     }
 
     @Nested
@@ -1664,7 +1080,7 @@ class MayCastHandlerServiceTest {
             Card card = createSorcery("Revealed Spell");
             card.addSpellEffect(new DrawCardEffect(1));
 
-            svc.castRevealedCardWithoutPaying(gd, player1, card, PLAYER1_ID, null, true);
+            svc.castRevealedCardWithoutPaying(gd, player1, card, PLAYER1_ID, null);
 
             verify(castSessionService).castRevealed(eq(gd), eq(player1), eq(PLAYER1_ID), eq(card),
                     argThat(cast -> "{0}".equals(cast.replacementManaCost())
@@ -1680,7 +1096,7 @@ class MayCastHandlerServiceTest {
             card.addSpellEffect(new DrawCardEffect(1));
             Card rest = createArtifact("Revealed Rock");
 
-            svc.castRevealedCardWithoutPaying(gd, player1, card, PLAYER1_ID, List.of(rest), true);
+            svc.castRevealedCardWithoutPaying(gd, player1, card, PLAYER1_ID, List.of(rest));
 
             verify(castSessionService).castRevealed(eq(gd), eq(player1), eq(PLAYER1_ID), eq(card),
                     argThat(cast -> cast.followUp().notCastDestination()
@@ -1700,10 +1116,9 @@ class MayCastHandlerServiceTest {
             Card commander = createArtifact("Commander Golem");
             gd.playerCommandZones.put(PLAYER1_ID, new ArrayList<>(List.of(commander)));
 
-            boolean cast = svc.castCommanderThroughSession(gd, player1, commander,
+            svc.castCommanderThroughSession(gd, player1, commander,
                     MayCastCommanderFromCommandZoneWithoutPayingManaCostEffect.class);
 
-            assertThat(cast).isTrue();
             verify(castSessionService).castFromCommandZone(eq(gd), eq(player1), eq(commander.getId()),
                     argThat(resolution -> "{0}".equals(resolution.replacementManaCost())
                             && resolution.followUp().notCastDestination()
@@ -1711,6 +1126,40 @@ class MayCastHandlerServiceTest {
                             && PLAYER1_ID.equals(resolution.followUp().notCastZoneOwnerId())), eq(false));
             assertThat(gd.proposedCastOfferRounds).containsKey(commander.getId());
             assertThat(gd.playerCommandZones.get(PLAYER1_ID)).containsExactly(commander);
+        }
+    }
+
+    @Nested
+    @DisplayName("The faces a cast of a modal double-faced card as itself offers")
+    class ModalDoubleFacedFaces {
+
+        @Test
+        @DisplayName("A commander cast from the command zone is offered as either face (CR 712.8b)")
+        void commanderIsOfferedAsEitherFace() {
+            Card commander = modalDoubleFacedCard();
+            gd.playerCommandZones.put(PLAYER1_ID, new ArrayList<>(List.of(commander)));
+
+            svc.castCommanderThroughSession(gd, player1, commander,
+                    MayCastCommanderFromCommandZoneWithoutPayingManaCostEffect.class);
+
+            verify(castSessionService).castFromCommandZone(eq(gd), eq(player1), eq(commander.getId()),
+                    argThat(cast -> cast.faces().equals(java.util.Set.of(SpellFace.CARD, SpellFace.BACK_FACE))),
+                    eq(false));
+        }
+
+        @Test
+        @DisplayName("A card from outside the game is offered as either face (CR 712.8b)")
+        void sideboardCardIsOfferedAsEitherFace() {
+            Card card = modalDoubleFacedCard();
+            gd.playerSideboards.put(PLAYER1_ID, new ArrayList<>(List.of(card)));
+            when(gameQueryService.canCastSpellFromZone(eq(gd), any(Card.class), eq(Zone.OUTSIDE_GAME),
+                    eq(PLAYER1_ID))).thenReturn(true);
+
+            svc.handleCastFromSideboardWithoutPayingManaCost(gd, player1, true, abilityFor(card), PLAYER1_ID);
+
+            verify(castSessionService).castFromSideboard(eq(gd), eq(player1), eq(PLAYER1_ID), eq(card.getId()),
+                    argThat(cast -> cast.faces().equals(java.util.Set.of(SpellFace.CARD, SpellFace.BACK_FACE))),
+                    eq(false));
         }
     }
 
@@ -1787,8 +1236,8 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("A spell whose additional cost the cast session can't have paid is left to the legacy cast")
-        void unpayableAdditionalCostStaysOnTheLegacyCast() {
+        @DisplayName("A spell whose additional costs can't be paid isn't cast and stays in that graveyard")
+        void unpayableAdditionalCostIsNotCast() {
             Card card = createSorcery("Borrowed Spell");
             card.addSpellEffect(new DrawCardEffect(1));
             PendingMayAbility ability = abilityFor(card);
@@ -1801,12 +1250,9 @@ class MayCastHandlerServiceTest {
             svc.handleCastFromSpecificGraveyardChoice(gd, player1, true, ability, PLAYER2_ID);
 
             verifyNoInteractions(castSessionService);
-            assertThat(gd.stack).singleElement().satisfies(entry -> {
-                assertThat(entry.isExileInsteadOfGraveyard()).isTrue();
-                assertThat(entry.getOwnerIdOverride()).isEqualTo(PLAYER2_ID);
-                assertThat(entry.getSourceZone()).isEqualTo(Zone.GRAVEYARD);
-            });
-            verify(permanentRemovalService).removeCardFromGraveyardById(gd, card.getId());
+            assertThat(gd.stack).isEmpty();
+            verify(permanentRemovalService, never()).removeCardFromGraveyardById(any(), any());
+            assertThat(gd.proposedCastOfferRounds).isEmpty();
         }
     }
 
@@ -1848,15 +1294,13 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("Left to the legacy cast, a spell with no legal target stays in the graveyard and keeps the other offers")
-        void untargetableCastKeepsTheOtherOffers() {
+        @DisplayName("A spell whose additional costs can't be paid isn't cast: it stays in the graveyard and keeps the other offers")
+        void unpayableCastKeepsTheOtherOffers() {
             Card card = createInstant("Shock");
             card.addSpellEffect(DealDamageEffect.toAnyTarget(2));
             PendingMayAbility other = otherOffer();
             allowPlaying(card);
             when(additionalSpellCostService.satisfiableForGraveyardCast(gd, PLAYER1_ID, card)).thenReturn(false);
-            when(validTargetService.computeValidTargetsForSpell(any(), any(), any(), any(), any(), any()))
-                    .thenReturn(new ValidTargetsResponse(List.of(), List.of(), 1, 1, ""));
 
             svc.handlePlayFromGraveyardChoice(gd, player1, true, abilityFor(card),
                     new PlayTargetCardFromGraveyardWithoutPayingManaCostEffect(null), pending -> pending == other);
@@ -1965,153 +1409,6 @@ class MayCastHandlerServiceTest {
         }
 
         @Test
-        @DisplayName("Left to the legacy cast, a card exiled as its spell resolves pays its cost increases on a {0} cost before it is cast")
-        void nonSplitCardPaysCostIncreasesOnAZeroCost() {
-            Card creature = createCreature("Taxed Bear");
-            leaveToTheLegacyCast(creature);
-            creature.setOwnerId(PLAYER1_ID);
-            gd.playerHands.get(PLAYER1_ID).add(creature);
-            when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, creature)).thenReturn(true);
-
-            svc.handleMayCastFromHandWithoutPaying(gd, player1, true, new PendingMayAbility(creature, PLAYER1_ID,
-                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(false, true)), GameText.plain("Cast it?")));
-
-            verify(spellCastingService).paySpellManaCost(eq(gd), eq(PLAYER1_ID),
-                    argThat(card -> "{0}".equals(card.getManaCost())), eq(0), anyList());
-        }
-
-        @Test
-        @DisplayName("Left to the legacy cast, a targeted card exiled as it resolves leaves its cost increases to its target, which may ask for mana")
-        void targetedCardPaysCostIncreasesAfterItsTarget() {
-            Card instant = createInstant("Taxed Mill");
-            leaveToTheLegacyCast(instant);
-            instant.setOwnerId(PLAYER1_ID);
-            instant.addSpellEffect(new MillEffect(5, Subjects.targetPlayer()));
-            gd.playerHands.get(PLAYER1_ID).add(instant);
-            when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, instant)).thenReturn(true);
-            when(freeCastCostIncreaseSupport.payOrDefer(eq(gd), eq(PLAYER1_ID), eq(instant), eq(instant.getId()),
-                    eq(Zone.HAND), any())).thenReturn(FreeCastCostIncreaseSupport.Payment.DEFERRED);
-
-            svc.handleMayCastFromHandWithoutPaying(gd, player1, true, new PendingMayAbility(instant, PLAYER1_ID,
-                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(false, true)), GameText.plain("Cast it?")));
-
-            verify(freeCastCostIncreaseSupport).payOrDefer(eq(gd), eq(PLAYER1_ID), eq(instant), eq(instant.getId()),
-                    eq(Zone.HAND), argThat(paused -> paused instanceof PayFreeCastCostIncreaseEffect.HandOfferCast
-                            && paused.baseGenericCost() == 0));
-            verify(playerInputService).beginPermanentChoice(eq(gd), eq(PLAYER1_ID), anyList(), anyString());
-            verify(spellCastingService, never()).paySpellManaCost(any(), any(), any(), anyInt(), anyList());
-            assertThat(gd.alternativeCostPaymentsAfterTargets).doesNotContainKey(instant.getId());
-        }
-
-        @Test
-        @DisplayName("Left to the legacy cast, a targeted card exiled as it resolves whose cost increases can't be paid isn't cast and stays in hand")
-        void targetedCardWithUnpayableCostIncreasesStaysInHand() {
-            Card instant = createInstant("Unpaid Taxed Mill");
-            leaveToTheLegacyCast(instant);
-            instant.setOwnerId(PLAYER1_ID);
-            instant.addSpellEffect(new MillEffect(5, Subjects.targetPlayer()));
-            gd.playerHands.get(PLAYER1_ID).add(instant);
-            when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, instant)).thenReturn(true);
-            when(freeCastCostIncreaseSupport.payOrDefer(eq(gd), eq(PLAYER1_ID), eq(instant), eq(instant.getId()),
-                    eq(Zone.HAND), any())).thenReturn(FreeCastCostIncreaseSupport.Payment.UNPAYABLE);
-
-            svc.handleMayCastFromHandWithoutPaying(gd, player1, true, new PendingMayAbility(instant, PLAYER1_ID,
-                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(false, true)), GameText.plain("Cast it?")));
-
-            assertThat(gd.playerHands.get(PLAYER1_ID)).containsExactly(instant);
-            verify(playerInputService, never()).beginPermanentChoice(any(), any(), anyList(), anyString());
-            verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
-        }
-
-        @Test
-        @DisplayName("Left to the legacy cast, a targeted card exiled as it resolves, offered for {N}, leaves the {N} to its target choice")
-        void targetedCardLeavesItsGenericCostToItsTargetChoice() {
-            Card instant = createInstant("Paid Mill");
-            leaveToTheLegacyCast(instant);
-            instant.setOwnerId(PLAYER1_ID);
-            instant.addSpellEffect(new MillEffect(5, Subjects.targetPlayer()));
-            gd.playerHands.get(PLAYER1_ID).add(instant);
-            when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, instant)).thenReturn(true);
-            when(freeCastCostIncreaseSupport.payOrDefer(eq(gd), eq(PLAYER1_ID), eq(instant), eq(instant.getId()),
-                    eq(Zone.HAND), any())).thenReturn(FreeCastCostIncreaseSupport.Payment.DEFERRED);
-
-            svc.handleMayCastFromHandWithoutPaying(gd, player1, true, new PendingMayAbility(instant, PLAYER1_ID,
-                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(false, true).payingRatherThanManaCost(2)),
-                    GameText.plain("Cast it?")));
-
-            verify(freeCastCostIncreaseSupport).payOrDefer(eq(gd), eq(PLAYER1_ID), eq(instant), eq(instant.getId()),
-                    eq(Zone.HAND), argThat(paused -> paused instanceof PayFreeCastCostIncreaseEffect.HandOfferCast
-                            && paused.baseGenericCost() == 2));
-            verify(freeCastCostIncreaseSupport, never()).payOrAsk(any(), any(), any(), any(), any(), any());
-            verify(playerInputService).beginPermanentChoice(eq(gd), eq(PLAYER1_ID), anyList(), anyString());
-            assertThat(gd.alternativeCostPaymentsAfterTargets).doesNotContainKey(instant.getId());
-        }
-
-        @Test
-        @DisplayName("Left to the legacy cast, a targeted card exiled as it resolves, offered for {N} it can't pay, isn't cast and stays in hand")
-        void targetedCardWithUnpayableGenericCostStaysInHand() {
-            Card instant = createInstant("Unpaid Mill");
-            leaveToTheLegacyCast(instant);
-            instant.setOwnerId(PLAYER1_ID);
-            instant.addSpellEffect(new MillEffect(5, Subjects.targetPlayer()));
-            gd.playerHands.get(PLAYER1_ID).add(instant);
-            when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, instant)).thenReturn(true);
-            when(freeCastCostIncreaseSupport.payOrDefer(eq(gd), eq(PLAYER1_ID), eq(instant), eq(instant.getId()),
-                    eq(Zone.HAND), any())).thenReturn(FreeCastCostIncreaseSupport.Payment.UNPAYABLE);
-
-            svc.handleMayCastFromHandWithoutPaying(gd, player1, true, new PendingMayAbility(instant, PLAYER1_ID,
-                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(false, true).payingRatherThanManaCost(2)),
-                    GameText.plain("Cast it?")));
-
-            assertThat(gd.playerHands.get(PLAYER1_ID)).containsExactly(instant);
-            verify(playerInputService, never()).beginPermanentChoice(any(), any(), anyList(), anyString());
-            verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
-        }
-
-        @Test
-        @DisplayName("A {N} left unpaid after the target puts the card back in its owner's hand and declines the offer")
-        void unpaidGenericCostAfterTheTargetReturnsTheCard() {
-            Card instant = createInstant("Returned Mill");
-            instant.setOwnerId(PLAYER1_ID);
-            CardEffect declineEffect = new DrawCardEffect(1);
-            PendingMayAbility offer = new PendingMayAbility(instant, PLAYER1_ID,
-                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(false, null, declineEffect)
-                            .payingRatherThanManaCost(2)),
-                    GameText.plain("Cast it?"));
-            StackEntry resolving = resolvingEntry();
-
-            svc.declineHandOfferAfterTargets(gd, player1, new PayFreeCastCostIncreaseEffect.HandOfferCast(offer, 2),
-                    new PermanentChoiceContext.HandCastSpellTarget(instant, PLAYER1_ID, List.of(),
-                            StackEntryType.INSTANT_SPELL, 0, false, false, Zone.HAND, null, null, null), false);
-
-            assertThat(gd.playerHands.get(PLAYER1_ID)).containsExactly(instant);
-            assertThat(resolving.getEffectsToResolve()).containsExactly(declineEffect);
-            verify(gameLogService).append(eq(gd), any(GameLogEntry.class));
-            verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
-        }
-
-        @Test
-        @DisplayName("A hand offer whose uncast card is logged already declines after its target without logging it")
-        void reportedUncastCardAfterTheTargetDeclinesTheOfferWithoutALogLine() {
-            Card instant = createInstant("Returned Mill");
-            instant.setOwnerId(PLAYER1_ID);
-            CardEffect declineEffect = new DrawCardEffect(1);
-            PendingMayAbility offer = new PendingMayAbility(instant, PLAYER1_ID,
-                    List.of(new MayCastFromHandWithoutPayingManaCostEffect(false, null, declineEffect)),
-                    GameText.plain("Cast it?"));
-            StackEntry resolving = resolvingEntry();
-
-            svc.declineHandOfferAfterTargets(gd, player1, new PayFreeCastCostIncreaseEffect.HandOfferCast(offer, 0),
-                    new PermanentChoiceContext.HandCastSpellTarget(instant, PLAYER1_ID, List.of(),
-                            StackEntryType.INSTANT_SPELL, 0, false, false, Zone.HAND, null, null, null), true);
-
-            assertThat(gd.playerHands.get(PLAYER1_ID)).containsExactly(instant);
-            assertThat(resolving.getEffectsToResolve()).containsExactly(declineEffect);
-            verify(gameLogService, never()).append(any(), any(GameLogEntry.class));
-            verify(inputCompletionService).processMayAbilitiesThenAutoPass(gd);
-        }
-
-        @Test
         @DisplayName("A split card is cast through the cast session as its halves, paying no cost increases for the whole card")
         void splitCardIsCastAsItsHalvesThroughTheSession() {
             Card split = splitCard();
@@ -2128,27 +1425,6 @@ class MayCastHandlerServiceTest {
                             && cast.faces().containsAll(java.util.Set.of(SpellFace.FIRST_HALF, SpellFace.SECOND_HALF))),
                     eq(false));
             verify(spellCastingService, never()).paySpellManaCost(any(), any(), any(), anyInt(), anyList());
-        }
-
-        @Test
-        @DisplayName("Left to the legacy cast, a cast of a card exiled as it resolves, accepted from a round, withdraws the other offers and makes the next round")
-        void castOfferWithdrawsTheRoundAndMakesTheNextOne() {
-            Card creature = createCreature("Round Bear");
-            leaveToTheLegacyCast(creature);
-            creature.setOwnerId(PLAYER1_ID);
-            gd.playerHands.get(PLAYER1_ID).add(creature);
-            when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, creature)).thenReturn(true);
-            CardEffect nextRound = new DrawCardEffect(1);
-            MayCastFromHandWithoutPayingManaCostEffect offer = roundOffer(nextRound, true);
-            PendingMayAbility sibling = siblingOffer(offer);
-            StackEntry resolving = resolvingEntry();
-
-            svc.handleMayCastFromHandWithoutPaying(gd, player1, true,
-                    new PendingMayAbility(creature, PLAYER1_ID, List.of(offer), GameText.plain("Cast it?")));
-
-            assertThat(gd.stack).hasSize(1);
-            assertThat(gd.pendingMayAbilities).doesNotContain(sibling);
-            assertThat(resolving.getEffectsToResolve()).containsExactly(nextRound);
         }
 
         @Test
@@ -2210,26 +1486,6 @@ class MayCastHandlerServiceTest {
             assertThat(gd.stack).isEmpty();
             assertThat(gd.pendingMayAbilities).containsExactly(sibling);
             assertThat(resolving.getEffectsToResolve()).isEmpty();
-        }
-
-        @Test
-        @DisplayName("Left to the legacy cast, a cast of a card exiled as it resolves, accepted from an offer made alone, withdraws the others once cast")
-        void loneOfferCastWithdrawsTheOtherOffers() {
-            Card creature = createCreature("Lone Bear");
-            leaveToTheLegacyCast(creature);
-            creature.setOwnerId(PLAYER1_ID);
-            gd.playerHands.get(PLAYER1_ID).add(creature);
-            when(castingPermissionService.canCastWithCastCondition(gd, PLAYER1_ID, creature)).thenReturn(true);
-            MayCastFromHandWithoutPayingManaCostEffect offer =
-                    new MayCastFromHandWithoutPayingManaCostEffect(false, true);
-            PendingMayAbility other = siblingOffer(offer);
-
-            svc.handleMayCastFromHandWithoutPaying(gd, player1, true,
-                    new PendingMayAbility(creature, PLAYER1_ID, List.of(offer), GameText.plain("Cast it?")));
-
-            assertThat(gd.stack).hasSize(1);
-            assertThat(gd.pendingMayAbilities).doesNotContain(other);
-            assertThat(gd.proposedCastOfferRounds).isEmpty();
         }
 
         @Test

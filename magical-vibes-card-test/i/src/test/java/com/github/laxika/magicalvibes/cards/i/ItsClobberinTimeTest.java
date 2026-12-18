@@ -208,6 +208,7 @@ class ItsClobberinTimeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Rebound casts it again choosing a new mode and new targets")
     void reboundChoosesNewModeAndTargetsWhileCasting() {
         Permanent source = harness.addToBattlefieldAndReturn(player1, new HillGiant());
         Permanent victim = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
@@ -219,7 +220,7 @@ class ItsClobberinTimeTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleListChoice(player1, "Destroy target artifact or enchantment");
+        // The opponent has no creature left, so the artifact mode is the only legal one and is chosen unasked.
         harness.handlePermanentChosen(player1, artifact.getId());
         harness.passBothPriorities();
 

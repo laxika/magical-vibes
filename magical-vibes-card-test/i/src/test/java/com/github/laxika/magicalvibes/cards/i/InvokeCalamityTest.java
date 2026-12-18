@@ -146,12 +146,12 @@ class InvokeCalamityTest extends BaseCardTest {
             harness.castInstant(player1, 0);
             harness.passBothPriorities();
 
+            // The only two cards left in hand are the discards, named unasked, and Shock is offered next.
             castOffered(reunion);
-            harness.handleCardChosen(player1, 0);
-            harness.handleCardChosen(player1, 0);
 
-            assertThat(offeredCardIds()).containsExactly(shock.getId());
-            castOffered(shock);
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).description().renderPublic())
+                    .contains("Shock");
+            harness.handleMayAbilityChosen(player1, true);
             harness.handlePermanentChosen(player1, player2.getId());
             int lifeBefore = gd.getLife(player2.getId());
             harness.passBothPriorities();
@@ -271,7 +271,7 @@ class InvokeCalamityTest extends BaseCardTest {
         }
 
         @Test
-        @DisplayName("A graveyard spell's mandatory discard cost must be paid before it is cast")
+        @DisplayName("A graveyard spell's mandatory discard cost is paid as it is cast")
         @CardUsed({CatharticReunion.class})
         void graveyardSpellPaysItsDiscardCost() {
             CatharticReunion reunion = new CatharticReunion();
@@ -284,9 +284,10 @@ class InvokeCalamityTest extends BaseCardTest {
             harness.passBothPriorities();
             castOffered(reunion);
 
-            assertThat(gd.stack).noneMatch(entry -> entry.getCard() == reunion);
-            assertThat(gd.playerHands.get(player1.getId())).containsExactly(first, second);
-            assertThat(gd.interaction.isAwaitingInput()).isTrue();
+            // The only two cards in hand are the discards, named unasked.
+            assertThat(gd.stack).anyMatch(entry -> entry.getCard() == reunion);
+            assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+            assertThat(gd.playerGraveyards.get(player1.getId())).contains(first, second);
         }
 
         @Test

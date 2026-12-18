@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.PastInFlames;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
@@ -11,6 +12,8 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -21,7 +24,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({CollectiveEffort.class, GrizzlyBears.class, CampaignOfVengeance.class, PastInFlames.class})
+@CardUsed({CollectiveEffort.class, GrizzlyBears.class, CampaignOfVengeance.class, PastInFlames.class,
+        BloodbraidElf.class})
 class CollectiveEffortTest extends BaseCardTest {
 
     @Test
@@ -306,5 +310,37 @@ class CollectiveEffortTest extends BaseCardTest {
     private void addMana() {
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
+    }
+
+    @Test
+    @DisplayName("Cast by cascade, a mode beyond the first asks which untapped creature to tap for escalate")
+    void cascadeCastTapsACreatureForTheExtraMode() {
+        Permanent tapped = addCreatureReady(player1, new GrizzlyBears());
+        Permanent untapped = addCreatureReady(player1, new GrizzlyBears());
+        GrizzlyBears bearCard = new GrizzlyBears();
+        bearCard.setPower(5);
+        bearCard.setToughness(5);
+        Permanent targetCreature = addCreatureReady(player2, bearCard);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setLibrary(player1, List.of(new CollectiveEffort()));
+        harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        harness.handleListChoice(player1, "Destroy target creature with power 4 or greater");
+        harness.handleListChoice(player1, "Put a +1/+1 counter on each creature target player controls");
+        harness.handlePermanentChosen(player1, targetCreature.getId());
+        harness.handlePermanentChosen(player1, player1.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).contains(tapped.getId(), untapped.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(tapped.getId()));
+        harness.passBothPriorities();
+
+        assertThat(tapped.isTapped()).isTrue();
+        assertThat(untapped.isTapped()).isFalse();
+        assertThat(untapped.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        harness.assertInGraveyard(player2, "Grizzly Bears");
     }
 }

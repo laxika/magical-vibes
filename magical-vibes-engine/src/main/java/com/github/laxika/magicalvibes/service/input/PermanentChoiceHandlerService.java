@@ -118,7 +118,6 @@ public class PermanentChoiceHandlerService {
             gameServiceProvider;
     private final org.springframework.beans.factory.ObjectProvider<
             com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService> combatAttackServiceProvider;
-    private final org.springframework.beans.factory.ObjectProvider<MayCastHandlerService> mayCastHandlerServiceProvider;
     private final org.springframework.beans.factory.ObjectProvider<
             com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport>
             exileFreeCastQueueSupportProvider;
@@ -289,11 +288,6 @@ public class PermanentChoiceHandlerService {
             case GameData.MayPaymentReplay mayReplay -> payAgainAfterDeathReplacements(gameData,
                     () -> mayEffectHandlerRegistry.getHandler(mayReplay.ability().effects().getFirst())
                             .handle(gameData, mayReplay.player(), true, mayReplay.ability()));
-            case GameData.AlternativeCostAfterTargetsReplay targetsReplay -> payAgainAfterDeathReplacements(gameData,
-                    () -> spellHandler.completeTargetsAfterLifeCostAnswers(gameData, targetsReplay));
-            case GameData.MadnessConvokeReplay convokeReplay -> payAgainAfterDeathReplacements(gameData,
-                    () -> mayCastHandlerServiceProvider.getObject().completeMadnessConvokeChoice(
-                            gameData, convokeReplay.player(), convokeReplay.context(), convokeReplay.creatureIds()));
             case GameData.ManaAbilityLifeCostReplay manaReplay -> payAgainAfterDeathReplacements(gameData,
                     () -> abilityActivationService.activateManaAbilityAgainAfterLifeCostAnswers(gameData, manaReplay));
             case GameData.ActivationRequestReplay requestReplay -> payAgainAfterDeathReplacements(gameData,
@@ -623,8 +617,6 @@ public class PermanentChoiceHandlerService {
         } else if (context instanceof PermanentChoiceContext.AnyPlayerPaymentPick pick) {
             resolutionCostPaymentService.completePick(gameData, pick.playerId(), java.util.List.of(permanentId));
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        } else if (context instanceof PermanentChoiceContext.LibraryCastSpellTarget lct) {
-            spellHandler.handleLibraryCastSpellTarget(gameData, permanentId, lct);
         } else if (context instanceof PermanentChoiceContext.FreeCastSacrificeCost sacrificeCost) {
             exileFreeCastQueueSupport.completeSacrificeCost(gameData, permanentId, sacrificeCost);
         } else if (context instanceof PermanentChoiceContext.FreeCastBeholdCost beholdCost) {
@@ -636,10 +628,6 @@ public class PermanentChoiceHandlerService {
             spellHandler.handleExileCastSpellTarget(gameData, permanentId, ect);
         } else if (context instanceof PermanentChoiceContext.CastStepTargets cst) {
             spellHandler.handleCastStepTarget(gameData, permanentId, cst);
-        } else if (context instanceof PermanentChoiceContext.GraveyardCastSpellTarget gct) {
-            spellHandler.handleGraveyardCastSpellTarget(gameData, permanentId, gct);
-        } else if (context instanceof PermanentChoiceContext.HandCastSpellTarget hct) {
-            spellHandler.handleHandCastSpellTarget(gameData, permanentId, hct);
         } else if (context instanceof PermanentChoiceContext.FreeCastTargets freeCastTargets) {
             spellHandler.handleFreeCastTarget(gameData, permanentId, freeCastTargets);
         } else if (context instanceof PermanentChoiceContext.OpponentChosenSpellTarget opponentTarget) {

@@ -256,6 +256,7 @@ class BrainInAJarTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A spell it casts for free pays its \"discard a card or pay {5}\" cost with the only card it can discard")
     void freeSpellCanDiscardForItsAdditionalCost() {
         harness.addToBattlefield(player1, new BrainInAJar());
         Permanent target = harness.addToBattlefieldAndReturn(player2, new DevilthornFox());
@@ -268,7 +269,7 @@ class BrainInAJarTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, target.getId());
-        harness.handleCardChosen(player1, 0);
+        // {5} can't be paid and Grizzly Bears is the only card to discard, so it is discarded unasked (CR 601.2h).
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(discarded);
         assertThat(gd.stack).hasSize(1);

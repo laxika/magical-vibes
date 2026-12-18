@@ -74,7 +74,6 @@ import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.service.input.MayAbilityHandlerService;
-import com.github.laxika.magicalvibes.service.input.MayCastHandlerService;
 import com.github.laxika.magicalvibes.model.ManaPaymentIntent;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaSpendContext;
@@ -543,38 +542,6 @@ public abstract class AiDecisionEngine {
         choiceHandler.handleActiveInteraction(gameData);
     }
 
-    /**
-     * Answers the X announcement of a cast for an alternative cost containing {X} (miracle).
-     * The whole cost — coloured part included — is charged from the floating pool, so every
-     * available source is tapped first (CR 605.3a) and the strategy then announces the X the
-     * pool can cover.
-     */
-    protected void handleAlternateCastXValueChoice(GameData gameData) {
-        PendingInteraction.AlternateCastXValueChoice choice =
-                gameData.interaction.activeInteraction(PendingInteraction.AlternateCastXValueChoice.class);
-        if (choice != null && aiPlayer.getId().equals(choice.playerId())) {
-            ManaCost cost = new ManaCost(choice.manaCost());
-            ManaPaidFor paidFor = alternateCastPaidFor(gameData, choice);
-            int maxX = cost.calculateMaxX(gameData.playerManaPools.get(aiPlayer.getId()),
-                    manaManager.contextFor(gameData, aiPlayer.getId(), paidFor), 0);
-            if (maxX < choice.maxValue()) {
-                manaManager.tapLandsForCost(gameData, aiPlayer.getId(), choice.manaCost(),
-                        choice.maxValue(), manaTapAction(), true, paidFor);
-            }
-        }
-        choiceHandler.handleActiveInteraction(gameData);
-    }
-
-    /**
-     * Casting the card {@code choice} announces X for from the zone its alternative cost casts it from, or a cost paid
-     * during resolution when it can't be found.
-     */
-    private ManaPaidFor alternateCastPaidFor(GameData gameData, PendingInteraction.AlternateCastXValueChoice choice) {
-        Card card = gameQueryService.findCardById(gameData, choice.cardId());
-        return card != null ? MayCastHandlerService.alternateCastPaidFor(gameData, aiPlayer.getId(), card,
-                choice.costLabel()) : RESOLUTION_COST;
-    }
-
     /** Floats the full variable face-up cost before the strategy chooses a payable X. */
     protected void handleTurnFaceUpXValueChoice(GameData gameData) {
         PendingInteraction.TurnFaceUpXValueChoice choice =
@@ -689,6 +656,73 @@ public abstract class AiDecisionEngine {
     }
 
     /**
+     * Answers the payment step of this AI's cast ({@link com.github.laxika.magicalvibes.model.CastStep#PAYMENT}), which
+     * asks it to activate mana abilities before paying the cast's total cost (CR 601.2g): when the cast is worth its
+     * mana ({@link #castPaymentWorthIt}), it taps mana sources for that cost and pays if they cover it; else it doesn't
+     * cast it. A cast it must make if able offers no "Don't cast it", so it pays. Returns false, answering nothing, for
+     * any other list choice.
+     */
+    protected boolean answerCastPayment(GameData gameData, PendingInteraction.ColorChoice choice) {
+        if (!(choice.context() instanceof com.github.laxika.magicalvibes.model.ChoiceContext.CastStepChoice step)
+                || step.step() != com.github.laxika.magicalvibes.model.CastStep.PAYMENT
+                || !aiPlayer.getId().equals(choice.playerId())) {
+            return false;
+        }
+        boolean mustPay = !choice.keys().contains(
+                com.github.laxika.magicalvibes.service.spell.CastAnnouncer.DONT_PAY);
+        boolean pay = (mustPay || castPaymentWorthIt(gameData, step.face()))
+                && floatManaForCastPayment(gameData, step, mustPay) || mustPay;
+        String answer = pay ? com.github.laxika.magicalvibes.service.spell.CastAnnouncer.PAY
+                : com.github.laxika.magicalvibes.service.spell.CastAnnouncer.DONT_PAY;
+        log.info("AI: Answering \"{}\" to the payment step of {} in game {}", answer, step.face().getName(), gameId);
+        send(() -> gameActions.answerInteraction(new InteractionAnswer.ListOptionChosen(answer)));
+        return true;
+    }
+
+    /**
+     * Whether this AI's cast of {@code face}, stopped at its payment step, is worth paying for: a cast it made or
+     * accepted is, unless a difficulty weighs the spell itself.
+     */
+    protected boolean castPaymentWorthIt(GameData gameData, Card face) {
+        return true;
+    }
+
+    /**
+     * Taps this AI's mana sources for the total cost of the cast {@code step} asks to pay (CR 601.2f, 601.2g): its
+     * mana, X and cost changes ({@link com.github.laxika.magicalvibes.service.spell.CastAnnouncer#paymentCost}).
+     * Returns whether its mana pool then covers that cost. A cost its pool already covers is one the engine still found
+     * short, so every source is tapped when the cast must be made, and else it isn't paid.
+     */
+    private boolean floatManaForCastPayment(GameData gameData,
+                                            com.github.laxika.magicalvibes.model.ChoiceContext.CastStepChoice step,
+                                            boolean mustPay) {
+        UUID playerId = aiPlayer.getId();
+        Card face = step.face();
+        com.github.laxika.magicalvibes.service.spell.CastAnnouncer.PaymentCost cost =
+                com.github.laxika.magicalvibes.service.spell.CastAnnouncer.paymentCost(gameData, step.cast(), face,
+                        actionAvailabilityService.additionalSpellCostService());
+        com.github.laxika.magicalvibes.model.Zone zone = step.cast().castSource() == null
+                ? com.github.laxika.magicalvibes.model.Zone.HAND : step.cast().castSource().zone();
+        int generic = castingCostService.getCastCostModifier(gameData, playerId, face, cost.xValue(), zone)
+                + cost.xGeneric();
+        ManaCost total = new ManaCost(cost.manaCost());
+        ManaPaidFor paidFor = new ManaPaidFor.Spell(face);
+        if (total.canPay(gameData.playerManaPools.get(playerId), manaManager.contextFor(gameData, playerId, paidFor),
+                0, generic)) {
+            if (!mustPay) {
+                return false;
+            }
+            manaManager.tapLandsForCost(gameData, playerId, cost.manaCost(),
+                    generic + manaManager.buildVirtualManaPool(gameData, playerId).getTotal(), manaTapAction(), true,
+                    paidFor);
+            return true;
+        }
+        manaManager.tapLandsForCost(gameData, playerId, cost.manaCost(), generic, manaTapAction(), true, paidFor);
+        return total.canPay(gameData.playerManaPools.get(playerId), manaManager.contextFor(gameData, playerId, paidFor),
+                0, generic);
+    }
+
+    /**
      * Routes the generic interaction prompt by the active interaction kind, preserving the
      * per-difficulty overridable routes (hand picks, color/list picks, may abilities, scry);
      * every other kind is answered by the strategy registry via
@@ -697,11 +731,13 @@ public abstract class AiDecisionEngine {
     protected void handleInteractionPrompt(GameData gameData) {
         switch (gameData.interaction.activeInteraction()) {
             case PendingInteraction.HandChoice ignored -> handleCardChoice(gameData);
-            case PendingInteraction.ColorChoice ignored -> handleListChoice(gameData);
+            case PendingInteraction.ColorChoice choice -> {
+                if (!answerCastPayment(gameData, choice)) {
+                    handleListChoice(gameData);
+                }
+            }
             case PendingInteraction.MayAbilityChoice ignored -> handleMayAbilityChoice(gameData);
             case PendingInteraction.XValueChoice ignored -> handleXValueChoice(gameData);
-            case PendingInteraction.AlternateCastXValueChoice ignored ->
-                    handleAlternateCastXValueChoice(gameData);
             case PendingInteraction.TurnFaceUpXValueChoice ignored ->
                     handleTurnFaceUpXValueChoice(gameData);
             case PendingInteraction.Scry ignored -> handleScry(gameData);

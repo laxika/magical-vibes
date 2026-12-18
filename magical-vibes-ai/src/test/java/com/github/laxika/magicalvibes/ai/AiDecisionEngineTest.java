@@ -2463,6 +2463,34 @@ class AiDecisionEngineTest {
         assertThat(result).containsExactly(0, 1);
     }
 
+    @Test
+    @DisplayName("A cascade hit taxed by Thalia: the AI taps a land at the payment step, pays and casts it")
+    void paysTheCastPaymentStepByTappingItsLand() {
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(aiPlayer, List.of());
+        harness.addToBattlefield(human, new com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben());
+        harness.addToBattlefield(aiPlayer, new Mountain());
+        com.github.laxika.magicalvibes.cards.d.Divination hit = new com.github.laxika.magicalvibes.cards.d.Divination();
+        harness.setLibrary(aiPlayer, List.of(hit));
+        harness.castFromHand(aiPlayer, new com.github.laxika.magicalvibes.cards.b.BloodbraidElf(), "{2}{R}{G}");
+        harness.passBothPriorities();
+        harness.getGameService().handleInteractionAnswer(gd, aiPlayer,
+                new com.github.laxika.magicalvibes.service.interaction.InteractionAnswer.LibraryCardChosen(0));
+        gd.status = GameStatus.RUNNING;
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
+                .isInstanceOfSatisfying(com.github.laxika.magicalvibes.model.ChoiceContext.CastStepChoice.class,
+                        step -> assertThat(step.step()).isEqualTo(com.github.laxika.magicalvibes.model.CastStep.PAYMENT));
+
+        ai.handleEvent(AiDecisionKind.INTERACTION);
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == hit);
+        assertThat(gd.playerBattlefields.get(aiPlayer.getId()))
+                .filteredOn(permanent -> permanent.getCard().getName().equals("Mountain"))
+                .allMatch(Permanent::isTapped);
+    }
+
     // ===== tryPlayLand silent failure recovery =====
 
     @Nested

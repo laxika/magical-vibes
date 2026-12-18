@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.g.GiantGrowth;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -17,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({MonstrousEmergence.class, AirElemental.class, GiantGrowth.class, GrizzlyBears.class, HillGiant.class, Maro.class, Unsummon.class})
+@CardUsed({MonstrousEmergence.class, AirElemental.class, GiantGrowth.class, GrizzlyBears.class, HillGiant.class, Maro.class, Unsummon.class, BloodbraidElf.class})
 class MonstrousEmergenceTest extends BaseCardTest {
 
     @Test
@@ -136,5 +139,34 @@ class MonstrousEmergenceTest extends BaseCardTest {
 
         assertThat(target.getMarkedDamage()).isEqualTo(1);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(revealed);
+    }
+
+    @Test
+    @DisplayName("A cascade cast asks for a creature or a creature card to reveal and deals damage equal to its power")
+    void cascadeCastAsksTheRevealedCard() {
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new AirElemental());
+        cascadeInto(new MonstrousEmergence());
+        HillGiant revealed = new HillGiant();
+        gd.playerHands.get(player1.getId()).add(revealed);
+
+        harness.handlePermanentChosen(player1, target.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validCardIds()).containsExactly(revealed.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(revealed.getId()));
+        harness.passBothPriorities();
+
+        assertThat(target.getMarkedDamage()).isEqualTo(3);
+        assertThat(gd.playerHands.get(player1.getId())).contains(revealed);
+    }
+
+    private void cascadeInto(com.github.laxika.magicalvibes.model.Card card) {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setLibrary(player1, List.of(card));
+        harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
     }
 }

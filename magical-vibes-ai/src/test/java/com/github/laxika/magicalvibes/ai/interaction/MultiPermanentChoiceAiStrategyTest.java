@@ -601,6 +601,119 @@ class MultiPermanentChoiceAiStrategyTest {
         assertChosen(List.of(opposing.getId(), own.getId()));
     }
 
+    @Test
+    @DisplayName("A cast's division among exactly X targets gets X targets, its own creatures filling the rest")
+    void castDivisionReachesItsMinimum() throws Exception {
+        Permanent opposing = creature("Opposing", 2);
+        Permanent own = creature("Own", 1);
+        gameData.playerBattlefields.get(opponentId).add(opposing);
+        gameData.playerBattlefields.get(aiPlayerId).add(own);
+
+        strategy.answer(new PendingInteraction.MultiPermanentChoice(aiPlayerId,
+                List.of(opposing.getId(), own.getId()), List.of(), 2,
+                new MultiPermanentChoiceContext.CastStepDivision(null, null, List.of(), null, 8, 2, false),
+                "Choose 2 targets."), context());
+
+        assertChosen(List.of(opposing.getId(), own.getId()));
+    }
+
+    @Test
+    @DisplayName("A cast's division of +1/+1 counters picks the AI's own strongest creatures")
+    void castCounterDivisionPrefersOwnCreatures() throws Exception {
+        Permanent ownWeak = creature("Own Weak", 1);
+        Permanent ownStrong = creature("Own Strong", 4);
+        Permanent opposing = creature("Opposing", 6);
+        gameData.playerBattlefields.get(aiPlayerId).addAll(List.of(ownWeak, ownStrong));
+        gameData.playerBattlefields.get(opponentId).add(opposing);
+        when(gameQueryService.getEffectivePower(gameData, ownWeak)).thenReturn(1);
+        when(gameQueryService.getEffectivePower(gameData, ownStrong)).thenReturn(4);
+
+        strategy.answer(new PendingInteraction.MultiPermanentChoice(aiPlayerId,
+                List.of(ownWeak.getId(), ownStrong.getId(), opposing.getId()), List.of(), 1,
+                new MultiPermanentChoiceContext.CastStepDivision(null, null, List.of(),
+                        CounterType.PLUS_ONE_PLUS_ONE, 3, 1, false),
+                "Choose up to 1 targets."), context());
+
+        assertChosen(List.of(ownStrong.getId()));
+    }
+
+    @Test
+    @DisplayName("A cast's additional cost takes no more permanents than it must, those of least mana value first")
+    void castCostTakesTheLeastValuablePermanents() throws Exception {
+        Permanent cheap = creature("Cheap", 1);
+        Permanent dear = creatureCosting("Dear", "{4}");
+        Permanent middling = creatureCosting("Middling", "{2}");
+        gameData.playerBattlefields.get(aiPlayerId).addAll(List.of(dear, middling, cheap));
+        for (Permanent permanent : List.of(dear, middling, cheap)) {
+            when(gameQueryService.findPermanentById(gameData, permanent.getId())).thenReturn(permanent);
+        }
+
+        strategy.answer(new PendingInteraction.MultiPermanentChoice(aiPlayerId,
+                List.of(dear.getId(), middling.getId(), cheap.getId()), 3,
+                new MultiPermanentChoiceContext.CastStepCosts(null,
+                        com.github.laxika.magicalvibes.model.CostKey.additional(0), 2),
+                "Choose permanents to sacrifice."), context());
+
+        assertChosen(List.of(cheap.getId(), middling.getId()));
+    }
+
+    @Test
+    @DisplayName("A forage offered both ways exiles the three graveyard cards of least mana value, keeping the Food")
+    void forageExilesTheCheapestGraveyardCards() throws Exception {
+        Permanent food = creature("Food", 0);
+        Card dear = new Card();
+        dear.setManaCost("{5}");
+        Card cheap = new Card();
+        cheap.setManaCost("");
+        Card middling = new Card();
+        middling.setManaCost("{2}");
+        Card small = new Card();
+        small.setManaCost("{1}");
+        gameData.playerGraveyards.put(aiPlayerId, new java.util.ArrayList<>(List.of(dear, cheap, middling, small)));
+
+        strategy.answer(new PendingInteraction.MultiPermanentChoice(aiPlayerId, List.of(food.getId()), List.of(),
+                List.of(dear.getId(), cheap.getId(), middling.getId(), small.getId()), 3,
+                new MultiPermanentChoiceContext.CastStepCosts(null,
+                        com.github.laxika.magicalvibes.model.CostKey.additional(0), 1, true),
+                "Choose a Food to sacrifice, or three cards to exile."), context());
+
+        assertChosen(List.of(cheap.getId(), small.getId(), middling.getId()));
+    }
+
+    @Test
+    @DisplayName("Teamwork that must be paid taps the most powerful creatures until they reach its power")
+    void teamworkTapsCreaturesReachingItsPower() throws Exception {
+        Permanent small = creature("Small", 1);
+        Permanent big = creature("Big", 3);
+        Permanent middling = creature("Middling", 2);
+        for (Permanent permanent : List.of(small, big, middling)) {
+            when(gameQueryService.findPermanentById(gameData, permanent.getId())).thenReturn(permanent);
+            when(gameQueryService.getEffectivePower(gameData, permanent)).thenReturn(permanent.getCard().getPower());
+        }
+
+        strategy.answer(new PendingInteraction.MultiPermanentChoice(aiPlayerId,
+                List.of(small.getId(), big.getId(), middling.getId()), 3,
+                new MultiPermanentChoiceContext.CastStepCosts(null,
+                        com.github.laxika.magicalvibes.model.CostKey.additional(0), 1, false, 4, false),
+                "Choose creatures to tap for teamwork."), context());
+
+        assertChosen(List.of(big.getId(), middling.getId()));
+    }
+
+    @Test
+    @DisplayName("A cost that must take an object with no permanent offered takes an offered card")
+    void costTakesACardWhenNoPermanentIsOffered() throws Exception {
+        UUID exiledCardId = UUID.randomUUID();
+
+        strategy.answer(new PendingInteraction.MultiPermanentChoice(aiPlayerId, List.of(), List.of(),
+                List.of(exiledCardId), 1,
+                new MultiPermanentChoiceContext.CastStepCosts(null,
+                        com.github.laxika.magicalvibes.model.CostKey.additional(0), 1, false, 0, true),
+                "Choose a card in exile."), context());
+
+        assertChosen(List.of(exiledCardId));
+    }
+
     private void assertChosen(List<UUID> expectedIds) throws Exception {
         ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
         verify(gameActions).answerInteraction(captor.capture());
@@ -679,6 +792,16 @@ class MultiPermanentChoiceAiStrategyTest {
                 aiPlayerId, validIds, List.of(), gameData.orderedPlayerIds.size(),
                 new MultiPermanentChoiceContext.AttackTriggerTargets(pending, gameData.orderedPlayerIds.size()),
                 "Choose target permanents.");
+    }
+
+    private static Permanent creatureCosting(String name, String manaCost) {
+        Card card = new Card();
+        card.setName(name);
+        card.setType(CardType.CREATURE);
+        card.setManaCost(manaCost);
+        card.setPower(1);
+        card.setToughness(1);
+        return new Permanent(card);
     }
 
     private static Permanent creature(String name, int power) {

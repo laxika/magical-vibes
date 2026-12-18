@@ -13,9 +13,9 @@ public class MagmaBurst extends Card {
 
     public MagmaBurst() {
         addStaticEffect(new KickerEffect(2, new PermanentIsLandPredicate(), "two lands"));
-        addSpellEffect(DealDamageEffect.toAnyTarget(3));
+        target(1, 1).addSpellEffect(DealDamageEffect.toAnyTargetInGroup(3, 0));
         targetWhenKicked(null, 0, 0, 1, 1)
                 .addSpellEffect(new ConditionalEffect(new Kicked(),
-                        DealDamageEffect.toAnyTargetInGroup(3, 0)));
+                        DealDamageEffect.toAnyTargetInGroup(3, 1)));
     }
 }

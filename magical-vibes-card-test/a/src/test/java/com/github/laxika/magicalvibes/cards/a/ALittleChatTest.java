@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.s.SewerCrocodile;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameStatus;
@@ -15,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ALittleChat.class, SewerCrocodile.class})
+@CardUsed({ALittleChat.class, SewerCrocodile.class, BloodbraidElf.class})
 class ALittleChatTest extends BaseCardTest {
 
     @Test
@@ -167,5 +170,44 @@ class ALittleChatTest extends BaseCardTest {
     private void addMana() {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
+    }
+
+    @Test
+    @DisplayName("A cascade cast asks whether to sacrifice a creature for casualty and copies the spell when it does")
+    void cascadeCastAsksCasualty() {
+        Permanent crocodile = harness.addToBattlefieldAndReturn(player1, new SewerCrocodile());
+        cascadeInto(new ALittleChat());
+
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).containsExactly(crocodile.getId());
+        assertThat(choice.maxCount()).isEqualTo(1);
+        harness.handleMultiplePermanentsChosen(player1, List.of(crocodile.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(crocodile);
+        assertThat(gd.stack).filteredOn(entry -> entry.getCard().getName().equals("A Little Chat")).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("A cascade cast that declines casualty sacrifices nothing and isn't copied")
+    void cascadeCastMayDeclineCasualty() {
+        Permanent crocodile = harness.addToBattlefieldAndReturn(player1, new SewerCrocodile());
+        cascadeInto(new ALittleChat());
+
+        harness.handleMultiplePermanentsChosen(player1, List.of());
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(crocodile);
+        assertThat(gd.stack).filteredOn(entry -> entry.getCard().getName().equals("A Little Chat")).hasSize(1);
+        assertThat(gd.stack).noneMatch(entry -> entry.getEntryType().isAbility());
+    }
+
+    private void cascadeInto(com.github.laxika.magicalvibes.model.Card card) {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setLibrary(player1, List.of(card));
+        harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
     }
 }

@@ -144,24 +144,6 @@ class GameDataDeepCopyTest {
     }
 
     @Test
-    @DisplayName("Deep copy points a paused graveyard cast's payment triggers at the copied stack's entries")
-    void deepCopyRemapsPausedGraveyardCastPaymentTriggers() {
-        Card card = new GrizzlyBears();
-        StackEntry trigger = new StackEntry(
-                StackEntryType.SORCERY_SPELL, card, player2.getId(), "Tax trigger", List.of());
-        gd.stack.add(trigger);
-        gd.pausedGraveyardCasts.put(card.getId(), new GameData.PausedGraveyardCast(
-                new PermanentChoiceContext.GraveyardCastSpellTarget(card, player1.getId(), List.of(),
-                        StackEntryType.CREATURE_SPELL, false, false), null, true)
-                .withManaPaid(new com.github.laxika.magicalvibes.model.ManaPool(), List.of(trigger), 0));
-
-        GameData copy = gd.simulationCopy();
-
-        assertThat(copy.pausedGraveyardCasts.get(card.getId()).manaPaymentTriggers())
-                .singleElement().isSameAs(copy.stack.getFirst()).isNotSameAs(trigger);
-    }
-
-    @Test
     @DisplayName("Deep copy keeps a card choice step's answers and what a parked resolution chose")
     void deepCopyKeepsCardChoiceAndResolutionChoices() {
         UUID picked = UUID.randomUUID();

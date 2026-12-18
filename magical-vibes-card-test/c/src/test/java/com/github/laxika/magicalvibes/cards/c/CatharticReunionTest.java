@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
@@ -15,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({CatharticReunion.class, Forest.class, Island.class, Mountain.class})
+@CardUsed({CatharticReunion.class, Forest.class, Island.class, Mountain.class, BloodbraidElf.class})
 class CatharticReunionTest extends BaseCardTest {
 
     @Test
@@ -118,5 +121,30 @@ class CatharticReunionTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A cascade cast asks which two cards to discard, then draws three")
+    void cascadeCastAsksTheTwoDiscards() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setLibrary(player1, List.of(new CatharticReunion(), new Island(), new Island(), new Island()));
+        harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+        Card first = new Forest();
+        Card second = new Mountain();
+        Card kept = new Mountain();
+        harness.setHand(player1, List.of(first, second, kept));
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.minCount()).isEqualTo(2);
+        assertThat(choice.maxCount()).isEqualTo(2);
+        harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(first, second);
+        assertThat(gd.playerHands.get(player1.getId())).contains(kept).hasSize(4);
     }
 }

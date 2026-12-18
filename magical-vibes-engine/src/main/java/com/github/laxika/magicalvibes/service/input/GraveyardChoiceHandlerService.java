@@ -691,6 +691,13 @@ public class GraveyardChoiceHandlerService {
         inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
     }
 
+    /** The total mana value of the cards {@code cardIds} names among those {@code choice} offers. */
+    private static int totalManaValue(GameData gameData, PendingInteraction.MultiGraveyardChoice choice,
+                                      List<UUID> cardIds) {
+        return choice.cards().stream().filter(card -> cardIds.contains(card.getId()))
+                .mapToInt(gameData::manaValueOf).sum();
+    }
+
     public void handleMultipleCardsChosen(GameData gameData, Player player, List<UUID> cardIds) {
         if (gameData.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class) == null) {
             throw new IllegalStateException("Not awaiting multi-graveyard choice");
@@ -753,11 +760,17 @@ public class GraveyardChoiceHandlerService {
             return;
         }
 
-        if (gameData.graveyardTargetOperation.castDelve != null) {
-            // Graveyard cards a cast exiles for delve (CR 702.66a); the cast is made again with them.
-            var delve = gameData.graveyardTargetOperation.castDelve;
-            gameData.graveyardTargetOperation.castDelve = null;
-            castSessionService.answerDelve(gameData, cardIds, delve);
+        if (gameData.graveyardTargetOperation.castCostCards != null) {
+            // Cards a cast exiles for delve (CR 702.66a) or that an additional cost of it takes (CR 601.2b); the cast
+            // is made again with them. Evidence collected must reach its total mana value (CR 701.59a).
+            if (!cardIds.isEmpty() && multiGraveyardChoice.minimumTotalManaValue() != null
+                    && totalManaValue(gameData, multiGraveyardChoice, cardIds)
+                    < multiGraveyardChoice.minimumTotalManaValue()) {
+                throw new IllegalStateException("Selected cards do not have enough total mana value");
+            }
+            var costCards = gameData.graveyardTargetOperation.castCostCards;
+            gameData.graveyardTargetOperation.castCostCards = null;
+            castSessionService.answerCostCards(gameData, cardIds, costCards);
             return;
         }
 

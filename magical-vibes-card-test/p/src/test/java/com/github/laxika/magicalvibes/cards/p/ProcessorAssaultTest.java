@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.c.CoralhelmGuide;
 import com.github.laxika.magicalvibes.cards.r.RuinProcessor;
@@ -15,7 +19,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({ProcessorAssault.class, GrizzlyBears.class, PathToExile.class,
-        CoralhelmGuide.class, RuinProcessor.class})
+        CoralhelmGuide.class, RuinProcessor.class, BloodbraidElf.class})
 class ProcessorAssaultTest extends BaseCardTest {
 
     @Test
@@ -117,5 +121,36 @@ class ProcessorAssaultTest extends BaseCardTest {
         assertThat(gd.findExiledCard(exiledCard.getId())).isNotNull();
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(2);
+    }
+
+    @Test
+    @DisplayName("A cascade cast asks which exiled card an opponent owns to put into their graveyard")
+    void cascadeCastAsksTheExiledCard() {
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        CoralhelmGuide paidCard = new CoralhelmGuide();
+        CoralhelmGuide remainingCard = new CoralhelmGuide();
+        harness.setExile(player2, List.of(paidCard, remainingCard));
+        cascadeInto(new ProcessorAssault());
+
+        harness.handlePermanentChosen(player1, target.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validCardIds()).containsExactlyInAnyOrder(paidCard.getId(), remainingCard.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(paidCard.getId()));
+
+        assertThat(gd.findExiledCard(paidCard.getId())).isNull();
+        assertThat(gd.findExiledCard(remainingCard.getId())).isNotNull();
+        harness.passBothPriorities();
+
+        harness.assertInGraveyard(player2, "Grizzly Bears");
+    }
+
+    private void cascadeInto(com.github.laxika.magicalvibes.model.Card card) {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setLibrary(player1, List.of(card));
+        harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
     }
 }

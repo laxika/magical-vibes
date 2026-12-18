@@ -89,10 +89,10 @@ class SpellbinderTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
         harness.handleMayAbilityChosen(player1, true);
         assertThat(harness.promptText(player1)).contains("kicker");
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, "Pay the kicker cost (sacrifice a land)");
         harness.handlePermanentChosen(player1, firstBears.getId());
+        // Its only land is sacrificed for the kicker unasked.
         harness.handlePermanentChosen(player1, secondBears.getId());
-        harness.handlePermanentChosen(player1, land.getId());
 
         assertThat(gd.stack).anyMatch(entry -> entry.isCopy() && entry.isKicked()
                 && entry.getTargetIds().equals(List.of(firstBears.getId(), secondBears.getId())));

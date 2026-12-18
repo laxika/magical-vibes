@@ -1098,54 +1098,9 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record DayNightTransformAttachment(UUID permanentId, UUID controllerId) implements PermanentChoiceContext {}
 
     /**
-     * The target choice of a spell being cast by an effect (a free cast). {@code sourceZone} is the zone the card is
-     * cast from, carried here until the spell is put onto the stack, whose entry then uses it. {@code physicalCard} is
-     * the adventurer card when {@code cardToCast} is its Adventure (CR 716.3), else null.
-     */
-    record LibraryCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                                  StackEntryType spellType, List<Card> cardsToBottom,
-                                  Integer discoverValue, UUID ownerIdOverride, Zone sourceZone,
-                                  Card physicalCard) implements PermanentChoiceContext {
-        public LibraryCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                                      StackEntryType spellType, List<Card> cardsToBottom,
-                                      Integer discoverValue, UUID ownerIdOverride, Zone sourceZone) {
-            this(cardToCast, controllerId, spellEffects, spellType, cardsToBottom, discoverValue, ownerIdOverride,
-                    sourceZone, null);
-        }
-        public LibraryCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                                      StackEntryType spellType, List<Card> cardsToBottom,
-                                      Integer discoverValue, UUID ownerIdOverride) {
-            this(cardToCast, controllerId, spellEffects, spellType, cardsToBottom,
-                    discoverValue, ownerIdOverride, Zone.LIBRARY);
-        }
-        public LibraryCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                                      StackEntryType spellType) {
-            this(cardToCast, controllerId, spellEffects, spellType, null, null, null);
-        }
-
-        public LibraryCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                                      StackEntryType spellType, List<Card> cardsToBottom) {
-            this(cardToCast, controllerId, spellEffects, spellType, cardsToBottom, null, null);
-        }
-
-        public LibraryCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                                      StackEntryType spellType, List<Card> cardsToBottom,
-                                      Integer discoverValue) {
-            this(cardToCast, controllerId, spellEffects, spellType, cardsToBottom, discoverValue, null);
-        }
-
-        public LibraryCastSpellTarget {
-            if (cardsToBottom != null) {
-                cardsToBottom = List.copyOf(cardsToBottom);
-            }
-        }
-    }
-
-    /**
      * The next target of a spell an effect casts that takes more than one target (CR 601.2c), chosen one at a time in
-     * its target groups' order: {@code castChoice} is that cast's own one-target choice ({@link LibraryCastSpellTarget},
-     * {@link GraveyardCastSpellTarget}, {@link HandCastSpellTarget}), completed with every target once they are all
-     * chosen. {@code chosenTargets} holds the targets chosen so far and {@code groupSizes} how many each finished
+     * its target groups' order: {@code castChoice} is that cast's own one-target choice ({@link ExileCastSpellTarget}),
+     * completed with every target once they are all chosen. {@code chosenTargets} holds the targets chosen so far and {@code groupSizes} how many each finished
      * group took, by group index; {@code xValue} and {@code kicked} are the cast's, which bound its groups.
      */
     record FreeCastTargets(PermanentChoiceContext castChoice, Card card, UUID controllerId,
@@ -1180,101 +1135,22 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     }
 
     /**
-     * The target choice of a spell cast from exile. {@code putIntoHandIfNotCast} marks a cast whose card goes to its
-     * owner's hand when it isn't cast ("if you don't, put it into your hand"); any other real card that isn't cast
-     * stays exiled.
+     * The target choice of a spell cast from exile. {@code copy} marks a copy that ceases to exist rather than being
+     * put into a zone (CR 707.10a), both as it resolves and when it can't be cast. {@code chosenTargets} accumulates the
+     * targets chosen so far, in the card's declared target order, while a multi-target spell walks its target slots one
+     * at a time; empty for the single-target path. {@code physicalCard} is the card cast when {@code cardToCast} is one
+     * of its faces (an Adventure, a modal double-faced card's back face), else null. {@code putIntoHandIfNotCast} marks a
+     * cast whose card goes to its owner's hand when it isn't cast ("if you don't, put it into your hand"); any other
+     * real card that isn't cast stays exiled.
      */
     record ExileCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects, StackEntryType spellType,
-                                boolean copy, List<UUID> chosenTargets, int genericCostReduction,
-                                boolean resolutionCast, int lifeLossAfterCast,
-                                boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard, boolean payManaCost,
-                                CardEffect afterSuccessfulCastEffect, UUID sourcePermanentId,
-                                int xValue, Card physicalCard, boolean putIntoHandIfNotCast)
+                                boolean copy, List<UUID> chosenTargets, Card physicalCard, boolean putIntoHandIfNotCast)
             implements PermanentChoiceContext {
-        public ExileCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                                    StackEntryType spellType, boolean copy, List<UUID> chosenTargets,
-                                    int genericCostReduction, boolean resolutionCast, int lifeLossAfterCast,
-                                    boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard, boolean payManaCost,
-                                    CardEffect afterSuccessfulCastEffect, UUID sourcePermanentId, int xValue,
-                                    Card physicalCard) {
-            this(cardToCast, controllerId, spellEffects, spellType, copy, chosenTargets,
-                    genericCostReduction, resolutionCast, lifeLossAfterCast,
-                    putOnBottomOfOwnersLibraryInsteadOfGraveyard, payManaCost,
-                    afterSuccessfulCastEffect, sourcePermanentId, xValue, physicalCard, false);
-        }
-        public ExileCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                                    StackEntryType spellType, boolean copy, List<UUID> chosenTargets,
-                                    int genericCostReduction, boolean resolutionCast, int lifeLossAfterCast,
-                                    boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard, boolean payManaCost,
-                                    CardEffect afterSuccessfulCastEffect, UUID sourcePermanentId, int xValue) {
-            this(cardToCast, controllerId, spellEffects, spellType, copy, chosenTargets,
-                    genericCostReduction, resolutionCast, lifeLossAfterCast,
-                    putOnBottomOfOwnersLibraryInsteadOfGraveyard, payManaCost,
-                    afterSuccessfulCastEffect, sourcePermanentId, xValue, null);
-        }
-        public ExileCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects, StackEntryType spellType,
-                                    boolean copy, List<UUID> chosenTargets, int genericCostReduction,
-                                    boolean resolutionCast, int lifeLossAfterCast,
-                                    boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard, boolean payManaCost) {
-            this(cardToCast, controllerId, spellEffects, spellType, copy, chosenTargets, genericCostReduction,
-                    resolutionCast, lifeLossAfterCast, putOnBottomOfOwnersLibraryInsteadOfGraveyard,
-                    payManaCost, null, null, 0);
-        }
-
-        public ExileCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects, StackEntryType spellType,
-                                    boolean copy, List<UUID> chosenTargets, int genericCostReduction,
-                                    boolean resolutionCast, int lifeLossAfterCast,
-                                    boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard, boolean payManaCost,
-                                    int xValue) {
-            this(cardToCast, controllerId, spellEffects, spellType, copy, chosenTargets, genericCostReduction,
-                    resolutionCast, lifeLossAfterCast, putOnBottomOfOwnersLibraryInsteadOfGraveyard,
-                    payManaCost, null, null, xValue);
-        }
-
-        public ExileCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects, StackEntryType spellType,
-                                boolean copy, List<UUID> chosenTargets, int genericCostReduction,
-                                boolean resolutionCast, int lifeLossAfterCast,
-                                boolean putOnBottomOfOwnersLibraryInsteadOfGraveyard) {
-            this(cardToCast, controllerId, spellEffects, spellType, copy, chosenTargets, genericCostReduction, resolutionCast, lifeLossAfterCast, putOnBottomOfOwnersLibraryInsteadOfGraveyard, false, null, null, 0);
-        }
-
-        // {@code copy=true} marks a Paradigm copy that must cease to exist rather than being placed in
-        // a zone (CR 707.10a) — both on resolution and when it can't be legally cast. Defaults to false
-        // for real cards cast from exile.
-        // {@code chosenTargets} accumulates already-selected targets, in the card's declared target
-        // order, while a multi-target spell walks its target slots one at a time. Empty for the
-        // single-target path (which stores its lone target as the StackEntry's {@code targetId}).
-        public ExileCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects, StackEntryType spellType, boolean copy) {
-            this(cardToCast, controllerId, spellEffects, spellType, copy, List.of(), 0, false, 0, false, false, null, null, 0);
-        }
-
-        public ExileCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects, StackEntryType spellType, boolean copy, List<UUID> chosenTargets, int genericCostReduction, boolean payManaCost) {
-            this(cardToCast, controllerId, spellEffects, spellType, copy, chosenTargets, genericCostReduction, false, 0, false, payManaCost, null, null, 0);
-        }
-
-        public ExileCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects, StackEntryType spellType) {
-            this(cardToCast, controllerId, spellEffects, spellType, false, List.of(), 0, false, 0, false, false, null, null, 0);
-        }
 
         public ExileCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                                    StackEntryType spellType, boolean copy, List<UUID> chosenTargets) {
-            this(cardToCast, controllerId, spellEffects, spellType, copy, chosenTargets, 0, false, 0, false, false);
+                                    StackEntryType spellType, boolean copy) {
+            this(cardToCast, controllerId, spellEffects, spellType, copy, List.of(), null, false);
         }
-
-        public ExileCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                                    StackEntryType spellType, boolean copy, List<UUID> chosenTargets,
-                                    int genericCostReduction) {
-            this(cardToCast, controllerId, spellEffects, spellType, copy, chosenTargets,
-                    genericCostReduction, false, 0, false, false);
-        }
-
-        public ExileCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                                    StackEntryType spellType, boolean copy, List<UUID> chosenTargets,
-                                    boolean resolutionCast, int lifeLossAfterCast) {
-            this(cardToCast, controllerId, spellEffects, spellType, copy, chosenTargets,
-                    0, resolutionCast, lifeLossAfterCast, false, false);
-        }
-
     }
 
     /**
@@ -1282,203 +1158,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
      * {@code cast} is that cast, stopped before anything was paid and made again with the targets chosen.
      */
     record CastStepTargets(GameData.SpellCastReplay cast) implements PermanentChoiceContext {}
-
-    /**
-     * The target of a card cast from a graveyard during a resolution. {@code withoutPayingManaCost} casts it without its
-     * mana cost, for {@code baseGenericCost} generic mana instead when that isn't 0 ("by paying {2}", CR 118.9). Cast as
-     * its modal double-faced back face, {@code cardToCast} is a copy of the card with that face up and
-     * {@code modalDoubleFacedCard} the card itself, which moves to the stack and back (CR 712.8c); otherwise
-     * {@code modalDoubleFacedCard} is {@code null}.
-     */
-    record GraveyardCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                                    StackEntryType spellType, boolean exileInsteadOfGraveyard,
-                                    boolean withoutPayingManaCost, UUID ownerId,
-                                    boolean restrictAdditionalSpellsThisTurn,
-                                    boolean anyManaType,
-                                    int copyCount,
-                                      boolean castWithAdventure,
-                                      CardEffect afterSuccessfulCastEffect,
-                                      UUID sourcePermanentId, int xValue,
-                                      String tieredManaCost, int baseGenericCost,
-                                      Card modalDoubleFacedCard) implements PermanentChoiceContext {
-
-        public GraveyardCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                                        StackEntryType spellType, boolean exileInsteadOfGraveyard,
-                                        boolean withoutPayingManaCost, UUID ownerId,
-                                        boolean restrictAdditionalSpellsThisTurn, boolean anyManaType,
-                                        int copyCount, boolean castWithAdventure,
-                                        CardEffect afterSuccessfulCastEffect, UUID sourcePermanentId, int xValue,
-                                        String tieredManaCost, int baseGenericCost) {
-            this(cardToCast, controllerId, spellEffects, spellType, exileInsteadOfGraveyard,
-                    withoutPayingManaCost, ownerId, restrictAdditionalSpellsThisTurn, anyManaType,
-                    copyCount, castWithAdventure, afterSuccessfulCastEffect, sourcePermanentId, xValue,
-                    tieredManaCost, baseGenericCost, null);
-        }
-
-        /** The card that moves to the stack, and back to the graveyard when the cast can't be finished. */
-        public Card physicalCard() {
-            return modalDoubleFacedCard != null ? modalDoubleFacedCard : cardToCast;
-        }
-
-        public GraveyardCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                                        StackEntryType spellType, boolean exileInsteadOfGraveyard,
-                                        boolean withoutPayingManaCost, UUID ownerId,
-                                        boolean restrictAdditionalSpellsThisTurn, boolean anyManaType,
-                                        int copyCount, boolean castWithAdventure,
-                                        CardEffect afterSuccessfulCastEffect, UUID sourcePermanentId, int xValue,
-                                        String tieredManaCost) {
-            this(cardToCast, controllerId, spellEffects, spellType, exileInsteadOfGraveyard,
-                    withoutPayingManaCost, ownerId, restrictAdditionalSpellsThisTurn, anyManaType,
-                    copyCount, castWithAdventure, afterSuccessfulCastEffect, sourcePermanentId, xValue,
-                    tieredManaCost, 0);
-        }
-
-        /** Without a chosen tier's additional mana cost (CR 702.183a). */
-        public GraveyardCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                                        StackEntryType spellType, boolean exileInsteadOfGraveyard,
-                                        boolean withoutPayingManaCost, UUID ownerId,
-                                        boolean restrictAdditionalSpellsThisTurn, boolean anyManaType,
-                                        int copyCount, boolean castWithAdventure,
-                                        CardEffect afterSuccessfulCastEffect, UUID sourcePermanentId, int xValue) {
-            this(cardToCast, controllerId, spellEffects, spellType, exileInsteadOfGraveyard,
-                    withoutPayingManaCost, ownerId, restrictAdditionalSpellsThisTurn, anyManaType,
-                    copyCount, castWithAdventure, afterSuccessfulCastEffect, sourcePermanentId, xValue, "");
-        }
-
-        public GraveyardCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                                       StackEntryType spellType, boolean exileInsteadOfGraveyard,
-                                       boolean withoutPayingManaCost, UUID ownerId,
-                                       boolean restrictAdditionalSpellsThisTurn, boolean anyManaType,
-                                       int copyCount, boolean castWithAdventure,
-                                       CardEffect afterSuccessfulCastEffect, UUID sourcePermanentId) {
-            this(cardToCast, controllerId, spellEffects, spellType, exileInsteadOfGraveyard,
-                    withoutPayingManaCost, ownerId, restrictAdditionalSpellsThisTurn, anyManaType,
-                    copyCount, castWithAdventure, afterSuccessfulCastEffect, sourcePermanentId, 0);
-        }
-
-        public GraveyardCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                                        StackEntryType spellType, boolean exileInsteadOfGraveyard,
-                                        boolean withoutPayingManaCost) {
-            this(cardToCast, controllerId, spellEffects, spellType, exileInsteadOfGraveyard,
-                    withoutPayingManaCost, null, false, false, 0, false, null, null);
-        }
-
-        public GraveyardCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                                        StackEntryType spellType, boolean exileInsteadOfGraveyard,
-                                        boolean withoutPayingManaCost, UUID ownerId) {
-            this(cardToCast, controllerId, spellEffects, spellType, exileInsteadOfGraveyard,
-                    withoutPayingManaCost, ownerId, false, false, 0, false, null, null);
-        }
-
-        public GraveyardCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                                        StackEntryType spellType, boolean exileInsteadOfGraveyard,
-                                        boolean withoutPayingManaCost, UUID ownerId, int copyCount) {
-            this(cardToCast, controllerId, spellEffects, spellType, exileInsteadOfGraveyard,
-                    withoutPayingManaCost, ownerId, false, false, copyCount, false, null, null);
-        }
-
-        public GraveyardCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                                        StackEntryType spellType, boolean exileInsteadOfGraveyard,
-                                        boolean withoutPayingManaCost, UUID ownerId,
-                                        boolean restrictAdditionalSpellsThisTurn) {
-            this(cardToCast, controllerId, spellEffects, spellType, exileInsteadOfGraveyard,
-                    withoutPayingManaCost, ownerId, restrictAdditionalSpellsThisTurn, false, 0, false, null, null);
-        }
-
-        public GraveyardCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                                        StackEntryType spellType, boolean exileInsteadOfGraveyard,
-                                        boolean withoutPayingManaCost, UUID ownerId,
-                                        boolean restrictAdditionalSpellsThisTurn, boolean anyManaType) {
-            this(cardToCast, controllerId, spellEffects, spellType, exileInsteadOfGraveyard,
-                    withoutPayingManaCost, ownerId, restrictAdditionalSpellsThisTurn, anyManaType, 0, false, null, null);
-        }
-
-        public GraveyardCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                                        StackEntryType spellType, boolean exileInsteadOfGraveyard,
-                                        boolean withoutPayingManaCost, UUID ownerId,
-                                        boolean restrictAdditionalSpellsThisTurn, boolean anyManaType,
-                                        int copyCount) {
-            this(cardToCast, controllerId, spellEffects, spellType, exileInsteadOfGraveyard,
-                    withoutPayingManaCost, ownerId, restrictAdditionalSpellsThisTurn, anyManaType,
-                    copyCount, false, null, null);
-        }
-
-        public GraveyardCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                                        StackEntryType spellType, boolean exileInsteadOfGraveyard,
-                                        boolean withoutPayingManaCost, UUID ownerId,
-                                        boolean restrictAdditionalSpellsThisTurn, boolean anyManaType,
-                                        int copyCount, CardEffect afterSuccessfulCastEffect,
-                                        UUID sourcePermanentId) {
-            this(cardToCast, controllerId, spellEffects, spellType, exileInsteadOfGraveyard,
-                    withoutPayingManaCost, ownerId, restrictAdditionalSpellsThisTurn, anyManaType,
-                    copyCount, false, afterSuccessfulCastEffect, sourcePermanentId);
-        }
-
-        public GraveyardCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                                        StackEntryType spellType, boolean exileInsteadOfGraveyard,
-                                        boolean withoutPayingManaCost, UUID ownerId,
-                                        boolean restrictAdditionalSpellsThisTurn, boolean anyManaType,
-                                        int copyCount, boolean castWithAdventure) {
-            this(cardToCast, controllerId, spellEffects, spellType, exileInsteadOfGraveyard,
-                    withoutPayingManaCost, ownerId, restrictAdditionalSpellsThisTurn, anyManaType,
-                    copyCount, castWithAdventure, null, null);
-        }
-
-        public GraveyardCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects, StackEntryType spellType) {
-            this(cardToCast, controllerId, spellEffects, spellType, false, true, null, false, false, 0, false, null, null);
-        }
-
-        public GraveyardCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                                        StackEntryType spellType, boolean exileInsteadOfGraveyard) {
-            this(cardToCast, controllerId, spellEffects, spellType, exileInsteadOfGraveyard, true);
-        }
-    }
-
-    /**
-     * A spell cast from hand that still needs its target chosen. {@code xValue} is the X announced
-     * while casting (CR 601.2b) and must ride onto the stack entry built after the target choice —
-     * a targeted alternative-cost X spell such as Bonfire of the Damned would otherwise resolve
-     * with X=0. Cast as an Adventure, {@code cardToCast} is that face and {@code adventurePhysicalCard} the adventurer
-     * card; cast as its modal double-faced back face, {@code cardToCast} is a copy of the card with that face up and
-     * {@code modalDoubleFacedCard} the card itself, which moves to the stack and leaves it with its front face up
-     * (CR 712.8c, 712.6a). Each is {@code null} otherwise.
-     */
-    record HandCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                               StackEntryType spellType, int xValue, boolean castForMadnessCost,
-                               boolean exileInsteadOfGraveyard, Zone sourceZone,
-                               CardEffect afterSuccessfulCastEffect, UUID sourcePermanentId,
-                               Card adventurePhysicalCard, Card modalDoubleFacedCard)
-            implements PermanentChoiceContext {
-
-        public HandCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                                   StackEntryType spellType, int xValue, boolean castForMadnessCost,
-                                   boolean exileInsteadOfGraveyard, Zone sourceZone,
-                                   CardEffect afterSuccessfulCastEffect, UUID sourcePermanentId,
-                                   Card adventurePhysicalCard) {
-            this(cardToCast, controllerId, spellEffects, spellType, xValue, castForMadnessCost,
-                    exileInsteadOfGraveyard, sourceZone, afterSuccessfulCastEffect, sourcePermanentId,
-                    adventurePhysicalCard, null);
-        }
-
-        /** The card that moves to the stack, and on to a graveyard or exile when the cast can't be finished. */
-        public Card physicalCard() {
-            return adventurePhysicalCard != null ? adventurePhysicalCard
-                    : modalDoubleFacedCard != null ? modalDoubleFacedCard : cardToCast;
-        }
-
-        public HandCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects,
-                                   StackEntryType spellType, int xValue, boolean castForMadnessCost,
-                                   boolean exileInsteadOfGraveyard, Zone sourceZone,
-                                   CardEffect afterSuccessfulCastEffect, UUID sourcePermanentId) {
-            this(cardToCast, controllerId, spellEffects, spellType, xValue, castForMadnessCost,
-                    exileInsteadOfGraveyard, sourceZone, afterSuccessfulCastEffect, sourcePermanentId, null);
-        }
-
-        public HandCastSpellTarget(Card cardToCast, UUID controllerId, List<CardEffect> spellEffects, StackEntryType spellType) {
-            this(cardToCast, controllerId, spellEffects, spellType, 0, false, false, Zone.HAND, null, null);
-        }
-
-    }
 
     /**
      * A spell whose controller chooses an opponent, then that opponent chooses the creature target. {@code cast} is

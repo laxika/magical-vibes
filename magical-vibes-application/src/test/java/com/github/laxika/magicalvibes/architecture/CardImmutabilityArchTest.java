@@ -110,7 +110,6 @@ class CardImmutabilityArchTest {
             "DamageSupport", // effective-type snapshot of a damaged permanent on a fresh runtime copy
             "DamageRecords", // effective-type snapshot of a damage source on a fresh runtime copy
             "FlipCoinOnEnterEffectHandler", // as-enters P/T and keywords on a fresh runtime copy
-            "MayCastCommanderFromCommandZoneWithoutPayingManaCostHandler", // waived mana cost on a fresh payment copy
             "BronzeTabletAnteExchangeEffectHandler", // changes owner on a fresh runtime copy of the exiled card
             "CreateEmblemEffectHandler", // assembles and freezes the fresh emblem source card
             "ChoiceHandlerService", // as-enters P/T form on a fresh runtime copy
@@ -118,7 +117,7 @@ class CardImmutabilityArchTest {
             "PermanentChoiceBattlefieldHandlerService", // effective-characteristics snapshot of a sacrificed permanent on a fresh copy
             "SpellTriggers", // chosen-X mana cost on a fresh runtime copy of the spell
             "BestowCast", // Aura characteristics of a bestowed spell on a fresh runtime copy
-            "CopyImprintedCardAndMayCastCopyHandler", // strips the other face from the fresh back-face copy, then freezes it
+            "CastAnnouncer", // target groups a cast's payments buy, and a division judged alone, on fresh runtime copies
             "AlternativeCostPaymentSupport"); // alternative mana cost on a fresh payment copy
 
     private static boolean isWhitelisted(JavaClass javaClass) {

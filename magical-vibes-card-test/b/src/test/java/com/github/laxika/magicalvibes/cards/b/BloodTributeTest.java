@@ -145,10 +145,9 @@ class BloodTributeTest extends BaseCardTest {
             harness.passBothPriorities();
             harness.handleCardChosen(player1, 0);
 
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-            harness.handleMayAbilityChosen(player1, true);
+            harness.handleListChoice(player1, "Pay the kicker cost (tap an untapped Vampire)");
+            // Its only untapped Vampire is tapped for the kicker unasked.
             harness.handlePermanentChosen(player1, player2.getId());
-            harness.handleMultiplePermanentsChosen(player1, List.of(vampire.getId()));
 
             assertThat(vampire.isTapped()).isTrue();
             harness.passBothPriorities();

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.t.Terror;
@@ -18,7 +20,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({RuinousWaterbending.class, GrizzlyBears.class, HillGiant.class, Terror.class})
+@CardUsed({RuinousWaterbending.class, GrizzlyBears.class, HillGiant.class, Terror.class, BloodbraidElf.class})
 class RuinousWaterbendingTest extends BaseCardTest {
 
     @Test
@@ -156,5 +158,57 @@ class RuinousWaterbendingTest extends BaseCardTest {
 
     private void castWithWaterbendPaid() {
         gs.playCard(gd, player1, CastRequest.forCard(0).waterbendPaid(true).build());
+    }
+
+    @Test
+    @DisplayName("A cascade cast asks whether to waterbend and which creatures to tap, at least as many as the mana leaves unpaid")
+    void cascadeCastAsksWaterbend() {
+        List<Permanent> bears = List.of(
+                harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()),
+                harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()),
+                harness.addToBattlefieldAndReturn(player1, new GrizzlyBears()));
+        harness.setLife(player1, 20);
+        cascadeIntoWithMana(new RuinousWaterbending());
+
+        harness.handleListChoice(player1, "Waterbend {4}");
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.maxCount()).isEqualTo(3);
+        harness.handleMultiplePermanentsChosen(player1, List.of(bears.get(0).getId(), bears.get(1).getId()));
+
+        assertThat(bears.subList(0, 2)).allMatch(Permanent::isTapped);
+        assertThat(bears.get(2).isTapped()).isFalse();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        harness.assertLife(player1, 23);
+    }
+
+    @Test
+    @DisplayName("A cascade cast that doesn't waterbend taps nothing and gains no life")
+    void cascadeCastMayDeclineWaterbend() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        harness.setLife(player1, 20);
+        cascadeIntoWithMana(new RuinousWaterbending());
+
+        harness.handleListChoice(player1, "Don't waterbend");
+        harness.passBothPriorities();
+        resolveAllTriggers();
+
+        assertThat(bears.isTapped()).isFalse();
+        harness.assertLife(player1, 20);
+    }
+
+    private void cascadeIntoWithMana(com.github.laxika.magicalvibes.model.Card card) {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setLibrary(player1, List.of(card));
+        harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
     }
 }

@@ -388,6 +388,7 @@ public class LibraryTriggers {
                 && !isDiscardedToLibraryUnrevealed(gameData, discardedCard);
         List<Card> cards = discardedCard == null ? List.of() : List.of(discardedCard);
         boolean anyTriggered = false;
+        int pendingMayAbilitiesBefore = gameData.pendingMayAbilities.size();
 
         boolean[] opponentsTriggered = {false};
         gameData.forEachBattlefield((playerId, battlefield) -> {
@@ -428,7 +429,9 @@ public class LibraryTriggers {
         if (anyTriggered) {
             gameOutcomeService.checkWinCondition(gameData);
         }
-        if (!gameData.pendingMayAbilities.isEmpty()) {
+        // Only a "you may" this discard queued is asked here: one queued before it (a resolving spell's other cast
+        // offers, while a spell it lets be cast pays its discard cost) is asked by what queued it.
+        if (gameData.pendingMayAbilities.size() > pendingMayAbilitiesBefore) {
             playerInputService.processNextMayAbility(gameData);
         }
 

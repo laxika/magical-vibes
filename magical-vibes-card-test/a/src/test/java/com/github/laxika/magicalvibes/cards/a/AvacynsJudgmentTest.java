@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -39,6 +40,7 @@ class AvacynsJudgmentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cast for its madness cost, it divides X damage, its X asked by the cast")
     void madnessDealsXDamageToChosenTarget() {
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new QuilledWolf());
         AvacynsJudgment judgment = new AvacynsJudgment();
@@ -54,8 +56,7 @@ class AvacynsJudgmentTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
-        assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.AlternateCastXValueChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.XValueChoice.class);
         harness.handleXValueChosen(player1, 3);
         assertThat(gd.interaction.activeInteraction())
                 .isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
@@ -92,12 +93,13 @@ class AvacynsJudgmentTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Cast for its madness cost with no mana left for X, it is cast with X 0 unasked and without targets")
     void madnessWithZeroXIsCastWithoutTargets() {
         prepareMadnessChoice(0);
         harness.handleMayAbilityChosen(player1, true);
-        harness.handleXValueChosen(player1, 0);
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class)).isNull();
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
         harness.passBothPriorities();
 
         harness.assertLife(player1, 20);

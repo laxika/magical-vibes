@@ -247,8 +247,8 @@ class DisruptionProtocolTest extends BaseCardTest {
             assertThat(harness.optionLabels(player1)).containsExactly("Tap an untapped permanent", "Pay {1}");
             harness.handleListChoice(player1, "Tap an untapped permanent");
             harness.handlePermanentChosen(player1, spellOnStack("Bloodbraid Elf"));
-            harness.handleMultiplePermanentsChosen(player1, List.of(artifact.getId()));
 
+            // The only artifact that could be tapped is tapped unasked.
             assertThat(artifact.isTapped()).isTrue();
             assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(1);
             harness.passBothPriorities();

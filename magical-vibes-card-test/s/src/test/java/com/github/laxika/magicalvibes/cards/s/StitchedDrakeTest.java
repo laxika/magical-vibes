@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.w.WalkingCorpse;
 import com.github.laxika.magicalvibes.cards.d.DreamTwist;
@@ -17,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({StitchedDrake.class, WalkingCorpse.class, DreamTwist.class, Dissipate.class})
+@CardUsed({StitchedDrake.class, WalkingCorpse.class, DreamTwist.class, Dissipate.class, BloodbraidElf.class})
 class StitchedDrakeTest extends BaseCardTest {
 
     @Test
@@ -181,5 +185,28 @@ class StitchedDrakeTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player1.getId())).isEmpty();
         assertThat(gd.stack).isEmpty();
         harness.assertInHand(player1, "Stitched Drake");
+    }
+
+    @Test
+    @DisplayName("A cascade cast asks which creature card to exile from the graveyard, and exiles it")
+    void cascadeCastAsksTheCreatureCard() {
+        Card bears = new GrizzlyBears();
+        Card spell = new Dissipate();
+        Card corpse = new WalkingCorpse();
+        harness.setGraveyard(player1, List.of(bears, spell, corpse));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setLibrary(player1, List.of(new StitchedDrake()));
+        harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).containsExactly(bears.getId(), corpse.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(corpse.getId()));
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() instanceof StitchedDrake);
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(bears, spell);
     }
 }

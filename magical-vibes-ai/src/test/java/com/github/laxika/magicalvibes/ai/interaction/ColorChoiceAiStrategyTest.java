@@ -265,50 +265,6 @@ class ColorChoiceAiStrategyTest {
     }
 
     @Test
-    @DisplayName("Free-cast modal choice answers with an offered mode")
-    void answersFreeCastModalChoiceWithOfferedMode() throws Exception {
-        PendingInteraction.ColorChoice interaction = new PendingInteraction.ColorChoice(
-                aiPlayerId,
-                null,
-                null,
-                new ChoiceContext.LibraryCastModeChoice(null, aiPlayerId,
-                        new ChooseOneEffect(List.of()), StackEntryType.SORCERY_SPELL, List.of()),
-                List.of("first mode"),
-                "Choose one.");
-
-        strategy.answer(interaction, new AiInteractionContext(
-                gameData, gameData.id, aiPlayerId, gameQueryService, gameActions));
-
-        ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
-        verify(gameActions).answerInteraction(captor.capture());
-        assertThat(captor.getValue()).isEqualTo(new InteractionAnswer.ListOptionChosen("first mode"));
-    }
-
-    @Test
-    @DisplayName("Exile free-cast modal choice stops after the required mode")
-    void answersExileFreeCastModalChoiceWithDoneAfterRequiredMode() throws Exception {
-        ChooseOneEffect effect = ChooseOneEffect.oneOrMore(List.of(
-                new ChooseOneEffect.ChooseOneOption("first mode", List.of()),
-                new ChooseOneEffect.ChooseOneOption("second mode", List.of())));
-        PendingInteraction.ColorChoice interaction = new PendingInteraction.ColorChoice(
-                aiPlayerId,
-                null,
-                null,
-                new ChoiceContext.ExileFreeCastModeChoice(null, aiPlayerId, effect,
-                        StackEntryType.SORCERY_SPELL, List.of(0), List.of(1), 2, false),
-                List.of("second mode", ChooseOneEffect.FINISH_MODE_SELECTION),
-                "Choose modes, or Done.");
-
-        strategy.answer(interaction, new AiInteractionContext(
-                gameData, gameData.id, aiPlayerId, gameQueryService, gameActions));
-
-        ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
-        verify(gameActions).answerInteraction(captor.capture());
-        assertThat(captor.getValue()).isEqualTo(
-                new InteractionAnswer.ListOptionChosen(ChooseOneEffect.FINISH_MODE_SELECTION));
-    }
-
-    @Test
     @DisplayName("A cast's mode step stops once a mode is chosen and the spell may stop")
     void answersCastStepModesWithDoneAfterAMode() {
         PendingInteraction.ColorChoice interaction = castStepChoice(com.github.laxika.magicalvibes.model.CastStep.MODES,
@@ -339,7 +295,44 @@ class ColorChoiceAiStrategyTest {
     }
 
     @Test
-    @DisplayName("A cast's payment step isn't paid, as the AI doesn't activate mana abilities there")
+    @DisplayName("A cast's kicker step doesn't pay a kicker that sacrifices a permanent")
+    void declinesCastStepKickerThatSacrifices() {
+        Card face = new Card();
+        face.addStaticEffect(new com.github.laxika.magicalvibes.model.effect.KickerEffect(
+                new com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate(), "a creature"));
+        java.util.Map<String, Integer> answers = new java.util.LinkedHashMap<>();
+        answers.put("Pay the kicker cost (sacrifice a creature)", 1);
+        answers.put("Don't pay the kicker cost", 0);
+        PendingInteraction.ColorChoice interaction = new PendingInteraction.ColorChoice(aiPlayerId, null, null,
+                new ChoiceContext.CastStepChoice(null, com.github.laxika.magicalvibes.model.CastStep.KICKER, face,
+                        answers, List.of()), List.copyOf(answers.keySet()), "Choose.");
+
+        strategy.answer(interaction, new AiInteractionContext(
+                gameData, gameData.id, aiPlayerId, gameQueryService, gameActions));
+
+        ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
+        verify(gameActions).answerInteraction(captor.capture());
+        assertThat(captor.getValue()).isEqualTo(new InteractionAnswer.ListOptionChosen("Don't pay the kicker cost"));
+    }
+
+    @Test
+    @DisplayName("A payment step of a cast that must be made, offering only to pay, is paid")
+    void paysCastStepPaymentOfACastThatMustBeMade() {
+        PendingInteraction.ColorChoice interaction = castStepChoice(
+                com.github.laxika.magicalvibes.model.CastStep.PAYMENT, List.of(),
+                List.of(com.github.laxika.magicalvibes.service.spell.CastAnnouncer.PAY));
+
+        strategy.answer(interaction, new AiInteractionContext(
+                gameData, gameData.id, aiPlayerId, gameQueryService, gameActions));
+
+        ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
+        verify(gameActions).answerInteraction(captor.capture());
+        assertThat(captor.getValue()).isEqualTo(new InteractionAnswer.ListOptionChosen(
+                com.github.laxika.magicalvibes.service.spell.CastAnnouncer.PAY));
+    }
+
+    @Test
+    @DisplayName("A cast's payment step the decision engine left unanswered isn't paid")
     void answersCastStepPaymentByNotCasting() {
         PendingInteraction.ColorChoice interaction = castStepChoice(
                 com.github.laxika.magicalvibes.model.CastStep.PAYMENT, List.of(),
@@ -363,30 +356,6 @@ class ColorChoiceAiStrategyTest {
         }
         return new PendingInteraction.ColorChoice(aiPlayerId, null, null,
                 new ChoiceContext.CastStepChoice(null, step, null, answers, chosenModes), options, "Choose.");
-    }
-
-    @Test
-    @DisplayName("Library free-cast modal choice stops once it has the modes it must choose")
-    void answersLibraryFreeCastModalChoiceWithDoneAfterRequiredMode() throws Exception {
-        ChooseOneEffect effect = ChooseOneEffect.oneOrMore(List.of(
-                new ChooseOneEffect.ChooseOneOption("first mode", List.of()),
-                new ChooseOneEffect.ChooseOneOption("second mode", List.of())));
-        PendingInteraction.ColorChoice interaction = new PendingInteraction.ColorChoice(
-                aiPlayerId,
-                null,
-                null,
-                new ChoiceContext.LibraryCastModeChoice(null, aiPlayerId, effect, StackEntryType.SORCERY_SPELL,
-                        List.of(1), null, Zone.LIBRARY, null, List.of(0), 2, false),
-                List.of("second mode", ChooseOneEffect.FINISH_MODE_SELECTION),
-                "Choose a mode.");
-
-        strategy.answer(interaction, new AiInteractionContext(
-                gameData, gameData.id, aiPlayerId, gameQueryService, gameActions));
-
-        ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
-        verify(gameActions).answerInteraction(captor.capture());
-        assertThat(captor.getValue()).isEqualTo(
-                new InteractionAnswer.ListOptionChosen(ChooseOneEffect.FINISH_MODE_SELECTION));
     }
 
     @Test

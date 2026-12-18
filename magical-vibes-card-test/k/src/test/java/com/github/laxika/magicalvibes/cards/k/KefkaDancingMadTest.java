@@ -166,8 +166,8 @@ class KefkaDancingMadTest extends BaseCardTest {
         resolveControllerEndStep();
         harness.handleMultipleCardsChosen(player1, List.of(valki.getId()));
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
-                .contains("Tibalt, Cosmic Impostor");
-        harness.handleListChoice(player1, "Tibalt, Cosmic Impostor");
+                .contains("Cast Tibalt, Cosmic Impostor");
+        harness.handleListChoice(player1, "Cast Tibalt, Cosmic Impostor");
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Tibalt, Cosmic Impostor"));
         harness.assertLife(player2, 13);

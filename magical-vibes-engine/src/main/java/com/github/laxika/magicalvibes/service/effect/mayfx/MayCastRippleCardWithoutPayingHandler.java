@@ -70,7 +70,7 @@ public class MayCastRippleCardWithoutPayingHandler implements MayEffectHandlerBe
 
         List<Card> cardsToBottom = hasMoreSameName ? null : heldCards;
         mayCastHandlerService.castRevealedCardWithoutPaying(
-                gameData, player, card, group.ownerId(), cardsToBottom, true);
+                gameData, player, card, group.ownerId(), cardsToBottom);
         if (!gameData.interaction.isAwaitingInput()) {
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
         }

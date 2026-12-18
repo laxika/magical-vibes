@@ -3325,6 +3325,12 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         return spellEvaluator.evaluateAbilityEffects(gameData, pending.effects(), aiPlayer.getId());
     }
 
+    /** A cast stopped at its payment step is worth paying for when the spell is worth something to this AI. */
+    @Override
+    protected boolean castPaymentWorthIt(GameData gameData, Card face) {
+        return spellEvaluator.estimateSpellValue(gameData, face, aiPlayer.getId()) > 0;
+    }
+
     /**
      * Evaluates "may" abilities using SpellEvaluator instead of always accepting.
      * Accepts the ability if the net value of its effects is positive, considering

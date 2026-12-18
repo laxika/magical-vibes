@@ -508,6 +508,55 @@ route that gates on `SpellCastingService.sessionCasts` (`sessionAsksCastCost`).
   `getMinTargets()` to `getMaxTargets()`, which differ for an exactly-X group, so it never fires (`isExactlyXScaled`
   is the right test).
 
+Run 6n (2026-12-18), in stages A1–E2a, each by a subagent: the session asks every cost, so no route has a legacy cast.
+- A1, `CastStep.COSTS` (after the targets, CR 601.2b, 601.2h): each unnamed additional cost part's permanents in key
+  order through `MultiPermanentChoiceContext.CastStepCosts` (`CastSessionService.answerCosts`,
+  `AdditionalSpellCostService.costPermanentCandidates`): sacrifices of every form, taps, returns, counters, exiles;
+  life costs (X bounded by life, CR 119.4), random and whole-hand discards, a forgone land play; "[A] or [B]" costs with
+  life, mana or permanent sides (mana sides judged against the mana window). A face whose mandatory cost can't be paid
+  isn't offered (CR 118.3).
+- A2: cards. `GraveyardTargetOperationState.castDelve` became `CastCostCards(cast, key, step, zone)` for graveyard and
+  hand cards (`answerCostCards`): graveyard exiles of every form, collect evidence with its total (CR 701.59a/b),
+  discard N and X, the Marches' hand exile with delve's look-ahead, forage (CR 701.61a), squad's cards.
+- A3: casualty (CR 702.153a), teamwork with its total power, behold incl. a chosen creature type (CR 701.4a), waterbend
+  (CR 701.67a/b), Caller of the Hunt's type, Close Encounter, Monstrous Emergence, Processor Assault; a cost that
+  chooses every mode when paid is the modes step's `PAY_FOR_ALL_MODES` (Pyrrhic Strike, the teamwork modal cards).
+- B: entwine is a modes-step answer offered when payable beside the cast (CR 702.42a); escalate caps the modes by the
+  payments the caster could make (CR 702.120a), Collective Brutality's discards and Collective Effort's taps asked in
+  COSTS. Fixed: a cascaded Collective Defiance lost its extra mode (`nextMode` read a null cast source).
+- C: every kicker: non-mana parts asked in COSTS and offered only when payable, {X} kickers announce X (CR 702.33a,
+  107.3a); multikicker that buys targets caps payments by targets (Comet Storm, Strength of the Tajuru). Fixed in the
+  hand pipeline: a free-cast instant or sorcery with a per-target multikicker paid nothing for it (CR 118.9d). Magma
+  Burst's first target became a target group. The AI declines kickers that sacrifice, return, discard or forage.
+- D: modal double-faced cards are cast by face (`CastAnnouncer.selectsFace`, CR 712.8b, 712.8c, a land face never,
+  CR 305.9); the division step announces a division beside other targets first (Fiery Justice, Magma Opus), in a
+  condition or a two-branch replacement (Sundering Stroke, Mythos of Vadrok, Shatterskull Smashing), with exactly X
+  targets (Meteor Swarm), and a madness cast's division. Fixed: a discard paid during a cast asked a "you may" another
+  offer had queued (`LibraryTriggers.discarded`).
+- E1: the exile queue always casts through the session (a permanent-card copy as a copy, CR 707.12; a card no face of
+  which may be cast is skipped with the reason logged); Paradigm's copy casts through the copy support; the may-cast
+  routes offer each castable MDFC face; the AI taps mana and answers the payment step "Pay" (`AiDecisionEngine
+  .answerCastPayment`; the hard AI only for a spell worth casting; it always declined before, a regression since run
+  2b). Fixed: a queued card reserved its own mana value against the queue's limit.
+- E2a: a convoke step (`CastStep.CONVOKE`, CR 702.51a, Markov Baron's madness) and a price X reduction
+  (`ResolutionCast.priceXReduction`, Aminatou's miracle); then every legacy cast branch of the routes was deleted
+  (MayCastHandlerService, LibraryChoiceHandlerService, the exile queue's own cast, ExileFreeCastSupport,
+  CastCardWithoutPayingManaCostIfAbleEffectHandler, ExileReducedCastSupport, OutsideGameNormalCostCastSupport,
+  ExileNormalCostCopySupport, CopyImprintedCardAndMayCastCopyHandler, ParadigmCastSupport,
+  PermanentChoiceSpellHandlerService's cast-target resumes) with the interactions, contexts and `PayFreeCastCostIncrease`
+  origins only they used (`AlternateCastXValueChoice`, `MayPayModeManaForFreeCastEffect`, nine mode/face choice
+  contexts, three cast-target contexts, `pausedGraveyardCasts`). A card the session still can't cast (only
+  `PayLifeCost.halfLife()`, used by no card's additional cost) is left uncast with a log line.
+- Kept: a defeated Siege's transformed cast (`ExileFreeCastSupport.castSelectedFace` and its resumes; `SpellFace` has no
+  transformed face). Left for E2b: `FreeCastTargetSupport`, `ExileCastTargetSupport` (the session uses parts of both),
+  `FreeCastCostAnnouncementSupport`, `FreeCastCostIncreaseSupport`, `PayFreeCastCostIncreaseHandler`, the `freeCast*`
+  fields (`resolutionCastAlternativeCostIds` is no longer written; `pendingFreeCastAdventureIds` and
+  `pendingFreeCastFrontFaceIds` lost their writer) and merging the prohibitions into `canCastDuringResolution`.
+- Approximations noted by the stages: convoke's and waterbend's fewest taps ignore delve and later reductions (the
+  handler validates the real payment); spree and tiered mode mana isn't in `totalPayable` (the payment step catches a
+  shortfall); the simulator answers "Pay" without tapping; the granted discard / collect evidence alternative cost path
+  in the hand pipeline may drop per-target mana for an X spell as the free cast did.
+
 Family A is too big for one run. Its order: **2a** the session prerequisites: done (payment step, price, kicker on free
 casts, `CastSource.Library`, kicker before modes, cost way). **2b** a follow-up that carries family A's riders (the "if
 you don't" destination: library top, bottom, shuffled in, stays exiled, hand; haste; sacrifice at the end step; discover
@@ -548,7 +597,7 @@ put-back code).
 
 Order, one run each: the session skeleton, proven by moving the existing pipeline resolution casts onto it (`ExileResolutionCastSupport`
 first); A (library and
-cascade); C + D (D done in run 3a, C in run 3b, each with legacy leftovers); B + F (F and B's hand offers in run 4a, B's graveyard offers in run 4b, its graveyard plays in run 4c, its library-top cast in run 4d, its miracle cast in run 4e, its madness cast in run 4f, its outside-the-game casts in run 4g, its suspend-cost cast in run 4h, X for a price in run 6a, division in runs 6b and 6c, life as a price in run 6d, another player's sideboard in run 6e, the command zone in run 6f, revealed cards in run 6g, madness with life in run 6h, suspend X in run 6i, Word of Command in run 6j, spree, tiered, repeatable mana, reveal and delve costs in run 6m, B's other routes later); E (the session side and F, D, C in run 5a, A and B in run 5b, the routes without a session cast later); then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
+cascade); C + D (D done in run 3a, C in run 3b, each with legacy leftovers); B + F (F and B's hand offers in run 4a, B's graveyard offers in run 4b, its graveyard plays in run 4c, its library-top cast in run 4d, its miracle cast in run 4e, its madness cast in run 4f, its outside-the-game casts in run 4g, its suspend-cost cast in run 4h, X for a price in run 6a, division in runs 6b and 6c, life as a price in run 6d, another player's sideboard in run 6e, the command zone in run 6f, revealed cards in run 6g, madness with life in run 6h, suspend X in run 6i, Word of Command in run 6j, spree, tiered, repeatable mana, reveal and delve costs in run 6m, every other cost, kicker, MDFC face and division and the deletion of the routes' legacy casts in run 6n); E (the session side and F, D, C in run 5a, A and B in run 5b, the routes without a session cast later); then delete `FreeCastTargetSupport`, `ExileCastTargetSupport`,
 `FreeCastCostAnnouncementSupport`, `FreeCastCostIncreaseSupport`, the duplicated mode code and the `freeCast*` fields,
 collapse the prohibitions into `canCastDuringResolution`, and rewrite the free-cast entries of `casting-stack.md`.
 Estimated net deletion 6–9k lines. Players see the same prompts as today; no wire or frontend change (that is 73a, 73b).

@@ -10,11 +10,13 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({MarkovBaron.class, BaronyVampire.class, GrizzlyBears.class, RavensCrime.class,
         FalkenrathGorger.class})
@@ -119,7 +121,27 @@ class MarkovBaronTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A madness cast whose cost needs every creature for convoke taps them all and pays the rest with mana")
     void madnessConvokeTapsChosenCreaturesAndPaysTheRestWithMana() {
+        harness.addToBattlefield(player1, new MarkovBaron());
+        harness.addToBattlefield(player1, new MarkovBaron());
+        List<Permanent> convokers = findPermanents(player1, "Markov Baron");
+        MarkovBaron baron = discardViaRavensCrime();
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.passBothPriorities();
+
+        assertThat(convokers).allMatch(Permanent::isTapped);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .anyMatch(permanent -> permanent.getCard().getId().equals(baron.getId()));
+    }
+
+    @Test
+    @DisplayName("A madness cast asks which creatures to tap for convoke and taps only those chosen")
+    void madnessConvokeAsksWhichCreaturesToTap() {
+        harness.addToBattlefield(player1, new MarkovBaron());
         harness.addToBattlefield(player1, new MarkovBaron());
         harness.addToBattlefield(player1, new MarkovBaron());
         List<Permanent> convokers = findPermanents(player1, "Markov Baron");
@@ -130,17 +152,20 @@ class MarkovBaronTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validIds())
                 .containsExactlyInAnyOrderElementsOf(convokers.stream().map(Permanent::getId).toList());
-        harness.handleMultiplePermanentsChosen(player1, convokers.stream().map(Permanent::getId).toList());
+        harness.handleMultiplePermanentsChosen(player1, List.of(convokers.get(0).getId(), convokers.get(1).getId()));
         harness.passBothPriorities();
 
-        assertThat(convokers).allMatch(Permanent::isTapped);
+        assertThat(convokers.subList(0, 2)).allMatch(Permanent::isTapped);
+        assertThat(convokers.get(2).isTapped()).isFalse();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(baron.getId()));
     }
 
     @Test
-    void choosingNoConvokeCreaturesDeclinesMadness() {
+    @DisplayName("Too few convoke creatures to pay the madness cost with the caster's mana are refused")
+    void tooFewConvokeCreaturesAreRefused() {
+        harness.addToBattlefield(player1, new MarkovBaron());
         harness.addToBattlefield(player1, new MarkovBaron());
         harness.addToBattlefield(player1, new MarkovBaron());
         harness.addToBattlefield(player1, new MarkovBaron());
@@ -148,9 +173,8 @@ class MarkovBaronTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
-        harness.handleMultiplePermanentsChosen(player1, List.of());
-
-        harness.assertInGraveyard(player1, "Markov Baron");
+        assertThatThrownBy(() -> harness.handleMultiplePermanentsChosen(player1, List.of()))
+                .isInstanceOf(IllegalStateException.class);
         assertThat(findPermanents(player1, "Markov Baron")).noneMatch(Permanent::isTapped);
     }
 

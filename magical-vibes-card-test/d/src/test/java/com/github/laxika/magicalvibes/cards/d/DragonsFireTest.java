@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.d;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.c.ChandraNalaar;
 import com.github.laxika.magicalvibes.cards.s.ShivanDragon;
@@ -17,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({DragonsFire.class, ChandraNalaar.class, DarksteelColossus.class, ShivanDragon.class, Unsummon.class})
+@CardUsed({DragonsFire.class, ChandraNalaar.class, DarksteelColossus.class, ShivanDragon.class, Unsummon.class, BloodbraidElf.class})
 class DragonsFireTest extends BaseCardTest {
 
     @Test
@@ -148,5 +151,47 @@ class DragonsFireTest extends BaseCardTest {
     private void addMana() {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
+    }
+
+    @Test
+    @DisplayName("A cascade cast asks for a Dragon to behold and deals damage equal to its power")
+    void cascadeCastAsksBehold() {
+        Permanent beheld = harness.addToBattlefieldAndReturn(player1, new ShivanDragon());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new ShivanDragon());
+        cascadeInto(new DragonsFire());
+
+        harness.handlePermanentChosen(player1, target.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).containsExactly(beheld.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(beheld.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(beheld);
+    }
+
+    @Test
+    @DisplayName("A cascade cast that beholds nothing deals 3 damage")
+    void cascadeCastMayDeclineBehold() {
+        harness.addToBattlefield(player1, new ShivanDragon());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new ShivanDragon());
+        cascadeInto(new DragonsFire());
+
+        harness.handlePermanentChosen(player1, target.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player2.getId())).contains(target);
+        assertThat(target.getMarkedDamage()).isEqualTo(3);
+    }
+
+    private void cascadeInto(com.github.laxika.magicalvibes.model.Card card) {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setLibrary(player1, List.of(card));
+        harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
     }
 }

@@ -202,7 +202,8 @@ class SoaringStonegliderTest extends BaseCardTest {
         void cascadeCastExilesTwoGraveyardCards() {
             Card first = new Island();
             Card second = new GiantGrowth();
-            harness.setGraveyard(player1, List.of(first, second));
+            Card kept = new Island();
+            harness.setGraveyard(player1, List.of(first, second, kept));
             harness.forceActivePlayer(player1);
             harness.forceStep(TurnStep.PRECOMBAT_MAIN);
             harness.setLibrary(player1, List.of(new SoaringStoneglider()));
@@ -210,10 +211,13 @@ class SoaringStonegliderTest extends BaseCardTest {
             harness.passBothPriorities();
             harness.handleCardChosen(player1, 0);
 
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
+            PendingInteraction.MultiGraveyardChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+            assertThat(choice.minCount()).isEqualTo(2);
+            assertThat(choice.maxCount()).isEqualTo(2);
             harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
 
-            assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+            assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(kept);
             assertThat(gd.exiledCards).extracting(entry -> entry.card().getId())
                     .contains(first.getId(), second.getId());
             assertThat(gd.stack).anyMatch(entry -> entry.getCard() instanceof SoaringStoneglider);
@@ -224,7 +228,8 @@ class SoaringStonegliderTest extends BaseCardTest {
         void freeLibraryTopCastChoosesTheGraveyardExile() {
             Card first = new Island();
             Card second = new GiantGrowth();
-            harness.setGraveyard(player1, List.of(first, second));
+            Card kept = new Island();
+            harness.setGraveyard(player1, List.of(first, second, kept));
             harness.addToBattlefieldAndReturn(player1, new DjinnOfWishes()).setCounterCount(CounterType.WISH, 3);
             harness.setLibrary(player1, List.of(new SoaringStoneglider()));
             harness.forceActivePlayer(player1);
@@ -244,7 +249,7 @@ class SoaringStonegliderTest extends BaseCardTest {
 
             assertThat(gd.playerBattlefields.get(player1.getId()))
                     .anyMatch(permanent -> permanent.getCard() instanceof SoaringStoneglider);
-            assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+            assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(kept);
             assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(2);
         }
 

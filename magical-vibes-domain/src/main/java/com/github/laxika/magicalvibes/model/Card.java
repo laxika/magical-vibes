@@ -1020,6 +1020,17 @@ public class Card {
         return new SpellTarget(this, index);
     }
 
+    /**
+     * Gives the target group at {@code index} of this mutable runtime copy exactly {@code count} targets: the number a
+     * cast announced for a spell whose number of targets its caster chooses as it is cast ("choose target creature,
+     * then another target creature for each time this spell was kicked", CR 601.2c).
+     */
+    public void setTargetGroupCount(int index, int count) {
+        assertMutable();
+        targetGroups.set(index, targetGroups.get(index).withCount(count));
+        syncSpellTargets();
+    }
+
     /** Puts the target group at {@code index} in the mode {@code scope}; see {@link SpellTarget#inDistinctScope}. */
     void setTargetGroupDistinctScope(int index, int scope) {
         assertMutable();

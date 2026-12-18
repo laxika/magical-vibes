@@ -241,7 +241,7 @@ class FeedTheCycleTest extends BaseCardTest {
     class FreeCast {
 
         @Test
-        @DisplayName("A cascade cast asks how to pay before its target and forages by sacrificing the chosen Food")
+        @DisplayName("A cascade cast asks how to pay before its target and forages by sacrificing the chosen Food after it")
         void cascadeCastForagesBySacrificingAFood() {
             Permanent food = addFoodToken(player1);
             Permanent target = harness.addToBattlefieldAndReturn(player2, new SeasonedWarrenguard());
@@ -257,11 +257,12 @@ class FeedTheCycleTest extends BaseCardTest {
             harness.handleCardChosen(player1, 0);
 
             assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
-            assertThat(harness.optionLabels(player1)).containsExactly("Forage: sacrifice a Food",
-                    "Forage: exile 3 cards from your graveyard", "Pay {B}");
-            harness.handleListChoice(player1, "Forage: sacrifice a Food");
+            assertThat(harness.optionLabels(player1)).containsExactly("forage", "Pay {B}");
+            harness.handleListChoice(player1, "forage");
             harness.handlePermanentChosen(player1, target.getId());
-            harness.handlePermanentChosen(player1, food.getId());
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validCardIds())
+                    .containsExactlyInAnyOrderElementsOf(graveyard.stream().map(Card::getId).toList());
+            harness.handleMultiplePermanentsChosen(player1, List.of(food.getId()));
             harness.passBothPriorities();
 
             assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(p -> p.getId().equals(food.getId()));
@@ -287,9 +288,8 @@ class FeedTheCycleTest extends BaseCardTest {
             harness.passBothPriorities();
             harness.handleCardChosen(player1, 0);
 
+            // The three graveyard cards are the only way to forage, so they are exiled unasked.
             harness.handlePermanentChosen(player1, target.getId());
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiGraveyardChoice.class);
-            harness.handleMultipleCardsChosen(player1, graveyard.stream().map(Card::getId).toList());
             harness.passBothPriorities();
 
             assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContainAnyElementsOf(graveyard);
@@ -298,7 +298,7 @@ class FeedTheCycleTest extends BaseCardTest {
         }
 
         @Test
-        @DisplayName("A free cast from the top of the library by a may-play trigger asks how to pay before its target")
+        @DisplayName("A free cast from the top of the library by a may-play trigger asks its target, then how to forage")
         void libraryTopMayCastAsksHowToPayBeforeItsTarget() {
             Permanent food = addFoodToken(player1);
             Permanent target = harness.addToBattlefieldAndReturn(player2, new SeasonedWarrenguard());
@@ -311,12 +311,9 @@ class FeedTheCycleTest extends BaseCardTest {
             harness.passBothPriorities();
             harness.handleMayAbilityChosen(player1, true);
 
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
-            assertThat(harness.optionLabels(player1)).containsExactly("Forage: sacrifice a Food",
-                    "Forage: exile 3 cards from your graveyard");
-            harness.handleListChoice(player1, "Forage: sacrifice a Food");
             harness.handlePermanentChosen(player1, target.getId());
-            harness.handlePermanentChosen(player1, food.getId());
+            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MultiPermanentChoice.class);
+            harness.handleMultiplePermanentsChosen(player1, List.of(food.getId()));
             harness.passBothPriorities();
 
             assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(p -> p.getId().equals(food.getId()));
@@ -325,7 +322,7 @@ class FeedTheCycleTest extends BaseCardTest {
         }
 
         @Test
-        @DisplayName("A free cast from the graveyard asks how to pay before its target and exiles three other cards")
+        @DisplayName("A free cast from the graveyard asks its target, then forages by exiling three other cards")
         void graveyardCastAsksHowToPayBeforeItsTarget() {
             addFoodToken(player1);
             Permanent target = harness.addToBattlefieldAndReturn(player2, new SeasonedWarrenguard());
@@ -343,10 +340,10 @@ class FeedTheCycleTest extends BaseCardTest {
             harness.passBothPriorities();
             harness.handleMayAbilityChosen(player1, true);
 
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
-            harness.handleListChoice(player1, "Forage: exile 3 cards from your graveyard");
             harness.handlePermanentChosen(player1, target.getId());
-            harness.handleMultipleCardsChosen(player1, others.stream().map(Card::getId).toList());
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class).validCardIds())
+                    .containsExactlyInAnyOrderElementsOf(others.stream().map(Card::getId).toList());
+            harness.handleMultiplePermanentsChosen(player1, others.stream().map(Card::getId).toList());
             harness.passBothPriorities();
 
             assertThat(gd.getPlayerExiledCards(player1.getId())).containsAll(others);
@@ -354,7 +351,7 @@ class FeedTheCycleTest extends BaseCardTest {
         }
 
         @Test
-        @DisplayName("A \"cast it if able\" cast from the hand asks how to pay before its target")
+        @DisplayName("A \"cast it if able\" cast from the hand asks its target, then how to forage")
         void handCastIfAbleAsksHowToPayBeforeItsTarget() {
             Permanent food = addFoodToken(player1);
             Permanent target = harness.addToBattlefieldAndReturn(player2, new SeasonedWarrenguard());
@@ -365,10 +362,8 @@ class FeedTheCycleTest extends BaseCardTest {
             advanceToUpkeep(player1);
             harness.passBothPriorities();
 
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.ColorChoice.class);
-            harness.handleListChoice(player1, "Forage: sacrifice a Food");
             harness.handlePermanentChosen(player1, target.getId());
-            harness.handlePermanentChosen(player1, food.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(food.getId()));
             harness.passBothPriorities();
 
             assertThat(gd.playerBattlefields.get(player1.getId())).noneMatch(p -> p.getId().equals(food.getId()));
@@ -400,9 +395,8 @@ class FeedTheCycleTest extends BaseCardTest {
             harness.passBothPriorities();
             harness.handleMayAbilityChosen(player1, true);
 
+            // The Food is the only way left to forage, so it is sacrificed unasked.
             harness.handlePermanentChosen(player1, second.getId());
-            assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-            harness.handlePermanentChosen(player1, food.getId());
 
             assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.LibraryReorder.class);
             gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.CardOrder(List.of(0, 1, 2)));

@@ -4,7 +4,6 @@ import com.github.laxika.magicalvibes.cards.f.ForsakenCity;
 import com.github.laxika.magicalvibes.cards.w.WildEvocation;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
@@ -148,15 +147,14 @@ class ArcticMerfolkTest extends BaseCardTest {
         @Test
         @DisplayName("A \"cast it if able\" cast from the hand offers its kicker and returns the chosen creature")
         void handCastIfAbleOffersTheKicker() {
-            Permanent spider = harness.addToBattlefieldAndReturn(player1, new AncientSpider());
+            harness.addToBattlefield(player1, new AncientSpider());
             harness.addToBattlefield(player1, new WildEvocation());
             harness.setHand(player1, List.of(new ArcticMerfolk()));
             advanceToUpkeep(player1);
             harness.passBothPriorities();
 
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-            harness.handleMayAbilityChosen(player1, true);
-            harness.handlePermanentChosen(player1, spider.getId());
+            // Its only creature is returned for the kicker unasked.
+            harness.handleListChoice(player1, "Pay the kicker cost (return a creature to its owner's hand)");
             harness.passBothPriorities();
 
             harness.assertInHand(player1, "Ancient Spider");

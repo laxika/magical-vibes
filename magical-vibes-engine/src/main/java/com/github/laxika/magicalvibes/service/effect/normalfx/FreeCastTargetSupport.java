@@ -109,6 +109,18 @@ public class FreeCastTargetSupport {
     }
 
     /**
+     * Asks for the targets of {@code card}'s target groups after its first, whose targets {@code firstGroup} are chosen
+     * already (a division's, announced with their amounts: Magma Opus), each judged with them, and completes
+     * {@code castChoice} with every target, the first group's leading.
+     */
+    public void beginAfterFirstGroup(GameData gameData, UUID controllerId, PermanentChoiceContext castChoice,
+                                     Card card, List<CardEffect> spellEffects, int xValue, boolean kicked,
+                                     List<UUID> firstGroup) {
+        askNext(gameData, new PermanentChoiceContext.FreeCastTargets(castChoice, card, controllerId, spellEffects,
+                xValue, kicked, firstGroup, List.of(firstGroup.size())));
+    }
+
+    /**
      * Takes the target chosen, one of those offered, for the group being chosen one target at a time, and asks for
      * the next. The whole list is judged again as the cast is completed.
      */

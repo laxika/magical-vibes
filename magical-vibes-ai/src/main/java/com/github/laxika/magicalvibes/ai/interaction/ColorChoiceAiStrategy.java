@@ -104,8 +104,7 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
             return;
         }
 
-        if (context instanceof ChoiceContext.ResolutionCastAlternativeCostChoice
-                || context instanceof ChoiceContext.CastAlternativeCostChoice) {
+        if (context instanceof ChoiceContext.CastAlternativeCostChoice) {
             // A free cast comes first, then the mana cost, greyed out when the AI's mana can't pay it, then the first
             // alternative cost.
             String chosen = interaction.keys().stream()
@@ -117,25 +116,9 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
             return;
         }
 
-        boolean freeCastModesChosen = context instanceof ChoiceContext.LibraryCastModeChoice modeChoice
-                && !modeChoice.chosenModeIndices().isEmpty()
-                && modeChoice.chosenModeIndices().size() >= modeChoice.effect().choicesRequired()
-                || context instanceof ChoiceContext.GraveyardCastModeChoice graveyard
-                && !graveyard.chosenModes().isEmpty() && graveyard.mayStop()
-                || context instanceof ChoiceContext.LibraryFreeCastModeChoice libraryTop
-                && !libraryTop.chosenModes().isEmpty() && libraryTop.mayStop();
-        if (freeCastModesChosen && interaction.keys().contains(
-                com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.FINISH_MODE_SELECTION)) {
-            // A free-cast modal spell with a mode chosen, and as many as it must choose, stops there.
-            log.info("AI: Finishing free-cast mode choice in game {}", gameId);
-            answerWith(ctx, interaction, com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.FINISH_MODE_SELECTION);
-            return;
-        }
-
         if (context instanceof ChoiceContext.ChooseModeChoice
-                || context instanceof ChoiceContext.StackedModalTriggerModeChoice
-                || context instanceof ChoiceContext.LibraryCastModeChoice) {
-            // Modal abilities and free-cast modal spells take the first option.
+                || context instanceof ChoiceContext.StackedModalTriggerModeChoice) {
+            // Modal abilities take the first option.
             String chosenMode = interaction.keys().getFirst();
             log.info("AI: Choosing modal option \"{}\" in game {}", chosenMode, gameId);
             answerWith(ctx, interaction, chosenMode);
@@ -143,28 +126,23 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
         }
 
         if (context instanceof ChoiceContext.CastStepChoice step) {
-            // A step of a cast the engine asks: the first face, mode or the kicker it can pay, and once a mode is
-            // chosen and the spell may stop, no more. It doesn't activate mana abilities at a payment step, so it
-            // doesn't cast a spell its mana pool can't pay for.
+            // A step of a cast the engine asks: the first face, mode or the kicker it can pay, but not a kicker that
+            // gives up a permanent or a card, and once a mode is chosen and the spell may stop, no more. A payment step
+            // its decision engine didn't answer (it taps mana for one, AiDecisionEngine#answerCastPayment) is left
+            // uncast, unless the cast must be made, which only offers to pay.
             String chosen = step.step() == com.github.laxika.magicalvibes.model.CastStep.PAYMENT
+                    ? interaction.keys().contains(com.github.laxika.magicalvibes.service.spell.CastAnnouncer.DONT_PAY)
                     ? com.github.laxika.magicalvibes.service.spell.CastAnnouncer.DONT_PAY
+                    : com.github.laxika.magicalvibes.service.spell.CastAnnouncer.PAY
+                    : step.step() == com.github.laxika.magicalvibes.model.CastStep.KICKER
+                    && step.face() != null && kickerGivesUpObjects(gameData.kickerOf(step.face()))
+                    ? interaction.keys().getLast()
                     : !step.chosenModes().isEmpty() && interaction.keys().contains(
                     com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.FINISH_MODE_SELECTION)
                     ? com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.FINISH_MODE_SELECTION
                     : interaction.keys().getFirst();
             log.info("AI: Choosing \"{}\" for the {} step of a cast in game {}", chosen, step.step(), gameId);
             answerWith(ctx, interaction, chosen);
-            return;
-        }
-
-        if (context instanceof ChoiceContext.ExileFreeCastModeChoice modeChoice) {
-            String chosenMode = modeChoice.chosenModeIndices().size() >= modeChoice.effect().choicesRequired()
-                    && interaction.keys().contains(
-                    com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.FINISH_MODE_SELECTION)
-                    ? com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.FINISH_MODE_SELECTION
-                    : interaction.keys().getFirst();
-            log.info("AI: Choosing exile free-cast modal option \"{}\" in game {}", chosenMode, gameId);
-            answerWith(ctx, interaction, chosenMode);
             return;
         }
 
@@ -767,5 +745,14 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
     /** Whether a counter of {@code kind} helps the permanent it is on; a -1/-1-style counter doesn't. */
     private static boolean helpsItsHolder(CounterType kind) {
         return kind != CounterType.MINUS_ONE_MINUS_ONE && kind != CounterType.MINUS_TWO_MINUS_ONE;
+    }
+
+    /**
+     * Whether paying {@code kicker} gives up a permanent or a card: it sacrifices or returns a permanent, discards a
+     * card or forages.
+     */
+    private static boolean kickerGivesUpObjects(com.github.laxika.magicalvibes.model.effect.KickerEffect kicker) {
+        return kicker != null && (kicker.hasSacrificeCost() || kicker.hasReturnCost() || kicker.hasDiscardCost()
+                || kicker.hasForageCost());
     }
 }

@@ -636,8 +636,8 @@ class KnowledgePoolTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(celebrant.getId()));
 
         assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
-                .containsExactly("Flamescroll Celebrant", "Revel in Silence");
-        harness.handleListChoice(player1, "Revel in Silence");
+                .containsExactly("Cast Flamescroll Celebrant", "Cast Revel in Silence");
+        harness.handleListChoice(player1, "Cast Revel in Silence");
 
         assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Revel in Silence");
         assertThat(gd.getCardsExiledByPermanent(kpPermId)).noneMatch(c -> c.getId().equals(celebrant.getId()));
@@ -710,8 +710,9 @@ class KnowledgePoolTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(awakening.getId()));
 
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
-                .singleElement().asString().startsWith("Put any number of cards");
+        // The land back face is never cast (CR 305.9), so the front face is cast unasked.
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
+        assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Valakut Awakening");
     }
 
     @Test

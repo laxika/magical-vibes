@@ -7,6 +7,9 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -17,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({NecroticFumes.class, ProfessorOnyx.class, BayouGroff.class, Plains.class})
+@CardUsed({NecroticFumes.class, ProfessorOnyx.class, BayouGroff.class, Plains.class, BloodbraidElf.class})
 class NecroticFumesTest extends BaseCardTest {
 
     @Test
@@ -141,5 +144,30 @@ class NecroticFumesTest extends BaseCardTest {
         perm.setCounterCount(CounterType.LOYALTY, loyalty);
         perm.setSummoningSick(false);
         return perm;
+    }
+
+    @Test
+    @DisplayName("A cascade cast asks which of its caster's creatures to exile for its cost, then exiles its target")
+    void cascadeCastAsksWhichCreatureToExile() {
+        Permanent exiled = harness.addToBattlefieldAndReturn(player1, new BayouGroff());
+        Permanent kept = harness.addToBattlefieldAndReturn(player1, new BayouGroff());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new BayouGroff());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setLibrary(player1, List.of(new NecroticFumes()));
+        harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+        harness.handlePermanentChosen(player1, target.getId());
+
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).containsExactlyInAnyOrder(exiled.getId(), kept.getId());
+        assertThat(choice.maxCount()).isEqualTo(1);
+        harness.handleMultiplePermanentsChosen(player1, List.of(exiled.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(kept).doesNotContain(exiled);
+        assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(target);
     }
 }

@@ -70,10 +70,7 @@ public class PrivateInformationProjectionFactory {
         }
         PermanentChoiceContext choiceContext = gameData.interaction.permanentChoiceContext();
         Card parkedCard = switch (choiceContext) {
-            case PermanentChoiceContext.HandCastSpellTarget context -> context.cardToCast();
-            case PermanentChoiceContext.LibraryCastSpellTarget context -> context.cardToCast();
             case PermanentChoiceContext.ExileCastSpellTarget context -> context.cardToCast();
-            case PermanentChoiceContext.GraveyardCastSpellTarget context -> context.cardToCast();
             case null, default -> null;
         };
         if (parkedCard != null && parkedCard.getId().equals(cardId)) {

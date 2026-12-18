@@ -37,7 +37,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         PendingHostileNegotiations,
         PendingEachPlayerLibraryExile, PendingGuildFeud, PendingLibraryRevealRemainder,
         PendingInteraction.XValueChoice, PendingInteraction.DrawFromLibraryPositionChoice,
-        PendingInteraction.AlternateCastXValueChoice,
         PendingInteraction.TurnFaceUpXValueChoice,
         PendingInteraction.Scry,
         PendingInteraction.LookedAtCardsDistribution,
@@ -370,41 +369,6 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         @Override
         public InteractionOptions legalOptions() {
             return new InteractionOptions.NumberPick(1, librarySize);
-        }
-    }
-
-    /**
-     * "Choose a value for X" while casting a card for an alternative mana cost that contains
-     * {X} (Entreat the Angels' miracle cost {X}{W}{W}). Announcing X is part of casting
-     * (CR 601.2b), and the miracle/madness cast flows run outside the normal cast path, so the
-     * announcement is its own interaction. {@code cardId} identifies the hand card to cast and
-     * {@code manaCost} is the alternative cost string charged once X is known. Always a mana
-     * payment, so the CR 605.3a tap window is open while the prompt is up. {@code minValue} is the least X the cost
-     * allows (a suspend X cost's "X can't be 0", paid for The Face of Boe); 0 for none.
-     */
-    record AlternateCastXValueChoice(UUID playerId, UUID cardId, String manaCost, int maxValue,
-                                     String prompt, String cardName, String costLabel, int xReduction,
-                                     int minValue)
-            implements PendingInteraction {
-
-        public AlternateCastXValueChoice(UUID playerId, UUID cardId, String manaCost, int maxValue,
-                                         String prompt, String cardName, String costLabel, int xReduction) {
-            this(playerId, cardId, manaCost, maxValue, prompt, cardName, costLabel, xReduction, 0);
-        }
-
-        public AlternateCastXValueChoice(UUID playerId, UUID cardId, String manaCost, int maxValue,
-                                         String prompt, String cardName, String costLabel) {
-            this(playerId, cardId, manaCost, maxValue, prompt, cardName, costLabel, 0);
-        }
-
-        @Override
-        public UUID decidingPlayerId() {
-            return playerId;
-        }
-
-        @Override
-        public InteractionOptions legalOptions() {
-            return new InteractionOptions.NumberPick(minValue, maxValue);
         }
     }
 
@@ -2161,6 +2125,8 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             int minCount = switch (context) {
                 case MultiPermanentChoiceContext.ChoosePermanents choice -> choice.minimum();
                 case MultiPermanentChoiceContext.ReturnChosenPermanentsToHand choice -> choice.minimum();
+                case MultiPermanentChoiceContext.CastStepCosts choice -> choice.minimum();
+                case MultiPermanentChoiceContext.CastStepConvoke choice -> choice.minimum();
                 case null, default -> 0;
             };
             return new InteractionOptions.MultiPermanentPick(validIds, validPlayerIds, validCardIds,

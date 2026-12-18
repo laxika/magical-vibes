@@ -180,7 +180,7 @@ public class ScryInteractionHandler implements InteractionHandler<PendingInterac
             log.info("Game {} - {} casts {} using scrycast", gameData.id, player.getUsername(),
                     scrycastCard.getName());
             mayCastHandlerService.castRevealedCardWithoutPaying(
-                    gameData, player, scrycastCard, libraryOwnerId, null, true);
+                    gameData, player, scrycastCard, libraryOwnerId, null);
             inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }

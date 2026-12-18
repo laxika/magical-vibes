@@ -361,7 +361,7 @@ class BonecrusherGiantTest extends BaseCardTest {
         // by discarding.
         harness.handleMayAbilityChosen(player1, true);
         harness.handlePermanentChosen(player1, giant.getId());
-        harness.handleCardChosen(player1, 0);
+        // Grizzly Bears is the only card it can discard, so the cast discards it unasked.
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(discarded);
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() == axe);

@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.cards.a.AxebaneBeast;
 import com.github.laxika.magicalvibes.cards.s.ScrabblingClaws;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -15,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BankruptInBlood.class, AxebaneBeast.class, Absorb.class, ScrabblingClaws.class})
+@CardUsed({BankruptInBlood.class, AxebaneBeast.class, Absorb.class, ScrabblingClaws.class, BloodbraidElf.class})
 class BankruptInBloodTest extends BaseCardTest {
 
     @Test
@@ -187,5 +189,31 @@ class BankruptInBloodTest extends BaseCardTest {
         harness.assertInGraveyard(player1, "Bankrupt in Blood");
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(libraryBefore);
+    }
+
+    @Test
+    @DisplayName("A cascade cast asks which two creatures to sacrifice among three, sacrifices them and draws three")
+    void cascadeCastAsksWhichCreaturesToSacrifice() {
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new AxebaneBeast());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new AxebaneBeast());
+        Permanent kept = harness.addToBattlefieldAndReturn(player1, new AxebaneBeast());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setLibrary(player1, List.of(new BankruptInBlood(), new AxebaneBeast(), new AxebaneBeast(),
+                new AxebaneBeast()));
+        harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).containsExactlyInAnyOrder(first.getId(), second.getId(), kept.getId());
+        assertThat(choice.maxCount()).isEqualTo(2);
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).extracting(Permanent::getId)
+                .contains(kept.getId()).doesNotContain(first.getId(), second.getId());
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
     }
 }

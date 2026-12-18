@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.c.ColossalDreadmaw;
 import com.github.laxika.magicalvibes.cards.f.FugitiveWizard;
+import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -153,6 +155,7 @@ class GallifreyFallsNoMoreTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A fused split spell can't be cast from exile")
     void fuseCannotBeCastFromExile() {
         Permanent target = harness.addToBattlefieldAndReturn(player1, new AirElemental());
         GallifreyFallsNoMore card = new GallifreyFallsNoMore();
@@ -161,8 +164,9 @@ class GallifreyFallsNoMoreTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 6);
 
         assertThatThrownBy(() -> harness.getSpellCastingService()
-                .playCardFromExileAsResolutionCast(gd, player1, card.getId(), FUSE, null, List.of(target.getId()),
-                        false, false, false, false, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST))
+                .castDuringResolution(gd, player1,
+                        CastRequest.forCard(card.getId()).xValue(FUSE).targetIds(List.of(target.getId())).build(),
+                        new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST)))
                 .isInstanceOf(IllegalStateException.class);
     }
 }

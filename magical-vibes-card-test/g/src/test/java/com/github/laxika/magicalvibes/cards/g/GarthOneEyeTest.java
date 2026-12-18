@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -100,6 +101,7 @@ class GarthOneEyeTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A Braingeyser copy cast by paying its cost asks for its X")
     void braingeyserAllowsChoosingANonzeroXWhenPayingItsCost() {
         addCreatureReady(player1, new GarthOneEye());
         harness.addMana(player1, ManaColor.BLUE, 2);
@@ -110,8 +112,7 @@ class GarthOneEyeTest extends BaseCardTest {
         if (gd.interaction.activeInteraction() instanceof PendingInteraction.PermanentChoice) {
             harness.handlePermanentChosen(player1, player2.getId());
         }
-        assertThat(gd.interaction.activeInteraction()).isInstanceOfAny(
-                PendingInteraction.XValueChoice.class, PendingInteraction.AlternateCastXValueChoice.class);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.XValueChoice.class);
     }
 
     @Test

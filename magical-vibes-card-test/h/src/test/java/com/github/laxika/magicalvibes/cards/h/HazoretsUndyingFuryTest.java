@@ -173,6 +173,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("A free Collective Brutality may choose another mode, discarding a card for escalate")
         void mayPayEscalateToChooseAnotherModeOfAFreeSpell() {
             CollectiveBrutality brutality = new CollectiveBrutality();
             harness.setHand(player2, List.of(new Shock()));
@@ -193,9 +194,8 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
             harness.handlePermanentChosen(player1, player2.getId());
             harness.handlePermanentChosen(player1, player2.getId());
 
-            // Escalate is paid after targets are chosen: discard the Forest for the second mode.
-            assertThat(gd.stack).noneMatch(e -> e.getCard().getName().equals("Collective Brutality"));
-            harness.handleCardChosen(player1, 0);
+            // Escalate is paid after targets are chosen: the Forest, the only card to discard, pays for the second
+            // mode unasked.
             harness.assertInGraveyard(player1, "Forest");
             assertThat(gd.stack).anyMatch(e -> e.getCard().getName().equals("Collective Brutality"));
 
@@ -339,6 +339,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
         }
 
         @Test
+        @DisplayName("A free Collective Effort taps a creature for escalate after its targets are chosen")
         void tapsCreaturesForEscalateAfterChoosingTargetsOfAFreeSpell() {
             CollectiveEffort effort = new CollectiveEffort();
             Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
@@ -351,8 +352,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
             harness.handlePermanentChosen(player1, anthem.getId());
             harness.handlePermanentChosen(player1, player1.getId());
 
-            assertThat(bears.isTapped()).isFalse();
-            harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
+            // The only untapped creature pays escalate for the second mode unasked.
             assertThat(bears.isTapped()).isTrue();
 
             harness.passBothPriorities();
@@ -439,7 +439,7 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
             assertThat(choice.options()).containsExactly("Put counters on a creature you control", "Pay {3}");
             harness.handleListChoice(player1, "Put counters on a creature you control");
             harness.handlePermanentChosen(player1, target.getId());
-            harness.handlePermanentChosen(player1, blighted.getId());
+            // The only creature its caster controls gets the counters unasked.
 
             assertThat(blighted.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);
             assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(3);
@@ -577,7 +577,6 @@ class HazoretsUndyingFuryTest extends BaseCardTest {
             harness.setHand(player1, List.of(discarded));
 
             harness.handleMultipleCardsChosen(player1, List.of(souls.getId()));
-            harness.handleCardChosen(player1, 0);
 
             assertThat(gd.playerGraveyards.get(player1.getId())).contains(discarded);
             assertThat(gd.playerHands.get(player1.getId())).isEmpty();

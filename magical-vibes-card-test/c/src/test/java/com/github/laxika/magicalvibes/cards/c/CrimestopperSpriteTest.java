@@ -1,5 +1,10 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.s.ShivanDragon;
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.n.NervousGardener;
 import com.github.laxika.magicalvibes.model.Card;
@@ -18,7 +23,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({CrimestopperSprite.class, NervousGardener.class, Island.class})
+@CardUsed({CrimestopperSprite.class, NervousGardener.class, Island.class, BloodbraidElf.class, ShivanDragon.class})
 class CrimestopperSpriteTest extends BaseCardTest {
 
     @Test
@@ -144,5 +149,29 @@ class CrimestopperSpriteTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castCreature(player1, 0, 0, island.getId()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("creature");
+    }
+
+    @Test
+    @DisplayName("A cascade cast may collect evidence 6 from the graveyard, and the spell knows it was")
+    void cascadeCastMayCollectEvidence() {
+        Card dragon = new ShivanDragon();
+        Card island = new Island();
+        harness.setGraveyard(player1, List.of(island, dragon));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setLibrary(player1, List.of(new CrimestopperSprite()));
+        harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.minCount()).isZero();
+        assertThat(choice.minimumTotalManaValue()).isEqualTo(6);
+        harness.handleMultipleCardsChosen(player1, List.of(dragon.getId()));
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() instanceof CrimestopperSprite
+                && entry.isCollectEvidenceCostPaid());
+        assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(island);
     }
 }

@@ -11,6 +11,8 @@ import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -21,7 +23,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ToxicDeluge.class, GrizzlyBears.class, GiantTortoise.class, Counterspell.class})
+@CardUsed({ToxicDeluge.class, GrizzlyBears.class, GiantTortoise.class, Counterspell.class, BloodbraidElf.class})
 class ToxicDelugeTest extends BaseCardTest {
 
     @Test
@@ -201,5 +203,27 @@ class ToxicDelugeTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(card.getId()));
         harness.passBothPriorities();
+    }
+
+    @Test
+    @DisplayName("A cascade cast asks X up to the caster's life total and pays X life (CR 107.3a, 119.4)")
+    void cascadeCastAsksXUpToTheLifeTotal() {
+        Permanent opposingBear = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setLife(player1, 5);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setLibrary(player1, List.of(new ToxicDeluge()));
+        harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        PendingInteraction.XValueChoice x = gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class);
+        assertThat(x.maxValue()).isEqualTo(5);
+        assertThat(x.lifePayment()).isTrue();
+        harness.handleXValueChosen(player1, 2);
+        harness.passBothPriorities();
+
+        harness.assertLife(player1, 3);
+        assertThat(PermanentGrants.toughnessBoostOf(gd, opposingBear)).isEqualTo(-2);
     }
 }

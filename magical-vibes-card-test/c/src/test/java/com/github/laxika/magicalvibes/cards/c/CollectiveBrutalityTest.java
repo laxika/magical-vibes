@@ -1,10 +1,12 @@
 package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.f.FieryTemper;
 import com.github.laxika.magicalvibes.cards.p.Peek;
 import com.github.laxika.magicalvibes.cards.s.Shock;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -21,7 +23,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({CollectiveBrutality.class, GrizzlyBears.class, Peek.class, Shock.class, FieryTemper.class})
+@CardUsed({CollectiveBrutality.class, GrizzlyBears.class, Peek.class, Shock.class, FieryTemper.class,
+        BloodbraidElf.class})
 class CollectiveBrutalityTest extends BaseCardTest {
 
     // Modes: 0 = discard I/S from hand, 1 = creature -2/-2, 2 = drain 2
@@ -110,6 +113,7 @@ class CollectiveBrutalityTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("All three modes discard two cards, and the spell goes on after the hand choice")
     void allThreeModesPayTwoDiscardsAndResumeAfterHandChoice() {
         Permanent bears = addCreatureReady(player2, new GrizzlyBears());
         harness.setHand(player2, List.of(new CollectiveBrutality(), new GrizzlyBears()));
@@ -244,5 +248,36 @@ class CollectiveBrutalityTest extends BaseCardTest {
         harness.assertLife(player1, 22);
         harness.assertLife(player2, 18);
         harness.assertInGraveyard(player1, "Collective Brutality");
+    }
+
+    @Test
+    @DisplayName("Cast by cascade, a mode beyond the first asks a card to discard for escalate after the targets")
+    void cascadeCastDiscardsForTheExtraMode() {
+        harness.setHand(player2, List.of());
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setLibrary(player1, List.of(new CollectiveBrutality()));
+        harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+        Card discarded = new Shock();
+        Card kept = new Peek();
+        harness.setHand(player1, List.of(discarded, kept));
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        harness.handleListChoice(player1, "Target opponent reveals their hand. You choose an instant or sorcery "
+                + "card from it. That player discards that card");
+        harness.handleListChoice(player1, "Target opponent loses 2 life and you gain 2 life");
+        harness.handlePermanentChosen(player1, player2.getId());
+        harness.handlePermanentChosen(player1, player2.getId());
+        PendingInteraction.MultiGraveyardChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(choice.validCardIds()).containsExactly(discarded.getId(), kept.getId());
+        harness.handleMultipleCardsChosen(player1, List.of(discarded.getId()));
+        harness.passBothPriorities();
+
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(kept);
+        harness.assertInGraveyard(player1, "Shock");
+        assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
+        assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(22);
     }
 }

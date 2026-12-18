@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -155,9 +154,10 @@ class DralnusPetTest extends BaseCardTest {
             harness.passBothPriorities();
             harness.handleCardChosen(player1, 0);
 
-            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
-            harness.handleMayAbilityChosen(player1, true);
-            harness.handleCardChosen(player1, 0);
+            assertThat(harness.optionLabels(player1)).containsExactly(
+                    "Pay the kicker cost ({2}{B}, discard a creature card)", "Don't pay the kicker cost");
+            // Its only creature card is discarded for the kicker unasked.
+            harness.handleListChoice(player1, "Pay the kicker cost ({2}{B}, discard a creature card)");
 
             assertThat(gd.playerGraveyards.get(player1.getId())).contains(discarded);
             assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();

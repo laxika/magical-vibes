@@ -203,7 +203,8 @@ class KyloxVisionaryInventorTest extends BaseCardTest {
         Permanent creature = addCreatureReady(player1, new GravestoneStrider());
         DemandAnswers demandAnswers = new DemandAnswers();
         Forest discardCard = new Forest();
-        harness.setHand(player1, List.of(discardCard));
+        Forest otherDiscardCard = new Forest();
+        harness.setHand(player1, List.of(discardCard, otherDiscardCard));
         harness.setLibrary(player1, List.of(demandAnswers, new Forest(), new Forest()));
 
         declareAttackers(List.of(0));
@@ -212,7 +213,7 @@ class KyloxVisionaryInventorTest extends BaseCardTest {
         harness.handleMultipleCardsChosen(player1, List.of(demandAnswers.getId()));
 
         assertThat(gd.interaction.activeInteraction()).isNotNull();
-        assertThat(gd.playerHands.get(player1.getId())).containsExactly(discardCard);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(discardCard, otherDiscardCard);
         assertThat(gd.stack).noneMatch(entry -> entry.getCard() == demandAnswers);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
     }

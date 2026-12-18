@@ -174,7 +174,7 @@ class EmergentUltimatumTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("A free spell with a payable mandatory additional cost must offer cost payment")
+    @DisplayName("A free spell's mandatory additional cost is paid, with the only cards that can pay it")
     void offersPaymentForMandatoryAdditionalCost() {
         Card reunion = new CatharticReunion();
         Card brushwagg = new AlmightyBrushwagg();
@@ -189,8 +189,9 @@ class EmergentUltimatumTest extends BaseCardTest {
 
         harness.handleMultipleCardsChosen(player1, List.of(reunion.getId()));
 
-        assertThat(gd.interaction.activeInteraction()).isNotNull();
-        assertThat(gd.playerHands.get(player1.getId())).containsExactly(firstDiscard, secondDiscard);
+        // Cathartic Reunion's "discard two cards" can be paid only with the two cards in hand: they are discarded.
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(firstDiscard, secondDiscard);
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() == reunion);
     }
 
     @Test

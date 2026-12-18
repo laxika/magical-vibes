@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.MayCastForMadnessCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayCastForMiracleCostEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPayKickerForFreeCastEffect;
-import com.github.laxika.magicalvibes.model.effect.MayPayModeManaForFreeCastEffect;
 import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
 import com.github.laxika.magicalvibes.service.effect.normalfx.FreeCastCostIncreaseSupport;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
@@ -439,18 +438,11 @@ public class MayAbilityHandlerService {
                     return new ManaPaidFor.Spell(card)
                             .withCast(ManaSpendRules.castFacts(gameData, payerId, Zone.HAND));
                 }
-                case MayPayModeManaForFreeCastEffect ignored -> {
-                    return new ManaPaidFor.Spell(card);
-                }
                 case MayPayKickerForFreeCastEffect kicker -> {
                     return FreeCastCostIncreaseSupport.freeCast(gameData, payerId, card, true, 0, kicker.zone());
                 }
                 case PayFreeCastCostIncreaseEffect increase -> {
-                    return increase.paused() instanceof PayFreeCastCostIncreaseEffect.GraveyardCastMana castMana
-                            ? FreeCastCostIncreaseSupport.freeCast(gameData, payerId, card,
-                            gameData.freeCastKickedIds.contains(increase.cardId()), castMana.entry().getXValue(),
-                            Zone.GRAVEYARD)
-                            : FreeCastCostIncreaseSupport.freeCast(gameData, payerId, card, false, 0, increase.zone());
+                    return FreeCastCostIncreaseSupport.freeCast(gameData, payerId, card, false, 0, increase.zone());
                 }
                 default -> {
                 }

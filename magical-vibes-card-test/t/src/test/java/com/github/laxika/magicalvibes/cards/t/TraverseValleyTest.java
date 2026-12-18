@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.e.EvolvingWilds;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.model.Card;
@@ -10,9 +11,11 @@ import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -20,7 +23,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({TraverseValley.class, EvolvingWilds.class, Forest.class})
+@CardUsed({TraverseValley.class, EvolvingWilds.class, Forest.class, BloodbraidElf.class})
 class TraverseValleyTest extends BaseCardTest {
 
     @Test
@@ -162,5 +165,27 @@ class TraverseValleyTest extends BaseCardTest {
         Permanent permanent = harness.addToBattlefieldAndReturn(player1, food);
         permanent.setSummoningSick(false);
         return permanent;
+    }
+
+    @Test
+    @DisplayName("Cast by cascade, its forage kicker is offered and sacrifices its only Food")
+    void cascadeCastForagesForItsKicker() {
+        EvolvingWilds nonbasicLand = new EvolvingWilds();
+        Permanent food = addFoodToken();
+        harness.setLibrary(player1, List.of(new TraverseValley(), nonbasicLand, new Forest()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        harness.handleListChoice(player1, "Pay the kicker cost (forage)");
+
+        assertThat(gd.stack.getLast().getCard()).isInstanceOf(TraverseValley.class);
+        assertThat(gd.stack.getLast().isKicked()).isTrue();
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(food);
+        harness.passBothPriorities();
+
+        assertThat(findPermanent(player1, "Evolving Wilds").isTapped()).isTrue();
     }
 }

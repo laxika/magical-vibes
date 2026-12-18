@@ -1,11 +1,15 @@
 package com.github.laxika.magicalvibes.cards.e;
 
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -13,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({EmblazonedGolem.class})
+@CardUsed({EmblazonedGolem.class, BloodbraidElf.class})
 class EmblazonedGolemTest extends BaseCardTest {
 
     @Test
@@ -130,5 +134,30 @@ class EmblazonedGolemTest extends BaseCardTest {
     private void castWithKickerX(int xValue) {
         harness.ensurePriority(player1);
         gs.playCard(gd, player1, CastRequest.forCard(0).xValue(xValue).kicked(true).build());
+    }
+
+    @Test
+    @DisplayName("Cast by cascade, its kicker's X is at most the colors its caster has, one mana of each")
+    void cascadeCastBoundsXByDistinctColors() {
+        harness.setLibrary(player1, List.of(new EmblazonedGolem()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        harness.handleListChoice(player1, "Pay the kicker cost ({X})");
+        // Only colored mana, no more than one of each color, pays X: white and blue.
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue())
+                .isEqualTo(2);
+        harness.handleXValueChosen(player1, 2);
+        harness.passBothPriorities();
+
+        Permanent golem = findPermanent(player1, "Emblazoned Golem");
+        assertThat(golem.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(4);
     }
 }

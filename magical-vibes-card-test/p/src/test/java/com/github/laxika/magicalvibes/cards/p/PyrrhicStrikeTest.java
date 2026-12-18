@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
+import com.github.laxika.magicalvibes.service.spell.CastAnnouncer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -255,13 +256,11 @@ class PyrrhicStrikeTest extends BaseCardTest {
             Permanent creature = addCreatureReady(player2, new HillGiant());
             cascadeIntoStrike();
 
-            harness.handleListChoice(player1, "Pay the additional cost: put counters on a creature you control");
-            assertThat(harness.optionLabels(player1)).doesNotContain(ChooseOneEffect.FINISH_MODE_SELECTION);
-            harness.handleListChoice(player1, "Destroy target artifact or enchantment");
-            harness.handleListChoice(player1, "Destroy target creature with mana value 3 or greater");
+            assertThat(harness.optionLabels(player1)).containsExactly("Destroy target artifact or enchantment",
+                    "Destroy target creature with mana value 3 or greater", CastAnnouncer.PAY_FOR_ALL_MODES);
+            harness.handleListChoice(player1, CastAnnouncer.PAY_FOR_ALL_MODES);
             harness.handlePermanentChosen(player1, artifact.getId());
             harness.handlePermanentChosen(player1, creature.getId());
-            harness.handlePermanentChosen(player1, blighted.getId());
 
             assertThat(blighted.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(2);
             harness.passBothPriorities();
@@ -277,7 +276,6 @@ class PyrrhicStrikeTest extends BaseCardTest {
             Permanent creature = addCreatureReady(player2, new HillGiant());
             cascadeIntoStrike();
 
-            harness.handleListChoice(player1, "Don't pay the additional cost");
             harness.handleListChoice(player1, "Destroy target artifact or enchantment");
             harness.handlePermanentChosen(player1, artifact.getId());
 
@@ -290,11 +288,17 @@ class PyrrhicStrikeTest extends BaseCardTest {
         @Test
         @DisplayName("With only one mode castable, it isn't asked to blight")
         void blightNotOfferedWhenOneModeHasNoTarget() {
-            addCreatureReady(player1, new GrizzlyBears());
-            addCreatureReady(player2, new Ornithopter());
+            Permanent bears = addCreatureReady(player1, new GrizzlyBears());
+            Permanent artifact = addCreatureReady(player2, new Ornithopter());
             cascadeIntoStrike();
 
-            assertThat(harness.optionLabels(player1)).containsExactly("Destroy target artifact or enchantment");
+            // The one mode it may choose is chosen unasked, so its target is asked next.
+            harness.handlePermanentChosen(player1, artifact.getId());
+
+            assertThat(bears.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isZero();
+            harness.passBothPriorities();
+
+            assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(artifact);
         }
 
         private void cascadeIntoStrike() {

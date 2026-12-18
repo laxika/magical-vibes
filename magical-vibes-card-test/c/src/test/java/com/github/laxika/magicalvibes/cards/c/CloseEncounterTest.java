@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.e.ExaltedSunborn;
 import com.github.laxika.magicalvibes.cards.f.FungalColossus;
 import com.github.laxika.magicalvibes.cards.n.NebulaDragon;
@@ -18,7 +20,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({CloseEncounter.class, NebulaDragon.class, FungalColossus.class, ExaltedSunborn.class})
+@CardUsed({CloseEncounter.class, NebulaDragon.class, FungalColossus.class, ExaltedSunborn.class, BloodbraidElf.class})
 class CloseEncounterTest extends BaseCardTest {
 
     @Test
@@ -216,5 +218,32 @@ class CloseEncounterTest extends BaseCardTest {
         Permanent target = harness.addToBattlefieldAndReturn(player2, new FungalColossus());
         target.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 5);
         return target;
+    }
+
+    @Test
+    @DisplayName("A cascade cast asks which creature to choose and deals damage equal to its power")
+    void cascadeCastAsksTheChosenCreature() {
+        Permanent chosen = harness.addToBattlefieldAndReturn(player1, new NebulaDragon());
+        Permanent other = harness.addToBattlefieldAndReturn(player1, new ExaltedSunborn());
+        Permanent target = addTargetCreature();
+        cascadeInto(new CloseEncounter());
+
+        harness.handlePermanentChosen(player1, target.getId());
+        PendingInteraction.MultiPermanentChoice choice =
+                gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+        assertThat(choice.validIds()).containsExactlyInAnyOrder(chosen.getId(), other.getId());
+        harness.handleMultiplePermanentsChosen(player1, List.of(chosen.getId()));
+        harness.passBothPriorities();
+
+        assertThat(target.getMarkedDamage()).isEqualTo(4);
+    }
+
+    private void cascadeInto(com.github.laxika.magicalvibes.model.Card card) {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setLibrary(player1, List.of(card));
+        harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
     }
 }

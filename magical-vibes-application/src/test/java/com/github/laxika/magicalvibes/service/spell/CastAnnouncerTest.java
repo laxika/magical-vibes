@@ -63,6 +63,23 @@ class CastAnnouncerTest {
         }
 
         @Test
+        @DisplayName("A modal double-faced card whose spell chooses its face by a mode has its face announced, not asked as a mode")
+        void modalDoubleFacedCardSelectsItsFaceByMode() {
+            Card card = new Card();
+            card.setBackFaceCard(new Card());
+            card.setModalDoubleFaced(true);
+            card.addSpellEffect(new ChooseOneEffect(List.of(
+                    new ChooseOneEffect.ChooseOneOption("Front", List.of()),
+                    new ChooseOneEffect.ChooseOneOption("Back", List.of()))));
+            Card withoutMode = new Card();
+            withoutMode.setBackFaceCard(new Card());
+            withoutMode.setModalDoubleFaced(true);
+
+            assertThat(CastAnnouncer.selectsFace(card)).isTrue();
+            assertThat(CastAnnouncer.selectsFace(withoutMode)).isFalse();
+        }
+
+        @Test
         @DisplayName("A card without an Adventure or a back face has only its own characteristics to cast")
         void characteristicsOfASingleFacedCard() {
             Card card = new Card();
@@ -210,34 +227,66 @@ class CastAnnouncerTest {
             Card card = new Card();
             card.addStaticEffect(new KickerEffect("{4}"));
 
-            assertThat(CastAnnouncer.asksKicker(new KickerEffect("{4}"))).isTrue();
             assertThat(SpellCastingService.sessionAsksEveryCastCost(card)).isTrue();
         }
 
         @Test
-        @DisplayName("A kicker that taps a permanent isn't asked, so the face isn't")
-        void tapKickerIsNotAsked() {
-            KickerEffect tap = KickerEffect.tap(new PermanentIsCreaturePredicate(), "an untapped creature");
+        @DisplayName("A kicker that taps a permanent is asked")
+        void tapKickerIsAsked() {
             Card card = new Card();
-            card.addStaticEffect(tap);
+            card.addStaticEffect(KickerEffect.tap(new PermanentIsCreaturePredicate(), "an untapped creature"));
 
-            assertThat(CastAnnouncer.asksKicker(tap)).isFalse();
-            assertThat(SpellCastingService.sessionAsksEveryCastCost(card)).isFalse();
+            assertThat(SpellCastingService.sessionAsksEveryCastCost(card)).isTrue();
         }
 
         @Test
-        @DisplayName("A kicker with {X} isn't asked")
-        void xKickerIsNotAsked() {
-            assertThat(CastAnnouncer.asksKicker(new KickerEffect("{X}"))).isFalse();
+        @DisplayName("A kicker with {X} is asked")
+        void xKickerIsAsked() {
+            Card card = new Card();
+            card.addStaticEffect(new KickerEffect("{X}"));
+
+            assertThat(SpellCastingService.sessionAsksEveryCastCost(card)).isTrue();
         }
 
         @Test
-        @DisplayName("An additional cost that exiles several graveyard cards isn't asked")
-        void severalObjectCostIsNotAsked() {
+        @DisplayName("An \"[A] or [B]\" cost whose side exiles several graveyard cards is asked")
+        void graveyardExileSideIsAsked() {
             Card card = new Card();
             card.addCastingCost(AnyOfCost.of(new ExileCardsFromGraveyardCost(2, null), new PayManaCost("{1}{W}")));
 
-            assertThat(SpellCastingService.sessionAsksEveryCastCost(card)).isFalse();
+            assertThat(SpellCastingService.sessionAsksEveryCastCost(card)).isTrue();
+        }
+
+        @Test
+        @DisplayName("A cost that discards a card is asked as a side, but leaves a lone single discard to the cast")
+        void singleDiscardIsACostsStepQuestionOnlyAsASide() {
+            com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost discard =
+                    new com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost(null, null);
+
+            assertThat(CastAnnouncer.asksCards(discard, true)).isTrue();
+            assertThat(CastAnnouncer.asksCards(discard, false)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A cost that taps creatures for teamwork is asked")
+        void teamworkIsAsked() {
+            Card card = new Card();
+            card.addCastingCost(new com.github.laxika.magicalvibes.model.effect.TeamworkCost(2));
+
+            assertThat(SpellCastingService.sessionAsksEveryCastCost(card)).isTrue();
+        }
+
+        @Test
+        @DisplayName("Escalate and entwine are asked, whatever each payment takes")
+        void escalateAndEntwineAreAsked() {
+            Card escalate = new Card();
+            escalate.addCastingCost(com.github.laxika.magicalvibes.model.effect.EscalateCost.escalate(
+                    new com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost(null, null)));
+            Card entwine = new Card();
+            entwine.addCastingCost(com.github.laxika.magicalvibes.model.effect.EscalateCost.entwine("{2}"));
+
+            assertThat(SpellCastingService.sessionAsksEveryCastCost(escalate)).isTrue();
+            assertThat(SpellCastingService.sessionAsksEveryCastCost(entwine)).isTrue();
         }
 
         @Test
@@ -250,8 +299,8 @@ class CastAnnouncerTest {
         }
 
         @Test
-        @DisplayName("A spell that divides an amount and also targets something else isn't asked")
-        void divisionBesideAnotherTargetIsNotAsked() {
+        @DisplayName("A spell that divides an amount and also targets one other thing is asked both")
+        void divisionBesideAnotherTargetIsAsked() {
             Card card = new Card();
             card.addSpellEffect(com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect
                     .chosenAmongAnyTargets(5));
@@ -262,7 +311,7 @@ class CastAnnouncerTest {
                     .addSpellEffect(new com.github.laxika.magicalvibes.model.effect.GainLifeEffect(5,
                             com.github.laxika.magicalvibes.model.effect.Subjects.targetPlayer()));
 
-            assertThat(SpellCastingService.sessionAsksEveryCastCost(card)).isFalse();
+            assertThat(SpellCastingService.sessionAsksEveryCastCost(card)).isTrue();
         }
 
         @Test

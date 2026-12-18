@@ -81,8 +81,11 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
         if (maxCount <= 0) {
             return List.of();
         }
-        if (ctx.gameData().graveyardTargetOperation.freeCastGraveyardExile != null
-                || ctx.gameData().graveyardTargetOperation.castDelve != null) {
+        var costCards = ctx.gameData().graveyardTargetOperation.castCostCards;
+        if (costCards != null && costCards.step() != com.github.laxika.magicalvibes.model.CastStep.DELVE) {
+            return castCostCards(validIds, interaction, ctx.gameData());
+        }
+        if (ctx.gameData().graveyardTargetOperation.freeCastGraveyardExile != null || costCards != null) {
             // Cards exiled to pay a free cast's additional cost, or for delve: the least valuable go.
             return validIds.stream().sorted(byManaValue(interaction, ctx.gameData())).limit(maxCount).toList();
         }
@@ -167,6 +170,45 @@ class MultiGraveyardChoiceAiStrategy implements AiInteractionStrategy<PendingInt
             return validIds;
         }
         return validIds.stream().sorted(byManaValue(interaction, gameData).reversed()).toList();
+    }
+
+    /**
+     * The cards a cast's additional cost takes, the least valuable first: as few as the cost needs, or, for evidence
+     * that must reach a total mana value (CR 701.59a), the cheapest cards until it does, collecting optional evidence
+     * whenever the cards offered reach it.
+     */
+    private static List<UUID> castCostCards(List<UUID> validIds, PendingInteraction.MultiGraveyardChoice interaction,
+                                            GameData gameData) {
+        List<UUID> cheapestFirst = validIds.stream().sorted(byManaValue(interaction, gameData)).toList();
+        Integer minimumTotal = interaction.minimumTotalManaValue();
+        if (minimumTotal == null) {
+            return cheapestFirst.stream().limit(interaction.minCount()).toList();
+        }
+        Map<UUID, Integer> manaValues = new HashMap<>();
+        interaction.cards().forEach(card -> manaValues.put(card.getId(), gameData.manaValueOf(card)));
+        List<UUID> chosen = new ArrayList<>();
+        int total = 0;
+        for (UUID id : cheapestFirst) {
+            if (total >= minimumTotal && chosen.size() >= interaction.minCount()) {
+                break;
+            }
+            chosen.add(id);
+            total += manaValues.getOrDefault(id, 0);
+        }
+        if (total < minimumTotal) {
+            return List.of();
+        }
+        // Drop the cheapest cards the total doesn't need.
+        for (int i = 0; i < chosen.size() && chosen.size() > Math.max(1, interaction.minCount()); ) {
+            int without = total - manaValues.getOrDefault(chosen.get(i), 0);
+            if (without >= minimumTotal) {
+                total = without;
+                chosen.remove(i);
+            } else {
+                i++;
+            }
+        }
+        return chosen;
     }
 
     /** The offered cards from the lowest mana value to the highest. */

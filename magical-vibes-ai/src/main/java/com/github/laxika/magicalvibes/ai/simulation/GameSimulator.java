@@ -1059,8 +1059,10 @@ public class GameSimulator {
                         || ccCtx.context() instanceof ChoiceContext.DeathExileReplacementChoice
                         || ccCtx.context() instanceof ChoiceContext.GraveyardExileReplacementChoice
                         || ccCtx.context() instanceof ChoiceContext.CastStepChoice) {
+                    // A simulated payment step taps no mana, so the cast isn't made unless it must be (CR 601.2g).
                     String key = ccCtx.context() instanceof ChoiceContext.CastStepChoice step
                             && step.step() == com.github.laxika.magicalvibes.model.CastStep.PAYMENT
+                            && ccCtx.keys().contains(com.github.laxika.magicalvibes.service.spell.CastAnnouncer.DONT_PAY)
                             ? com.github.laxika.magicalvibes.service.spell.CastAnnouncer.DONT_PAY
                             : ccCtx.keys().getFirst();
                     gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.ListOptionChosen(key));

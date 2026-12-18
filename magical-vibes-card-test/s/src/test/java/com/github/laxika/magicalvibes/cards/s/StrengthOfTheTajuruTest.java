@@ -1,10 +1,13 @@
 package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.a.ArborElf;
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.e.EverflowingChalice;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -16,7 +19,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({StrengthOfTheTajuru.class, ArborElf.class, SnappingCreeper.class, EverflowingChalice.class})
+@CardUsed({StrengthOfTheTajuru.class, ArborElf.class, SnappingCreeper.class, EverflowingChalice.class, BloodbraidElf.class})
 class StrengthOfTheTajuruTest extends BaseCardTest {
 
     @Test
@@ -169,5 +172,30 @@ class StrengthOfTheTajuruTest extends BaseCardTest {
         }
         gs.playCard(gd, player1, CastRequest.forCard(0).xValue(xValue).targetIds(targets)
                 .repeatedAdditionalCosts(repeatedCosts).build());
+    }
+
+    @Test
+    @DisplayName("Cast by cascade, its multikicker is paid at most once per other creature and takes a target each")
+    void cascadeCastCapsMultikickerByItsTargets() {
+        Permanent first = harness.addToBattlefieldAndReturn(player2, new ArborElf());
+        Permanent second = harness.addToBattlefieldAndReturn(player2, new ArborElf());
+        harness.setLibrary(player1, List.of(new StrengthOfTheTajuru()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+        harness.addMana(player1, ManaColor.COLORLESS, 5);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        // Two creatures to target: one payment beyond the first target, though the mana pays five.
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue())
+                .isEqualTo(1);
+        harness.handleXValueChosen(player1, 1);
+        harness.handlePermanentChosen(player1, first.getId());
+        harness.handlePermanentChosen(player1, second.getId());
+
+        assertThat(gd.stack.getLast().getCard()).isInstanceOf(StrengthOfTheTajuru.class);
+        assertThat(gd.stack.getLast().getTargetIds()).containsExactly(first.getId(), second.getId());
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(4);
     }
 }

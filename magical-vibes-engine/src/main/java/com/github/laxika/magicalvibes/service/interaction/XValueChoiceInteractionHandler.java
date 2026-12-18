@@ -4,19 +4,10 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.AsEntersDiscardEntry;
-import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
-import com.github.laxika.magicalvibes.model.effect.CopyImprintedCardAndMayCastCopyEffect;
-import com.github.laxika.magicalvibes.model.effect.MayCastCardFromOutsideGameWithNormalCostEffect;
-import com.github.laxika.magicalvibes.model.effect.MayCastExiledCardWithCostReductionEffect;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
-import com.github.laxika.magicalvibes.service.effect.mayfx.CopyImprintedCardAndMayCastCopyHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExileNormalCostCopySupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExileReducedCastSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.OutsideGameNormalCostCastSupport;
 import com.github.laxika.magicalvibes.service.battlefield.AsEntersDiscardSupport;
 import com.github.laxika.magicalvibes.service.input.ChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
-import com.github.laxika.magicalvibes.service.input.MayCastHandlerService;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import com.github.laxika.magicalvibes.service.spell.CastSessionService;
@@ -38,36 +29,21 @@ public class XValueChoiceInteractionHandler implements InteractionHandler<Pendin
 
     private final InputCompletionService inputCompletionService;
     private final AbilityActivationService abilityActivationService;
-    private final ObjectProvider<MayCastHandlerService> mayCastHandlerService;
-    private final ObjectProvider<CopyImprintedCardAndMayCastCopyHandler> graveyardCopyHandler;
-    private final ObjectProvider<ExileNormalCostCopySupport> exileNormalCostCopySupport;
     private final ObjectProvider<AsEntersDiscardSupport> asEntersDiscardSupport;
-    private final ObjectProvider<ExileReducedCastSupport> exileReducedCastSupport;
-    private final ObjectProvider<OutsideGameNormalCostCastSupport> outsideGameNormalCostCastSupport;
     private final ObjectProvider<ChoiceHandlerService> choiceHandlerService;
     private final ObjectProvider<CastSessionService> castSessionService;
 
     @Autowired
     public XValueChoiceInteractionHandler(InputCompletionService inputCompletionService,
                                           AbilityActivationService abilityActivationService,
-                                          ObjectProvider<MayCastHandlerService> mayCastHandlerService,
-                                          ObjectProvider<CopyImprintedCardAndMayCastCopyHandler> graveyardCopyHandler,
-                                          ObjectProvider<ExileNormalCostCopySupport> exileNormalCostCopySupport,
                                           ObjectProvider<AsEntersDiscardSupport> asEntersDiscardSupport,
-                                          ObjectProvider<ExileReducedCastSupport> exileReducedCastSupport,
-                                          ObjectProvider<OutsideGameNormalCostCastSupport> outsideGameNormalCostCastSupport,
                                           ObjectProvider<ChoiceHandlerService> choiceHandlerService,
                                           ObjectProvider<CastSessionService> castSessionService) {
         this.choiceHandlerService = choiceHandlerService;
         this.castSessionService = castSessionService;
-        this.outsideGameNormalCostCastSupport = outsideGameNormalCostCastSupport;
-        this.exileReducedCastSupport = exileReducedCastSupport;
         this.asEntersDiscardSupport = asEntersDiscardSupport;
-        this.graveyardCopyHandler = graveyardCopyHandler;
-        this.exileNormalCostCopySupport = exileNormalCostCopySupport;
         this.inputCompletionService = inputCompletionService;
         this.abilityActivationService = abilityActivationService;
-        this.mayCastHandlerService = mayCastHandlerService;
     }
 
     @Override
@@ -109,44 +85,10 @@ public class XValueChoiceInteractionHandler implements InteractionHandler<Pendin
         }
         if (interaction.graveyardCastAbility() != null) {
             var ability = interaction.graveyardCastAbility();
-            if (ability.effects().stream().anyMatch(MayCastExiledCardWithCostReductionEffect.class::isInstance)) {
-                MayCastExiledCardWithCostReductionEffect reducedCast = ability.effects().stream()
-                        .filter(MayCastExiledCardWithCostReductionEffect.class::isInstance)
-                        .map(MayCastExiledCardWithCostReductionEffect.class::cast)
-                        .findFirst().orElseThrow();
-                gameData.interaction.clearAwaitingInput();
-                exileReducedCastSupport.getObject().resumeCastWithX(gameData, player, ability.targetCardId(),
-                        reducedCast.genericCostReduction(), chosenValue, reducedCast.castAsOtherFace(),
-                        reducedCast.putOnBottomOfOwnersLibraryInsteadOfGraveyard());
-                return;
+            if (ability.effects().stream().noneMatch(AsEntersDiscardEntry.class::isInstance)) {
+                throw new IllegalStateException("An X choice for an unknown ability: " + ability);
             }
-            if (ability.effects().stream().anyMatch(
-                    MayCastCardFromOutsideGameWithNormalCostEffect.class::isInstance)) {
-                gameData.interaction.clearAwaitingInput();
-                outsideGameNormalCostCastSupport.getObject().resumeCastWithX(
-                        gameData, player, ability.targetCardId(), chosenValue);
-                return;
-            }
-            if (ability.effects().stream().anyMatch(AsEntersDiscardEntry.class::isInstance)) {
-                asEntersDiscardSupport.getObject().handleCount(gameData, player, ability, chosenValue);
-                return;
-            }
-            if (ability.effects().stream().noneMatch(CastCardEffect.class::isInstance)) {
-                gameData.interaction.clearAwaitingInput();
-                if (ability.effects().stream().anyMatch(
-                        CopyImprintedCardAndMayCastCopyEffect.class::isInstance)) {
-                    graveyardCopyHandler.getObject().resumeCastWithX(gameData, player, ability, chosenValue);
-                } else {
-                    exileNormalCostCopySupport.getObject().resumeCastWithX(gameData, player, ability, chosenValue);
-                }
-                return;
-            }
-            CastCardEffect castEffect = ability.effects().stream()
-                    .filter(CastCardEffect.class::isInstance)
-                    .map(CastCardEffect.class::cast).findFirst().orElseThrow();
-            gameData.interaction.clearAwaitingInput();
-            mayCastHandlerService.getObject().handleCastCardFromGraveyardChoice(
-                    gameData, player, true, ability, castEffect, chosenValue);
+            asEntersDiscardSupport.getObject().handleCount(gameData, player, ability, chosenValue);
             return;
         }
 

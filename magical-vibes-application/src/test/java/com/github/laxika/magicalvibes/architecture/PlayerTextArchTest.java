@@ -64,7 +64,6 @@ class PlayerTextArchTest {
     private static final Map<String, String> ALLOWED_STRING_TEXT = Map.ofEntries(
             entry("ActivatedAbilityGraveyardExileCostChoice#prompt", FIXED),
             entry("ActivatedAbilityGraveyardLibraryCostChoice#prompt", FIXED),
-            entry("AlternateCastXValueChoice#costLabel", FIXED),
             entry("BeholdChoice#prompt", FIXED),
             entry("CommandZoneCardChoice#prompt", FIXED),
             entry("DiscardCostChoice#prompt", FIXED),
@@ -105,8 +104,6 @@ class PlayerTextArchTest {
                     + "(LibrarySearchSupport)"),
             entry("Choice#option", "the key of an option a choice step offered, never an object's name"),
             entry("ColorChoice#disabledOptions", "option keys an answer is matched by, never shown as text"),
-            entry("AlternateCastXValueChoice#cardName", UNHIDDEN_CARD),
-            entry("AlternateCastXValueChoice#prompt", UNHIDDEN_CARD),
             entry("ExiledPermanentPutOntoBattlefieldChoice#cardName", UNHIDDEN_CARD),
             entry("MultiZoneExileChoice#cardName", UNHIDDEN_CARD),
             entry("RippleFreeCastGroup#cardName", UNHIDDEN_CARD),

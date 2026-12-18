@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.cards.g.GildedLotus;
 import com.github.laxika.magicalvibes.cards.l.LeoninScimitar;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExilePlayPermissionEffect;
@@ -250,9 +251,12 @@ class ThievingSkydiverTest extends BaseCardTest {
             Permanent equipment = harness.addToBattlefieldAndReturn(player2, new LeoninScimitar());
             cascadeIntoSkydiver(2);
 
-            assertThat(harness.optionLabels(player1)).containsExactly(
-                    "Don't pay the kicker", "1", "2");
-            harness.handleListChoice(player1, "2");
+            harness.handleListChoice(player1, "Pay the kicker cost ({X})");
+            // X can't be 0 and is at most what its caster's mana pays (CR 107.3a).
+            PendingInteraction.XValueChoice x = gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class);
+            assertThat(x.minValue()).isEqualTo(1);
+            assertThat(x.maxValue()).isEqualTo(2);
+            harness.handleXValueChosen(player1, 2);
 
             assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Thieving Skydiver")
                     && entry.isKicked() && entry.getXValue() == 2);
@@ -270,7 +274,7 @@ class ThievingSkydiverTest extends BaseCardTest {
             Permanent equipment = harness.addToBattlefieldAndReturn(player2, new LeoninScimitar());
             cascadeIntoSkydiver(2);
 
-            harness.handleListChoice(player1, "Don't pay the kicker");
+            harness.handleListChoice(player1, "Don't pay the kicker cost");
 
             assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Thieving Skydiver")
                     && !entry.isKicked());

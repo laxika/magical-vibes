@@ -144,25 +144,15 @@ public sealed interface MultiPermanentChoiceContext {
 
     /**
      * The targets a spell cast through the cast session divides an amount among (CR 601.2c, 601.2d): {@code total}
-     * damage, prevention or {@code counterType} counters, chosen for the cast {@code targets} names. Without
-     * {@code allowsNoTargets} at least one target is chosen; {@code allowsPartialDistribution} lets the division
-     * place less than the total ("up to").
+     * damage, prevention or {@code counterType} counters, chosen for the cast {@code targets} names. At least
+     * {@code minimumTargets} are chosen: 0 for a division that may have none, X for one among exactly X targets;
+     * {@code allowsPartialDistribution} lets the division place less than the total ("up to").
      */
     record CastStepDivision(PermanentChoiceContext.CastStepTargets targets, Card face, List<CardEffect> effects,
-                            CounterType counterType, int total, boolean allowsNoTargets,
+                            CounterType counterType, int total, int minimumTargets,
                             boolean allowsPartialDistribution) implements MultiPermanentChoiceContext {
 
         public CastStepDivision {
-            effects = List.copyOf(effects);
-        }
-    }
-
-    record CounterDistribution(Card sourceCard, UUID controllerId, List<CardEffect> effects,
-                                UUID sourcePermanentId, CounterType counterType, int total,
-                                PermanentChoiceContext.HandCastSpellTarget spellCast)
-            implements MultiPermanentChoiceContext {
-
-        public CounterDistribution {
             effects = List.copyOf(effects);
         }
     }
@@ -284,10 +274,43 @@ public sealed interface MultiPermanentChoiceContext {
     }
 
     /**
-     * The caster chooses which untapped creatures to tap for convoke while casting {@code card} from exile
-     * for its madness cost {@code manaCost} (plus {@code lifeCost} life). Choosing none declines the cast.
+     * The untapped creatures a spell with convoke cast through the cast session taps to pay for its total cost
+     * (CR 702.51a, 702.51b): at least {@code minimum} of those offered, as many as its caster's mana and mana abilities
+     * leave unpaid, and together with that mana able to pay {@code totalCost} with {@code additionalGeneric} more
+     * generic mana (its cost changes and X, CR 601.2f), spent as {@code spendContext} lets it be. {@code fewest} is a
+     * set of {@code minimum} of them that pays it. {@code cast} is the stopped cast, made again with them named.
      */
-    record MadnessConvoke(Card card, String manaCost, int lifeCost) implements MultiPermanentChoiceContext {
+    record CastStepConvoke(GameData.SpellCastReplay cast, int minimum, String totalCost, int additionalGeneric,
+                           ManaSpendContext spendContext, List<UUID> fewest) implements MultiPermanentChoiceContext {
+        public CastStepConvoke {
+            fewest = List.copyOf(fewest);
+        }
+    }
+
+    /**
+     * The permanents a spell cast through the cast session takes for its additional cost keyed {@code key}
+     * (CR 601.2b, 601.2h): at least {@code minimum} of those offered, at most the choice's maximum, an optional cost
+     * or one of "any number" declined by choosing none. {@code cast} is the stopped cast, made again with them named.
+     * A {@code forage} (CR 701.61a) is offered the Foods its caster could sacrifice and the cards of their graveyard,
+     * and takes one Food alone or three of those cards alone. The creatures chosen, when any are, must have a total
+     * power of at least {@code minimumTotalPower} (teamwork), 0 for no such bound. A {@code chosenObject} answer names
+     * the one object a cost chooses without taking it, a creature or a card in exile, as the cast's chosen object
+     * ({@link CastRequest#chosenAdditionalCostObjectId}); otherwise the objects offered may be permanents and cards of
+     * its caster's hand (a behold, CR 701.4a), each named for the cost.
+     */
+    record CastStepCosts(GameData.SpellCastReplay cast, CostKey key, int minimum, boolean forage,
+                         int minimumTotalPower, boolean chosenObject)
+            implements MultiPermanentChoiceContext {
+
+        /** The objects an additional cost other than a forage takes. */
+        public CastStepCosts(GameData.SpellCastReplay cast, CostKey key, int minimum) {
+            this(cast, key, minimum, false, 0, false);
+        }
+
+        /** The objects an additional cost takes, a forage's when {@code forage}. */
+        public CastStepCosts(GameData.SpellCastReplay cast, CostKey key, int minimum, boolean forage) {
+            this(cast, key, minimum, forage, 0, false);
+        }
     }
 
     /**

@@ -48,13 +48,13 @@ class TorrentialGearhulkTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         assertThat(harness.promptText(player1)).contains("kicker");
-        harness.handleMayAbilityChosen(player1, true);
+        harness.handleListChoice(player1, "Pay the kicker cost (sacrifice a land)");
         harness.handlePermanentChosen(player1, firstBears.getId());
         PendingInteraction.PermanentChoice secondTarget =
                 gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
         assertThat(secondTarget.validIds()).contains(secondBears.getId()).doesNotContain(firstBears.getId());
+        // Its only land is sacrificed for the kicker unasked.
         harness.handlePermanentChosen(player1, secondBears.getId());
-        harness.handlePermanentChosen(player1, land.getId());
 
         StackEntry timber = gd.stack.getLast();
         assertThat(timber.getCard().getId()).isEqualTo(fallingTimber.getId());

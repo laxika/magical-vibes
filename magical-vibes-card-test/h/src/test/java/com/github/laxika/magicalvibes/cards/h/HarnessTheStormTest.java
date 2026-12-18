@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.f.FountainOfYouth;
 import com.github.laxika.magicalvibes.cards.l.LightningAxe;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.m.MagmaticChasm;
+import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -22,7 +23,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({HarnessTheStorm.class, LightningBolt.class, Shock.class, AncientGrudge.class,
         FountainOfYouth.class, MagmaticChasm.class, BurnFromWithin.class, LightningAxe.class,
-        HulkingDevil.class, DenyExistence.class, Cancel.class})
+        HulkingDevil.class, DenyExistence.class, Cancel.class, Mountain.class})
 class HarnessTheStormTest extends BaseCardTest {
 
     @Test
@@ -178,13 +179,15 @@ class HarnessTheStormTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("The cast Lightning Axe waits for its discard to be chosen and isn't put on the stack before it")
     void cannotSkipLightningAxesMandatoryAdditionalCost() {
         LightningAxe graveyardCard = new LightningAxe();
         MagmaticChasm discardCard = new MagmaticChasm();
+        Mountain otherDiscardCard = new Mountain();
         harness.addToBattlefield(player1, new HarnessTheStorm());
         harness.addToBattlefield(player2, new HulkingDevil());
         harness.setGraveyard(player1, List.of(graveyardCard));
-        harness.setHand(player1, List.of(new LightningAxe(), new MagmaticChasm(), discardCard));
+        harness.setHand(player1, List.of(new LightningAxe(), new MagmaticChasm(), discardCard, otherDiscardCard));
         harness.addMana(player1, ManaColor.RED, 2);
         var targetId = harness.getPermanentId(player2, "Hulking Devil");
 
@@ -197,7 +200,7 @@ class HarnessTheStormTest extends BaseCardTest {
         }
 
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(graveyardCard.getId()));
-        assertThat(gd.playerHands.get(player1.getId())).contains(discardCard);
+        assertThat(gd.playerHands.get(player1.getId())).contains(discardCard, otherDiscardCard);
         assertThat(gd.interaction.activeInteraction()).isNotNull();
     }
 

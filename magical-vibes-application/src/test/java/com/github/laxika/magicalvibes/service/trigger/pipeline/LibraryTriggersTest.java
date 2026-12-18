@@ -469,6 +469,19 @@ class LibraryTriggersTest {
     class Discards {
 
         @Test
+        @DisplayName("a discard that queues no \"you may\" leaves one queued before it unasked")
+        void discardAsksNoMayItDidNotQueue() {
+            gd.pendingMayAbilities.add(new com.github.laxika.magicalvibes.model.PendingMayAbility(
+                    createCard("Shock", CardType.INSTANT), player1Id, List.of(),
+                    com.github.laxika.magicalvibes.model.text.GameText.plain("Cast Shock?")));
+
+            sut.trigger(gd, new LibraryEvent.Discarded(player1Id, createCard("Forest", CardType.LAND), false, false,
+                    false));
+
+            verify(playerInputService, org.mockito.Mockito.never()).processNextMayAbility(gd);
+        }
+
+        @Test
         @DisplayName("an opponent's discard names the discarding player and the card, with its graveyard stay")
         void opponentDiscardRecordsThePlayerAndTheCard() {
             Card card = createCard("Megrim", CardType.ENCHANTMENT);

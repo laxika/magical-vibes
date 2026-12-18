@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.model.AdventureCast;
 import com.github.laxika.magicalvibes.model.BestowCast;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.DiscardCardCastingCost;
 import com.github.laxika.magicalvibes.model.DiscardXCardsCastingCost;
@@ -618,6 +619,11 @@ public class CastingCostService {
                 && card.getStaticEffects().stream().noneMatch(PayLifeInsteadOfCommanderTaxEffect.class::isInstance)
                 ? gameData.commanderTaxByCardId.getOrDefault(commanderId, 0) : 0;
         delta += PerpetualCardCastCostSupport.changeFor(gameData, card);
+        // A price an effect casts the spell for whose {X} is reduced once X is announced (CR 601.2f).
+        CastSource castSource = gameData.castSourceOf(playerId);
+        if (castSource != null && castSource.resolution() != null) {
+            delta -= castSource.resolution().priceXReductionFor(xValue);
+        }
         List<CollectedCostModifier> afterOtherModifiers = new ArrayList<>();
         var exilePlayCostModifier = gameData.exilePlayCostModifier(card.getId());
         if (exilePlayCostModifier != null

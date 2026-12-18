@@ -13,8 +13,6 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.effect.EffectHandlerTestFixtures;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
-import com.github.laxika.magicalvibes.service.input.InputCompletionService;
-import com.github.laxika.magicalvibes.service.input.LibraryChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.spell.CastSessionService;
 import com.github.laxika.magicalvibes.service.spell.SpellCastFinalizer;
@@ -50,8 +48,6 @@ class CastCardWithoutPayingManaCostIfAbleEffectHandlerTest {
     @Mock private GameLogService gameLogService;
     @Mock private PlayerInputService playerInputService;
     @Mock private SpellCastFinalizer spellCastFinalizer;
-    @Mock private InputCompletionService inputCompletionService;
-    @Mock private LibraryChoiceHandlerService libraryChoiceHandlerService;
     @Mock private CastSessionService castSessionService;
     @Mock private AdditionalSpellCostService additionalSpellCostService;
 
@@ -69,8 +65,6 @@ class CastCardWithoutPayingManaCostIfAbleEffectHandlerTest {
         gd = game.gameData();
         player1Id = game.player1Id();
         // Field-injected (@Lazy) in production, so constructor injection leaves them out.
-        ReflectionTestUtils.setField(handler, "inputCompletionService", inputCompletionService);
-        ReflectionTestUtils.setField(handler, "libraryChoiceHandlerService", libraryChoiceHandlerService);
         ReflectionTestUtils.setField(handler, "castSessionService", castSessionService);
         ReflectionTestUtils.setField(handler, "additionalSpellCostService", additionalSpellCostService);
     }

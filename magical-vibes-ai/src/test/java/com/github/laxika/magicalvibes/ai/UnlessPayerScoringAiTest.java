@@ -13,6 +13,8 @@ import com.github.laxika.magicalvibes.cards.r.RuneclawBear;
 import com.github.laxika.magicalvibes.cards.t.TaintedSpecter;
 import com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben;
 import com.github.laxika.magicalvibes.cards.w.WandOfIth;
+import com.github.laxika.magicalvibes.model.CastStep;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -154,12 +156,17 @@ class UnlessPayerScoringAiTest extends HardAiDecisionEngineTestSupport {
         harness.passBothPriorities();
         harness.getGameService().handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
         gd.status = GameStatus.RUNNING;
-        assertThat(gd.interaction.activeInteraction(PendingInteraction.MayAbilityChoice.class).playerId())
-                .isEqualTo(player1.getId());
+        PendingInteraction.ColorChoice payment = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+        assertThat(payment.playerId()).isEqualTo(player1.getId());
+        assertThat(payment.context()).isInstanceOfSatisfying(ChoiceContext.CastStepChoice.class,
+                step -> assertThat(step.step()).isEqualTo(CastStep.PAYMENT));
 
         ai.handleEvent(AiDecisionKind.INTERACTION);
 
         assertThat(gd.stack).anyMatch(entry -> entry.getCard() == hit);
+        assertThat(gd.playerBattlefields.get(player1.getId()))
+                .filteredOn(permanent -> permanent.getCard().getName().equals("Mountain"))
+                .allMatch(Permanent::isTapped);
     }
 
     @Test

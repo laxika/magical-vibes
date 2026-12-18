@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.u.UnderworldBreach;
@@ -24,7 +27,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ThrillKillDisciple.class, Forest.class, FutureSight.class, UnderworldBreach.class})
+@CardUsed({ThrillKillDisciple.class, Forest.class, FutureSight.class, UnderworldBreach.class, BloodbraidElf.class})
 class ThrillKillDiscipleTest extends BaseCardTest {
 
     @Test
@@ -302,5 +305,30 @@ class ThrillKillDiscipleTest extends BaseCardTest {
         private void dispatch(PlayCardRequest request) {
             new PlayCardRequestDispatchService(gs).dispatch(gd, player1, request);
         }
+    }
+
+    @Test
+    @DisplayName("A cascade cast's squad payments are capped by the mana and cards, each discarding the card chosen")
+    void cascadeCastPaysSquadWithADiscard() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.setLibrary(player1, List.of(new ThrillKillDisciple()));
+        harness.castFromHand(player1, new BloodbraidElf(), "{2}{R}{G}");
+        Card discarded = new Forest();
+        Card kept = new Forest();
+        harness.setHand(player1, List.of(discarded, kept));
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.passBothPriorities();
+        harness.handleCardChosen(player1, 0);
+
+        // One {1} to pay with, though two cards could be discarded.
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue()).isEqualTo(1);
+        harness.handleXValueChosen(player1, 1);
+        harness.handleMultipleCardsChosen(player1, List.of(discarded.getId()));
+
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard() instanceof ThrillKillDisciple
+                && entry.getRepeatedAdditionalCosts().equals(List.of("{1}")));
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(kept);
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
     }
 }

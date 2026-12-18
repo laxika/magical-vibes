@@ -5,10 +5,7 @@ import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.PendingMayAbility;
-import com.github.laxika.magicalvibes.model.effect.MayCastExiledCardWithCostReductionEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExileReducedCastSupport;
 import org.springframework.beans.factory.ObjectProvider;
 import com.github.laxika.magicalvibes.service.spell.CastSessionService;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -168,33 +165,6 @@ class XValueChoiceInteractionHandlerTest {
     }
 
     @Nested
-    @DisplayName("Resuming a reduced-cost cast from exile")
-    class ResumesReducedCostCast {
-
-        @Test
-        @DisplayName("Resumes as the chosen face and keeps the cast's put-on-library-bottom disposition")
-        @SuppressWarnings("unchecked")
-        void keepsFaceAndLibraryBottomDisposition() {
-            ExileReducedCastSupport reducedCastSupport = mock(ExileReducedCastSupport.class);
-            ObjectProvider<ExileReducedCastSupport> provider = mock(ObjectProvider.class);
-            when(provider.getObject()).thenReturn(reducedCastSupport);
-            XValueChoiceInteractionHandler reducedCastHandler = new XValueChoiceInteractionHandler(
-                    inputCompletionService, null, null, null, null, null, provider, null, null, null);
-            Card card = new Card();
-            PendingMayAbility ability = new PendingMayAbility(card, PLAYER1_ID,
-                    List.of(new MayCastExiledCardWithCostReductionEffect(2, true, true)),
-                    GameText.plain("Cast it?"), card.getId(), (UUID) null);
-            PendingInteraction.XValueChoice xChoice = new PendingInteraction.XValueChoice(
-                    PLAYER1_ID, 0, 5, "Choose X", "Blaze", true, null, ability);
-            Player player = new Player(PLAYER1_ID, "Player1");
-
-            reducedCastHandler.handleAnswer(gd, player, xChoice, new InteractionAnswer.NumberChosen(3));
-
-            verify(reducedCastSupport).resumeCastWithX(gd, player, card.getId(), 2, 3, true, true);
-        }
-    }
-
-    @Nested
     @DisplayName("Announcing the X of a cast the engine asks")
     class AnnouncesCastStepX {
 
@@ -206,7 +176,7 @@ class XValueChoiceInteractionHandlerTest {
             ObjectProvider<CastSessionService> provider = mock(ObjectProvider.class);
             when(provider.getObject()).thenReturn(session);
             XValueChoiceInteractionHandler castStepHandler = new XValueChoiceInteractionHandler(
-                    inputCompletionService, null, null, null, null, null, null, null, null, provider);
+                    inputCompletionService, null, null, null, provider);
             Player player = new Player(PLAYER1_ID, "Player1");
             Card card = new Card();
             ChoiceContext.CastStepChoice step = new ChoiceContext.CastStepChoice(

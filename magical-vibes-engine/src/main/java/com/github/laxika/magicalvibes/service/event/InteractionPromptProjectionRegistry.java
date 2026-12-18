@@ -82,7 +82,6 @@ public class InteractionPromptProjectionRegistry {
         registerForRecipient(PendingInteraction.XValueChoice.class, this::projectXValueChoice);
         register(PendingInteraction.DrawFromLibraryPositionChoice.class,
                 this::projectDrawFromLibraryPositionChoice);
-        register(PendingInteraction.AlternateCastXValueChoice.class, this::projectAlternateCastXValueChoice);
         registerForRecipient(PendingInteraction.TurnFaceUpXValueChoice.class, this::projectTurnFaceUpXValueChoice);
         register(PendingInteraction.Scry.class, this::projectScry);
         register(PendingInteraction.LookedAtCardsDistribution.class, this::projectLookedAtCardsDistribution);
@@ -328,12 +327,6 @@ public class InteractionPromptProjectionRegistry {
         return InteractionPromptMessage.numberPick(
                 "Choose a position in your library to draw from (1 is the top card).",
                 1, interaction.librarySize(), "Heart of a Duelist", false);
-    }
-
-    private InteractionPromptMessage projectAlternateCastXValueChoice(
-            GameData gameData, PendingInteraction.AlternateCastXValueChoice interaction) {
-        return InteractionPromptMessage.numberPick(
-                interaction.prompt(), interaction.minValue(), interaction.maxValue(), interaction.cardName(), true);
     }
 
     /** The X pick for turning a permanent face up, naming it only to a recipient who may look at it (CR 708.5). */

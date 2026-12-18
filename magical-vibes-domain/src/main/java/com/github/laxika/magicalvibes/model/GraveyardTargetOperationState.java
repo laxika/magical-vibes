@@ -85,8 +85,13 @@ public class GraveyardTargetOperationState {
      * graveyard its additional cost exiles: an "exile N cards from your graveyard" cost, or a forage when
      * {@code forage} (CR 701.61a). The cast goes on once they are exiled.
      */
-    /** A cast waiting for the graveyard cards it exiles for delve, named for its cost {@code key}. */
-    public record CastDelve(GameData.SpellCastReplay cast, CostKey key) {
+    /**
+     * A cast through the cast session waiting for the cards one of its costs takes, named for that cost's {@code key}:
+     * the graveyard cards it exiles for delve when {@code step} is {@link CastStep#DELVE}, else the graveyard or hand
+     * cards ({@code zone}) its costs step asks for an additional cost (CR 601.2b, 601.2h). The answer names them by
+     * their places in that zone without the card cast, which is out of its zone as the cast pays (CR 601.2a).
+     */
+    public record CastCostCards(GameData.SpellCastReplay cast, CostKey key, CastStep step, Zone zone) {
     }
 
     public record FreeCastGraveyardExileContext(StackEntry entry, int count, boolean forage) {
@@ -110,10 +115,11 @@ public class GraveyardTargetOperationState {
      */
     public GameData.SpellCastReplay stoppedCast;
     /**
-     * The cast that stopped before paying anything to ask which graveyard cards it exiles for delve, under the key of
-     * its delve cost (CR 702.66a); the answer makes it again with them named. Null otherwise.
+     * The cast that stopped before paying anything to ask which cards one of its costs takes: the graveyard cards it
+     * exiles for delve (CR 702.66a), or those an additional cost exiles or discards (CR 601.2b); the answer makes it
+     * again with them named. Null otherwise.
      */
-    public CastDelve castDelve;
+    public CastCostCards castCostCards;
     /**
      * The prepared spell a cast made while something resolves paused to ask for its graveyard targets (CR 601.2c);
      * the answer names them on it and the cast goes on with its additional costs. Null when no such cast waits.

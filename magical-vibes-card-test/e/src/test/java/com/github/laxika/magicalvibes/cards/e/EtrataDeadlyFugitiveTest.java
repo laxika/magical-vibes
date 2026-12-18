@@ -208,16 +208,18 @@ class EtrataDeadlyFugitiveTest extends BaseCardTest {
     void freeCastCannotPutSpellOnStackBeforeItsMandatoryAdditionalCostIsPaid() {
         Card spell = new DemandAnswers();
         Card discard = new Island();
+        Card otherDiscard = new Island();
         Permanent cloaked = resolveEtrataTrigger(spell);
-        harness.setHand(player1, List.of(discard));
+        harness.setHand(player1, List.of(discard, otherDiscard));
         harness.setLibrary(player1, List.of(new Island(), new Island()));
         payAndActivateGrantedAbility(cloaked);
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
 
         // The granted ability stays on the stack until it finishes resolving (CR 608.2n); no spell is cast yet.
-        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardChoice.class);
-        assertThat(gd.playerHands.get(player1.getId())).containsExactly(discard);
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class).cards())
+                .containsExactly(discard, otherDiscard);
+        assertThat(gd.playerHands.get(player1.getId())).containsExactly(discard, otherDiscard);
         assertThat(gd.stack).noneMatch(entry -> entry.getCard() == spell
                 && entry.getEntryType() != StackEntryType.ACTIVATED_ABILITY);
         assertThat(gd.playerGraveyards.get(player2.getId())).doesNotContain(spell);

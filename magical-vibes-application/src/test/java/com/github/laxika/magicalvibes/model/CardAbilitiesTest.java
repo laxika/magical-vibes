@@ -24,6 +24,7 @@ import com.github.laxika.magicalvibes.model.trigger.TriggerCondition;
 import com.github.laxika.magicalvibes.model.trigger.TriggerLimit;
 import com.github.laxika.magicalvibes.model.trigger.TriggerOptions;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -328,6 +329,23 @@ class CardAbilitiesTest {
         assertThat(spell.targets()).extracting(TargetGroup::getIndex).containsExactly(0, 1);
         assertThat(spell.targets().get(1).getMaxTargets()).isEqualTo(2);
         assertThat(card.getSpellTargetGroups()).isEqualTo(spell.targets());
+    }
+
+    @Test
+    @DisplayName("A group given a count takes exactly that many targets, kicked or not, its filter and effects kept")
+    void aGroupGivenACountTakesExactlyThatMany() {
+        card.target(TargetFilters.creature(), 1, Integer.MAX_VALUE).addSpellEffect(DRAW_ONE);
+
+        card.setTargetGroupCount(0, 3);
+
+        TargetGroup group = card.getTargetGroups().getFirst();
+        assertThat(group.getMinTargets()).isEqualTo(3);
+        assertThat(group.getMaxTargets()).isEqualTo(3);
+        assertThat(group.getKickedMinTargets()).isEqualTo(3);
+        assertThat(group.getKickedMaxTargets()).isEqualTo(3);
+        assertThat(group.getFilter(false)).isEqualTo(TargetFilters.creature());
+        assertThat(card.getMaxTargets()).isEqualTo(3);
+        assertThat(card.getSpellAbility().orElseThrow().targets()).containsExactly(group);
     }
 
     @Test

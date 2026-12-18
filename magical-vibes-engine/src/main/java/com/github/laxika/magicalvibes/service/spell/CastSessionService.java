@@ -160,6 +160,13 @@ public class CastSessionService {
     private void cast(GameData gameData, Player player, CastRequest request, CastSource source, boolean resume) {
         UUID cardId = request.cardId();
         Card castCard = spellCastingService.resolutionCastCard(gameData, player.getId(), source);
+        if (castCard != null && !SpellCastingService.sessionCasts(castCard)) {
+            // A cost the casting steps can't ask (a life payment of half the caster's life) leaves it uncast.
+            gameLogService.append(gameData, GameLog.cardThen(castCard,
+                    " can't be cast this way: one of its costs can't be paid."));
+            castFailed(gameData, player, cardId, source.resolution(), resume);
+            return;
+        }
         boolean cast;
         try {
             cast = spellCastingService.castDuringResolution(gameData, player, request, source);
@@ -193,7 +200,11 @@ public class CastSessionService {
         }
     }
 
-    /** Takes the answer {@code key} to the step {@code context} asks: a face, a mode, or whether the kicker is paid. */
+    /**
+     * Takes the answer {@code key} to the step {@code context} asks: a face, a mode or every mode with the optional
+     * cost whose payment chooses them all, whether the kicker is paid, or a costs step's choice (whether an optional
+     * waterbend is paid, the creature type a cost chooses).
+     */
     public void answerChoice(GameData gameData, Player player, String key, ChoiceContext.CastStepChoice context) {
         GameData.SpellCastReplay cast = context.cast();
         if (!player.getId().equals(cast.player().getId())) {
@@ -208,6 +219,11 @@ public class CastSessionService {
             case FACE -> cast(gameData, cast.player(), CastAnnouncer.withFace(cast.request(), SpellFace.values()[answer]),
                     cast.castSource(), true);
             case MODES -> {
+                if (answer == ChoiceContext.CastStepChoice.ALL_MODES) {
+                    // Paying the optional cost whose payment chooses every mode (CR 601.2b, 700.2).
+                    castAgain(gameData, cast.withRequest(castAnnouncer.withAllModes(gameData, cast, context.face())));
+                    return;
+                }
                 boolean finished = answer == ChoiceContext.CastStepChoice.FINISH_MODES;
                 List<Integer> chosen = new ArrayList<>(context.chosenModes());
                 if (!finished) {
@@ -229,6 +245,9 @@ public class CastSessionService {
             case KICKER -> castAgain(gameData, cast.withRequest(cast.request().answering(CastStep.KICKER)
                     .toBuilder().kicked(answer == 1).build()));
             case REPEATS -> repeatAnswered(gameData, context, answer);
+            case COSTS -> castAgain(gameData, cast.withRequest(CastAnnouncer.withCostChoice(cast.request(),
+                    context.answers().get(ChoiceContext.CastStepChoice.COST_QUESTION),
+                    context.answers().get(ChoiceContext.CastStepChoice.COST_POSITION), answer)));
             case REVEAL -> castAgain(gameData, cast.withRequest(CastAnnouncer.withReveal(cast.request(),
                     com.github.laxika.magicalvibes.model.CostKey.additional(
                             context.answers().get(ChoiceContext.CastStepChoice.COST_POSITION)), answer)));
@@ -291,33 +310,44 @@ public class CastSessionService {
     }
 
     /**
-     * Takes the graveyard cards {@code cardIds} the cast {@code delve} names exiles for delve (CR 702.66a) and makes it
-     * again with them.
+     * Takes the cards {@code cardIds} chosen for the cost {@code costCards} names and makes its cast again with them:
+     * the graveyard cards it exiles for delve (CR 702.66a), which closes the delve step, or the graveyard or hand cards
+     * an additional cost takes (CR 601.2b, 601.2h), none chosen naming that cost as paid with none; the costs step then
+     * asks the next cost, or closes. A card no longer where it was fails the cast.
      */
-    public void answerDelve(GameData gameData, List<UUID> cardIds,
-                            com.github.laxika.magicalvibes.model.GraveyardTargetOperationState.CastDelve delve) {
+    public void answerCostCards(GameData gameData, List<UUID> cardIds,
+                                com.github.laxika.magicalvibes.model.GraveyardTargetOperationState.CastCostCards
+                                        costCards) {
         gameData.interaction.clearAwaitingInput();
+        GameData.SpellCastReplay cast = costCards.cast();
         CastRequest request;
         try {
-            request = CastAnnouncer.withDelve(gameData, delve.cast(), delve.key(), cardIds);
+            request = costCards.step() == CastStep.DELVE
+                    ? CastAnnouncer.withDelve(gameData, cast, costCards.key(), cardIds)
+                    : CastAnnouncer.withCostCards(gameData, cast, costCards.key(), costCards.zone(), cardIds);
         } catch (IllegalStateException ex) {
-            castFailed(gameData, delve.cast().player(), delve.cast().castCardId(),
-                    delve.cast().castSource().resolution(), true);
+            castFailed(gameData, cast.player(), cast.castCardId(), cast.castSource().resolution(), true);
             return;
         }
-        castAgain(gameData, delve.cast().withRequest(request));
+        castAgain(gameData, cast.withRequest(request));
     }
 
     /**
      * Takes the targets chosen for the cast {@code context} names: {@code single} the one target of a spell that
-     * takes one.
+     * takes one. The targets of a division announced before them, leading the list when they were held as its first
+     * group's, are named by the division alone ({@link CastRequest#damageAssignments}), as a hand cast names them.
      */
     public void answerTargets(GameData gameData, List<UUID> targetIds, boolean single,
                               PermanentChoiceContext.CastStepTargets context) {
         GameData.SpellCastReplay cast = context.cast();
         CastRequest.Builder request = cast.request().answering(CastStep.TARGETS).toBuilder();
+        List<UUID> divided = cast.request().damageAssignments() == null ? List.of()
+                : List.copyOf(cast.request().damageAssignments().keySet());
         if (single) {
             request.targetId(targetIds.getFirst()).targetIds(List.of());
+        } else if (!divided.isEmpty() && targetIds.size() >= divided.size()
+                && targetIds.subList(0, divided.size()).equals(divided)) {
+            request.targetId(null).targetIds(targetIds.subList(divided.size(), targetIds.size()));
         } else {
             request.targetId(null).targetIds(targetIds);
         }
@@ -332,6 +362,64 @@ public class CastSessionService {
                                PermanentChoiceContext.CastStepTargets context) {
         GameData.SpellCastReplay cast = context.cast();
         castAgain(gameData, cast.withRequest(CastAnnouncer.withDivision(cast.request(), assignments)));
+    }
+
+    /**
+     * Takes the objects {@code permanentIds} chosen for the additional cost {@code context} names (CR 601.2b,
+     * 601.2h) and makes the cast again with them named for it: permanents, and cards of its caster's hand a behold
+     * reveals (CR 701.4a); none chosen names the cost as paid with none, an optional cost declined or "any number"
+     * chosen as zero. An object a cost only chooses (a creature or a card in exile) is named as the cast's chosen
+     * object. The costs step then asks the next cost, or closes.
+     */
+    public void answerCosts(GameData gameData, List<UUID> permanentIds,
+                            com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext.CastStepCosts context) {
+        GameData.SpellCastReplay cast = context.cast();
+        CastRequest request;
+        if (context.chosenObject()) {
+            request = cast.request().toBuilder().chosenAdditionalCostObjectId(permanentIds.getFirst()).build();
+        } else if (permanentIds.isEmpty()) {
+            request = cast.request().toBuilder().announce(context.key()).build();
+        } else if (context.forage() && gameData.playerGraveyards.getOrDefault(cast.player().getId(), List.of()).stream()
+                .anyMatch(card -> card.getId().equals(permanentIds.getFirst()))) {
+            // A forage that exiles three graveyard cards instead of sacrificing a Food (CR 701.61a).
+            try {
+                request = CastAnnouncer.withCostCards(gameData, cast, context.key(),
+                        com.github.laxika.magicalvibes.model.Zone.GRAVEYARD, permanentIds);
+            } catch (IllegalStateException ex) {
+                castFailed(gameData, cast.player(), cast.castCardId(), cast.castSource().resolution(), true);
+                return;
+            }
+        } else {
+            request = CastAnnouncer.withCostObjects(gameData, cast.player().getId(), cast.request(), context.key(),
+                    permanentIds);
+        }
+        castAgain(gameData, cast.withRequest(request));
+    }
+
+    /**
+     * Takes the creatures {@code creatureIds} chosen to tap for the convoke of the cast {@code context} names
+     * (CR 702.51a) and makes the cast again with them named, the convoke step closed; none chosen taps none.
+     */
+    public void answerConvoke(GameData gameData, List<UUID> creatureIds,
+                              com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext.CastStepConvoke context) {
+        GameData.SpellCastReplay cast = context.cast();
+        castAgain(gameData, cast.withRequest(cast.request().toBuilder().convokeCreatureIds(creatureIds).build()
+                .answering(CastStep.CONVOKE)));
+    }
+
+    /**
+     * Checks the creatures {@code creatureIds} {@code playerId} chose for the convoke {@code context} asks: at least its
+     * minimum, each an untapped creature of theirs that may be tapped, together with their mana and mana abilities
+     * paying the cast's total cost (CR 702.51a, 601.2h).
+     *
+     * @throws IllegalStateException when they can't
+     */
+    public void validateConvoke(GameData gameData, UUID playerId,
+                                com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext.CastStepConvoke context,
+                                List<UUID> creatureIds) {
+        if (!castAnnouncer.convokePays(gameData, playerId, context, creatureIds)) {
+            throw new IllegalStateException("The chosen creatures and your mana can't pay the spell's total cost");
+        }
     }
 
     private void castAgain(GameData gameData, GameData.SpellCastReplay replay) {

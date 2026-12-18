@@ -104,6 +104,7 @@ class AminatouVeilPiercerTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A miracle cast asks for X through the cast session and casts the spell with the X chosen")
     void miracleReductionAppliesToChosenX() {
         harness.addToBattlefield(player1, new AminatouVeilPiercer());
         harness.setLibrary(player1, List.of(new TheMasterOfKeys()));
@@ -118,7 +119,7 @@ class AminatouVeilPiercerTest extends BaseCardTest {
         harness.handleMayAbilityChosen(player1, true);
 
         assertThat(gd.interaction.activeInteraction())
-                .isInstanceOf(PendingInteraction.AlternateCastXValueChoice.class);
+                .isInstanceOf(PendingInteraction.XValueChoice.class);
         harness.handleXValueChosen(player1, 4);
 
         assertThat(gd.stack).hasSize(1);

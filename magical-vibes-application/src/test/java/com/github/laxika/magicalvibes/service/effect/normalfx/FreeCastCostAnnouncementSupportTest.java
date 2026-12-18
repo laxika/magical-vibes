@@ -2,7 +2,6 @@ package com.github.laxika.magicalvibes.service.effect.normalfx;
 
 import com.github.laxika.magicalvibes.cards.a.ArcticMerfolk;
 import com.github.laxika.magicalvibes.cards.b.BurstLightning;
-import com.github.laxika.magicalvibes.cards.d.DemandAnswers;
 import com.github.laxika.magicalvibes.cards.d.DwarvenLandslide;
 import com.github.laxika.magicalvibes.cards.d.DesperatePlea;
 import com.github.laxika.magicalvibes.cards.f.FallingTimber;
@@ -10,22 +9,13 @@ import com.github.laxika.magicalvibes.cards.f.FinalShowdown;
 import com.github.laxika.magicalvibes.cards.i.InscriptionOfRuin;
 import com.github.laxika.magicalvibes.cards.p.PyrrhicStrike;
 import com.github.laxika.magicalvibes.cards.t.ThievingSkydiver;
-import com.github.laxika.magicalvibes.cards.v.VillageRites;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
-import com.github.laxika.magicalvibes.model.PendingMayAbility;
-import com.github.laxika.magicalvibes.model.effect.CastCardEffect;
 import com.github.laxika.magicalvibes.model.effect.KickerEffect;
-import com.github.laxika.magicalvibes.model.effect.PayFreeCastCostIncreaseEffect;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
-import com.github.laxika.magicalvibes.model.filter.CardIsSelfPredicate;
-import com.github.laxika.magicalvibes.model.text.GameText;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
-import java.util.List;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -101,53 +91,6 @@ class FreeCastCostAnnouncementSupportTest {
     }
 
     @Nested
-    @DisplayName("Whether a paused cast pays a kicker's mana with its mana cost")
-    class PaysKickerManaWithManaCost {
-
-        @Test
-        @DisplayName("A graveyard cast that pays its mana cost pays the kicker's mana with it")
-        void paidGraveyardCastPaysWithManaCost() {
-            assertThat(FreeCastCostAnnouncementSupport.paysKickerManaWithManaCost(graveyardCast(false))).isTrue();
-        }
-
-        @Test
-        @DisplayName("A graveyard cast without paying its mana cost pays the kicker's mana as it is accepted")
-        void freeGraveyardCastPaysAsAccepted() {
-            assertThat(FreeCastCostAnnouncementSupport.paysKickerManaWithManaCost(graveyardCast(true))).isFalse();
-        }
-
-        @Test
-        @DisplayName("A graveyard cast for generic mana rather than its mana cost pays the kicker's mana as it is accepted")
-        void genericCostGraveyardCastPaysAsAccepted() {
-            CastCardEffect castEffect = CastCardEffect.of(Subjects.targetCard(new CardIsSelfPredicate(),
-                    GraveyardSearchScope.CONTROLLERS_GRAVEYARD)).byPayingRatherThanManaCost(2);
-            PendingMayAbility ability = new PendingMayAbility(new BurstLightning(), UUID.randomUUID(),
-                    List.of(castEffect), GameText.plain("Cast it?"));
-
-            assertThat(FreeCastCostAnnouncementSupport.paysKickerManaWithManaCost(
-                    new PayFreeCastCostIncreaseEffect.GraveyardCardCast(ability, castEffect, null, null))).isFalse();
-        }
-
-        @Test
-        @DisplayName("A queued free cast pays the kicker's mana as it is accepted")
-        void queuedCastPaysAsAccepted() {
-            assertThat(FreeCastCostAnnouncementSupport.paysKickerManaWithManaCost(
-                    new PayFreeCastCostIncreaseEffect.QueueCast())).isFalse();
-        }
-
-        private PayFreeCastCostIncreaseEffect.GraveyardCardCast graveyardCast(boolean withoutPayingManaCost) {
-            CastCardEffect castEffect = withoutPayingManaCost
-                    ? CastCardEffect.of(Subjects.targetCard(new CardIsSelfPredicate(),
-                    GraveyardSearchScope.CONTROLLERS_GRAVEYARD)).withoutPayingItsManaCost()
-                    : CastCardEffect.of(Subjects.targetCard(new CardIsSelfPredicate(),
-                    GraveyardSearchScope.CONTROLLERS_GRAVEYARD));
-            PendingMayAbility ability = new PendingMayAbility(new BurstLightning(), UUID.randomUUID(),
-                    List.of(castEffect), GameText.plain("Cast it?"));
-            return new PayFreeCastCostIncreaseEffect.GraveyardCardCast(ability, castEffect, null, null);
-        }
-    }
-
-    @Nested
     @DisplayName("An optional additional cost whose payment chooses every mode")
     class OptionalAllModesCost {
 
@@ -203,29 +146,6 @@ class FreeCastCostAnnouncementSupportTest {
 
             assertThat(FreeCastCostAnnouncementSupport.announcedKickerMana(gameData, new KickerEffect("{4}"),
                     UUID.randomUUID())).isEqualTo("{4}");
-        }
-    }
-
-    @Nested
-    @DisplayName("Whether a spell has an \"[A] or [B]\" cost whose ways take objects")
-    class HasObjectCostWays {
-
-        @Test
-        @DisplayName("A discard-or-sacrifice cost takes objects")
-        void discardOrSacrificeTakesObjects() {
-            assertThat(FreeCastCostAnnouncementSupport.hasObjectCostWays(new DemandAnswers())).isTrue();
-        }
-
-        @Test
-        @DisplayName("A lone sacrifice is not an \"[A] or [B]\" cost")
-        void loneSacrificeIsNotACostWithWays() {
-            assertThat(FreeCastCostAnnouncementSupport.hasObjectCostWays(new VillageRites())).isFalse();
-        }
-
-        @Test
-        @DisplayName("A spell without additional costs has none")
-        void noAdditionalCost() {
-            assertThat(FreeCastCostAnnouncementSupport.hasObjectCostWays(new BurstLightning())).isFalse();
         }
     }
 

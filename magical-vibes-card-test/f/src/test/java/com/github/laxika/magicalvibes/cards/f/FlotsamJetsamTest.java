@@ -224,7 +224,7 @@ class FlotsamJetsamTest extends BaseCardTest {
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
         harness.handleListChoice(player1, "Discard a card");
-        harness.handleCardChosen(player1, 0);
+        // Grizzly Bears is the only card in hand, so it is discarded unasked.
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(discarded);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
