@@ -324,9 +324,12 @@ public class LibraryChoiceHandlerService
                 handleLibrarySearchCast(gameData, player, activeSearch, selectedCard);
                 return;
             }
-            // Library ninjutsu can only be activated with an unblocked attacker to shuffle; without one
-            // the found card is simply taken as a plain search result.
-            if (!unblockedAttackerIds(gameData, playerId).isEmpty()) {
+            // Library ninjutsu can only be activated with an unblocked attacker to shuffle and when nothing
+            // prohibits activating it (Pithing Needle, CR 602.5); otherwise the found card is simply taken as a
+            // plain search result.
+            if (!unblockedAttackerIds(gameData, playerId).isEmpty()
+                    && !abilityActivationService.isLibraryNinjutsuProhibited(
+                            gameData, playerId, selectedCard, libraryNinjutsu.manaCost())) {
                 handleLibraryNinjutsu(gameData, player, activeSearch, selectedCard, libraryNinjutsu);
                 return;
             }

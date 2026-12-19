@@ -237,6 +237,10 @@ public class ActivatedAbilityExecutionService {
         gameData.stack.add(abilityEntry);
         targetTriggers.checkBecomesTargetOfAbilityTriggers(gameData);
         ActionEvents.crimeCommitted(gameData, abilityEntry);
+        // CR 602.2b, CR 601.2i: "whenever [a player] activates an ability" abilities trigger once the ability is
+        // on the stack with its costs paid. A spell isn't a permanent (CR 109.2), so no source permanent is named.
+        spellEvents.activated(gameData, new SpellEvents.Activation(
+                player.getId(), abilityEntry, ability, null, player.getId(), ability.isManaAbility()));
         stateBasedActionService.performStateBasedActions(gameData);
         gameData.priorityPassedBy.clear();
         mutationCoordinator.invalidateAllPlayerViews(gameData);

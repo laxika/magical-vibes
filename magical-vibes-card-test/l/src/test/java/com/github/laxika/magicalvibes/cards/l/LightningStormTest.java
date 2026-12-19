@@ -8,7 +8,11 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect;
+import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -62,6 +66,25 @@ class LightningStormTest extends BaseCardTest {
 
         harness.assertLife(player2, 15);
         harness.assertInGraveyard(player2, "Snow-Covered Forest");
+    }
+
+    @Test
+    @DisplayName("A player locked by Sen Triplets can't activate its ability")
+    void senTripletsLockStopsStackAbility() {
+        LightningStorm storm = new LightningStorm();
+        harness.setHand(player1, List.of(storm));
+        harness.setHand(player2, List.of(new SnowCoveredForest()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castInstant(player1, 0, player2.getId());
+        harness.passPriority(player1);
+        gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Sen Triplets", null, player1.getId(),
+                new SenTripletsUpkeepEffect(), player2.getId(), Duration.UNTIL_END_OF_TURN));
+
+        assertThatThrownBy(() -> harness.activateStackAbility(player2, storm.getId(), 0, 0))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("can't activate abilities");
+        harness.assertInHand(player2, "Snow-Covered Forest");
+        assertThat(gd.stack).hasSize(1);
     }
 
     @Test

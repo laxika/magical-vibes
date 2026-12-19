@@ -1,12 +1,20 @@
 package com.github.laxika.magicalvibes.cards.p;
 
+import com.github.laxika.magicalvibes.cards.c.Cinderbones;
+import com.github.laxika.magicalvibes.cards.e.Entomb;
+import com.github.laxika.magicalvibes.cards.f.FaerieMacabre;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.j.JackOLantern;
+import com.github.laxika.magicalvibes.cards.l.LightningStorm;
 import com.github.laxika.magicalvibes.cards.h.Humility;
 import com.github.laxika.magicalvibes.cards.m.MarchOfTheMachines;
 import com.github.laxika.magicalvibes.cards.m.MikokoroCenterOfTheSea;
 import com.github.laxika.magicalvibes.cards.s.SakuraTribeScout;
 import com.github.laxika.magicalvibes.cards.s.ShinenOfFurysFire;
+import com.github.laxika.magicalvibes.cards.s.SnowCoveredForest;
 import com.github.laxika.magicalvibes.cards.v.VolrathsShapeshifter;
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -14,6 +22,7 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -26,7 +35,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({PithingNeedle.class, SakuraTribeScout.class, MikokoroCenterOfTheSea.class,
         ShinenOfFurysFire.class, JackOLantern.class, VolrathsShapeshifter.class,
-        Humility.class, MarchOfTheMachines.class})
+        Humility.class, MarchOfTheMachines.class, LightningStorm.class, SnowCoveredForest.class,
+        FaerieMacabre.class, Cinderbones.class, PanglacialShinobi.class, Entomb.class, GrizzlyBears.class})
 class PithingNeedleTest extends BaseCardTest {
 
     @Test
@@ -147,6 +157,66 @@ class PithingNeedleTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("can't be activated")
                 .hasMessageContaining("Pithing Needle");
+    }
+
+    @Test
+    @DisplayName("Blocks a named spell's ability on the stack")
+    void blocksStackAbilityOfNamedSpell() {
+        addReadyPithingNeedle(player1, "Lightning Storm");
+        LightningStorm storm = new LightningStorm();
+        harness.setHand(player1, List.of(storm));
+        harness.setHand(player2, List.of(new SnowCoveredForest()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castInstant(player1, 0, player2.getId());
+        harness.passPriority(player1);
+
+        assertThatThrownBy(() -> harness.activateStackAbility(player2, storm.getId(), 0, 0))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Pithing Needle");
+        harness.assertInHand(player2, "Snow-Covered Forest");
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCounterCount(CounterType.CHARGE)).isZero();
+    }
+
+    @Test
+    @DisplayName("Blocks a named card's hand ability that targets graveyards")
+    void blocksHandAbilityTargetingGraveyards() {
+        addReadyPithingNeedle(player1, "Faerie Macabre");
+        harness.setHand(player2, List.of(new FaerieMacabre()));
+        Card target = new Cinderbones();
+        harness.setGraveyard(player1, List.of(target));
+
+        assertThatThrownBy(() -> harness.activateHandAbilityWithGraveyardTargets(
+                player2, 0, List.of(target.getId())))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Pithing Needle");
+        harness.assertInHand(player2, "Faerie Macabre");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Blocks library ninjutsu of the named card")
+    void blocksLibraryNinjutsuOfNamedCard() {
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player2, new GrizzlyBears());
+        declareAttackers(List.of(0));
+        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
+        harness.clearPriorityPassed();
+        addReadyPithingNeedle(player2, "Panglacial Shinobi");
+        PanglacialShinobi shinobi = new PanglacialShinobi();
+        harness.setHand(player1, List.of(new Entomb()));
+        harness.setLibrary(player1, List.of(shinobi));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.castAndResolveInstant(player1, 0);
+
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNull();
+        assertThat(gd.playerBattlefields.get(player1.getId())).contains(attacker);
+        assertThat(gd.playerGraveyards.get(player1.getId())).contains(shinobi);
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(shinobi.getId()));
     }
 
     @Test

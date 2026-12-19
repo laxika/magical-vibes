@@ -1,6 +1,10 @@
 package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.cards.a.ArmoredArmadillo;
+import com.github.laxika.magicalvibes.cards.c.Cinderbones;
+import com.github.laxika.magicalvibes.cards.f.FaerieMacabre;
+import com.github.laxika.magicalvibes.cards.l.LightningStorm;
+import com.github.laxika.magicalvibes.cards.s.SnowCoveredForest;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.h.HordeOfNotions;
@@ -9,6 +13,7 @@ import com.github.laxika.magicalvibes.cards.m.MoongloveExtract;
 import com.github.laxika.magicalvibes.cards.s.Smokebraider;
 import com.github.laxika.magicalvibes.cards.s.StreetWraith;
 import com.github.laxika.magicalvibes.cards.p.ProdigalPyromancer;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -27,7 +32,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({RingsOfBrighthearth.class, ProdigalPyromancer.class, LlanowarElves.class, ArmoredArmadillo.class,
-        MoongloveExtract.class, HordeOfNotions.class, ImpelledGiant.class, HillGiant.class, Smokebraider.class, StreetWraith.class})
+        MoongloveExtract.class, HordeOfNotions.class, ImpelledGiant.class, HillGiant.class, Smokebraider.class, StreetWraith.class,
+        LightningStorm.class, SnowCoveredForest.class, FaerieMacabre.class, Cinderbones.class})
 class RingsOfBrighthearthTest extends BaseCardTest {
 
     @Test
@@ -309,5 +315,36 @@ class RingsOfBrighthearthTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         // 3 base, +3 from the original and +3 from the copy: the Hill Giant tapped for the original (CR 707.10).
         assertThat(gqs.getEffectivePower(gd, impelled)).isEqualTo(9);
+    }
+
+    @Test
+    @DisplayName("Activating Lightning Storm's ability on the stack triggers Rings")
+    void stackAbilityActivationTriggers() {
+        harness.addToBattlefield(player1, new RingsOfBrighthearth());
+        LightningStorm storm = new LightningStorm();
+        harness.setHand(player1, List.of(storm, new SnowCoveredForest()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castInstant(player1, 0, player2.getId());
+
+        harness.activateStackAbility(player1, storm.getId(), 0, 0);
+
+        assertThat(gd.stack).hasSize(3);
+        assertThat(gd.stack.getLast().getEntryType()).isEqualTo(StackEntryType.TRIGGERED_ABILITY);
+        assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Rings of Brighthearth");
+    }
+
+    @Test
+    @DisplayName("Activating Faerie Macabre triggers Rings")
+    void handAbilityWithGraveyardTargetsTriggers() {
+        harness.addToBattlefield(player1, new RingsOfBrighthearth());
+        harness.setHand(player1, List.of(new FaerieMacabre()));
+        Card target = new Cinderbones();
+        harness.setGraveyard(player2, List.of(target));
+
+        harness.activateHandAbilityWithGraveyardTargets(player1, 0, List.of(target.getId()));
+
+        assertThat(gd.stack).hasSize(2);
+        assertThat(gd.stack.getLast().getEntryType()).isEqualTo(StackEntryType.TRIGGERED_ABILITY);
+        assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Rings of Brighthearth");
     }
 }

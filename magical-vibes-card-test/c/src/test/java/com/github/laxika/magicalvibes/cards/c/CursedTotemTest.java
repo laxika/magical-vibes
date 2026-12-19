@@ -2,10 +2,12 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.a.AzimaetDrake;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.GreaterGargadon;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.r.RodOfRuin;
 import com.github.laxika.magicalvibes.cards.t.TitaniasSong;
 import com.github.laxika.magicalvibes.cards.w.WallOfRoots;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -14,11 +16,13 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({CursedTotem.class, AzimaetDrake.class, WallOfRoots.class, Forest.class,
-        LlanowarElves.class, RodOfRuin.class, TitaniasSong.class})
+        LlanowarElves.class, RodOfRuin.class, TitaniasSong.class, GreaterGargadon.class})
 class CursedTotemTest extends BaseCardTest {
 
     @Test
@@ -159,6 +163,23 @@ class CursedTotemTest extends BaseCardTest {
         harness.tapPermanent(player2, 0);
 
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.GREEN)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("Does not stop an ability of a creature card in exile")
+    void allowsAbilityOfCreatureCardInExile() {
+        addCursedTotem(player2);
+        GreaterGargadon gargadon = new GreaterGargadon();
+        harness.setHand(player1, List.of(gargadon));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.activateHandAbility(player1, 0, null);
+        Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+
+        harness.activateExiledAbility(player1, gargadon.getId());
+        harness.passBothPriorities();
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(forest);
+        assertThat(gd.exiledCardsWithCounter(CounterType.TIME)).containsEntry(gargadon.getId(), 9);
     }
 
     private Permanent addCursedTotem(Player player) {

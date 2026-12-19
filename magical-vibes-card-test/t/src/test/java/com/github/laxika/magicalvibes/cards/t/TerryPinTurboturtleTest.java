@@ -17,7 +17,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({TerryPinTurboturtle.class, BasiliskGate.class, GrizzlyBears.class, Humble.class, DreadWanderer.class})
+@CardUsed({TerryPinTurboturtle.class, BasiliskGate.class, GrizzlyBears.class, Humble.class, DreadWanderer.class,
+        TolariaWest.class})
 class TerryPinTurboturtleTest extends BaseCardTest {
 
     @Test
@@ -124,6 +125,23 @@ class TerryPinTurboturtleTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(wanderer);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(wanderer.getId()));
+    }
+
+    @Test
+    @DisplayName("Transmute can be activated at instant speed")
+    void permitsTransmuteDuringOpponentsTurn() {
+        harness.addToBattlefield(player1, new TerryPinTurboturtle());
+        harness.setHand(player1, List.of(new TolariaWest()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        harness.activateHandAbility(player1, 0, null);
+
+        assertThat(gd.stack).hasSize(1);
+        harness.assertInGraveyard(player1, "Tolaria West");
     }
 
     private Permanent addCreatureReady(com.github.laxika.magicalvibes.model.Player player) {
