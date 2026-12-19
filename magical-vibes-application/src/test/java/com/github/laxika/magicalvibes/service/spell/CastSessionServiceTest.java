@@ -2,6 +2,10 @@ package com.github.laxika.magicalvibes.service.spell;
 
 import com.github.laxika.magicalvibes.model.IfNotCast;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.d.DemonicCollusion;
+import com.github.laxika.magicalvibes.cards.d.Dismember;
+import com.github.laxika.magicalvibes.cards.r.ReapingTheRewards;
+import com.github.laxika.magicalvibes.cards.w.WhispersOfTheMuse;
 import com.github.laxika.magicalvibes.cards.b.BlessedAlliance;
 import com.github.laxika.magicalvibes.cards.c.CollectiveBrutality;
 import com.github.laxika.magicalvibes.cards.s.SolarTide;
@@ -141,7 +145,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         MagmaBurst.class, PhyrexianScuta.class, FieryJustice.class, MagmaOpus.class, BiogenicUpgrade.class,
         SunderingStroke.class, MythosOfVadrok.class, MeteorSwarm.class, ShatterskullSmashing.class,
         BloodbraidElf.class, FlamescrollCelebrant.class, KabiraTakedown.class, ValkiGodOfLies.class,
-        StokeTheFlames.class, Abrade.class, BonecrusherGiant.class, FireIce.class, ThinkTwice.class})
+        StokeTheFlames.class, Abrade.class, BonecrusherGiant.class, FireIce.class, ThinkTwice.class,
+        WhispersOfTheMuse.class, ReapingTheRewards.class, DemonicCollusion.class, Dismember.class})
 @DisplayName("Cast session")
 class CastSessionServiceTest extends BaseCardTest {
 
@@ -3453,6 +3458,292 @@ class CastSessionServiceTest extends BaseCardTest {
     }
 
     @Nested
+    @DisplayName("Buyback")
+    class Buyback {
+
+        @org.junit.jupiter.api.BeforeEach
+        void player1HasPriorityInTheirMainPhase() {
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.clearPriorityPassed();
+        }
+
+        private void beginFromHand(Card card) {
+            harness.setHand(player1, List.of(card));
+            GameTestEngineContext.get().getBean(com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService
+                    .class).beginCast(gd, player1, BeginCastRequest.fromHand(0));
+        }
+
+        @Test
+        @DisplayName("A begun cast asks whether its buyback is paid; paid, the spell returns to its owner's hand")
+        void paidBuybackReturnsTheSpellToHand() {
+            Card whispers = new WhispersOfTheMuse();
+            harness.setLibrary(player1, List.of(new Mountain()));
+            harness.addMana(player1, ManaColor.BLUE, 6);
+
+            beginFromHand(whispers);
+            assertThat(harness.optionLabels(player1))
+                    .containsExactly("Pay the buyback cost ({5})", "Don't pay the buyback cost");
+            harness.handleListChoice(player1, "Pay the buyback cost ({5})");
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isBuyback()).isTrue());
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+            harness.passBothPriorities();
+
+            assertThat(gd.playerHands.get(player1.getId())).contains(whispers).hasSize(2);
+            assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(whispers);
+        }
+
+        @Test
+        @DisplayName("Declined, its buyback isn't paid and the spell goes to its owner's graveyard")
+        void declinedBuybackGoesToTheGraveyard() {
+            Card whispers = new WhispersOfTheMuse();
+            harness.setLibrary(player1, List.of(new Mountain()));
+            harness.addMana(player1, ManaColor.BLUE, 6);
+
+            beginFromHand(whispers);
+            harness.handleListChoice(player1, "Don't pay the buyback cost");
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isBuyback()).isFalse());
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(5);
+            harness.passBothPriorities();
+
+            assertThat(gd.playerGraveyards.get(player1.getId())).contains(whispers);
+        }
+
+        @Test
+        @DisplayName("A buyback its caster's mana can't pay beside the spell isn't offered")
+        void unaffordableBuybackIsNotOffered() {
+            Card whispers = new WhispersOfTheMuse();
+            harness.setLibrary(player1, List.of(new Mountain()));
+            harness.addMana(player1, ManaColor.BLUE, 5);
+
+            beginFromHand(whispers);
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isBuyback()).isFalse());
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(4);
+        }
+
+        @Test
+        @DisplayName("A begun cast's buyback question names the cast's buyback step")
+        void promptNamesTheBuybackStep() {
+            harness.setLibrary(player1, List.of(new Mountain()));
+            harness.addMana(player1, ManaColor.BLUE, 6);
+
+            beginFromHand(new WhispersOfTheMuse());
+
+            Object projected = GameTestEngineContext.get().getBean(InteractionPromptProjectionRegistry.class)
+                    .project(gd, gd.interaction.activeInteraction(), player1.getId()).orElseThrow();
+            assertThat(((InteractionPromptMessage) projected).cast().step()).isEqualTo("BUYBACK");
+        }
+
+        @Test
+        @DisplayName("A sacrifice buyback is offered, and once paid the costs step asks which land is sacrificed")
+        void sacrificeBuybackAsksItsLand() {
+            Card reaping = new ReapingTheRewards();
+            Permanent sacrificed = harness.addToBattlefieldAndReturn(player1, new Forest());
+            Permanent kept = harness.addToBattlefieldAndReturn(player1, new Forest());
+            harness.addMana(player1, ManaColor.WHITE, 1);
+
+            beginFromHand(reaping);
+            assertThat(harness.optionLabels(player1))
+                    .containsExactly("Pay the buyback cost (sacrifice a land)", "Don't pay the buyback cost");
+            harness.handleListChoice(player1, "Pay the buyback cost (sacrifice a land)");
+            PendingInteraction.MultiPermanentChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+            assertThat(choice.validIds()).containsExactlyInAnyOrder(sacrificed.getId(), kept.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(sacrificed.getId()));
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isBuyback()).isTrue());
+            assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(kept);
+            harness.passBothPriorities();
+            assertThat(gd.playerHands.get(player1.getId())).containsExactly(reaping);
+        }
+
+        @Test
+        @DisplayName("A sacrifice buyback its caster has no land for isn't offered")
+        void unpayableSacrificeBuybackIsNotOffered() {
+            harness.addMana(player1, ManaColor.WHITE, 1);
+
+            beginFromHand(new ReapingTheRewards());
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isBuyback()).isFalse());
+        }
+
+        @Test
+        @DisplayName("A discard buyback paid asks which two cards of the hand are discarded, the card cast aside")
+        void discardBuybackAsksItsCards() {
+            Card collusion = new DemonicCollusion();
+            Card first = new Mountain();
+            Card second = new Shock();
+            Card kept = new Forest();
+            harness.setHand(player1, List.of(first, collusion, second, kept));
+            harness.addMana(player1, ManaColor.BLACK, 5);
+
+            GameTestEngineContext.get().getBean(com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService
+                    .class).beginCast(gd, player1, BeginCastRequest.fromHand(1));
+            harness.handleListChoice(player1, "Pay the buyback cost (discard 2 cards)");
+            PendingInteraction.MultiGraveyardChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+            assertThat(choice.validCardIds()).containsExactly(first.getId(), second.getId(), kept.getId());
+            harness.handleMultipleCardsChosen(player1, List.of(second.getId(), kept.getId()));
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard()).isSameAs(collusion);
+                assertThat(entry.isBuyback()).isTrue();
+            });
+            assertThat(gd.playerHands.get(player1.getId())).containsExactly(first);
+            assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyInAnyOrder(second, kept);
+        }
+
+        @Test
+        @DisplayName("A free cast an effect makes is offered the buyback too, and pays only the buyback")
+        void freeCastPaysBuybackAlone() {
+            Card whispers = exiled(new WhispersOfTheMuse());
+            harness.addMana(player1, ManaColor.COLORLESS, 5);
+
+            cast(whispers, FOR_MANA_COST.forGeneric(0));
+            harness.handleListChoice(player1, "Pay the buyback cost ({5})");
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isBuyback()).isTrue());
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+    }
+
+    @Nested
+    @DisplayName("Phyrexian mana")
+    class PhyrexianMana {
+
+        @org.junit.jupiter.api.BeforeEach
+        void player1HasPriorityInTheirMainPhase() {
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.clearPriorityPassed();
+        }
+
+        private void beginFromHand(Card card) {
+            harness.setHand(player1, List.of(card));
+            GameTestEngineContext.get().getBean(com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService
+                    .class).beginCast(gd, player1, BeginCastRequest.fromHand(0));
+        }
+
+        @Test
+        @DisplayName("A begun cast asks how many Phyrexian symbols to pay with life; each takes 2 life and no mana")
+        void payingLifeForEverySymbol() {
+            Card dismember = new Dismember();
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+            beginFromHand(dismember);
+            PendingInteraction.XValueChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class);
+            assertThat(choice.minValue()).isZero();
+            assertThat(choice.maxValue()).isEqualTo(2);
+            Object projected = GameTestEngineContext.get().getBean(InteractionPromptProjectionRegistry.class)
+                    .project(gd, choice, player1.getId()).orElseThrow();
+            assertThat(((InteractionPromptMessage) projected).cast().step()).isEqualTo("PHYREXIAN");
+            harness.handleXValueChosen(player1, 2);
+            harness.handlePermanentChosen(player1, bears.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(dismember));
+            assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(16);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("Paying one symbol with life pays the other with its coloured mana")
+        void payingLifeForOneSymbol() {
+            Card dismember = new Dismember();
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            harness.addMana(player1, ManaColor.BLACK, 2);
+
+            beginFromHand(dismember);
+            harness.handleXValueChosen(player1, 1);
+            harness.handlePermanentChosen(player1, bears.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(dismember));
+            assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(18);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("Paying no symbol with life pays them all with mana, even when the mana could pay life instead")
+        void payingNoLife() {
+            Card dismember = new Dismember();
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            harness.addMana(player1, ManaColor.BLACK, 3);
+
+            beginFromHand(dismember);
+            harness.handleXValueChosen(player1, 0);
+            harness.handlePermanentChosen(player1, bears.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(dismember));
+            assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("Its caster's life caps the symbols offered: with 3 life, one (CR 119.4)")
+        void lifeCapsTheSymbols() {
+            harness.setLife(player1, 3);
+            harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            harness.addMana(player1, ManaColor.BLACK, 3);
+
+            beginFromHand(new Dismember());
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue()).isOne();
+        }
+
+        @Test
+        @DisplayName("A caster with under 2 life isn't asked, and pays every symbol with mana")
+        void underTwoLifeIsNotAsked() {
+            Card dismember = new Dismember();
+            harness.setLife(player1, 1);
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            harness.addMana(player1, ManaColor.BLACK, 3);
+
+            beginFromHand(dismember);
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class)).isNull();
+            harness.handlePermanentChosen(player1, bears.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(dismember));
+            assertThat(gd.playerLifeTotals.get(player1.getId())).isOne();
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("A cast without paying its mana cost isn't asked about its Phyrexian symbols, and pays no life")
+        void freeCastIsNotAsked() {
+            Card dismember = exiled(new Dismember());
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+
+            cast(dismember, FOR_MANA_COST.forGeneric(0));
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class)).isNull();
+            harness.handlePermanentChosen(player1, bears.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(dismember));
+            assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(20);
+        }
+
+        @Test
+        @DisplayName("A cast an effect makes for the card's mana cost asks the Phyrexian symbols like a begun one")
+        void resolutionCastForItsManaCostIsAsked() {
+            Card dismember = exiled(new Dismember());
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+            cast(dismember, FOR_MANA_COST);
+            harness.handleXValueChosen(player1, 2);
+            harness.handlePermanentChosen(player1, bears.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(dismember));
+            assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(16);
+        }
+    }
+
+    @Nested
     @DisplayName("Casts a player begins")
     class PlayerBegunCasts {
 
@@ -3560,6 +3851,28 @@ class CastSessionServiceTest extends BaseCardTest {
 
             assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isKicked()).isTrue());
             assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("A discard cost of a card begun from hand discards the cards chosen, the card cast left aside")
+        void discardCostFromHand() {
+            Card reunion = new CatharticReunion();
+            Card first = new Mountain();
+            Card second = new Shock();
+            Card kept = new Forest();
+            harness.setHand(player1, List.of(first, reunion, second, kept));
+            harness.setLibrary(player1, List.of(new Mountain(), new Mountain(), new Mountain()));
+            harness.addMana(player1, ManaColor.RED, 2);
+
+            begin(BeginCastRequest.fromHand(1));
+            PendingInteraction.MultiGraveyardChoice choice =
+                    gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+            assertThat(choice.validCardIds()).containsExactly(first.getId(), second.getId(), kept.getId());
+            harness.handleMultipleCardsChosen(player1, List.of(second.getId(), kept.getId()));
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(reunion));
+            assertThat(gd.playerHands.get(player1.getId())).containsExactly(first);
+            assertThat(gd.playerGraveyards.get(player1.getId())).containsExactlyInAnyOrder(second, kept);
         }
 
         @Test

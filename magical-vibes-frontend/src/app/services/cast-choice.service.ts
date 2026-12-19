@@ -1,0 +1,285 @@
+import { Injectable, signal } from '@angular/core';
+import {
+  AlternativeCostView, BeginCastMessage, Card, CastInProgress, CastPermissionView, MessageType, PlayCardMessage,
+  WebsocketService
+} from './websocket.service';
+
+/** The alternativeCostId that pays the mana cost, declining a free cast (the server's HandAlternativeCost.MANA_COST_ID). */
+export const MANA_COST_ALTERNATIVE_ID = 'mana-cost';
+
+/** The id of a card's printed alternative cost (the server's HandAlternativeCost.PRINTED_ID). */
+const PRINTED_ALTERNATIVE_ID = 'printed';
+
+/** The fields of a BEGIN_CAST message beyond its type: the card, where it is cast from and the way it is cast. */
+export type CastWayFields = Omit<BeginCastMessage, 'type'>;
+
+/**
+ * One way the player may begin casting a card, as its button reads: `begin` the BEGIN_CAST fields it adds to the
+ * card's zone, or `play` a PLAY_CARD request for a special action or a face-down cast the server makes in one go
+ * (plotting, a face-down cast), or `face` an Adventure whose own ways are offered next.
+ */
+export interface CastWay {
+  label: string;
+  begin?: Partial<CastWayFields>;
+  play?: Partial<PlayCardMessage>;
+  face?: { card: Card; fields: Partial<CastWayFields> };
+}
+
+/** The ways offered for the card the player clicked, before its cast begins. */
+export interface CastWayChoice {
+  cardName: string;
+  ways: CastWay[];
+}
+
+/**
+ * Begins the player's casts and follows them. A click names the card and its zone; when the card can be cast more
+ * than one way (an alternative cost, an Adventure, a free cast, one of several graveyard permissions) the player
+ * picks the way first, as it restricts every later choice (CR 601.2b). The cast then begins with a BEGIN_CAST
+ * message and the server asks each of its choices in turn through ordinary interaction prompts, whose `cast` names
+ * the spell being cast ({@link castInProgress}); a CANCEL_CAST gives it up while the prompt says it may be
+ * (CR 734.1).
+ */
+@Injectable({ providedIn: 'root' })
+export class CastChoiceService {
+
+  constructor(private websocketService: WebsocketService) {}
+
+  /** The ways offered for the card being cast, or null when no way is being chosen. */
+  readonly wayChoice = signal<CastWayChoice | null>(null);
+
+  /** The cast the prompt on screen asks a question of, or null when none is. */
+  readonly castInProgress = signal<CastInProgress | null>(null);
+
+  /** The zone fields of the card whose way is being chosen. */
+  private origin: CastWayFields = { cardIndex: 0 };
+
+  reset(): void {
+    this.wayChoice.set(null);
+    this.castInProgress.set(null);
+    this.origin = { cardIndex: 0 };
+  }
+
+  /** Casts the card at `index` of the player's hand. */
+  castFromHand(index: number, card: Card): void {
+    this.offer(card, { cardIndex: index }, true);
+  }
+
+  /** Casts the card at `index` of the revealed hand of `ownerId` (Sen Triplets). */
+  castFromOpponentHand(index: number, ownerId: string, card: Card): void {
+    this.offer(card, { cardIndex: index, handOwnerId: ownerId }, false);
+  }
+
+  /** Casts a card from the command zone. */
+  castFromCommandZone(card: Card): void {
+    if (!card.id) return;
+    this.offer(card, { cardIndex: 0, commandCardId: card.id }, false);
+  }
+
+  /** Casts a card the server marked playable from exile or outside the game, named by its id. */
+  castFromExile(card: Card): void {
+    if (!card.id) return;
+    const origin: CastWayFields = { cardIndex: 0, fromExileCardId: card.id };
+    if (card.castAsAdventure) origin.adventure = true;
+    if (card.hasFlashforward) origin.alternateCost = true;
+    this.offer(card, origin, false);
+  }
+
+  /** Casts the top card of a library, the viewer's own or the one `card.libraryOwnerId` names. */
+  castFromLibraryTop(card: Card): void {
+    const origin: CastWayFields = { cardIndex: 0, fromLibraryTop: true };
+    if (card.libraryOwnerId) origin.libraryOwnerId = card.libraryOwnerId;
+    if (card.castAsAdventure) origin.adventure = true;
+    this.offer(card, origin, false);
+  }
+
+  /** Casts the card at `index` of the player's graveyard through a permission, asking which when it has several. */
+  castFromGraveyard(index: number, card: Card | undefined): void {
+    this.origin = { cardIndex: index, flashback: true };
+    const permissions = card?.castPermissions ?? [];
+    if (permissions.length > 1 && card) {
+      this.wayChoice.set({
+        cardName: card.name,
+        ways: permissions.map(permission => ({
+          label: permissionLabel(permission), begin: { castPermissionId: permission.id }
+        }))
+      });
+      return;
+    }
+    this.begin({});
+  }
+
+  chooseWay(way: CastWay): void {
+    if (!this.wayChoice()) return;
+    if (way.face) {
+      this.offerWays(way.face.card, way.face.fields, false, false);
+      return;
+    }
+    this.wayChoice.set(null);
+    if (way.play) {
+      this.websocketService.send({
+        type: MessageType.PLAY_CARD, ...this.origin, targetId: null, ...way.play
+      } as PlayCardMessage);
+      return;
+    }
+    this.begin(way.begin ?? {});
+  }
+
+  cancelWayChoice(): void {
+    this.wayChoice.set(null);
+  }
+
+  /** Whether the cast on screen may be given up now. */
+  get canCancelCast(): boolean {
+    return this.castInProgress()?.cancellable === true;
+  }
+
+  /** Gives up the cast on screen: a begun cast is reversed, an optional resolution cast declined (CR 734.1). */
+  cancelCast(): boolean {
+    if (!this.canCancelCast) return false;
+    this.websocketService.send({ type: MessageType.CANCEL_CAST });
+    this.castInProgress.set(null);
+    return true;
+  }
+
+  /** Records the cast the prompt just shown asks a question of, null for a prompt that asks none. */
+  onPrompt(cast: CastInProgress | null | undefined): void {
+    this.castInProgress.set(cast ?? null);
+  }
+
+  /** The prompt on screen was answered: the cast's next question, if any, arrives as a new prompt. */
+  onAnswered(): void {
+    this.castInProgress.set(null);
+  }
+
+  /** Whether the cast on screen is waiting on its payment, while its caster may activate mana abilities (CR 601.2g). */
+  get payingForCast(): boolean {
+    return this.castInProgress()?.step === 'PAYMENT';
+  }
+
+  /** Whether `card` is the card whose cast the prompt on screen asks a question of. */
+  isCastCard(card: Card | null | undefined): boolean {
+    const cast = this.castInProgress()?.card;
+    return !!card?.id && !!cast?.id && cast.id === card.id;
+  }
+
+  /** Offers the ways `card` can be cast from the zone `origin` names, or begins its cast when it has only one. */
+  private offer(card: Card, origin: CastWayFields, ownHand: boolean): void {
+    this.origin = origin;
+    this.offerWays(card, {}, ownHand, true);
+  }
+
+  private offerWays(card: Card, fields: Partial<CastWayFields>, ownHand: boolean, withAdventures: boolean): void {
+    const ways = castWays(card, fields, ownHand, withAdventures);
+    if (ways.length === 1 && !ways[0].face) {
+      this.wayChoice.set({ cardName: card.name, ways });
+      this.chooseWay(ways[0]);
+      return;
+    }
+    this.wayChoice.set({ cardName: card.name, ways });
+  }
+
+  private begin(fields: Partial<CastWayFields>): void {
+    this.websocketService.send({ type: MessageType.BEGIN_CAST, ...this.origin, ...fields } as BeginCastMessage);
+  }
+}
+
+/**
+ * The ways `card` can be cast, each adding `fields` to its zone's: its mana cost, or the free cast it is offered and
+ * its mana cost as the alternative (CR 118.9); each alternative cost it lists by id; plotting and a face-down cast
+ * from the owner's hand as the special action and the cast they are (CR 116.2k, 702.37c); and, when
+ * `withAdventures`, its Adventures, whose own ways follow (CR 716.3).
+ */
+export function castWays(card: Card, fields: Partial<CastWayFields>, ownHand: boolean,
+                         withAdventures: boolean): CastWay[] {
+  const ways: CastWay[] = [];
+  const cost = card.manaCost ? ` ${card.manaCost}` : '';
+  if (card.freeCastOffered || (card.freeCastOfferedFaces?.length ?? 0) > 0) {
+    ways.push({ label: 'Without paying its mana cost', begin: { ...fields } });
+    ways.push({ label: `Pay its mana cost${cost}`, begin: { ...fields, alternativeCostId: MANA_COST_ALTERNATIVE_ID } });
+  } else {
+    ways.push({ label: `Pay mana${cost}`, begin: { ...fields } });
+  }
+  const options = card.alternativeCosts ?? [];
+  for (const option of options) {
+    if (option.id === PRINTED_ALTERNATIVE_ID && card.keywords?.includes('PLOT')) {
+      if (ownHand && !fields.adventure) {
+        ways.push({ label: `Plot${option.manaCost ? ' ' + option.manaCost : ''}`, play: { plot: true } });
+      }
+    } else if (option.id === PRINTED_ALTERNATIVE_ID && card.keywords?.includes('MORPH')) {
+      ways.push({ label: alternativeCostText(option), play: { alternateCost: true, morph: true, alternativeCostId: option.id } });
+    } else {
+      ways.push({ label: alternativeCostText(option), begin: { ...fields, alternativeCostId: option.id } });
+    }
+  }
+  if (options.length === 0 && card.hasAlternateCastingCost) {
+    if (card.keywords?.includes('PLOT')) {
+      if (ownHand) ways.push({ label: `Plot${card.alternateCostManaCost ? ' ' + card.alternateCostManaCost : ''}`, play: { plot: true } });
+    } else if (card.keywords?.includes('MORPH')) {
+      ways.push({ label: 'Cast face down', play: { alternateCost: true, morph: true } });
+    } else {
+      ways.push({ label: 'Pay its alternative cost', begin: { ...fields, alternateCost: true } });
+    }
+  }
+  if (withAdventures && card.adventure) {
+    ways.push({
+      label: `Cast ${card.adventure.name} (Adventure)${card.adventure.manaCost ? ' ' + card.adventure.manaCost : ''}`,
+      face: { card: card.adventure, fields: { ...fields, adventure: true } }
+    });
+  }
+  if (withAdventures && card.grantedAdventure) {
+    const granted = card.grantedAdventure;
+    ways.push({
+      label: `Cast ${granted.name} (Adventure)${granted.manaCost ? ' ' + granted.manaCost : ''}`,
+      face: { card: granted, fields: { ...fields, adventure: true, grantedAdventure: true } }
+    });
+  }
+  return ways;
+}
+
+/** What paying `option` takes, for its button: its name, mana, life, energy and the objects it uses. */
+export function alternativeCostText(option: AlternativeCostView): string {
+  const parts: string[] = [option.label];
+  if (option.manaCost) parts.push(option.manaCost);
+  if (option.lifePayment > 0) parts.push(`pay ${option.lifePayment} life`);
+  if ((option.energyPayment ?? 0) > 0) parts.push(`pay ${option.energyPayment} energy`);
+  if (option.sacrificeCount > 0) parts.push(`sacrifice ${option.sacrificeCount}`);
+  if (option.tapCount > 0) parts.push(`tap ${option.tapCount}`);
+  if (option.returnCount > 0) parts.push(`return ${option.returnCount}`);
+  if (option.exileHandCount > 0) {
+    const verb = option.revealsHandCard ? 'reveal' : option.discardsHandCard ? 'discard' : 'exile';
+    parts.push(`${verb} ${option.exileHandLabel || 'a card'} from hand`);
+  }
+  if ((option.collectEvidenceAmount ?? 0) > 0) parts.push(`collect evidence ${option.collectEvidenceAmount}`);
+  if (option.requiresTarget) parts.push('enchanting a creature');
+  return parts.join(', ');
+}
+
+/** What the step a cast prompt asks reads as beside the spell's name (a `CastInProgress.step`). */
+export function castStepLabel(step: string): string {
+  switch (step) {
+    case 'FACE': return 'choose which face to cast';
+    case 'MODES': return 'choose its modes';
+    case 'COST_WAY': return 'choose how to pay an additional cost';
+    case 'KICKER': return 'kicker';
+    case 'BUYBACK': return 'buyback';
+    case 'REPEATS': return 'choose how many times to pay its additional costs';
+    case 'X': return 'choose X';
+    case 'PHYREXIAN': return 'choose how to pay its Phyrexian mana';
+    case 'TARGETS': return 'choose its targets';
+    case 'COSTS': return 'choose what pays its costs';
+    case 'REVEAL': return 'choose a card to reveal';
+    case 'DELVE': return 'delve';
+    case 'CONVOKE': return 'convoke';
+    case 'PAYMENT': return 'activate mana abilities, then pay';
+    case 'COUNTER_TYPE': return 'choose the counters to remove';
+    case 'ALTERNATIVE_COST': return 'choose which cost to pay';
+    case 'COST_OBJECT': return 'choose what pays its cost';
+    case 'GRAVEYARD_TARGETS': return 'choose its graveyard targets';
+    case 'DEATH_REPLACEMENT': return 'a sacrificed permanent\'s replacement';
+    default: return step.toLowerCase().replace(/_/g, ' ');
+  }
+}
+
+function permissionLabel(permission: CastPermissionView): string {
+  return permission.manaCost ? `${permission.label} ${permission.manaCost}` : permission.label;
+}

@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CastSource;
+import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
@@ -37,6 +38,7 @@ import com.github.laxika.magicalvibes.model.effect.ChooseXValueCost;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.BeholdAndExileCost;
 import com.github.laxika.magicalvibes.model.effect.BeholdCost;
+import com.github.laxika.magicalvibes.model.effect.BuybackEffect;
 import com.github.laxika.magicalvibes.model.effect.CasualtyCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseCreatureOrRevealCreatureCardCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseCreatureOrWarpedCardCost;
@@ -107,8 +109,9 @@ import java.util.function.Predicate;
 /**
  * Asks the caster of a cast whose {@link CastRequest} leaves steps open ({@link CastRequest#openSteps}) for each of
  * them, in the order a cast announces them (CR 601.2b, 601.2c): its face before the card moves (CR 712.8b), then its
- * modes, whether it pays its kicker, how many times it pays its repeatable additional costs, its X, its targets, the
- * card it reveals for an additional cost, and the cards it exiles for delve once its total cost is known
+ * modes, whether it pays its kicker and its buyback, how many times it pays its repeatable additional costs, its X,
+ * how many Phyrexian mana symbols it pays with life, its targets, the card it reveals for an additional cost, and the
+ * cards it exiles for delve once its total cost is known
  * (CR 702.66b). A step that doesn't apply to the face cast closes without
  * a question, and so does one with a single legal answer, other than a target. Each question offers only the legal
  * answers; the answer closes the step and the cast is made again with it ({@link CastSessionService}).
@@ -767,13 +770,15 @@ public class CastAnnouncer {
     }
 
     /**
-     * Announces whether the spell pays its kicker, its X and its targets (CR 601.2b, 601.2c), once the cost it pays
-     * is known. Does nothing when none is open; otherwise the cast stops, to ask the first that has a choice to make,
-     * or, when none has, to be made again with each closed.
+     * Announces whether the spell pays its kicker and its buyback, its X, how many of its Phyrexian mana symbols it
+     * pays with life and its targets (CR 601.2b, 601.2c), once the cost it pays is known. Does nothing when none is
+     * open; otherwise the cast stops, to ask the first that has a choice to make, or, when none has, to be made again
+     * with each closed.
      *
      * @param faceDown     whether the card is cast face down, without its kicker
-     * @param paysManaCost whether the cast pays {@code face}'s mana cost: its X is announced then (CR 107.3b);
-     *                     a kicker is announced either way, an additional cost (CR 702.33a)
+     * @param paysManaCost whether the cast pays {@code face}'s mana cost: its X and how its Phyrexian mana symbols
+     *                     are paid are announced then (CR 107.3b, 601.2b); a kicker or a buyback is announced either
+     *                     way, an additional cost (CR 702.27a, 702.33a)
      * @param xPrice       the price that includes {X} a resolution cast pays instead of the mana cost (a miracle,
      *                     madness or suspend cost), whose X is announced instead (CR 107.3b, 601.2b); {@code null} for
      *                     none
@@ -783,7 +788,8 @@ public class CastAnnouncer {
     void announceCosts(GameData gameData, UUID playerId, Zone zone, Card physicalCard, Card face,
                        CastRequest request, boolean faceDown, boolean paysManaCost, String xPrice) {
         if (!request.isOpen(CastStep.COST_WAY) && !request.isOpen(CastStep.KICKER)
-                && !request.isOpen(CastStep.REPEATS) && !request.isOpen(CastStep.X)
+                && !request.isOpen(CastStep.BUYBACK) && !request.isOpen(CastStep.REPEATS)
+                && !request.isOpen(CastStep.X) && !request.isOpen(CastStep.PHYREXIAN)
                 && !request.isOpen(CastStep.TARGETS) && !request.isOpen(CastStep.COSTS)
                 && !request.isOpen(CastStep.REVEAL) && !request.isOpen(CastStep.DELVE)
                 && !request.isOpen(CastStep.CONVOKE)) {
@@ -799,6 +805,14 @@ public class CastAnnouncer {
                 askKicker(gameData, playerId, face, kicker, request);
             }
             request = request.answering(CastStep.KICKER);
+        }
+        if (request.isOpen(CastStep.BUYBACK)) {
+            BuybackEffect buyback = CastCosts.buybackOf(face);
+            if (!faceDown && buyback != null && !request.buyback()
+                    && offersBuyback(gameData, playerId, zone, physicalCard, face, buyback, request.kicked())) {
+                askBuyback(gameData, playerId, face, buyback, request);
+            }
+            request = request.answering(CastStep.BUYBACK);
         }
         if (request.isOpen(CastStep.REPEATS)) {
             RepeatQuestion repeat = repeatQuestion(gameData, playerId, zone, physicalCard.getId(), face, request,
@@ -860,6 +874,9 @@ public class CastAnnouncer {
             } else {
                 request = request.answering(CastStep.X);
             }
+        }
+        if (request.isOpen(CastStep.PHYREXIAN)) {
+            request = announcePhyrexian(gameData, playerId, face, request, paysManaCost);
         }
         if (request.isOpen(CastStep.TARGETS)) {
             Card prepared = face.createRuntimeCopy();
@@ -1554,16 +1571,19 @@ public class CastAnnouncer {
     }
 
     /**
-     * The places of {@code cardIds} in {@code cast}'s caster's graveyard or hand ({@code zone}) without the card cast.
+     * The places of {@code cardIds} in {@code cast}'s caster's graveyard or hand ({@code zone}) without the card cast,
+     * except in the hand a player casts it from themself, whose cost cards the cast counts with it still there
+     * ({@code SpellCastingService}'s hand cost index).
      *
      * @throws IllegalStateException when a card is no longer there
      */
     private static List<Integer> zoneIndices(GameData gameData, GameData.SpellCastReplay cast, Zone zone,
                                              List<UUID> cardIds) {
         UUID playerId = cast.player().getId();
+        boolean countsCastCard = zone == Zone.HAND && cast.castSource() == null;
         List<Card> cards = (zone == Zone.HAND ? gameData.playerHands : gameData.playerGraveyards)
                 .getOrDefault(playerId, List.of()).stream()
-                .filter(card -> !card.getId().equals(cast.castCardId())).toList();
+                .filter(card -> countsCastCard || !card.getId().equals(cast.castCardId())).toList();
         List<Integer> indices = new ArrayList<>();
         for (UUID cardId : cardIds) {
             int index = -1;
@@ -1931,7 +1951,7 @@ public class CastAnnouncer {
                                             Card face, CastRequest request, boolean paysManaCost, String xPrice) {
         request = announceCostChoices(gameData, playerId, face, request);
         List<CastCosts.PayableCost> parts = new ArrayList<>(castCosts.additionalCosts(gameData, playerId, face));
-        parts.addAll(castCosts.optionalCosts(gameData, face, request.kicked(), false,
+        parts.addAll(castCosts.optionalCosts(gameData, face, request.kicked(), request.buyback(),
                 request.repeatedAdditionalCosts()));
         for (CastCosts.PayableCost part : parts) {
             CostKey key = part.key();
@@ -1946,6 +1966,10 @@ public class CastAnnouncer {
             }
             if (key.group() == CostKey.Group.KICKER && part.cost() instanceof KickerEffect kicker) {
                 request = announceKickerObjects(gameData, playerId, physicalCard, face, request, part, kicker);
+                continue;
+            }
+            if (key.group() == CostKey.Group.BUYBACK && part.cost() instanceof BuybackEffect buyback) {
+                request = announceBuybackObjects(gameData, playerId, physicalCard, face, request, part, buyback);
                 continue;
             }
             if (!(part.cost() instanceof CostEffect cost)) {
@@ -2049,6 +2073,43 @@ public class CastAnnouncer {
         CastRequest asked = request;
         throw new CastStepStop(asked, cast -> playerInputService.beginMultiPermanentChoice(gameData, playerId,
                 candidates, count, new MultiPermanentChoiceContext.CastStepCosts(cast, key, count), prompt));
+    }
+
+    /**
+     * Names or asks the objects {@code part}, a cost of the buyback the cast {@code request} pays, takes (CR 702.27a,
+     * 601.2h): the permanents it sacrifices, among those its caster controls that could pay it, or the cards of their
+     * hand it discards. The objects are named unasked when only they could pay it; a random discard names none.
+     *
+     * @return the request with the objects named
+     * @throws CastStepStop when its caster is asked
+     * @throws IllegalStateException when the buyback can't be paid
+     */
+    private CastRequest announceBuybackObjects(GameData gameData, UUID playerId, Card physicalCard, Card face,
+                                               CastRequest request, CastCosts.PayableCost part, BuybackEffect buyback) {
+        CostKey key = part.key();
+        int count = part.count();
+        String forBuyback = " for the buyback of " + face.getName() + ".";
+        if (part.action() == CostAction.DISCARD) {
+            List<Card> candidates = additionalSpellCostService.costCardCandidates(gameData, playerId,
+                    physicalCard.getId(), new DiscardCardTypeCost(null, "card", count));
+            return askCostCards(gameData, playerId, face, request, key, new CardCostQuestion(Zone.HAND, candidates,
+                    count, count, null, "Choose " + (count == 1 ? "a card" : count + " cards") + " to discard"
+                    + forBuyback));
+        }
+        SacrificePermanentCost sacrifice = count > 1
+                ? SacrificePermanentCost.of(count, buyback.sacrificePredicate(), buyback.sacrificeDescription())
+                : new SacrificePermanentCost(buyback.sacrificePredicate(), buyback.sacrificeDescription());
+        List<UUID> candidates = additionalSpellCostService.costPermanentCandidates(gameData, playerId, sacrifice);
+        if (candidates.size() < count) {
+            throw new IllegalStateException("The buyback of " + face.getName() + " can't be paid");
+        }
+        if (candidates.size() == count) {
+            return request.toBuilder().pay(CostPayment.permanents(key, candidates)).build();
+        }
+        CastRequest asked = request;
+        throw new CastStepStop(asked, cast -> playerInputService.beginMultiPermanentChoice(gameData, playerId,
+                candidates, count, new MultiPermanentChoiceContext.CastStepCosts(cast, key, count),
+                "Choose " + buyback.sacrificeDescription() + " to sacrifice" + forBuyback));
     }
 
     /**
@@ -2817,6 +2878,96 @@ public class CastAnnouncer {
                         new ArrayList<>(answers.keySet()), "Pay the kicker cost of " + face.getName() + "?")));
     }
 
+    /** Stops the cast to ask whether {@code face}'s {@code buyback} cost is paid (CR 601.2b, 702.27a). */
+    private void askBuyback(GameData gameData, UUID playerId, Card face, BuybackEffect buyback, CastRequest request) {
+        Map<String, Integer> answers = new LinkedHashMap<>();
+        answers.put("Pay the buyback cost (" + CastPayability.buybackWords(buyback) + ")", 1);
+        answers.put("Don't pay the buyback cost", 0);
+        throw new CastStepStop(request, cast -> interactionHandlerRegistry.begin(gameData,
+                new PendingInteraction.ColorChoice(playerId, null, null,
+                        new ChoiceContext.CastStepChoice(cast, CastStep.BUYBACK, face, answers, List.of()),
+                        new ArrayList<>(answers.keySet()), "Pay the buyback cost of " + face.getName() + "?")));
+    }
+
+    /**
+     * Whether the cast is offered {@code buyback} (CR 601.2b, 702.27a): its costs other than mana could be paid with
+     * what its caster has (the permanents it sacrifices, the cards it discards, the life it pays, CR 118.3); and its
+     * mana, with its buyback cost changes, could be paid beside the mana the cast pays otherwise ({@link #paidMana},
+     * its kicker's when {@code kicked}), spent as though of any type when the cast an effect makes lets it be
+     * (CR 609.4b).
+     */
+    private boolean offersBuyback(GameData gameData, UUID playerId, Zone zone, Card physicalCard, Card face,
+                                  BuybackEffect buyback, boolean kicked) {
+        if (!CastPayability.nonManaBuybackCosts(buyback).stream().allMatch(cost ->
+                additionalSpellCostService.alternativeSatisfiable(gameData, playerId, face, cost, true))) {
+            return false;
+        }
+        if (!buyback.hasManaCost()) {
+            return true;
+        }
+        CastSource source = gameData.castSourceOf(playerId);
+        String paid = paidMana(gameData, face, kicked, source, physicalCard.getId()) + buyback.cost();
+        Card costed = costed(physicalCard, face);
+        int spellModifier = castingCostService.getCastCostModifier(gameData, playerId, costed, 0, zone);
+        // The buyback's own cost changes, without the spell's reduction its generic mana couldn't absorb, which the
+        // spell's modifier already takes off the total here (CR 601.2f).
+        ManaCost ownManaCost = gameData.manaCostOf(face);
+        int buybackModifier = castingCostService.getBuybackCostModifier(gameData, playerId, face)
+                - Math.min(0, castingCostService.getCastCostModifier(gameData, playerId, face)
+                + (ownManaCost == null ? 0 : ownManaCost.getGenericCost()));
+        ManaPool potential = potentialManaService.buildManaWindowPool(gameData, playerId);
+        return new ManaCost(paid).canPay(potential, spendContext(gameData, playerId, potential, face, kicked,
+                source == null ? null : source.resolution()), 0, spellModifier + buybackModifier);
+    }
+
+    /**
+     * Announces how many of the Phyrexian mana symbols of {@code face}'s mana cost the cast pays with 2 life each
+     * rather than with mana ({@link CastStep#PHYREXIAN}, CR 601.2b, 107.4f): its black symbols count among them while
+     * its caster may pay life for black mana. Asked only when the cast pays that mana cost ({@code paysManaCost}) and
+     * the request doesn't announce it, from 0 to as many as its caster's life could pay for (CR 119.4); with only 0
+     * possible, 0 is announced unasked.
+     *
+     * @return the request with the step closed
+     * @throws CastStepStop when its caster is asked
+     */
+    private CastRequest announcePhyrexian(GameData gameData, UUID playerId, Card face, CastRequest request,
+                                          boolean paysManaCost) {
+        CastRequest answered = request.answering(CastStep.PHYREXIAN);
+        int symbols = paysManaCost && request.phyrexianLifeCount() == null
+                ? phyrexianSymbols(gameData, playerId, face) : 0;
+        if (symbols == 0) {
+            return answered;
+        }
+        boolean lifePayable = gameQueryService.canPlayerLoseLife(gameData, playerId)
+                && gameQueryService.canPayLifeForCosts(gameData, playerId);
+        int most = lifePayable ? Math.min(symbols, Math.max(0, gameData.getLife(playerId)) / 2) : 0;
+        if (most == 0) {
+            return answered.toBuilder().phyrexianLifeCount(0).build();
+        }
+        throw new CastStepStop(request, cast -> interactionHandlerRegistry.begin(gameData,
+                new PendingInteraction.XValueChoice(playerId, 0, most,
+                        GameText.builder()
+                                .text("Choose how many Phyrexian mana symbols to pay with 2 life each to cast ")
+                                .ref(FaceDownVisibility.ref(gameData, face)).text(".").build(),
+                        GameText.of(FaceDownVisibility.ref(gameData, face)), false, null, null, null, false, null,
+                        new ChoiceContext.CastStepChoice(cast, CastStep.PHYREXIAN, face, Map.of(), List.of()))));
+    }
+
+    /**
+     * The Phyrexian mana symbols of {@code face}'s mana cost, its black mana symbols among them while
+     * {@code playerId} may pay 2 life for each black mana (K'rrik), as the payment reads them.
+     */
+    private int phyrexianSymbols(GameData gameData, UUID playerId, Card face) {
+        ManaCost cost = gameData.manaCostOf(face);
+        if (cost == null) {
+            return 0;
+        }
+        if (gameQueryService.canPayBlackManaWithLife(gameData, playerId)) {
+            cost = cost.withBlackManaAsPhyrexian();
+        }
+        return cost.getPhyrexianManaCount();
+    }
+
     /**
      * Whether the cast in progress by {@code playerId} of {@code physicalCard} pays its mana cost, known before its
      * modes: not when the effect that casts it sets a price ({@link CastSource.ResolutionCast#price}) or names
@@ -2848,8 +2999,9 @@ public class CastAnnouncer {
     /**
      * The mana the cast {@code cast} of {@code face} pays at its payment step (CR 601.2g), as announced so far, for a
      * player who activates mana abilities before answering it (the AI): its mana cost or the price the effect sets,
-     * its kicker, its repeated additional costs and the escalate or entwine mana its modes owe (CR 601.2f), its {X}
-     * paid as generic mana. Its cost increases and reductions aren't counted in it.
+     * less the Phyrexian symbols it announced paying with life, its kicker, its buyback, its repeated additional costs
+     * and the escalate or entwine mana its modes owe (CR 601.2f), its {X} paid as generic mana. Its cost increases and
+     * reductions aren't counted in it.
      *
      * @param manaCost the mana symbols it pays, without {X}; never empty
      * @param xValue the X announced for it, 0 when its cost has no {X}
@@ -2872,9 +3024,16 @@ public class CastAnnouncer {
         String price = paidPrice(gameData, face, cast.castSource(), cast.castCardId());
         int xSymbols = price == null ? 0 : (price.length() - price.replace("{X}", "").length()) / 3;
         int x = xSymbols == 0 ? 0 : request.xValue();
+        if (price != null && !price.isEmpty() && request.phyrexianLifeCount() != null
+                && request.phyrexianLifeCount() > 0) {
+            // The Phyrexian symbols announced as paid with life aren't paid with mana (CR 601.2b, 107.4f).
+            price = new ManaCost(price).withoutPhyrexianSymbols(request.phyrexianLifeCount()).toManaCostString();
+        }
         KickerEffect kicker = request.kicked() ? gameData.kickerOf(face) : null;
+        BuybackEffect buyback = request.buyback() ? CastCosts.buybackOf(face) : null;
         String cost = (price == null ? "" : price.replace("{X}", ""))
                 + (kicker != null && kicker.hasManaCost() ? kicker.cost() : "")
+                + (buyback != null && buyback.hasManaCost() ? buyback.cost() : "")
                 + String.join("", request.repeatedAdditionalCosts()) + escalateMana;
         return new PaymentCost(cost.isBlank() ? "{0}" : cost, x, x * xSymbols);
     }

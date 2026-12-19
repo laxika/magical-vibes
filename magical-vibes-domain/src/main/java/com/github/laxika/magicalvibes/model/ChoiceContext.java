@@ -86,12 +86,13 @@ public sealed interface ChoiceContext {
      * A step of a cast its caster announces as the engine asks for it ({@link CastStep}, CR 601.2b): {@code cast} is
      * that cast, stopped before anything was paid and made again with the answer; {@code step} the step asked;
      * {@code face} the face cast (the card itself while its face is asked); {@code answers} the value each option
-     * stands for (a {@link SpellFace} ordinal, a mode index or {@link #FINISH_MODES}, 1 for paying the kicker, the
-     * side of an "[A] or [B]" cost, whose position among the spell's additional costs is under {@link #COST_POSITION},
-     * the times a repeatable additional cost's option is paid, or the hand index of the card revealed for the
-     * additional cost at {@link #COST_POSITION}, {@link #NONE} for none), or for X whether it is announced as
-     * {@link #MODAL_X}; {@code chosenModes} the modes already chosen while the next one is asked, or, for the repeats
-     * step, the times each earlier option of the repeatable cost is paid.
+     * stands for (a {@link SpellFace} ordinal, a mode index or {@link #FINISH_MODES}, 1 for paying the kicker or the
+     * buyback cost, the side of an "[A] or [B]" cost, whose position among the spell's additional costs is under
+     * {@link #COST_POSITION}, the times a repeatable additional cost's option is paid, or the hand index of the card
+     * revealed for the additional cost at {@link #COST_POSITION}, {@link #NONE} for none), or for X whether it is
+     * announced as {@link #MODAL_X}, none for the Phyrexian mana step; {@code chosenModes} the modes already chosen
+     * while the next one is asked, or, for the repeats step, the times each earlier option of the repeatable cost is
+     * paid.
      */
     record CastStepChoice(GameData.SpellCastReplay cast, CastStep step, Card face, Map<String, Integer> answers,
                           List<Integer> chosenModes) implements ChoiceContext {

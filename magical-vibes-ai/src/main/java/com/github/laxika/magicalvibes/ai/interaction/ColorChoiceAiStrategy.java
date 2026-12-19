@@ -126,8 +126,9 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
         }
 
         if (context instanceof ChoiceContext.CastStepChoice step) {
-            // A step of a cast the engine asks: the first face, mode or the kicker it can pay, but not a kicker that
-            // gives up a permanent or a card, and once a mode is chosen and the spell may stop, no more. A payment step
+            // A step of a cast the engine asks: the first face, mode or the kicker or buyback it can pay, but not a
+            // kicker that gives up a permanent or a card nor a buyback that gives up one or life, and once a mode is
+            // chosen and the spell may stop, no more. A payment step
             // its decision engine didn't answer (it taps mana for one, AiDecisionEngine#answerCastPayment) is left
             // uncast, unless the cast must be made, which only offers to pay.
             String chosen = step.step() == com.github.laxika.magicalvibes.model.CastStep.PAYMENT
@@ -136,6 +137,8 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
                     : com.github.laxika.magicalvibes.service.spell.CastAnnouncer.PAY
                     : step.step() == com.github.laxika.magicalvibes.model.CastStep.KICKER
                     && step.face() != null && kickerGivesUpObjects(gameData.kickerOf(step.face()))
+                    || step.step() == com.github.laxika.magicalvibes.model.CastStep.BUYBACK
+                    && step.face() != null && buybackGivesUpObjectsOrLife(step.face())
                     ? interaction.keys().getLast()
                     : !step.chosenModes().isEmpty() && interaction.keys().contains(
                     com.github.laxika.magicalvibes.model.effect.ChooseOneEffect.FINISH_MODE_SELECTION)
@@ -754,5 +757,13 @@ class ColorChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.
     private static boolean kickerGivesUpObjects(com.github.laxika.magicalvibes.model.effect.KickerEffect kicker) {
         return kicker != null && (kicker.hasSacrificeCost() || kicker.hasReturnCost() || kicker.hasDiscardCost()
                 || kicker.hasForageCost());
+    }
+
+    /** Whether {@code face}'s buyback sacrifices a permanent, discards a card or pays life (CR 702.27a). */
+    private static boolean buybackGivesUpObjectsOrLife(Card face) {
+        return face.getStaticEffects().stream()
+                .filter(com.github.laxika.magicalvibes.model.effect.BuybackEffect.class::isInstance)
+                .map(com.github.laxika.magicalvibes.model.effect.BuybackEffect.class::cast)
+                .anyMatch(buyback -> buyback.hasSacrificeCost() || buyback.hasDiscardCost() || buyback.hasLifeCost());
     }
 }

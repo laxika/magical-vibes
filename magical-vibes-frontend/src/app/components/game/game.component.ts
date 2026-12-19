@@ -10,7 +10,7 @@ import { CardDisplayComponent } from './card-display/card-display.component';
 import { MulliganModalComponent } from './mulligan-modal/mulligan-modal.component';
 import { SidePanelComponent } from './side-panel/side-panel.component';
 import { ModifierTooltipComponent } from './modifier-tooltip/modifier-tooltip.component';
-import { IndexedPermanent, AttachedAura, LandStack, canFormAttackingBand, splitBattlefield, stackBasicLands, getAttachedAuras, isLandStack, isPermanentCreature, isPermanentArtifact, isPermanentLand } from './battlefield.utils';
+import { IndexedPermanent, AttachedAura, LandStack, canFormAttackingBand, splitBattlefield, stackBasicLands, getAttachedAuras, isLandStack, isPermanentCreature } from './battlefield.utils';
 import { BattlefieldFitModel, BattlefieldSide } from './battlefield-zoom';
 import { Subscription } from 'rxjs';
 import { manaSymbolHtml } from '../../utils/mana-symbols';
@@ -100,7 +100,6 @@ export class GameComponent implements OnInit, OnDestroy {
       () => this.myBattlefield,
       () => this.opponentBattlefield,
       () => this.totalMana,
-      (index: number) => this.playableCardIndices().has(index),
       () => this.potentialManaTotal(),
       () => this.potentialPayableAbilityIndices()
     );
@@ -262,6 +261,10 @@ export class GameComponent implements OnInit, OnDestroy {
         this.revealHandPos.set(null);
       }
       this.choice.handleInteractionPrompt(prompt);
+      // The spell is on the stack from its cast's first choice (CR 601.2a)
+      if (prompt.cast?.card) {
+        this.sidePanel?.switchToStackTab();
+      }
     }
 
     if (message.type === MessageType.REVEAL_HAND) {
@@ -564,7 +567,8 @@ export class GameComponent implements OnInit, OnDestroy {
     this.playableLibraryTopCards.set(state.playableLibraryTopCards ?? []);
     this.autoStopSteps.set(new Set(state.autoStopSteps));
 
-    if (this.choice.awaitingXValueChoice && this.choice.xValueChoiceManaPayment) {
+    // A cast's X is bounded by the server by what its mana abilities could add, and paid at its payment step
+    if (this.choice.awaitingXValueChoice && this.choice.xValueChoiceManaPayment && !this.choice.casting.castInProgress()) {
       this.choice.xValueChoiceMaxValue = this.totalMana;
     }
     if (this.choice.awaitingMayAbility) {
@@ -640,38 +644,15 @@ export class GameComponent implements OnInit, OnDestroy {
   }
 
   playCard(index: number): void {
-    const handCard = this.hand[index];
-    if (this.choice.targeting.selectingTarget && handCard?.id
-        && this.choice.targeting.validHandTargetIds().has(handCard.id)) {
-      this.choice.targeting.selectHandTarget(index);
-      return;
-    }
-    if (this.choice.targeting.selectingGraveyardCastDiscard) {
-      this.choice.targeting.selectGraveyardCastDiscardHandCard(index);
-      return;
-    }
-    if (this.choice.targeting.selectingAlternateCostHandCard) {
-      this.choice.targeting.selectAlternateCostHandCard(index);
-      return;
-    }
-    if (this.choice.targeting.pickingCostAlternativeHandCard) {
-      this.choice.targeting.selectCostAlternativeHandCard(index);
-      return;
-    }
-    if (this.choice.targeting.pickingOptionalCostObjects) {
-      this.choice.targeting.toggleOptionalCostHandCard(index);
-      return;
-    }
-    if (this.choice.targeting.selectingBeholdHandCard) {
-      this.choice.targeting.selectBeholdHandCard(index);
-      return;
-    }
     if (!this.isCardPlayable(index) && this.isForetellPlayable(index)) {
       const foretell: PlayCardMessage = { type: MessageType.PLAY_CARD, cardIndex: index, targetId: null, foretell: true };
       this.websocketService.send(foretell);
       return;
     }
-    this.choice.targeting.playCard(index, (i) => this.isCardPlayable(i));
+    const card = this.hand[index];
+    if (card && this.isCardPlayable(index) && !this.choice.targeting.payingForAbility) {
+      this.choice.casting.castFromHand(index, card);
+    }
   }
 
   playGraveyardLand(index: number): void {
@@ -709,30 +690,7 @@ export class GameComponent implements OnInit, OnDestroy {
 
   playFlashback(index: number): void {
     if (!this.isFlashbackPlayable(index)) return;
-    const card = this.myGraveyard[index];
-    if ((card?.castPermissions?.length ?? 0) > 1) {
-      this.choice.targeting.startCastPermissionChoice(card, () => this.castFromGraveyard(index, card));
-      return;
-    }
-    this.castFromGraveyard(index, card);
-  }
-
-  private castFromGraveyard(index: number, card: Card | undefined): void {
-    if (!card) {
-      this.choice.targeting.playFromGraveyard(index);
-      return;
-    }
-    this.choice.targeting.announceOptionalCosts(card, () => this.continueGraveyardCast(index, card), index);
-  }
-
-  private continueGraveyardCast(index: number, card: Card | undefined): void {
-    if (card?.needsTarget || card?.additionalBeholdFlashbackOnly || card?.graveyardCastRequiresDiscard
-        || (card?.graveyardCastExileCount ?? 0) > 0 || card?.graveyardCastRequiresPermanentExile
-        || card?.hasHarmonize) {
-      this.choice.targeting.startFlashbackTargeting(index, card!);
-    } else {
-      this.choice.targeting.playFromGraveyard(index);
-    }
+    this.choice.casting.castFromGraveyard(index, this.myGraveyard[index]);
   }
 
   hasCommandZoneCards(command: CommanderView): boolean {
@@ -750,11 +708,12 @@ export class GameComponent implements OnInit, OnDestroy {
   }
   playFromOpponentHand(index: number): void {
     const ownerId = this.getPlayerId(this.opponentPlayerIndex);
-    if (!ownerId || !this.isOpponentHandCardPlayable(index)) return;
-    this.choice.targeting.startOpponentHandPlay(index, ownerId);
+    const card = this.opponentHand[index];
+    if (!ownerId || !card || !this.isOpponentHandCardPlayable(index)) return;
+    this.choice.casting.castFromOpponentHand(index, ownerId, card);
   }
   playCommander(card: Card): void {
-    if (card.id && this.hasPriority && this.game()?.commander?.playableCardIds.includes(card.id)) this.choice.targeting.startCommanderPlay(card);
+    if (card.id && this.hasPriority && this.game()?.commander?.playableCardIds.includes(card.id)) this.choice.casting.castFromCommandZone(card);
   }
   commanderDamage(playerId: string, cardId: string | undefined): number {
     return cardId ? (this.game()?.commander?.damageReceived[playerId]?.[cardId] ?? 0) : 0;
@@ -771,7 +730,7 @@ export class GameComponent implements OnInit, OnDestroy {
         });
         return;
       }
-      this.choice.targeting.startExilePlay(card);
+      this.choice.casting.castFromExile(card);
     }
   }
 
@@ -806,13 +765,13 @@ export class GameComponent implements OnInit, OnDestroy {
   playLibraryTopCard(): void {
     const card = this.ownLibraryTopCards[0];
     if (card) {
-      this.choice.targeting.startLibraryTopPlay(card);
+      this.choice.casting.castFromLibraryTop(card);
     }
   }
 
   /** Plays a listed library-top entry: an Adventure, or the top card of another player's library. */
   playLibraryTopEntry(card: Card): void {
-    this.choice.targeting.startLibraryTopPlay(card);
+    this.choice.casting.castFromLibraryTop(card);
   }
 
   passPriority(): void {
@@ -1469,94 +1428,12 @@ export class GameComponent implements OnInit, OnDestroy {
     }
   }
 
-  /** Right-click clears a creature's assigned combat damage. Only creatures ever carry
-      an assignment, so lands keep the browser's own context menu. */
-  onPermanentContextMenu(event: MouseEvent, ip: IndexedPermanent, creature: boolean): void {
-    if (!creature) return;
-    event.preventDefault();
-    this.choice.damage.unassignDamage(ip.perm.id);
-  }
-
   // ========== Click dispatch ==========
-
-  private readonly attackingCreatureFilter = (p: Permanent) => isPermanentCreature(p) && p.attacking;
 
   onMyBattlefieldCardClick(index: number, event?: MouseEvent): void {
     const perm = this.myBattlefield[index];
-    if (this.clickResolver.tryResolveClick(perm, this.attackingCreatureFilter)) return;
-    if (this.choice.targeting.selectingBeholdPermanent) {
-      if (perm && (perm.card.type === 'CREATURE' || (perm.card.additionalTypes ?? []).includes('CREATURE'))
-          && perm.card.subtypes.includes(this.choice.targeting.beholdSubtype)) {
-        this.choice.targeting.selectBeholdPermanent(perm.id);
-      }
-      return;
-    }
-    if (this.choice.targeting.convoking) {
-      if (perm && this.choice.targeting.canSelectCastingAssistance(perm)) {
-        this.choice.targeting.toggleConvokeCreature(perm.id);
-      }
-      return;
-    }
-    if (this.choice.targeting.harmonizing) {
-      if (perm && isPermanentCreature(perm) && !perm.tapped) {
-        this.choice.targeting.toggleHarmonizeCreature(perm.id);
-      }
-      return;
-    }
-    if (this.choice.targeting.selectingGraveyardCastExilePermanent) {
-      if (perm && isPermanentLand(perm)) {
-        this.choice.targeting.selectGraveyardCastExilePermanent(perm.id);
-      }
-      return;
-    }
-    if (this.choice.targeting.choosingKickerPermanent) {
-      if (perm && this.choice.targeting.canSelectKickerPermanent(perm)) {
-        this.choice.targeting.toggleKickerPermanent(perm.id);
-      }
-      return;
-    }
-    if (this.choice.targeting.choosingAdditionalSacrifice) {
-      if (perm && isPermanentCreature(perm)) {
-        this.choice.targeting.toggleAdditionalSacrifice(perm.id);
-      }
-      return;
-    }
-    if (this.choice.targeting.pickingCostAlternativePermanents) {
-      if (perm) {
-        this.choice.targeting.toggleCostAlternativePermanent(perm.id);
-      }
-      return;
-    }
-    if (this.choice.targeting.pickingOptionalCostObjects) {
-      if (perm) {
-        this.choice.targeting.toggleOptionalCostPermanent(perm);
-      }
-      return;
-    }
-    if (this.choice.targeting.choosingBuybackSacrifice) {
-      if (perm && isPermanentLand(perm)) {
-        this.choice.targeting.toggleBuybackSacrifice(perm.id);
-      }
-      return;
-    }
-    if (this.choice.targeting.selectingAlternateCostCreatures) {
-      if (perm) {
-        const canSelectCreature = this.choice.targeting.alternateCostSacrificeCount > 0 && isPermanentCreature(perm);
-        const canSelectArtifact = this.choice.targeting.alternateCostTapCount > 0 && isPermanentArtifact(perm) && !perm.tapped;
-        const canSelectLand = this.choice.targeting.alternateCostReturnCount > 0 && isPermanentLand(perm);
-        if (canSelectCreature || canSelectArtifact || canSelectLand) {
-          this.choice.targeting.toggleAlternateCostCreature(perm.id);
-        }
-      }
-      return;
-    }
-    if (this.choice.targeting.selectingExileCounterCost) {
-      if (perm && isPermanentCreature(perm)) {
-        this.choice.targeting.toggleExileCounterCostPermanent(perm.id);
-      }
-      return;
-    }
-    if (this.choice.awaitingXValueChoice || (this.choice.awaitingMayAbility && this.choice.mayAbilityManaCost != null)) {
+    if (this.clickResolver.tryResolveClick(perm)) return;
+    if (this.choice.payingMana) {
       if (perm && this.choice.canTapForMana(perm)) {
         this.tapPermanentForMana(index, perm);
       }
@@ -1586,7 +1463,7 @@ export class GameComponent implements OnInit, OnDestroy {
 
   onOpponentBattlefieldCardClick(index: number, event?: MouseEvent): void {
     const perm = this.opponentBattlefield[index];
-    if (this.clickResolver.tryResolveClick(perm, this.attackingCreatureFilter)) return;
+    if (this.clickResolver.tryResolveClick(perm)) return;
     if (this.declaringBlockers()) {
       if (this.isBlockerSide(false)) {
         this.selectBlocker(index);
@@ -1828,38 +1705,20 @@ export class GameComponent implements OnInit, OnDestroy {
   /** Esc: back out of the innermost cancelable interaction. Returns whether it consumed the key. */
   private handleEscape(): boolean {
     const t = this.choice.targeting;
+    const c = this.choice.casting;
     if (this.showShortcutsPopup()) { this.showShortcutsPopup.set(false); return true; }
     if (this.showSurrenderConfirm()) { this.cancelSurrender(); return true; }
-    if (t.payingForCast) { t.cancelPendingCast(); return true; }
     if (t.payingForAbility) { t.cancelPendingAbility(); return true; }
     if (t.choosingAbility) { t.cancelAbilityChoice(); return true; }
     if (t.choosingMode) { t.cancelModes(); return true; }
-    if (t.choosingKickerPermanent) { t.cancelKickerPermanent(); return true; }
-    if (t.choosingAdditionalSacrifice) { t.cancelAdditionalSacrifice(); return true; }
-    if (t.choosingCostAlternative || t.pickingCostAlternative) { t.cancelCostAlternative(); return true; }
-    if (t.choosingFreeCast) { t.cancelFreeCast(); return true; }
-    if (t.choosingKicker) { t.cancelKicker(); return true; }
-    if (t.choosingRepeatedCosts) { t.cancelRepeatedCosts(); return true; }
-    if (t.pickingOptionalCostObjects) { t.cancelOptionalCostObjects(); return true; }
-    if (t.choosingBuybackSacrifice) { t.cancelBuybackSacrifice(); return true; }
-    if (t.choosingBuybackDiscard) { t.cancelBuybackDiscard(); return true; }
-    if (t.choosingBuyback) { t.cancelBuyback(); return true; }
-    if (t.choosingPhyrexianPayment) { t.cancelPhyrexianPayment(); return true; }
-    if (t.choosingBehold || t.selectingBeholdPermanent || t.selectingBeholdHandCard) { t.cancelBehold(); return true; }
-    if (t.selectingGraveyardCastExilePermanent) { t.cancelGraveyardCastExilePermanent(); return true; }
-    if (t.selectingGraveyardCastDiscard) { t.cancelGraveyardCastDiscard(); return true; }
-    if (t.selectingGraveyardCastExile) { t.cancelGraveyardCastExile(); return true; }
-    if (t.choosingAlternateCost || t.selectingAlternateCostCreatures || t.selectingAlternateCostHandCard
-        || t.selectingAlternateCostGraveyardCards) { t.cancelAlternateCost(); return true; }
-    if (t.selectingExileCounterCost) { t.cancelExileCounterCost(); return true; }
+    if (c.wayChoice()) { c.cancelWayChoice(); return true; }
     if (t.choosingXValue) { t.cancelXValue(); return true; }
-    if (t.convoking) { t.cancelConvoke(); return true; }
-    if (t.harmonizing) { t.cancelHarmonize(); return true; }
     if (t.targetingGraveyard) { t.cancelGraveyardTargeting(); return true; }
     if (t.targetingExile) { t.cancelExileTargeting(); return true; }
     if (t.multiTargeting) { t.cancelMultiTargeting(); return true; }
     if (t.targetingSpell) { t.cancelSpellTargeting(); return true; }
     if (t.selectingTarget) { t.cancelTargeting(); return true; }
+    if (c.canCancelCast) { this.choice.cancelCast(); return true; }
     if (this.declaringBlockers() && this.selectedBlockerIndex() !== null) { this.cancelBlockerSelection(); return true; }
     return false;
   }
@@ -1874,19 +1733,9 @@ export class GameComponent implements OnInit, OnDestroy {
       || c.revealingHand || c.choosingFromGraveyard || c.awaitingXValueChoice
       || c.library.scrying || c.library.reorderingLibrary || c.library.searchingLibrary
       || c.library.distributingCards
-      || c.damage.assigningCombatDamage || c.damage.distributingDamage
-      || t.selectingTarget || t.targetingSpell || t.multiTargeting || t.convoking || t.harmonizing || t.payingForCast || t.payingForAbility
-      || t.choosingAbility || t.choosingXValue || t.choosingMode || t.choosingKicker || t.choosingKickerPermanent || t.choosingBuyback
-      || t.choosingRepeatedCosts || t.pickingOptionalCostObjects != null
-      || t.selectingTarget || t.targetingSpell || t.multiTargeting || t.convoking || t.payingForCast || t.payingForAbility
-      || t.choosingAbility || t.choosingXValue || t.choosingMode || t.choosingKicker || t.choosingKickerPermanent
-      || t.choosingBuyback || t.choosingBuybackSacrifice || t.choosingBuybackDiscard
-      || t.choosingAdditionalSacrifice || t.choosingCostAlternative || t.pickingCostAlternative != null
-      || t.choosingFreeCast
-      || t.choosingPhyrexianPayment || t.choosingAlternateCost || t.selectingAlternateCostCreatures
-      || t.selectingAlternateCostHandCard || t.selectingAlternateCostGraveyardCards
-      || t.selectingGraveyardCastExilePermanent || t.selectingGraveyardCastDiscard || t.selectingGraveyardCastExile || t.selectingExileCounterCost
-      || t.choosingBehold || t.selectingBeholdPermanent || t.selectingBeholdHandCard
+      || c.damage.assigningCombatDamage
+      || t.selectingTarget || t.targetingSpell || t.multiTargeting || t.payingForAbility
+      || t.choosingAbility || t.choosingXValue || t.choosingMode || c.casting.wayChoice() != null
       || t.targetingGraveyard || t.targetingExile;
   }
 

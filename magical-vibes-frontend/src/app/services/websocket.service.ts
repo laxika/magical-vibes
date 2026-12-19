@@ -1,6 +1,5 @@
 import { Injectable } from '@angular/core';
 import { Observable, Subject } from 'rxjs';
-import type { CostAction, CostKey, CostPayment, Takes } from './cost-payments';
 
 export enum MessageType {
   ROLL_PLANAR_DIE = 'ROLL_PLANAR_DIE',
@@ -78,46 +77,49 @@ export enum MessageType {
   SAVE_DECK_RESPONSE = 'SAVE_DECK_RESPONSE'
 }
 
+/** The group a {@link CostKey}'s part counts within; the server's `CostKey.Group`. */
+export type CostKeyGroup = 'ADDITIONAL' | 'KICKER' | 'BUYBACK' | 'REPEATED' | 'ALTERNATIVE' | 'PERMISSION' | 'IMPOSED'
+  | 'CASUALTY' | 'CONSPIRE' | 'SPLICE';
+
 /**
- * A request to play a card; the server's `PlayCardRequest`. `costPayments` names the objects each cost of the cast
- * uses, one payment per cost (see `nameCostObjects` in cost-payments.ts).
+ * One cost of a cast, as the server lists it on the card view (`CostPartView.key`). `alternative` is the side of an
+ * "[A] or [B]" cost, -1 (or left out) for none.
+ */
+export interface CostKey {
+  group: CostKeyGroup;
+  part: number;
+  alternative?: number;
+}
+
+/** What a cost does with the objects its payment names; the server's `CostAction`. */
+export type CostAction = 'SACRIFICE' | 'EXILE_PERMANENT' | 'TAP' | 'RETURN_TO_HAND' | 'REMOVE_COUNTERS'
+  | 'PUT_COUNTERS' | 'DISCARD' | 'EXILE_FROM_GRAVEYARD' | 'BEHOLD' | 'FORAGE' | 'EXILE_FROM_HAND' | 'REVEAL'
+  | 'PAY_LIFE' | 'PAY_MANA';
+
+/** How many objects of one kind a cost's payment may name; the server's `Takes`. */
+export type Takes = 'NONE' | 'ONE' | 'ANY';
+
+/**
+ * A request to play a card in one go; the server's `PlayCardRequest`. The client casts spells with a
+ * {@link BeginCastMessage} and sends this only for what the server makes in one go: a land played from a graveyard,
+ * foretelling and plotting (special actions, CR 116.2), and a face-down cast (CR 702.37c).
  */
 export interface PlayCardMessage {
   type: MessageType.PLAY_CARD;
   cardIndex: number;
   targetId?: string | null;
-  xValue?: number | null;
-  damageAssignments?: Record<string, number>;
-  targetIds?: string[];
-  convokeCreatureIds?: string[];
   fromGraveyard?: boolean;
-  phyrexianLifeCount?: number;
   fromExileCardId?: string;
-  flashback?: boolean;
-  kicked?: boolean;
   fromLibraryTop?: boolean;
-  chosenGraveyardType?: string;
-  repeatedAdditionalCosts?: string[];
-  buyback?: boolean;
-  beholdCreatureType?: string;
   morph?: boolean;
-  chosenCreatureType?: string;
   foretell?: boolean;
-  waterbendPaid?: boolean;
-  adventure?: boolean;
   alternateCost?: boolean;
   /** Plots the card from hand, a special action rather than a cast, naming no cost (CR 116.2k). */
   plot?: boolean;
-  giftPromised?: boolean;
-  chosenAdditionalCostObjectId?: string;
   commandCardId?: string;
   handOwnerId?: string;
   libraryOwnerId?: string;
   alternativeCostId?: string;
-  castPermissionId?: string;
-  modalXValue?: number;
-  grantedAdventure?: boolean;
-  costPayments?: CostPayment[];
 }
 
 /**

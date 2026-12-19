@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { GameChoiceService } from './game-choice.service';
-import { Card, Game, InteractionPromptNotification, MessageType, WebsocketService } from './websocket.service';
+import { Card, Game, InteractionPromptNotification, MessageType, Permanent, WebsocketService } from './websocket.service';
 
 const ME = 'me';
 
@@ -147,5 +147,54 @@ describe('GameChoiceService looked-at cards distribution', () => {
     library.confirmDistribution();
 
     expect(sent[0].order).toEqual([1, 0]);
+  });
+});
+
+describe('GameChoiceService cast step prompts', () => {
+  const cast = { card: card('spell'), step: 'PAYMENT', cancellable: true };
+
+  it('records the cast a prompt asks about and forgets it once the prompt is answered', () => {
+    const { service } = setup();
+    service.handleInteractionPrompt(prompt({ shape: 'LIST_PICK', options: ['Pay', "Don't cast it"], cast }));
+    expect(service.casting.castInProgress()).toEqual(cast);
+    service.chooseFromList('Pay');
+    expect(service.casting.castInProgress()).toBeNull();
+  });
+
+  it('cancels the cast and closes its prompt', () => {
+    const { service, sent } = setup();
+    service.handleInteractionPrompt(prompt({ shape: 'LIST_PICK', options: ['Pay', "Don't cast it"], cast }));
+    service.cancelCast();
+    expect(sent).toEqual([{ type: MessageType.CANCEL_CAST }]);
+    expect(service.choosingFromList).toBe(false);
+    expect(service.casting.castInProgress()).toBeNull();
+  });
+
+  it('keeps the prompt open when its cast can\'t be cancelled', () => {
+    const { service, sent } = setup();
+    service.handleInteractionPrompt(prompt({ shape: 'MULTI_CARD_PICK', cards: [], cardIds: [],
+      cast: { ...cast, step: 'GRAVEYARD_TARGETS', cancellable: false } }));
+    service.cancelCast();
+    expect(sent).toEqual([]);
+    expect(service.choosingGraveyardCards).toBe(true);
+  });
+
+  it('lets mana sources be tapped while a cast waits on its payment', () => {
+    const { service } = setup();
+    const land = { id: 'forest', tapped: false, summoningSick: false,
+      card: { type: 'LAND', activatedAbilities: [{ isManaAbility: true }] } } as unknown as Permanent;
+    service.handleInteractionPrompt(prompt({ shape: 'LIST_PICK', options: ['Pay', "Don't cast it"], cast }));
+    expect(service.payingMana).toBe(true);
+    expect(service.canTapForMana(land)).toBe(true);
+  });
+
+  it('doesn\'t let mana sources be tapped for a list pick that isn\'t a payment', () => {
+    const { service } = setup();
+    const land = { id: 'forest', tapped: false, summoningSick: false,
+      card: { type: 'LAND', activatedAbilities: [{ isManaAbility: true }] } } as unknown as Permanent;
+    service.handleInteractionPrompt(prompt({ shape: 'LIST_PICK', options: ['Pay the kicker cost', "Don't pay the kicker cost"],
+      cast: { ...cast, step: 'KICKER' } }));
+    expect(service.payingMana).toBe(false);
+    expect(service.canTapForMana(land)).toBe(false);
   });
 });

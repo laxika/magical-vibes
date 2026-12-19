@@ -738,6 +738,18 @@
   box-shadow: 0 4px 12px rgba(45, 122, 80, 0.4);
 }
 
+.side-prompt.prompt-casting {
+  background: linear-gradient(135deg, #4a6fa5, #2e4a73);
+  border-color: #233a5c;
+  box-shadow: 0 4px 12px rgba(74, 111, 165, 0.4);
+}
+
+.stack-entry-wrapper.stack-entry-casting {
+  opacity: 0.8;
+  outline: 2px dashed var(--color-gold);
+  outline-offset: 2px;
+}
+
 .side-prompt.prompt-spell-targeting {
   background: linear-gradient(135deg, #e74c3c, #c0392b);
   border-color: #8e2418;

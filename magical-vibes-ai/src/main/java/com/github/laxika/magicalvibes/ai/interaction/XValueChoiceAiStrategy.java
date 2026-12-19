@@ -20,7 +20,9 @@ import lombok.extern.slf4j.Slf4j;
  * ({@code AiDecisionEngine.handleXValueChoice}). A life payment ("pay any amount of life") is
  * capped at half the AI's life, rounded down, so it never pays the life it needs to stay alive. A share of a division
  * made as an effect resolves gives an opponent's permanent the damage it needs to be destroyed, so the rest can reach
- * the next one, and the AI's own permanent as little as it may.
+ * the next one, and the AI's own permanent as little as it may. How many Phyrexian mana symbols of a cast are paid
+ * with life is the least it may be: the decision engine answers that step itself when it can judge its mana
+ * ({@code AiDecisionEngine.handleXValueChoice}).
  */
 @Slf4j
 class XValueChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.XValueChoice> {
@@ -40,6 +42,13 @@ class XValueChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction
             int share = divisionShare(interaction, ctx);
             log.info("AI: Dividing {} to {} in game {}", share, interaction.divisionRecipientId(), ctx.gameId());
             ctx.gameActions().answerInteraction(new InteractionAnswer.NumberChosen(share));
+            return;
+        }
+        if (interaction.castStep() != null
+                && interaction.castStep().step() == com.github.laxika.magicalvibes.model.CastStep.PHYREXIAN) {
+            // Phyrexian mana is paid with mana unless the decision engine chose life (AiDecisionEngine).
+            log.info("AI: Paying no Phyrexian mana of {} with life in game {}", interaction.cardName(), ctx.gameId());
+            ctx.gameActions().answerInteraction(new InteractionAnswer.NumberChosen(interaction.minValue()));
             return;
         }
         int chosenValue = interaction.maxValue() == Integer.MAX_VALUE

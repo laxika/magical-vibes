@@ -283,6 +283,9 @@ class ConduitOfWorldsTest extends BaseCardTest {
         harness.activateAbilityWithGraveyardTargets(player1, 0, 0, List.of(nissa.getId()));
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, true);
+        // The cast asks how many of its two Phyrexian symbols are paid with life (CR 601.2b).
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue()).isEqualTo(2);
+        harness.handleXValueChosen(player1, 2);
         harness.passBothPriorities();
 
         harness.assertLife(player1, 16);

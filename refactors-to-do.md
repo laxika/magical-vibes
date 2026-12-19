@@ -52,41 +52,6 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 73b. The client builds whole casts instead of answering the engine's cast steps
-
-**Status:** open (entry 73a, the wire messages, landed 2026-12-19) · **Found:** 2026-12-16, server-driven cast flow, stage 3
-
-**Problem.** `targeting-choice.service.ts` (5,288 lines, spec 3,026) assembles every hand, graveyard, exile, library-top
-and command-zone cast in the browser from server-supplied hints (valid targets, modal options, alternative costs, cost
-parts) and sends one `PlayCardRequest`. Resolution casts are asked by the engine instead, so the same spell is cast
-through two different UIs.
-
-**Why it matters.** Players get a different flow for a cascaded spell than for the same spell from hand, the client has
-to mirror engine legality, and every new cast option is built twice.
-
-**Proposed direction.** Every cast starts with a `BeginCastRequest` (card, zone and way only) and renders the
-session's step prompts, which arrive as ordinary `InteractionPromptMessage`s carrying `cast` (`CastInProgressView`: the
-spell, the step, whether it may be cancelled): legal choices highlighted, a cancel button sending `CancelCastRequest`
-while `cancellable`, the spell shown on the stack from the first step (CR 601.2a). Resolution casts use the same
-component, cancel declining an optional one. Foretell, plot, face-down casts and graveyard lands keep `PlayCardRequest`.
-Delete the client-side cast assembly once all zones are switched.
-
-Two engine edges the UI must cope with: an answer that leaves a begun cast no way on returns an error with the input
-already cleared and no fresh state batch until the next action; and a cast waiting on its graveyard targets or a death
-replacement reports `cancellable` false.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 73b: switch the frontend to the server-driven cast flow (entries 73 and 73a are done).
-Read AGENTS.md and agent-docs/ARCHITECTURE.md (frontend notes). Map what targeting-choice.service.ts does per cast zone
-and which of it the cast-step prompts replace; show me the plan. Then build the cast-step UI (legal choices, cancel,
-decline for optional resolution casts), switch one zone at a time starting with the hand, and delete the client-side
-assembly each switched zone no longer needs, keeping the spec green. Don't commit.
-```
-
----
-
 ## 73c. The AI can only cast by sending a fully announced request
 
 **Status:** open (optional; entry 73a landed 2026-12-19) · **Found:** 2026-12-16, server-driven cast flow, stage 4
@@ -1116,6 +1081,40 @@ deriving an AmountContext, with tests for each context. Then list every threshol
 where the two compute differently (total power in static evaluation; spells cast this turn and cast X), add tests pinning
 the rules-correct value, and fold the twins in batches behind factory methods, rewriting cards mechanically and deleting
 the records and cases. Update agent-docs that list them. Run the affected card tests by FQCN. Don't commit.
+```
+
+---
+
+## 98. Card views still carry the cast-assembly hints only the old client read
+
+**Status:** open · **Found:** 2026-12-19, entry 73b (the client casts through the cast session)
+
+**Problem.** Since entry 73b the client begins every cast with a `BeginCastRequest` and answers the session's prompts,
+so it reads of a card view only what picks the way a card is cast (`alternativeCosts`, `adventure`, `grantedAdventure`,
+`freeCastOffered`/`freeCastOfferedFaces`, `castPermissions`, `castAsAdventure`, `hasFlashforward`, `libraryOwnerId`,
+`hasAlternateCastingCost` and `alternateCostManaCost`). `CardViewFactory` and `GameViewProjectionFactory` still compute
+and send about 50 fields that only the deleted client assembly read: `costParts` and each view's `parts`
+(`AlternativeCostView`, `CastPermissionView`), `kickerObjects`, `repeatableCostOptions`, `additionalCostAlternatives`,
+the `additionalCost*`, `alternateCost*` (but `alternateCostManaCost`), `graveyardCast*`, `additionalBehold*`, `buyback*`,
+`kicker*`, `phyrexianMana*`, `modalOptional`/`modalModesMayRepeat`/`modalChoicesEqualX`, `ModalOptionView.targetCount`
+and `handOnly`, `AlternativeCostView.faces`, `modalDoubleFaced`, `exileCastCounterCost` and `flashforwardCost`. The
+TypeScript `Card` interface still lists them.
+
+**Why it matters.** Each is computed for every card in every state batch (the cost parts and "[A] or [B]" payability
+for each hand card), and each is a second statement of cast legality the engine no longer needs anyone to read.
+
+**Proposed direction.** Delete them from `CardView`, its factories and their tests, and from the TypeScript interfaces,
+keeping what the way picker, the card display (check `card-display` and the tutorial mock data) and the AI read. Check the
+AI and webservice modules for readers first.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 98: delete the card-view fields only the old client cast assembly read. Read AGENTS.md and
+agent-docs/ARCHITECTURE.md (view immutability). For each field the entry lists, grep the networking, engine, AI,
+webservice and frontend main sources (/usr/bin/grep) for readers; delete those with none from CardView, CardViewFactory,
+GameViewProjectionFactory and the frontend's websocket.service.ts, and their tests. Run only the touched test classes by
+FQCN and the touched frontend specs. Don't commit.
 ```
 
 ---

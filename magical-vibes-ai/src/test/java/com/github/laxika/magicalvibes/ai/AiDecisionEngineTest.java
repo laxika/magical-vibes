@@ -2464,6 +2464,36 @@ class AiDecisionEngineTest {
     }
 
     @Test
+    @CardUsed({com.github.laxika.magicalvibes.cards.d.Dismember.class, Swamp.class, Mountain.class,
+            GrizzlyBears.class})
+    @DisplayName("At a cast's Phyrexian mana step the AI pays with life only the symbols its mana can't pay")
+    void paysWithLifeOnlyThePhyrexianSymbolsItsManaCantPay() {
+        harness.forceActivePlayer(aiPlayer);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        Card dismember = new com.github.laxika.magicalvibes.cards.d.Dismember();
+        harness.setHand(aiPlayer, List.of(dismember));
+        harness.addToBattlefield(aiPlayer, new Swamp());
+        harness.addToBattlefield(aiPlayer, new Mountain());
+        harness.addToBattlefield(human, new GrizzlyBears());
+        harness.inMutationScope(() -> com.github.laxika.magicalvibes.testutil.GameTestEngineContext.get()
+                .getBean(com.github.laxika.magicalvibes.service.spell.CastSessionService.class)
+                .castFromHand(gd, aiPlayer, aiPlayer.getId(), dismember.getId(),
+                        new com.github.laxika.magicalvibes.model.CastSource.ResolutionCast(false, false,
+                                GameData.ResolutionCastFollowUp.UNDO_IF_NOT_CAST), false));
+        gd.status = GameStatus.RUNNING;
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).castStep().step())
+                .isEqualTo(com.github.laxika.magicalvibes.model.CastStep.PHYREXIAN);
+
+        ai.handleEvent(AiDecisionKind.INTERACTION);
+
+        // {1}{B/P}{B/P} with a Swamp and a Mountain: one {B/P} paid with the Swamp, the other with 2 life.
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).context())
+                .isInstanceOfSatisfying(com.github.laxika.magicalvibes.model.PermanentChoiceContext.CastStepTargets
+                        .class, targets -> assertThat(targets.cast().request().phyrexianLifeCount()).isOne());
+    }
+
+    @Test
     @DisplayName("A cascade hit taxed by Thalia: the AI taps a land at the payment step, pays and casts it")
     void paysTheCastPaymentStepByTappingItsLand() {
         harness.forceActivePlayer(aiPlayer);

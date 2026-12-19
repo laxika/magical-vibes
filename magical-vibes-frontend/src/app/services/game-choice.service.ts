@@ -7,6 +7,7 @@ import {
 import { TargetingChoiceService } from './targeting-choice.service';
 import { LibraryChoiceService } from './library-choice.service';
 import { DamageChoiceService } from './damage-choice.service';
+import { CastChoiceService } from './cast-choice.service';
 import { isPermanentCreature } from '../components/game/battlefield.utils';
 
 @Injectable({ providedIn: 'root' })
@@ -17,6 +18,7 @@ export class GameChoiceService {
   readonly targeting = inject(TargetingChoiceService);
   readonly library = inject(LibraryChoiceService);
   readonly damage = inject(DamageChoiceService);
+  readonly casting = inject(CastChoiceService);
 
   private gameSignal!: Signal<Game | null>;
 
@@ -25,17 +27,37 @@ export class GameChoiceService {
     myBattlefieldFn: () => Permanent[],
     opponentBattlefieldFn: () => Permanent[],
     totalManaFn: () => number,
-    isStrictlyPlayableFn: (index: number) => boolean = () => false,
     potentialTotalManaFn: () => number = () => 0,
     potentialPayableAbilityIndicesFn: () => Record<string, number[]> = () => ({})
   ): void {
     this.reset();
     this.gameSignal = gameSignal;
     this.targeting.init(gameSignal, myBattlefieldFn, opponentBattlefieldFn, totalManaFn,
-      isStrictlyPlayableFn, potentialTotalManaFn, potentialPayableAbilityIndicesFn);
+      potentialTotalManaFn, potentialPayableAbilityIndicesFn);
   }
 
   reset(): void {
+    this.clearPrompts();
+    // Reveal hand
+    this.revealingHand = false;
+    this.revealedHandCards = [];
+    this.revealedHandPlayerName = '';
+    // Reveal library top
+    this.revealingLibraryTop = false;
+    this.revealedLibraryTopCards = [];
+    this.revealedLibraryTopPlayerName = '';
+    this.revealingPermanent = false;
+    this.revealedPermanentCard = null;
+    this.revealedPermanentPlayerName = '';
+    // Sub-services
+    this.targeting.reset();
+    this.library.reset();
+    this.damage.reset();
+    this.casting.reset();
+  }
+
+  /** Closes every prompt the server asks through an interaction, as when the cast it asked for is given up. */
+  private clearPrompts(): void {
     // Hand choice
     this.choosingFromHand = false;
     this.choosableHandIndices.set(new Set());
@@ -75,17 +97,6 @@ export class GameChoiceService {
     this.graveyardChoiceMinCount = 0;
     this.graveyardChoiceMaxCount = 0;
     this.multiGraveyardPrompt = '';
-    // Reveal hand
-    this.revealingHand = false;
-    this.revealedHandCards = [];
-    this.revealedHandPlayerName = '';
-    // Reveal library top
-    this.revealingLibraryTop = false;
-    this.revealedLibraryTopCards = [];
-    this.revealedLibraryTopPlayerName = '';
-    this.revealingPermanent = false;
-    this.revealedPermanentCard = null;
-    this.revealedPermanentPlayerName = '';
     // Choose from revealed hand
     this.choosingFromRevealedHand = false;
     this.revealedHandChoosableIndices = new Set();
@@ -104,10 +115,6 @@ export class GameChoiceService {
     this.xValueChoiceMaxValue = 0;
     this.xValueChoiceInput = 0;
     this.xValueChoiceManaPayment = false;
-    // Sub-services
-    this.targeting.reset();
-    this.library.reset();
-    this.damage.reset();
   }
 
   // --- Hand choice state ---
@@ -216,6 +223,7 @@ export class GameChoiceService {
    * (a revealed hand).
    */
   handleInteractionPrompt(msg: InteractionPromptNotification): void {
+    this.casting.onPrompt(msg.cast);
     switch (msg.shape) {
       case 'CARD_INDEX_PICK':
         if (msg.cards) {
@@ -334,12 +342,27 @@ export class GameChoiceService {
 
   // ========== User actions ==========
 
+  /** Answers the prompt on screen; a cast it asked about asks its next question, if any, in a new prompt. */
+  private sendAnswer(answer: object): void {
+    this.websocketService.send({ type: MessageType.INTERACTION_ANSWER, ...answer });
+    this.casting.onAnswered();
+  }
+
+  /**
+   * Gives up the cast the prompt on screen asks about, when the server says it may be given up (CR 734.1): its prompt
+   * closes, as the server forgets it.
+   */
+  cancelCast(): void {
+    if (!this.casting.cancelCast()) return;
+    this.clearPrompts();
+    this.closeRevealedHandChoice();
+  }
+
   chooseCardFromHand(index: number): void {
     const g = this.gameSignal();
     if (!g || !this.choosingFromHand) return;
     if (!this.choosableHandIndices().has(index)) return;
-    this.websocketService.send({
-      type: MessageType.INTERACTION_ANSWER,
+    this.sendAnswer({
       shape: 'CARD_INDEX_PICK',
       index: index
     });
@@ -351,8 +374,7 @@ export class GameChoiceService {
   declineHandChoice(): void {
     const g = this.gameSignal();
     if (!g || !this.choosingFromHand) return;
-    this.websocketService.send({
-      type: MessageType.INTERACTION_ANSWER,
+    this.sendAnswer({
       shape: 'CARD_INDEX_PICK',
       index: -1
     });
@@ -367,8 +389,7 @@ export class GameChoiceService {
 
   chooseFromList(choice: string): void {
     if (!this.choosingFromList || this.listChoiceDisabled().has(choice)) return;
-    this.websocketService.send({
-      type: MessageType.INTERACTION_ANSWER,
+    this.sendAnswer({
       shape: 'LIST_PICK',
       choice: choice
     });
@@ -382,8 +403,7 @@ export class GameChoiceService {
 
   acceptMayAbility(): void {
     if (!this.awaitingMayAbility) return;
-    this.websocketService.send({
-      type: MessageType.INTERACTION_ANSWER,
+    this.sendAnswer({
       shape: 'ACCEPT_DECLINE',
       accepted: true
     });
@@ -395,8 +415,7 @@ export class GameChoiceService {
 
   declineMayAbility(): void {
     if (!this.awaitingMayAbility) return;
-    this.websocketService.send({
-      type: MessageType.INTERACTION_ANSWER,
+    this.sendAnswer({
       shape: 'ACCEPT_DECLINE',
       accepted: false
     });
@@ -408,8 +427,7 @@ export class GameChoiceService {
 
   confirmXValueChoice(): void {
     if (!this.awaitingXValueChoice) return;
-    this.websocketService.send({
-      type: MessageType.INTERACTION_ANSWER,
+    this.sendAnswer({
       shape: 'NUMBER_PICK',
       number: this.xValueChoiceInput
     });
@@ -423,8 +441,7 @@ export class GameChoiceService {
 
   cancelXValueChoice(): void {
     if (!this.awaitingXValueChoice) return;
-    this.websocketService.send({
-      type: MessageType.INTERACTION_ANSWER,
+    this.sendAnswer({
       shape: 'NUMBER_PICK',
       number: 0
     });
@@ -439,8 +456,7 @@ export class GameChoiceService {
   choosePermanent(permanentId: string): void {
     if (!this.choosingPermanent) return;
     if (!this.choosablePermanentIds().has(permanentId) && !this.choosablePlayerIds().has(permanentId)) return;
-    this.websocketService.send({
-      type: MessageType.INTERACTION_ANSWER,
+    this.sendAnswer({
       shape: 'PERMANENT_PICK',
       id: permanentId
     });
@@ -474,8 +490,7 @@ export class GameChoiceService {
 
   confirmMultiPermanentChoice(): void {
     if (!this.canConfirmMultiPermanentChoice) return;
-    this.websocketService.send({
-      type: MessageType.INTERACTION_ANSWER,
+    this.sendAnswer({
       shape: 'MULTI_PERMANENT_PICK',
       ids: Array.from(this.multiPermanentSelectedIds())
     });
@@ -505,8 +520,7 @@ export class GameChoiceService {
   confirmGraveyardCardChoice(): void {
     if (!this.choosingGraveyardCards
       || this.graveyardChoiceSelectedIds().size < this.graveyardChoiceMinCount) return;
-    this.websocketService.send({
-      type: MessageType.INTERACTION_ANSWER,
+    this.sendAnswer({
       shape: 'MULTI_CARD_PICK',
       ids: Array.from(this.graveyardChoiceSelectedIds())
     });
@@ -570,8 +584,7 @@ export class GameChoiceService {
   chooseFromRevealedHand(index: number): void {
     if (!this.choosingFromRevealedHand) return;
     if (!this.revealedHandChoosableIndices.has(index)) return;
-    this.websocketService.send({
-      type: MessageType.INTERACTION_ANSWER,
+    this.sendAnswer({
       shape: 'CARD_INDEX_PICK',
       index: index
     });
@@ -580,8 +593,7 @@ export class GameChoiceService {
 
   declineFromRevealedHand(): void {
     if (!this.choosingFromRevealedHand || !this.revealedHandChoiceOptional) return;
-    this.websocketService.send({
-      type: MessageType.INTERACTION_ANSWER,
+    this.sendAnswer({
       shape: 'CARD_INDEX_PICK',
       index: -1
     });
@@ -603,8 +615,14 @@ export class GameChoiceService {
 
   // ========== Mana tapping (X value choice & may ability) ==========
 
+  /** Whether the prompt on screen asks for a mana payment, during which mana abilities may be activated (CR 605.3a). */
+  get payingMana(): boolean {
+    return this.awaitingXValueChoice || (this.awaitingMayAbility && this.mayAbilityManaCost != null)
+      || (this.choosingFromList && this.casting.payingForCast);
+  }
+
   canTapForMana(perm: Permanent): boolean {
-    const allowTap = this.awaitingXValueChoice || (this.awaitingMayAbility && this.mayAbilityManaCost != null);
+    const allowTap = this.payingMana;
     if (!allowTap || perm.tapped) return false;
     if (perm.summoningSick && isPermanentCreature(perm)) return false;
     // Has a mana ability (lands, mana creatures, mana rocks)
@@ -679,8 +697,7 @@ export class GameChoiceService {
 
   chooseGraveyardCard(index: number): void {
     if (!this.choosingFromGraveyard) return;
-    this.websocketService.send({
-      type: MessageType.INTERACTION_ANSWER,
+    this.sendAnswer({
       shape: 'GRAVEYARD_INDEX_PICK',
       index: index
     });

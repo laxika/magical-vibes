@@ -159,7 +159,15 @@
       </div>
     } @else if (activeTab() === 'stack') {
       <div class="stack-entries">
-        @if (isStackEmpty) {
+        @if (choice.casting.castInProgress()?.card; as castCard) {
+          <div class="stack-entry-wrapper stack-entry-casting"
+               (mouseenter)="onCardHover(castCard)"
+               (mouseleave)="onCardHoverEnd()">
+            <app-card-display [card]="castCard" />
+            <div class="stack-top-badge">Being cast</div>
+          </div>
+        }
+        @if (isStackEmpty && !choice.casting.castInProgress()?.card) {
           <div class="log-entry empty">The stack is empty.</div>
         } @else {
           @for (entry of stackEntries; track $index) {
@@ -235,6 +243,29 @@
       </div>
     }
 
+    @if (choice.casting.wayChoice(); as wayChoice) {
+      <div class="side-prompt prompt-targeting">
+        <span class="side-prompt-text">Cast {{ wayChoice.cardName }} &mdash; choose how:</span>
+        <div class="side-prompt-buttons side-prompt-buttons-stacked">
+          @for (way of wayChoice.ways; track $index) {
+            <button class="btn-side-prompt" (click)="choice.casting.chooseWay(way)">{{ way.label }}</button>
+          }
+          <button class="btn-side-prompt" (click)="choice.casting.cancelWayChoice()">Cancel</button>
+        </div>
+      </div>
+    }
+
+    @if (choice.casting.castInProgress(); as cast) {
+      <div class="side-prompt prompt-casting">
+        <span class="side-prompt-text">Casting {{ cast.card?.name ?? 'a spell' }} &mdash; {{ castStepLabel(cast.step) }}</span>
+        @if (cast.cancellable) {
+          <div class="side-prompt-buttons">
+            <button class="btn-side-prompt" (click)="choice.cancelCast()">Cancel cast</button>
+          </div>
+        }
+      </div>
+    }
+
     @if (choice.targeting.selectingTarget) {
       <div class="side-prompt prompt-targeting">
         <span class="side-prompt-text">{{ choice.targeting.targetingPrompt }}</span>
@@ -246,11 +277,7 @@
 
     @if (choice.targeting.targetingSpell) {
       <div class="side-prompt prompt-spell-targeting">
-        @if (choice.targeting.spellTargetCount > 1) {
-          <span class="side-prompt-text">Select target spells on the stack for {{ choice.targeting.targetingSpellCardName }} ({{ choice.targeting.spellTargetSelectedIds.length }}/{{ choice.targeting.spellTargetCount }})</span>
-        } @else {
-          <span class="side-prompt-text">Select a target spell on the stack for {{ choice.targeting.targetingSpellCardName }}</span>
-        }
+        <span class="side-prompt-text">Select a target spell on the stack for {{ choice.targeting.targetingSpellCardName }}</span>
         <div class="side-prompt-buttons">
           <button class="btn-side-prompt" (click)="choice.targeting.cancelSpellTargeting()">Cancel</button>
         </div>
@@ -267,370 +294,28 @@
       </div>
     }
 
-    @if (choice.targeting.convoking) {
-      <div class="side-prompt prompt-targeting">
-        <span class="side-prompt-text">Tap {{ choice.targeting.castingAssistancePermanentLabel() }} to help cast {{ choice.targeting.convokeCardName }} ({{ choice.targeting.convokeSelectedCreatureIds().length }} tapped)</span>
-        <div class="side-prompt-buttons side-prompt-buttons-stacked">
-          <button class="btn-side-prompt" (click)="choice.targeting.confirmConvoke()">Cast</button>
-          <button class="btn-side-prompt" (click)="choice.targeting.skipConvoke()">Skip Convoke</button>
-          <button class="btn-side-prompt" (click)="choice.targeting.cancelConvoke()">Cancel</button>
-        </div>
-      </div>
-    }
-
-    @if (choice.targeting.harmonizing) {
-      <div class="side-prompt prompt-targeting">
-        <span class="side-prompt-text">Tap up to one creature to reduce the cost of {{ choice.targeting.harmonizeCardName }}</span>
-        <div class="side-prompt-buttons side-prompt-buttons-stacked">
-          <button class="btn-side-prompt" (click)="choice.targeting.confirmHarmonize()">Cast</button>
-          <button class="btn-side-prompt" (click)="choice.targeting.skipHarmonize()">Skip Harmonize</button>
-          <button class="btn-side-prompt" (click)="choice.targeting.cancelHarmonize()">Cancel</button>
-        </div>
-      </div>
-    }
-
-    @if (choice.targeting.castPermissionOptions.length > 1) {
-      <div class="side-prompt prompt-targeting">
-        <span class="side-prompt-text">Cast {{ choice.targeting.castPermissionCardName }} from the graveyard &mdash; choose how:</span>
-        <div class="side-prompt-buttons side-prompt-buttons-stacked">
-          @for (option of choice.targeting.castPermissionOptions; track option.id) {
-            <button class="btn-side-prompt" (click)="choice.targeting.chooseCastPermission(option)">{{ option.label }}@if (option.manaCost) { {{ option.manaCost }}}</button>
-          }
-          <button class="btn-side-prompt" (click)="choice.targeting.cancelCastPermissionChoice()">Cancel</button>
-        </div>
-      </div>
-    }
-
-    @if (choice.targeting.choosingAlternateCost) {
-      <div class="side-prompt prompt-targeting">
-        <span class="side-prompt-text">Cast {{ choice.targeting.alternateCostCardName }} &mdash; choose how to pay:</span>
-        <div class="side-prompt-buttons side-prompt-buttons-stacked">
-          <button class="btn-side-prompt" (click)="choice.targeting.choosePayMana()">Pay Mana</button>
-          @if (choice.targeting.alternateCostAdventure; as adventure) {
-            <button class="btn-side-prompt" (click)="choice.targeting.choosePayAdventure()">Cast {{ adventure.name }} (Adventure)@if (adventure.manaCost) { {{ adventure.manaCost }}}</button>
-          }
-          @if (choice.targeting.alternateCostGrantedAdventure; as grantedAdventure) {
-            <button class="btn-side-prompt" (click)="choice.targeting.choosePayGrantedAdventure()">Cast {{ grantedAdventure.name }} (Adventure)@if (grantedAdventure.manaCost) { {{ grantedAdventure.manaCost }}}</button>
-          }
-          @if (choice.targeting.alternativeCostOptions.length > 0) {
-            @for (option of choice.targeting.alternativeCostOptions; track option.id) {
-              <button class="btn-side-prompt" (click)="choice.targeting.choosePayAlternativeCostOption(option)">{{ choice.targeting.alternativeCostOptionText(option) }}</button>
-            }
-          } @else if (choice.targeting.alternateCostSacrificeCount > 0) {
-            <button class="btn-side-prompt" (click)="choice.targeting.choosePayAlternateCost()">Pay {{ choice.targeting.alternateCostLifePayment }} Life + Sacrifice {{ choice.targeting.alternateCostSacrificeCount }} Creatures</button>
-          } @else if (choice.targeting.alternateCostTapCount > 0) {
-            <button class="btn-side-prompt" (click)="choice.targeting.choosePayAlternateCost()">Pay {{ choice.targeting.alternateCostManaCost }} + Tap {{ choice.targeting.alternateCostTapCount }} Artifact</button>
-          } @else if (choice.targeting.alternateCostReturnCount > 0) {
-            <button class="btn-side-prompt" (click)="choice.targeting.choosePayAlternateCost()">Pay {{ choice.targeting.alternateCostManaCost }} + Return {{ choice.targeting.alternateCostReturnCount }} Basic Land</button>
-          } @else if (choice.targeting.alternateCostExileHandCount > 0) {
-            @if (choice.targeting.alternateCostRevealsHandCard) {
-              <button class="btn-side-prompt" (click)="choice.targeting.choosePayAlternateCost()">Reveal {{ choice.targeting.alternateCostExileHandLabel || 'a' }} card from hand</button>
-            } @else if (choice.targeting.alternateCostDiscardsHandCard) {
-              <button class="btn-side-prompt" (click)="choice.targeting.choosePayAlternateCost()">Discard {{ choice.targeting.alternateCostExileHandLabel || 'a card' }} from hand</button>
-            } @else {
-              <button class="btn-side-prompt" (click)="choice.targeting.choosePayAlternateCost()">Exile {{ choice.targeting.alternateCostExileHandLabel || 'a' }} card from hand</button>
-            }
-          } @else if (choice.targeting.alternateCostIsPlot) {
-            <button class="btn-side-prompt" (click)="choice.targeting.choosePayAlternateCost()">Pay {{ choice.targeting.alternateCostManaCost }}</button>
-          }
-          <button class="btn-side-prompt" (click)="choice.targeting.cancelAlternateCost()">Cancel</button>
-        </div>
-      </div>
-    }
-
-    @if (choice.targeting.choosingFreeCast) {
-      <div class="side-prompt prompt-targeting">
-        <span class="side-prompt-text">Cast {{ choice.targeting.freeCastCardName }} &mdash; choose how to pay:</span>
-        <div class="side-prompt-buttons side-prompt-buttons-stacked">
-          <button class="btn-side-prompt" (click)="choice.targeting.chooseFreeCast()">Without paying its mana cost</button>
-          <button class="btn-side-prompt" (click)="choice.targeting.declineFreeCast()">Pay its mana cost</button>
-          <button class="btn-side-prompt" (click)="choice.targeting.cancelFreeCast()">Cancel</button>
-        </div>
-      </div>
-    }
-
-    @if (choice.targeting.choosingAdditionalCost) {
-      <div class="side-prompt prompt-targeting">
-        <span class="side-prompt-text">Cast {{ choice.targeting.additionalCostCardName }} &mdash; choose how to pay:</span>
-        <div class="side-prompt-buttons side-prompt-buttons-stacked">
-          <button class="btn-side-prompt" (click)="choice.targeting.choosePayLifeForAdditionalCost()">Pay {{ choice.targeting.additionalCostLifePayment }} Life</button>
-          <button class="btn-side-prompt" (click)="choice.targeting.choosePayManaForAdditionalCost()">Pay {{ choice.targeting.additionalCostManaCost }}</button>
-          <button class="btn-side-prompt" (click)="choice.targeting.cancelAdditionalCost()">Cancel</button>
-        </div>
-      </div>
-    }
-
-    @if (choice.targeting.choosingCostAlternative) {
-      <div class="side-prompt prompt-targeting">
-        <span class="side-prompt-text">Cast {{ choice.targeting.costAlternativeCardName }} &mdash; choose how to pay the additional cost:</span>
-        <div class="side-prompt-buttons side-prompt-buttons-stacked">
-          @for (option of choice.targeting.costAlternativeOptions; track $index) {
-            <button class="btn-side-prompt" [disabled]="!option.payable" (click)="choice.targeting.chooseCostAlternative(option)">{{ option.label }}</button>
-          }
-          <button class="btn-side-prompt" (click)="choice.targeting.cancelCostAlternative()">Cancel</button>
-        </div>
-      </div>
-    }
-
-    @if (choice.targeting.pickingOptionalCostObjects && choice.targeting.pickingOptionalCostObjects.graveyardCards === 0) {
-      <div class="side-prompt prompt-targeting">
-        <span class="side-prompt-text">{{ choice.targeting.pickingOptionalCostObjects.prompt }}</span>
-        <div class="side-prompt-buttons side-prompt-buttons-stacked">
-          <button class="btn-side-prompt" (click)="choice.targeting.confirmOptionalCostObjects()" [disabled]="!choice.targeting.canConfirmOptionalCostObjects()">Confirm</button>
-          <button class="btn-side-prompt" (click)="choice.targeting.cancelOptionalCostObjects()">Cancel</button>
-        </div>
-      </div>
-    }
-
-    @if (choice.targeting.pickingCostAlternativePermanents || choice.targeting.pickingCostAlternativeHandCard) {
-      <div class="side-prompt prompt-targeting">
-        <span class="side-prompt-text">{{ choice.targeting.costAlternativePickPrompt }}</span>
-        <div class="side-prompt-buttons side-prompt-buttons-stacked">
-          @if (choice.targeting.pickingCostAlternativePermanents) {
-            <button class="btn-side-prompt" (click)="choice.targeting.confirmCostAlternativePermanents()" [disabled]="choice.targeting.costAlternativeSelectedPermanentIds().length !== choice.targeting.pickingCostAlternative?.count">Cast</button>
-          }
-          <button class="btn-side-prompt" (click)="choice.targeting.cancelCostAlternative()">Cancel</button>
-        </div>
-      </div>
-    }
-
-    @if (choice.targeting.selectingExileCounterCost) {
-      <div class="side-prompt prompt-targeting">
-        <span class="side-prompt-text">Remove {{ choice.targeting.exileCounterCostRequired }} counters from creatures to cast {{ choice.targeting.exileCounterCostCardName }} ({{ choice.targeting.exileCounterCostSelectedIds().length }}/{{ choice.targeting.exileCounterCostRequired }})</span>
-        <div class="side-prompt-buttons">
-          <button class="btn-side-prompt" (click)="choice.targeting.confirmExileCounterCost()" [disabled]="choice.targeting.exileCounterCostSelectedIds().length !== choice.targeting.exileCounterCostRequired">Cast</button>
-          <button class="btn-side-prompt" (click)="choice.targeting.cancelExileCounterCost()">Cancel</button>
-        </div>
-      </div>
-    }
-
-    @if (choice.targeting.choosingBehold) {
-      <div class="side-prompt prompt-targeting">
-        @if (choice.targeting.beholdChosenCreatureType) {
-          <span class="side-prompt-text">Cast {{ choice.targeting.beholdCardName }} &mdash; choose a creature type{{ choice.targeting.choosingCreatureTypeOnly ? '' : ' to behold' }}:</span>
-          <select class="form-select" [value]="choice.targeting.beholdChosenType" (change)="choice.targeting.chooseBeholdType($any($event.target).value)">
-            <option value="" disabled>Choose a creature type</option>
-            @for (type of choice.targeting.beholdCreatureTypes; track type) {
-              <option [value]="type">{{ type }}</option>
-            }
-          </select>
-          @if (!choice.targeting.choosingCreatureTypeOnly) {
-            <button class="btn-side-prompt" (click)="choice.targeting.declineBehold()">Cast without beholding</button>
-          }
-        } @else {
-          <span class="side-prompt-text">Cast {{ choice.targeting.beholdCardName }} &mdash; behold {{ choice.targeting.beholdRequiredCount }} {{ choice.targeting.beholdSubtype.toLowerCase() }}:</span>
-        }
-        <div class="side-prompt-buttons side-prompt-buttons-stacked">
-          @if (!choice.targeting.beholdChosenCreatureType && choice.targeting.beholdRequiredCount === 1) {
-            <button class="btn-side-prompt" (click)="choice.targeting.chooseBeholdPermanent()">Exile a {{ choice.targeting.beholdSubtype.toLowerCase() }} permanent</button>
-            <button class="btn-side-prompt" (click)="choice.targeting.chooseBeholdHandCard()">Exile a {{ choice.targeting.beholdSubtype.toLowerCase() }} card from hand</button>
-          }
-          <button class="btn-side-prompt" (click)="choice.targeting.cancelBehold()">Cancel</button>
-        </div>
-      </div>
-    }
-
-    @if (choice.targeting.selectingBeholdPermanent) {
-      <div class="side-prompt prompt-targeting">
-        <span class="side-prompt-text">Select a {{ choice.targeting.beholdSubtype.toLowerCase() }} permanent to behold for {{ choice.targeting.beholdCardName }} ({{ choice.targeting.beholdSelectedCount }}/{{ choice.targeting.beholdRequiredCount }})</span>
-        <div class="side-prompt-buttons">
-          <button class="btn-side-prompt" (click)="choice.targeting.cancelBehold()">Cancel</button>
-        </div>
-      </div>
-    }
-
-    @if (choice.targeting.selectingBeholdHandCard) {
-      <div class="side-prompt prompt-targeting">
-        <span class="side-prompt-text">Select a {{ choice.targeting.beholdSubtype.toLowerCase() }} card in your hand to behold for {{ choice.targeting.beholdCardName }} ({{ choice.targeting.beholdSelectedCount }}/{{ choice.targeting.beholdRequiredCount }})</span>
-        <div class="side-prompt-buttons">
-          <button class="btn-side-prompt" (click)="choice.targeting.cancelBehold()">Cancel</button>
-        </div>
-      </div>
-    }
-
-    @if (choice.targeting.selectingAlternateCostHandCard) {
-      <div class="side-prompt prompt-targeting">
-        @if (choice.targeting.alternateCostExileHandCount > 1) {
-          <span class="side-prompt-text">Select {{ choice.targeting.alternateCostExileHandCount }} {{ choice.targeting.alternateCostExileHandLabel ? choice.targeting.alternateCostExileHandLabel + ' cards' : 'cards' }} in your hand to exile for {{ choice.targeting.alternateCostCardName }} ({{ choice.targeting.alternateCostSelectedHandIndices().length }}/{{ choice.targeting.alternateCostExileHandCount }})</span>
-        } @else if (choice.targeting.alternateCostRevealsHandCard) {
-          <span class="side-prompt-text">Select {{ choice.targeting.alternateCostExileHandLabel || 'a' }} card in your hand to reveal for {{ choice.targeting.alternateCostCardName }}</span>
-        } @else if (choice.targeting.alternateCostDiscardsHandCard) {
-          <span class="side-prompt-text">Select {{ choice.targeting.alternateCostExileHandLabel || 'a card' }} in your hand to discard for {{ choice.targeting.alternateCostCardName }}</span>
-        } @else {
-          <span class="side-prompt-text">Select {{ choice.targeting.alternateCostExileHandLabel || 'a' }} card in your hand to exile for {{ choice.targeting.alternateCostCardName }}</span>
-        }
-        <div class="side-prompt-buttons">
-          @if (choice.targeting.alternateCostExileHandCount > 1) {
-            <button class="btn-side-prompt" (click)="choice.targeting.confirmAlternateCostHandCards()" [disabled]="choice.targeting.alternateCostSelectedHandIndices().length !== choice.targeting.alternateCostExileHandCount">Cast</button>
-          }
-          <button class="btn-side-prompt" (click)="choice.targeting.cancelAlternateCost()">Cancel</button>
-        </div>
-      </div>
-    }
-
-    @if (choice.targeting.selectingGraveyardCastExilePermanent) {
-      <div class="side-prompt prompt-targeting">
-        <span class="side-prompt-text">Select a land to exile for {{ choice.targeting.graveyardCastExilePermanentCardName }}</span>
-        <div class="side-prompt-buttons">
-          <button class="btn-side-prompt" (click)="choice.targeting.cancelGraveyardCastExilePermanent()">Cancel</button>
-        </div>
-      </div>
-    }
-
-    @if (choice.targeting.selectingGraveyardCastDiscard) {
-      <div class="side-prompt prompt-targeting">
-        <span class="side-prompt-text">{{ choice.targeting.graveyardCastDiscardPrompt }} from your hand for {{ choice.targeting.graveyardCastDiscardCardName }}</span>
-        <div class="side-prompt-buttons">
-          <button class="btn-side-prompt" (click)="choice.targeting.cancelGraveyardCastDiscard()">Cancel</button>
-        </div>
-      </div>
-    }
-
-    @if (choice.targeting.selectingAlternateCostCreatures) {
-      <div class="side-prompt prompt-targeting">
-        @if (choice.targeting.alternateCostSacrificeCount > 0) {
-          <span class="side-prompt-text">Select {{ choice.targeting.alternateCostSacrificeCount }} creatures to sacrifice for {{ choice.targeting.alternateCostCardName }} ({{ choice.targeting.alternateCostSelectedIds().length }}/{{ choice.targeting.alternateCostSacrificeCount }})</span>
-        } @else if (choice.targeting.alternateCostTapCount > 0) {
-          <span class="side-prompt-text">Select {{ choice.targeting.alternateCostTapCount }} untapped artifact to tap for {{ choice.targeting.alternateCostCardName }} ({{ choice.targeting.alternateCostSelectedIds().length }}/{{ choice.targeting.alternateCostTapCount }})</span>
-        } @else if (choice.targeting.alternateCostReturnCount > 0) {
-          <span class="side-prompt-text">Select {{ choice.targeting.alternateCostReturnCount }} basic land to return for {{ choice.targeting.alternateCostCardName }} ({{ choice.targeting.alternateCostSelectedIds().length }}/{{ choice.targeting.alternateCostReturnCount }})</span>
-        }
-        <div class="side-prompt-buttons">
-          @if (choice.targeting.alternateCostSacrificeCount > 0) {
-            <button class="btn-side-prompt" (click)="choice.targeting.confirmAlternateCost()" [disabled]="choice.targeting.alternateCostSelectedIds().length !== choice.targeting.alternateCostSacrificeCount">Cast</button>
-          } @else if (choice.targeting.alternateCostTapCount > 0) {
-            <button class="btn-side-prompt" (click)="choice.targeting.confirmAlternateCost()" [disabled]="choice.targeting.alternateCostSelectedIds().length !== choice.targeting.alternateCostTapCount">Cast</button>
-          } @else if (choice.targeting.alternateCostReturnCount > 0) {
-            <button class="btn-side-prompt" (click)="choice.targeting.confirmAlternateCost()" [disabled]="choice.targeting.alternateCostSelectedIds().length !== choice.targeting.alternateCostReturnCount">Cast</button>
-          }
-          <button class="btn-side-prompt" (click)="choice.targeting.cancelAlternateCost()">Cancel</button>
-        </div>
-      </div>
-    }
-
-    @if (choice.targeting.choosingAdditionalSacrifice) {
-      <div class="side-prompt prompt-targeting">
-        <span class="side-prompt-text">Select a creature to sacrifice for {{ choice.targeting.additionalSacrificeCardName }}</span>
-        <div class="side-prompt-buttons side-prompt-buttons-stacked">
-          <button class="btn-side-prompt" (click)="choice.targeting.confirmAdditionalSacrifice()" [disabled]="choice.targeting.additionalSacrificeSelectedId() == null">Cast</button>
-          <button class="btn-side-prompt" (click)="choice.targeting.cancelAdditionalSacrifice()">Cancel</button>
-        </div>
-      </div>
-    }
-
-    @if (choice.targeting.choosingKicker) {
-      <div class="side-prompt prompt-targeting">
-        <span class="side-prompt-text">Cast {{ choice.targeting.kickerCardName }} &mdash; pay kicker {{ choice.targeting.kickerCost }}?</span>
-        <div class="side-prompt-buttons side-prompt-buttons-stacked">
-          <button class="btn-side-prompt" (click)="choice.targeting.confirmKicker()">Pay Kicker</button>
-          <button class="btn-side-prompt" (click)="choice.targeting.skipKicker()">Skip Kicker</button>
-          <button class="btn-side-prompt" (click)="choice.targeting.cancelKicker()">Cancel</button>
-        </div>
-      </div>
-    }
-
-    @if (choice.targeting.choosingRepeatedCosts) {
-      <div class="side-prompt prompt-targeting">
-        <span class="side-prompt-text">Cast {{ choice.targeting.repeatedCostCardName }} &mdash; how many times to pay each additional cost?</span>
-        @for (option of choice.targeting.repeatedCostOptions; track $index) {
-          <div class="side-prompt-buttons">
-            <span class="side-prompt-text">{{ option.multikicker ? 'Multikicker' : 'Pay' }} {{ option.manaCost }} &times; {{ choice.targeting.repeatedCostCounts[$index] }}</span>
-            <button class="btn-side-prompt" (click)="choice.targeting.changeRepeatedCostCount($index, -1)" [disabled]="choice.targeting.repeatedCostCounts[$index] === 0">&minus;</button>
-            <button class="btn-side-prompt" (click)="choice.targeting.changeRepeatedCostCount($index, 1)" [disabled]="choice.targeting.repeatedCostCounts[$index] >= option.maxPayments">+</button>
-          </div>
-        }
-        <div class="side-prompt-buttons side-prompt-buttons-stacked">
-          <button class="btn-side-prompt" (click)="choice.targeting.confirmRepeatedCosts()">Cast</button>
-          <button class="btn-side-prompt" (click)="choice.targeting.cancelRepeatedCosts()">Cancel</button>
-        </div>
-      </div>
-    }
-
-    @if (choice.targeting.choosingKickerPermanent) {
-      <div class="side-prompt prompt-targeting">
-        <span class="side-prompt-text">Select {{ choice.targeting.kickerPermanentDescription }}</span>
-        <div class="side-prompt-buttons side-prompt-buttons-stacked">
-          <button class="btn-side-prompt" (click)="choice.targeting.confirmKickerPermanent()" [disabled]="choice.targeting.kickerPermanentSelectedId() == null">Cast</button>
-          <button class="btn-side-prompt" (click)="choice.targeting.cancelKickerPermanent()">Cancel</button>
-        </div>
-      </div>
-    }
-
-    @if (choice.targeting.choosingBuyback) {
-      <div class="side-prompt prompt-targeting">
-        <span class="side-prompt-text">Cast {{ choice.targeting.buybackCardName }} &mdash; pay buyback {{ choice.targeting.buybackCost }}?</span>
-        <div class="side-prompt-buttons side-prompt-buttons-stacked">
-          <button class="btn-side-prompt" (click)="choice.targeting.confirmBuyback()">Pay Buyback</button>
-          <button class="btn-side-prompt" (click)="choice.targeting.skipBuyback()">Skip Buyback</button>
-          <button class="btn-side-prompt" (click)="choice.targeting.cancelBuyback()">Cancel</button>
-        </div>
-      </div>
-    }
-
-    @if (choice.targeting.choosingBuybackSacrifice) {
-      <div class="side-prompt prompt-targeting">
-        <span class="side-prompt-text">Select {{ choice.targeting.buybackSacrificeDescription }}</span>
-        <div class="side-prompt-buttons side-prompt-buttons-stacked">
-          <button class="btn-side-prompt" (click)="choice.targeting.confirmBuybackSacrifice()" [disabled]="choice.targeting.buybackSacrificeSelectedIds().length !== choice.targeting.buybackSacrificeCount">Cast</button>
-          <button class="btn-side-prompt" (click)="choice.targeting.cancelBuybackSacrifice()">Cancel</button>
-        </div>
-      </div>
-    }
-
-    @if (choice.targeting.choosingBuybackDiscard) {
-      <div class="side-prompt prompt-targeting">
-        <span class="side-prompt-text">Select {{ choice.targeting.buybackDiscardCount }} cards to discard for buyback</span>
-        <div class="side-prompt-buttons side-prompt-buttons-stacked">
-          <button class="btn-side-prompt" (click)="choice.targeting.confirmBuybackDiscard()" [disabled]="choice.targeting.buybackDiscardSelectedIndices().length !== choice.targeting.buybackDiscardCount">Cast</button>
-          <button class="btn-side-prompt" (click)="choice.targeting.cancelBuybackDiscard()">Cancel</button>
-        </div>
-      </div>
-    }
-
     @if (choice.targeting.choosingMode) {
       <div class="side-prompt prompt-targeting">
         <span class="side-prompt-text">
           {{ choice.targeting.modeCardName }} &mdash; choose
-          @if (choice.targeting.modeChoicesEqualX) {
-            X (each mode chosen adds 1 to X; X = {{ choice.targeting.modeSelectedIndices.length }})
-          } @else if (choice.targeting.modeChoicesRequired === 0) {
-            up to {{ choice.targeting.modeChoicesMax }}
-          } @else if (choice.targeting.modeChoicesRequired === choice.targeting.modeChoicesMax) {
-            {{ choice.targeting.modeChoicesRequired === 1 ? (choice.targeting.modeOptional ? 'up to one' : 'one') : (choice.targeting.modeChoicesRequired === 2 ? 'two' : choice.targeting.modeChoicesRequired) }}
+          @if (choice.targeting.modeChoicesRequired === choice.targeting.modeChoicesMax) {
+            {{ choice.targeting.modeChoicesRequired === 1 ? 'one' : (choice.targeting.modeChoicesRequired === 2 ? 'two' : choice.targeting.modeChoicesRequired) }}
           } @else {
             {{ choice.targeting.modeChoicesRequired }} or more
           }
         </span>
         <div class="side-prompt-buttons side-prompt-buttons-stacked">
           @for (option of choice.targeting.modeOptions; track $index) {
-            @if (choice.targeting.isModeOffered(option)) {
-              <button class="btn-side-prompt mode-option"
-                      [class.mode-option-selected]="choice.targeting.isModeSelected($index)"
-                      (click)="choice.targeting.toggleMode($index)">
-                {{ option.label }}@if (choice.targeting.modeModesMayRepeat && choice.targeting.modeSelectionCount($index) > 1) { <span> (×{{ choice.targeting.modeSelectionCount($index) }})</span> }@if (option.manaCost) { <span class="mode-option-cost">{{ option.manaCost }}</span> }
-              </button>
-              @if (choice.targeting.modeModesMayRepeat && choice.targeting.modeSelectionCount($index) > 0) {
-                <button class="btn-side-prompt" (click)="choice.targeting.removeMode($index)">−</button>
-              }
-            }
+            <button class="btn-side-prompt mode-option"
+                    [class.mode-option-selected]="choice.targeting.isModeSelected($index)"
+                    (click)="choice.targeting.toggleMode($index)">
+              {{ option.label }}@if (option.manaCost) { <span class="mode-option-cost">{{ option.manaCost }}</span> }
+            </button>
           }
           <button class="btn-side-prompt"
                   [disabled]="choice.targeting.modeSelectedIndices.length < choice.targeting.modeChoicesRequired || choice.targeting.modeSelectedIndices.length > choice.targeting.modeChoicesMax"
                   (click)="choice.targeting.confirmModes()">Confirm</button>
-          @if (choice.targeting.modeOptional) {
-            <button class="btn-side-prompt" (click)="choice.targeting.skipModes()">Choose None</button>
-          }
           <button class="btn-side-prompt" (click)="choice.targeting.cancelModes()">Cancel</button>
-        </div>
-      </div>
-    }
-
-    @if (choice.damage.distributingDamage) {
-      <div class="side-prompt prompt-targeting">
-        <span class="side-prompt-text">Click attacking creatures to assign damage for {{ choice.damage.damageDistributionCardName }} ({{ choice.damage.damageDistributionRemaining }} remaining of {{ choice.damage.damageDistributionXValue }})</span>
-        <div class="side-prompt-buttons">
-          <button class="btn-side-prompt" (click)="choice.damage.confirmDamageDistribution()" [disabled]="choice.damage.damageDistributionRemaining !== 0">Confirm</button>
-          <button class="btn-side-prompt" (click)="choice.damage.cancelDamageDistribution()">Cancel</button>
         </div>
       </div>
     }
@@ -714,9 +399,6 @@
       <button class="btn-pass btn-pass-orange" (click)="confirmAttackers.emit()">Confirm Attackers</button>
     } @else if (declaringBlockers) {
       <button class="btn-pass btn-pass-blue" (click)="confirmBlockers.emit()">Confirm Blockers</button>
-    } @else if (choice.targeting.payingForCast) {
-      <div class="attack-tax-banner">Casting {{ choice.targeting.pendingCastCardName }} — activate mana abilities to pay the cost.</div>
-      <button class="btn-pass" (click)="choice.targeting.cancelPendingCast()">Cancel</button>
     } @else if (choice.targeting.payingForAbility) {
       <div class="attack-tax-banner">Activating {{ choice.targeting.pendingActivationSourceName }}'s ability — activate mana abilities to pay the cost.</div>
       <button class="btn-pass" (click)="choice.targeting.cancelPendingAbility()">Cancel</button>
@@ -726,29 +408,10 @@
     @if (searchTaxCost > 0 && hasPriority) {
       <button class="btn-pass btn-pass-orange" (click)="paySearchTax.emit()">Pay {{ '{' + searchTaxCost + '}' }} — Leonin Arbiter</button>
     }
-    @if (hasPriority && !choice.targeting.payingForCast && !choice.targeting.payingForAbility) {
+    @if (hasPriority && !choice.targeting.payingForAbility) {
       @for (payment of delayedTriggerPayments; track payment.sourceCardId + payment.affectedId) {
         <button class="btn-pass btn-pass-orange" (click)="choice.targeting.payDelayedTriggerCost(payment)">Pay {{ payment.manaCost }} — {{ payment.sourceCardName }}@if (payment.affectedName) { ({{ payment.affectedName }})}</button>
       }
-    }
-    @if (choice.targeting.choosingPhyrexianPayment) {
-      <div class="phyrexian-banner">
-        <span class="phyrexian-prompt">Phyrexian Mana for {{ choice.targeting.phyrexianCardName }}</span>
-        <div class="phyrexian-controls">
-          <button class="phyrexian-arrow phyrexian-down" (click)="choice.targeting.phyrexianLifePayCount = choice.targeting.phyrexianLifePayCount - 1" [disabled]="choice.targeting.phyrexianLifePayCount <= 0">
-            <svg viewBox="0 0 12 8" fill="currentColor"><path d="M1 1l5 5 5-5"/></svg>
-          </button>
-          <span class="phyrexian-display">{{ choice.targeting.phyrexianLifePayCount }}</span>
-          <button class="phyrexian-arrow phyrexian-up" (click)="choice.targeting.phyrexianLifePayCount = choice.targeting.phyrexianLifePayCount + 1" [disabled]="choice.targeting.phyrexianLifePayCount >= choice.targeting.phyrexianSymbolCount">
-            <svg viewBox="0 0 12 8" fill="currentColor"><path d="M1 7l5-5 5 5"/></svg>
-          </button>
-        </div>
-        <span class="phyrexian-life-cost">Pay {{ choice.targeting.phyrexianLifePayCount }} with life ({{ choice.targeting.phyrexianLifePayCount * 2 }} life)</span>
-        <div class="phyrexian-buttons">
-          <button class="btn-phyrexian" (click)="choice.targeting.confirmPhyrexianPayment()">Confirm</button>
-          <button class="btn-phyrexian" (click)="choice.targeting.cancelPhyrexianPayment()">Cancel</button>
-        </div>
-      </div>
     }
     @if (choice.targeting.choosingXValue) {
       <div class="x-value-banner">
@@ -792,8 +455,8 @@
         </div>
         <span class="x-value-max">max {{ choice.xValueChoiceMaxValue }}</span>
         <div class="x-value-buttons">
-          <button class="btn-x-value" (click)="choice.confirmXValueChoice()" [disabled]="choice.xValueChoiceInput < choice.xValueChoiceMinValue || choice.xValueChoiceInput > choice.xValueChoiceMaxValue">Pay</button>
-          @if (choice.xValueChoiceMinValue === 0) {
+          <button class="btn-x-value" (click)="choice.confirmXValueChoice()" [disabled]="choice.xValueChoiceInput < choice.xValueChoiceMinValue || choice.xValueChoiceInput > choice.xValueChoiceMaxValue">{{ choice.casting.castInProgress() ? 'Confirm' : 'Pay' }}</button>
+          @if (choice.xValueChoiceMinValue === 0 && !choice.casting.castInProgress()) {
             <button class="btn-x-value" (click)="choice.cancelXValueChoice()">Don't Pay</button>
           }
         </div>

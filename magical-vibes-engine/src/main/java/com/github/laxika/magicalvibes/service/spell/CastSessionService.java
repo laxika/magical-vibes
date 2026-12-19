@@ -203,8 +203,8 @@ public class CastSessionService {
 
     /**
      * Takes the answer {@code key} to the step {@code context} asks: a face, a mode or every mode with the optional
-     * cost whose payment chooses them all, whether the kicker is paid, or a costs step's choice (whether an optional
-     * waterbend is paid, the creature type a cost chooses).
+     * cost whose payment chooses them all, whether the kicker or the buyback is paid, or a costs step's choice
+     * (whether an optional waterbend is paid, the creature type a cost chooses).
      */
     public void answerChoice(GameData gameData, Player player, String key, ChoiceContext.CastStepChoice context) {
         GameData.SpellCastReplay cast = context.cast();
@@ -251,6 +251,8 @@ public class CastSessionService {
                     context.answers().get(ChoiceContext.CastStepChoice.COST_POSITION), answer)));
             case KICKER -> castAgain(gameData, cast.withRequest(cast.request().answering(CastStep.KICKER)
                     .toBuilder().kicked(answer == 1).build()));
+            case BUYBACK -> castAgain(gameData, cast.withRequest(cast.request().answering(CastStep.BUYBACK)
+                    .toBuilder().buyback(answer == 1).build()));
             case REPEATS -> repeatAnswered(gameData, context, answer);
             case COSTS -> castAgain(gameData, cast.withRequest(CastAnnouncer.withCostChoice(cast.request(),
                     context.answers().get(ChoiceContext.CastStepChoice.COST_QUESTION),
@@ -290,7 +292,10 @@ public class CastSessionService {
         }
     }
 
-    /** Takes the X announced for the cast {@code context} names. */
+    /**
+     * Takes the number announced for the cast {@code context} names: its X, the times an option of its repeatable
+     * additional cost is paid, or how many Phyrexian mana symbols it pays with life.
+     */
     public void answerX(GameData gameData, Player player, int x, ChoiceContext.CastStepChoice context) {
         GameData.SpellCastReplay cast = context.cast();
         if (!player.getId().equals(cast.player().getId())) {
@@ -299,6 +304,11 @@ public class CastSessionService {
         gameData.interaction.clearAwaitingInput();
         if (context.step() == CastStep.REPEATS) {
             repeatAnswered(gameData, context, x);
+            return;
+        }
+        if (context.step() == CastStep.PHYREXIAN) {
+            castAgain(gameData, cast.withRequest(cast.request().answering(CastStep.PHYREXIAN).toBuilder()
+                    .phyrexianLifeCount(x).build()));
             return;
         }
         boolean modalX = context.answers().getOrDefault(ChoiceContext.CastStepChoice.MODAL_X, 0) == 1;

@@ -431,13 +431,11 @@
           [class.assigned-blocker]="isBlockerSide(mine) && creature && isAssignedBlocker(ip.originalIndex)"
           [class.block-target]="isAttackerSide(mine) && creature && isBlockTarget(ip.originalIndex)"
           [class.blocked-attacker]="isAttackerSide(mine) && creature && declaringBlockers() && isAttackerBlocked(ip.originalIndex)"
-          [class.targetable]="((choice.targeting.selectingTarget || choice.targeting.multiTargeting) && choice.targeting.isValidTarget(ip.perm)) || (creature && choice.damage.distributingDamage && ip.perm.attacking) || (choice.targeting.harmonizing && creature && !ip.perm.tapped)"
+          [class.targetable]="((choice.targeting.selectingTarget || choice.targeting.multiTargeting) && choice.targeting.isValidTarget(ip.perm))"
           [class.stack-targeted]="stackTargetId() === ip.perm.id"
-          [class.choosable-permanent]="(choice.choosingPermanent && choice.choosablePermanentIds().has(ip.perm.id)) || (choice.choosingMultiplePermanents && choice.multiPermanentChoiceIds().has(ip.perm.id)) || choice.targeting.isCostAlternativePermanentChoosable(ip.perm.id) || choice.targeting.isOptionalCostPermanentChoosable(ip.perm)"
-          [class.selected-multi-permanent]="(choice.choosingMultiplePermanents && choice.multiPermanentSelectedIds().has(ip.perm.id)) || choice.targeting.isCostAlternativePermanentSelected(ip.perm.id) || choice.targeting.isOptionalCostPermanentSelected(ip.perm.id)"
-          [class.alternate-cost-selected]="(choice.targeting.selectingAlternateCostCreatures && choice.targeting.isAlternateCostSelected(ip.perm.id)) || (choice.targeting.harmonizing && choice.targeting.isHarmonizeSelected(ip.perm.id))"
+          [class.choosable-permanent]="(choice.choosingPermanent && choice.choosablePermanentIds().has(ip.perm.id)) || (choice.choosingMultiplePermanents && choice.multiPermanentChoiceIds().has(ip.perm.id))"
+          [class.selected-multi-permanent]="choice.choosingMultiplePermanents && choice.multiPermanentSelectedIds().has(ip.perm.id)"
           (click)="onPermanentClick(ip, mine, $event)"
-          (contextmenu)="onPermanentContextMenu($event, ip, creature)"
           (mouseenter)="onCardHover(ip.perm.card, ip.perm, $event)"
           (mouseleave)="onCardHoverEnd()">
           @if (creature) {
@@ -466,9 +464,6 @@
             @if (isAttackerSide(mine) && declaringBlockers() && menaceAttackerIndices().has(ip.originalIndex)) {
               <div badge-br class="card-combat-badge menace-badge">Needs 2 Blockers</div>
             }
-            @if (choice.damage.distributingDamage && choice.damage.getDamageAssigned(ip.perm.id) > 0) {
-              <div badge-br class="card-combat-badge damage-badge">{{ choice.damage.getDamageAssigned(ip.perm.id) }} dmg</div>
-            }
           }
         </app-card-display>
         @if (choice.targeting.choosingAbility && (mine ? choice.targeting.abilityChoiceSourceId === null && choice.targeting.abilityChoicePermanentIndex === ip.originalIndex : choice.targeting.abilityChoiceSourceId === ip.perm.id)) {
@@ -485,7 +480,7 @@
 
     @if (game()?.planechase; as planar) {
       <app-planar-panel (cardHover)="onCardHover($event)" (cardHoverEnd)="onCardHoverEnd()" [state]="planar"
-        [busy]="choice.targeting.payingForAbility || choice.targeting.payingForCast || choice.targeting.planarRollPending"
+        [busy]="choice.targeting.payingForAbility || choice.casting.castInProgress() != null || choice.targeting.planarRollPending"
         (roll)="choice.targeting.rollPlanarDie()"
         (activate)="choice.targeting.activatePlanarAbility($event.sourceId, $event.abilityIndex)" />
     }
@@ -642,73 +637,8 @@
       </div>
     }
 
-    @if (choice.targeting.selectingAlternateCostGraveyardCards) {
-      <div class="reveal-hand-overlay">
-        <div class="reveal-hand-card">
-          <h2>Collect evidence {{ choice.targeting.alternateCostCollectEvidenceAmount }} ({{ choice.targeting.alternateCostSelectedGraveyardManaValue() }} mana value selected)</h2>
-          <div class="reveal-hand-cards">
-            @for (card of myGraveyard; track $index) {
-              <app-card-display
-                [card]="card"
-                class="graveyard-choice-card"
-                [class.selected-graveyard-card]="choice.targeting.isAlternateCostGraveyardCardSelected($index)"
-                (click)="choice.targeting.toggleAlternateCostGraveyardCard($index)"
-                (mouseenter)="onCardHover(card)"
-                (mouseleave)="onCardHoverEnd()" />
-            }
-          </div>
-          <button class="btn-keep" (click)="choice.targeting.confirmAlternateCostGraveyardCards()"
-                  [disabled]="choice.targeting.alternateCostSelectedGraveyardManaValue() < choice.targeting.alternateCostCollectEvidenceAmount">Cast</button>
-          <button class="btn-keep" (click)="choice.targeting.cancelAlternateCostGraveyardCards()">Cancel</button>
-        </div>
-      </div>
-    }
 
-    @if ((choice.targeting.pickingOptionalCostObjects?.graveyardCards ?? 0) > 0) {
-      <div class="reveal-hand-overlay">
-        <div class="reveal-hand-card">
-          <h2>{{ choice.targeting.pickingOptionalCostObjects?.prompt }}</h2>
-          <div class="reveal-hand-cards">
-            @for (card of myGraveyard; track $index) {
-              <app-card-display
-                [card]="card"
-                class="graveyard-choice-card"
-                [class.unpickable-choice-card]="!choice.targeting.isOptionalCostGraveyardCardSelectable($index)"
-                [class.selected-graveyard-card]="choice.targeting.isOptionalCostGraveyardCardSelected($index)"
-                (click)="choice.targeting.toggleOptionalCostGraveyardCard($index)"
-                (mouseenter)="onCardHover(card)"
-                (mouseleave)="onCardHoverEnd()" />
-            }
-          </div>
-          <button class="btn-keep" (click)="choice.targeting.confirmOptionalCostObjects()"
-                  [disabled]="!choice.targeting.canConfirmOptionalCostObjects()">Confirm</button>
-          <button class="btn-keep" (click)="choice.targeting.cancelOptionalCostObjects()">Cancel</button>
-        </div>
-      </div>
-    }
 
-    @if (choice.targeting.pickingCostAlternativeGraveyardCards) {
-      <div class="reveal-hand-overlay">
-        <div class="reveal-hand-card">
-          <h2>{{ choice.targeting.costAlternativePickPrompt }}</h2>
-          <div class="reveal-hand-cards">
-            @for (card of myGraveyard; track $index) {
-              <app-card-display
-                [card]="card"
-                class="graveyard-choice-card"
-                [class.unpickable-choice-card]="!choice.targeting.isCostAlternativeGraveyardCardSelectable($index)"
-                [class.selected-graveyard-card]="choice.targeting.isCostAlternativeGraveyardCardSelected($index)"
-                (click)="choice.targeting.toggleCostAlternativeGraveyardCard($index)"
-                (mouseenter)="onCardHover(card)"
-                (mouseleave)="onCardHoverEnd()" />
-            }
-          </div>
-          <button class="btn-keep" (click)="choice.targeting.confirmCostAlternativeGraveyardCards()"
-                  [disabled]="choice.targeting.costAlternativeSelectedGraveyardIndices().length !== choice.targeting.pickingCostAlternative?.count">Cast</button>
-          <button class="btn-keep" (click)="choice.targeting.cancelCostAlternative()">Cancel</button>
-        </div>
-      </div>
-    }
 
     <div class="hand-area">
       <div class="hand-cards" [style.--density-zoom]="handZoom">
@@ -721,10 +651,9 @@
             animate.enter="hand-card-enter"
             [card]="card"
             [class.playable]="isCardPlayable($index) || isForetellPlayable($index)"
-            [class.casting-pending]="choice.targeting.payingForCast && choice.targeting.pendingCastCardIndex === $index"
-            [class.choosable-card]="(choice.choosingFromHand && choice.isChoosableCard($index)) || choice.targeting.isBuybackDiscardSelectable($index) || choice.targeting.isCostAlternativeHandCardSelectable($index) || choice.targeting.isOptionalCostHandCardSelectable($index)"
-            [class.alternate-cost-selected]="choice.targeting.isBuybackDiscardSelected($index) || choice.targeting.isAlternateCostHandCardSelected($index) || choice.targeting.isOptionalCostHandCardSelected($index)"
-            (click)="choice.targeting.selectingAlternateCostHandCard ? choice.targeting.selectAlternateCostHandCard($index) : (choice.targeting.choosingBuybackDiscard ? choice.targeting.toggleBuybackDiscard($index) : (choice.choosingFromHand ? choice.chooseCardFromHand($index) : playCard($index)))"
+            [class.casting-pending]="choice.casting.isCastCard(card)"
+            [class.choosable-card]="choice.choosingFromHand && choice.isChoosableCard($index)"
+            (click)="choice.choosingFromHand ? choice.chooseCardFromHand($index) : playCard($index)"
             (mouseenter)="onCardHover(card)"
             (mouseleave)="onCardHoverEnd()" />
         }
@@ -867,27 +796,6 @@
     </div>
   }
 
-  @if (choice.targeting.selectingGraveyardCastExile) {
-    <div class="reveal-hand-overlay">
-      <div class="reveal-hand-card">
-        <h2>{{ choice.targeting.graveyardCastExilePrompt }} to cast {{ choice.targeting.graveyardCastExileCardName }}.</h2>
-        <div class="reveal-hand-cards">
-          @for (entry of choice.targeting.graveyardCastExileChoices; track entry.index) {
-            <app-card-display [card]="entry.card"
-              [class.alternate-cost-selected]="choice.targeting.isGraveyardCastExileSelected(entry.index)"
-              class="choosable-card"
-              (click)="choice.targeting.toggleGraveyardCastExile(entry.index)"
-              (mouseenter)="onCardHover(entry.card)"
-              (mouseleave)="onCardHoverEnd()" />
-          }
-        </div>
-        <button class="btn-keep"
-          [disabled]="choice.targeting.graveyardCastExileSelectedIndices().length !== choice.targeting.graveyardCastExileCount"
-          (click)="choice.targeting.confirmGraveyardCastExile()">Confirm</button>
-        <button class="btn-cancel-combat" (click)="choice.targeting.cancelGraveyardCastExile()">Cancel</button>
-      </div>
-    </div>
-  }
 
   @if (choice.revealingHand) {
     <div class="reveal-hand-layer" [class.reveal-hand-modal]="choice.choosingFromRevealedHand">

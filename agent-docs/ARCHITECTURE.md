@@ -67,7 +67,11 @@ application → engine, websocket, ai (config @Imports)
   imports each module's config) and the runtime DB wiring. Engine and service unit tests live in
   its `src/test`.
 - **`magical-vibes-frontend`**: Angular standalone components. `websocket.service.ts` holds the
-  TypeScript interfaces and the WebSocket communication; `game.component.ts` is the game UI.
+  TypeScript interfaces and the WebSocket communication; `game.component.ts` is the game UI. Spells are
+  cast through the engine's cast session: `cast-choice.service.ts` picks the way a card is cast and sends
+  `BEGIN_CAST`, and each choice of the cast arrives as an ordinary interaction prompt (`game-choice.service.ts`)
+  whose `cast` names the spell; the client never builds a cast itself. `targeting-choice.service.ts` activates
+  abilities.
 
 ## Invariants for every change
 

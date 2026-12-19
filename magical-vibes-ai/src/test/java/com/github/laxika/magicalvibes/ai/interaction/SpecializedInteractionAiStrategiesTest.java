@@ -432,6 +432,20 @@ class SpecializedInteractionAiStrategiesTest {
     }
 
     @Test
+    @DisplayName("A cast's Phyrexian mana step left to the strategy pays the least it may with life")
+    void phyrexianStepPaysTheLeastLife() throws Exception {
+        gameData.playerLifeTotals.put(aiPlayerId, 20);
+
+        new XValueChoiceAiStrategy().answer(new PendingInteraction.XValueChoice(aiPlayerId, 0, 2,
+                GameText.plain("Choose."), GameText.plain("Dismember"), false, null, null, null, false, null,
+                new com.github.laxika.magicalvibes.model.ChoiceContext.CastStepChoice(null,
+                        com.github.laxika.magicalvibes.model.CastStep.PHYREXIAN, null, java.util.Map.of(),
+                        List.of())), context);
+
+        assertThat(capturedAnswer()).isEqualTo(new InteractionAnswer.NumberChosen(0));
+    }
+
+    @Test
     @DisplayName("A division share gives an opponent's creature the damage left before it is destroyed")
     void divisionShareDestroysAnOpponentsCreature() throws Exception {
         Permanent wolf = divisionRecipient(UUID.randomUUID(), 3, 1);

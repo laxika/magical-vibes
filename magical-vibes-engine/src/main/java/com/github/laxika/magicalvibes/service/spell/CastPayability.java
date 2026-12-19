@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
+import com.github.laxika.magicalvibes.model.effect.BuybackEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
@@ -183,6 +184,50 @@ public class CastPayability {
             costs.add(kicker.forageCost());
         }
         return costs;
+    }
+
+    /**
+     * {@code buyback}'s costs other than its mana, as the additional costs a spell cast with buyback pays (CR 702.27a):
+     * its sacrifice, its discards (a random discard needs as many cards) and its life.
+     */
+    public static List<CostEffect> nonManaBuybackCosts(BuybackEffect buyback) {
+        List<CostEffect> costs = new ArrayList<>();
+        if (buyback.hasSacrificeCost()) {
+            costs.add(buyback.sacrificeCount() > 1
+                    ? SacrificePermanentCost.of(buyback.sacrificeCount(), buyback.sacrificePredicate(),
+                    buyback.sacrificeDescription())
+                    : new SacrificePermanentCost(buyback.sacrificePredicate(), buyback.sacrificeDescription()));
+        }
+        if (buyback.hasDiscardCost()) {
+            costs.add(new DiscardCardTypeCost(null, "card", buyback.discardCount()));
+        }
+        if (buyback.hasLifeCost()) {
+            costs.add(buyback.lifeCost());
+        }
+        return costs;
+    }
+
+    /**
+     * {@code buyback}'s costs in words, as a buyback offer names them: its mana, then each of its other costs
+     * ("{3}", "sacrifice a land", "pay 3 life, discard a card at random").
+     */
+    public static String buybackWords(BuybackEffect buyback) {
+        List<String> parts = new ArrayList<>();
+        if (buyback.hasManaCost()) {
+            parts.add(buyback.cost());
+        }
+        if (buyback.hasLifeCost()) {
+            parts.add(AdditionalSpellCostService.alternativeWords(buyback.lifeCost()));
+        }
+        if (buyback.hasSacrificeCost()) {
+            parts.add("sacrifice " + buyback.sacrificeDescription());
+        }
+        if (buyback.hasDiscardCost()) {
+            int count = buyback.discardCount();
+            parts.add((count == 1 ? "discard a card" : "discard " + count + " cards")
+                    + (buyback.hasRandomDiscardCost() ? " at random" : ""));
+        }
+        return String.join(", ", parts);
     }
 
     /**

@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import {
-  WebsocketService, MessageType, PlayCardMessage,
+  WebsocketService, MessageType,
   CombatDamageTargetView, CombatDamageAssignmentNotification
 } from './websocket.service';
 
@@ -8,13 +8,6 @@ import {
 export class DamageChoiceService {
 
   constructor(private websocketService: WebsocketService) {}
-
-  // --- Damage distribution state ---
-  distributingDamage = false;
-  damageDistributionCardIndex = -1;
-  damageDistributionCardName = '';
-  damageDistributionXValue = 0;
-  damageAssignments: Map<string, number> = new Map();
 
   // --- Combat damage assignment state ---
   assigningCombatDamage = false;
@@ -27,11 +20,6 @@ export class DamageChoiceService {
   combatDamageAttackerIndex = -1;
 
   reset(): void {
-    this.distributingDamage = false;
-    this.damageDistributionCardIndex = -1;
-    this.damageDistributionCardName = '';
-    this.damageDistributionXValue = 0;
-    this.damageAssignments = new Map();
     this.assigningCombatDamage = false;
     this.combatDamageAttackerName = '';
     this.combatDamageTotalDamage = 0;
@@ -53,56 +41,6 @@ export class DamageChoiceService {
     this.combatDamageIsTrample = msg.isTrample;
     this.combatDamageIsDeathtouch = msg.isDeathtouch;
     this.combatDamageAttackerIndex = msg.attackerIndex;
-  }
-
-  // ========== Spell damage distribution ==========
-
-  get damageDistributionRemaining(): number {
-    let assigned = 0;
-    this.damageAssignments.forEach(v => assigned += v);
-    return this.damageDistributionXValue - assigned;
-  }
-
-  assignDamage(permanentId: string): void {
-    if (!this.distributingDamage || this.damageDistributionRemaining <= 0) return;
-    const current = this.damageAssignments.get(permanentId) ?? 0;
-    this.damageAssignments.set(permanentId, current + 1);
-  }
-
-  unassignDamage(permanentId: string): void {
-    if (!this.distributingDamage) return;
-    const current = this.damageAssignments.get(permanentId) ?? 0;
-    if (current <= 1) {
-      this.damageAssignments.delete(permanentId);
-    } else {
-      this.damageAssignments.set(permanentId, current - 1);
-    }
-  }
-
-  getDamageAssigned(permanentId: string): number {
-    return this.damageAssignments.get(permanentId) ?? 0;
-  }
-
-  confirmDamageDistribution(): void {
-    if (this.damageDistributionRemaining !== 0) return;
-    const assignments: Record<string, number> = {};
-    this.damageAssignments.forEach((v, k) => assignments[k] = v);
-    const message: PlayCardMessage = {
-      type: MessageType.PLAY_CARD,
-      cardIndex: this.damageDistributionCardIndex,
-      xValue: this.damageDistributionXValue,
-      damageAssignments: assignments
-    };
-    this.websocketService.send(message);
-    this.cancelDamageDistribution();
-  }
-
-  cancelDamageDistribution(): void {
-    this.distributingDamage = false;
-    this.damageDistributionCardIndex = -1;
-    this.damageDistributionCardName = '';
-    this.damageDistributionXValue = 0;
-    this.damageAssignments = new Map();
   }
 
   // ========== Combat damage assignment ==========

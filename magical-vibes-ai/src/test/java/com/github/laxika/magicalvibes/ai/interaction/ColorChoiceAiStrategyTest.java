@@ -316,6 +316,62 @@ class ColorChoiceAiStrategyTest {
     }
 
     @Test
+    @DisplayName("A cast's buyback step pays a buyback of mana alone")
+    void paysCastStepBuybackOfMana() {
+        Card face = new Card();
+        face.addStaticEffect(new com.github.laxika.magicalvibes.model.effect.BuybackEffect("{3}"));
+        PendingInteraction.ColorChoice interaction = buybackChoice(face, "Pay the buyback cost ({3})");
+
+        strategy.answer(interaction, new AiInteractionContext(
+                gameData, gameData.id, aiPlayerId, gameQueryService, gameActions));
+
+        ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
+        verify(gameActions).answerInteraction(captor.capture());
+        assertThat(captor.getValue()).isEqualTo(new InteractionAnswer.ListOptionChosen("Pay the buyback cost ({3})"));
+    }
+
+    @Test
+    @DisplayName("A cast's buyback step doesn't pay a buyback that sacrifices a land")
+    void declinesCastStepBuybackThatSacrifices() {
+        Card face = new Card();
+        face.addStaticEffect(new com.github.laxika.magicalvibes.model.effect.BuybackEffect(
+                new com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate(), "a land"));
+        PendingInteraction.ColorChoice interaction = buybackChoice(face, "Pay the buyback cost (sacrifice a land)");
+
+        strategy.answer(interaction, new AiInteractionContext(
+                gameData, gameData.id, aiPlayerId, gameQueryService, gameActions));
+
+        ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
+        verify(gameActions).answerInteraction(captor.capture());
+        assertThat(captor.getValue()).isEqualTo(new InteractionAnswer.ListOptionChosen("Don't pay the buyback cost"));
+    }
+
+    @Test
+    @DisplayName("A cast's buyback step doesn't pay a buyback that costs life")
+    void declinesCastStepBuybackThatCostsLife() {
+        Card face = new Card();
+        face.addStaticEffect(new com.github.laxika.magicalvibes.model.effect.BuybackEffect(
+                new com.github.laxika.magicalvibes.model.effect.PayLifeCost(4)));
+        PendingInteraction.ColorChoice interaction = buybackChoice(face, "Pay the buyback cost (pay 4 life)");
+
+        strategy.answer(interaction, new AiInteractionContext(
+                gameData, gameData.id, aiPlayerId, gameQueryService, gameActions));
+
+        ArgumentCaptor<InteractionAnswer> captor = ArgumentCaptor.forClass(InteractionAnswer.class);
+        verify(gameActions).answerInteraction(captor.capture());
+        assertThat(captor.getValue()).isEqualTo(new InteractionAnswer.ListOptionChosen("Don't pay the buyback cost"));
+    }
+
+    private PendingInteraction.ColorChoice buybackChoice(Card face, String payLabel) {
+        java.util.Map<String, Integer> answers = new java.util.LinkedHashMap<>();
+        answers.put(payLabel, 1);
+        answers.put("Don't pay the buyback cost", 0);
+        return new PendingInteraction.ColorChoice(aiPlayerId, null, null,
+                new ChoiceContext.CastStepChoice(null, com.github.laxika.magicalvibes.model.CastStep.BUYBACK, face,
+                        answers, List.of()), List.copyOf(answers.keySet()), "Choose.");
+    }
+
+    @Test
     @DisplayName("A payment step of a cast that must be made, offering only to pay, is paid")
     void paysCastStepPaymentOfACastThatMustBeMade() {
         PendingInteraction.ColorChoice interaction = castStepChoice(

@@ -22,12 +22,23 @@ public enum CastStep {
     /** Whether its kicker is paid (CR 601.2b, 702.33). */
     KICKER,
     /**
+     * Whether its buyback cost is paid (CR 601.2b, 702.27a), offered only when that cost could be paid beside the rest
+     * of the cast; the objects a paid buyback sacrifices or discards are named by {@link #COSTS}.
+     */
+    BUYBACK,
+    /**
      * How many times it pays each of its additional costs that may be paid any number of times, or once each (a
      * multikicker, replicate, "[A] and/or [B]" kicker or offspring: CR 601.2b, 702.33c, 702.56a).
      */
     REPEATS,
     /** The value of the X in its cost (CR 601.2b, 107.3). */
     X,
+    /**
+     * How many of the Phyrexian mana symbols of the mana cost it pays are paid with 2 life each rather than with mana
+     * (CR 601.2b, 107.4f), at most as many as its caster's life allows (CR 119.4); asked only when the cast pays that
+     * mana cost.
+     */
+    PHYREXIAN,
     /** Its targets (CR 601.2c). */
     TARGETS,
     /**

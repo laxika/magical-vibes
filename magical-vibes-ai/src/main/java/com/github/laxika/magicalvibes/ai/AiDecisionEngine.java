@@ -532,6 +532,9 @@ public abstract class AiDecisionEngine {
     protected void handleXValueChoice(GameData gameData) {
         PendingInteraction.XValueChoice choice =
                 gameData.interaction.activeInteraction(PendingInteraction.XValueChoice.class);
+        if (choice != null && answerPhyrexianLife(gameData, choice)) {
+            return;
+        }
         if (choice != null && choice.manaPayment() && aiPlayer.getId().equals(choice.playerId())) {
             int spare = spareManaForPayment(gameData);
             if (spare > 0) {
@@ -540,6 +543,35 @@ public abstract class AiDecisionEngine {
             }
         }
         choiceHandler.handleActiveInteraction(gameData);
+    }
+
+    /**
+     * Answers the Phyrexian mana step of this AI's cast
+     * ({@link com.github.laxika.magicalvibes.model.CastStep#PHYREXIAN}, CR 601.2b): as many symbols paid with 2 life
+     * as its mana sources couldn't pay beside the rest of the spell's mana cost and X, as an automatic payment would
+     * (CR 107.4f), within what the step allows. Returns false, answering nothing, for any other number choice.
+     */
+    protected boolean answerPhyrexianLife(GameData gameData, PendingInteraction.XValueChoice choice) {
+        if (choice.castStep() == null
+                || choice.castStep().step() != com.github.laxika.magicalvibes.model.CastStep.PHYREXIAN
+                || !aiPlayer.getId().equals(choice.playerId())) {
+            return false;
+        }
+        UUID playerId = aiPlayer.getId();
+        Card face = choice.castStep().face();
+        ManaCost cost = face == null ? null : gameData.manaCostOf(face);
+        int lifePaid = 0;
+        if (cost != null) {
+            ManaPool potential = new ManaPool(manaManager.buildVirtualManaPool(gameData, playerId));
+            lifePaid = cost.payPhyrexianManaAuto(potential,
+                    manaManager.contextFor(gameData, playerId, potential, new ManaPaidFor.Spell(face)),
+                    choice.castStep().cast().request().xValue());
+        }
+        int answer = Math.max(choice.minValue(), Math.min(choice.maxValue(), lifePaid / 2));
+        log.info("AI: Paying {} Phyrexian mana of {} with life in game {}", answer, face == null ? "?" : face.getName(),
+                gameId);
+        send(() -> gameActions.answerInteraction(new InteractionAnswer.NumberChosen(answer)));
+        return true;
     }
 
     /** Floats the full variable face-up cost before the strategy chooses a payable X. */

@@ -1,0 +1,237 @@
+import { CastChoiceService, castStepLabel, MANA_COST_ALTERNATIVE_ID } from './cast-choice.service';
+import { AlternativeCostView, Card, CastPermissionView, MessageType, WebsocketService } from './websocket.service';
+
+function makeService(): { service: CastChoiceService; sent: any[] } {
+  const sent: any[] = [];
+  const ws = { currentUser: { userId: 'me' }, send: (m: any) => sent.push(m) } as unknown as WebsocketService;
+  return { service: new CastChoiceService(ws), sent };
+}
+
+function card(overrides: Partial<Card> = {}): Card {
+  return {
+    id: 'card-1', name: 'Card', manaCost: '{1}{R}', keywords: [], hasAlternateCastingCost: false,
+    ...overrides
+  } as unknown as Card;
+}
+
+function alternativeCost(id: string, label: string, manaCost: string | null = null): AlternativeCostView {
+  return {
+    id, label, manaCost, lifePayment: 0, sacrificeCount: 0, tapCount: 0, returnCount: 0, exileHandCount: 0,
+    exileHandLabel: null, discardsHandCard: false, revealsHandCard: false
+  };
+}
+
+describe('CastChoiceService beginning a cast from hand', () => {
+  it('begins the cast of a card with one way to cast it, naming only the card', () => {
+    const { service, sent } = makeService();
+    service.castFromHand(2, card());
+    expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 2 }]);
+    expect(service.wayChoice()).toBeNull();
+  });
+
+  it('offers its mana cost beside each alternative cost and begins the cast naming the one chosen', () => {
+    const { service, sent } = makeService();
+    const evoke = alternativeCost('granted-evoke', 'Evoke', '{U}');
+    service.castFromHand(0, card({ alternativeCosts: [evoke], hasAlternateCastingCost: true }));
+    expect(sent).toEqual([]);
+    const ways = service.wayChoice()!.ways;
+    expect(ways.map(way => way.label)).toEqual(['Pay mana {1}{R}', 'Evoke, {U}']);
+    service.chooseWay(ways[1]);
+    expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 0, alternativeCostId: 'granted-evoke' }]);
+    expect(service.wayChoice()).toBeNull();
+  });
+
+  it('begins the cast paying its mana cost when the player picks that way', () => {
+    const { service, sent } = makeService();
+    service.castFromHand(0, card({ alternativeCosts: [alternativeCost('printed', 'Dash', '{R}')] }));
+    service.chooseWay(service.wayChoice()!.ways[0]);
+    expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 0 }]);
+  });
+
+  it('asks whether to take a free cast and names the mana cost when it is declined', () => {
+    const { service, sent } = makeService();
+    service.castFromHand(1, card({ freeCastOffered: true }));
+    const ways = service.wayChoice()!.ways;
+    expect(ways.map(way => way.label)).toEqual(['Without paying its mana cost', 'Pay its mana cost {1}{R}']);
+    service.chooseWay(ways[1]);
+    expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 1, alternativeCostId: MANA_COST_ALTERNATIVE_ID }]);
+  });
+
+  it('takes a free cast by naming no cost', () => {
+    const { service, sent } = makeService();
+    service.castFromHand(1, card({ freeCastOffered: true }));
+    service.chooseWay(service.wayChoice()!.ways[0]);
+    expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 1 }]);
+  });
+
+  it('plots a plot card with a play request rather than beginning a cast', () => {
+    const { service, sent } = makeService();
+    service.castFromHand(0, card({ keywords: ['PLOT'], alternativeCosts: [alternativeCost('printed', 'Plot', '{1}{R}')] }));
+    const ways = service.wayChoice()!.ways;
+    expect(ways.map(way => way.label)).toEqual(['Pay mana {1}{R}', 'Plot {1}{R}']);
+    service.chooseWay(ways[1]);
+    expect(sent).toEqual([{ type: MessageType.PLAY_CARD, cardIndex: 0, targetId: null, plot: true }]);
+  });
+
+  it('casts a morph card face down with a play request naming its printed cost', () => {
+    const { service, sent } = makeService();
+    service.castFromHand(3, card({ keywords: ['MORPH'], alternativeCosts: [alternativeCost('printed', 'Morph', '{3}')] }));
+    service.chooseWay(service.wayChoice()!.ways[1]);
+    expect(sent).toEqual([{
+      type: MessageType.PLAY_CARD, cardIndex: 3, targetId: null, alternateCost: true, morph: true,
+      alternativeCostId: 'printed'
+    }]);
+  });
+
+  it('forces an alternative cost the card view lists no id for', () => {
+    const { service, sent } = makeService();
+    service.castFromHand(0, card({ hasAlternateCastingCost: true }));
+    service.chooseWay(service.wayChoice()!.ways[1]);
+    expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 0, alternateCost: true }]);
+  });
+
+  it('casts the card as its Adventure, which has only its mana cost, once that way is chosen', () => {
+    const { service, sent } = makeService();
+    const adventure = card({ name: 'Stomp', manaCost: '{1}{R}' });
+    service.castFromHand(4, card({ name: 'Bonecrusher Giant', manaCost: '{2}{R}', adventure }));
+    const ways = service.wayChoice()!.ways;
+    expect(ways.map(way => way.label)).toEqual(['Pay mana {2}{R}', 'Cast Stomp (Adventure) {1}{R}']);
+    service.chooseWay(ways[1]);
+    expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 4, adventure: true }]);
+    expect(service.wayChoice()).toBeNull();
+  });
+
+  it('offers the alternative costs of an Adventure once it is chosen', () => {
+    const { service, sent } = makeService();
+    const adventure = card({ name: 'Stomp', alternativeCosts: [alternativeCost('granted-free', 'Free')] });
+    service.castFromHand(4, card({ adventure }));
+    service.chooseWay(service.wayChoice()!.ways[1]);
+    expect(sent).toEqual([]);
+    expect(service.wayChoice()!.cardName).toBe('Stomp');
+    service.chooseWay(service.wayChoice()!.ways[1]);
+    expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 4, adventure: true, alternativeCostId: 'granted-free' }]);
+  });
+
+  it('names a granted Adventure as the one cast', () => {
+    const { service, sent } = makeService();
+    service.castFromHand(0, card({ grantedAdventure: card({ name: 'Granted' }) }));
+    service.chooseWay(service.wayChoice()!.ways[1]);
+    expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 0, adventure: true, grantedAdventure: true }]);
+  });
+
+  it('sends nothing when the way choice is cancelled', () => {
+    const { service, sent } = makeService();
+    service.castFromHand(0, card({ freeCastOffered: true }));
+    service.cancelWayChoice();
+    expect(service.wayChoice()).toBeNull();
+    expect(sent).toEqual([]);
+  });
+});
+
+describe('CastChoiceService beginning a cast from another zone', () => {
+  it('casts a graveyard card through its only permission', () => {
+    const { service, sent } = makeService();
+    service.castFromGraveyard(5, card());
+    expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 5, flashback: true }]);
+  });
+
+  it('asks which of several graveyard permissions a cast uses and names it', () => {
+    const { service, sent } = makeService();
+    const permissions: CastPermissionView[] = [
+      { id: 'flashback', label: 'Flashback', manaCost: '{3}{R}' },
+      { id: 'escape', label: 'Escape', manaCost: null }
+    ];
+    service.castFromGraveyard(1, card({ castPermissions: permissions }));
+    expect(service.wayChoice()!.ways.map(way => way.label)).toEqual(['Flashback {3}{R}', 'Escape']);
+    service.chooseWay(service.wayChoice()!.ways[1]);
+    expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 1, flashback: true, castPermissionId: 'escape' }]);
+  });
+
+  it('casts an exiled card by its id, as its Adventure when the entry says so', () => {
+    const { service, sent } = makeService();
+    service.castFromExile(card({ id: 'exiled', castAsAdventure: true }));
+    expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 0, fromExileCardId: 'exiled', adventure: true }]);
+  });
+
+  it('casts a card with flashforward from exile for its alternative cost', () => {
+    const { service, sent } = makeService();
+    service.castFromExile(card({ id: 'exiled', hasFlashforward: true }));
+    expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 0, fromExileCardId: 'exiled', alternateCost: true }]);
+  });
+
+  it('casts the top card of the library it names', () => {
+    const { service, sent } = makeService();
+    service.castFromLibraryTop(card({ libraryOwnerId: 'opp' }));
+    expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 0, fromLibraryTop: true, libraryOwnerId: 'opp' }]);
+  });
+
+  it('casts a library-top card face down with a play request naming its library', () => {
+    const { service, sent } = makeService();
+    service.castFromLibraryTop(card({ keywords: ['MORPH'], alternativeCosts: [alternativeCost('printed', 'Morph', '{3}')] }));
+    service.chooseWay(service.wayChoice()!.ways[1]);
+    expect(sent).toEqual([{
+      type: MessageType.PLAY_CARD, cardIndex: 0, fromLibraryTop: true, targetId: null, alternateCost: true,
+      morph: true, alternativeCostId: 'printed'
+    }]);
+  });
+
+  it('offers no plotting outside its owner\'s hand', () => {
+    const { service, sent } = makeService();
+    service.castFromLibraryTop(card({ keywords: ['PLOT'], alternativeCosts: [alternativeCost('printed', 'Plot', '{1}{R}')] }));
+    expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 0, fromLibraryTop: true }]);
+  });
+
+  it('casts a commander from the command zone by its id', () => {
+    const { service, sent } = makeService();
+    service.castFromCommandZone(card({ id: 'commander' }));
+    expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 0, commandCardId: 'commander' }]);
+  });
+
+  it('casts a card from another player\'s revealed hand naming its owner', () => {
+    const { service, sent } = makeService();
+    service.castFromOpponentHand(2, 'opp', card());
+    expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 2, handOwnerId: 'opp' }]);
+  });
+});
+
+describe('CastChoiceService cast in progress', () => {
+  it('cancels a cast its prompt says may be cancelled', () => {
+    const { service, sent } = makeService();
+    service.onPrompt({ card: card(), step: 'TARGETS', cancellable: true });
+    expect(service.cancelCast()).toBe(true);
+    expect(sent).toEqual([{ type: MessageType.CANCEL_CAST }]);
+    expect(service.castInProgress()).toBeNull();
+  });
+
+  it('refuses to cancel a cast its prompt says can\'t be cancelled', () => {
+    const { service, sent } = makeService();
+    service.onPrompt({ card: card(), step: 'GRAVEYARD_TARGETS', cancellable: false });
+    expect(service.cancelCast()).toBe(false);
+    expect(sent).toEqual([]);
+    expect(service.castInProgress()).not.toBeNull();
+  });
+
+  it('forgets the cast once its prompt is answered or a prompt asks of no cast', () => {
+    const { service } = makeService();
+    service.onPrompt({ card: card(), step: 'X', cancellable: true });
+    service.onAnswered();
+    expect(service.castInProgress()).toBeNull();
+    service.onPrompt({ card: card(), step: 'X', cancellable: true });
+    service.onPrompt(null);
+    expect(service.castInProgress()).toBeNull();
+  });
+
+  it('marks the cast card and its payment step', () => {
+    const { service } = makeService();
+    service.onPrompt({ card: card({ id: 'spell' }), step: 'PAYMENT', cancellable: true });
+    expect(service.isCastCard(card({ id: 'spell' }))).toBe(true);
+    expect(service.isCastCard(card({ id: 'other' }))).toBe(false);
+    expect(service.payingForCast).toBe(true);
+  });
+
+  it('labels each cast step', () => {
+    expect(castStepLabel('PAYMENT')).toBe('activate mana abilities, then pay');
+    expect(castStepLabel('TARGETS')).toBe('choose its targets');
+    expect(castStepLabel('SOMETHING_NEW')).toBe('something new');
+  });
+});
