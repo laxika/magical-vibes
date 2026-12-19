@@ -179,6 +179,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
+import com.github.laxika.magicalvibes.model.CastStep;
+import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -377,7 +379,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         gd.addFloatingEffect(com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect.onPlayer("Sen Triplets",
                 null, player1.getId(), new com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect(),
                 player2.getId(), com.github.laxika.magicalvibes.model.effect.Duration.UNTIL_END_OF_TURN));
-        SimulationAction.PlayCard pick = new SimulationAction.PlayCard(0, null, 0, null, player2.getId());
+        SimulationAction.BeginCast pick = new SimulationAction.BeginCast(0, null, player2.getId());
         HardAiDecisionEngine ai = Mockito.spy(createHardAi(player1));
         Mockito.doReturn(false).when(ai).tryPlayFromOpponentHand(any());
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
@@ -408,7 +410,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         HardAiDecisionEngine ai = createHardAi(player1);
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
-                .thenReturn(new SimulationAction.PlayCard(0, null, 0));
+                .thenReturn(new SimulationAction.BeginCast(0));
         ai.setMctsEngine(mcts);
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
@@ -438,7 +440,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         HardAiDecisionEngine ai = createHardAi(player1);
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
-                .thenReturn(new SimulationAction.PlayCard(0, null, 0));
+                .thenReturn(new SimulationAction.BeginCast(0));
         ai.setMctsEngine(mcts);
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
@@ -461,7 +463,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         HardAiDecisionEngine ai = createHardAi(player1);
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
-                .thenReturn(new SimulationAction.PlayCard(0, null, 0));
+                .thenReturn(new SimulationAction.BeginCast(0));
         ai.setMctsEngine(mcts);
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
@@ -483,7 +485,9 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         HardAiDecisionEngine ai = createHardAi(player1);
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
-                .thenReturn(new SimulationAction.PlayCard(0, player2.getId(), 0));
+                .thenReturn(new SimulationAction.BeginCast(0));
+        Mockito.when(mcts.lastBestLine()).thenReturn(List.of(new SimulationAction.AnswerCastStep(
+                CastStep.TARGETS, new InteractionAnswer.PermanentChosen(player2.getId()))));
         ai.setMctsEngine(mcts);
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
@@ -505,7 +509,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         HardAiDecisionEngine ai = createHardAi(player1);
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
-                .thenReturn(new SimulationAction.PlayCard(0, null, 1));
+                .thenReturn(new SimulationAction.BeginCast(0));
         ai.setMctsEngine(mcts);
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
@@ -530,7 +534,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         HardAiDecisionEngine ai = createHardAi(player1);
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
-                .thenReturn(new SimulationAction.PlayCard(0, null, 0));
+                .thenReturn(new SimulationAction.BeginCast(0));
         ai.setMctsEngine(mcts);
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
@@ -554,7 +558,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         HardAiDecisionEngine ai = createHardAi(player1);
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
-                .thenReturn(new SimulationAction.PlayCard(0, null, 0));
+                .thenReturn(new SimulationAction.BeginCast(0));
         ai.setMctsEngine(mcts);
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
@@ -579,7 +583,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         HardAiDecisionEngine ai = createHardAi(player1);
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
-                .thenReturn(new SimulationAction.PlayCard(0, null, 0));
+                .thenReturn(new SimulationAction.BeginCast(0));
         ai.setMctsEngine(mcts);
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
@@ -605,7 +609,9 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         HardAiDecisionEngine ai = createHardAi(player1);
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
-                .thenReturn(new SimulationAction.PlayCard(0, player2.getId(), 0));
+                .thenReturn(new SimulationAction.BeginCast(0));
+        Mockito.when(mcts.lastBestLine()).thenReturn(List.of(new SimulationAction.AnswerCastStep(
+                CastStep.TARGETS, new InteractionAnswer.PermanentChosen(player2.getId()))));
         ai.setMctsEngine(mcts);
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
@@ -628,7 +634,9 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         HardAiDecisionEngine ai = createHardAi(player1);
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
-                .thenReturn(new SimulationAction.PlayCard(0, artifact.getId(), 0));
+                .thenReturn(new SimulationAction.BeginCast(0));
+        Mockito.when(mcts.lastBestLine()).thenReturn(List.of(new SimulationAction.AnswerCastStep(
+                CastStep.TARGETS, new InteractionAnswer.PermanentChosen(artifact.getId()))));
         ai.setMctsEngine(mcts);
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
@@ -653,7 +661,9 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         HardAiDecisionEngine ai = createHardAi(player1);
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
-                .thenReturn(new SimulationAction.PlayCard(0, target.getId(), 0));
+                .thenReturn(new SimulationAction.BeginCast(0));
+        Mockito.when(mcts.lastBestLine()).thenReturn(List.of(new SimulationAction.AnswerCastStep(
+                CastStep.TARGETS, new InteractionAnswer.PermanentChosen(target.getId()))));
         ai.setMctsEngine(mcts);
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
@@ -776,7 +786,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         HardAiDecisionEngine ai = createHardAi(player1);
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
-                .thenReturn(new SimulationAction.PlayCard(0, null, 0));
+                .thenReturn(new SimulationAction.BeginCast(0));
         ai.setMctsEngine(mcts);
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
@@ -960,7 +970,9 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         HardAiDecisionEngine ai = createHardAi(player1);
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
-                .thenReturn(new SimulationAction.PlayCard(0, artifact.getId(), 2));
+                .thenReturn(new SimulationAction.BeginCast(0));
+        Mockito.when(mcts.lastBestLine()).thenReturn(List.of(new SimulationAction.AnswerCastStep(
+                CastStep.TARGETS, new InteractionAnswer.PermanentChosen(artifact.getId()))));
         ai.setMctsEngine(mcts);
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
@@ -989,7 +1001,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         HardAiDecisionEngine ai = createHardAi(player1);
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
-                .thenReturn(new SimulationAction.PlayCard(0, null, 0));
+                .thenReturn(new SimulationAction.BeginCast(0));
         ai.setMctsEngine(mcts);
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
@@ -1016,7 +1028,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         HardAiDecisionEngine ai = createHardAi(player1);
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
-                .thenReturn(new SimulationAction.PlayCard(0, null, 0));
+                .thenReturn(new SimulationAction.BeginCast(0));
         ai.setMctsEngine(mcts);
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
@@ -1086,7 +1098,9 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         HardAiDecisionEngine ai = createHardAi(player1);
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
-                .thenReturn(new SimulationAction.PlayCard(0, target.getId(), 0));
+                .thenReturn(new SimulationAction.BeginCast(0));
+        Mockito.when(mcts.lastBestLine()).thenReturn(List.of(new SimulationAction.AnswerCastStep(
+                CastStep.TARGETS, new InteractionAnswer.PermanentChosen(target.getId()))));
         ai.setMctsEngine(mcts);
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
@@ -1116,7 +1130,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         HardAiDecisionEngine ai = createHardAi(player1);
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
-                .thenReturn(new SimulationAction.PlayCard(0, null, 0));
+                .thenReturn(new SimulationAction.BeginCast(0));
         ai.setMctsEngine(mcts);
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
@@ -1142,7 +1156,9 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
 
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
-                .thenReturn(new SimulationAction.PlayCard(0, tooExpensive.getId(), 1));
+                .thenReturn(new SimulationAction.BeginCast(0));
+        Mockito.when(mcts.lastBestLine()).thenReturn(List.of(new SimulationAction.AnswerCastStep(
+                CastStep.TARGETS, new InteractionAnswer.PermanentChosen(tooExpensive.getId()))));
         ai.setMctsEngine(mcts);
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
@@ -1167,7 +1183,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         HardAiDecisionEngine ai = createHardAi(player1);
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
-                .thenReturn(new SimulationAction.PlayCard(0, null, 0));
+                .thenReturn(new SimulationAction.BeginCast(0));
         ai.setMctsEngine(mcts);
 
         FuzzLogWatcher watcher = FuzzLogWatcher.install();
@@ -1198,7 +1214,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         HardAiDecisionEngine ai = createHardAi(player1);
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
-                .thenReturn(new SimulationAction.PlayCard(0, null, 0));
+                .thenReturn(new SimulationAction.BeginCast(0));
         ai.setMctsEngine(mcts);
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
@@ -1239,7 +1255,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
 
         MCTSEngine mctsEngine = Mockito.mock(MCTSEngine.class);
         Mockito.when(mctsEngine.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
-                .thenReturn(new SimulationAction.PlayCard(0, null, 0));
+                .thenReturn(new SimulationAction.BeginCast(0));
         HardAiDecisionEngine ai = createHardAi(player1);
         ai.setMctsEngine(mctsEngine);
 
@@ -1562,7 +1578,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         HardAiDecisionEngine ai = createHardAi(player1);
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
         when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
-                .thenReturn(new SimulationAction.PlayCard(0, null, 0));
+                .thenReturn(new SimulationAction.BeginCast(0));
         ai.setMctsEngine(mcts);
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
@@ -3510,7 +3526,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         HardAiDecisionEngine ai = createHardAi(player1);
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
-                .thenReturn(new SimulationAction.PlayCard(0, null, 0));
+                .thenReturn(new SimulationAction.BeginCast(0));
         ai.setMctsEngine(mcts);
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
@@ -3665,7 +3681,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
 
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
-                .thenReturn(new SimulationAction.PlayCard(0, null, 0));
+                .thenReturn(new SimulationAction.BeginCast(0));
         ai.setMctsEngine(mcts);
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
@@ -3891,7 +3907,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
                 harness.getGameActionAvailabilityService(), harness.getCastingCostService(), harness.getCastingPermissionService(), harness.getTargetValidationService(), harness.getTargetLegalityService());
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
-                .thenReturn(new SimulationAction.PlayCard(0, null, 0));
+                .thenReturn(new SimulationAction.BeginCast(0));
         ai.setMctsEngine(mcts);
 
         harness.forceActivePlayer(player1);
@@ -3933,7 +3949,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
                 harness.getGameActionAvailabilityService(), harness.getCastingCostService(), harness.getCastingPermissionService(), harness.getTargetValidationService(), harness.getTargetLegalityService());
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
-                .thenReturn(new SimulationAction.PlayCard(0, null, 0));
+                .thenReturn(new SimulationAction.BeginCast(0));
         ai.setMctsEngine(mcts);
 
         harness.forceActivePlayer(player1);
@@ -3987,7 +4003,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
 
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
-                .thenReturn(new SimulationAction.PlayCard(0, null, 0));
+                .thenReturn(new SimulationAction.BeginCast(0));
         ai.setMctsEngine(mcts);
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
@@ -4076,7 +4092,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         HardAiDecisionEngine ai = createHardAi(player2);
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
-                .thenReturn(new SimulationAction.PlayCard(0, null, 0));
+                .thenReturn(new SimulationAction.BeginCast(0));
         ai.setMctsEngine(mcts);
         giveAiPriority(player2);
         int opponentLife = gd.getLife(player1.getId());
@@ -4165,7 +4181,7 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         HardAiDecisionEngine ai = createHardAi(player1);
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
-                .thenReturn(new SimulationAction.PlayCard(0, null, 0));
+                .thenReturn(new SimulationAction.BeginCast(0));
         ai.setMctsEngine(mcts);
         pinLibrariesAndHands();
         giveAiPriority(player1);

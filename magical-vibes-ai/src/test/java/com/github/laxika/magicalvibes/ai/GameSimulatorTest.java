@@ -17,6 +17,8 @@ import com.github.laxika.magicalvibes.cards.c.ChandraBoldPyromancer;
 import com.github.laxika.magicalvibes.cards.d.Dreamcatcher;
 import com.github.laxika.magicalvibes.cards.e.EliteVanguard;
 import com.github.laxika.magicalvibes.cards.e.EntrancingMelody;
+import com.github.laxika.magicalvibes.cards.e.Eviscerate;
+import com.github.laxika.magicalvibes.cards.g.GladecoverScout;
 import com.github.laxika.magicalvibes.cards.f.FitOfRage;
 import com.github.laxika.magicalvibes.cards.f.FlayingTendrils;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -43,6 +45,7 @@ import com.github.laxika.magicalvibes.cards.v.ViolentOutburst;
 import com.github.laxika.magicalvibes.cards.w.WalkingSponge;
 import com.github.laxika.magicalvibes.cards.w.WheelOfSunAndMoon;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.CastSource;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -50,6 +53,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
 import com.github.laxika.magicalvibes.testutil.TestCards;
 import org.junit.jupiter.api.BeforeEach;
@@ -93,8 +97,8 @@ class GameSimulatorTest {
 
         List<SimulationAction> actions = simulator.getLegalActions(gd, player1.getId());
 
-        // Should have at least one PlayCard and one PassPriority
-        assertThat(actions).anyMatch(a -> a instanceof SimulationAction.PlayCard);
+        // Should have at least one BeginCast and one PassPriority
+        assertThat(actions).anyMatch(a -> a instanceof SimulationAction.BeginCast);
         assertThat(actions).anyMatch(a -> a instanceof SimulationAction.PassPriority);
     }
 
@@ -113,7 +117,7 @@ class GameSimulatorTest {
 
         List<SimulationAction> actions = simulator.getLegalActions(gd, player1.getId());
 
-        assertThat(actions).contains(new SimulationAction.PlayCard(0, null, 0, null, player2.getId()));
+        assertThat(actions).contains(new SimulationAction.BeginCast(0, null, player2.getId()));
     }
 
     @Test
@@ -128,7 +132,7 @@ class GameSimulatorTest {
 
         List<SimulationAction> actions = simulator.getLegalActions(gd, player1.getId());
 
-        assertThat(actions).noneMatch(SimulationAction.PlayCard.class::isInstance);
+        assertThat(actions).noneMatch(SimulationAction.BeginCast.class::isInstance);
     }
 
     @Test
@@ -146,8 +150,8 @@ class GameSimulatorTest {
 
         List<SimulationAction> actions = simulator.getLegalActions(gd, player1.getId());
 
-        assertThat(actions).contains(new SimulationAction.PlayCard(0, null, 0, null, null),
-                new SimulationAction.PlayCard(0, null, 0, null, player2.getId()));
+        assertThat(actions).contains(new SimulationAction.BeginCast(0, null, null),
+                new SimulationAction.BeginCast(0, null, player2.getId()));
     }
 
     @Test
@@ -165,7 +169,7 @@ class GameSimulatorTest {
                 null, player1.getId(), new com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect(),
                 player2.getId(), com.github.laxika.magicalvibes.model.effect.Duration.UNTIL_END_OF_TURN));
 
-        simulator.applyAction(gd, player1.getId(), new SimulationAction.PlayCard(0, null, 0, null, player2.getId()));
+        simulator.applyAction(gd, player1.getId(), new SimulationAction.BeginCast(0, null, player2.getId()));
 
         assertThat(gd.playerHands.get(player2.getId())).doesNotContain(bears);
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(ownCard);
@@ -204,7 +208,7 @@ class GameSimulatorTest {
         List<SimulationAction> actions = simulator.getLegalActions(gd, player1.getId());
 
         // Only pass — Myr Superion not castable without creature mana
-        assertThat(actions).noneMatch(a -> a instanceof SimulationAction.PlayCard);
+        assertThat(actions).noneMatch(a -> a instanceof SimulationAction.BeginCast);
         assertThat(actions).anyMatch(a -> a instanceof SimulationAction.PassPriority);
     }
 
@@ -231,8 +235,8 @@ class GameSimulatorTest {
 
         List<SimulationAction> actions = simulator.getLegalActions(gd, player1.getId());
 
-        // Should include PlayCard for Myr Superion
-        assertThat(actions).anyMatch(a -> a instanceof SimulationAction.PlayCard);
+        // Should include BeginCast for Myr Superion
+        assertThat(actions).anyMatch(a -> a instanceof SimulationAction.BeginCast);
     }
 
     @Test
@@ -250,44 +254,25 @@ class GameSimulatorTest {
     }
 
     @Test
-    @DisplayName("Entrancing Melody is enumerated with X equal to the target's mana value")
-    void enumeratesManaValueEqualsXSpellWithTargetsManaValue() {
+    @DisplayName("Entrancing Melody's X step offers only the X its target's mana value needs")
+    void manaValueEqualsXSpellOffersTheTargetsManaValueAsX() {
         harness.setHand(player1, List.of(new EntrancingMelody()));
         harness.addMana(player1, ManaColor.BLUE, 8); // {X}{U}{U} leaves maxX = 6
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.forceActivePlayer(player1);
         gd.stack.clear();
 
-        // 5/5 for {4}{R}{R}: announcing X = toughness would make the cast illegal
-        harness.addToBattlefieldAndReturn(player2, new ShivanDragon());
+        // 6 mana value 5/5 for {4}{R}{R}: announcing X = toughness would make the cast illegal
+        harness.addToBattlefield(player2, new ShivanDragon());
 
-        List<SimulationAction> actions = simulator.getLegalActions(gd, player1.getId());
+        GameData copy = beginCastOnCopy(0);
 
-        assertThat(actions)
-                .filteredOn(SimulationAction.PlayCard.class::isInstance)
-                .extracting(action -> ((SimulationAction.PlayCard) action).xValue())
-                .containsExactly(6);
+        assertThat(xValuesOffered(copy)).containsExactly(6);
     }
 
     @Test
-    @DisplayName("Entrancing Melody is not enumerated when no target's mana value is affordable")
-    void skipsManaValueEqualsXSpellWhenNoTargetIsAffordable() {
-        harness.setHand(player1, List.of(new EntrancingMelody()));
-        harness.addMana(player1, ManaColor.BLUE, 3); // {X}{U}{U} leaves maxX = 1
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.forceActivePlayer(player1);
-        gd.stack.clear();
-
-        harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()); // MV=2, out of reach
-
-        List<SimulationAction> actions = simulator.getLegalActions(gd, player1.getId());
-
-        assertThat(actions).noneMatch(SimulationAction.PlayCard.class::isInstance);
-    }
-
-    @Test
-    @DisplayName("Open the Way is enumerated with X capped at the number of players")
-    void enumeratesOpenTheWayWithPlayerCountCap() {
+    @DisplayName("Open the Way's X step offers only values up to the number of players")
+    void openTheWayXStepIsCappedByPlayerCount() {
         OpenTheWay openTheWay = new OpenTheWay();
         harness.setHand(player1, List.of(openTheWay));
         harness.addMana(player1, ManaColor.GREEN, 4);
@@ -295,20 +280,23 @@ class GameSimulatorTest {
         harness.forceActivePlayer(player1);
         gd.stack.clear();
 
-        SimulationAction.PlayCard cast = actionsForHandCard(0).getFirst();
+        GameData copy = beginCastOnCopy(0);
+        PendingInteraction.XValueChoice xStep = copy.interaction.activeInteraction(PendingInteraction.XValueChoice.class);
 
-        assertThat(cast.xValue()).isEqualTo(2);
+        assertThat(xValuesOffered(copy)).isNotEmpty()
+                .allSatisfy(x -> assertThat(x).isBetween(xStep.minValue(), xStep.maxValue()))
+                .allSatisfy(x -> assertThat(x).isLessThanOrEqualTo(2))
+                .contains(2);
 
-        GameData copy = gd.simulationCopy();
-        simulator.applyAction(copy, player1.getId(), cast);
+        answer(copy, new SimulationAction.AnswerCastStep(CastStep.X, new InteractionAnswer.NumberChosen(2)));
 
         assertThat(copy.stack).hasSize(1);
         assertThat(copy.stack.getFirst().getXValue()).isEqualTo(2);
     }
 
     @Test
-    @DisplayName("X-discard spell is capped by the cards available to discard")
-    void capsXDiscardSpellByAvailableDiscardCards() {
+    @DisplayName("X-discard spell's X step is capped by the cards available to discard, and the discard is paid")
+    void xDiscardSpellXStepIsCappedByAvailableDiscardCards() {
         AbandonHope abandonHope = new AbandonHope();
         GrizzlyBears discard = new GrizzlyBears();
         harness.setHand(player1, List.of(abandonHope, discard));
@@ -318,13 +306,13 @@ class GameSimulatorTest {
         harness.forceActivePlayer(player1);
         gd.stack.clear();
 
-        SimulationAction.PlayCard cast = actionsForHandCard(0).getFirst();
+        GameData copy = beginCastOnCopy(0);
+        assertThat(xValuesOffered(copy)).containsExactly(1);
 
-        assertThat(cast.targetId()).isEqualTo(player2.getId());
-        assertThat(cast.xValue()).isEqualTo(1);
-
-        GameData copy = gd.simulationCopy();
-        simulator.applyAction(copy, player1.getId(), cast);
+        answer(copy, new SimulationAction.AnswerCastStep(CastStep.X, new InteractionAnswer.NumberChosen(1)));
+        assertThat(targetsOffered(copy)).first().isEqualTo(player2.getId());
+        answer(copy, new SimulationAction.AnswerCastStep(CastStep.TARGETS,
+                new InteractionAnswer.PermanentChosen(player2.getId())));
 
         assertThat(copy.playerHands.get(player1.getId())).isEmpty();
         assertThat(copy.playerGraveyards.get(player1.getId())).hasSize(1);
@@ -333,8 +321,8 @@ class GameSimulatorTest {
     }
 
     @Test
-    @DisplayName("Applying a fixed multi-card discard spell supplies every discard index")
-    void appliesFixedMultiCardDiscardSpell() {
+    @DisplayName("Beginning a fixed multi-card discard spell pays its discards by policy and casts it")
+    void beginningFixedMultiCardDiscardSpellPaysItsDiscards() {
         CatharticReunion reunion = new CatharticReunion();
         GrizzlyBears firstDiscard = new GrizzlyBears();
         GrizzlyBears secondDiscard = new GrizzlyBears();
@@ -346,9 +334,7 @@ class GameSimulatorTest {
         harness.forceActivePlayer(player1);
         gd.stack.clear();
 
-        SimulationAction.PlayCard cast = actionsForHandCard(0).getFirst();
-        GameData copy = gd.simulationCopy();
-        simulator.applyAction(copy, player1.getId(), cast);
+        GameData copy = beginCastOnCopy(0);
 
         assertThat(copy.playerHands.get(player1.getId()))
                 .extracting(Card::getId)
@@ -359,12 +345,171 @@ class GameSimulatorTest {
         assertThat(copy.stack).hasSize(1);
     }
 
-    private List<SimulationAction.PlayCard> actionsForHandCard(int handIndex) {
-        return simulator.getLegalActions(gd, player1.getId()).stream()
-                .filter(SimulationAction.PlayCard.class::isInstance)
-                .map(SimulationAction.PlayCard.class::cast)
-                .filter(action -> action.handIndex() == handIndex)
+    @Test
+    @DisplayName("A removal spell's target step offers only legal targets, never a hexproof creature")
+    void targetStepOffersOnlyLegalTargets() {
+        Permanent hexproof = harness.addToBattlefieldAndReturn(player2, new GladecoverScout());
+        Permanent ordinary = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setHand(player1, List.of(new Eviscerate()));
+        harness.addMana(player1, ManaColor.BLACK, 4);
+        setUpMainPhase(player1);
+
+        GameData copy = beginCastOnCopy(0);
+        PendingInteraction.PermanentChoice targets =
+                copy.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        List<SimulationAction> actions = simulator.getLegalActions(copy, player1.getId());
+
+        assertThat(actions).isNotEmpty().allSatisfy(action -> assertThat(action)
+                .isInstanceOfSatisfying(SimulationAction.AnswerCastStep.class,
+                        answer -> assertThat(answer.step()).isEqualTo(CastStep.TARGETS)));
+        assertThat(targetsOffered(copy))
+                .contains(ordinary.getId())
+                .doesNotContain(hexproof.getId())
+                .allSatisfy(id -> assertThat(targets.validIds()).contains(id));
+    }
+
+    @Test
+    @DisplayName("Every answer the simulator offers at a cast's steps is accepted by the engine")
+    void everyOfferedCastStepAnswerIsAccepted() {
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        Permanent hexproof = harness.addToBattlefieldAndReturn(player2, new GladecoverScout());
+        harness.addToBattlefield(player2, new SerraAngel());
+        harness.setHand(player1, List.of(new com.github.laxika.magicalvibes.cards.b.Blaze()));
+        harness.addMana(player1, ManaColor.RED, 5);
+        setUpMainPhase(player1);
+
+        GameData atX = beginCastOnCopy(0);
+        List<SimulationAction> xAnswers = simulator.getLegalActions(atX, player1.getId());
+        assertThat(xAnswers).isNotEmpty();
+        for (SimulationAction xAnswer : xAnswers) {
+            GameData atTargets = atX.simulationCopy();
+            acceptedByEngine(atTargets, xAnswer);
+            List<SimulationAction> targetAnswers = simulator.getLegalActions(atTargets, player1.getId());
+            assertThat(targetAnswers).isNotEmpty().allMatch(SimulationAction.AnswerCastStep.class::isInstance)
+                    .noneMatch(answer -> ((SimulationAction.AnswerCastStep) answer).answer()
+                            .equals(new InteractionAnswer.PermanentChosen(hexproof.getId())));
+            for (SimulationAction targetAnswer : targetAnswers) {
+                GameData cast = atTargets.simulationCopy();
+                acceptedByEngine(cast, targetAnswer);
+                assertThat(cast.stack).hasSize(1);
+            }
+        }
+    }
+
+    @Test
+    @DisplayName("Entrancing Melody whose X can't reach any target's mana value offers no X, and its begun cast is given back")
+    void manaValueEqualsXSpellWithNoReachableTargetIsGivenBack() {
+        Card melody = new EntrancingMelody();
+        harness.setHand(player1, List.of(melody));
+        harness.addMana(player1, ManaColor.BLUE, 3); // {X}{U}{U} leaves maxX = 1
+        harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()); // MV=2, out of reach
+        setUpMainPhase(player1);
+
+        GameData copy = beginCastOnCopy(0);
+
+        assertThat(xValuesOffered(copy)).isEmpty();
+        assertThat(copy.stack).isEmpty();
+        assertThat(copy.playerHands.get(player1.getId())).extracting(Card::getId).containsExactly(melody.getId());
+    }
+
+    @Test
+    @DisplayName("A sorcery begun with an empty pool taps its caster's lands at the payment step and reaches the stack")
+    void paymentStepTapsLandsForTheMctsPlayersCast() {
+        harness.setHand(player1, List.of(new Eviscerate()));
+        harness.addToBattlefield(player2, new GrizzlyBears());
+        for (int i = 0; i < 4; i++) {
+            harness.addToBattlefield(player1, new com.github.laxika.magicalvibes.cards.s.Swamp());
+        }
+        setUpMainPhase(player1);
+
+        GameData copy = beginCastOnCopy(0);
+        answer(copy, targetActions(copy).getFirst());
+
+        assertThat(copy.stack).hasSize(1);
+        assertThat(copy.stack.getFirst().getCard().getName()).isEqualTo("Eviscerate");
+        assertThat(copy.playerBattlefields.get(player1.getId()))
+                .filteredOn(permanent -> permanent.getCard().getName().equals("Swamp"))
+                .allMatch(Permanent::isTapped);
+    }
+
+    @Test
+    @DisplayName("A cascade hit taxed by Thalia is paid in simulation: its caster taps a land at the payment step")
+    void resolutionCastIsPaidInSimulation() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+        harness.setHand(player1, List.of());
+        harness.addToBattlefield(player2, new com.github.laxika.magicalvibes.cards.t.ThaliaGuardianOfThraben());
+        harness.addToBattlefield(player1, new Mountain());
+        com.github.laxika.magicalvibes.cards.d.Divination hit = new com.github.laxika.magicalvibes.cards.d.Divination();
+        harness.setLibrary(player1, List.of(hit));
+        harness.castFromHand(player1, new com.github.laxika.magicalvibes.cards.b.BloodbraidElf(), "{2}{R}{G}");
+        harness.passBothPriorities();
+        harness.getGameService().handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
+        gd.status = com.github.laxika.magicalvibes.model.GameStatus.RUNNING;
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).context())
+                .isInstanceOfSatisfying(com.github.laxika.magicalvibes.model.ChoiceContext.CastStepChoice.class,
+                        step -> assertThat(step.step()).isEqualTo(CastStep.PAYMENT));
+
+        GameData copy = gd.simulationCopy();
+        simulator.applyAction(copy, player2.getId(), new SimulationAction.PassPriority());
+
+        assertThat(copy.stack).anyMatch(entry -> entry.getCard().getId().equals(hit.getId()));
+        assertThat(copy.playerBattlefields.get(player1.getId()))
+                .filteredOn(permanent -> permanent.getCard().getName().equals("Mountain"))
+                .allMatch(Permanent::isTapped);
+    }
+
+    /** Begins casting the hand card at {@code handIndex} on a copy, stopped at the first step the search decides. */
+    private GameData beginCastOnCopy(int handIndex) {
+        GameData copy = gd.simulationCopy();
+        simulator.applyAction(copy, player1.getId(), new SimulationAction.BeginCast(handIndex));
+        return copy;
+    }
+
+    private void answer(GameData copy, SimulationAction action) {
+        simulator.applyAction(copy, player1.getId(), action);
+    }
+
+    /** Applies {@code action} straight through the engine, failing when the engine refuses it. */
+    private void acceptedByEngine(GameData copy, SimulationAction action) {
+        SimulationAction.AnswerCastStep answer = (SimulationAction.AnswerCastStep) action;
+        harness.getGameService().handleInteractionAnswer(copy, player1, answer.answer());
+    }
+
+    private List<SimulationAction.AnswerCastStep> stepActions(GameData copy) {
+        return simulator.getLegalActions(copy, player1.getId()).stream()
+                .filter(SimulationAction.AnswerCastStep.class::isInstance)
+                .map(SimulationAction.AnswerCastStep.class::cast)
                 .toList();
+    }
+
+    private List<Integer> xValuesOffered(GameData copy) {
+        return stepActions(copy).stream()
+                .filter(answer -> answer.step() == CastStep.X)
+                .map(answer -> ((InteractionAnswer.NumberChosen) answer.answer()).value())
+                .toList();
+    }
+
+    private List<SimulationAction.AnswerCastStep> targetActions(GameData copy) {
+        return stepActions(copy).stream().filter(answer -> answer.step() == CastStep.TARGETS).toList();
+    }
+
+    private List<UUID> targetsOffered(GameData copy) {
+        return targetActions(copy).stream()
+                .map(answer -> ((InteractionAnswer.PermanentChosen) answer.answer()).permanentId())
+                .toList();
+    }
+
+    /** The targets offered once the cast of the hand card at {@code handIndex} has had its X answered with its largest value. */
+    private List<UUID> targetsOfferedFor(int handIndex) {
+        GameData copy = beginCastOnCopy(handIndex);
+        List<SimulationAction.AnswerCastStep> xAnswers = stepActions(copy).stream()
+                .filter(answer -> answer.step() == CastStep.X).toList();
+        if (!xAnswers.isEmpty()) {
+            answer(copy, xAnswers.getFirst());
+        }
+        return targetsOffered(copy);
     }
 
     @Test
@@ -558,7 +703,7 @@ class GameSimulatorTest {
 
         // Apply action to a copy
         GameData copy = gd.simulationCopy();
-        simulator.applyAction(copy, player1.getId(), new SimulationAction.PlayCard(0, null, 0));
+        simulator.applyAction(copy, player1.getId(), new SimulationAction.BeginCast(0));
 
         // Original unchanged
         assertThat(gd.playerHands.get(player1.getId())).hasSize(origHandSize);
@@ -606,18 +751,12 @@ class GameSimulatorTest {
         harness.setHand(player1, List.of(new com.github.laxika.magicalvibes.cards.f.Fireball()));
         harness.addMana(player1, ManaColor.RED, 2); // {X}{R}, X=1
         harness.addToBattlefield(player2, new com.github.laxika.magicalvibes.cards.p.Plains());
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.forceActivePlayer(player1);
-        gd.stack.clear();
+        setUpMainPhase(player1);
 
-        List<SimulationAction> actions = simulator.getLegalActions(gd, player1.getId());
+        List<List<UUID>> sets = targetSetsOfferedFor(0);
 
-        List<SimulationAction.PlayCard> casts = actions.stream()
-                .filter(SimulationAction.PlayCard.class::isInstance)
-                .map(SimulationAction.PlayCard.class::cast)
-                .toList();
-        assertThat(casts).isNotEmpty();
-        assertThat(casts).allSatisfy(pc -> assertThat(pc.targetId()).isEqualTo(player2.getId()));
+        assertThat(sets).isNotEmpty();
+        assertThat(sets).allSatisfy(set -> assertThat(set).containsExactly(player2.getId()));
     }
 
     @Test
@@ -625,79 +764,51 @@ class GameSimulatorTest {
     void fireballPrefersOpponentCreature() {
         harness.setHand(player1, List.of(new com.github.laxika.magicalvibes.cards.f.Fireball()));
         harness.addMana(player1, ManaColor.RED, 3);
-        harness.addToBattlefield(player2, new GrizzlyBears());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
         Permanent plains = harness.addToBattlefieldAndReturn(player2,
                 new com.github.laxika.magicalvibes.cards.p.Plains());
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.forceActivePlayer(player1);
-        gd.stack.clear();
+        setUpMainPhase(player1);
 
-        Permanent bears = gd.playerBattlefields.get(player2.getId()).stream()
-                .filter(p -> p.getCard().getName().equals("Grizzly Bears"))
-                .findFirst().orElseThrow();
+        List<List<UUID>> sets = targetSetsOfferedFor(0);
 
-        List<SimulationAction> actions = simulator.getLegalActions(gd, player1.getId());
-
-        List<SimulationAction.PlayCard> casts = actions.stream()
-                .filter(SimulationAction.PlayCard.class::isInstance)
-                .map(SimulationAction.PlayCard.class::cast)
-                .toList();
-        assertThat(casts).isNotEmpty();
+        assertThat(sets).isNotEmpty();
         // The creature is the best-ranked candidate; the face may be offered too, lands never
-        assertThat(casts.getFirst().targetId()).isEqualTo(bears.getId());
-        assertThat(casts).noneMatch(pc -> plains.getId().equals(pc.targetId()));
+        assertThat(sets.getFirst()).containsExactly(bears.getId());
+        assertThat(sets).noneMatch(set -> set.contains(plains.getId()));
     }
 
-    // ===== Multi-target candidate enumeration =====
-
     @Test
-    @DisplayName("Any-target damage spell enumerates multiple candidates: top creatures and the opponent's face")
-    void anyTargetSpellEnumeratesMultipleTargetCandidates() {
+    @DisplayName("Any-target damage spell offers several target choices: top creatures and the opponent's face")
+    void anyTargetSpellOffersSeveralTargetChoices() {
         harness.setHand(player1, List.of(new com.github.laxika.magicalvibes.cards.f.Fireball()));
         harness.addMana(player1, ManaColor.RED, 5);
         Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()); // 2/2
         Permanent angel = harness.addToBattlefieldAndReturn(player2, new SerraAngel());   // 4/4
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.forceActivePlayer(player1);
-        gd.stack.clear();
+        setUpMainPhase(player1);
 
-        List<SimulationAction> actions = simulator.getLegalActions(gd, player1.getId());
+        List<List<UUID>> sets = targetSetsOfferedFor(0);
 
-        List<SimulationAction.PlayCard> casts = actions.stream()
-                .filter(SimulationAction.PlayCard.class::isInstance)
-                .map(SimulationAction.PlayCard.class::cast)
-                .filter(pc -> pc.handIndex() == 0)
-                .toList();
-        List<UUID> targetIds = casts.stream().map(SimulationAction.PlayCard::targetId).toList();
-
-        // One action per candidate target, all distinct, capped at MAX_TARGET_CANDIDATES (3)
-        assertThat(casts).hasSizeGreaterThan(1);
-        assertThat(casts).hasSizeLessThanOrEqualTo(3);
-        assertThat(targetIds).doesNotHaveDuplicates();
+        // Several distinct choices, capped at MAX_TARGET_CANDIDATES (3)
+        assertThat(sets).hasSizeGreaterThan(1).hasSizeLessThanOrEqualTo(3).doesNotHaveDuplicates();
         // Both creatures and the opponent's face are offered
-        assertThat(targetIds).containsExactlyInAnyOrder(angel.getId(), bears.getId(), player2.getId());
+        assertThat(sets.stream().flatMap(List::stream).distinct().toList())
+                .containsExactlyInAnyOrder(angel.getId(), bears.getId(), player2.getId());
     }
 
     @Test
-    @DisplayName("Untargeted spell still enumerates exactly one PlayCard action")
-    void untargetedSpellEnumeratesSingleAction() {
+    @DisplayName("Untargeted spell is offered as exactly one cast, which reaches the stack without asking anything")
+    void untargetedSpellIsOneCast() {
         harness.setHand(player1, List.of(new GrizzlyBears()));
         harness.addMana(player1, ManaColor.GREEN, 2);
-        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
-        harness.forceActivePlayer(player1);
-        gd.stack.clear();
+        setUpMainPhase(player1);
 
         List<SimulationAction> actions = simulator.getLegalActions(gd, player1.getId());
 
-        List<SimulationAction.PlayCard> casts = actions.stream()
-                .filter(SimulationAction.PlayCard.class::isInstance)
-                .map(SimulationAction.PlayCard.class::cast)
-                .toList();
-        assertThat(casts).hasSize(1);
-        assertThat(casts.getFirst().targetId()).isNull();
+        assertThat(actions).filteredOn(SimulationAction.BeginCast.class::isInstance).hasSize(1);
+        GameData copy = beginCastOnCopy(0);
+        assertThat(copy.stack).hasSize(1);
+        assertThat(copy.interaction.activeInteraction()).isNull();
     }
-
-    // ===== Aura targeting =====
 
     private void setUpMainPhase(Player activePlayer) {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
@@ -709,16 +820,15 @@ class GameSimulatorTest {
     @DisplayName("Beneficial aura targets own creature, not opponent's")
     void beneficialAuraTargetsOwnCreature() {
         Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
-        harness.addToBattlefield(player2, new GrizzlyBears());
+        Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
         harness.setHand(player1, List.of(new ArmoredAscension()));
         harness.addMana(player1, ManaColor.WHITE, 5); // 4W
         setUpMainPhase(player1);
 
-        List<SimulationAction> actions = simulator.getLegalActions(gd, player1.getId());
+        List<UUID> targets = targetsOfferedFor(0);
 
-        assertThat(actions).anyMatch(a -> a instanceof SimulationAction.PlayCard pc
-                && pc.targetId().equals(ownCreature.getId()));
+        assertThat(targets).contains(ownCreature.getId()).doesNotContain(opponentCreature.getId());
     }
 
     @Test
@@ -732,24 +842,19 @@ class GameSimulatorTest {
         harness.addMana(player1, ManaColor.WHITE, 5);
         setUpMainPhase(player1);
 
-        List<SimulationAction> actions = simulator.getLegalActions(gd, player1.getId());
-
-        assertThat(actions).anyMatch(a -> a instanceof SimulationAction.PlayCard pc
-                && pc.targetId().equals(serraAngel.getId()));
+        assertThat(targetsOfferedFor(0)).first().isEqualTo(serraAngel.getId());
     }
 
     @Test
-    @DisplayName("Beneficial aura generates no PlayCard action when AI has no creatures")
-    void beneficialAuraNoActionWhenNoOwnCreatures() {
-        harness.addToBattlefield(player2, new GrizzlyBears());
+    @DisplayName("Beneficial aura with no creature of the AI's to enchant falls back to its only legal target")
+    void beneficialAuraFallsBackToTheOnlyLegalTarget() {
+        Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
         harness.setHand(player1, List.of(new ArmoredAscension()));
         harness.addMana(player1, ManaColor.WHITE, 5);
         setUpMainPhase(player1);
 
-        List<SimulationAction> actions = simulator.getLegalActions(gd, player1.getId());
-
-        assertThat(actions).noneMatch(a -> a instanceof SimulationAction.PlayCard);
+        assertThat(targetsOfferedFor(0)).containsExactly(opponentCreature.getId());
     }
 
     @Test
@@ -762,74 +867,52 @@ class GameSimulatorTest {
         harness.addMana(player1, ManaColor.RED, 2); // 1R
         setUpMainPhase(player1);
 
-        List<SimulationAction> actions = simulator.getLegalActions(gd, player1.getId());
+        List<UUID> targets = targetsOfferedFor(0);
 
-        assertThat(actions).anyMatch(a -> a instanceof SimulationAction.PlayCard pc
-                && pc.targetId().equals(ownCreature.getId()));
-        assertThat(actions).noneMatch(a -> a instanceof SimulationAction.PlayCard pc
-                && pc.targetId().equals(oppCreature.getId()));
-    }
-
-    @Test
-    @DisplayName("Beneficial pump sorcery generates no PlayCard when AI has no creatures")
-    void beneficialPumpSpellNoActionWhenNoOwnCreatures() {
-        harness.addToBattlefield(player2, new GrizzlyBears());
-
-        harness.setHand(player1, List.of(new FitOfRage()));
-        harness.addMana(player1, ManaColor.RED, 2);
-        setUpMainPhase(player1);
-
-        List<SimulationAction> actions = simulator.getLegalActions(gd, player1.getId());
-
-        assertThat(actions).noneMatch(a -> a instanceof SimulationAction.PlayCard);
+        assertThat(targets).contains(ownCreature.getId()).doesNotContain(oppCreature.getId());
     }
 
     @Test
     @DisplayName("Pump offers opponent target when it enables size-gated removal (Smite the Monstrous)")
     void pumpOffersOpponentTargetWhenItEnablesSizeGatedRemoval() {
         Permanent oppCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()); // 2/2
+        harness.addToBattlefield(player1, new GrizzlyBears());
 
         harness.setHand(player1, List.of(new FitOfRage(), new SmiteTheMonstrous()));
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.WHITE, 4);
         setUpMainPhase(player1);
 
-        List<SimulationAction> actions = simulator.getLegalActions(gd, player1.getId());
-
-        assertThat(actions).anyMatch(a -> a instanceof SimulationAction.PlayCard pc
-                && gd.playerHands.get(player1.getId()).get(pc.handIndex()).getName().equals("Fit of Rage")
-                && pc.targetId().equals(oppCreature.getId()));
+        assertThat(targetsOfferedFor(0)).contains(oppCreature.getId());
     }
 
     @Test
     @DisplayName("Pump does not offer opponent target without a size-gated follow-up")
     void pumpDoesNotOfferOpponentWithoutSizeGatedFollowUp() {
         Permanent oppCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
 
         harness.setHand(player1, List.of(new FitOfRage()));
         harness.addMana(player1, ManaColor.RED, 2);
         setUpMainPhase(player1);
 
-        List<SimulationAction> actions = simulator.getLegalActions(gd, player1.getId());
-
-        assertThat(actions).noneMatch(a -> a instanceof SimulationAction.PlayCard pc
-                && pc.targetId() != null && pc.targetId().equals(oppCreature.getId()));
+        assertThat(targetsOfferedFor(0)).containsExactly(ownCreature.getId());
+        assertThat(targetsOfferedFor(0)).doesNotContain(oppCreature.getId());
     }
 
     @Test
     @DisplayName("Detrimental aura targets opponent's creature, not own")
     void detrimentalAuraTargetsOpponentCreature() {
-        harness.addToBattlefield(player1, new GrizzlyBears());
+        Permanent ownCreature = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
         Permanent opponentCreature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
         harness.setHand(player1, List.of(new Pacifism()));
         harness.addMana(player1, ManaColor.WHITE, 2); // 1W
         setUpMainPhase(player1);
 
-        List<SimulationAction> actions = simulator.getLegalActions(gd, player1.getId());
+        List<UUID> targets = targetsOfferedFor(0);
 
-        assertThat(actions).anyMatch(a -> a instanceof SimulationAction.PlayCard pc
-                && pc.targetId().equals(opponentCreature.getId()));
+        assertThat(targets).contains(opponentCreature.getId()).doesNotContain(ownCreature.getId());
     }
 
     @Test
@@ -842,12 +925,24 @@ class GameSimulatorTest {
         harness.addMana(player1, ManaColor.GREEN, 2); // 1G
         setUpMainPhase(player1);
 
-        List<SimulationAction> actions = simulator.getLegalActions(gd, player1.getId());
+        List<UUID> targets = targetsOfferedFor(0);
 
-        assertThat(actions).anyMatch(a -> a instanceof SimulationAction.PlayCard pc
-                && pc.targetId().equals(ownLand.getId()));
-        assertThat(actions).noneMatch(a -> a instanceof SimulationAction.PlayCard pc
-                && pc.targetId().equals(opponentLand.getId()));
+        assertThat(targets).contains(ownLand.getId()).doesNotContain(opponentLand.getId());
+    }
+
+    /** The target sets offered once the cast of the hand card at {@code handIndex} has had its X answered. */
+    private List<List<UUID>> targetSetsOfferedFor(int handIndex) {
+        GameData copy = beginCastOnCopy(handIndex);
+        List<SimulationAction.AnswerCastStep> xAnswers = stepActions(copy).stream()
+                .filter(answer -> answer.step() == CastStep.X).toList();
+        if (!xAnswers.isEmpty()) {
+            answer(copy, xAnswers.getFirst());
+        }
+        return targetActions(copy).stream()
+                .map(answer -> answer.answer() instanceof InteractionAnswer.PermanentsChosen chosen
+                        ? chosen.permanentIds()
+                        : List.of(((InteractionAnswer.PermanentChosen) answer.answer()).permanentId()))
+                .toList();
     }
 
     // ===== Blocker declaration actions =====
@@ -1167,6 +1262,26 @@ class GameSimulatorTest {
         }
 
         @Test
+        @DisplayName("Simulated opponent taps its lands at the payment step to cast its creature")
+        void opponentTapsLandsToCastItsCreature() {
+            Card oppCreature = new GrizzlyBears();
+            harness.setHand(player1, List.of());
+            harness.setHand(player2, List.of(oppCreature));
+            harness.addToBattlefield(player2, new Forest());
+            harness.addToBattlefield(player2, new Forest());
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.forceActivePlayer(player2);
+            gd.stack.clear();
+
+            simulator.applyAction(gd, player1.getId(), new SimulationAction.PassPriority());
+
+            assertThat(gd.playerHands.get(player2.getId())).doesNotContain(oppCreature);
+            assertThat(gd.playerBattlefields.get(player2.getId()))
+                    .filteredOn(permanent -> permanent.getCard().getName().equals("Forest"))
+                    .allMatch(Permanent::isTapped);
+        }
+
+        @Test
         @DisplayName("Simulated opponent casts nothing outside its main phase")
         void opponentCastsNothingOutsideMainPhase() {
             Card oppCreature = new GrizzlyBears();
@@ -1197,7 +1312,7 @@ class GameSimulatorTest {
             gd.stack.clear();
 
             // The MCTS player casts a spell; the opponent gets priority while it is on the stack
-            simulator.applyAction(gd, player1.getId(), new SimulationAction.PlayCard(0, null, 0));
+            simulator.applyAction(gd, player1.getId(), new SimulationAction.BeginCast(0));
 
             assertThat(gd.playerHands.get(player2.getId())).containsExactly(oppCreature);
         }

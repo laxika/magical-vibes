@@ -56,6 +56,7 @@ public record StoppedCastQuestion(GameData.SpellCastReplay cast, String step, bo
                         of(convoke.cast(), CastStep.CONVOKE.name());
                 case MultiPermanentChoiceContext.CastStepDivision division ->
                         of(division.targets().cast(), CastStep.TARGETS.name());
+                case MultiPermanentChoiceContext.FreeCastTargetGroup group -> ofPermanentChoice(group.progress());
                 case null, default -> null;
             };
             case PendingInteraction.DiscardChoice discard -> discard.followUp().castCostReplay() == null ? null
@@ -92,6 +93,9 @@ public record StoppedCastQuestion(GameData.SpellCastReplay cast, String step, bo
     private static StoppedCastQuestion ofPermanentChoice(PermanentChoiceContext context) {
         return switch (context) {
             case PermanentChoiceContext.CastStepTargets targets -> of(targets.cast(), CastStep.TARGETS.name());
+            case PermanentChoiceContext.FreeCastTargets progress
+                    when progress.castChoice() instanceof PermanentChoiceContext.CastStepTargets targets ->
+                    of(targets.cast(), CastStep.TARGETS.name());
             case PermanentChoiceContext.CastCostChoice cost -> of(cost.cast(), COST_OBJECT);
             case null, default -> null;
         };

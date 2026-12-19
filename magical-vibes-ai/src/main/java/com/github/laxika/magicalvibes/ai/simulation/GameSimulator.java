@@ -1,74 +1,44 @@
 package com.github.laxika.magicalvibes.ai.simulation;
 
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.ai.interaction.ReplacementOrderChoice;
+import com.github.laxika.magicalvibes.ai.AiCastPayment;
 import com.github.laxika.magicalvibes.ai.AiManaManager;
 import com.github.laxika.magicalvibes.ai.AiUtils;
-import com.github.laxika.magicalvibes.ai.GrantSubjectShapes;
 import com.github.laxika.magicalvibes.ai.BoardEvaluator;
 import com.github.laxika.magicalvibes.ai.CombatDamageAssignmentHeuristic;
 import com.github.laxika.magicalvibes.ai.CombatSimulator;
 import com.github.laxika.magicalvibes.ai.SizeGatedRemovalPump;
 import com.github.laxika.magicalvibes.ai.SpellEvaluator;
-import com.github.laxika.magicalvibes.ai.StaticBoostReading;
 import com.github.laxika.magicalvibes.ai.TargetPolarity;
 import com.github.laxika.magicalvibes.ai.TargetPolarityClassifier;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CastStep;
+import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
-import com.github.laxika.magicalvibes.model.CostPayment;
-import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.InteractionOptions;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
-import com.github.laxika.magicalvibes.model.ManaPaymentIntent;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TargetType;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.GraveyardSearchScope;
-import com.github.laxika.magicalvibes.model.effect.AddManaOnEnchantedLandTapEffect;
 import com.github.laxika.magicalvibes.model.effect.AdditionalCombatPhaseEffect;
-import com.github.laxika.magicalvibes.model.effect.BeholdAndExileCost;
-import com.github.laxika.magicalvibes.model.effect.ChooseCreatureOrRevealCreatureCardCost;
 import com.github.laxika.magicalvibes.model.effect.CantBlockThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageDealingEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
-import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
-import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
-import com.github.laxika.magicalvibes.model.effect.DiscardXCardsCost;
-import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
-import com.github.laxika.magicalvibes.model.effect.KeywordGrantingEffect;
-import com.github.laxika.magicalvibes.model.effect.ManaProducingEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
-import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
-import com.github.laxika.magicalvibes.model.effect.TapAnyNumberOfPermanentsCost;
-import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
-import com.github.laxika.magicalvibes.model.effect.TeamworkCost;
-import com.github.laxika.magicalvibes.model.effect.WaterbendCost;
-import com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardIntoGraveyardCost;
-import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
-import com.github.laxika.magicalvibes.model.effect.PlayerSubject;
-import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.FilterContext;
-import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
-import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
+import com.github.laxika.magicalvibes.networking.message.BeginCastRequest;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -83,14 +53,14 @@ import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.GameRegistry;
 import com.github.laxika.magicalvibes.service.GameService;
+import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
-import com.github.laxika.magicalvibes.service.trigger.WatchedAbilities;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -138,9 +108,8 @@ public class GameSimulator {
     private static final int MAX_DOUBLE_BLOCK_PAIRS = 3;
     /** Caps list-pick enumeration so huge lists (e.g. card-name choices) don't blow up the tree. */
     private static final int MAX_LIST_OPTIONS = 8;
-
-    private record BeholdSelection(UUID permanentId, Integer handCardIndex) {
-    }
+    /** Cap on the steps the simulated opponent answers for one cast before giving it up. */
+    private static final int MAX_CAST_STEP_ANSWERS = 20;
 
     private final GameService gameService;
     private final GameQueryService gameQueryService;
@@ -159,6 +128,8 @@ public class GameSimulator {
     private final AmountEvaluationService amountEvaluationService;
     private final SizeGatedRemovalPump sizeGatedRemovalPump;
     private final ValidTargetService validTargetService;
+    private final PlayCardRequestDispatchService castDispatch;
+    private final CastStepPolicy castStepPolicy;
 
     GameSimulator(GameService gameService,
                   GameQueryService gameQueryService,
@@ -188,6 +159,11 @@ public class GameSimulator {
         this.sizeGatedRemovalPump = new SizeGatedRemovalPump(gameQueryService, amountEvaluationService);
         this.validTargetService = validTargetService;
         this.combatBlockService = combatBlockService;
+        this.castDispatch = new PlayCardRequestDispatchService(gameService);
+        this.castStepPolicy = new CastStepPolicy(gameService, gameQueryService,
+                new AiCastPayment(manaManager, castingCostService,
+                        actionAvailabilityService.additionalSpellCostService(), false),
+                spellEvaluator, polarityClassifier, sizeGatedRemovalPump);
     }
 
 
@@ -213,6 +189,14 @@ public class GameSimulator {
             // Always can pass priority
             actions.add(new SimulationAction.PassPriority());
             return actions;
+        }
+
+        CastStepPrompt castStep = CastStepPrompt.of(gd);
+        if (castStep != null && castStep.branching() && playerId.equals(awaitingInput.decidingPlayerId())) {
+            List<SimulationAction> stepActions = castStepActions(gd, playerId, castStep);
+            if (!stepActions.isEmpty()) {
+                return stepActions;
+            }
         }
 
         switch (awaitingInput) {
@@ -373,7 +357,9 @@ public class GameSimulator {
 
         try {
             switch (action) {
-                case SimulationAction.PlayCard pc -> executePlayCard(gd, player, pc);
+                case SimulationAction.BeginCast cast -> castDispatch.beginCast(gd, player, beginCastRequest(cast));
+                case SimulationAction.AnswerCastStep answer ->
+                        gameService.handleInteractionAnswer(gd, player, answer.answer());
                 case SimulationAction.PassPriority ignored ->
                         gameService.passPriority(gd, player);
                 case SimulationAction.DeclareAttackers da ->
@@ -489,6 +475,9 @@ public class GameSimulator {
             // Determine which player the interaction is for
             UUID interactionPlayer = getInteractionPlayer(gd);
             if (interactionPlayer == null) return;
+            if (interactionPlayer.equals(mctsPlayerId) && isSearchedCastStep(gd, mctsPlayerId)) {
+                return; // The MCTS player's own cast decision: the search answers it
+            }
 
             Player resolvePlayer = new Player(interactionPlayer, gd.playerIdToName.getOrDefault(interactionPlayer, "AI"));
 
@@ -502,12 +491,12 @@ public class GameSimulator {
     }
 
     /**
-     * Enumerates the sorcery-speed spells the MCTS player could cast right now —
-     * one action per candidate target (capped at {@link #MAX_TARGET_CANDIDATES}),
-     * with the X value computed per target.
+     * Enumerates the sorcery-speed spells the MCTS player could cast right now, one {@link SimulationAction.BeginCast}
+     * per card: its targets, X and other choices are asked by the engine's cast session as the cast goes on, and the
+     * search answers the ones that branch ({@link #castStepActions}).
      */
-    private List<SimulationAction.PlayCard> enumerateCastableSpells(GameData gd, UUID playerId) {
-        List<SimulationAction.PlayCard> result = enumerateCastableSpellsFromSource(gd, playerId);
+    private List<SimulationAction.BeginCast> enumerateCastableSpells(GameData gd, UUID playerId) {
+        List<SimulationAction.BeginCast> result = enumerateCastableSpellsFromSource(gd, playerId);
         UUID previousPlayer = gd.commandCastPlayerId, previousCard = gd.commandCastCardId;
         try {
             for (Card commander : gd.playerCommandZones.getOrDefault(playerId, List.of())) {
@@ -525,7 +514,7 @@ public class GameSimulator {
      * The spells {@code playerId} could cast from {@code handOwnerId}'s hand while Sen Triplets lets them, each
      * tagged with that hand's owner; empty without that permission or while another foreign-zone cast is open.
      */
-    private List<SimulationAction.PlayCard> enumerateCastableSpellsFromHandOf(GameData gd, UUID playerId,
+    private List<SimulationAction.BeginCast> enumerateCastableSpellsFromHandOf(GameData gd, UUID playerId,
                                                                              UUID handOwnerId) {
         if (!gd.canPlayFromHandOf(playerId, handOwnerId) || gd.foreignHandPlayPlayerId != null
                 || playerId.equals(gd.commandCastPlayerId)) {
@@ -541,8 +530,8 @@ public class GameSimulator {
         }
     }
 
-    private List<SimulationAction.PlayCard> enumerateCastableSpellsFromSource(GameData gd, UUID playerId) {
-        List<SimulationAction.PlayCard> castable = new ArrayList<>();
+    private List<SimulationAction.BeginCast> enumerateCastableSpellsFromSource(GameData gd, UUID playerId) {
+        List<SimulationAction.BeginCast> castable = new ArrayList<>();
         List<Card> hand = gd.castingSourceCards(playerId);
         if (hand == null) return castable;
         UUID handOwnerId = gd.isForeignHandPlay(playerId) ? gd.foreignHandOwnerId : null;
@@ -554,8 +543,7 @@ public class GameSimulator {
             // here and only cast at sorcery speed, so lands and instants are skipped.
             if (card.hasType(CardType.LAND)) continue;
             if (card.hasType(CardType.INSTANT)) continue;
-            // The simulator's downstream mana-payment / X helpers dereference the mana
-            // cost, so costless alternate-cast cards are out of its scope.
+            // Policy: costless alternate-cast cards stay out of the search's scope.
             if (gd.baseManaCostOf(card) == null) continue;
             boolean hasX = gd.manaCostOf(card).hasX();
             // Legality/affordability is the engine's call: isCardPlayable covers mana
@@ -588,31 +576,7 @@ public class GameSimulator {
                     && spellEvaluator.estimateSpellValue(gd, card, playerId) <= 0) {
                 continue;
             }
-            // For targeted spells, enumerate candidate targets (policy: which targets
-            // to offer) — one PlayCard per candidate so MCTS can compare targets
-            // instead of trusting a fixed heuristic pick.
-            if (EffectResolution.needsTarget(card) || card.isAura()) {
-                List<UUID> candidates = findCandidateTargets(gd, card, playerId, MAX_TARGET_CANDIDATES);
-                if (candidates.isEmpty()) continue; // no valid target
-                for (UUID targetId : candidates) {
-                    int xValue = 0;
-                    if (hasX) {
-                        // X depends on the target (lethal X vs a creature, max X to the face)
-                        xValue = calculateSmartX(gd, card, targetId, virtualPool);
-                        xValue = Math.min(xValue, getMaxXForDiscardCost(gd, playerId, card));
-                        if (xValue <= 0) continue;
-                    }
-                    castable.add(new SimulationAction.PlayCard(i, targetId, xValue, gd.commandCastCardId, handOwnerId));
-                }
-                continue;
-            }
-            int xValue = 0;
-            if (hasX) {
-                xValue = calculateSmartX(gd, card, null, virtualPool);
-                xValue = Math.min(xValue, getMaxXForDiscardCost(gd, playerId, card));
-                if (xValue <= 0) continue;
-            }
-            castable.add(new SimulationAction.PlayCard(i, null, xValue, gd.commandCastCardId, handOwnerId));
+            castable.add(new SimulationAction.BeginCast(i, gd.commandCastCardId, handOwnerId));
         }
         return castable;
     }
@@ -779,13 +743,7 @@ public class GameSimulator {
         if (ability.getManaCost() != null || additionalGenericCost > 0) {
             manaManager.tapSourcesForAbilityCost(
                     gd, player.getId(), ability.getManaCost(), additionalGenericCost,
-                    (index, manaAbilityIndex) -> {
-                        if (manaAbilityIndex == null) {
-                            gameService.tapPermanent(gd, player, index, ManaPaymentIntent.unspecified());
-                        } else {
-                            activateManaAbilityToPay(gd, player, index, manaAbilityIndex);
-                        }
-                    },
+                    CastStepPolicy.tapsIn(gameService, gd, player),
                     ability.isRequiresTap() ? source.getId() : null, ManaPaidFor.ability(source, ability));
             if (gd.interaction.isAwaitingInput()) {
                 return;
@@ -799,125 +757,120 @@ public class GameSimulator {
         }
     }
 
+    /** The request that begins {@code cast}: the card, the zone it is cast from and nothing else (CR 601.2a). */
+    private static BeginCastRequest beginCastRequest(SimulationAction.BeginCast cast) {
+        return new BeginCastRequest(cast.handIndex(), cast.handOwnerId(), null, null, null, null,
+                cast.commandCardId(), null, null, null, null, null, null);
+    }
+
     /**
-     * Taps mana sources and plays the card from hand, paying any non-mana
-     * additional costs (sacrifice / graveyard exile) heuristically.
+     * Whether the active interaction is a cast step the MCTS player's search decides: one of its own casts' branching
+     * steps with an option to choose.
      */
-    private void executePlayCard(GameData gd, Player player, SimulationAction.PlayCard pc) {
-        if (pc.commandCardId() != null) {
-            gameService.castCommander(gd, player, pc.commandCardId(), () -> executePlayCard(gd, player,
-                    new SimulationAction.PlayCard(0, pc.targetId(), pc.xValue())));
-            return;
-        }
-        if (pc.handOwnerId() != null) {
-            gameService.playFromHandOf(gd, player, pc.handOwnerId(), () -> executePlayCard(gd, player,
-                    new SimulationAction.PlayCard(pc.handIndex(), pc.targetId(), pc.xValue())));
-            return;
-        }
-        UUID playerId = player.getId();
-        Card card = gd.castingSourceCards(playerId).get(pc.handIndex());
-        BeholdSelection beholdSelection = computeBeholdSelection(gd, playerId, card);
-        if (beholdSelection == null) {
-            return;
-        }
-        tapLandsForCard(gd, playerId, card, pc.xValue());
-        List<Integer> exileIndices = computeExileNGraveyardIndices(gd, playerId, card);
-        UUID sacrificeId = computeSacrificeTarget(gd, playerId, card);
-        List<UUID> multiSacrificeIds = computeMultiSacrificeTargets(gd, playerId, card);
-        List<UUID> imposedSacrificeIds = computeImposedSacrificeTargets(
-                gd, playerId, card, sacrificeId, multiSacrificeIds);
-        if (imposedSacrificeIds == null) {
-            return;
-        }
-        Integer discardIndex = computeDiscardCostIndex(gd, playerId, card);
-        // A spell cast from the command zone or another player's hand isn't in the caster's own hand, so no index of
-        // that hand is excluded from its discard costs.
-        int handCostIndex = gd.isForeignHandPlay(playerId) || playerId.equals(gd.commandCastPlayerId)
-                ? -1 : pc.handIndex();
-        List<Integer> discardIndices = computeDiscardCostIndices(gd, playerId, card, handCostIndex, pc.xValue());
-        UUID chosenAdditionalCostObjectId = computeOpponentOwnedExiledCard(gd, playerId, card);
-        if (exileIndices != null || sacrificeId != null || discardIndex != null || discardIndices != null
-                || !multiSacrificeIds.isEmpty()
-                || !imposedSacrificeIds.isEmpty()
-                || beholdSelection.permanentId() != null || beholdSelection.handCardIndex() != null
-                || chosenAdditionalCostObjectId != null) {
-            List<CastCosts.PayableCost> parts = castingCostService.additionalCostParts(gd, playerId, card);
-            gameService.playCard(gd, player, CastRequest.forCard(pc.handIndex()).xValue(pc.xValue())
-                    .targetId(pc.targetId())
-                    .pay(CastCosts.additionalPayment(parts, CastCosts.AdditionalSlot.PERMANENT, listOf(sacrificeId),
-                            List.of(), List.of()))
-                    .pay(CastCosts.additionalPayment(parts, CastCosts.AdditionalSlot.GRAVEYARD_CARDS, List.of(),
-                            List.of(), exileIndices))
-                    .pay(CastCosts.additionalPayment(parts, CastCosts.AdditionalSlot.HAND_CARD, List.of(),
-                            listOf(discardIndex), List.of()))
-                    .pay(CastCosts.additionalPayment(parts, CastCosts.AdditionalSlot.HAND_CARDS, List.of(),
-                            discardIndices, List.of()))
-                    .pay(CostPayment.permanents(CastCosts.IMPOSED_SACRIFICE, imposedSacrificeIds))
-                    .pay(CastCosts.additionalPayment(parts, CastCosts.AdditionalSlot.PERMANENTS, multiSacrificeIds,
-                            List.of(), List.of()))
-                    .pay(CastCosts.additionalPayment(parts, CastCosts.AdditionalSlot.BEHOLD,
-                            listOf(beholdSelection.permanentId()), listOf(beholdSelection.handCardIndex()), List.of()))
-                    .chosenAdditionalCostObjectId(chosenAdditionalCostObjectId).build());
-        } else {
-            gameService.playCard(gd, player, pc.handIndex(), pc.xValue(), pc.targetId(), null);
-        }
+    private boolean isSearchedCastStep(GameData gd, UUID mctsPlayerId) {
+        CastStepPrompt prompt = CastStepPrompt.of(gd);
+        return prompt != null && prompt.branching() && !castStepActions(gd, mctsPlayerId, prompt).isEmpty();
     }
 
-    /** {@code value} as a list of one, or an empty list when it is null. */
-    private static <T> List<T> listOf(T value) {
-        return value == null ? List.of() : List.of(value);
+    /**
+     * The search's answers to the branching cast step {@code prompt} asks, each one of the step's own legal options:
+     * its list keys (capped at {@link #MAX_LIST_OPTIONS}); for X the values {@link #xValuesToTry} picks; for a single
+     * target the best {@link #MAX_TARGET_CANDIDATES} of its legal targets by {@link CastStepPolicy#rankTargets}; for a
+     * group of targets the best one, the best of its least size when that is more than one, and the best up to its
+     * most.
+     */
+    List<SimulationAction> castStepActions(GameData gd, UUID playerId, CastStepPrompt prompt) {
+        CastStep step = CastStep.valueOf(prompt.step());
+        List<SimulationAction> actions = new ArrayList<>();
+        switch (prompt.interaction()) {
+            case PendingInteraction.ColorChoice choice -> CastStepPolicy.enabledKeys(choice).stream()
+                    .limit(MAX_LIST_OPTIONS)
+                    .map(key -> new SimulationAction.AnswerCastStep(step, new InteractionAnswer.ListOptionChosen(key)))
+                    .forEach(actions::add);
+            case PendingInteraction.XValueChoice choice -> xValuesToTry(gd, playerId, prompt.spell(), choice).stream()
+                    .map(value -> new SimulationAction.AnswerCastStep(step, new InteractionAnswer.NumberChosen(value)))
+                    .forEach(actions::add);
+            case PendingInteraction.PermanentChoice choice -> castStepPolicy.rankTargets(
+                            gd, playerId, prompt.spell(), List.copyOf(choice.validIds())).stream()
+                    .limit(MAX_TARGET_CANDIDATES)
+                    .map(id -> new SimulationAction.AnswerCastStep(step, new InteractionAnswer.PermanentChosen(id)))
+                    .forEach(actions::add);
+            case PendingInteraction.MultiPermanentChoice choice
+                    when choice.context() instanceof MultiPermanentChoiceContext.FreeCastTargetGroup group -> {
+                List<UUID> candidates = CastStepPolicy.allIds(choice);
+                List<UUID> ranked = castStepPolicy.rankTargets(gd, playerId, prompt.spell(), candidates);
+                int least = group.minTargets();
+                int most = choice.maxCount();
+                Set<List<UUID>> sets = new LinkedHashSet<>();
+                if (least <= 1 && most >= 1) {
+                    sets.add(CastStepPolicy.targetSet(ranked, candidates, least, 1));
+                }
+                if (least > 1) {
+                    sets.add(CastStepPolicy.targetSet(ranked, candidates, least, Math.min(least, most)));
+                }
+                sets.add(CastStepPolicy.targetSet(ranked, candidates, least, most));
+                List<List<UUID>> offered = sets.stream().filter(set -> !set.isEmpty()).toList();
+                (offered.isEmpty() ? List.of(List.<UUID>of()) : offered).stream()
+                        .limit(MAX_TARGET_CANDIDATES)
+                        .map(set -> new SimulationAction.AnswerCastStep(step,
+                                new InteractionAnswer.PermanentsChosen(set)))
+                        .forEach(actions::add);
+            }
+            default -> {
+            }
+        }
+        return actions;
     }
 
-    private UUID computeOpponentOwnedExiledCard(GameData gd, UUID playerId, Card card) {
-        boolean requiresChoice = card.getCastingCosts().stream()
-                .anyMatch(PutOpponentOwnedExiledCardIntoGraveyardCost.class::isInstance);
-        if (!requiresChoice) {
-            return null;
+    /**
+     * The X values the search tries at an X step, all within its bounds: its largest, its least (1 rather than 0 when
+     * more is possible, as {@link #enumerateCastableSpellsFromSource} assumes) and one between. A spell whose target
+     * must have mana value X (Entrancing Melody) tries instead the mana values of the permanents in reach, the
+     * opponent's first, since any other X leaves it without a legal target (CR 601.2c).
+     */
+    private List<Integer> xValuesToTry(GameData gd, UUID playerId, Card spell, PendingInteraction.XValueChoice choice) {
+        int least = choice.minValue();
+        int most = choice.maxValue();
+        Set<Integer> values = new LinkedHashSet<>();
+        if (spell != null && AiUtils.hasManaValueEqualsXTarget(spell)) {
+            UUID opponentId = getOpponentId(gd, playerId);
+            List<Permanent> permanents = new ArrayList<>(gd.playerBattlefields.getOrDefault(opponentId, List.of()));
+            permanents.addAll(gd.playerBattlefields.getOrDefault(playerId, List.of()));
+            for (Permanent permanent : permanents) {
+                int manaValue = gameQueryService.getPermanentManaValue(gd, permanent);
+                if (manaValue >= least && manaValue <= most) {
+                    values.add(manaValue);
+                }
+            }
+            return values.stream().limit(MAX_TARGET_CANDIDATES).toList();
         }
-        return gd.exiledCards.stream()
-                .filter(exiled -> gd.playerIds.contains(exiled.ownerId()))
-                .filter(exiled -> !playerId.equals(exiled.ownerId()))
-                .map(exiled -> exiled.card().getId())
-                .findFirst()
-                .orElse(null);
+        int low = least == 0 && most >= 1 ? 1 : least;
+        values.add(most);
+        values.add(low + (most - low) / 2);
+        values.add(low);
+        return List.copyOf(values);
     }
 
-    private BeholdSelection computeBeholdSelection(GameData gd, UUID playerId, Card card) {
-        BeholdAndExileCost cost = card.getCastingCosts().stream()
-                .filter(BeholdAndExileCost.class::isInstance)
-                .map(BeholdAndExileCost.class::cast)
-                .findFirst()
-                .orElse(null);
-        boolean chooseCreatureOrRevealCreatureCard = card.getCastingCosts().stream()
-                .anyMatch(ChooseCreatureOrRevealCreatureCardCost.class::isInstance);
-        if (cost == null && !chooseCreatureOrRevealCreatureCard) {
-            return new BeholdSelection(null, null);
+    /**
+     * The rollout policy's weight for a cast-step answer: a target on the side its spell belongs on ranks above one
+     * on the other side; every other answer is neutral.
+     */
+    double scoreCastStepAnswer(GameData gd, UUID playerId, SimulationAction.AnswerCastStep answer) {
+        if (answer.step() != CastStep.TARGETS
+                || !(answer.answer() instanceof InteractionAnswer.PermanentChosen chosen)) {
+            return 1.0;
         }
-
-        PermanentPredicate permanentFilter = cost == null ? null : new PermanentHasSubtypePredicate(cost.subtype());
-        for (Permanent permanent : gd.playerBattlefields.getOrDefault(playerId, List.of())) {
-            if (gameQueryService.cantBeChosen(gd, permanent)) {
-                continue;
-            }
-            if (chooseCreatureOrRevealCreatureCard
-                    ? gameQueryService.isCreature(gd, permanent)
-                    : predicateEvaluationService.matchesPermanentPredicate(gd, permanent, permanentFilter)) {
-                return new BeholdSelection(permanent.getId(), null);
-            }
+        CastStepPrompt prompt = CastStepPrompt.of(gd.session.active());
+        if (prompt == null) {
+            return 1.0;
         }
-
-        CardSubtypePredicate cardFilter = cost == null ? null : new CardSubtypePredicate(cost.subtype());
-        List<Card> hand = gd.playerHands.getOrDefault(playerId, List.of());
-        for (int i = 0; i < hand.size(); i++) {
-            Card candidate = hand.get(i);
-            if (!candidate.getId().equals(card.getId())
-                    && (chooseCreatureOrRevealCreatureCard
-                    ? candidate.hasType(CardType.CREATURE)
-                    : predicateEvaluationService.matchesCardPredicate(candidate, cardFilter, candidate.getId(), gd))) {
-                return new BeholdSelection(null, i);
-            }
-        }
-        return null;
+        GameData active = gd.session.active();
+        boolean ownSide = castStepPolicy.prefersOwnSide(active, playerId, prompt.spell());
+        UUID targetId = chosen.permanentId();
+        UUID controller = active.playerIds.contains(targetId) ? targetId
+                : gameQueryService.findPermanentController(active, targetId);
+        boolean onOwnSide = playerId.equals(controller);
+        return onOwnSide == ownSide ? 3.0 : 0.5;
     }
 
     /**
@@ -992,11 +945,34 @@ public class GameSimulator {
                 }
             }
             if (bestCard == null) return false;
-            executePlayCard(gd, opponent, new SimulationAction.PlayCard(bestIndex, null, 0));
-            return handNoLongerContains(gd, opponentId, bestCard);
+            castDispatch.beginCast(gd, opponent, BeginCastRequest.fromHand(bestIndex));
+            answerOwnCastSteps(gd, opponent);
+            UUID castCardId = bestCard.getId();
+            return gd.session.active().stack.stream()
+                    .anyMatch(entry -> entry.getCard() != null && castCardId.equals(entry.getCard().getId()));
         } catch (Exception e) {
             log.trace("Simulated opponent spell cast failed: {}", e.getMessage());
             return false;
+        }
+    }
+
+    /**
+     * Answers by policy every step of the cast {@code player} has just begun, so it is made or not before anything
+     * else is decided; a cast still asking after that is given up, its card back where it was (CR 734.1).
+     */
+    private void answerOwnCastSteps(GameData gd, Player player) {
+        for (int i = 0; i < MAX_CAST_STEP_ANSWERS; i++) {
+            GameData active = gd.session.active();
+            PendingInteraction asked = active.interaction.activeInteraction();
+            if (asked == null || !player.getId().equals(asked.decidingPlayerId())
+                    || CastStepPrompt.of(active) == null) {
+                return;
+            }
+            resolveInteraction(active, player, asked);
+        }
+        GameData active = gd.session.active();
+        if (CastStepPrompt.of(active) != null) {
+            gameService.cancelCast(active, player);
         }
     }
 
@@ -1010,6 +986,10 @@ public class GameSimulator {
     }
 
     private void resolveInteraction(GameData gd, Player player, PendingInteraction awaiting) {
+        CastStepPrompt castStep = CastStepPrompt.of(gd);
+        if (castStep != null && castStepPolicy.answer(gd, player, castStep)) {
+            return;
+        }
         switch (awaiting) {
             case PendingInteraction.AttackerDeclaration ignored -> {
                 UUID pid = player.getId();
@@ -1059,13 +1039,8 @@ public class GameSimulator {
                         || ccCtx.context() instanceof ChoiceContext.DeathExileReplacementChoice
                         || ccCtx.context() instanceof ChoiceContext.GraveyardExileReplacementChoice
                         || ccCtx.context() instanceof ChoiceContext.CastStepChoice) {
-                    // A simulated payment step taps no mana, so the cast isn't made unless it must be (CR 601.2g).
-                    String key = ccCtx.context() instanceof ChoiceContext.CastStepChoice step
-                            && step.step() == com.github.laxika.magicalvibes.model.CastStep.PAYMENT
-                            && ccCtx.keys().contains(com.github.laxika.magicalvibes.service.spell.CastAnnouncer.DONT_PAY)
-                            ? com.github.laxika.magicalvibes.service.spell.CastAnnouncer.DONT_PAY
-                            : ccCtx.keys().getFirst();
-                    gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.ListOptionChosen(key));
+                    gameService.handleInteractionAnswer(gd, player,
+                            new InteractionAnswer.ListOptionChosen(ccCtx.keys().getFirst()));
                 } else {
                     gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.ListOptionChosen("RED"));
                 }
@@ -1303,625 +1278,6 @@ public class GameSimulator {
             }
         }
         return combatSimulator.findBestBlockers(gd, playerId, attackerIndices, blockerIndices);
-    }
-
-    private void tapLandsForCard(GameData gd, UUID playerId, Card card, int xValue) {
-        if (gd.baseManaCostOf(card) == null) return;
-        ManaCost cost = gd.manaCostOf(card);
-        ManaPool currentPool = gd.playerManaPools.get(playerId);
-        Player player = new Player(playerId, "sim");
-        ManaPaidFor.Spell paidFor = ManaPaidFor.Spell.of(card, false, cost.hasX() ? xValue : 0);
-        ManaSpendContext context = manaManager.contextFor(gd, playerId, currentPool, paidFor);
-
-        if (card.isRequiresBasicLandMana()) {
-            if (cost.canPayBasicLandOnly(currentPool, context, xValue, 0)) return;
-            manaManager.tapBasicLandsForCost(gd, playerId, cost, xValue,
-                    (index, abilityIndex) -> {
-                        if (abilityIndex == null) {
-                            gameService.tapPermanent(gd, player, index, ManaPaymentIntent.unspecified());
-                        } else {
-                            activateManaAbilityToPay(gd, player, index, abilityIndex);
-                        }
-                    }, paidFor);
-            return;
-        }
-        if (card.isRequiresCreatureMana()) {
-            if (cost.canPayCreatureOnly(currentPool, context, 0)) return;
-            List<Permanent> battlefield = gd.playerBattlefields.getOrDefault(playerId, List.of());
-            for (int i = 0; i < battlefield.size(); i++) {
-                Permanent perm = battlefield.get(i);
-                if (perm.isTapped()) continue;
-                if (!gameQueryService.isCreature(gd, perm)) continue;
-                if (perm.isSummoningSick()
-                        && !gameQueryService.hasKeyword(gd, perm, Keyword.HASTE)) continue;
-                if (!tapOrActivateMana(gd, player, perm, i, cost, currentPool)) continue;
-                currentPool = gd.playerManaPools.get(playerId);
-                if (cost.canPayCreatureOnly(currentPool, context, 0)) return;
-            }
-            return;
-        }
-
-        boolean alreadyPaid;
-        if (cost.hasX() && card.hasXColorRestriction()) {
-            alreadyPaid = cost.canPay(currentPool, context, xValue, card.getXColorRestrictions(), 0);
-        } else {
-            alreadyPaid = cost.canPay(currentPool, context, xValue);
-        }
-        if (alreadyPaid) return;
-
-        if (cost.hasX() && card.hasXColorRestriction()) {
-            // Restricted-X payment needs the card-specific color constraint, which the
-            // general additional-generic planner cannot represent.
-            List<Permanent> battlefield = gd.playerBattlefields.getOrDefault(playerId, List.of());
-            for (int i = 0; i < battlefield.size(); i++) {
-                Permanent perm = battlefield.get(i);
-                if (perm.isTapped()) continue;
-                if (gameQueryService.isCreature(gd, perm) && perm.isSummoningSick()
-                        && !gameQueryService.hasKeyword(gd, perm, Keyword.HASTE)) continue;
-                if (!tapOrActivateMana(gd, player, perm, i, cost, currentPool)) continue;
-                currentPool = gd.playerManaPools.get(playerId);
-                if (cost.canPay(currentPool, context, xValue, card.getXColorRestrictions(), 0)) return;
-            }
-            return;
-        }
-
-        manaManager.tapSourcesForCost(gd, playerId, cost, xValue,
-                (index, abilityIndex) -> {
-                    if (abilityIndex == null) {
-                        gameService.tapPermanent(gd, player, index, ManaPaymentIntent.unspecified());
-                    } else {
-                        activateManaAbilityToPay(gd, player, index, abilityIndex);
-                    }
-                }, paidFor);
-    }
-
-    /**
-     * Computes graveyard card indices to exile for a cost that exiles an exact number of
-     * graveyard cards of a given type. Returns null if the card has no such cost.
-     */
-    private List<Integer> computeExileNGraveyardIndices(GameData gd, UUID playerId, Card card) {
-        for (CardEffect effect : card.getCastingCostsAndSpellEffects()) {
-            if (effect instanceof CostEffect cost && cost.consumedGraveyardCardCount() > 0) {
-                int count = cost.consumedGraveyardCardCount();
-                CardType requiredType = cost.consumedGraveyardCardType();
-                ExileCardsFromGraveyardCost exactCost = effect instanceof ExileCardsFromGraveyardCost e
-                        ? e : null;
-                List<Card> graveyard = gd.playerGraveyards.getOrDefault(playerId, List.of());
-                List<Integer> matchingIndices = new ArrayList<>();
-                for (int i = 0; i < graveyard.size(); i++) {
-                    Card c = graveyard.get(i);
-                    if ((requiredType == null || c.hasType(requiredType))
-                            && (exactCost == null || exactCost.predicate() == null
-                            || predicateEvaluationService.matchesCardPredicate(
-                            c, exactCost.predicate(), c.getId(), gd))) {
-                        matchingIndices.add(i);
-                    }
-                }
-                if (matchingIndices.size() < count) return null;
-                return new ArrayList<>(matchingIndices.subList(0, count));
-            }
-        }
-        return null;
-    }
-
-    /**
-     * Finds the first valid hand card to pay a card's single-card discard additional cast cost.
-     * Returns null if the card has no such cost (or, defensively, no valid discard exists —
-     * enumeration already filters unpayable casts via canPayAdditionalSpellCosts).
-     */
-    private Integer computeDiscardCostIndex(GameData gd, UUID playerId, Card card) {
-        DiscardCardTypeCost fixedCost = findDiscardCardTypeCost(card);
-        if (fixedCost != null && fixedCost.count() > 1) {
-            return null;
-        }
-        List<Integer> valid = castingCostService.validDiscardCostIndices(gd, playerId, card);
-        return valid == null || valid.isEmpty() ? null : valid.get(0);
-    }
-
-    /** Returns the number of cards available for a spell's X-discard additional cost. */
-    private int getMaxXForDiscardCost(GameData gd, UUID playerId, Card card) {
-        DiscardXCardsCost cost = card.getCastingCosts().stream()
-                .filter(DiscardXCardsCost.class::isInstance)
-                .map(DiscardXCardsCost.class::cast)
-                .findFirst()
-                .orElse(null);
-        if (cost == null) {
-            return Integer.MAX_VALUE;
-        }
-        List<Card> hand = gd.playerHands.getOrDefault(playerId, List.of());
-        if (cost.predicate() == null) {
-            return Math.max(0, hand.size() - 1);
-        }
-        long matching = hand.stream()
-                .filter(candidate -> predicateEvaluationService.matchesCardPredicate(
-                        candidate, cost.predicate(), candidate.getId(), gd))
-                .count();
-        if (predicateEvaluationService.matchesCardPredicate(card, cost.predicate(), card.getId(), gd)) {
-            matching--;
-        }
-        return (int) Math.max(0, matching);
-    }
-
-    /** Selects pre-removal hand indices for a spell's fixed multi-card or X-discard cost. */
-    private List<Integer> computeDiscardCostIndices(GameData gd, UUID playerId, Card card,
-                                                    int spellIndex, int xValue) {
-        DiscardCardTypeCost fixedCost = findDiscardCardTypeCost(card);
-        if (fixedCost != null && fixedCost.count() > 1) {
-            List<Integer> valid = castingCostService.validDiscardCostIndices(gd, playerId, card);
-            if (valid == null || valid.size() < fixedCost.count()) {
-                return null;
-            }
-            return new ArrayList<>(valid.subList(0, fixedCost.count()));
-        }
-
-        DiscardXCardsCost cost = card.getCastingCosts().stream()
-                .filter(DiscardXCardsCost.class::isInstance)
-                .map(DiscardXCardsCost.class::cast)
-                .findFirst()
-                .orElse(null);
-        if (cost == null) {
-            return null;
-        }
-        List<Card> hand = gd.playerHands.getOrDefault(playerId, List.of());
-        List<Integer> indices = new ArrayList<>();
-        for (int i = 0; i < hand.size() && indices.size() < xValue; i++) {
-            Card candidate = hand.get(i);
-            if (i != spellIndex && (cost.predicate() == null
-                    || predicateEvaluationService.matchesCardPredicate(candidate, cost.predicate(), candidate.getId(), gd))) {
-                indices.add(i);
-            }
-        }
-        return indices;
-    }
-
-    private DiscardCardTypeCost findDiscardCardTypeCost(Card card) {
-        return card.getCastingCosts().stream()
-                .filter(DiscardCardTypeCost.class::isInstance)
-                .map(DiscardCardTypeCost.class::cast)
-                .findFirst()
-                .orElse(null);
-    }
-
-    /**
-     * Finds the first valid sacrifice target for the card's sacrifice cost.
-     * Returns null if the card has no sacrifice cost. Multi-permanent sacrifice costs are paid
-     * through their own list field — see {@link #computeMultiSacrificeTargets}.
-     */
-    private UUID computeSacrificeTarget(GameData gd, UUID playerId, Card card) {
-        List<Permanent> battlefield = gd.playerBattlefields.getOrDefault(playerId, List.of());
-        for (CardEffect effect : card.getCastingCostsAndSpellEffects()) {
-            if (effect instanceof SacrificePermanentCost multipleSacrifice && multipleSacrifice.multiple()
-                    || effect instanceof TapAnyNumberOfPermanentsCost
-                    || effect instanceof TapMultiplePermanentsCost
-                    || effect instanceof TeamworkCost
-                    || effect instanceof WaterbendCost
-                    || effect instanceof ReturnPermanentToHandCost anyNumberReturn && anyNumberReturn.anyNumber()) {
-                continue;
-            }
-            if (effect instanceof CostEffect cost) {
-                if (effect instanceof AnyOfCost anyOf
-                        && anyOf.alternatives().stream().anyMatch(DiscardCardTypeCost.class::isInstance)
-                        && !castingCostService.validDiscardCostIndices(gd, playerId, card).isEmpty()) {
-                    continue;
-                }
-                PermanentPredicate filter = cost.consumedPermanentFilter();
-                if (filter != null) {
-                    return battlefield.stream()
-                            .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gd, p, filter))
-                            .filter(p -> !gameQueryService.cantBeChosen(gd, p))
-                            .findFirst().map(Permanent::getId).orElse(null);
-                }
-            }
-        }
-        return null;
-    }
-
-    /**
-     * Finds the permanents to pay a multi-permanent additional cast cost (Phyrexian Tribute's
-     * "sacrifice two creatures", Burn at the Stake's "tap any number", Infernal Harvest's
-     * "return any number"). Returns an empty list when the card has no such cost or too few
-     * matching permanents — the engine rejects the cast unless the required count of ids arrive,
-     * and enumeration already filters unpayable casts via {@code canPayAdditionalSpellCosts}.
-     */
-    private List<UUID> computeMultiSacrificeTargets(GameData gd, UUID playerId, Card card) {
-        List<Permanent> battlefield = gd.playerBattlefields.getOrDefault(playerId, List.of());
-        for (CardEffect effect : card.getCastingCostsAndSpellEffects()) {
-            if (effect instanceof SacrificePermanentCost cost && cost.multiple()) {
-                // The all form needs no ids (every matching permanent is sacrificed) and the X form is an activation
-                // cost only.
-                if (cost.allForm() || cost.xForm()) {
-                    continue;
-                }
-                if (cost.anyNumberForm()) {
-                    return battlefield.stream()
-                            .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gd, p, cost.filter()))
-                            .limit(cost.count())
-                            .map(Permanent::getId)
-                            .toList();
-                }
-                if (cost.halfForm()) {
-                    List<Permanent> matching = battlefield.stream()
-                            .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gd, p, cost.filter()))
-                            .toList();
-                    int required = cost.halfOf(matching.size());
-                    List<UUID> chosen = matching.stream()
-                            .limit(required)
-                            .map(Permanent::getId)
-                            .toList();
-                    return chosen.size() == required ? chosen : List.of();
-                }
-                List<UUID> chosen = battlefield.stream()
-                        .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gd, p, cost.filter()))
-                        .limit(cost.count())
-                        .map(Permanent::getId)
-                        .toList();
-                return chosen.size() == cost.count() ? chosen : List.of();
-            }
-            if (effect instanceof TapMultiplePermanentsCost cost
-                    && cost.count() instanceof Fixed fixed) {
-                List<UUID> chosen = battlefield.stream()
-                        .filter(p -> !p.isTapped())
-                        .filter(p -> !gameQueryService.cantBeChosen(gd, p))
-                        .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gd, p, cost.filter()))
-                        .limit(fixed.value())
-                        .map(Permanent::getId)
-                        .toList();
-                return chosen.size() == fixed.value() ? chosen : List.of();
-            }
-            if (effect instanceof WaterbendCost cost) {
-                return battlefield.stream()
-                        .filter(p -> !p.isTapped())
-                        .filter(p -> !gameQueryService.cantBeChosen(gd, p))
-                        .filter(p -> gameQueryService.isArtifact(gd, p)
-                                || gameQueryService.isCreature(gd, p))
-                        .limit(cost.amount())
-                        .map(Permanent::getId)
-                        .toList();
-            }
-            if (effect instanceof TapAnyNumberOfPermanentsCost cost) {
-                return battlefield.stream()
-                        .filter(p -> !p.isTapped())
-                        .filter(p -> !gameQueryService.cantBeChosen(gd, p))
-                        .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gd, p, cost.filter()))
-                        .map(Permanent::getId)
-                        .toList();
-            }
-            if (effect instanceof TapMultiplePermanentsCost cost && cost.count() instanceof Fixed fixed) {
-                List<UUID> chosen = battlefield.stream()
-                        .filter(p -> !p.isTapped())
-                        .filter(p -> !gameQueryService.cantBeChosen(gd, p))
-                        .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gd, p, cost.filter()))
-                        .limit(fixed.value())
-                        .map(Permanent::getId)
-                        .toList();
-                return chosen.size() == fixed.value() ? chosen : List.of();
-            }
-            if (effect instanceof TeamworkCost cost) {
-                int totalPower = 0;
-                List<UUID> chosen = new ArrayList<>();
-                List<Permanent> candidates = battlefield.stream()
-                        .filter(p -> !p.isTapped())
-                        .filter(p -> !gameQueryService.cantBeChosen(gd, p))
-                        .filter(p -> gameQueryService.isCreature(gd, p))
-                        .sorted(Comparator.comparingInt(
-                                (Permanent p) -> gameQueryService.getEffectivePower(gd, p)).reversed())
-                        .toList();
-                for (Permanent candidate : candidates) {
-                    chosen.add(candidate.getId());
-                    totalPower += gameQueryService.getEffectivePower(gd, candidate);
-                    if (totalPower >= cost.requiredPower()) {
-                        return chosen;
-                    }
-                }
-                return List.of();
-            }
-            if (effect instanceof ReturnPermanentToHandCost cost && cost.anyNumber()) {
-                return battlefield.stream()
-                        .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gd, p, cost.filter()))
-                        .filter(p -> !gameQueryService.cantBeChosen(gd, p))
-                        .map(Permanent::getId)
-                        .toList();
-            }
-        }
-        return List.of();
-    }
-
-    private List<UUID> computeImposedSacrificeTargets(
-            GameData gd, UUID playerId, Card card, UUID singleConsumedPermanentId,
-            List<UUID> otherConsumedPermanentIds) {
-        com.github.laxika.magicalvibes.service.cast.CastingCostService.ImposedSacrificeRequirement requirement =
-                castingCostService.getImposedSacrificeRequirementForSpell(gd, card);
-        if (requirement == null || requirement.isEmpty()) {
-            return List.of();
-        }
-
-        Set<UUID> unavailableIds = new HashSet<>();
-        if (singleConsumedPermanentId != null) {
-            unavailableIds.add(singleConsumedPermanentId);
-        }
-        unavailableIds.addAll(otherConsumedPermanentIds);
-
-        List<UUID> selectedIds = gd.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                .filter(permanent -> !unavailableIds.contains(permanent.getId()))
-                .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(
-                        gd, permanent, requirement.filter()))
-                .limit(requirement.count())
-                .map(Permanent::getId)
-                .toList();
-        return selectedIds.size() == requirement.count() ? selectedIds : null;
-    }
-
-    /** Activates a mana ability to pay for the simulated action, so its triggers wait for it (CR 603.3). */
-    private void activateManaAbilityToPay(GameData gd, Player player, int index, int abilityIndex) {
-        gameService.activateAbility(gd, player, index, abilityIndex, null, null, null, null, null,
-                ManaPaymentIntent.unspecified());
-    }
-
-    /**
-     * Taps a permanent for mana or activates its mana ability in simulation.
-     * Returns true if the permanent was tapped, false if it has no mana production.
-     */
-    private boolean tapOrActivateMana(GameData gd, Player player, Permanent perm, int index, ManaCost cost, ManaPool currentPool) {
-        // Check activated mana abilities (basic lands, dual lands, pain lands, etc.)
-        var abilities = manaManager.activatedAbilitiesFor(gd, perm);
-        Integer bestIndex = null;
-        int bestScore = -1;
-        for (int j = 0; j < abilities.size(); j++) {
-            if (!manaManager.canTapForManaNow(abilities.get(j), j, perm, gd, player.getId())) continue;
-            int score = scoreAbilityForSim(abilities.get(j), cost, currentPool);
-            if (score > bestScore) {
-                bestScore = score;
-                bestIndex = j;
-            }
-        }
-        if (bestIndex == null) return false;
-        activateManaAbilityToPay(gd, player, index, bestIndex);
-        return true;
-    }
-
-    private int scoreAbilityForSim(com.github.laxika.magicalvibes.model.ActivatedAbility ability, ManaCost cost, ManaPool pool) {
-        boolean hasSideEffects = ability.getEffects().stream()
-                .anyMatch(e -> e instanceof DealDamageEffect dmg
-                        && dmg.players() instanceof PlayerSubject.You);
-        var coloredCosts = cost.getColoredCosts();
-        for (CardEffect effect : ability.getEffects()) {
-            if (effect instanceof ManaProducingEffect mp) {
-                ManaColor color = mp.estimatedManaColor();
-                if (color != null) {
-                    int needed = coloredCosts.getOrDefault(color, 0);
-                    int have = pool.get(color);
-                    if (needed > have) return hasSideEffects ? 15 : 20;
-                    return hasSideEffects ? 1 : 5;
-                }
-                if (mp.estimatedCountsAllColors()) return hasSideEffects ? 1 : 5;
-            }
-        }
-        return 0;
-    }
-
-    private int calculateSmartX(GameData gd, Card card, UUID targetId, ManaPool virtualPool) {
-        ManaCost cost = gd.manaCostOf(card);
-        int costModifier = castingCostService.getCastCostModifier(gd, gd.activePlayerId, card);
-        int maxX = manaManager.calculateMaxAffordableX(gd, gd.activePlayerId, card, virtualPool, costModifier);
-        maxX = manaManager.clampByXValueCap(gd, gd.activePlayerId, card, maxX);
-        if (maxX <= 0) {
-            return 0;
-        }
-
-        Permanent target = targetId == null ? null : gameQueryService.findPermanentById(gd, targetId);
-        if (target != null) {
-            // "Target creature with mana value X" (Entrancing Melody, Detonate): X is dictated by
-            // the target, not chosen. Announcing anything else makes the cast illegal, and the
-            // failure is silent here — executePlayCard taps the mana before the engine rejects it,
-            // so the search would learn the spell burns mana for nothing and stop casting it.
-            // 0 drops the target from enumeration when its mana value is out of reach.
-            if (AiUtils.hasManaValueEqualsXTarget(card)) {
-                int manaValue = gameQueryService.getPermanentManaValue(gd, target);
-                return manaValue >= 1 && manaValue <= maxX ? manaValue : 0;
-            }
-            if (AiUtils.hasManaValueAtMostXTarget(card)) {
-                int manaValue = gameQueryService.getPermanentManaValue(gd, target);
-                return manaValue <= maxX ? Math.max(1, manaValue) : 0;
-            }
-            if (gameQueryService.isCreature(gd, target)) {
-                int toughness = gameQueryService.getEffectiveToughness(gd, target);
-                return Math.min(toughness, maxX);
-            }
-        }
-
-        return maxX;
-    }
-
-    /**
-     * Ranked, distinct target candidates for a spell or aura, best first, capped at
-     * {@code maxCandidates}. Player-only and graveyard targeting stay single-candidate
-     * to limit root branching; creature targeting offers the top two plus (for
-     * "any target" spells) the opponent's face.
-     */
-    private List<UUID> findCandidateTargets(GameData gd, Card card, UUID playerId, int maxCandidates) {
-        UUID opponentId = getOpponentId(gd, playerId);
-
-        // Handle player-only targeting (e.g. Haunting Echoes, Mind Rot)
-        Set<TargetType> allowedTargets = EffectResolution.computeAllowedTargets(card);
-        if (allowedTargets.contains(TargetType.PLAYER) && !allowedTargets.contains(TargetType.PERMANENT)) {
-            return List.of(opponentId);
-        }
-
-        // Handle graveyard targeting (e.g. Unburial Rites, Gruesome Encore)
-        if (allowedTargets.contains(TargetType.GRAVEYARD)) {
-            UUID graveyardTarget = findBestGraveyardTarget(gd, card, playerId, opponentId);
-            return graveyardTarget == null ? List.of() : List.of(graveyardTarget);
-        }
-
-        // Handle auras — beneficial auras target own creatures, detrimental target opponent's
-        if (card.isAura()) {
-            // Controller-beneficial land auras (mana ramp like Wild Growth / Fertile Ground) help
-            // whoever controls the enchanted land — enchant one of the AI's own lands, preferring
-            // untapped ones so the extra mana is usable this turn.
-            if (isControllerBeneficialLandAura(card)) {
-                return gd.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                        .filter(p -> passesTargetFilter(gd, card, p, playerId))
-                        .sorted(Comparator.comparing(Permanent::isTapped))
-                        .limit(Math.min(2, maxCandidates))
-                        .map(Permanent::getId)
-                        .toList();
-            }
-            boolean isBeneficial = false;
-            for (CardEffect effect : card.getStaticEffects()) {
-                PermanentSubject boosted = StaticBoostReading.boostSubject(effect);
-                if ((boosted != null && GrantSubjectShapes.namesAttachedCreature(boosted))
-                        || (effect instanceof KeywordGrantingEffect grant
-                        && GrantSubjectShapes.namesAttachedCreature(grant.subject()))) {
-                    isBeneficial = true;
-                    break;
-                }
-            }
-            if (isBeneficial) {
-                return gd.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                        .filter(p -> gameQueryService.isCreature(gd, p))
-                        .filter(p -> passesTargetFilter(gd, card, p, playerId))
-                        .sorted(Comparator.comparingInt(
-                                (Permanent p) -> gameQueryService.getEffectiveToughness(gd, p)).reversed())
-                        .limit(Math.min(2, maxCandidates))
-                        .map(Permanent::getId)
-                        .toList();
-            }
-            // Detrimental aura — fall through to opponent's battlefield targeting below
-        }
-
-        // Beneficial non-aura spells (pumps, keyword grants, untaps, …) normally aim at the
-        // caster's own board. Exception: pumping an undersized opponent creature so a
-        // size-gated removal in hand / on board (Smite the Monstrous, Intrepid Hero, …)
-        // becomes legal — MCTS must be able to explore that line.
-        TargetPolarity polarity = polarityClassifier.classifyCard(gd, card, playerId);
-        if (polarity == TargetPolarity.BENEFICIAL) {
-            List<UUID> candidates = new ArrayList<>();
-            gd.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                    .filter(p -> passesTargetFilter(gd, card, p, playerId))
-                    .sorted(Comparator.comparingInt((Permanent p) ->
-                            gameQueryService.getEffectivePower(gd, p)
-                                    + gameQueryService.getEffectiveToughness(gd, p)).reversed())
-                    .limit(Math.min(2, maxCandidates))
-                    .map(Permanent::getId)
-                    .forEach(candidates::add);
-
-            if (candidates.size() < maxCandidates) {
-                sizeGatedRemovalPump.findEnabledOpponentCreatures(
-                                gd, card, playerId, opponentId)
-                        .stream()
-                        .filter(p -> passesTargetFilter(gd, card, p, playerId))
-                        .sorted(Comparator.comparingInt((Permanent p) ->
-                                gameQueryService.getEffectivePower(gd, p)).reversed())
-                        .map(Permanent::getId)
-                        .filter(id -> !candidates.contains(id))
-                        .limit((long) maxCandidates - candidates.size())
-                        .forEach(candidates::add);
-            }
-            return candidates;
-        }
-
-        List<Permanent> oppBattlefield = gd.playerBattlefields.getOrDefault(opponentId, List.of());
-        List<UUID> candidates = new ArrayList<>();
-
-        // Prefer creatures that pass the target filter, biggest power first
-        oppBattlefield.stream()
-                .filter(p -> gameQueryService.isCreature(gd, p))
-                .filter(p -> passesTargetFilter(gd, card, p, playerId))
-                .sorted(Comparator.comparingInt(
-                        (Permanent p) -> gameQueryService.getEffectivePower(gd, p)).reversed())
-                .limit(Math.min(2, maxCandidates))
-                .map(Permanent::getId)
-                .forEach(candidates::add);
-
-        // "Any target" spells (creature/planeswalker/player) can also go to the opponent's
-        // face. The permanent fallback below must stay out of reach for them: it would pick
-        // illegal targets like lands (a null target filter passes everything).
-        if (allowedTargets.contains(TargetType.PLAYER) && candidates.size() < maxCandidates) {
-            candidates.add(opponentId);
-        }
-
-        // Fall back to any permanent that passes the target filter (e.g., artifacts/enchantments for Naturalize)
-        if (candidates.isEmpty()) {
-            oppBattlefield.stream()
-                    .filter(p -> passesTargetFilter(gd, card, p, playerId))
-                    .findFirst()
-                    .map(Permanent::getId)
-                    .ifPresent(candidates::add);
-        }
-        return candidates;
-    }
-
-    /**
-     * True for an aura whose only benefit accrues to the controller of the enchanted land — a
-     * mana-ramp land aura like Wild Growth, Fertile Ground, or Overgrowth (an
-     * {@link AddManaOnEnchantedLandTapEffect} in the land-tap slot), or one that grants the enchanted
-     * land a mana ability (Grafted Growth). Such auras must be attached to one of the AI's own
-     * lands; enchanting the opponent's land would ramp the opponent.
-     */
-    private static boolean isControllerBeneficialLandAura(Card card) {
-        return card.isAura() && (WatchedAbilities.rawEffects(
-                WatchedAbilities.printed(card, Triggers.playerTapsLandForMana(), Zone.BATTLEFIELD)).stream()
-                .anyMatch(AddManaOnEnchantedLandTapEffect.class::isInstance)
-                || card.getStaticEffects().stream().anyMatch(GrantSubjectShapes::grantsManaAbilityToAttached));
-    }
-
-    private UUID findBestGraveyardTarget(GameData gd, Card card, UUID playerId, UUID opponentId) {
-        for (CardEffect effect : card.getCastingCostsAndSpellEffects()) {
-            if (!effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD)) continue;
-
-            List<Card> candidates;
-            if (effect instanceof ReturnCardFromGraveyardEffect rge) {
-                candidates = getSimGraveyardCandidates(gd, rge.source(), playerId, opponentId);
-                if (rge.filter() != null) {
-                    candidates = candidates.stream()
-                            .filter(c -> predicateEvaluationService.matchesCardPredicate(c, rge.filter(), card.getId(), gd))
-                            .toList();
-                }
-            } else {
-                candidates = getSimGraveyardCandidates(
-                        gd, effect.targetSpec().graveyardScope().orElseThrow(), playerId, opponentId);
-            }
-
-            if (!candidates.isEmpty()) {
-                return candidates.stream()
-                        .max(Comparator.comparingInt((Card ranked) -> gd.manaValueOf(ranked)))
-                        .map(Card::getId)
-                        .orElse(null);
-            }
-        }
-        return null;
-    }
-
-    private List<Card> getSimGraveyardCandidates(GameData gd, GraveyardSearchScope scope,
-                                                  UUID playerId, UUID opponentId) {
-        List<Card> candidates = new ArrayList<>();
-        switch (scope) {
-            case CONTROLLERS_GRAVEYARD -> candidates.addAll(
-                    gd.playerGraveyards.getOrDefault(playerId, List.of()));
-            case OPPONENT_GRAVEYARD -> candidates.addAll(
-                    gd.playerGraveyards.getOrDefault(opponentId, List.of()));
-            case ALL_GRAVEYARDS -> {
-                for (UUID pid : gd.orderedPlayerIds) {
-                    candidates.addAll(gd.playerGraveyards.getOrDefault(pid, List.of()));
-                }
-            }
-        }
-        return candidates;
-    }
-
-    private boolean passesTargetFilter(GameData gd, Card card, Permanent target, UUID controllerId) {
-        if (card.getTargetFilter() == null) {
-            return true;
-        }
-        try {
-            predicateEvaluationService.validateTargetFilter(card.getTargetFilter(), target,
-                    FilterContext.of(gd)
-                            .withSourceCardId(card.getId())
-                            .withSourceControllerId(controllerId));
-            return true;
-        } catch (IllegalStateException e) {
-            return false;
-        }
     }
 
     private int findPermanentIndex(GameData gd, UUID playerId, UUID permanentId) {

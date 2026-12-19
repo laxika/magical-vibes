@@ -13,6 +13,9 @@ import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.t.TragedyFeaster;
 import com.github.laxika.magicalvibes.cards.e.Eviscerate;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CastStep;
+import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
+import com.github.laxika.magicalvibes.cards.g.GladecoverScout;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -75,7 +78,7 @@ class MCTSEngineTest {
 
         assertThat(action).isNotNull();
         assertThat(action).isInstanceOfAny(
-                SimulationAction.PlayCard.class,
+                SimulationAction.BeginCast.class,
                 SimulationAction.PassPriority.class
         );
     }
@@ -95,7 +98,7 @@ class MCTSEngineTest {
 
         SimulationAction action = engine.search(gd, player1.getId(), 100);
 
-        assertThat(action).isEqualTo(new SimulationAction.PlayCard(0, null, 0, null, player2.getId()));
+        assertThat(action).isEqualTo(new SimulationAction.BeginCast(0, null, player2.getId()));
     }
 
     @Test
@@ -113,7 +116,7 @@ class MCTSEngineTest {
 
         // MCTS should choose to play a spell rather than pass
         assertThat(action).isNotNull();
-        assertThat(action).isInstanceOf(SimulationAction.PlayCard.class);
+        assertThat(action).isInstanceOf(SimulationAction.BeginCast.class);
     }
 
     @Test
@@ -256,11 +259,11 @@ class MCTSEngineTest {
         // Scenario: AI has a 3/3 attacker, opponent has a 3/3 blocker.
         // AI has removal (Eviscerate, {3}{B} sorcery, destroy target creature) but only black mana
         // (so Grizzly Bears is NOT castable — no green mana).
-        // The MCTS tree has 2 options: PlayCard(removal) vs PassPriority.
+        // The MCTS tree has 2 options: BeginCast(removal) vs PassPriority.
         // With multi-turn lookahead, the rollout spans through combat:
         //   - Cast removal → blocker dies → 3/3 attacks unblocked → 3 damage to opponent
         //   - Pass → combat → 3/3 attacks → blocked by 3/3 → both trade, 0 damage
-        // MCTS should prefer casting removal (PlayCard) because it enables a profitable attack.
+        // MCTS should prefer casting removal (BeginCast) because it enables a profitable attack.
         Card removalSpell = new Eviscerate();
         Card uncastableCreature = new GrizzlyBears(); // can't cast, no green mana
         harness.setHand(player1, List.of(removalSpell, uncastableCreature));
@@ -282,15 +285,49 @@ class MCTSEngineTest {
 
         // Verify that the removal spell is enumerated as a legal action
         List<SimulationAction> legalActions = simulator.getLegalActions(gd, player1.getId());
-        assertThat(legalActions).as("Legal actions should include PlayCard for removal")
-                .anyMatch(a -> a instanceof SimulationAction.PlayCard);
+        assertThat(legalActions).as("Legal actions should include BeginCast for removal")
+                .anyMatch(a -> a instanceof SimulationAction.BeginCast);
 
         SimulationAction action = engine.search(gd, player1.getId(), 5000);
 
         // MCTS should prefer casting removal to clear the blocker, not passing
-        assertThat(action).isInstanceOf(SimulationAction.PlayCard.class);
-        SimulationAction.PlayCard playCard = (SimulationAction.PlayCard) action;
+        assertThat(action).isInstanceOf(SimulationAction.BeginCast.class);
+        SimulationAction.BeginCast playCard = (SimulationAction.BeginCast) action;
         assertThat(playCard.handIndex()).isEqualTo(0); // Eviscerate at index 0
+    }
+
+    @Test
+    @DisplayName("MCTS never proposes an illegal cast: a targeted spell's search finishes without a failure and chooses a legal target")
+    void mctsNeverProposesAnIllegalCast() {
+        engine = new MCTSEngine(simulator, 42L, 60);
+        Permanent hexproof = harness.addToBattlefieldAndReturn(player2, new GladecoverScout());
+        Permanent blocker = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+        blocker.setSummoningSick(false);
+        Permanent attacker = harness.addToBattlefieldAndReturn(player1, new HillGiant());
+        attacker.setSummoningSick(false);
+        harness.setHand(player1, List.of(new Eviscerate()));
+        harness.addMana(player1, ManaColor.BLACK, 4);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.forceActivePlayer(player1);
+        gd.stack.clear();
+
+        SimulationAction action = engine.search(gd, player1.getId(), 60);
+
+        assertThat(engine.getLastSearchFailures()).isZero();
+        assertThat(action).isInstanceOf(SimulationAction.BeginCast.class);
+        assertThat(engine.lastBestLine()).isNotEmpty().allSatisfy(step -> assertThat(step)
+                .isInstanceOfSatisfying(SimulationAction.AnswerCastStep.class, answer -> {
+                    assertThat(answer.step()).isEqualTo(CastStep.TARGETS);
+                    assertThat(answer.answer())
+                            .isNotEqualTo(new InteractionAnswer.PermanentChosen(hexproof.getId()));
+                }));
+        GameData copy = gd.simulationCopy();
+        simulator.applyAction(copy, player1.getId(), action);
+        for (SimulationAction step : engine.lastBestLine()) {
+            harness.getGameService().handleInteractionAnswer(copy, player1,
+                    ((SimulationAction.AnswerCastStep) step).answer());
+        }
+        assertThat(copy.stack).hasSize(1);
     }
 
     @Test
@@ -313,8 +350,8 @@ class MCTSEngineTest {
 
         SimulationAction action = engine.search(gd, player1.getId(), 5000);
 
-        assertThat(action).isInstanceOf(SimulationAction.PlayCard.class);
-        SimulationAction.PlayCard playCard = (SimulationAction.PlayCard) action;
+        assertThat(action).isInstanceOf(SimulationAction.BeginCast.class);
+        SimulationAction.BeginCast playCard = (SimulationAction.BeginCast) action;
         assertThat(playCard.handIndex()).as("Should prefer Serra Angel (index 0) over Grizzly Bears (index 1)")
                 .isEqualTo(0);
     }
@@ -322,7 +359,7 @@ class MCTSEngineTest {
     @Test
     @DisplayName("MCTS selects removal over creature when opponent has a blocker (3-way decision)")
     void mctsSelectsRemovalOverCreatureWithBlocker() {
-        // 3-way root decision: PlayCard(Eviscerate), PlayCard(Bears), PassPriority.
+        // 3-way root decision: BeginCast(Eviscerate), BeginCast(Bears), PassPriority.
         // AI has no creatures on the battlefield; opponent has Hill Giant (3/3).
         // Mana (3B + 1G, 4 total) affords Eviscerate ({3}{B}) OR Bears ({1}{G}) this
         // turn, but not both — the choice must be exclusive, otherwise the two casts
@@ -348,8 +385,8 @@ class MCTSEngineTest {
 
         SimulationAction action = timedEngine.search(gd, player1.getId(), 50000);
 
-        assertThat(action).isInstanceOf(SimulationAction.PlayCard.class);
-        SimulationAction.PlayCard playCard = (SimulationAction.PlayCard) action;
+        assertThat(action).isInstanceOf(SimulationAction.BeginCast.class);
+        SimulationAction.BeginCast playCard = (SimulationAction.BeginCast) action;
         assertThat(playCard.handIndex()).as("Should prefer Eviscerate (index 0) over Bears (index 1)")
                 .isEqualTo(0);
     }
@@ -414,8 +451,8 @@ class MCTSEngineTest {
         assertThat(engine.getCacheMisses()).isEqualTo(1);
 
         // Drop the white mana: Serra Angel (5W) is no longer castable, so the
-        // legal-action set shrinks from {PlayCard(Serra), PlayCard(Bears), Pass}
-        // to {PlayCard(Bears), Pass}. The signature must no longer match.
+        // legal-action set shrinks from {BeginCast(Serra), BeginCast(Bears), Pass}
+        // to {BeginCast(Bears), Pass}. The signature must no longer match.
         gd.playerManaPools.get(player1.getId()).clear();
         harness.addMana(player1, ManaColor.GREEN, 2);
 
@@ -504,7 +541,7 @@ class MCTSEngineTest {
 
         SimulationAction action = parallelEngine.search(gd, player1.getId(), 50000);
 
-        assertThat(action).isInstanceOf(SimulationAction.PlayCard.class);
+        assertThat(action).isInstanceOf(SimulationAction.BeginCast.class);
         assertThat(parallelEngine.getLastSearchIterations()).isPositive();
         // The shared tree must stay consistent: every completed iteration is one root visit
         assertThat(parallelEngine.getCachedRootChildVisitSum())

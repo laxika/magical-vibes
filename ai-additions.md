@@ -19,7 +19,7 @@ entry 84)
   emblem and a Think Twice whose flashback it can also pay, it casts through the emblem for {1}{U}.
 
 **What it should do.** Nothing in `magical-vibes-ai/src/main` casts from a graveyard: no request the AI sends sets
-`flashback`, and the MCTS `SimulationAction.PlayCard` names a hand card only. So the AI never uses flashback, retrace,
+`flashback`, and the MCTS `SimulationAction.BeginCast` names a hand card only. So the AI never uses flashback, retrace,
 jump-start, escape, disturb, harmonize, or a permission to cast from its graveyard (Jaya Ballard's emblem, Yawgmoth's Will,
 Muldrotha, Lurrus of the Dream-Den, Snapcaster Mage's grant). The engine already lists what the AI needs:
 `GameActionAvailabilityService.getPlayableFlashbackIndices` gives the castable graveyard cards, and
@@ -41,7 +41,7 @@ determinization assume the cast card is in the hand. The extra cost choices each
 ```
 Do ai-additions.md entry 1: let the AIs cast spells from their graveyard. Read AGENTS.md and agent-docs/ARCHITECTURE.md
 first, then how AiDecisionEngine and EasyAiDecisionEngine pick a hand spell (isSpellCastable, the handlePlayCard sends),
-SimulationAction.PlayCard and MCTSEngine, GameActionAvailabilityService.getPlayableFlashbackIndices,
+SimulationAction.BeginCast and MCTSEngine, GameActionAvailabilityService.getPlayableFlashbackIndices,
 CastingPermissionService.graveyardCastPermissions and PlayCardRequestDispatchService's flashback branch. Name the chosen
 way in PlayCardRequest.castPermissionId (cheapest payable mana cost first). Add AI decision engine tests, starting with a
 flashback spell and Jaya Ballard's emblem against a payable flashback. Run only touched test classes by FQCN. Don't commit.

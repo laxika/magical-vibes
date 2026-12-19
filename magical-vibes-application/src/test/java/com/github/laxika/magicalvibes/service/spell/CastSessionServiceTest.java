@@ -44,6 +44,7 @@ import com.github.laxika.magicalvibes.cards.b.BoneShards;
 import com.github.laxika.magicalvibes.cards.b.BoneSplinters;
 import com.github.laxika.magicalvibes.cards.b.BurstLightning;
 import com.github.laxika.magicalvibes.cards.c.Counterspell;
+import com.github.laxika.magicalvibes.cards.e.EntrancingMelody;
 import com.github.laxika.magicalvibes.cards.e.EntreatTheDead;
 import com.github.laxika.magicalvibes.cards.f.FightWithFire;
 import com.github.laxika.magicalvibes.cards.f.ForkedBolt;
@@ -54,6 +55,7 @@ import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.cards.i.InscriptionOfAbundance;
 import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
+import com.github.laxika.magicalvibes.cards.m.Mutiny;
 import com.github.laxika.magicalvibes.cards.p.Pyrotechnics;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.StokeTheFlames;
@@ -130,7 +132,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  */
 @CardUsed({BitterTriumph.class, Blaze.class, BloodPet.class, BoneShards.class, BoneSplinters.class,
         com.github.laxika.magicalvibes.cards.c.ChillingGrasp.class,
-        BurstLightning.class, Counterspell.class, GravebaneZombie.class, HillGiant.class, KalitasTraitorOfGhet.class,
+        BurstLightning.class, Counterspell.class, EntrancingMelody.class, Mutiny.class, GravebaneZombie.class, HillGiant.class, KalitasTraitorOfGhet.class,
         GrizzlyBears.class, InscriptionOfAbundance.class, Mountain.class, Forest.class, Shock.class, WearTear.class,
         ThrashThreat.class, AngelicChorus.class, FountainOfYouth.class, EntreatTheDead.class, ForkedBolt.class, ArcLightning.class,
         Pyrotechnics.class, FightWithFire.class, YargleGluttonOfUrborg.class, Pyromatics.class, Illuminate.class,
@@ -1612,7 +1614,7 @@ class CastSessionServiceTest extends BaseCardTest {
 
             cast(justice, FOR_MANA_COST.forGeneric(0));
             harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId()));
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
                     .containsExactly(player2.getId());
             harness.handlePermanentChosen(player1, player2.getId());
 
@@ -1793,7 +1795,7 @@ class CastSessionServiceTest extends BaseCardTest {
             harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId(), player2.getId()));
             harness.handleListChoice(player1, "2");
             harness.handleListChoice(player1, "1");
-            assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
                     .contains(forest.getId(), bears.getId());
             harness.handlePermanentChosen(player1, forest.getId());
 
@@ -3835,6 +3837,44 @@ class CastSessionServiceTest extends BaseCardTest {
 
             assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getXValue()).isEqualTo(2));
             assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isOne();
+        }
+
+        @Test
+        @DisplayName("A spell whose target's mana value must equal X offers the targets the announced X allows")
+        void targetJudgedByAnnouncedX() {
+            Card melody = new EntrancingMelody();
+            Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+            harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            harness.addMana(player1, ManaColor.BLUE, 6);
+
+            beginFromHand(melody);
+            harness.handleXValueChosen(player1, 4);
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validPermanentIds())
+                    .containsExactly(giant.getId());
+            harness.handlePermanentChosen(player1, giant.getId());
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getXValue()).isEqualTo(4);
+                assertThat(entry.getTargetId()).isEqualTo(giant.getId());
+            });
+        }
+
+        @Test
+        @DisplayName("Each target of a spell with two targets is asked as a step of its cast, which may be cancelled")
+        void slotByslotTargetsAreCastSteps() {
+            Card mutiny = new Mutiny();
+            Permanent giant = harness.addToBattlefieldAndReturn(player2, new HillGiant());
+            harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            harness.addMana(player1, ManaColor.RED, 1);
+
+            beginFromHand(mutiny);
+            assertThat(castShownTo(player1).step()).isEqualTo("TARGETS");
+            harness.handlePermanentChosen(player1, giant.getId());
+            assertThat(castShownTo(player1).step()).isEqualTo("TARGETS");
+            assertThat(castShownTo(player1).cancellable()).isTrue();
+            cancel();
+
+            assertNothingCastAndPriorityKept(mutiny, 1);
         }
 
         @Test

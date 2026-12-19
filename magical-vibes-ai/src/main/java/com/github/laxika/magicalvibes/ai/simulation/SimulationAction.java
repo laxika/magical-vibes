@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.ai.simulation;
 
+import com.github.laxika.magicalvibes.model.CastStep;
+import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
+
 import java.util.List;
 import java.util.UUID;
 
@@ -10,17 +13,21 @@ import java.util.UUID;
 public sealed interface SimulationAction {
 
     /**
-     * Casts a spell. {@code handIndex} indexes the acting player's own hand, unless {@code commandCardId} names a
-     * commander cast from the command zone or {@code handOwnerId} names the other player whose hand the card is
-     * cast from (Sen Triplets).
+     * Begins casting a spell, naming only the card and the zone it is cast from: {@code handIndex} indexes the acting
+     * player's own hand, unless {@code commandCardId} names a commander cast from the command zone or
+     * {@code handOwnerId} names the other player whose hand the card is cast from (Sen Triplets). Every choice of the
+     * cast is then asked by the engine's cast session, step by step (CR 601.2b-601.2h), and answered by
+     * {@link AnswerCastStep} or by the simulator's policy.
      */
-    record PlayCard(int handIndex, UUID targetId, int xValue, UUID commandCardId, UUID handOwnerId)
-            implements SimulationAction {
-        public PlayCard(int handIndex, UUID targetId, int xValue) { this(handIndex, targetId, xValue, null, null); }
-        public PlayCard(int handIndex, UUID targetId, int xValue, UUID commandCardId) {
-            this(handIndex, targetId, xValue, commandCardId, null);
-        }
+    record BeginCast(int handIndex, UUID commandCardId, UUID handOwnerId) implements SimulationAction {
+        public BeginCast(int handIndex) { this(handIndex, null, null); }
     }
+
+    /**
+     * Answers the cast step {@code step} the engine asks of a cast in progress with {@code answer}, one of the step's
+     * own legal options.
+     */
+    record AnswerCastStep(CastStep step, InteractionAnswer answer) implements SimulationAction {}
 
     record PassPriority() implements SimulationAction {}
 

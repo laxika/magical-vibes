@@ -214,6 +214,7 @@ public class MCTSEngine {
     // Diagnostics for the most recent search() call (benchmarking / logging).
     private int lastSearchIterations;
     private int lastSearchFailures;
+    private List<SimulationAction> lastBestLine = List.of();
     private long lastSearchElapsedMs;
     private boolean lastSearchEarlyStopped;
 
@@ -286,6 +287,7 @@ public class MCTSEngine {
         lastSearchElapsedMs = 0;
         lastSearchEarlyStopped = false;
         lastSearchFailureCauses.clear();
+        lastBestLine = List.of();
         List<SimulationAction> rootActions = constrainedRootActions == null
                 ? simulator.getLegalActions(rootState, aiPlayerId)
                 : List.copyOf(constrainedRootActions);
@@ -352,7 +354,33 @@ public class MCTSEngine {
             }
         }
 
+        lastBestLine = castStepLine(bestChild);
         return bestChild.action;
+    }
+
+    /**
+     * The cast-step answers the search settled on under {@code chosen}: from it, the most-visited child for as long as
+     * that child answers a step of the MCTS player's cast, in order.
+     */
+    private List<SimulationAction> castStepLine(MCTSNode chosen) {
+        List<SimulationAction> line = new ArrayList<>();
+        synchronized (treeLock) {
+            MCTSNode node = chosen.mostVisitedChild();
+            while (node != null && node.action instanceof SimulationAction.AnswerCastStep) {
+                line.add(node.action);
+                node = node.mostVisitedChild();
+            }
+        }
+        return List.copyOf(line);
+    }
+
+    /**
+     * The cast-step answers ({@link SimulationAction.AnswerCastStep}) of the line the most recent {@link #search}
+     * chose under the action it returned, in the order the cast asks them: its X, its targets and its other branching
+     * choices. Empty when that action began no cast, or the search never reached its steps.
+     */
+    public List<SimulationAction> lastBestLine() {
+        return lastBestLine;
     }
 
     /**
@@ -685,16 +713,19 @@ public class MCTSEngine {
      * Higher scores → more likely to be selected.
      */
     double scoreRolloutAction(GameData simState, SimulationAction action, UUID aiPlayerId) {
-        if (action instanceof SimulationAction.PlayCard pc) {
-            List<Card> hand = pc.commandCardId() != null ? simState.playerCommandZones.get(aiPlayerId)
-                    : simState.playerHands.get(pc.handOwnerId() != null ? pc.handOwnerId() : aiPlayerId);
-            if (hand != null && pc.handIndex() < hand.size()) {
-                Card card = hand.get(pc.handIndex());
+        if (action instanceof SimulationAction.BeginCast cast) {
+            List<Card> hand = cast.commandCardId() != null ? simState.playerCommandZones.get(aiPlayerId)
+                    : simState.playerHands.get(cast.handOwnerId() != null ? cast.handOwnerId() : aiPlayerId);
+            if (hand != null && cast.handIndex() < hand.size()) {
+                Card card = hand.get(cast.handIndex());
                 double value = simulator.getSpellEvaluator().estimateSpellValue(simState, card, aiPlayerId);
                 // Floor at 0.1 so even weak/situational spells have some chance of being explored
                 return Math.max(value, 0.1);
             }
             return 0.1;
+        }
+        if (action instanceof SimulationAction.AnswerCastStep answer) {
+            return simulator.scoreCastStepAnswer(simState, aiPlayerId, answer);
         }
         if (action instanceof SimulationAction.DeclareAttackers da) {
             return da.attackerIndices().isEmpty() ? 0.5 : 5.0;
@@ -770,16 +801,21 @@ public class MCTSEngine {
 
     /**
      * Groups root actions that are the same decision except for the target chosen — the only
-     * place the enumeration order carries a ranking. Everything else gets a key unique to its
-     * position, so it ranks first in a group of one and takes no penalty.
+     * place the enumeration order carries a ranking: an ability's targets, and the answers to one
+     * cast step, which the simulator ranks. Everything else gets a key unique to its position, so
+     * it ranks first in a group of one and takes no penalty.
      */
     private static String targetGroupKey(SimulationAction action, int index) {
         if (action instanceof SimulationAction.ActivateAbility aa) {
             return "AA:" + aa.permanentId() + ":" + aa.abilityIndex();
         }
-        if (action instanceof SimulationAction.PlayCard pc) {
-            if (pc.commandCardId() != null) return "COMMAND:" + pc.commandCardId();
-            return pc.handOwnerId() == null ? "PC:" + pc.handIndex() : "HAND:" + pc.handOwnerId() + ":" + pc.handIndex();
+        if (action instanceof SimulationAction.BeginCast cast) {
+            if (cast.commandCardId() != null) return "COMMAND:" + cast.commandCardId();
+            return cast.handOwnerId() == null ? "BC:" + cast.handIndex()
+                    : "HAND:" + cast.handOwnerId() + ":" + cast.handIndex();
+        }
+        if (action instanceof SimulationAction.AnswerCastStep answer) {
+            return "STEP:" + answer.step();
         }
         return "#" + index;
     }

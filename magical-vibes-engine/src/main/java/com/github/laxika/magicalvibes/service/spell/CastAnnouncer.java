@@ -924,7 +924,7 @@ public class CastAnnouncer {
                 }
             } else if (needsTarget(prepared, effects)) {
                 List<UUID> candidates = castTargetSupport.firstSlotCandidates(gameData, prepared, effects,
-                        playerId);
+                        playerId, xValue);
                 if (candidates.isEmpty() && choosesUpToZeroTargets(prepared, xValue)) {
                     // "Up to N targets" with nothing to target is cast with none, unasked (CR 601.2c).
                     throw new CastStepStop(request.answering(CastStep.TARGETS), null);
@@ -1692,7 +1692,8 @@ public class CastAnnouncer {
                                           int xValue) {
         String prompt = "Choose a target for " + face.getName() + ".";
         if (prepared.getEffectTargetIndex(division) < 0) {
-            List<UUID> candidates = castTargetSupport.firstSlotCandidates(gameData, prepared, effects, playerId);
+            List<UUID> candidates = castTargetSupport.firstSlotCandidates(gameData, prepared, effects, playerId,
+                    xValue);
             if (candidates.isEmpty()) {
                 throw new IllegalStateException("The spell has no legal target");
             }

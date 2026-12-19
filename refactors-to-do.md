@@ -52,35 +52,6 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 73c. The AI can only cast by sending a fully announced request
-
-**Status:** open (optional; entry 73a landed 2026-12-19) · **Found:** 2026-12-16, server-driven cast flow, stage 4
-
-**Problem.** The AI builds whole `PlayCardRequest`s and checks afterwards whether the cast happened (entry 79). Once
-entry 73's session prompts for each open step with its legal options, an agent can cast by answering steps instead.
-
-**Why it matters.** A step-by-step decision with a legal-option list is the action space a learning agent (MCTS or a
-reinforcement-learning policy) needs: no combinatorial cast actions and no illegal proposals to learn away. Pre-filling
-requests keeps a second view of cast legality in the AI. The AI answers the session's payment step
-(`CastStep.PAYMENT`) by tapping its mana sources (`AiDecisionEngine.answerCastPayment`), but `GameSimulator` answers
-"Pay" without tapping, so a simulated resolution cast its pool can't already pay fails.
-
-**Proposed direction.** Give the AI a cast-step answering interface over the session's prompts, used by MCTS and a
-future learning agent; the rule-based AIs may keep pre-filling requests. Coordinate with entries 77 (`legalCasts()`) and
-79 (one cost planner) so the step answers and the planner share candidates.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 73c: let the AI cast by answering cast-session steps. Entries 73 and 73a are done; read
-entries 77 and 79 first. Read AGENTS.md and agent-docs/ARCHITECTURE.md (magical-vibes-ai notes). Propose the
-cast-step decision interface for MCTS (and later a learning agent) and how it shares candidates with AiCostPlanner;
-show me before writing code. Then move GameSimulator's casting onto it, checking with an MCTS test that it never
-proposes an illegal cast. Run only the touched AI test classes by FQCN. Don't commit.
-```
-
----
-
 ## 74. Each cost type is paid by four separate dispatchers
 
 **Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (casting)
@@ -288,12 +259,12 @@ playCard(CastRequest), keeping test-fixture adapters. Run only the touched test 
 **Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (AI)
 
 **Problem.**
-- `GameSimulator` (1,934 lines) copies `AiDecisionEngine` method by method. `computeBeholdSelection` =
-  `selectBeholdCost`, `computeOpponentOwnedExiledCard` = `chooseOpponentOwnedExiledCard`, `getMaxXForDiscardCost` and
-  `findDiscardCardTypeCost` exist in both, and the `BeholdSelection` record is defined twice. Its cost planning
-  (about 630 lines) also re-implements mana-source eligibility in `tapLandsForCard`.
-- `GameSimulator.findCandidateTargets` filters only by `card.getTargetFilter()`. It ignores hexproof, shroud, protection
-  and player hexproof, so MCTS explores illegal actions. The live AI uses `ValidTargetService`.
+- Entry 73c (2026-12-19) moved `GameSimulator`'s casts onto the cast session: it begins a cast and answers its steps
+  from their legal options, so its cost-planning twins and its hexproof-blind `findCandidateTargets` are gone. Its
+  mechanical answers (`CastStepPolicy`: cost objects cheapest first, target ranking) are still separate from the live
+  AI's cost strategies (`AiDecisionEngine.selectBeholdCost`, `chooseOpponentOwnedExiledCard`, the sacrifice and discard
+  choices), and the live AI still pre-fills whole requests. The payment and Phyrexian answers are already shared
+  (`AiCastPayment`).
 - `HardAiDecisionEngine.canEffectRemoveCreature` and `SpellEvaluator.canBeRemovalTarget` hand-roll targetability.
   Neither knows ward, and Hard checks hexproof regardless of controller.
 - `EasyAiDecisionEngine.tryCastSpell` and `MediumAiDecisionEngine.tryCastSpell` are 265 lines each and differ in 52 diff
@@ -301,13 +272,12 @@ playCard(CastRequest), keeping test-fixture adapters. Run only the touched test 
 - The AI sends a cast and then checks whether the card left the hand ("PlayCard failed silently") in 6 places.
   `tryPlayLand` sends the first land in hand and gives up if that fails.
 
-**Why it matters.** Engine rule changes don't reach the AI. The twins drift: the simulator's `computeSacrificeTarget`
-lacks `declinesOptionalCostForSingleModalMode` and the weakest-creature choice. The live AI's `sacrificesChosenCreature`
-branch lacks the `cantBeChosen` filter its other branch applies.
+**Why it matters.** Engine rule changes don't reach the AI. The live AI's `sacrificesChosenCreature` branch lacks the
+`cantBeChosen` filter its other branch applies, and its cost choices and the simulator's `CastStepPolicy` can disagree.
 
 **Proposed direction.** The engine exposes the candidates for each cost part on `CastCosts.PayableCost`. One
-`AiCostPlanner` used by both the live AI and `GameSimulator` picks from them. Simulator targeting goes through
-`ValidTargetService`, and Easy/Medium become a scoring strategy over one cast flow. With entry 77, the AI picks from
+`AiCostPlanner` used by both the live AI and `GameSimulator` (in place of `CastStepPolicy`'s cost answers) picks from
+them, and Easy/Medium become a scoring strategy over one cast flow. With entry 77, the AI picks from
 `legalCasts()` instead of sending a request and checking afterwards. Estimated 900–1,200 lines removed.
 
 **Prompt to start it:**
@@ -315,10 +285,9 @@ branch lacks the `cantBeChosen` filter its other branch applies.
 ```
 Do refactors-to-do.md entry 79: one engine-backed cost planner for the live AI and the MCTS simulator. Read AGENTS.md,
 agent-docs/ARCHITECTURE.md (the magical-vibes-ai notes) and the memory note on CI timeouts for Hard AI tests. Diff
-GameSimulator's cost and targeting helpers against AiDecisionEngine's and list the drifts. Propose AiCostPlanner on top of
-CastCosts.PayableCost candidates and show me. Then: route simulator targeting through ValidTargetService (test: MCTS
-never targets a hexproof opponent creature), merge the cost twins into the planner, and fold Easy/Medium tryCastSpell
-into one flow with a scoring strategy. Run only the touched AI test classes by FQCN. Don't commit.
+GameSimulator's CastStepPolicy cost answers against AiDecisionEngine's cost choices and list the drifts. Propose
+AiCostPlanner on top of CastCosts.PayableCost candidates and show me. Then merge both into the planner, and fold
+Easy/Medium tryCastSpell into one flow with a scoring strategy. Run only the touched AI test classes by FQCN. Don't commit.
 ```
 
 ---

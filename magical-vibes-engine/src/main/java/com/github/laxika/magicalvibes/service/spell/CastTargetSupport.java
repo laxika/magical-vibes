@@ -293,10 +293,20 @@ public class CastTargetSupport {
      */
     public List<UUID> firstSlotCandidates(GameData gameData, Card card, List<CardEffect> spellEffects,
                                           UUID controllerId) {
+        return firstSlotCandidates(gameData, card, spellEffects, controllerId, 0);
+    }
+
+    /**
+     * The candidates for the first target of {@code card}, as {@link #firstSlotCandidates(GameData, Card, List, UUID)}
+     * gives them, a single target judged with the X its cast announced, which it announces before its targets
+     * (CR 601.2b, 601.2c): Entrancing Melody's creature with mana value X.
+     */
+    public List<UUID> firstSlotCandidates(GameData gameData, Card card, List<CardEffect> spellEffects,
+                                          UUID controllerId, int xValue) {
         if (card.getMaxTargets() > 1) {
             return nextSlotCandidates(gameData, card, controllerId, List.of());
         }
-        return effectTargetCandidates(gameData, card, spellEffects, controllerId);
+        return effectTargetCandidates(gameData, card, spellEffects, controllerId, xValue);
     }
 
     /**
@@ -306,6 +316,16 @@ public class CastTargetSupport {
      */
     public List<UUID> effectTargetCandidates(GameData gameData, Card card, List<CardEffect> spellEffects,
                                              UUID controllerId) {
+        return effectTargetCandidates(gameData, card, spellEffects, controllerId, 0);
+    }
+
+    /**
+     * Every legal target of the prepared spell's effects, as
+     * {@link #effectTargetCandidates(GameData, Card, List, UUID)} gives them, each judged with {@code xValue}, the X
+     * its cast announced (CR 601.2b).
+     */
+    public List<UUID> effectTargetCandidates(GameData gameData, Card card, List<CardEffect> spellEffects,
+                                             UUID controllerId, int xValue) {
         Set<UUID> candidates = new LinkedHashSet<>(flatSingleTargetCandidates(gameData, card, controllerId));
         candidates.addAll(gameData.orderedPlayerIds);
         gameData.forEachPermanent((ignored, permanent) -> candidates.add(permanent.getId()));
@@ -324,16 +344,16 @@ public class CastTargetSupport {
                         continue;
                     }
                     targetLegalityService.validateEffectTargetInZone(
-                            gameData, card, spellEffects, candidate, Zone.GRAVEYARD, 0, controllerId);
+                            gameData, card, spellEffects, candidate, Zone.GRAVEYARD, xValue, controllerId);
                 } else if (gameQueryService.findCardInExileById(gameData, candidate) != null) {
                     if (!preparedTargetTypes.contains(TargetType.EXILE)) {
                         continue;
                     }
                     targetLegalityService.validateEffectTargetInZone(
-                            gameData, card, spellEffects, candidate, Zone.EXILE, 0, controllerId);
+                            gameData, card, spellEffects, candidate, Zone.EXILE, xValue, controllerId);
                 } else {
                     targetLegalityService.validateSpellTargeting(
-                            gameData, card, spellEffects, candidate, null, controllerId, true, 0);
+                            gameData, card, spellEffects, candidate, null, controllerId, true, xValue);
                 }
                 legal.add(candidate);
             } catch (IllegalStateException ignored) {

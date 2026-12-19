@@ -167,6 +167,7 @@ public abstract class AiDecisionEngine {
     protected final AiManaManager manaManager;
     protected final AiTargetSelector targetSelector;
     protected final AiChoiceHandler choiceHandler;
+    private final AiCastPayment castPayment;
 
     /**
      * Per card id, the X {@link #prepareModalSpellCast} planned for an ordinary {X} modal spell beside the mode
@@ -226,6 +227,8 @@ public abstract class AiDecisionEngine {
         this.targetSelector = new AiTargetSelector(gameQueryService, targetValidationService,
                 targetLegalityService, boardEvaluator);
         this.choiceHandler = new AiChoiceHandler(gameId, aiPlayer.getId(), gameQueryService, gameActions);
+        this.castPayment = new AiCastPayment(manaManager, castingCostService,
+                actionAvailabilityService.additionalSpellCostService(), true);
     }
 
     // ===== Internal Decision Dispatch =====
@@ -557,17 +560,8 @@ public abstract class AiDecisionEngine {
                 || !aiPlayer.getId().equals(choice.playerId())) {
             return false;
         }
-        UUID playerId = aiPlayer.getId();
         Card face = choice.castStep().face();
-        ManaCost cost = face == null ? null : gameData.manaCostOf(face);
-        int lifePaid = 0;
-        if (cost != null) {
-            ManaPool potential = new ManaPool(manaManager.buildVirtualManaPool(gameData, playerId));
-            lifePaid = cost.payPhyrexianManaAuto(potential,
-                    manaManager.contextFor(gameData, playerId, potential, new ManaPaidFor.Spell(face)),
-                    choice.castStep().cast().request().xValue());
-        }
-        int answer = Math.max(choice.minValue(), Math.min(choice.maxValue(), lifePaid / 2));
+        int answer = castPayment.phyrexianLifeSymbols(gameData, aiPlayer.getId(), choice);
         log.info("AI: Paying {} Phyrexian mana of {} with life in game {}", answer, face == null ? "?" : face.getName(),
                 gameId);
         send(() -> gameActions.answerInteraction(new InteractionAnswer.NumberChosen(answer)));
@@ -700,12 +694,8 @@ public abstract class AiDecisionEngine {
                 || !aiPlayer.getId().equals(choice.playerId())) {
             return false;
         }
-        boolean mustPay = !choice.keys().contains(
-                com.github.laxika.magicalvibes.service.spell.CastAnnouncer.DONT_PAY);
-        boolean pay = (mustPay || castPaymentWorthIt(gameData, step.face()))
-                && floatManaForCastPayment(gameData, step, mustPay) || mustPay;
-        String answer = pay ? com.github.laxika.magicalvibes.service.spell.CastAnnouncer.PAY
-                : com.github.laxika.magicalvibes.service.spell.CastAnnouncer.DONT_PAY;
+        String answer = castPayment.answerPayment(gameData, aiPlayer.getId(), choice,
+                () -> castPaymentWorthIt(gameData, step.face()), manaTapAction());
         log.info("AI: Answering \"{}\" to the payment step of {} in game {}", answer, step.face().getName(), gameId);
         send(() -> gameActions.answerInteraction(new InteractionAnswer.ListOptionChosen(answer)));
         return true;
@@ -717,41 +707,6 @@ public abstract class AiDecisionEngine {
      */
     protected boolean castPaymentWorthIt(GameData gameData, Card face) {
         return true;
-    }
-
-    /**
-     * Taps this AI's mana sources for the total cost of the cast {@code step} asks to pay (CR 601.2f, 601.2g): its
-     * mana, X and cost changes ({@link com.github.laxika.magicalvibes.service.spell.CastAnnouncer#paymentCost}).
-     * Returns whether its mana pool then covers that cost. A cost its pool already covers is one the engine still found
-     * short, so every source is tapped when the cast must be made, and else it isn't paid.
-     */
-    private boolean floatManaForCastPayment(GameData gameData,
-                                            com.github.laxika.magicalvibes.model.ChoiceContext.CastStepChoice step,
-                                            boolean mustPay) {
-        UUID playerId = aiPlayer.getId();
-        Card face = step.face();
-        com.github.laxika.magicalvibes.service.spell.CastAnnouncer.PaymentCost cost =
-                com.github.laxika.magicalvibes.service.spell.CastAnnouncer.paymentCost(gameData, step.cast(), face,
-                        actionAvailabilityService.additionalSpellCostService());
-        com.github.laxika.magicalvibes.model.Zone zone = step.cast().castSource() == null
-                ? com.github.laxika.magicalvibes.model.Zone.HAND : step.cast().castSource().zone();
-        int generic = castingCostService.getCastCostModifier(gameData, playerId, face, cost.xValue(), zone)
-                + cost.xGeneric();
-        ManaCost total = new ManaCost(cost.manaCost());
-        ManaPaidFor paidFor = new ManaPaidFor.Spell(face);
-        if (total.canPay(gameData.playerManaPools.get(playerId), manaManager.contextFor(gameData, playerId, paidFor),
-                0, generic)) {
-            if (!mustPay) {
-                return false;
-            }
-            manaManager.tapLandsForCost(gameData, playerId, cost.manaCost(),
-                    generic + manaManager.buildVirtualManaPool(gameData, playerId).getTotal(), manaTapAction(), true,
-                    paidFor);
-            return true;
-        }
-        manaManager.tapLandsForCost(gameData, playerId, cost.manaCost(), generic, manaTapAction(), true, paidFor);
-        return total.canPay(gameData.playerManaPools.get(playerId), manaManager.contextFor(gameData, playerId, paidFor),
-                0, generic);
     }
 
     /**

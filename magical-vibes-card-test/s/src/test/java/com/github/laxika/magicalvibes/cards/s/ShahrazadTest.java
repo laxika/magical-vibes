@@ -208,7 +208,7 @@ class ShahrazadTest extends BaseCardTest {
         GameData copy = gd.simulationCopy();
         var simulator = com.github.laxika.magicalvibes.ai.simulation.HeadlessSimulationContext.getSimulator();
         simulator.applyAction(copy, player1.getId(),
-                new com.github.laxika.magicalvibes.ai.simulation.SimulationAction.PlayCard(0, null, 0));
+                new com.github.laxika.magicalvibes.ai.simulation.SimulationAction.BeginCast(0));
         simulator.applyAction(copy, player1.getId(),
                 new com.github.laxika.magicalvibes.ai.simulation.SimulationAction.PassPriority());
         assertThat(copy.session.depth()).isEqualTo(1);

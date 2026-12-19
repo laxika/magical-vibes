@@ -43,6 +43,8 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
+import com.github.laxika.magicalvibes.model.CastStep;
+import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -122,7 +124,9 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
         // cast has to come out on the best one X can reach.
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
-                .thenReturn(new SimulationAction.PlayCard(0, vanguard.getId(), 1));
+                .thenReturn(new SimulationAction.BeginCast(0));
+        Mockito.when(mcts.lastBestLine()).thenReturn(List.of(new SimulationAction.AnswerCastStep(
+                CastStep.TARGETS, new InteractionAnswer.PermanentChosen(vanguard.getId()))));
         ai.setMctsEngine(mcts);
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);
@@ -147,7 +151,9 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
 
         MCTSEngine mcts = Mockito.mock(MCTSEngine.class);
         Mockito.when(mcts.search(any(), any(), Mockito.anyInt(), Mockito.anyList()))
-                .thenReturn(new SimulationAction.PlayCard(0, player2.getId(), 2));
+                .thenReturn(new SimulationAction.BeginCast(0));
+        Mockito.when(mcts.lastBestLine()).thenReturn(List.of(new SimulationAction.AnswerCastStep(
+                CastStep.TARGETS, new InteractionAnswer.PermanentChosen(player2.getId()))));
         ai.setMctsEngine(mcts);
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);

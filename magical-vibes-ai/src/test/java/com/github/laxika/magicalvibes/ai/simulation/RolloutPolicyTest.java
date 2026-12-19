@@ -3,12 +3,15 @@ package com.github.laxika.magicalvibes.ai.simulation;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.n.NicolBolasTheRavager;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
+import com.github.laxika.magicalvibes.cards.e.Eviscerate;
+import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.GameTestHarness;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -135,24 +138,46 @@ class RolloutPolicyTest {
         }
 
         @Test
-        @DisplayName("PlayCard scores at least 0.1 even for low-value spells")
+        @DisplayName("BeginCast scores at least 0.1 even for low-value spells")
         void playCardFlooredAt01() {
             harness.setHand(player1, List.of(new GrizzlyBears()));
             harness.forceStep(TurnStep.PRECOMBAT_MAIN);
             harness.forceActivePlayer(player1);
 
-            var action = new SimulationAction.PlayCard(0, null, 0);
+            var action = new SimulationAction.BeginCast(0);
             double score = engine.scoreRolloutAction(gd, action, playerId);
             assertThat(score).isGreaterThanOrEqualTo(0.1);
         }
 
         @Test
-        @DisplayName("PlayCard with invalid hand index returns 0.1")
+        @DisplayName("BeginCast with invalid hand index returns 0.1")
         void playCardInvalidIndex() {
             harness.setHand(player1, List.of());
-            var action = new SimulationAction.PlayCard(5, null, 0);
+            var action = new SimulationAction.BeginCast(5);
             double score = engine.scoreRolloutAction(gd, action, playerId);
             assertThat(score).isEqualTo(0.1);
+        }
+
+        @Test
+        @DisplayName("A target answer scores above one on the side its spell doesn't belong on; with no cast asking it is neutral")
+        void targetAnswerScoresByTheSideItsSpellBelongsOn() {
+            Permanent own = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent opponents = harness.addToBattlefieldAndReturn(harness.getPlayer2(), new GrizzlyBears());
+            var onOpponent = new SimulationAction.AnswerCastStep(CastStep.TARGETS,
+                    new InteractionAnswer.PermanentChosen(opponents.getId()));
+            var onOwn = new SimulationAction.AnswerCastStep(CastStep.TARGETS,
+                    new InteractionAnswer.PermanentChosen(own.getId()));
+            assertThat(engine.scoreRolloutAction(gd, onOpponent, playerId)).isEqualTo(1.0);
+
+            harness.setHand(player1, List.of(new Eviscerate()));
+            harness.addMana(player1, ManaColor.BLACK, 4);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.forceActivePlayer(player1);
+            gd.stack.clear();
+            HeadlessSimulationContext.getSimulator().applyAction(gd, playerId, new SimulationAction.BeginCast(0));
+
+            assertThat(engine.scoreRolloutAction(gd, onOpponent, playerId))
+                    .isGreaterThan(engine.scoreRolloutAction(gd, onOwn, playerId));
         }
 
         @Test
@@ -162,8 +187,8 @@ class RolloutPolicyTest {
             harness.forceStep(TurnStep.PRECOMBAT_MAIN);
             harness.forceActivePlayer(player1);
 
-            double serraScore = engine.scoreRolloutAction(gd, new SimulationAction.PlayCard(0, null, 0), playerId);
-            double bearsScore = engine.scoreRolloutAction(gd, new SimulationAction.PlayCard(1, null, 0), playerId);
+            double serraScore = engine.scoreRolloutAction(gd, new SimulationAction.BeginCast(0), playerId);
+            double bearsScore = engine.scoreRolloutAction(gd, new SimulationAction.BeginCast(1), playerId);
             assertThat(serraScore).isGreaterThan(bearsScore);
         }
     }
@@ -321,8 +346,8 @@ class RolloutPolicyTest {
             harness.forceStep(TurnStep.PRECOMBAT_MAIN);
             harness.forceActivePlayer(player1);
 
-            var serra = new SimulationAction.PlayCard(0, null, 0);
-            var bears = new SimulationAction.PlayCard(1, null, 0);
+            var serra = new SimulationAction.BeginCast(0);
+            var bears = new SimulationAction.BeginCast(1);
             var pass = new SimulationAction.PassPriority();
             var actions = List.<SimulationAction>of(serra, bears, pass);
             Random rng = new Random(42);
