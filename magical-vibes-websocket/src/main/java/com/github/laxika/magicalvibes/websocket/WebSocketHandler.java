@@ -108,6 +108,8 @@ public class WebSocketHandler extends TextWebSocketHandler {
                 case TAKE_MULLIGAN -> messageHandler.handleMulligan(connection, objectMapper.treeToValue(jsonNode, MulliganRequest.class));
                 case BOTTOM_CARDS -> messageHandler.handleBottomCards(connection, objectMapper.treeToValue(jsonNode, BottomCardsRequest.class));
                 case PLAY_CARD -> messageHandler.handlePlayCard(connection, objectMapper.treeToValue(jsonNode, PlayCardRequest.class));
+                case BEGIN_CAST -> messageHandler.handleBeginCast(connection, objectMapper.treeToValue(jsonNode, com.github.laxika.magicalvibes.networking.message.BeginCastRequest.class));
+                case CANCEL_CAST -> messageHandler.handleCancelCast(connection, objectMapper.treeToValue(jsonNode, com.github.laxika.magicalvibes.networking.message.CancelCastRequest.class));
                 case TAP_PERMANENT -> messageHandler.handleTapPermanent(connection, objectMapper.treeToValue(jsonNode, TapPermanentRequest.class));
                 case ACTIVATE_ABILITY -> messageHandler.handleActivateAbility(connection, objectMapper.treeToValue(jsonNode, ActivateAbilityRequest.class));
                 case ACTIVATE_EXILED_ABILITY -> messageHandler.handleActivateExiledAbility(connection, objectMapper.treeToValue(jsonNode, ActivateExiledAbilityRequest.class));

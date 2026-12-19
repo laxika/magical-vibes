@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.networking.message;
 
 import com.github.laxika.magicalvibes.networking.model.CardView;
+import com.github.laxika.magicalvibes.networking.model.CastInProgressView;
 import com.github.laxika.magicalvibes.networking.model.InteractionShape;
 import com.github.laxika.magicalvibes.networking.model.MessageType;
 
@@ -11,7 +12,8 @@ import java.util.UUID;
  * The single server-to-client prompt for every pending interaction. The {@link InteractionShape}
  * tells the client which input UI to show and which {@link InteractionAnswerRequest} payload to
  * answer with; the remaining fields carry the shape's data and presentation extras (unused
- * fields are null). Built via the per-shape static factories.
+ * fields are null). Built via the per-shape static factories. {@code cast} names the cast a prompt asks a question of
+ * ({@link #withCast}), sent only to its caster, or is null for a prompt that asks none.
  */
 public record InteractionPromptMessage(
         MessageType type,
@@ -33,7 +35,8 @@ public record InteractionPromptMessage(
         List<String> disabledOptions,
         Integer minCount,
         Boolean manaPayment,
-        List<Integer> scrycastCardIndices) {
+        List<Integer> scrycastCardIndices,
+        CastInProgressView cast) {
 
     private static InteractionPromptMessage of(InteractionShape shape, String prompt,
                                                List<Integer> cardIndices, List<CardView> cards,
@@ -45,7 +48,7 @@ public record InteractionPromptMessage(
         return new InteractionPromptMessage(MessageType.INTERACTION_PROMPT, shape, prompt,
                 cardIndices, cards, cardIds, permanentIds, playerIds, options, maxCount,
                 declinable, canPay, manaCost, cardName, allGraveyards, searchable, null, null, null,
-                null);
+                null, null);
     }
 
     private static InteractionPromptMessage of(InteractionShape shape, String prompt,
@@ -73,7 +76,7 @@ public record InteractionPromptMessage(
         return new InteractionPromptMessage(MessageType.INTERACTION_PROMPT, shape, prompt,
                 cardIndices, cards, cardIds, permanentIds, playerIds, options, maxCount,
                 declinable, canPay, manaCost, cardName, allGraveyards, searchable, null,
-                minCount, manaPayment, scrycastCardIndices);
+                minCount, manaPayment, scrycastCardIndices, null);
     }
 
     /** Pick one card from the player's own hand by index. */
@@ -136,14 +139,21 @@ public record InteractionPromptMessage(
     public InteractionPromptMessage withPickBounds(int min, int max) {
         return new InteractionPromptMessage(type, shape, prompt, cardIndices, cards, cardIds, permanentIds, playerIds,
                 options, max, declinable, canPay, manaCost, cardName, allGraveyards, searchable, disabledOptions,
-                min == 0 && minCount == null ? null : Integer.valueOf(min), manaPayment, scrycastCardIndices);
+                min == 0 && minCount == null ? null : Integer.valueOf(min), manaPayment, scrycastCardIndices, cast);
     }
 
     /** This prompt offering the card ids {@code ids} in place of its {@link #cardIds()}. */
     public InteractionPromptMessage withCardIds(List<UUID> ids) {
         return new InteractionPromptMessage(type, shape, prompt, cardIndices, cards, ids, permanentIds, playerIds,
                 options, maxCount, declinable, canPay, manaCost, cardName, allGraveyards, searchable, disabledOptions,
-                minCount, manaPayment, scrycastCardIndices);
+                minCount, manaPayment, scrycastCardIndices, cast);
+    }
+
+    /** This prompt naming {@code inProgress} as the cast it asks a question of. */
+    public InteractionPromptMessage withCast(CastInProgressView inProgress) {
+        return new InteractionPromptMessage(type, shape, prompt, cardIndices, cards, cardIds, permanentIds, playerIds,
+                options, maxCount, declinable, canPay, manaCost, cardName, allGraveyards, searchable, disabledOptions,
+                minCount, manaPayment, scrycastCardIndices, inProgress);
     }
 
     public static InteractionPromptMessage multiPermanentPick(List<UUID> permanentIds, int maxCount,
@@ -181,7 +191,7 @@ public record InteractionPromptMessage(
         return new InteractionPromptMessage(MessageType.INTERACTION_PROMPT, InteractionShape.LIST_PICK,
                 prompt, null, null, null, null, null, options, null, null, null, null, null, null,
                 searchable, disabledOptions == null || disabledOptions.isEmpty() ? null : List.copyOf(disabledOptions),
-                null, null, null);
+                null, null, null, null);
     }
 
     public static InteractionPromptMessage acceptDecline(String prompt, boolean canPay,

@@ -87,6 +87,10 @@ public class GameService {
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.turn.StepTriggerService stepTriggerService;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private com.github.laxika.magicalvibes.service.spell.CastSessionService castSessionService;
+
     private final GameQueryService gameQueryService;
 
     private final GameLogService gameLogService;
@@ -696,6 +700,26 @@ public class GameService {
             log.info("Game {} - {} unlocks door {} of {}", gameData.id, player.getUsername(),
                     doorIndex, room.getCard().getName());
             invalidateForAllPlayers(gameData);
+        }
+    }
+
+    /**
+     * Gives up the cast whose question {@code player} (or the player they control, CR 724.5) is being asked: a cast
+     * they began is reversed with nothing paid and its card back where it was, and they keep priority (CR 734.1,
+     * 734.2); a cast an effect lets them make while it resolves is declined, its "if you don't" following. See
+     * {@link com.github.laxika.magicalvibes.service.spell.CastSessionService#cancel}.
+     */
+    public void cancelCast(GameData gameData, Player player) {
+        if (runAsActionIfNeeded(gameData, () -> cancelCast(gameData, player))) return;
+        synchronized (gameData) {
+            if (gameData.status != GameStatus.RUNNING) {
+                throw new IllegalStateException("Game is not running");
+            }
+            castSessionService.cancel(gameData, resolveActingPlayer(gameData, player));
+            if (!gameData.interaction.isAwaitingInput()) {
+                interactionHandlerRegistry.resumeSuspended(gameData);
+            }
+            mutationCoordinator.invalidateAllPlayerViews(gameData);
         }
     }
 

@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -45,7 +46,10 @@ import java.util.UUID;
  * choices lead to a point it can't go past, is reversed (CR 734.1): nothing is paid and the card stays where it was,
  * and the effect's "if you don't" follows, or else a copy ceases to exist. A cast that is made is followed by the
  * effect's "if you do" riders (CR 608.2c). Either way the paused resolution then goes on, through the
- * {@link InputCompletionService} epilogue, or the library search the cast was made during goes on.
+ * {@link InputCompletionService} epilogue, or the library search the cast was made during goes on. It also takes the
+ * answers of a cast its player begins step by step ({@code PlayCardRequestDispatchService.beginCast}), which has no
+ * resolution: one that can't go on is reversed with its card back where it was and its player keeping priority, the
+ * error reaching them (CR 734.1, 734.2), and its caster may give either kind up ({@link #cancel}).
  */
 @Slf4j
 @Component
@@ -213,8 +217,14 @@ public class CastSessionService {
         }
         gameData.interaction.clearAwaitingInput();
         switch (context.step()) {
-            case FACE -> cast(gameData, cast.player(), CastAnnouncer.withFace(cast.request(), SpellFace.values()[answer]),
-                    cast.castSource(), true);
+            case FACE -> {
+                CastRequest withFace = CastAnnouncer.withFace(cast.request(), SpellFace.values()[answer]);
+                if (resolutionOf(cast) == null) {
+                    castAgain(gameData, cast.withRequest(withFace));
+                } else {
+                    cast(gameData, cast.player(), withFace, cast.castSource(), true);
+                }
+            }
             case MODES -> {
                 if (answer == ChoiceContext.CastStepChoice.ALL_MODES) {
                     // Paying the optional cost whose payment chooses every mode (CR 601.2b, 700.2).
@@ -230,7 +240,7 @@ public class CastSessionService {
                 try {
                     request = castAnnouncer.nextMode(gameData, cast, context.face(), chosen, finished);
                 } catch (IllegalStateException ex) {
-                    castFailed(gameData, cast.player(), cast.castCardId(), cast.castSource().resolution(), true);
+                    stepFailed(gameData, cast, ex);
                     return;
                 }
                 if (request != null) {
@@ -253,7 +263,7 @@ public class CastSessionService {
                     // Still short, it is asked again while mana abilities could add more mana.
                     payAndCast(gameData, cast);
                 } else {
-                    castFailed(gameData, cast.player(), cast.castCardId(), cast.castSource().resolution(), true);
+                    declined(gameData, cast);
                 }
             }
             default -> throw new IllegalStateException("Not a step chosen from options: " + context.step());
@@ -323,7 +333,7 @@ public class CastSessionService {
                     ? CastAnnouncer.withDelve(gameData, cast, costCards.key(), cardIds)
                     : CastAnnouncer.withCostCards(gameData, cast, costCards.key(), costCards.zone(), cardIds);
         } catch (IllegalStateException ex) {
-            castFailed(gameData, cast.player(), cast.castCardId(), cast.castSource().resolution(), true);
+            stepFailed(gameData, cast, ex);
             return;
         }
         castAgain(gameData, cast.withRequest(request));
@@ -383,7 +393,7 @@ public class CastSessionService {
                 request = CastAnnouncer.withCostCards(gameData, cast, context.key(),
                         com.github.laxika.magicalvibes.model.Zone.GRAVEYARD, permanentIds);
             } catch (IllegalStateException ex) {
-                castFailed(gameData, cast.player(), cast.castCardId(), cast.castSource().resolution(), true);
+                stepFailed(gameData, cast, ex);
                 return;
             }
         } else {
@@ -421,6 +431,65 @@ public class CastSessionService {
 
     private void castAgain(GameData gameData, GameData.SpellCastReplay replay) {
         spellCastingService.completeCastAfterCostSacrificeAnswers(gameData, replay);
+    }
+
+    /**
+     * Gives up the cast whose question {@code player} is being asked ({@link StoppedCastQuestion}): a cast its player
+     * began is reversed (CR 734.1): nothing was paid, the stop already put its card back where it was, and the player
+     * keeps priority (CR 734.2). A cast an effect lets its caster make while it resolves is declined, its "if you
+     * don't" following and the paused resolution going on; one the effect makes its caster make if able
+     * ({@link CastSource.ResolutionCast#mustCast}) can't be given up, nor can a question asked through the graveyard
+     * target or death replacement machinery, which holds state of its own.
+     *
+     * @throws IllegalStateException when {@code player} isn't being asked a question of a cast, or it can't be given up
+     */
+    public void cancel(GameData gameData, Player player) {
+        StoppedCastQuestion question = StoppedCastQuestion.of(gameData);
+        PendingInteraction asked = gameData.interaction.activeInteraction();
+        if (question == null || asked == null || !player.getId().equals(asked.decidingPlayerId())) {
+            throw new IllegalStateException("You aren't casting a spell");
+        }
+        if (!question.cancellable()) {
+            throw new IllegalStateException("This cast can't be cancelled now");
+        }
+        GameData.SpellCastReplay cast = question.cast();
+        gameData.interaction.clearAwaitingInput();
+        gameData.interaction.clearPermanentChoiceContext();
+        gameData.graveyardTargetOperation.castCostCards = null;
+        gameData.resolutionCastAlternativeCostIds.remove(cast.castCardId());
+        declined(gameData, cast);
+    }
+
+    /**
+     * {@code cast}'s caster chose not to make it: a cast an effect lets them make while it resolves isn't made, and the
+     * effect's "if you don't" follows; a cast they began ends there, as nothing was paid and its card is back where it
+     * was (CR 734.1).
+     */
+    private void declined(GameData gameData, GameData.SpellCastReplay cast) {
+        CastSource.ResolutionCast resolution = resolutionOf(cast);
+        if (resolution != null) {
+            castFailed(gameData, cast.player(), cast.castCardId(), resolution, true);
+            return;
+        }
+        log.info("Game {} - {} cancelled a cast", gameData.id, cast.player().getUsername());
+    }
+
+    /**
+     * A step of {@code cast} that left it no legal way on ({@code ex}): a cast an effect makes while it resolves is
+     * reversed and the effect's "if you don't" follows; one its player began is reversed with its card already back
+     * where it was, the error reaching that player, who keeps priority (CR 734.1, 734.2).
+     */
+    private void stepFailed(GameData gameData, GameData.SpellCastReplay cast, IllegalStateException ex) {
+        CastSource.ResolutionCast resolution = resolutionOf(cast);
+        if (resolution == null) {
+            throw ex;
+        }
+        castFailed(gameData, cast.player(), cast.castCardId(), resolution, true);
+    }
+
+    /** How the effect casting {@code cast} lets it be cast, or {@code null} for a cast its player began. */
+    private static CastSource.ResolutionCast resolutionOf(GameData.SpellCastReplay cast) {
+        return cast.castSource() == null ? null : cast.castSource().resolution();
     }
 
     /**

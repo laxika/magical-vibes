@@ -28,6 +28,8 @@ import com.github.laxika.magicalvibes.networking.message.PayDelayedTriggerCostRe
 import com.github.laxika.magicalvibes.networking.message.PaySearchTaxRequest;
 import com.github.laxika.magicalvibes.networking.message.RevertManaActivationsRequest;
 import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.networking.message.BeginCastRequest;
+import com.github.laxika.magicalvibes.networking.message.CancelCastRequest;
 import com.github.laxika.magicalvibes.networking.message.RegisterRequest;
 import com.github.laxika.magicalvibes.networking.message.RegisterResponse;
 import com.github.laxika.magicalvibes.networking.message.SaveDeckRequest;
@@ -470,6 +472,48 @@ public class GameMessageHandler implements MessageHandler {
 
         try {
             playCardRequestDispatchService.dispatch(gameData, player, request);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            handleError(connection, e);
+        }
+    }
+
+    @Override
+    public void handleBeginCast(Connection connection, BeginCastRequest request) throws Exception {
+        Player player = sessionManager.getPlayer(connection.getId());
+        if (player == null) {
+            handleError(connection, "Not authenticated");
+            return;
+        }
+
+        GameData gameData = gameRegistry.getGameForPlayer(player.getId());
+        if (gameData == null) {
+            handleError(connection, "Not in a game");
+            return;
+        }
+
+        try {
+            playCardRequestDispatchService.beginCast(gameData, player, request);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            handleError(connection, e);
+        }
+    }
+
+    @Override
+    public void handleCancelCast(Connection connection, CancelCastRequest request) throws Exception {
+        Player player = sessionManager.getPlayer(connection.getId());
+        if (player == null) {
+            handleError(connection, "Not authenticated");
+            return;
+        }
+
+        GameData gameData = gameRegistry.getGameForPlayer(player.getId());
+        if (gameData == null) {
+            handleError(connection, "Not in a game");
+            return;
+        }
+
+        try {
+            gameService.cancelCast(gameData, player);
         } catch (IllegalArgumentException | IllegalStateException e) {
             handleError(connection, e);
         }

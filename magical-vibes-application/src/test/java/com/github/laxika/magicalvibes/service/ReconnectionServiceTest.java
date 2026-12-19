@@ -305,4 +305,53 @@ class ReconnectionServiceTest {
         assertThat(gameData.domainActionSequence()).isEqualTo(actionBefore);
         assertThat(gameData.domainStateVersion()).isEqualTo(versionBefore);
     }
+
+    @Test
+    @org.junit.jupiter.api.DisplayName("A cast step's prompt is replayed to its reconnecting caster with the cast it asks about")
+    void castStepPromptReplaysWithItsCast() {
+        Card spell = new Card();
+        spell.setName("Reconnect Bolt");
+        gameData.orderedPlayerIds.add(0, player1Id);
+        gameData.playerHands.put(player1Id, new java.util.ArrayList<>(List.of(spell)));
+        com.github.laxika.magicalvibes.model.Player caster =
+                new com.github.laxika.magicalvibes.model.Player(player1Id, "Player 1");
+        GameData.SpellCastReplay cast = new GameData.SpellCastReplay(caster,
+                com.github.laxika.magicalvibes.model.CastRequest.forCard(0)
+                        .openSteps(java.util.EnumSet.allOf(com.github.laxika.magicalvibes.model.CastStep.class))
+                        .build(),
+                spell.getId(), null, null, null, null, null, false, null);
+        gameData.interaction.beginInteraction(new PendingInteraction.ColorChoice(player1Id, null, null,
+                new com.github.laxika.magicalvibes.model.ChoiceContext.CastStepChoice(cast,
+                        com.github.laxika.magicalvibes.model.CastStep.PAYMENT, spell,
+                        java.util.Map.of("Pay", 1, "Don't cast it", 0), List.of()),
+                List.of("Pay", "Don't cast it"), "Pay for the spell?"));
+        SessionManager castSessions = mock(SessionManager.class);
+        ReconnectionService castReconnect = new ReconnectionService(
+                new GameMutationCoordinator(new GameEventDispatcher(List.of())),
+                new InteractionPromptProjectionRegistry(new CardViewFactory()),
+                new GameMessageTransport(castSessions));
+
+        castReconnect.resendAwaitingInput(gameData, player1Id);
+
+        ArgumentCaptor<Object> message = ArgumentCaptor.forClass(Object.class);
+        verify(castSessions).sendToPlayer(org.mockito.ArgumentMatchers.eq(player1Id), message.capture());
+        assertThat(message.getValue()).isInstanceOfSatisfying(InteractionPromptMessage.class, prompt -> {
+            assertThat(prompt.cast().card().name()).isEqualTo("Reconnect Bolt");
+            assertThat(prompt.cast().step()).isEqualTo("PAYMENT");
+            assertThat(prompt.cast().cancellable()).isTrue();
+        });
+    }
+
+    @Test
+    @org.junit.jupiter.api.DisplayName("A prompt that asks nothing of a cast is replayed without a cast")
+    void otherPromptReplaysWithoutACast() {
+        gameData.interaction.beginInteraction(new PendingInteraction.HandCardChoice(player1Id, List.of(0), "Choose."));
+
+        reconnectionService.resendAwaitingInput(gameData, player1Id);
+
+        ArgumentCaptor<Object> message = ArgumentCaptor.forClass(Object.class);
+        verify(sessions).sendToPlayer(org.mockito.ArgumentMatchers.eq(player1Id), message.capture());
+        assertThat(message.getValue()).isInstanceOfSatisfying(InteractionPromptMessage.class,
+                prompt -> assertThat(prompt.cast()).isNull());
+    }
 }

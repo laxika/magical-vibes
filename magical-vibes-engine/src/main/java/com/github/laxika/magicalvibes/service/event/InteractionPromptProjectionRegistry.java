@@ -27,6 +27,7 @@ import com.github.laxika.magicalvibes.networking.message.CombatDamageAssignmentN
 import com.github.laxika.magicalvibes.networking.message.InteractionPromptMessage;
 import com.github.laxika.magicalvibes.networking.message.SelectCardsToBottomMessage;
 import com.github.laxika.magicalvibes.networking.model.CardView;
+import com.github.laxika.magicalvibes.networking.model.CastInProgressView;
 import com.github.laxika.magicalvibes.networking.model.CombatDamageTargetView;
 import com.github.laxika.magicalvibes.networking.model.InteractionShape;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
@@ -35,6 +36,7 @@ import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.input.MayAbilityHandlerService;
 import com.github.laxika.magicalvibes.service.input.ChoiceHandlerService;
+import com.github.laxika.magicalvibes.service.spell.StoppedCastQuestion;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -293,7 +295,31 @@ public class InteractionPromptProjectionRegistry {
                     .map(id -> FaceDownVisibility.exiledCardIdShownTo(gameData, id, interaction.decidingPlayerId()))
                     .toList());
         }
+        if (projected instanceof InteractionPromptMessage message
+                && interaction == gameData.interaction.activeInteraction()) {
+            CastInProgressView cast = castInProgress(gameData, recipientId);
+            if (cast != null) {
+                projected = message.withCast(cast);
+            }
+        }
         return Optional.ofNullable(projected);
+    }
+
+    /**
+     * The cast the active interaction asks a question of ({@link StoppedCastQuestion}), as {@code recipientId}, its
+     * caster or the player controlling them, sees it: the spell as it is cast so far, or a nameless placeholder for a
+     * card exiled face down they may not look at (CR 406.3); {@code null} when it asks none.
+     */
+    private CastInProgressView castInProgress(GameData gameData, UUID recipientId) {
+        StoppedCastQuestion question = StoppedCastQuestion.of(gameData);
+        if (question == null) {
+            return null;
+        }
+        Card physical = question.physicalCard(gameData);
+        CardView card = physical == null ? null
+                : maySee(gameData, recipientId, physical) ? cardViewFactory.create(question.spell(gameData))
+                : faceDownCardView(gameData, recipientId, physical);
+        return new CastInProgressView(card, question.step(), question.cancellable());
     }
 
     /** Projects the mulligan bottoming decision used by initial delivery and reconnect replay. */

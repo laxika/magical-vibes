@@ -69,6 +69,14 @@ public interface MessageHandler {
 
     void handlePlayCard(Connection connection, PlayCardRequest request) throws Exception;
 
+    /** Begins a cast whose choices the engine asks for one at a time (CR 601.2b). */
+    void handleBeginCast(Connection connection, com.github.laxika.magicalvibes.networking.message.BeginCastRequest request)
+            throws Exception;
+
+    /** Gives up the cast whose question the sender is being asked (CR 734.1). */
+    void handleCancelCast(Connection connection, com.github.laxika.magicalvibes.networking.message.CancelCastRequest request)
+            throws Exception;
+
     void handleTapPermanent(Connection connection, TapPermanentRequest request) throws Exception;
 
     void handleActivateAbility(Connection connection, ActivateAbilityRequest request) throws Exception;

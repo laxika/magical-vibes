@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service;
 
 import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastRequest;
+import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Card;
@@ -10,11 +11,14 @@ import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.networking.message.BeginCastRequest;
 import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -32,6 +36,10 @@ import java.util.UUID;
  * uses, the alternative cost's, the spell's own, its kicker's, buyback's and repeated payments', an imposed sacrifice,
  * casualty, conspire and splice.
  *
+ * <p>A cast begun step by step ({@link #beginCast}) takes the same routes with every choice of the cast left open
+ * ({@link CastRequest#openSteps}), so the engine asks its caster each in turn (CR 601.2b); a route that can't ask them
+ * (foretelling, plotting, a face-down cast, a land played from a graveyard) refuses it.
+ *
  * <p>Validation failures surface as {@link IllegalArgumentException}/{@link IllegalStateException}
  * from the engine; callers decide whether to report them to a connection (backend) or swallow
  * them as a no-op (AI).
@@ -43,6 +51,30 @@ public class PlayCardRequestDispatchService {
     private final GameService gameService;
 
     public void dispatch(GameData gameData, Player player, PlayCardRequest request) {
+        dispatch(gameData, player, request, false);
+    }
+
+    /**
+     * Begins the cast {@code request} names, the card, where it is cast from and the way it is cast alone, with every
+     * other choice left for the engine to ask its caster in turn (CR 601.2b).
+     */
+    public void beginCast(GameData gameData, Player player, BeginCastRequest request) {
+        dispatchStepwise(gameData, player, request.toPlayCardRequest());
+    }
+
+    /**
+     * Makes the cast {@code request} names through the route {@link #dispatch} takes, with every choice it doesn't
+     * announce left for the engine to ask its caster in turn ({@link CastRequest#openSteps}, CR 601.2b); the face is
+     * asked only of a cast that may be made as another face and doesn't name it.
+     *
+     * @throws IllegalArgumentException for a route that can't be made step by step: foretelling, plotting, a face-down
+     *                                  cast or a land played from a graveyard
+     */
+    public void dispatchStepwise(GameData gameData, Player player, PlayCardRequest request) {
+        dispatch(gameData, player, request, true);
+    }
+
+    private void dispatch(GameData gameData, Player player, PlayCardRequest request, boolean stepwise) {
         if (request.handOwnerId() != null) {
             if (request.commandCardId() != null || Boolean.TRUE.equals(request.foretell())
                     || Boolean.TRUE.equals(request.fromLibraryTop()) || Boolean.TRUE.equals(request.fromGraveyard())
@@ -50,7 +82,7 @@ public class PlayCardRequestDispatchService {
                 throw new IllegalArgumentException("Conflicting hand casting source");
             }
             gameService.playFromHandOf(gameData, player, request.handOwnerId(),
-                    () -> dispatch(gameData, player, request.withoutHandOwner()));
+                    () -> dispatch(gameData, player, request.withoutHandOwner(), stepwise));
             return;
         }
         if (request.commandCardId() != null) {
@@ -60,7 +92,7 @@ public class PlayCardRequestDispatchService {
                 throw new IllegalArgumentException("Conflicting commander casting source");
             }
             gameService.castCommander(gameData, player, request.commandCardId(),
-                    () -> dispatch(gameData, player, request.withoutCommandSource()));
+                    () -> dispatch(gameData, player, request.withoutCommandSource(), stepwise));
             return;
         }
         if (Boolean.TRUE.equals(request.grantedAdventure())) {
@@ -71,7 +103,7 @@ public class PlayCardRequestDispatchService {
                 throw new IllegalArgumentException("Only an Adventure cast from hand names a granted Adventure");
             }
             gameService.castAsGrantedAdventure(gameData,
-                    () -> dispatch(gameData, player, request.withoutGrantedAdventure()));
+                    () -> dispatch(gameData, player, request.withoutGrantedAdventure(), stepwise));
             return;
         }
         if (request.castPermissionId() != null) {
@@ -85,7 +117,7 @@ public class PlayCardRequestDispatchService {
                 throw new IllegalArgumentException("Only a cast from a graveyard names a cast permission");
             }
             gameService.castThroughGraveyardPermission(gameData, request.castPermissionId(),
-                    () -> dispatch(gameData, player, request.withoutCastPermission()));
+                    () -> dispatch(gameData, player, request.withoutCastPermission(), stepwise));
             return;
         }
         if (request.alternativeCostId() != null) {
@@ -100,13 +132,14 @@ public class PlayCardRequestDispatchService {
                         "Only a cast from hand, exile or a library's top names an alternative cost");
             }
             gameService.castForAlternativeCost(gameData, request.alternativeCostId(),
-                    () -> dispatch(gameData, player, request.withoutAlternativeCost()));
+                    () -> dispatch(gameData, player, request.withoutAlternativeCost(), stepwise));
             return;
         }
         if (request.modalXValue() != null && !announcesModalX(request)) {
             throw new IllegalArgumentException("This cast can't announce X for a modal spell");
         }
         if (Boolean.TRUE.equals(request.foretell())) {
+            refuseStepwise(stepwise, "Foretelling");
             requireNoPayments(request);
             gameService.foretellCard(gameData, player, request.cardIndex());
             return;
@@ -119,6 +152,7 @@ public class PlayCardRequestDispatchService {
                     || Boolean.TRUE.equals(request.morph())) {
                 throw new IllegalArgumentException("Only a card in your hand can be plotted");
             }
+            refuseStepwise(stepwise, "Plotting");
             requireNoPayments(request);
             gameService.plotCard(gameData, player, request.cardIndex());
             return;
@@ -130,10 +164,16 @@ public class PlayCardRequestDispatchService {
                     || Boolean.TRUE.equals(request.morph())) {
                 throw new IllegalArgumentException("Conflicting Adventure casting source");
             }
-            gameService.playCardFromExile(gameData, player, exileCast(request, true));
+            gameService.playCardFromExile(gameData, player, exileCast(request, true, stepwise));
             return;
         }
         if (Boolean.TRUE.equals(request.adventure()) && Boolean.TRUE.equals(request.fromGraveyard())) {
+            if (stepwise) {
+                // The Adventure is cast from the graveyard as any graveyard cast is (CR 716.3a).
+                gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(request.cardIndex())
+                        .adventure(true).openSteps(openSteps(true, false)).build());
+                return;
+            }
             gameService.playAdventureCardFromGraveyard(gameData, player, request.cardIndex(), request.xValue(),
                     request.targetId(), listOrEmpty(request.targetIds()), request.damageAssignments(),
                     costChoices(request), request.costPayments());
@@ -143,15 +183,18 @@ public class PlayCardRequestDispatchService {
             // The Adventure is announced with every other cost and choice of the cast (CR 601.2b, 716.3), an
             // alternative cost it pays included (CR 118.9): with the Adventure already named, `alternateCost` can't
             // mean "cast the other face" as it does for a request that doesn't name it.
-            castFromHand(gameData, player, request, Boolean.TRUE.equals(request.alternateCost()), true);
+            castFromHand(gameData, player, request, Boolean.TRUE.equals(request.alternateCost()), true, stepwise);
             return;
         }
         if (Boolean.TRUE.equals(request.fromLibraryTop())) {
             // A cast from the top of a library goes through the hand's cast pipeline, so it announces every cost and
             // choice a cast from hand does (CR 601.2b), its permission's, kicker's, buyback's and repeated payments'
             // costs among its payments.
+            if (Boolean.TRUE.equals(request.morph())) {
+                refuseStepwise(stepwise, "A face-down cast");
+            }
             gameService.playCardFromLibraryTop(gameData, player, handCastRequest(request,
-                    Boolean.TRUE.equals(request.alternateCost()), Boolean.TRUE.equals(request.adventure()))
+                    Boolean.TRUE.equals(request.alternateCost()), Boolean.TRUE.equals(request.adventure()), stepwise)
                     .castFaceDown(Boolean.TRUE.equals(request.morph()))
                     .libraryOwnerId(request.libraryOwnerId())
                     .build());
@@ -164,11 +207,12 @@ public class PlayCardRequestDispatchService {
                     .chosenGraveyardType(request.chosenGraveyardType() != null
                             ? CardType.valueOf(request.chosenGraveyardType()) : null)
                     .damageAssignments(request.damageAssignments())
-                    .convokeCreatureIds(request.convokeCreatureIds()).costChoices(costChoices(request)).build());
+                    .convokeCreatureIds(request.convokeCreatureIds()).costChoices(costChoices(request))
+                    .openSteps(openSteps(stepwise, false)).build());
             return;
         }
         if (request.fromExileCardId() != null) {
-            gameService.playCardFromExile(gameData, player, exileCast(request, false));
+            gameService.playCardFromExile(gameData, player, exileCast(request, false, stepwise));
             return;
         }
         if (Boolean.TRUE.equals(request.fromGraveyard())) {
@@ -176,9 +220,11 @@ public class PlayCardRequestDispatchService {
                 // A graveyard spell cast for a discard rather than its mana cost (Dream Halls), announced above, is a
                 // cast from the graveyard.
                 gameService.playFlashbackSpell(gameData, player, handCastRequest(request,
-                        Boolean.TRUE.equals(request.alternateCost()), false).build());
+                        Boolean.TRUE.equals(request.alternateCost()), false, stepwise)
+                        .openSteps(openSteps(stepwise, false)).build());
             } else {
                 // Playing a land from a graveyard is a special action of its own (CR 116.2a).
+                refuseStepwise(stepwise, "Playing a land from a graveyard");
                 requireNoPayments(request);
                 gameService.playGraveyardLand(gameData, player,
                         ownGraveyardCardId(gameData, player, request.cardIndex()), request.xValue());
@@ -190,12 +236,36 @@ public class PlayCardRequestDispatchService {
         // its warp cost like any other alternative cost.
         boolean alternateCost = Boolean.TRUE.equals(request.alternateCost());
         if (!alternateCost && Boolean.TRUE.equals(request.morph())) {
+            refuseStepwise(stepwise, "A face-down cast");
             requireNoPayments(request);
             gameService.playCardWithMorph(gameData, player, request.cardIndex(), request.xValue(), request.targetId(),
                     request.damageAssignments(), listOrEmpty(request.targetIds()));
             return;
         }
-        castFromHand(gameData, player, request, alternateCost, false);
+        castFromHand(gameData, player, request, alternateCost, false, stepwise);
+    }
+
+    /**
+     * The steps a cast made step by step ({@code stepwise}) leaves open: every one, its face only when
+     * {@code faceOpen} (not for a cast that names its face, nor for one from a graveyard, whose permission decides its
+     * face); none for a cast announced in full.
+     */
+    private static Set<CastStep> openSteps(boolean stepwise, boolean faceOpen) {
+        if (!stepwise) {
+            return Set.of();
+        }
+        EnumSet<CastStep> open = EnumSet.allOf(CastStep.class);
+        if (!faceOpen) {
+            open.remove(CastStep.FACE);
+        }
+        return open;
+    }
+
+    /** Refuses {@code route}, which can't ask its choices one at a time, for a cast made step by step. */
+    private static void refuseStepwise(boolean stepwise, String route) {
+        if (stepwise) {
+            throw new IllegalArgumentException(route + " can't be begun step by step");
+        }
     }
 
     /** Whether the request names the discard a permanent offers rather than the mana cost (Dream Halls). */
@@ -218,17 +288,19 @@ public class PlayCardRequestDispatchService {
      * {@code forceAlternateCost}, and as an adventurer card's Adventure when {@code adventure} (CR 716.3).
      */
     private void castFromHand(GameData gameData, Player player, PlayCardRequest request, boolean forceAlternateCost,
-                              boolean adventure) {
-        gameService.playCard(gameData, player, handCastRequest(request, forceAlternateCost, adventure).build());
+                              boolean adventure, boolean stepwise) {
+        gameService.playCard(gameData, player, handCastRequest(request, forceAlternateCost, adventure, stepwise)
+                .build());
     }
 
     /**
      * The cast {@code request} announces through the hand's cast pipeline, from hand or the top of a library: every
      * cost and choice it names (CR 601.2b), forced onto an alternative cost no other field names when
-     * {@code forceAlternateCost}, and as an adventurer card's Adventure when {@code adventure} (CR 716.3).
+     * {@code forceAlternateCost}, and as an adventurer card's Adventure when {@code adventure} (CR 716.3); with every
+     * other choice left open when {@code stepwise}, its face too unless it names it.
      */
     private static CastRequest.Builder handCastRequest(PlayCardRequest request, boolean forceAlternateCost,
-                                                       boolean adventure) {
+                                                       boolean adventure, boolean stepwise) {
         CardSubtype chosenBeholdType = request.beholdCreatureType() != null
                 ? CardSubtype.valueOf(request.beholdCreatureType()) : null;
         CardSubtype chosenCreatureType = request.chosenCreatureType() != null
@@ -245,7 +317,7 @@ public class PlayCardRequestDispatchService {
                 .chosenAdditionalCostObjectId(request.chosenAdditionalCostObjectId())
                 .modalXValue(request.modalXValue())
                 .forceAlternateCost(forceAlternateCost).giftPromised(Boolean.TRUE.equals(request.giftPromised()))
-                .adventure(adventure);
+                .adventure(adventure).openSteps(openSteps(stepwise, !adventure));
     }
 
     /**
@@ -277,8 +349,8 @@ public class PlayCardRequestDispatchService {
      * repeated payments' costs among its payments; as an adventurer card's Adventure when {@code adventure}
      * (CR 716.3). Forcing the alternative cost casts it for its flashforward cost.
      */
-    private static CastRequest exileCast(PlayCardRequest request, boolean adventure) {
-        return handCastRequest(request, false, adventure)
+    private static CastRequest exileCast(PlayCardRequest request, boolean adventure, boolean stepwise) {
+        return handCastRequest(request, false, adventure, stepwise)
                 .cardIndex(-1).cardId(request.fromExileCardId())
                 .flashforwardCast(Boolean.TRUE.equals(request.alternateCost()))
                 .build();

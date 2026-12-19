@@ -52,38 +52,9 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 73a. The wire protocol has no way to start a cast and answer its steps
-
-**Status:** open (entry 73, the engine cast session, landed 2026-12-18) · **Found:** 2026-12-16, server-driven cast flow, stage 2
-
-**Problem.** The only way a client casts is one fully announced `PlayCardRequest`, handled by
-`PlayCardRequestDispatchService`. Once entry 73's cast session can prompt for any open step, there is still no message
-to begin a cast with nothing announced, no generic cast-step prompt the client can render, and no message to cancel a
-cast in progress.
-
-**Why it matters.** Without it the session's prompts reach only resolution casts, and the client keeps building hand
-casts itself (entry 73b cannot start).
-
-**Proposed direction.** Add a "begin cast" message naming the card and the zone or permission it is cast from, cast-step
-prompts (face, half, modes, cost announcements, X, targets, division, payment) carrying their legal options and the
-spell's current stack view, and a "cancel cast" message that the session reverses (CR 734.1). The full
-`PlayCardRequest` stays as the pre-announced form for the AI and tests. Prompt texts are `GameText`.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 73a: the wire messages for a server-driven cast. Entry 73's cast session must be done.
-Read AGENTS.md, agent-docs/ARCHITECTURE.md and agent-docs/architecture/casting-stack.md. Propose the message records
-(begin cast, cast-step prompts with legal options, cancel cast), how GameMessageHandler and GameService route them, and
-how reconnection resends an open cast step; show me before writing code. Then implement them with service tests, keeping
-PlayCardRequest working unchanged. Run only the touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 73b. The client builds whole casts instead of answering the engine's cast steps
 
-**Status:** open (after 73a) · **Found:** 2026-12-16, server-driven cast flow, stage 3
+**Status:** open (entry 73a, the wire messages, landed 2026-12-19) · **Found:** 2026-12-16, server-driven cast flow, stage 3
 
 **Problem.** `targeting-choice.service.ts` (5,288 lines, spec 3,026) assembles every hand, graveyard, exile, library-top
 and command-zone cast in the browser from server-supplied hints (valid targets, modal options, alternative costs, cost
@@ -93,15 +64,21 @@ through two different UIs.
 **Why it matters.** Players get a different flow for a cascaded spell than for the same spell from hand, the client has
 to mirror engine legality, and every new cast option is built twice.
 
-**Proposed direction.** Every cast starts with entry 73a's "begin cast" and renders the session's step prompts: legal
-choices highlighted, a cancel button, the spell shown on the stack from the first step (CR 601.2a). Resolution casts
-use the same component with a decline button when the cast is optional. Delete the client-side cast assembly once all
-zones are switched.
+**Proposed direction.** Every cast starts with a `BeginCastRequest` (card, zone and way only) and renders the
+session's step prompts, which arrive as ordinary `InteractionPromptMessage`s carrying `cast` (`CastInProgressView`: the
+spell, the step, whether it may be cancelled): legal choices highlighted, a cancel button sending `CancelCastRequest`
+while `cancellable`, the spell shown on the stack from the first step (CR 601.2a). Resolution casts use the same
+component, cancel declining an optional one. Foretell, plot, face-down casts and graveyard lands keep `PlayCardRequest`.
+Delete the client-side cast assembly once all zones are switched.
+
+Two engine edges the UI must cope with: an answer that leaves a begun cast no way on returns an error with the input
+already cleared and no fresh state batch until the next action; and a cast waiting on its graveyard targets or a death
+replacement reports `cancellable` false.
 
 **Prompt to start it:**
 
 ```
-Do refactors-to-do.md entry 73b: switch the frontend to the server-driven cast flow. Entries 73 and 73a must be done.
+Do refactors-to-do.md entry 73b: switch the frontend to the server-driven cast flow (entries 73 and 73a are done).
 Read AGENTS.md and agent-docs/ARCHITECTURE.md (frontend notes). Map what targeting-choice.service.ts does per cast zone
 and which of it the cast-step prompts replace; show me the plan. Then build the cast-step UI (legal choices, cancel,
 decline for optional resolution casts), switch one zone at a time starting with the hand, and delete the client-side
@@ -112,7 +89,7 @@ assembly each switched zone no longer needs, keeping the spec green. Don't commi
 
 ## 73c. The AI can only cast by sending a fully announced request
 
-**Status:** open (after 73a, optional) · **Found:** 2026-12-16, server-driven cast flow, stage 4
+**Status:** open (optional; entry 73a landed 2026-12-19) · **Found:** 2026-12-16, server-driven cast flow, stage 4
 
 **Problem.** The AI builds whole `PlayCardRequest`s and checks afterwards whether the cast happened (entry 79). Once
 entry 73's session prompts for each open step with its legal options, an agent can cast by answering steps instead.
@@ -130,7 +107,7 @@ future learning agent; the rule-based AIs may keep pre-filling requests. Coordin
 **Prompt to start it:**
 
 ```
-Do refactors-to-do.md entry 73c: let the AI cast by answering cast-session steps. Entry 73a must be done (73, the session, is); read
+Do refactors-to-do.md entry 73c: let the AI cast by answering cast-session steps. Entries 73 and 73a are done; read
 entries 77 and 79 first. Read AGENTS.md and agent-docs/ARCHITECTURE.md (magical-vibes-ai notes). Propose the
 cast-step decision interface for MCTS (and later a learning agent) and how it shares candidates with AiCostPlanner;
 show me before writing code. Then move GameSimulator's casting onto it, checking with an MCTS test that it never

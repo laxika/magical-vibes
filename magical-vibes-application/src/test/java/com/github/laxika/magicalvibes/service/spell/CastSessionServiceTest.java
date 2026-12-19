@@ -98,6 +98,13 @@ import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
+import com.github.laxika.magicalvibes.cards.a.Abrade;
+import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
+import com.github.laxika.magicalvibes.cards.f.FireIce;
+import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
+import com.github.laxika.magicalvibes.networking.message.BeginCastRequest;
+import com.github.laxika.magicalvibes.networking.message.InteractionPromptMessage;
+import com.github.laxika.magicalvibes.service.event.InteractionPromptProjectionRegistry;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
@@ -134,7 +141,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
         MagmaBurst.class, PhyrexianScuta.class, FieryJustice.class, MagmaOpus.class, BiogenicUpgrade.class,
         SunderingStroke.class, MythosOfVadrok.class, MeteorSwarm.class, ShatterskullSmashing.class,
         BloodbraidElf.class, FlamescrollCelebrant.class, KabiraTakedown.class, ValkiGodOfLies.class,
-        StokeTheFlames.class})
+        StokeTheFlames.class, Abrade.class, BonecrusherGiant.class, FireIce.class, ThinkTwice.class})
 @DisplayName("Cast session")
 class CastSessionServiceTest extends BaseCardTest {
 
@@ -3442,6 +3449,434 @@ class CastSessionServiceTest extends BaseCardTest {
 
             assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
                     .containsExactly("Cast Valki, God of Lies", "Cast Tibalt, Cosmic Impostor");
+        }
+    }
+
+    @Nested
+    @DisplayName("Casts a player begins")
+    class PlayerBegunCasts {
+
+        @org.junit.jupiter.api.BeforeEach
+        void player1HasPriorityInTheirMainPhase() {
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.clearPriorityPassed();
+        }
+
+        private void begin(BeginCastRequest request) {
+            GameTestEngineContext.get().getBean(com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService
+                    .class).beginCast(gd, player1, request);
+        }
+
+        private void beginFromHand(Card card) {
+            harness.setHand(player1, List.of(card));
+            begin(BeginCastRequest.fromHand(0));
+        }
+
+        private void cancel() {
+            gs.cancelCast(gd, player1);
+        }
+
+        private com.github.laxika.magicalvibes.networking.model.CastInProgressView castShownTo(
+                com.github.laxika.magicalvibes.model.Player player) {
+            Object projected = GameTestEngineContext.get().getBean(InteractionPromptProjectionRegistry.class)
+                    .project(gd, gd.interaction.activeInteraction(), player.getId()).orElseThrow();
+            return ((InteractionPromptMessage) projected).cast();
+        }
+
+        private void assertNothingCastAndPriorityKept(Card card, int manaBefore) {
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.interaction.isAwaitingInput()).isFalse();
+            assertThat(gd.playerHands.get(player1.getId())).containsExactly(card);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(manaBefore);
+            assertThat(gqs.getPriorityPlayerId(gd)).isEqualTo(player1.getId());
+        }
+
+        @Test
+        @DisplayName("A targeted spell begun from hand asks its target, then is cast with it and paid for")
+        void targetedSpellFromHand() {
+            Card shock = new Shock();
+            harness.addMana(player1, ManaColor.RED, 1);
+
+            beginFromHand(shock);
+            assertThat(gd.stack).isEmpty();
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard()).isSameAs(shock);
+                assertThat(entry.getTargetId()).isEqualTo(player2.getId());
+            });
+            assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("A modal spell begun from hand asks its mode, then the mode's target")
+        void modalSpellFromHand() {
+            Card abrade = new Abrade();
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            harness.addToBattlefieldAndReturn(player2, new Ornithopter());
+            harness.addMana(player1, ManaColor.RED, 2);
+
+            beginFromHand(abrade);
+            assertThat(castShownTo(player1).step()).isEqualTo("MODES");
+            assertThat(harness.optionLabels(player1)).contains("Abrade deals 3 damage to target creature");
+            harness.handleListChoice(player1, "Abrade deals 3 damage to target creature");
+            harness.handlePermanentChosen(player1, bears.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard().getId()).isEqualTo(abrade.getId());
+                assertThat(entry.getTargetId()).isEqualTo(bears.getId());
+            });
+        }
+
+        @Test
+        @DisplayName("An X spell begun from hand asks its X up to what its caster's mana pays, and is cast with it")
+        void xSpellFromHand() {
+            Card blaze = new Blaze();
+            harness.addMana(player1, ManaColor.RED, 4);
+
+            beginFromHand(blaze);
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).maxValue())
+                    .isEqualTo(3);
+            harness.handleXValueChosen(player1, 2);
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getXValue()).isEqualTo(2));
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isOne();
+        }
+
+        @Test
+        @DisplayName("A kicker spell begun from hand asks whether its kicker is paid, and a kicked one pays it")
+        void kickerSpellFromHand() {
+            Card burst = new BurstLightning();
+            harness.addMana(player1, ManaColor.RED, 5);
+
+            beginFromHand(burst);
+            assertThat(harness.optionLabels(player1))
+                    .containsExactly("Pay the kicker cost ({4})", "Don't pay the kicker cost");
+            harness.handleListChoice(player1, "Pay the kicker cost ({4})");
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.isKicked()).isTrue());
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("An adventurer card begun from hand asks which spell is cast, and casts the Adventure chosen")
+        void adventureFaceFromHand() {
+            Card giant = new BonecrusherGiant();
+            harness.addMana(player1, ManaColor.RED, 2);
+
+            beginFromHand(giant);
+            assertThat(harness.optionLabels(player1)).containsExactly("Cast Bonecrusher Giant", "Cast Stomp");
+            assertThat(castShownTo(player1).step()).isEqualTo("FACE");
+            harness.handleListChoice(player1, "Cast Stomp");
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard().getName()).isEqualTo("Stomp");
+                assertThat(entry.getTargetId()).isEqualTo(player2.getId());
+            });
+        }
+
+        @Test
+        @DisplayName("A face that can't be cast now isn't offered, so the other is cast unasked")
+        void untimelyFaceIsNotOffered() {
+            Card giant = new BonecrusherGiant();
+            harness.addMana(player1, ManaColor.RED, 2);
+            harness.forceStep(TurnStep.BEGINNING_OF_COMBAT);
+            harness.clearPriorityPassed();
+
+            beginFromHand(giant);
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class)).isNull();
+            harness.handlePermanentChosen(player1, player2.getId());
+            assertThat(gd.stack).singleElement()
+                    .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Stomp"));
+        }
+
+        @Test
+        @DisplayName("A modal double-faced card begun from hand asks which face is cast, and casts the back face chosen")
+        void modalDoubleFacedBackFaceFromHand() {
+            Card celebrant = new FlamescrollCelebrant();
+            harness.addMana(player1, ManaColor.WHITE, 2);
+
+            beginFromHand(celebrant);
+            assertThat(harness.optionLabels(player1))
+                    .containsExactly("Cast Flamescroll Celebrant", "Cast Revel in Silence");
+            harness.handleListChoice(player1, "Cast Revel in Silence");
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard().getId()).isEqualTo(celebrant.getId());
+                assertThat(entry.getCard().getName()).isEqualTo("Revel in Silence");
+            });
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("A begun cast its caster can't pay and can't make mana for fails, the card staying where it was")
+        void unpayableBegunCastFails() {
+            Card thinkTwice = new ThinkTwice();
+            harness.setGraveyard(player1, List.of(thinkTwice));
+
+            assertThatThrownBy(() -> begin(new BeginCastRequest(0, null, null, null, null, null, null, null, null,
+                    true, null, null, null))).isInstanceOf(IllegalStateException.class);
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.interaction.isAwaitingInput()).isFalse();
+            assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(thinkTwice);
+            assertThat(gqs.getPriorityPlayerId(gd)).isEqualTo(player1.getId());
+        }
+
+        @Test
+        @DisplayName("A split card begun from hand asks which half is cast with its modes")
+        void splitHalfFromHand() {
+            Card fireIce = new FireIce();
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            harness.addMana(player1, ManaColor.BLUE, 2);
+
+            beginFromHand(fireIce);
+            String ice = harness.optionLabels(player1).stream().filter(label -> label.startsWith("Ice"))
+                    .findFirst().orElseThrow();
+            harness.handleListChoice(player1, ice);
+            harness.handlePermanentChosen(player1, bears.getId());
+
+            assertThat(gd.stack).singleElement()
+                    .satisfies(entry -> assertThat(entry.getTargetId()).isEqualTo(bears.getId()));
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("A card begun from a graveyard by flashback is cast from there for its flashback cost")
+        void flashbackFromGraveyard() {
+            Card thinkTwice = new ThinkTwice();
+            harness.setGraveyard(player1, List.of(thinkTwice));
+            harness.addMana(player1, ManaColor.BLUE, 3);
+
+            begin(new BeginCastRequest(0, null, null, null, null, null, null, null, null, true, null, null, null));
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard()).isSameAs(thinkTwice);
+                assertThat(entry.getSourceZone()).isEqualTo(com.github.laxika.magicalvibes.model.Zone.GRAVEYARD);
+            });
+            assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+        }
+
+        @Test
+        @DisplayName("A card begun from exile with a permission asks its target and is cast from exile")
+        void fromExileWithPermission() {
+            Card shock = exiled(new Shock());
+            gd.grantExilePlayPermission(shock.getId(), player1.getId(),
+                    com.github.laxika.magicalvibes.model.effect.Duration.PERMANENT);
+            harness.addMana(player1, ManaColor.RED, 1);
+
+            begin(new BeginCastRequest(0, null, null, shock.getId(), null, null, null, null, null, null, null, null,
+                    null));
+            assertThat(gd.findExiledCard(shock.getId())).isNotNull();
+            harness.handlePermanentChosen(player1, player2.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard()).isSameAs(shock);
+                assertThat(entry.getSourceZone()).isEqualTo(com.github.laxika.magicalvibes.model.Zone.EXILE);
+            });
+            assertThat(gd.findExiledCard(shock.getId())).isNull();
+        }
+
+        @Test
+        @DisplayName("A commander begun from the command zone is cast from there, its tax paid (CR 903.8)")
+        void fromCommandZone() {
+            Card yargle = new YargleGluttonOfUrborg();
+            gd.makeCommander(player1.getId(), yargle);
+            gd.playerCommandZones.put(player1.getId(), new java.util.ArrayList<>(List.of(yargle)));
+            gd.commanderTaxByCardId.put(yargle.getId(), 2);
+            harness.addMana(player1, ManaColor.BLACK, 7);
+
+            begin(new BeginCastRequest(0, null, null, null, null, null, yargle.getId(), null, null, null, null, null,
+                    null));
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard()).isSameAs(yargle);
+                assertThat(entry.getSourceZone()).isEqualTo(com.github.laxika.magicalvibes.model.Zone.COMMAND);
+            });
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
+            assertThat(gd.commanderTaxByCardId).containsEntry(yargle.getId(), 4);
+        }
+
+        @Test
+        @DisplayName("Cancelled at its target step, the spell stays in hand, nothing paid, its caster keeping priority")
+        void cancelAtTargets() {
+            Card shock = new Shock();
+            harness.addMana(player1, ManaColor.RED, 1);
+
+            beginFromHand(shock);
+            cancel();
+
+            assertNothingCastAndPriorityKept(shock, 1);
+        }
+
+        @Test
+        @DisplayName("Cancelled at its mode step, the spell stays in hand with nothing paid")
+        void cancelAtModes() {
+            Card abrade = new Abrade();
+            harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            harness.addToBattlefieldAndReturn(player2, new Ornithopter());
+            harness.addMana(player1, ManaColor.RED, 2);
+
+            beginFromHand(abrade);
+            assertThat(castShownTo(player1).step()).isEqualTo("MODES");
+            cancel();
+
+            assertNothingCastAndPriorityKept(abrade, 2);
+        }
+
+        @Test
+        @DisplayName("Cancelled at its X step, the spell stays in hand with nothing paid")
+        void cancelAtX() {
+            Card blaze = new Blaze();
+            harness.addMana(player1, ManaColor.RED, 4);
+
+            beginFromHand(blaze);
+            cancel();
+
+            assertNothingCastAndPriorityKept(blaze, 4);
+        }
+
+        @Test
+        @DisplayName("Cancelled at its face step, the card stays in hand with nothing paid")
+        void cancelAtFace() {
+            Card giant = new BonecrusherGiant();
+            harness.addMana(player1, ManaColor.RED, 3);
+
+            beginFromHand(giant);
+            cancel();
+
+            assertNothingCastAndPriorityKept(giant, 3);
+        }
+
+        @Test
+        @DisplayName("Cancelled after a step was answered, nothing of the cast is kept and it may be begun again")
+        void cancelAfterAnAnsweredStep() {
+            Card blaze = new Blaze();
+            harness.addMana(player1, ManaColor.RED, 4);
+
+            beginFromHand(blaze);
+            harness.handleXValueChosen(player1, 3);
+            cancel();
+            assertNothingCastAndPriorityKept(blaze, 4);
+
+            begin(BeginCastRequest.fromHand(0));
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class)).isNotNull();
+        }
+
+        @Test
+        @DisplayName("Its caster's \"Don't cast it\" at the payment step leaves the card in hand with nothing paid")
+        void dontPayLeavesCardInHand() {
+            Card shock = new Shock();
+            harness.addToBattlefieldAndReturn(player1, new Mountain());
+
+            beginFromHand(shock);
+            harness.handlePermanentChosen(player1, player2.getId());
+            assertThat(harness.optionLabels(player1)).containsExactly(CastAnnouncer.PAY, CastAnnouncer.DONT_PAY);
+            harness.handleListChoice(player1, CastAnnouncer.DONT_PAY);
+
+            assertNothingCastAndPriorityKept(shock, 0);
+        }
+
+        @Test
+        @DisplayName("Paid at the payment step after tapping a land, the begun cast is made")
+        void tapThenPay() {
+            Card shock = new Shock();
+            Permanent mountain = harness.addToBattlefieldAndReturn(player1, new Mountain());
+
+            beginFromHand(shock);
+            harness.handlePermanentChosen(player1, player2.getId());
+            harness.tapPermanent(player1, gd.playerBattlefields.get(player1.getId()).indexOf(mountain));
+            harness.handleListChoice(player1, CastAnnouncer.PAY);
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(shock));
+        }
+
+        @Test
+        @DisplayName("Cancel is refused when no cast of its sender is asking a question")
+        void cancelWithoutACastIsRefused() {
+            assertThatThrownBy(this::cancel).isInstanceOf(IllegalStateException.class);
+        }
+
+        @Test
+        @DisplayName("A begun cast's prompt names the spell, the step asked and that it may be cancelled")
+        void promptNamesTheCast() {
+            Card shock = new Shock();
+            harness.addMana(player1, ManaColor.RED, 1);
+
+            beginFromHand(shock);
+
+            assertThat(castShownTo(player1)).satisfies(cast -> {
+                assertThat(cast.card().id()).isEqualTo(shock.getId());
+                assertThat(cast.card().name()).isEqualTo("Shock");
+                assertThat(cast.step()).isEqualTo("TARGETS");
+                assertThat(cast.cancellable()).isTrue();
+            });
+        }
+
+        @Test
+        @DisplayName("A prompt that asks nothing of a cast names no cast")
+        void otherPromptNamesNoCast() {
+            harness.setHand(player1, List.of(new Shock()));
+            harness.inMutationScope(() -> gd.interaction.beginInteraction(
+                    new PendingInteraction.HandCardChoice(player1.getId(), List.of(0), "Choose.")));
+
+            assertThat(castShownTo(player1)).isNull();
+        }
+
+        @Test
+        @DisplayName("A reconnecting caster is sent the cast step's prompt again, with the cast it asks about")
+        void reconnectReplaysTheCast() {
+            Card shock = new Shock();
+            harness.addMana(player1, ManaColor.RED, 1);
+            beginFromHand(shock);
+            harness.clearMessages();
+
+            GameTestEngineContext.get().getBean(com.github.laxika.magicalvibes.service.ReconnectionService.class)
+                    .resendAwaitingInput(gd, player1.getId());
+
+            assertThat(harness.getConn1().getMessagesContaining("\"type\":\"INTERACTION_PROMPT\""))
+                    .singleElement().satisfies(message -> assertThat(message)
+                            .contains("\"cast\":{").contains("\"step\":\"TARGETS\"")
+                            .contains("\"cancellable\":true"));
+            assertThat(harness.getConn2().getMessagesContaining("\"type\":\"INTERACTION_PROMPT\"")).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Cancelling a cast an effect lets its caster make declines it, and the effect's \"if you don't\" follows")
+        void cancelOptionalResolutionCast() {
+            Card shock = new Shock();
+            harness.setLibrary(player1, List.of(shock, new Mountain()));
+
+            harness.inMutationScope(() -> session().castFromLibrary(gd, player1, player1.getId(), shock.getId(),
+                    new CastSource.ResolutionCast(false, false, GameData.ResolutionCastFollowUp.notCastTo(
+                            IfNotCast.LIBRARY_BOTTOM, player1.getId(), null))));
+            cancel();
+
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.interaction.isAwaitingInput()).isFalse();
+            assertThat(gd.playerDecks.get(player1.getId())).hasSize(2).last().isSameAs(shock);
+        }
+
+        @Test
+        @DisplayName("A cast an effect makes its caster make if able can't be cancelled, and its prompt says so")
+        void mustCastCantBeCancelled() {
+            Card shock = new Shock();
+            harness.setHand(player1, List.of(shock));
+            harness.addMana(player1, ManaColor.RED, 1);
+
+            harness.inMutationScope(() -> session().castFromHand(gd, player1, player1.getId(), shock.getId(),
+                    FOR_MANA_COST.castIfAble(), false));
+
+            assertThat(castShownTo(player1).cancellable()).isFalse();
+            assertThatThrownBy(this::cancel).isInstanceOf(IllegalStateException.class);
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
         }
     }
 }

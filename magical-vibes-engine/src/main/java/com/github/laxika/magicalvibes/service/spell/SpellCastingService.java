@@ -2267,8 +2267,13 @@ public class SpellCastingService {
         if (request.forceAlternateCost() && !request.adventure() && gameData.castSourceOf(player.getId()) == null
                 && castsAnotherFaceOrPlots(gameData, player.getId(), attempted)) {
             if (hasAdventureToCast(gameData, player.getId(), attempted)) {
-                playCard(gameData, player, request.toBuilder().forceAlternateCost(false).adventure(true).build());
+                CastRequest asAdventure = request.toBuilder().forceAlternateCost(false).adventure(true).build();
+                playCard(gameData, player, asAdventure.isOpen(com.github.laxika.magicalvibes.model.CastStep.FACE)
+                        ? asAdventure.answering(com.github.laxika.magicalvibes.model.CastStep.FACE) : asAdventure);
                 return;
+            }
+            if (!request.openSteps().isEmpty()) {
+                throw new IllegalArgumentException("An Omen cast or a plot can't be begun step by step");
             }
             castOmenOrPlot(gameData, player, cardIndex, request.xValue(), request.targetId(), request.targetIds(),
                     hand, attempted);
@@ -2941,6 +2946,14 @@ public class SpellCastingService {
         Card attempted = sourceCards != null && cardIndex >= 0 && cardIndex < sourceCards.size()
                 ? sourceCards.get(cardIndex) : null;
         try {
+            if (request.isOpen(com.github.laxika.magicalvibes.model.CastStep.FACE) && attempted != null) {
+                // A cast its player begins announces its face before anything else (CR 712.8b, 716.3); a cast an
+                // effect makes while it resolves announced it before its card moved.
+                UUID playerId = player.getId();
+                request = castAnnouncer.announcePlayerFace(gameData, playerId, attempted, request,
+                        gameData.castingSourceZone(playerId),
+                        face -> canCastWithTimingFromSource(gameData, playerId, face, 0));
+            }
             if (!request.openSteps().isEmpty()) {
                 request = castAnnouncer.announceModes(gameData, player.getId(), attempted,
                         castFace(gameData, player.getId(), request, attempted), request);
@@ -3829,10 +3842,16 @@ public class SpellCastingService {
                     gameData.currentStep == TurnStep.PRECOMBAT_MAIN || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN,
                     gameData.stack.isEmpty()))) throw new IllegalStateException("Commander cannot be cast now");
         // A cast from the top of a library or from exile was checked against its permission above; its payment decides
-        // whether it can be paid for.
+        // whether it can be paid for. One whose payment step is open is judged with the mana its caster's untapped
+        // sources could add too, as they may activate mana abilities at that step before paying (CR 601.2g).
+        boolean paymentAsked = castRequest.isOpen(com.github.laxika.magicalvibes.model.CastStep.PAYMENT);
         List<Integer> playable = castSource != null ? List.of(cardIndex) : commandCast
                 ? (actionAvailabilityService.isCardPlayable(gameData, playerId, handCardForTiming,
-                    gameData.playerManaPools.get(playerId), 0) ? List.of(cardIndex) : List.of())
+                    paymentAsked ? actionAvailabilityService.potentialManaService()
+                            .buildVirtualManaPool(gameData, playerId) : gameData.playerManaPools.get(playerId), 0)
+                    ? List.of(cardIndex) : List.of())
+                : paymentAsked ? actionAvailabilityService.getPotentialPlayableCardIndices(gameData, playerId,
+                    actionAvailabilityService.getPlayableCardIndices(gameData, playerId))
                 : actionAvailabilityService.getPlayableCardIndices(gameData, playerId);
         if (!playable.contains(cardIndex)) {
             // Re-check with convoke if card has convoke keyword

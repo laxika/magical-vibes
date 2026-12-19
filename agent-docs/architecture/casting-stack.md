@@ -44,6 +44,10 @@ A `CastRequest` may leave steps open (`openSteps`, `CastStep`: face, modes, cost
 Owner: `CastAnnouncer`, `CastSessionService`, `SpellCastingService.castDuringResolution`; AI: `AiDecisionEngine.answerCastPayment` and `ColorChoiceAiStrategy` (the payment step, kickers: a kicker that sacrifices, returns, discards or forages declined), `MultiPermanentChoiceAiStrategy` and `MultiGraveyardChoiceAiStrategy` (the costs step's least valuable objects; delve as many as allowed).
 Why: each resolution route asked its own subset (a paid exile cast of a modal spell always cast mode 0 and was never offered its kicker or X).
 
+### A player may begin a cast and give it up (CR 601.2b, 734.1, 734.2)
+`BeginCastRequest` names only the card, its zone and the way it is cast and goes through the one dispatch with every step open (`PlayCardRequestDispatchService.beginCast`; foretell, plot, face-down and graveyard-land routes refuse it); each prompt of a stopped cast carries `InteractionPromptMessage.cast` (`StoppedCastQuestion`, no state of its own), and `CancelCastRequest` reverses a begun cast with its caster keeping priority or declines an optional resolution cast (`CastSessionService.cancel`), never a must-cast one.
+Owner: `PlayCardRequestDispatchService`, `CastSessionService`, `StoppedCastQuestion`. Why: a client that builds casts itself drifts from the engine's legal answers.
+
 ### A library-top permission covers only the libraries it names
 Each permission opens the libraries its `libraryOwners` names (your own by default; `fromLibrariesOf(owners)` otherwise, judged per
 grant in `matchesTopLibraryPermission`), and its riders (additional costs, life instead of mana, any-colour spending) apply only to

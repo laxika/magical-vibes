@@ -197,6 +197,58 @@ public class CastAnnouncer {
     }
 
     /**
+     * Announces the face {@code card} is cast as by a cast its player begins (CR 601.2a, 712.8b, 716.3): of the faces
+     * it may be cast as, those that are nonland spells nothing prohibits casting from {@code zone} and that
+     * {@code timing} lets be cast now, each judged by its own characteristics (CR 601.3, 712.8c, 716.3a). With one, the
+     * request casts it; with several, the cast stops and its caster is asked ({@link CastStepStop}). A split card's
+     * half is a mode of its spell, asked with the modes (CR 709.3).
+     *
+     * @throws IllegalStateException when no face can be cast now
+     */
+    CastRequest announcePlayerFace(GameData gameData, UUID playerId, Card card, CastRequest request, Zone zone,
+                                   Predicate<Card> timing) {
+        if (!request.isOpen(CastStep.FACE)) {
+            return request;
+        }
+        if (SplitCards.isSplitCard(card)) {
+            return withFace(request, SpellFace.CARD);
+        }
+        Map<String, Integer> faces = new LinkedHashMap<>();
+        for (SpellFace face : SpellFace.CASTABLE) {
+            Card characteristics = characteristics(card, face);
+            if (characteristics != null && !characteristics.hasType(CardType.LAND)
+                    && playerFaceMayBeCast(gameData, playerId, characteristics, zone)
+                    && timing.test(characteristics)) {
+                faces.put("Cast " + characteristics.getName(), face.ordinal());
+            }
+        }
+        if (faces.isEmpty()) {
+            throw new IllegalStateException("No face of the card can be cast now");
+        }
+        if (faces.size() == 1) {
+            return withFace(request, SpellFace.values()[faces.values().iterator().next()]);
+        }
+        throw new CastStepStop(request, cast -> interactionHandlerRegistry.begin(gameData,
+                new PendingInteraction.ColorChoice(playerId, null, null,
+                        new ChoiceContext.CastStepChoice(cast, CastStep.FACE, card, faces, List.of()),
+                        new ArrayList<>(faces.keySet()), "Choose which spell to cast.")));
+    }
+
+    /**
+     * Whether {@code face}, the characteristics a spell is cast with, may be cast from {@code zone} by a cast its player
+     * begins: no rule or effect prohibits it (CR 601.3: {@link CastingPermissionService#isSpellCastingAllowed}, a zone
+     * restriction, its own "cast this spell only ..." restriction) and its additional costs that take objects or life
+     * could be paid. Its timing is judged apart.
+     */
+    private boolean playerFaceMayBeCast(GameData gameData, UUID playerId, Card face, Zone zone) {
+        return (zone == Zone.GRAVEYARD || !face.isCastOnlyFromGraveyard())
+                && gameQueryService.canCastSpellFromZone(gameData, face, zone, playerId)
+                && castingPermissionService.isSpellCastingAllowed(gameData, playerId, face)
+                && castingPermissionService.canCastWithSpellTimingRestriction(gameData, playerId, face)
+                && additionalCostsPayable(gameData, playerId, face);
+    }
+
+    /**
      * Whether {@code face}, the characteristics a spell is cast with, may be cast from {@code zone} while an effect
      * resolves: nothing prohibits it ({@link CastingPermissionService#canCastDuringResolution(GameData, UUID, Card,
      * Zone)}, CR 601.3) and its additional costs that take objects or life could be paid.

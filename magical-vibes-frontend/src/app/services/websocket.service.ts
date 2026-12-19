@@ -27,6 +27,8 @@ export enum MessageType {
   SELECT_CARDS_TO_BOTTOM = 'SELECT_CARDS_TO_BOTTOM',
   BOTTOM_CARDS = 'BOTTOM_CARDS',
   PLAY_CARD = 'PLAY_CARD',
+  BEGIN_CAST = 'BEGIN_CAST',
+  CANCEL_CAST = 'CANCEL_CAST',
   TAP_PERMANENT = 'TAP_PERMANENT',
   SET_AUTO_STOPS = 'SET_AUTO_STOPS',
   DECLARE_ATTACKERS = 'DECLARE_ATTACKERS',
@@ -116,6 +118,47 @@ export interface PlayCardMessage {
   modalXValue?: number;
   grantedAdventure?: boolean;
   costPayments?: CostPayment[];
+}
+
+/**
+ * Begins a cast naming only the card, where it is cast from and the way it is cast; the server's `BeginCastRequest`.
+ * The server then asks each choice of the cast through interaction prompts whose `cast` names it (CR 601.2b). The
+ * fields mean what they mean in a `PlayCardMessage`.
+ */
+export interface BeginCastMessage {
+  type: MessageType.BEGIN_CAST;
+  cardIndex: number;
+  handOwnerId?: string;
+  fromGraveyard?: boolean;
+  fromExileCardId?: string;
+  fromLibraryTop?: boolean;
+  libraryOwnerId?: string;
+  commandCardId?: string;
+  alternativeCostId?: string;
+  castPermissionId?: string;
+  flashback?: boolean;
+  adventure?: boolean;
+  grantedAdventure?: boolean;
+  alternateCost?: boolean;
+}
+
+/**
+ * Gives up the cast whose question the player is being asked, when its prompt's `cast.cancellable` says it may be
+ * (CR 734.1); the server's `CancelCastRequest`.
+ */
+export interface CancelCastMessage {
+  type: MessageType.CANCEL_CAST;
+}
+
+/**
+ * The cast an interaction prompt asks a question of: the spell as cast so far, the step asked (a `CastStep` name, or
+ * `COUNTER_TYPE`, `ALTERNATIVE_COST`, `COST_OBJECT`, `GRAVEYARD_TARGETS`, `DEATH_REPLACEMENT`) and whether a
+ * `CancelCastMessage` gives it up now; the server's `CastInProgressView`.
+ */
+export interface CastInProgress {
+  card: Card | null;
+  step: string;
+  cancellable: boolean;
 }
 
 export enum GameStatus {
@@ -822,6 +865,8 @@ export interface InteractionPromptNotification {
   minCount?: number;
   manaPayment?: boolean;
   scrycastCardIndices?: number[];
+  /** The cast this prompt asks a question of, sent only to its caster; null for a prompt that asks none. */
+  cast?: CastInProgress | null;
 }
 
 export interface RevealHandNotification {
