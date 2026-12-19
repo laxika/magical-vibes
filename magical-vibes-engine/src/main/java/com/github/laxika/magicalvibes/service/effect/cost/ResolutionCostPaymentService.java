@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnCardFromGraveyardToHandCost;
 import com.github.laxika.magicalvibes.model.filter.CardPredicateUtils;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
-import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardTopExileSupport;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -71,7 +70,6 @@ import com.github.laxika.magicalvibes.service.cost.CostContext;
 import com.github.laxika.magicalvibes.service.cost.CostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
 import com.github.laxika.magicalvibes.service.cost.CostObjects;
-import com.github.laxika.magicalvibes.service.cost.HandCardPaymentSupport;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardHandCost;
@@ -282,6 +280,9 @@ public class ResolutionCostPaymentService {
         }
     }
 
+    /** The plain "collect evidence" a ransom asks for; its completion needs no minimum, the choice checked it. */
+    private static final CollectEvidenceCost PLAIN_EVIDENCE = new CollectEvidenceCost(0);
+
     private final GameQueryService gameQueryService;
     private final LifeSupport lifeSupport;
     @Autowired
@@ -296,11 +297,8 @@ public class ResolutionCostPaymentService {
     @Autowired
     @Lazy
     private PredicateEvaluationService predicateEvaluationService;
-    /**
-     * The handlers that pay this service's hand-card costs: Spring's registry, or (for an instance built outside
-     * Spring) handlers that only answer whether a cost can be paid ({@link #costHandlers()}).
-     */
-    @Autowired(required = false)
+    /** The handlers that pay the costs that have one. */
+    @Autowired
     @Lazy
     private CostHandlerRegistry costHandlerRegistry;
     @Autowired
@@ -356,9 +354,6 @@ public class ResolutionCostPaymentService {
     private InteractionHandlerRegistry interactionHandlerRegistry;
     @Autowired
     @Lazy
-    private GraveyardTopExileSupport graveyardTopExileSupport;
-    @Autowired
-    @Lazy
     private CoinFlipCostSupport coinFlipCostSupport;
     @Autowired
     @Lazy
@@ -367,9 +362,20 @@ public class ResolutionCostPaymentService {
     @Lazy
     private LibraryExileSupport libraryExileSupport;
 
+    @Autowired
     public ResolutionCostPaymentService(GameQueryService gameQueryService, LifeSupport lifeSupport) {
         this.gameQueryService = gameQueryService;
         this.lifeSupport = lifeSupport;
+    }
+
+    /**
+     * A service built outside Spring, paying the costs that have a handler through {@code costHandlerRegistry} (the
+     * application's, or one a test builds).
+     */
+    public ResolutionCostPaymentService(GameQueryService gameQueryService, LifeSupport lifeSupport,
+                                        CostHandlerRegistry costHandlerRegistry) {
+        this(gameQueryService, lifeSupport);
+        this.costHandlerRegistry = costHandlerRegistry;
     }
 
     /**
@@ -412,14 +418,14 @@ public class ResolutionCostPaymentService {
                             >= sacrifice.count();
             case DiscardHandCost discard -> handlerCanPay(gameData, payerId, discard, sourceCard, entry);
             case PutCounterOnControlledCreatureCost ignored -> !blightCandidates(gameData, payerId).isEmpty();
-            case CollectEvidenceCost evidence -> graveyardManaValue(gameData, payerId) >= evidence.minimumManaValue();
+            case CollectEvidenceCost evidence -> requirePlainEvidence(evidence)
+                    && handlerCanPay(gameData, payerId, evidence, sourceCard, entry);
             case ExileCardsFromGraveyardCost exile when exile.allForm() -> true;
             case GetPoisonCountersCost ignored -> gameQueryService.canPlayerGetPoisonCounters(gameData, payerId);
             case DamageFromSourceCost ignored -> true;
             case WaterbendCost waterbend -> waterbendPaymentService.canPay(gameData, payerId, waterbend.amount());
             case SacrificeSelfCost ignored -> sourceToSacrifice(gameData, payerId, entry) != null;
-            case ExileCardsFromGraveyardCost exile ->
-                    graveyardExileCandidates(gameData, payerId, exile, entry).size() >= exile.count();
+            case ExileCardsFromGraveyardCost exile -> handlerCanPay(gameData, payerId, exile, sourceCard, entry);
             case TapMultiplePermanentsCost tap -> choosableTapIds(gameData, tapHandler(gameData, tap, entry), payerId)
                     .size() >= tapCount(gameData, tap, entry);
             case ExileCardsCost exile -> !cardsToExile(gameData, entry, exile).isEmpty();
@@ -429,14 +435,12 @@ public class ResolutionCostPaymentService {
             case PutCardFromHandOnTopOfLibraryCost ignored -> handSize(gameData, payerId) >= 1;
             case PayEnergyCost energy -> gameData.playerEnergyCounters.getOrDefault(payerId, 0)
                     >= energy.fixedAmount();
-            case ExileTopCardOfGraveyardCost top ->
-                    graveyardTopExileSupport.findTopMatching(gameData, payerId, top.requiredType()) != null;
+            case ExileTopCardOfGraveyardCost top -> handlerCanPay(gameData, payerId, top, sourceCard, entry);
             case RemoveCounterFromSourceCost counters -> sourceWithCounters(gameData, entry, counters) != null;
             case RemoveCounterFromControlledPermanentCost counters ->
                     removableCounters(gameData, payerId, counters, entry) >= counters.count();
-            case PutCardsFromGraveyardOnBottomOfLibraryCost bottom -> bottom.fromSingleGraveyard()
-                    ? singleGraveyardPayments(gameData, bottom) >= bottom.payments()
-                    : gameData.playerGraveyards.getOrDefault(payerId, List.of()).size() >= bottom.count();
+            case PutCardsFromGraveyardOnBottomOfLibraryCost bottom ->
+                    handlerCanPay(gameData, payerId, bottom, sourceCard, entry);
             case ReturnCardFromGraveyardToHandCost toHand ->
                     !graveyardReturnIndices(gameData, payerId, toHand, entry).isEmpty();
             case MillControllerCost mill -> gameData.playerDecks.getOrDefault(payerId, List.of()).size()
@@ -690,27 +694,20 @@ public class ResolutionCostPaymentService {
                 yield Outcome.ASKING;
             }
             case CollectEvidenceCost evidence -> {
-                List<Card> graveyard = gameData.playerGraveyards.get(payerId);
-                if (graveyardManaValue(gameData, payerId) < evidence.minimumManaValue()) {
+                requirePlainEvidence(evidence);
+                if (!handlerCanPay(gameData, payerId, evidence, payment.sourceCard(), payment.entry())) {
                     yield Outcome.NOT_PAID;
                 }
+                List<Card> candidates = handlerCandidates(gameData, payerId, evidence, payment);
                 gameData.graveyardTargetOperation.resolutionTimeCollectEvidenceResume = true;
                 gameData.graveyardTargetOperation.collectEvidenceAsResolutionCost = true;
                 playerInputService.beginMultiGraveyardChoiceWithMinimumManaValue(gameData, payerId,
-                        new ArrayList<>(graveyard), graveyard.size(), evidence.minimumManaValue(),
+                        new ArrayList<>(candidates), candidates.size(), evidence.minimumManaValue(),
                         "Choose cards from your graveyard to collect evidence " + evidence.minimumManaValue() + ".");
                 yield Outcome.ASKING;
             }
             case ExileCardsFromGraveyardCost exile when exile.allForm() -> {
-                List<Card> graveyard = gameData.playerGraveyards.get(payerId);
-                if (graveyard != null && !graveyard.isEmpty()) {
-                    List<Card> exiled = new ArrayList<>(graveyard);
-                    graveyard.clear();
-                    graveyardService.notifyCardsExiledFromGraveyard(gameData, payerId, exiled);
-                    for (Card card : exiled) {
-                        exileService.exileCard(gameData, payerId, card);
-                    }
-                }
+                payThroughHandler(gameData, payer, exile, payment, CostObjects.NONE);
                 yield afterImmediatePayment(gameData);
             }
             case GetPoisonCountersCost poison -> {
@@ -763,7 +760,7 @@ public class ResolutionCostPaymentService {
                 yield afterImmediatePayment(gameData);
             }
             case ExileCardsFromGraveyardCost exile -> {
-                List<Card> candidates = graveyardExileCandidates(gameData, payerId, exile, payment.entry());
+                List<Card> candidates = handlerCandidates(gameData, payerId, exile, payment);
                 if (candidates.size() < exile.count()) {
                     yield Outcome.NOT_PAID;
                 }
@@ -773,11 +770,7 @@ public class ResolutionCostPaymentService {
                             null);
                     yield Outcome.ASKING;
                 }
-                List<Card> graveyard = gameData.playerGraveyards.get(payerId);
-                graveyard.removeAll(candidates);
-                graveyardService.notifyCardsExiledFromGraveyard(gameData, payerId, candidates);
-                gameData.runAsSingleCardExileBatch(() -> candidates.forEach(card ->
-                        exileService.exileCard(gameData, payerId, card)));
+                payThroughHandler(gameData, payer, exile, payment, CostObjects.graveyardCards(candidates));
                 if (payment.entry() != null) {
                     payment.entry().recordStep(StepKind.EXILE, StepOutcome.ofObjects(
                             candidates.stream().map(Card::getId).toList(), List.of(payerId)));
@@ -848,8 +841,8 @@ public class ResolutionCostPaymentService {
                 yield Outcome.PAID;
             }
             case ExileTopCardOfGraveyardCost top ->
-                    graveyardTopExileSupport.exileTopMatching(gameData, payerId, top.requiredType())
-                            ? afterImmediatePayment(gameData) : Outcome.NOT_PAID;
+                    payThroughHandler(gameData, payer, top, payment) ? afterImmediatePayment(gameData)
+                            : Outcome.NOT_PAID;
             case RemoveCounterFromSourceCost counters -> {
                 Permanent source = sourceWithCounters(gameData, payment.entry(), counters);
                 if (source == null) {
@@ -867,7 +860,7 @@ public class ResolutionCostPaymentService {
                         payment.entry() == null ? null : payment.entry().getSourcePermanentId(), counters.count(), true);
             }
             case PutCardsFromGraveyardOnBottomOfLibraryCost bottom when bottom.fromSingleGraveyard() -> {
-                if (singleGraveyardPayments(gameData, bottom) < bottom.payments()) {
+                if (!handlerCanPay(gameData, payerId, bottom, payment.sourceCard(), payment.entry())) {
                     yield Outcome.NOT_PAID;
                 }
                 gameData.graveyardTargetOperation.cumulativeUpkeepPayment =
@@ -1237,15 +1230,6 @@ public class ResolutionCostPaymentService {
         return stopped ? Outcome.ASKING : afterImmediatePayment(gameData);
     }
 
-    /** How many payments of {@code bottom}'s size the graveyards hold, each from one graveyard. */
-    private static int singleGraveyardPayments(GameData gameData, PutCardsFromGraveyardOnBottomOfLibraryCost bottom) {
-        int payments = 0;
-        for (UUID playerId : gameData.orderedPlayerIds) {
-            payments += gameData.playerGraveyards.getOrDefault(playerId, List.of()).size() / bottom.count();
-        }
-        return payments;
-    }
-
     /** Every graveyard card but {@code chosen}, in turn order. */
     public static List<Card> graveyardCardsExcept(GameData gameData, List<UUID> chosen) {
         List<Card> cards = new ArrayList<>();
@@ -1518,18 +1502,28 @@ public class ResolutionCostPaymentService {
             throw new IllegalStateException("Choose exactly " + context.count() + " cards");
         }
         List<Card> graveyard = gameData.playerGraveyards.getOrDefault(payer.getId(), List.of());
-        putOnBottomOfLibrary(gameData, payer, graveyard.stream().filter(card -> cardIds.contains(card.getId()))
-                .toList());
+        PutCardsFromGraveyardOnBottomOfLibraryCost bottom = new PutCardsFromGraveyardOnBottomOfLibraryCost(
+                context.count());
+        costHandlers().handlerFor(bottom).pay(CostContext.resolution(gameData, payer, null, null), bottom, 0,
+                CostObjects.graveyardCards(graveyard.stream().filter(card -> cardIds.contains(card.getId()))
+                        .toList()));
     }
 
-    /** {@code cards} of {@code payer}'s graveyard put on the bottom of their library, in that order. */
-    private void putOnBottomOfLibrary(GameData gameData, Player payer, List<Card> cards) {
-        for (Card card : cards) {
-            permanentRemovalService.removeCardFromGraveyardById(gameData, card.getId());
-            gameData.playerDecks.get(payer.getId()).addLast(card);
-            gameLogService.append(gameData, GameLog.textCardText(payer.getUsername() + " puts ", card,
-                    " on the bottom of their library."));
-        }
+    /**
+     * Completes a cumulative upkeep's "put {@code cardsPerPayment} cards from a single graveyard on the bottom of their
+     * owner's library", once every payment's cards are chosen: they go to the bottoms of their owners' libraries
+     * together, the whole cost paid at once (CR 702.24a). A card no longer in a graveyard is left out.
+     */
+    public void completeSingleGraveyardLibraryBottom(GameData gameData, Player payer, List<UUID> cardIds,
+                                                     int cardsPerPayment) {
+        List<Card> cards = cardIds.stream()
+                .map(cardId -> gameQueryService.findCardInGraveyardById(gameData, cardId))
+                .filter(java.util.Objects::nonNull)
+                .toList();
+        PutCardsFromGraveyardOnBottomOfLibraryCost bottom = PutCardsFromGraveyardOnBottomOfLibraryCost
+                .fromSingleGraveyard(cardsPerPayment, Math.max(1, cardIds.size() / cardsPerPayment));
+        costHandlers().handlerFor(bottom).pay(CostContext.resolution(gameData, payer, null, null), bottom, 0,
+                CostObjects.graveyardCards(cards));
     }
 
     /**
@@ -1681,22 +1675,25 @@ public class ResolutionCostPaymentService {
     }
 
     /**
-     * Completes the evidence collected for a {@link CollectEvidenceCost} ransom: the chosen cards are exiled and the
-     * evidence-collected event raised (CR 701.59a); the asking effect resumes where it waits.
+     * Completes the evidence collected for a {@link CollectEvidenceCost} ransom: the chosen cards, whose total mana value
+     * the choice checked, are exiled as one graveyard-leave batch and the evidence-collected event raised (CR 701.59a);
+     * the asking effect resumes where it waits.
      */
     public void completeCollectEvidence(GameData gameData, Player payer, List<Card> exiledCards) {
-        UUID payerId = payer.getId();
-        List<Card> graveyard = gameData.playerGraveyards.get(payerId);
-        if (graveyard != null) {
-            graveyard.removeAll(exiledCards);
-            graveyardService.notifyCardsExiledFromGraveyard(gameData, payerId, exiledCards);
-            for (Card card : exiledCards) {
-                exileService.exileCard(gameData, payerId, card);
-            }
-            gameLogService.append(gameData, GameLog.text(payer.getUsername() + " exiles " + exiledCards.size()
-                    + " cards from their graveyard to collect evidence."));
+        costHandlers().handlerFor(PLAIN_EVIDENCE).pay(CostContext.resolution(gameData, payer, null, null),
+                PLAIN_EVIDENCE, 0, CostObjects.graveyardCards(exiledCards));
+    }
+
+    /**
+     * Only plain "collect evidence N" is asked for as a resolution cost: the choice it begins counts mana value with no
+     * filter, and its completion collects evidence.
+     */
+    private static boolean requirePlainEvidence(CollectEvidenceCost evidence) {
+        if (evidence.cardFilter() != null || evidence.manaSymbolColor() != null || evidence.usesTargetManaValue()
+                || !evidence.triggersCollectEvidence()) {
+            throw new IllegalArgumentException("Only plain collect evidence is a resolution-time cost: " + evidence);
         }
-        com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents.evidenceCollected(gameData, payerId);
+        return true;
     }
 
     /**
@@ -1720,14 +1717,27 @@ public class ResolutionCostPaymentService {
      */
     private <C extends CostEffect> boolean payThroughHandler(GameData gameData, Player payer, C cost,
                                                              Payment payment) {
+        return payThroughHandler(gameData, payer, cost, payment, CostObjects.NONE);
+    }
+
+    /** As {@link #payThroughHandler(GameData, Player, CostEffect, Payment)}, with the objects the payer chose. */
+    private <C extends CostEffect> boolean payThroughHandler(GameData gameData, Player payer, C cost,
+                                                             Payment payment, CostObjects objects) {
         CostContext context = CostContext.resolution(gameData, payer, payment.sourceCard(),
                 payment.sourceControllerId());
         CostHandler<C> handler = costHandlers().handlerFor(cost);
         if (!handler.canPay(context, cost, 0)) {
             return false;
         }
-        handler.pay(context, cost, 0, CostObjects.NONE);
+        handler.pay(context, cost, 0, objects);
         return true;
+    }
+
+    /** The graveyard cards {@code cost}'s {@link CostHandler} offers {@code payerId} for {@code payment}. */
+    private <C extends CostEffect> List<Card> handlerCandidates(GameData gameData, UUID payerId, C cost,
+                                                                Payment payment) {
+        return costHandlers().handlerFor(cost).candidates(
+                resolutionContext(gameData, payerId, payment.sourceCard(), payment.entry()), cost, 0).graveyardCards();
     }
 
     /** Whether {@code payerId} could pay {@code cost}, asked for by {@code entry}, through its {@link CostHandler}. */
@@ -1743,7 +1753,7 @@ public class ResolutionCostPaymentService {
 
     private CostHandlerRegistry costHandlers() {
         if (costHandlerRegistry == null) {
-            costHandlerRegistry = HandCardPaymentSupport.queryHandlers(predicateEvaluationService, gameQueryService);
+            throw new IllegalStateException("No cost handler registry to pay a cost with");
         }
         return costHandlerRegistry;
     }
@@ -1866,11 +1876,6 @@ public class ResolutionCostPaymentService {
                 .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
                 .map(Permanent::getId)
                 .toList();
-    }
-
-    private static int graveyardManaValue(GameData gameData, UUID playerId) {
-        List<Card> graveyard = gameData.playerGraveyards.get(playerId);
-        return graveyard == null ? 0 : graveyard.stream().mapToInt(gameData::manaValueOf).sum();
     }
 
     /**
@@ -2227,21 +2232,6 @@ public class ResolutionCostPaymentService {
         Permanent source = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         return source != null && payerId.equals(gameQueryService.findPermanentController(gameData, source.getId()))
                 ? source : null;
-    }
-
-    /** The cards of {@code payerId}'s graveyard that may be exiled for {@code exile}. */
-    private List<Card> graveyardExileCandidates(GameData gameData, UUID payerId, ExileCardsFromGraveyardCost exile,
-                                                StackEntry entry) {
-        List<Card> graveyard = gameData.playerGraveyards.get(payerId);
-        if (graveyard == null) {
-            return List.of();
-        }
-        UUID sourceCardId = entry == null || entry.getCard() == null ? null : entry.getCard().getId();
-        return graveyard.stream()
-                .filter(card -> exile.requiredType() == null || card.hasType(exile.requiredType()))
-                .filter(card -> exile.predicate() == null || predicateEvaluationService.matchesCardPredicate(
-                        card, exile.predicate(), sourceCardId, gameData, payerId))
-                .toList();
     }
 
     /** The tap handler of {@code tap} for the resolving entry's source (left out when the cost says so). */

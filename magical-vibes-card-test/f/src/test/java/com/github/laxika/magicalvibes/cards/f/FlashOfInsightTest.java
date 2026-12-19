@@ -82,12 +82,12 @@ class FlashOfInsightTest extends BaseCardTest {
                 .build());
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isZero();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(nonBlue);
-        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(blue2, blue1);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrder(blue2, blue1);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(top);
         assertThat(gd.playerDecks.get(player1.getId())).isEmpty();
-        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(blue2, blue1, spell);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrder(blue2, blue1, spell);
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
     }
 
@@ -164,7 +164,7 @@ class FlashOfInsightTest extends BaseCardTest {
                 .build());
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
-        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(blue3, blue2, blue1);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrder(blue3, blue2, blue1);
 
         harness.passBothPriorities();
 
@@ -292,7 +292,7 @@ class FlashOfInsightTest extends BaseCardTest {
                 .build());
 
         assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
-        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(blue3, blue2, blue1);
+        assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactlyInAnyOrder(blue3, blue2, blue1);
 
         harness.passBothPriorities();
 

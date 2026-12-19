@@ -429,11 +429,17 @@ class SpellCastingServiceTest {
                 .thenCallRealMethod();
         // Real cost service (pure logic over two already-mocked collaborators), matching
         // GameActionAvailabilityServiceTest — cast-time cost extraction/validation runs for real.
-        AdditionalSpellCostService additionalSpellCostService =
-                new AdditionalSpellCostService(gameQueryService, predicateEvaluationService);
         com.github.laxika.magicalvibes.service.cost.HandCardPaymentSupport handCardPaymentSupport =
                 new com.github.laxika.magicalvibes.service.cost.HandCardPaymentSupport(graveyardService, exileService,
                         gameLogService, predicateEvaluationService, gameQueryService, battlefieldEntryService);
+        com.github.laxika.magicalvibes.service.cost.GraveyardCardPaymentSupport graveyardCardPaymentSupport =
+                new com.github.laxika.magicalvibes.service.cost.GraveyardCardPaymentSupport(graveyardService,
+                        exileService, gameLogService, predicateEvaluationService);
+        com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry costHandlerRegistry =
+                com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(handCardPaymentSupport,
+                        graveyardCardPaymentSupport, predicateEvaluationService, gameQueryService);
+        AdditionalSpellCostService additionalSpellCostService =
+                new AdditionalSpellCostService(gameQueryService, predicateEvaluationService, costHandlerRegistry);
         svc = new SpellCastingService(cardRevealService, battlefieldEntryService, cloneService, graveyardTargetingService,
                 gameQueryService, predicateEvaluationService,
                 new ManaSpendRules(gameQueryService, predicateEvaluationService, castingPermissionService),
@@ -443,8 +449,9 @@ class SpellCastingServiceTest {
                 permanentRemovalService, spellEvents, targetTriggers, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService.class),
                 graveyardService, exileService, amountEvaluationService, conditionEvaluationService,
                 additionalSpellCostService,
-                com.github.laxika.magicalvibes.service.cost.HandCardPaymentSupport.handlers(handCardPaymentSupport),
+                costHandlerRegistry,
                 handCardPaymentSupport,
+                graveyardCardPaymentSupport,
                 new CastCosts(castingPermissionService, additionalSpellCostService, castingCostService),
                 waterbendPaymentService,
                 mutationCoordinator, stateBasedActionService, lifeSupport,

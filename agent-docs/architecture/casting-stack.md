@@ -91,8 +91,8 @@ Owner: `AdditionalSpellCostService`, `SpellCastingService`.
 Why: payments are not rewound, so a late throw leaks what was paid.
 
 ### One handler per cost type (CR 603.2c)
-A migrated cost type is judged and paid only by its `CostHandler` (`canPay`, `candidates`, `validate`, `pay`), looked up in `CostHandlerRegistry` by spell casts, activations and resolution costs; callers keep when to pay, how objects are chosen and trigger deferral. A payment of several cards is one event (a hand-card discard is one discard event, `HandCardPaymentSupport`).
-Owner: `CostHandler`, `CostHandlerRegistry`, `HandCardPaymentSupport`.
+A migrated cost type is judged and paid only by its `CostHandler` (`canPay`, `candidates`, `validate`, `pay`), looked up in `CostHandlerRegistry` by spell casts, activations and resolution costs; callers keep when to pay, how objects are chosen and trigger deferral. A payment of several cards is one event (a hand-card discard is one discard event, `HandCardPaymentSupport`; graveyard cards leave in one graveyard-leave batch, exiled linked to the activating permanent, to the spell only for delve and "exile any number", never for a resolution cost, `GraveyardCardPaymentSupport`). Services built outside Spring take the registry; tests build it with `TestCostHandlers`.
+Owner: `CostHandler`, `CostHandlerRegistry`, `HandCardPaymentSupport`, `GraveyardCardPaymentSupport`.
 Why: four dispatchers each paid the same cost their own way and drifted ("discard your hand" triggered "one or more" abilities once per card as an activation cost).
 
 ### Cost sacrifices ask first and leave together (CR 616.1, 603.10a)

@@ -52,7 +52,7 @@ class GorexTheTombshellTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreatureWithMultipleGraveyardExile(player1, 0, List.of(1)))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("additional cost");
+                .hasMessageContaining("Must exile matching cards from your graveyard");
 
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(creature, shock);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(6);

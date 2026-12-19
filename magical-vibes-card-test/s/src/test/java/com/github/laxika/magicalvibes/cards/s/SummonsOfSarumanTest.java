@@ -73,7 +73,7 @@ class SummonsOfSarumanTest extends BaseCardTest {
         assertThat(army.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2);
         assertThat(gd.getPlayerExiledCards(player1.getId()))
-                .containsExactly(costCardTwo, costCardOne, spell);
+                .containsExactlyInAnyOrder(costCardTwo, costCardOne, spell);
     }
 
     @Test

@@ -68,7 +68,9 @@ class AdditionalSpellCostServiceTest {
 
     @BeforeEach
     void setUp() {
-        svc = new AdditionalSpellCostService(gameQueryService, predicateEvaluationService);
+        svc = new AdditionalSpellCostService(gameQueryService, predicateEvaluationService,
+                com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(null, null, null,
+                        predicateEvaluationService, gameQueryService));
         gd = new GameData(UUID.randomUUID(), "test", UUID.randomUUID(), "Player1");
         permanent = new Permanent(new Card());
     }

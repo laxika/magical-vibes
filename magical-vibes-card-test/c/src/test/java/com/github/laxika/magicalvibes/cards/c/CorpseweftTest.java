@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.cards.a.AttunedHunter;
 import com.github.laxika.magicalvibes.cards.s.ShamblingGoblin;
 import com.github.laxika.magicalvibes.cards.d.Duress;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -9,6 +10,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -16,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Corpseweft.class, ShamblingGoblin.class, Duress.class})
+@CardUsed({Corpseweft.class, AttunedHunter.class, ShamblingGoblin.class, Duress.class})
 class CorpseweftTest extends BaseCardTest {
 
     @Test
@@ -114,6 +116,24 @@ class CorpseweftTest extends BaseCardTest {
         assertThat(tokens).extracting(token -> gqs.getEffectiveToughness(gd, token))
                 .containsExactlyInAnyOrder(2, 4);
         assertThat(countPermanents(player2, "Zombie Horror")).isZero();
+    }
+
+    @Test
+    @DisplayName("The creature cards exiled for X leave the graveyard together, and the trigger goes above the ability")
+    void exiledCardsLeaveGraveyardAsOneEvent() {
+        harness.addToBattlefield(player1, new Corpseweft());
+        harness.addToBattlefield(player1, new AttunedHunter());
+        ShamblingGoblin first = new ShamblingGoblin();
+        ShamblingGoblin second = new ShamblingGoblin();
+        harness.setGraveyard(player1, List.of(first, second));
+        addMana();
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.handleMultipleCardsChosen(player1, List.of(first.getId(), second.getId()));
+
+        assertThat(gd.stack).hasSize(2);
+        assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Corpseweft");
+        assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Attuned Hunter");
     }
 
     private void addMana() {

@@ -130,7 +130,9 @@ class CastingCostServiceTest {
                 CostModificationTestRegistry.build(gameQueryService, predicateEvaluationService, support),
                 support, gameQueryService, predicateEvaluationService, conditionEvaluationService,
                 new com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService(
-                        gameQueryService, predicateEvaluationService),
+                        gameQueryService, predicateEvaluationService,
+                        com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(null, null, null,
+                                predicateEvaluationService, gameQueryService)),
                 new com.github.laxika.magicalvibes.service.effect.AmountEvaluationService(
                         predicateEvaluationService, gameQueryService),
                 targetLegalityService,

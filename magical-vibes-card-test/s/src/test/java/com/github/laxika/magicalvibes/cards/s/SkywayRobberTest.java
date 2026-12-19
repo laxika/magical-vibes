@@ -108,7 +108,7 @@ class SkywayRobberTest extends BaseCardTest {
     void acceptingOneOfferWithdrawsOtherOffers() {
         Harmonize sorcery = new Harmonize();
         FactOrFiction instant = new FactOrFiction();
-        Permanent robber = escapeWith(List.of(instant, sorcery, new SkywayRobber(),
+        Permanent robber = escapeWith(List.of(sorcery, instant, new SkywayRobber(),
                 new SkywayRobber(), new SkywayRobber()));
         harness.setLibrary(player1, List.of(new SkywayRobber(), new SkywayRobber(), new SkywayRobber()));
 

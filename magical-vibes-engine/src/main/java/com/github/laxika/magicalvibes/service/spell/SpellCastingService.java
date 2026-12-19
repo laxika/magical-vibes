@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.service.cost.CostContext;
 import com.github.laxika.magicalvibes.service.cost.CostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
 import com.github.laxika.magicalvibes.service.cost.CostObjects;
+import com.github.laxika.magicalvibes.service.cost.GraveyardCardPaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.HandCardPaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.PaidCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardHandCost;
@@ -329,6 +330,7 @@ public class SpellCastingService {
     private final AdditionalSpellCostService additionalSpellCostService;
     private final CostHandlerRegistry costHandlerRegistry;
     private final HandCardPaymentSupport handCardPaymentSupport;
+    private final GraveyardCardPaymentSupport graveyardCardPaymentSupport;
 
     private final CastCosts castCosts;
 
@@ -740,29 +742,20 @@ public class SpellCastingService {
             GameData gameData, Player player, Card card, ExileCardsFromGraveyardCost cost,
             List<Integer> exileGraveyardCardIndices) {
         if (cost == null) return;
-        List<Integer> effectiveIndices = new ArrayList<>(
-                additionalSpellCostService.validateExileAnyNumberOfCardsFromGraveyardCost(
-                        gameData, player, card, cost, exileGraveyardCardIndices));
-        effectiveIndices.sort(java.util.Collections.reverseOrder());
-        UUID playerId = player.getId();
-        List<Card> graveyard = gameData.playerGraveyards.get(playerId);
-        graveyardService.beginGraveyardLeaveBatch(gameData);
-        try {
-            for (int effectiveIndex : effectiveIndices) {
-                Card toExile = graveyard.remove(effectiveIndex);
-                graveyardService.notifyCardsExiledFromGraveyard(gameData, playerId, toExile);
-                gameData.addToExile(playerId, toExile, card.getId());
-                gameLogService.append(gameData, GameLog.builder()
-                        .text(player.getUsername() + " exiles ")
-                        .card(toExile)
-                        .text(" from graveyard to cast ")
-                        .card(card)
-                        .text(".")
-                        .build());
-            }
-        } finally {
-            graveyardService.endGraveyardLeaveBatch(gameData);
-        }
+        List<Integer> indices = additionalSpellCostService.validateExileAnyNumberOfCardsFromGraveyardCost(
+                gameData, player, card, cost, exileGraveyardCardIndices);
+        payGraveyardCardCost(gameData, player, card, cost, 0, indices);
+    }
+
+    /**
+     * Pays a graveyard-card cost of {@code card}'s cast through its {@link CostHandler} with the cards at {@code
+     * indices} of the caster's graveyard, which its validator accepted.
+     */
+    private <C extends CostEffect> PaidCost payGraveyardCardCost(GameData gameData, Player player, Card card, C cost,
+                                                                 int xValue, List<Integer> indices) {
+        List<Card> cards = additionalSpellCostService.graveyardCardsAt(gameData, player, indices, -1);
+        return costHandlerRegistry.handlerFor(cost).pay(CostContext.spellCast(gameData, player, card), cost, xValue,
+                CostObjects.graveyardCards(cards));
     }
 
     /** Pays a spell's random-discard additional cast cost (e.g. Sonic Burst), every card of it in one discard event. */
@@ -7060,26 +7053,21 @@ public class SpellCastingService {
         payForageCost(gameData, player, card, costs.forageCost(), selection);
         payPutCounterOnControlledCreatureCost(gameData, player, card, costs.putCounterCost(), selection.sacrificePermanentId(),
                 announcedXValue);
-        ExileCardsFromGraveyardCost exileNCardsCost = costs.exileNCardsCost();
-        if (exileNCardsCost != null && (exileNCardsCost.trackExiledPower() || exileNCardsCost.trackExiledManaValue())) {
-            additionalSpellCostService.validateExileNCardsFromGraveyardCost(
-                    gameData, player, card, exileNCardsCost, selection.exileGraveyardCardIndices(), -1);
-            Card exiled = gameData.playerGraveyards.get(player.getId())
-                    .get(selection.exileGraveyardCardIndices().getFirst());
-            if (exileNCardsCost.trackExiledPower()) {
-                exiledCostPayment = new ExiledCostPayment(exiled.getId(), exiled);
-                Integer exiledPower = gameQueryService.getEffectiveCardPower(gameData, exiled);
-                resolvedXValue = exiledPower == null ? 0 : exiledPower;
-            } else {
-                resolvedXValue = gameData.manaValueOf(exiled);
-            }
-        }
         payPutOpponentOwnedExiledCardIntoGraveyardCost(gameData, player, card,
                 costs.putOpponentOwnedExiledCardIntoGraveyardCost(), selection.chosenObjectId());
         resolvedXValue = payExileXCardsFromGraveyardCost(gameData, player, card, costs.exileXCardsCost(), selection.exileGraveyardCardIndices(), resolvedXValue);
         payCollectEvidenceCost(gameData, player, card, costs.collectEvidenceCost(),
                 selection.exileGraveyardCardIndices(), collectEvidenceMinimumManaValue);
-        payExileNCardsFromGraveyardCost(gameData, player, card, costs.exileNCardsCost(), selection.exileGraveyardCardIndices());
+        PaidCost exiledNCards = payExileNCardsFromGraveyardCost(gameData, player, card, costs.exileNCardsCost(),
+                selection.exileGraveyardCardIndices());
+        if (costs.exileNCardsCost() != null && exiledNCards.xValue() != null) {
+            // One card from the graveyard sets the spell's X: its power (as it last existed there) or its mana value.
+            if (costs.exileNCardsCost().trackExiledPower()) {
+                Card exiled = exiledNCards.lastCard();
+                exiledCostPayment = new ExiledCostPayment(exiled.getId(), exiled);
+            }
+            resolvedXValue = exiledNCards.xValue();
+        }
         List<UUID> delvedCardIds = payDelveCost(
                 gameData, player, card, costs.delveCost(), selection.exileGraveyardCardIndices());
         payExileAnyNumberOfCardsFromHandCost(gameData, player, card,
@@ -7159,17 +7147,8 @@ public class SpellCastingService {
         }
         ExiledCardEntry exiledCard = additionalSpellCostService
                 .validatePutOpponentOwnedExiledCardIntoGraveyardCost(gameData, player, card, exiledCardId);
-        if (!gameData.removeFromExile(exiledCardId)) {
-            throw new IllegalStateException("Card is no longer in exile");
-        }
-        graveyardService.addCardToGraveyard(gameData, exiledCard.ownerId(), exiledCard.card(), Zone.EXILE);
-        gameLogService.append(gameData, GameLog.builder()
-                .text(player.getUsername() + " puts ")
-                .card(exiledCard.card())
-                .text(" into its owner's graveyard as an additional cost to cast ")
-                .card(card)
-                .text(".")
-                .build());
+        costHandlerRegistry.handlerFor(cost).pay(CostContext.spellCast(gameData, player, card), cost, 0,
+                CostObjects.exiledCards(List.of(exiledCard.card())));
     }
 
     private BeheldCardPayment payBeholdCost(GameData gameData, Player player, Card card,
@@ -9231,34 +9210,9 @@ public class SpellCastingService {
                                                  ExileCardsFromGraveyardCost cost, List<Integer> selectedIndices, int resolvedXValue) {
         if (cost == null) return resolvedXValue;
         // A cast naming no card for the cost exiles none (X = 0)
-        List<Integer> exileGraveyardCardIndices = selectedIndices == null ? List.of() : selectedIndices;
-        additionalSpellCostService.validateExileXCardsFromGraveyardCost(gameData, player, card, cost, exileGraveyardCardIndices);
-        UUID playerId = player.getId();
-        List<Card> graveyard = gameData.playerGraveyards.get(playerId);
-        // Remove in descending index order so earlier indices remain valid
-        List<Integer> sortedDescending = exileGraveyardCardIndices.stream().sorted(java.util.Comparator.reverseOrder()).toList();
-        List<Card> exiledCards = new ArrayList<>();
-        graveyardService.beginGraveyardLeaveBatch(gameData);
-        try {
-            for (int idx : sortedDescending) {
-                Card exiledCard = graveyard.remove(idx);
-                graveyardService.notifyCardsExiledFromGraveyard(gameData, playerId, exiledCard);
-                exiledCards.add(exiledCard);
-            }
-            for (Card exiledCard : exiledCards) {
-                gameData.addToExile(playerId, exiledCard);
-                gameLogService.append(gameData, GameLog.builder()
-                        .text(player.getUsername() + " exiles ")
-                        .card(exiledCard)
-                        .text(" from graveyard for ")
-                        .card(card)
-                        .text(".")
-                        .build());
-            }
-        } finally {
-            graveyardService.endGraveyardLeaveBatch(gameData);
-        }
-        return exiledCards.size();
+        List<Integer> indices = selectedIndices == null ? List.of() : selectedIndices;
+        additionalSpellCostService.validateExileXCardsFromGraveyardCost(gameData, player, card, cost, indices);
+        return payGraveyardCardCost(gameData, player, card, cost, indices.size(), indices).xValue();
     }
 
     private void payCollectEvidenceCost(GameData gameData, Player player, Card card,
@@ -9279,34 +9233,7 @@ public class SpellCastingService {
                 : cost.minimumManaValue();
         additionalSpellCostService.validateCollectEvidenceCost(
                 gameData, player, card, cost, exileGraveyardCardIndices, minimumManaValue);
-        UUID playerId = player.getId();
-        List<Card> graveyard = gameData.playerGraveyards.get(playerId);
-        List<Integer> sortedDescending = exileGraveyardCardIndices.stream()
-                .sorted(java.util.Comparator.reverseOrder()).toList();
-        List<Card> exiledCards = new ArrayList<>();
-        graveyardService.beginGraveyardLeaveBatch(gameData);
-        try {
-            for (int idx : sortedDescending) {
-                Card exiledCard = graveyard.remove(idx);
-                graveyardService.notifyCardsExiledFromGraveyard(gameData, playerId, exiledCard);
-                exiledCards.add(exiledCard);
-            }
-            for (Card exiledCard : exiledCards) {
-                gameData.addToExile(playerId, exiledCard);
-                gameLogService.append(gameData, GameLog.builder()
-                        .text(player.getUsername() + " exiles ")
-                        .card(exiledCard)
-                        .text(" from graveyard for ")
-                        .card(card)
-                        .text(".")
-                        .build());
-            }
-        } finally {
-            graveyardService.endGraveyardLeaveBatch(gameData);
-        }
-        if (cost.triggersCollectEvidence()) {
-            ActionEvents.evidenceCollected(gameData, playerId);
-        }
+        payGraveyardCardCost(gameData, player, card, cost, minimumManaValue, exileGraveyardCardIndices);
     }
 
     private int requireResolvedCollectEvidenceMinimum(Integer resolvedMinimum, Card card) {
@@ -9316,35 +9243,12 @@ public class SpellCastingService {
         return resolvedMinimum;
     }
 
-    private void payExileNCardsFromGraveyardCost(GameData gameData, Player player, Card card,
-                                                  ExileCardsFromGraveyardCost cost, List<Integer> exileGraveyardCardIndices) {
-        if (cost == null) return;
+    private PaidCost payExileNCardsFromGraveyardCost(GameData gameData, Player player, Card card,
+                                                     ExileCardsFromGraveyardCost cost,
+                                                     List<Integer> exileGraveyardCardIndices) {
+        if (cost == null) return PaidCost.NOTHING;
         additionalSpellCostService.validateExileNCardsFromGraveyardCost(gameData, player, card, cost, exileGraveyardCardIndices, -1);
-        UUID playerId = player.getId();
-        List<Card> graveyard = gameData.playerGraveyards.get(playerId);
-        // Remove in descending index order so earlier indices remain valid
-        List<Integer> sortedDescending = exileGraveyardCardIndices.stream().sorted(java.util.Comparator.reverseOrder()).toList();
-        List<Card> exiledCards = new ArrayList<>();
-        graveyardService.beginGraveyardLeaveBatch(gameData);
-        try {
-            for (int idx : sortedDescending) {
-                Card exiledCard = graveyard.remove(idx);
-                graveyardService.notifyCardsExiledFromGraveyard(gameData, playerId, exiledCard);
-                exiledCards.add(exiledCard);
-            }
-            for (Card exiledCard : exiledCards) {
-                gameData.addToExile(playerId, exiledCard);
-                gameLogService.append(gameData, GameLog.builder()
-                        .text(player.getUsername() + " exiles ")
-                        .card(exiledCard)
-                        .text(" from graveyard for ")
-                        .card(card)
-                        .text(".")
-                        .build());
-            }
-        } finally {
-            graveyardService.endGraveyardLeaveBatch(gameData);
-        }
+        return payGraveyardCardCost(gameData, player, card, cost, 0, exileGraveyardCardIndices);
     }
 
     private void payRepeatableGraveyardExileCost(
@@ -9600,31 +9504,11 @@ public class SpellCastingService {
 
         validateFlashbackGraveyardExileCost(gameData, player, card, sourceGraveyard, sourceGraveyardIndex,
                 flashbackOpt, xValue, exileGraveyardCardIndices);
-        UUID playerId = player.getId();
-        List<Card> graveyard = gameData.playerGraveyards.get(playerId);
-        List<Integer> sortedDescending = exileGraveyardCardIndices.stream()
-                .sorted(java.util.Comparator.reverseOrder()).toList();
-        List<Card> exiledCards = new ArrayList<>();
-        graveyardService.beginGraveyardLeaveBatch(gameData);
-        try {
-            for (int index : sortedDescending) {
-                Card exiledCard = graveyard.remove(index);
-                graveyardService.notifyCardsExiledFromGraveyard(gameData, playerId, exiledCard);
-                exiledCards.add(exiledCard);
-            }
-            for (Card exiledCard : exiledCards) {
-                gameData.addToExile(playerId, exiledCard);
-                gameLogService.append(gameData, GameLog.builder()
-                        .text(player.getUsername() + " exiles ")
-                        .card(exiledCard)
-                        .text(" from graveyard for the flashback cost of ")
-                        .card(card)
-                        .text(".")
-                        .build());
-            }
-        } finally {
-            graveyardService.endGraveyardLeaveBatch(gameData);
-        }
+        // The flashback cost's cards are named against the graveyard the spell is cast from, without the spell.
+        List<Card> cards = additionalSpellCostService.graveyardCardsAt(gameData, player, exileGraveyardCardIndices,
+                -1);
+        graveyardCardPaymentSupport.exile(CostContext.spellCast(gameData, player, card), cards,
+                line -> line.text(" for the flashback cost of ").card(card).text("."));
     }
 
     private List<UUID> payDelveCost(GameData gameData, Player player, Card card, DelveCost cost,
@@ -9641,30 +9525,10 @@ public class SpellCastingService {
         if (indices.contains(excludedGraveyardIndex)) {
             throw new IllegalStateException("The card being cast cannot be exiled for delve");
         }
-        UUID playerId = player.getId();
-        List<Card> graveyard = gameData.playerGraveyards.get(playerId);
-        List<Integer> sortedDescending = indices.stream().sorted(java.util.Comparator.reverseOrder()).toList();
-        List<Card> exiledCards = new ArrayList<>();
-        graveyardService.beginGraveyardLeaveBatch(gameData);
-        try {
-            for (int idx : sortedDescending) {
-                Card exiledCard = graveyard.remove(idx);
-                graveyardService.notifyCardsExiledFromGraveyard(gameData, playerId, exiledCard);
-                exiledCards.add(exiledCard);
-            }
-            for (Card exiledCard : exiledCards) {
-                gameData.addToExile(playerId, exiledCard, card.getId());
-                gameLogService.append(gameData, GameLog.builder()
-                        .text(player.getUsername() + " exiles ")
-                        .card(exiledCard)
-                        .text(" from graveyard for delve on ")
-                        .card(card)
-                        .text(".")
-                        .build());
-            }
-        } finally {
-            graveyardService.endGraveyardLeaveBatch(gameData);
-        }
+        List<Card> exiledCards = graveyardCardPaymentSupport.exileLinkedToSpell(
+                CostContext.spellCast(gameData, player, card),
+                additionalSpellCostService.graveyardCardsAt(gameData, player, indices, -1),
+                line -> line.text(" for delve on ").card(card).text("."));
         return exiledCards.stream().map(Card::getId).toList();
     }
 
@@ -14719,29 +14583,10 @@ public class SpellCastingService {
         if (count <= 0) {
             return;
         }
-        UUID playerId = player.getId();
-        List<Card> graveyard = gameData.playerGraveyards.get(playerId);
-        List<Card> exiledCards = new ArrayList<>();
-        graveyardService.beginGraveyardLeaveBatch(gameData);
-        try {
-            for (int i = 0; i < count; i++) {
-                Card exiledCard = graveyard.remove(0);
-                exiledCards.add(exiledCard);
-                graveyardService.notifyCardsExiledFromGraveyard(gameData, playerId, exiledCard);
-            }
-            for (Card exiledCard : exiledCards) {
-                gameData.addToExile(playerId, exiledCard);
-                gameLogService.append(gameData, GameLog.builder()
-                        .text(player.getUsername() + " exiles ")
-                        .card(exiledCard)
-                        .text(" from graveyard to splice onto ")
-                        .card(hostSpell)
-                        .text(".")
-                        .build());
-            }
-        } finally {
-            graveyardService.endGraveyardLeaveBatch(gameData);
-        }
+        List<Card> graveyard = gameData.playerGraveyards.get(player.getId());
+        graveyardCardPaymentSupport.exile(CostContext.spellCast(gameData, player, hostSpell),
+                List.copyOf(graveyard.subList(0, count)),
+                line -> line.text(" to splice onto ").card(hostSpell).text("."));
     }
 
     /**
@@ -15368,30 +15213,10 @@ public class SpellCastingService {
         payGraveyardDiscardCosts(gameData, player, card, graveyardCast.additionalCosts(),
                 discardHandCardIndex, discardHandCardIndices);
         if (exileCost != null) {
-            List<Card> graveyard = gameData.playerGraveyards.get(playerId);
-            List<Integer> sortedDescending = exileGraveyardCardIndices.stream()
-                    .sorted(java.util.Comparator.reverseOrder()).toList();
-            List<Card> exiledCards = new ArrayList<>();
-            graveyardService.beginGraveyardLeaveBatch(gameData);
-            try {
-                for (int index : sortedDescending) {
-                    Card exiledCard = graveyard.remove(index);
-                    graveyardService.notifyCardsExiledFromGraveyard(gameData, playerId, exiledCard);
-                    exiledCards.add(exiledCard);
-                }
-                for (Card exiledCard : exiledCards) {
-                    gameData.addToExile(playerId, exiledCard);
-                    gameLogService.append(gameData, GameLog.builder()
-                            .text(player.getUsername() + " exiles ")
-                            .card(exiledCard)
-                            .text(" from graveyard to cast ")
-                            .card(card)
-                            .text(" from the graveyard.")
-                            .build());
-                }
-            } finally {
-                graveyardService.endGraveyardLeaveBatch(gameData);
-            }
+            List<Card> exiledCards = graveyardCardPaymentSupport.exile(
+                    CostContext.spellCast(gameData, player, card),
+                    additionalSpellCostService.graveyardCardsAt(gameData, player, exileGraveyardCardIndices, -1),
+                    line -> line.text(" to cast ").card(card).text(" from the graveyard."));
             return exiledCards.stream().map(Card::getId).toList();
         }
         return List.of();

@@ -99,7 +99,7 @@ class RedemptorDreadnoughtTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreatureWithMultipleGraveyardExile(player1, 0, List.of(0)))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("must match the additional cost");
+                .hasMessageContaining("Must exile matching cards from your graveyard");
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(noncreature);
     }
 

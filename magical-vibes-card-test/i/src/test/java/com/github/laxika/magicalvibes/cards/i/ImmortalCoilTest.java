@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.cards.a.AttunedHunter;
 import com.github.laxika.magicalvibes.cards.b.Blightning;
 import com.github.laxika.magicalvibes.cards.c.CylianElf;
 import com.github.laxika.magicalvibes.cards.r.ResoundingThunder;
@@ -19,7 +20,7 @@ import java.util.Set;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({ImmortalCoil.class, CylianElf.class, ResoundingThunder.class, Blightning.class})
+@CardUsed({ImmortalCoil.class, AttunedHunter.class, CylianElf.class, ResoundingThunder.class, Blightning.class})
 class ImmortalCoilTest extends BaseCardTest {
 
     @Test
@@ -44,6 +45,27 @@ class ImmortalCoilTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(handSizeBefore + 1);
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(1);
         assertThat(gd.getPlayerExiledCards(player1.getId())).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("The two cards exiled for the ability leave the graveyard together, and the trigger goes above the ability")
+    void exiledCardsLeaveGraveyardAsOneEvent() {
+        harness.addToBattlefield(player1, new ImmortalCoil());
+        harness.addToBattlefield(player1, new AttunedHunter());
+        harness.setGraveyard(player1, List.of(new CylianElf(), new CylianElf(), new CylianElf()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.handleMultipleCardsChosen(player1, gd.playerGraveyards.get(player1.getId()).stream()
+                .limit(2)
+                .map(Card::getId)
+                .toList());
+
+        assertThat(gd.stack).hasSize(2);
+        assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Immortal Coil");
+        assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Attuned Hunter");
     }
 
     @Test

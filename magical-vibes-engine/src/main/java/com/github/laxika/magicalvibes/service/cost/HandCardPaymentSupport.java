@@ -56,32 +56,6 @@ public class HandCardPaymentSupport {
     }
 
     /**
-     * A support that answers which hand cards could pay a cost ({@link #handCards}, {@link #canDiscard}) but can't pay
-     * one, for a service built outside Spring that only asks (an isolated {@code AdditionalSpellCostService}).
-     */
-    public static HandCardPaymentSupport forQueries(PredicateEvaluationService predicateEvaluationService,
-                                                    GameQueryService gameQueryService) {
-        return new HandCardPaymentSupport(null, null, null, predicateEvaluationService, gameQueryService, null);
-    }
-
-    /**
-     * The hand-card cost handlers over a {@link #forQueries} support: they answer {@code canPay}, {@code candidates}
-     * and {@code validate}, and can't pay.
-     */
-    public static CostHandlerRegistry queryHandlers(PredicateEvaluationService predicateEvaluationService,
-                                                    GameQueryService gameQueryService) {
-        return handlers(forQueries(predicateEvaluationService, gameQueryService));
-    }
-
-    /** A registry of the hand-card cost handlers over {@code support}, for a service built outside Spring. */
-    public static CostHandlerRegistry handlers(HandCardPaymentSupport support) {
-        return new CostHandlerRegistry(List.of(new DiscardCardTypeCostHandler(support),
-                new DiscardXCardsCostHandler(support), new ExileCardFromHandCostHandler(support),
-                new PutCardFromHandOnTopOfLibraryCostHandler(support), new DiscardLastDrawnCardCostHandler(support),
-                new DiscardRandomCardCostHandler(support), new DiscardHandCostHandler(support)));
-    }
-
-    /**
      * The payer's hand cards that could pay a cost, in hand order: never the spell being cast (it leaves the hand
      * before its costs are paid, CR 601.2a), and only those matching {@code predicate} ({@code null}: any card).
      */

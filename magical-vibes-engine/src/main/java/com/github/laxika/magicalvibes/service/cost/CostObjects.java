@@ -6,19 +6,26 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * The objects chosen to pay one cost, named by identity: the permanents, the hand cards and the graveyard cards. A
- * caller that was given indices (a cast's {@code CostPayment}, a prompt's answer) turns them into the cards before it
- * asks a {@link CostHandler}, so a cost paid earlier that moved cards can't shift what a later one pays. A {@code null}
- * list is empty; the lists are unmodifiable copies.
+ * The objects chosen to pay one cost, named by identity: the permanents, the hand cards, the graveyard cards and the
+ * exiled cards. A caller that was given indices (a cast's {@code CostPayment}, a prompt's answer) turns them into the
+ * cards before it asks a {@link CostHandler}, so a cost paid earlier that moved cards can't shift what a later one pays.
+ * A {@code null} list is empty; the lists are unmodifiable copies.
  */
-public record CostObjects(List<UUID> permanentIds, List<Card> handCards, List<Card> graveyardCards) {
+public record CostObjects(List<UUID> permanentIds, List<Card> handCards, List<Card> graveyardCards,
+                          List<Card> exiledCards) {
 
-    public static final CostObjects NONE = new CostObjects(List.of(), List.of(), List.of());
+    public static final CostObjects NONE = new CostObjects(List.of(), List.of(), List.of(), List.of());
 
     public CostObjects {
         permanentIds = permanentIds == null ? List.of() : List.copyOf(permanentIds);
         handCards = handCards == null ? List.of() : List.copyOf(handCards);
         graveyardCards = graveyardCards == null ? List.of() : List.copyOf(graveyardCards);
+        exiledCards = exiledCards == null ? List.of() : List.copyOf(exiledCards);
+    }
+
+    /** The permanents, hand cards and graveyard cards named, no exiled card. */
+    public CostObjects(List<UUID> permanentIds, List<Card> handCards, List<Card> graveyardCards) {
+        this(permanentIds, handCards, graveyardCards, List.of());
     }
 
     /** The permanents {@code permanentIds}. */
@@ -36,8 +43,13 @@ public record CostObjects(List<UUID> permanentIds, List<Card> handCards, List<Ca
         return new CostObjects(List.of(), List.of(), cards);
     }
 
+    /** The exiled cards {@code cards}. */
+    public static CostObjects exiledCards(List<Card> cards) {
+        return new CostObjects(List.of(), List.of(), List.of(), cards);
+    }
+
     /** Whether no object is named. */
     public boolean isEmpty() {
-        return permanentIds.isEmpty() && handCards.isEmpty() && graveyardCards.isEmpty();
+        return permanentIds.isEmpty() && handCards.isEmpty() && graveyardCards.isEmpty() && exiledCards.isEmpty();
     }
 }

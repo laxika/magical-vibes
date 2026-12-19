@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.effect.cost;
 
 import com.github.laxika.magicalvibes.service.GameActionException;
-import com.github.laxika.magicalvibes.service.cost.HandCardPaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.CostObjects;
 import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
 import com.github.laxika.magicalvibes.service.cost.CostHandler;
@@ -168,26 +167,26 @@ public class AdditionalSpellCostService {
     @Autowired
     @Lazy
     private ManaSpendRules manaSpendRules;
-    /**
-     * The handlers that judge this service's hand-card costs: Spring's registry, or (for an instance built with the
-     * compatibility constructor) handlers made for queries only, which never pay ({@link #costHandlers()}).
-     */
-    @Autowired(required = false)
+    /** The handlers that judge the costs that have one. */
+    @Autowired
     @Lazy
     private CostHandlerRegistry costHandlerRegistry;
 
     /**
-     * Compatibility constructor for isolated additional-cost queries without a casting-cost service. Without an amount
-     * evaluator, a life cost reads only a fixed amount.
+     * Compatibility constructor for isolated additional-cost queries without a casting-cost service, judging the costs
+     * that have a handler through {@code costHandlerRegistry} (the application's, or one a test builds). Without an
+     * amount evaluator, a life cost reads only a fixed amount.
      */
     public AdditionalSpellCostService(GameQueryService gameQueryService,
-                                      PredicateEvaluationService predicateEvaluationService) {
+                                      PredicateEvaluationService predicateEvaluationService,
+                                      CostHandlerRegistry costHandlerRegistry) {
         this(gameQueryService, predicateEvaluationService, null, null);
+        this.costHandlerRegistry = costHandlerRegistry;
     }
 
     private CostHandlerRegistry costHandlers() {
         if (costHandlerRegistry == null) {
-            costHandlerRegistry = HandCardPaymentSupport.queryHandlers(predicateEvaluationService, gameQueryService);
+            throw new IllegalStateException("No cost handler registry to judge a cost with");
         }
         return costHandlerRegistry;
     }
@@ -1126,20 +1125,14 @@ public class AdditionalSpellCostService {
                 if (!includeFlashbackOnlyCosts && cost.onlyFromGraveyard()) {
                     return true;
                 }
-                long matchingCount = graveyard.stream()
-                        .filter(c -> (cost.requiredType() == null || c.hasType(cost.requiredType()))
-                                && (cost.predicate() == null
-                                || predicateEvaluationService.matchesCardPredicate(c, cost.predicate(), null, gameData)))
-                        .count();
-                if (matchingCount < cost.count()) return false;
+                if (!handlerCanPay(gameData, playerId, card, cost, 0)) return false;
             }
-            case PutOpponentOwnedExiledCardIntoGraveyardCost ignored -> {
-                if (gameData.exiledCards.stream().noneMatch(exiled ->
-                        gameData.playerIds.contains(exiled.ownerId())
-                                && !playerId.equals(exiled.ownerId()))) return false;
+            case PutOpponentOwnedExiledCardIntoGraveyardCost cost -> {
+                if (!handlerCanPay(gameData, playerId, card, cost, 0)) return false;
             }
+            // An X-form cast names its cards; the spell is cast only with at least one to name.
             case ExileCardsFromGraveyardCost cost when cost.xForm() -> {
-                if (graveyard.stream().noneMatch(c -> cost.requiredType() == null || c.hasType(cost.requiredType()))) return false;
+                if (!handlerCanPay(gameData, playerId, card, cost, 1)) return false;
             }
             case ExileCardFromHandCost cost when cost.exactCount() -> throw new IllegalStateException(
                     "Exiling an exact number of cards from hand is an activated ability's cost only");
@@ -1148,10 +1141,9 @@ public class AdditionalSpellCostService {
             // Exiling "any number of" graveyard cards is payable with zero, so it never blocks a cast.
             case ExileCardsFromGraveyardCost ignored -> { }
             case CollectEvidenceCost cost -> {
-                if (!cost.optional() && graveyard.stream()
-                        .filter(cardInGraveyard -> matchesCollectEvidenceCard(gameData, cardInGraveyard, cost))
-                        .mapToInt(cardInGraveyard -> collectEvidenceValue(gameData, cardInGraveyard, cost)).sum()
-                        < cost.minimumManaValue()) return false;
+                if (!cost.optional() && !handlerCanPay(gameData, playerId, card, cost, cost.minimumManaValue())) {
+                    return false;
+                }
             }
             case DiscardCardTypeCost cost -> {
                 if (!costHandlers().handlerFor(cost).canPay(castContext(gameData, playerId, card), cost, 0)) {
@@ -2692,10 +2684,9 @@ public class AdditionalSpellCostService {
                             && entry.card().hasType(CardType.CREATURE)
                             && gameData.isWarpedExileStay(entry.card().getId()))
                     .map(entry -> entry.card().getId()).toList();
-            case PutOpponentOwnedExiledCardIntoGraveyardCost ignored -> gameData.exiledCards.stream()
-                    .filter(entry -> gameData.playerIds.contains(entry.ownerId())
-                            && !playerId.equals(entry.ownerId()))
-                    .map(entry -> entry.card().getId()).toList();
+            case PutOpponentOwnedExiledCardIntoGraveyardCost exile -> costHandlers().handlerFor(exile)
+                    .candidates(castContext(gameData, playerId, null), exile, 0).exiledCards().stream()
+                    .map(Card::getId).toList();
             default -> List.of();
         };
     }
@@ -2713,12 +2704,10 @@ public class AdditionalSpellCostService {
         List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
         Predicate<Card> notCast = card -> !card.getId().equals(castCardId);
         return switch (cost) {
-            case ExileCardsFromGraveyardCost exile -> graveyard.stream().filter(notCast)
-                    .filter(card -> (exile.requiredType() == null || card.hasType(exile.requiredType()))
-                            && (exile.predicate() == null || predicateEvaluationService.matchesCardPredicate(card,
-                            exile.predicate(), null, gameData))).toList();
-            case CollectEvidenceCost evidence -> graveyard.stream().filter(notCast)
-                    .filter(card -> matchesCollectEvidenceCard(gameData, card, evidence)).toList();
+            case ExileCardsFromGraveyardCost exile -> graveyardCostCandidates(gameData, playerId, castCardId, exile,
+                    notCast);
+            case CollectEvidenceCost evidence -> graveyardCostCandidates(gameData, playerId, castCardId, evidence,
+                    notCast);
             case ForageCost ignored -> graveyard.stream().filter(notCast).toList();
             case DiscardCardTypeCost discard -> handCostCandidates(gameData, playerId, castCardId, discard);
             case DiscardXCardsCost discard -> handMatching(gameData, hand, notCast, discard.predicate());
@@ -2730,6 +2719,25 @@ public class AdditionalSpellCostService {
                     .filter(card -> card.hasType(CardType.CREATURE)).toList();
             default -> List.of();
         };
+    }
+
+    /**
+     * The graveyard cards {@code cost}'s {@link CostHandler} offers for the cast of the card {@code castCardId}, which is
+     * never one of them.
+     */
+    private <C extends CostEffect> List<Card> graveyardCostCandidates(GameData gameData, UUID playerId,
+                                                                      UUID castCardId, C cost,
+                                                                      Predicate<Card> notCast) {
+        Card castCard = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
+                .filter(card -> card.getId().equals(castCardId)).findFirst().orElse(null);
+        return costHandlers().handlerFor(cost).candidates(castContext(gameData, playerId, castCard), cost, 0)
+                .graveyardCards().stream().filter(notCast).toList();
+    }
+
+    /** Whether {@code cost}'s {@link CostHandler} could pay it for the cast of {@code card} with {@code xValue}. */
+    private <C extends CostEffect> boolean handlerCanPay(GameData gameData, UUID playerId, Card card, C cost,
+                                                         int xValue) {
+        return costHandlers().handlerFor(cost).canPay(castContext(gameData, playerId, card), cost, xValue);
     }
 
     /** The hand cards {@code cost}'s {@link CostHandler} offers for the cast of the card {@code castCardId}. */
@@ -2916,19 +2924,13 @@ public class AdditionalSpellCostService {
                 || !gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, creature));
     }
 
-    /** Validates the selected opponent-owned exiled card without mutating anything. */
+    /** Validates the selected opponent-owned exiled card without mutating anything; returns its exile entry. */
     public ExiledCardEntry validatePutOpponentOwnedExiledCardIntoGraveyardCost(
             GameData gameData, Player player, Card card, UUID exiledCardId) {
-        if (exiledCardId == null) {
-            throw new IllegalStateException("Must put a card an opponent owns from exile into its owner's graveyard to cast "
-                    + card.getName());
-        }
-        ExiledCardEntry exiledCard = gameData.findExiledCard(exiledCardId);
-        if (exiledCard == null || !gameData.playerIds.contains(exiledCard.ownerId())
-                || player.getId().equals(exiledCard.ownerId())) {
-            throw new IllegalStateException("Must put a card an opponent owns from exile into its owner's graveyard to cast "
-                    + card.getName());
-        }
+        ExiledCardEntry exiledCard = exiledCardId == null ? null : gameData.findExiledCard(exiledCardId);
+        PutOpponentOwnedExiledCardIntoGraveyardCost cost = new PutOpponentOwnedExiledCardIntoGraveyardCost();
+        costHandlers().handlerFor(cost).validate(castContext(gameData, player, card), cost, 0,
+                CostObjects.exiledCards(exiledCard == null ? List.of() : List.of(exiledCard.card())));
         return exiledCard;
     }
 
@@ -2942,29 +2944,40 @@ public class AdditionalSpellCostService {
                                                       ExileCardsFromGraveyardCost cost,
                                                       List<Integer> selectedIndices,
                                                       Integer announcedXValue) {
-        List<Card> graveyard = gameData.playerGraveyards.get(player.getId());
         // A cast naming no card for the cost exiles none: X is then 0, a legal payment
-        List<Integer> exileGraveyardCardIndices = selectedIndices == null ? List.of() : selectedIndices;
+        List<Integer> indices = selectedIndices == null ? List.of() : selectedIndices;
         if (announcedXValue != null && gameData.manaCostOf(card) != null && gameData.manaCostOf(card).hasX()
-                && exileGraveyardCardIndices.size() != announcedXValue) {
+                && indices.size() != announcedXValue) {
             throw new IllegalStateException("Must exile exactly " + announcedXValue
                     + " cards from your graveyard to cast " + card.getName());
         }
-        if (graveyard == null && !exileGraveyardCardIndices.isEmpty()) {
-            throw new IllegalStateException("No cards in graveyard to exile");
-        }
-        if (exileGraveyardCardIndices.stream().distinct().count() != exileGraveyardCardIndices.size()) {
+        List<Card> cards = graveyardCardsAt(gameData, player, indices, -1);
+        costHandlers().handlerFor(cost).validate(castContext(gameData, player, card), cost, cards.size(),
+                CostObjects.graveyardCards(cards));
+    }
+
+    /**
+     * The cards at {@code indices} of {@code player}'s graveyard, each index counted without the card at
+     * {@code excludedGraveyardIndex} (the spell cast from there, which will have left it by payment time; negative for
+     * none); the conversion a graveyard cost's handler is asked with.
+     *
+     * @throws IllegalStateException for a repeated or out-of-range index
+     */
+    public List<Card> graveyardCardsAt(GameData gameData, Player player, List<Integer> indices,
+                                       int excludedGraveyardIndex) {
+        List<Card> graveyard = gameData.playerGraveyards.getOrDefault(player.getId(), List.of());
+        int effectiveSize = graveyard.size() - (excludedGraveyardIndex >= 0 ? 1 : 0);
+        if (indices.stream().distinct().count() != indices.size()) {
             throw new IllegalStateException("Duplicate graveyard card indices");
         }
-        for (int idx : exileGraveyardCardIndices) {
-            if (idx < 0 || idx >= graveyard.size()) {
+        List<Card> cards = new ArrayList<>();
+        for (int idx : indices) {
+            if (idx < 0 || idx >= effectiveSize) {
                 throw new IllegalStateException("Invalid graveyard card index: " + idx);
             }
-            if (cost.requiredType() != null && !graveyard.get(idx).hasType(cost.requiredType())) {
-                throw new IllegalStateException("Must exile " + cost.requiredType().name().toLowerCase()
-                        + " cards from your graveyard to cast " + card.getName());
-            }
+            cards.add(graveyard.get(excludedGraveyardIndex >= 0 && idx >= excludedGraveyardIndex ? idx + 1 : idx));
         }
+        return cards;
     }
 
     /** Validates the selected cards for a collect-evidence additional cast cost. */
@@ -2980,41 +2993,9 @@ public class AdditionalSpellCostService {
                                             CollectEvidenceCost cost,
                                             List<Integer> exileGraveyardCardIndices,
                                             int minimumManaValue) {
-        List<Integer> indices = exileGraveyardCardIndices == null
-                ? List.of() : exileGraveyardCardIndices;
-        List<Card> graveyard = gameData.playerGraveyards.getOrDefault(player.getId(), List.of());
-        if (indices.stream().distinct().count() != indices.size()) {
-            throw new IllegalStateException("Duplicate graveyard card indices for " + card.getName());
-        }
-        int totalManaValue = 0;
-        for (int idx : indices) {
-            if (idx < 0 || idx >= graveyard.size()) {
-                throw new IllegalStateException("Invalid graveyard card index: " + idx);
-            }
-            Card selected = graveyard.get(idx);
-            if (!matchesCollectEvidenceCard(gameData, selected, cost)) {
-                throw new IllegalStateException("Selected card cannot be used to collect evidence for "
-                        + card.getName());
-            }
-            totalManaValue += collectEvidenceValue(gameData, selected, cost);
-        }
-        if (totalManaValue < minimumManaValue) {
-            throw new IllegalStateException("Must collect evidence " + minimumManaValue
-                    + " to cast " + card.getName());
-        }
-    }
-
-    private boolean matchesCollectEvidenceCard(GameData gameData, Card card, CollectEvidenceCost cost) {
-        return cost.cardFilter() == null
-                || predicateEvaluationService.matchesCardPredicate(card, cost.cardFilter(), null, gameData);
-    }
-
-    private int collectEvidenceValue(GameData gameData, Card card, CollectEvidenceCost cost) {
-        if (cost.manaSymbolColor() == null) {
-            return gameData.manaValueOf(card);
-        }
-        ManaCost manaCost = gameData.manaCostOf(card);
-        return manaCost == null ? 0 : manaCost.countColorSymbols(cost.manaSymbolColor());
+        List<Integer> indices = exileGraveyardCardIndices == null ? List.of() : exileGraveyardCardIndices;
+        costHandlers().handlerFor(cost).validate(castContext(gameData, player, card), cost, minimumManaValue,
+                CostObjects.graveyardCards(graveyardCardsAt(gameData, player, indices, -1)));
     }
 
     public int resolveCollectEvidenceMinimumManaValue(GameData gameData, CollectEvidenceCost cost,
@@ -3057,34 +3038,14 @@ public class AdditionalSpellCostService {
     public void validateExileNCardsFromGraveyardCost(GameData gameData, Player player, Card card,
                                                      ExileCardsFromGraveyardCost cost, List<Integer> exileGraveyardCardIndices,
                                                      int excludedGraveyardIndex) {
-        List<Card> graveyard = gameData.playerGraveyards.get(player.getId());
-        int effectiveSize = graveyard == null ? 0 : graveyard.size() - (excludedGraveyardIndex >= 0 ? 1 : 0);
         if (exileGraveyardCardIndices == null || exileGraveyardCardIndices.size() != cost.count()) {
             throw new IllegalStateException("Must exile exactly " + cost.count() + " "
                     + (cost.requiredType() != null ? cost.requiredType().name().toLowerCase() + " " : "")
                     + "cards from your graveyard to cast " + card.getName());
         }
-        if (graveyard == null || effectiveSize < cost.count()) {
-            throw new IllegalStateException("Not enough cards in graveyard to exile");
-        }
-        if (exileGraveyardCardIndices.stream().distinct().count() != exileGraveyardCardIndices.size()) {
-            throw new IllegalStateException("Duplicate graveyard card indices");
-        }
-        for (int idx : exileGraveyardCardIndices) {
-            if (idx < 0 || idx >= effectiveSize) {
-                throw new IllegalStateException("Invalid graveyard card index: " + idx);
-            }
-            int actualIdx = excludedGraveyardIndex >= 0 && idx >= excludedGraveyardIndex ? idx + 1 : idx;
-            Card selected = graveyard.get(actualIdx);
-            if ((cost.requiredType() != null && !selected.hasType(cost.requiredType()))
-                    || (cost.predicate() != null
-                    && !predicateEvaluationService.matchesCardPredicate(selected, cost.predicate(), null, gameData))) {
-                String typeName = cost.requiredType() != null
-                        ? cost.requiredType().name().toLowerCase()
-                        : "matching";
-                throw new IllegalStateException("Must exile a " + typeName + " card from your graveyard");
-            }
-        }
+        costHandlers().handlerFor(cost).validate(castContext(gameData, player, card), cost, 0,
+                CostObjects.graveyardCards(graveyardCardsAt(gameData, player, exileGraveyardCardIndices,
+                        excludedGraveyardIndex)));
     }
 
     /**
@@ -3323,38 +3284,14 @@ public class AdditionalSpellCostService {
         return effectiveIndices;
     }
 
-    /** Validates the optional graveyard-card exile cost without mutating the graveyard. */
+    /** Validates the optional graveyard-card exile cost without mutating the graveyard; returns the indices. */
     public List<Integer> validateExileAnyNumberOfCardsFromGraveyardCost(
             GameData gameData, Player player, Card card, ExileCardsFromGraveyardCost cost,
             List<Integer> exileGraveyardCardIndices) {
         List<Integer> indices = exileGraveyardCardIndices != null ? exileGraveyardCardIndices : List.of();
-        if (indices.size() > cost.maxCards()) {
-            throw new IllegalStateException("Cannot exile more than " + cost.maxCards()
-                    + " card(s) for the additional cost of " + card.getName());
-        }
-        if (indices.stream().distinct().count() != indices.size()) {
-            throw new IllegalStateException("Duplicate graveyard exile indices for " + card.getName());
-        }
-        List<Card> graveyard = gameData.playerGraveyards.get(player.getId());
-        if (graveyard == null && !indices.isEmpty()) {
-            throw new IllegalStateException("Cannot exile cards from graveyard to cast " + card.getName());
-        }
-        List<Integer> effectiveIndices = new ArrayList<>();
-        for (int index : indices) {
-            if (index < 0 || index >= graveyard.size()) {
-                throw new IllegalStateException("Cannot exile that card from graveyard to cast " + card.getName());
-            }
-            Card toExile = graveyard.get(index);
-            if (toExile.getId().equals(card.getId())) {
-                throw new IllegalStateException("Cannot exile the spell itself to pay for " + card.getName());
-            }
-            if (cost.predicate() != null
-                    && !predicateEvaluationService.matchesCardPredicate(toExile, cost.predicate(), toExile.getId(), gameData)) {
-                throw new IllegalStateException("Exiled cards must match the additional cost for " + card.getName());
-            }
-            effectiveIndices.add(index);
-        }
-        return effectiveIndices;
+        costHandlers().handlerFor(cost).validate(castContext(gameData, player, card), cost, 0,
+                CostObjects.graveyardCards(graveyardCardsAt(gameData, player, indices, -1)));
+        return List.copyOf(indices);
     }
 
     /** Validates a random-discard additional cast cost without mutating the hand. */

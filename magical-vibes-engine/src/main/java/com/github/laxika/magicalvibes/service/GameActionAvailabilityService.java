@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
+import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
 import com.github.laxika.magicalvibes.service.effect.HandCastCardCharacteristicsService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -72,16 +73,21 @@ public class GameActionAvailabilityService {
         this.manaSpendRules = manaSpendRules;
     }
 
-    /** Compatibility constructor for focused service tests that predate additional-cost queries. */
+    /**
+     * Compatibility constructor for focused service tests that predate additional-cost queries: the additional costs
+     * are judged through {@code costHandlerRegistry}.
+     */
     public GameActionAvailabilityService(GameQueryService gameQueryService,
                                          ValidTargetService validTargetService,
                                          CastingCostService castingCostService,
                                          CastingPermissionService castingPermissionService,
                                          PotentialManaService potentialManaService,
                                          PredicateEvaluationService predicateEvaluationService,
-                                         AbilityActivationService abilityActivationService) {
+                                         AbilityActivationService abilityActivationService,
+                                         CostHandlerRegistry costHandlerRegistry) {
         this(gameQueryService, validTargetService, castingCostService, castingPermissionService,
-                potentialManaService, new AdditionalSpellCostService(gameQueryService, predicateEvaluationService),
+                potentialManaService, new AdditionalSpellCostService(gameQueryService, predicateEvaluationService,
+                        costHandlerRegistry),
                 predicateEvaluationService, abilityActivationService,
                 new ManaSpendRules(gameQueryService, predicateEvaluationService, castingPermissionService));
     }

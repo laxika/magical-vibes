@@ -100,6 +100,11 @@ migrate cost types in batches, most-duplicated first. Run only the touched test 
 `DiscardXCardsCost`, `ExileCardFromHandCost`, `PutCardFromHandOnTopOfLibraryCost`, `DiscardLastDrawnCardCost`) have
 handlers in `service/cost`; casts, activations and the resolution's discard-hand and random discard pay through them,
 each payment one discard event. The resolution's chosen discard still uses the shared discard prompt.
+74b: the graveyard and exile costs (`ExileCardsFromGraveyardCost`, `CollectEvidenceCost`,
+`PutCardsFromGraveyardOnBottomOfLibraryCost`, `ExileTopCardOfGraveyardCost`, `ExileSelfFromGraveyardCost`, both
+exile-to-graveyard costs) have handlers over `GraveyardCardPaymentSupport`, each payment one graveyard-leave event, and
+activations defer their triggers above the ability; delve, flashback and splice pay through the support, the
+resolution's asked exile-N through the shared graveyard prompt, and forage and craft are untouched.
 
 ---
 

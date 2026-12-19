@@ -129,9 +129,12 @@ class GameActionAvailabilityServiceTest {
         // Real casting services (with the real handler registry) over the mocked collaborators,
         // so the playable-index computation exercises the same cost/permission code paths as production.
         CostModificationSupport support = new CostModificationSupport(gameQueryService);
+        com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry costHandlerRegistry =
+                com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(null, null, null,
+                        predicateEvaluationService, gameQueryService);
         com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService additionalSpellCostService =
                 new com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService(
-                        gameQueryService, predicateEvaluationService);
+                        gameQueryService, predicateEvaluationService, costHandlerRegistry);
         CastingCostService castingCostService = new CastingCostService(
                 CostModificationTestRegistry.build(gameQueryService, predicateEvaluationService, support),
                 support, gameQueryService, predicateEvaluationService, conditionEvaluationService,
@@ -151,7 +154,7 @@ class GameActionAvailabilityServiceTest {
                 castingPermissionService,
                 new com.github.laxika.magicalvibes.service.cast.PotentialManaService(
                         gameQueryService, abilityActivationService),
-                predicateEvaluationService, abilityActivationService);
+                predicateEvaluationService, abilityActivationService, costHandlerRegistry);
         // Every player may activate every ability unless a test says otherwise.
         lenient().when(abilityActivationService.permitsActivator(any(), any(), any(), any())).thenReturn(true);
         projectionFactory = new GameViewProjectionFactory(

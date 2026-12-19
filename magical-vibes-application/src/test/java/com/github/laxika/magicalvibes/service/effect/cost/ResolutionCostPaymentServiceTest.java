@@ -105,7 +105,9 @@ class ResolutionCostPaymentServiceTest {
         gd.playerIds.add(payerId);
         gd.playerManaPools.put(payerId, new ManaPool());
         gd.playerLifeTotals.put(payerId, 5);
-        service = new ResolutionCostPaymentService(gameQueryService, lifeSupport);
+        service = new ResolutionCostPaymentService(gameQueryService, lifeSupport,
+                com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(null, null, null, null,
+                        gameQueryService));
         lenient().when(gameQueryService.removableCounterCount(any(), any(), any())).thenCallRealMethod();
         lenient().when(gameQueryService.removableCounterKinds(any(), any(), anyInt())).thenCallRealMethod();
         lenient().when(gameQueryService.removableCounterTotal(any(), any())).thenCallRealMethod();

@@ -1,0 +1,65 @@
+package com.github.laxika.magicalvibes.service.cost;
+
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfGraveyardCost;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+
+/**
+ * Pays {@link ExileTopCardOfGraveyardCost}: the payer's topmost graveyard card (of the required type, the cards above
+ * it skipped) is exiled. There is no choice; with no such card the cost can't be paid.
+ */
+@Component
+public class ExileTopCardOfGraveyardCostHandler implements CostHandler<ExileTopCardOfGraveyardCost> {
+
+    private final GraveyardCardPaymentSupport support;
+
+    public ExileTopCardOfGraveyardCostHandler(GraveyardCardPaymentSupport support) {
+        this.support = support;
+    }
+
+    @Override
+    public Class<ExileTopCardOfGraveyardCost> costType() {
+        return ExileTopCardOfGraveyardCost.class;
+    }
+
+    @Override
+    public boolean canPay(CostContext context, ExileTopCardOfGraveyardCost cost, int xValue) {
+        return top(context, cost) != null;
+    }
+
+    @Override
+    public CostObjects candidates(CostContext context, ExileTopCardOfGraveyardCost cost, int xValue) {
+        Card top = top(context, cost);
+        return top == null ? CostObjects.NONE : CostObjects.graveyardCards(List.of(top));
+    }
+
+    @Override
+    public void validate(CostContext context, ExileTopCardOfGraveyardCost cost, int xValue, CostObjects objects) {
+        if (top(context, cost) == null) {
+            throw new IllegalStateException("No card in graveyard to exile");
+        }
+    }
+
+    @Override
+    public PaidCost pay(CostContext context, ExileTopCardOfGraveyardCost cost, int xValue, CostObjects objects) {
+        Card top = top(context, cost);
+        if (top == null) {
+            throw new IllegalStateException("No card in graveyard to exile");
+        }
+        return PaidCost.ofCards(support.exile(context, List.of(top)));
+    }
+
+    /** The topmost (most recently put there) card of the payer's graveyard of the cost's type, or {@code null}. */
+    private Card top(CostContext context, ExileTopCardOfGraveyardCost cost) {
+        List<Card> graveyard = support.graveyardCards(context, context.payerId(), null);
+        for (int i = graveyard.size() - 1; i >= 0; i--) {
+            Card card = graveyard.get(i);
+            if (cost.requiredType() == null || card.hasType(cost.requiredType())) {
+                return card;
+            }
+        }
+        return null;
+    }
+}

@@ -1737,17 +1737,8 @@ public class GraveyardChoiceHandlerService {
 
         gameData.graveyardTargetOperation.cumulativeUpkeepPayment = null;
         gameData.graveyardTargetOperation.singleGraveyard = false;
-        for (UUID cardId : selectedCardIds) {
-            Card card = gameQueryService.findCardInGraveyardById(gameData, cardId);
-            UUID ownerId = gameQueryService.findGraveyardOwnerById(gameData, cardId);
-            if (card == null || ownerId == null) {
-                continue;
-            }
-            permanentRemovalService.removeCardFromGraveyardById(gameData, cardId);
-            gameData.playerDecks.get(ownerId).addLast(card);
-            gameLogService.append(gameData, GameLog.textCardText(
-                    player.getUsername() + " puts ", card, " on the bottom of its owner's library."));
-        }
+        resolutionCostPaymentService.completeSingleGraveyardLibraryBottom(gameData, player, selectedCardIds,
+                context.cardsPerPayment());
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 

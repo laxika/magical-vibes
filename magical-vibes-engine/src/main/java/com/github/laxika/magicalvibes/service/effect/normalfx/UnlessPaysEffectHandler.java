@@ -62,6 +62,7 @@ import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.WaterbendCost;
 import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -154,15 +155,16 @@ public class UnlessPaysEffectHandler implements NormalEffectHandlerBean {
     }
 
     /**
-     * A handler outside a Spring context, paying through a {@link ResolutionCostPaymentService} of its own: that one
-     * counts only the mana in the payer's pool, as it has no mana abilities to look at.
+     * A handler outside a Spring context, paying through a {@link ResolutionCostPaymentService} of its own, which pays
+     * the costs that have a handler through {@code costHandlerRegistry}: that one counts only the mana in the payer's
+     * pool, as it has no mana abilities to look at.
      */
     public UnlessPaysEffectHandler(SubjectResolutionService subjectResolutionService,
                                    AmountEvaluationService amountEvaluationService,
                                    GameQueryService gameQueryService, GameLogService gameLogService,
-                                   LifeSupport lifeSupport) {
+                                   LifeSupport lifeSupport, CostHandlerRegistry costHandlerRegistry) {
         this(subjectResolutionService, amountEvaluationService, gameQueryService, gameLogService,
-                new ResolutionCostPaymentService(gameQueryService, lifeSupport));
+                new ResolutionCostPaymentService(gameQueryService, lifeSupport, costHandlerRegistry));
     }
 
     /**

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import com.github.laxika.magicalvibes.cards.a.AttunedHunter;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -14,7 +15,7 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed(Gurzigost.class)
+@CardUsed({Gurzigost.class, AttunedHunter.class})
 class GurzigostTest extends BaseCardTest {
 
     @Test
@@ -46,6 +47,25 @@ class GurzigostTest extends BaseCardTest {
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(unchosenGraveyardCard);
         assertThat(gd.playerDecks.get(player1.getId()))
                 .containsExactly(libraryCard, firstGraveyardCard, secondGraveyardCard);
+    }
+
+    @Test
+    @DisplayName("The two cards put on the library bottom leave the graveyard together")
+    void upkeepPaymentCardsLeaveGraveyardAsOneEvent() {
+        addCreatureReady(player1, new Gurzigost());
+        addCreatureReady(player1, new AttunedHunter());
+        Card firstGraveyardCard = new Gurzigost();
+        Card secondGraveyardCard = new Gurzigost();
+        harness.setGraveyard(player1, List.of(firstGraveyardCard, secondGraveyardCard));
+        harness.setLibrary(player1, List.of(new Gurzigost()));
+
+        advanceToUpkeep(player1);
+        harness.passBothPriorities();
+        harness.handleMayAbilityChosen(player1, true);
+        harness.handleMultipleCardsChosen(player1,
+                List.of(firstGraveyardCard.getId(), secondGraveyardCard.getId()));
+
+        assertThat(gd.stack).filteredOn(entry -> entry.getCard().getName().equals("Attuned Hunter")).hasSize(1);
     }
 
     @Test

@@ -184,11 +184,10 @@ class AbilityActivationServiceTest {
         // StateBasedActionService is a lazy field-injected collaborator, which @InjectMocks skips.
         org.springframework.test.util.ReflectionTestUtils.setField(service, "stateBasedActionService",
                 stateBasedActionService);
-        // The real hand-card cost handlers pay hand-card costs through the mocked zone services.
+        // The real cost handlers pay hand and graveyard costs through the mocked zone services.
         org.springframework.test.util.ReflectionTestUtils.setField(service, "costHandlerRegistry",
-                com.github.laxika.magicalvibes.service.cost.HandCardPaymentSupport.handlers(
-                        new com.github.laxika.magicalvibes.service.cost.HandCardPaymentSupport(graveyardService,
-                                exileService, gameLogService, predicateEvaluationService, gameQueryService, null)));
+                com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(graveyardService, exileService,
+                        gameLogService, predicateEvaluationService, gameQueryService));
         // The real spend rules judge which restricted mana an activation may spend.
         org.springframework.test.util.ReflectionTestUtils.setField(service, "manaSpendRules",
                 new com.github.laxika.magicalvibes.service.cast.ManaSpendRules(gameQueryService,
@@ -1534,7 +1533,7 @@ class AbilityActivationServiceTest {
         when(gameQueryService.canPlayersActivateGraveyardAbilities(gameData)).thenReturn(true);
         when(gameQueryService.computeGrantedGraveyardAbilitiesForOwnedCard(gameData, player1Id, source))
                 .thenReturn(List.of());
-        when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), eq(gameData)))
+        when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), eq(gameData), eq(player1Id)))
                 .thenAnswer(invocation -> invocation.getArgument(0) != source);
 
         org.mockito.Mockito.doAnswer(invocation -> {
