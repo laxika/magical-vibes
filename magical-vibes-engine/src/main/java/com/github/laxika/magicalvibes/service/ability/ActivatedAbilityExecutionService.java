@@ -144,6 +144,10 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import com.github.laxika.magicalvibes.service.cost.CostContext;
+import com.github.laxika.magicalvibes.service.cost.PaidCost;
+import com.github.laxika.magicalvibes.service.cost.PermanentSacrificePaymentSupport;
+import com.github.laxika.magicalvibes.service.cost.SacrificeSelfCostHandler;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -175,6 +179,13 @@ public class ActivatedAbilityExecutionService {
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport damageSupport;
+    /** The sacrifice costs' payment action, which sacrifices the permanents an activation's costs chose. */
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private PermanentSacrificePaymentSupport permanentSacrificePaymentSupport;
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry costHandlerRegistry;
 
     private final PermanentRemovalService permanentRemovalService;
     private final com.github.laxika.magicalvibes.service.battlefield.DepartureService departureService;
@@ -232,36 +243,29 @@ public class ActivatedAbilityExecutionService {
     }
 
     /**
-     * Sacrifices the source (when the ability has a sacrifice-self cost) and every permanent chosen
-     * for the ability's other sacrifice costs as one simultaneous event, so each one's dies triggers
-     * see the others leave too (CR 603.10a).
+     * Sacrifices the source (when the ability has a sacrifice-self cost), every permanent chosen for the ability's
+     * other sacrifice costs and the granting Equipment its cost sacrifices ({@code equipment}, or {@code null}) as one
+     * simultaneous event, so each one's dies triggers see the others leave too (CR 603.10a), through the sacrifice
+     * costs' payment action ({@link PermanentSacrificePaymentSupport#sacrifice}). The source is named by the
+     * activation's own line, not logged as a sacrifice.
      *
      * @return the card ids of the permanents sacrificed, in sacrifice order
      */
     private List<UUID> sacrificeCostPermanents(GameData gameData, Player player, Permanent source,
-                                               boolean sacrificeSource) {
-        List<Permanent> sacrificed = costSacrificePermanents(gameData, player, source, sacrificeSource);
+                                               boolean sacrificeSource, Permanent equipment) {
+        List<Permanent> sacrificed = new ArrayList<>(costSacrificePermanents(gameData, player, source,
+                sacrificeSource));
         gameData.pendingActivationCostSacrificeIds.clear();
+        if (equipment != null && !sacrificed.contains(equipment)) {
+            sacrificed.add(equipment);
+        }
         if (sacrificed.isEmpty()) {
             return List.of();
         }
-        UUID sourceId = source.getId();
-        List<UUID> sacrificedCardIds = new ArrayList<>();
-        departureService.departNow(gameData,
-                DepartureBatch.of(sacrificed.stream().map(p -> DepartureIntent.sacrifice(p.getId())).toList()),
-                com.github.laxika.magicalvibes.service.battlefield.DepartureService.Hooks.afterEach(
-                        (intent, sacrificedPermanent, snapshot, removed) -> {
-                            if (!removed) {
-                                return;
-                            }
-                            sacrificedCardIds.add(snapshot.permanent().getCard().getId());
-                            ActionEvents.sacrificed(gameData, player.getId(), snapshot.permanent().getCard());
-                            if (!sacrificeSource || !sacrificedPermanent.getId().equals(sourceId)) {
-                                gameLogService.append(gameData, GameLog.textCardText(
-                                        player.getUsername() + " sacrifices ", sacrificedPermanent.getCard(), "."));
-                            }
-                        }));
-        return sacrificedCardIds;
+        PaidCost paid = permanentSacrificePaymentSupport.sacrifice(
+                CostContext.activation(gameData, player, source.getCard(), source.getId()), sacrificed,
+                sacrificeSource ? Set.of(source.getId()) : Set.of());
+        return paid.cards().stream().map(Card::getId).toList();
     }
 
     /**
@@ -833,44 +837,41 @@ public class ActivatedAbilityExecutionService {
                 ? List.of()
                 : findAttachedEquipmentIds(gameData, permanent.getId());
         if (sacrificeSelfCost.isPresent()) {
-            // Snapshot power before leaving the battlefield (CR 608.2h last-known information).
-            if (sacrificeSelfCost.get().trackPower()) {
-                int snapshotPower = gameQueryService.getEffectivePower(gameData, permanent);
-                effectiveXValue = sacrificeSelfCost.get().signedPower() ? snapshotPower : Math.max(0, snapshotPower);
+            // Its power before it leaves the battlefield (CR 608.2h last-known information).
+            Integer sourcePower = ((SacrificeSelfCostHandler) costHandlerRegistry.handlerFor(sacrificeSelfCost.get()))
+                    .xValueOf(CostContext.activation(gameData, player, permanent.getCard(), permanent.getId()),
+                            sacrificeSelfCost.get(), permanent);
+            if (sourcePower != null) {
+                effectiveXValue = sourcePower;
+            }
+        }
+        // Sacrificing the granting equipment (Blazing Torch's "{T}, Sacrifice Blazing Torch: ..."): its card as it was,
+        // keywords included, is the ability's damage source ("The source of the damage is Blazing Torch, not the
+        // equipped creature.").
+        Card sacrificedEquipmentCard = null;
+        Permanent sacrificedEquipment = null;
+        boolean shouldSacrificeEquipment = abilityEffects.stream().anyMatch(SacrificeSourceEquipmentCost.class::isInstance);
+        if (shouldSacrificeEquipment && ability.getGrantSourcePermanentId() != null) {
+            sacrificedEquipment = gameQueryService.findPermanentById(gameData, ability.getGrantSourcePermanentId());
+            if (sacrificedEquipment != null) {
+                sacrificedEquipmentCard = sacrificedEquipment.getCard().createRuntimeCopy();
+                EnumSet<Keyword> equipmentKeywords = EnumSet.noneOf(Keyword.class);
+                for (Keyword keyword : Keyword.values()) {
+                    if (gameQueryService.hasKeyword(gameData, sacrificedEquipment, keyword)) {
+                        equipmentKeywords.add(keyword);
+                    }
+                }
+                sacrificedEquipmentCard.setKeywords(equipmentKeywords);
             }
         }
         // CR 602.2b, CR 601.2h: every permanent sacrificed to pay the costs (the source, the chosen ones, the granting
         // Equipment) is recorded on the ability, whose "if one or more permanents were sacrificed to activate it"
         // triggers (Ashnod the Uncaring) and "the cards sacrificed this way" effects read it.
         List<UUID> costSacrificedCardIds = new ArrayList<>(sacrificedCardIds == null ? List.of() : sacrificedCardIds);
-        for (UUID sacrificedId : sacrificeCostPermanents(gameData, player, permanent, sacrificeSelfCost.isPresent())) {
+        for (UUID sacrificedId : sacrificeCostPermanents(gameData, player, permanent, sacrificeSelfCost.isPresent(),
+                sacrificedEquipment)) {
             if (!costSacrificedCardIds.contains(sacrificedId)) {
                 costSacrificedCardIds.add(sacrificedId);
-            }
-        }
-
-        // Sacrifice the source equipment (e.g. Blazing Torch's "{T}, Sacrifice Blazing Torch: ...")
-        // Snapshot the equipment's card before sacrifice so it can be used as the damage source
-        // per MTG rulings: "The source of the damage is Blazing Torch, not the equipped creature."
-        Card sacrificedEquipmentCard = null;
-        boolean shouldSacrificeEquipment = abilityEffects.stream().anyMatch(SacrificeSourceEquipmentCost.class::isInstance);
-        if (shouldSacrificeEquipment && ability.getGrantSourcePermanentId() != null) {
-            Permanent equipment = gameQueryService.findPermanentById(gameData, ability.getGrantSourcePermanentId());
-            if (equipment != null) {
-                sacrificedEquipmentCard = equipment.getCard().createRuntimeCopy();
-                EnumSet<Keyword> equipmentKeywords = EnumSet.noneOf(Keyword.class);
-                for (Keyword keyword : Keyword.values()) {
-                    if (gameQueryService.hasKeyword(gameData, equipment, keyword)) {
-                        equipmentKeywords.add(keyword);
-                    }
-                }
-                sacrificedEquipmentCard.setKeywords(equipmentKeywords);
-                if (sacrificeAlone(gameData, equipment)) {
-                    ActionEvents.sacrificed(gameData, player.getId(), equipment.getCard());
-                    if (!costSacrificedCardIds.contains(equipment.getCard().getId())) {
-                        costSacrificedCardIds.add(equipment.getCard().getId());
-                    }
-                }
             }
         }
 

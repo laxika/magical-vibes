@@ -16,6 +16,13 @@ import com.github.laxika.magicalvibes.service.cost.ExileTopCardOfGraveyardCostHa
 import com.github.laxika.magicalvibes.service.cost.GraveyardCardPaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.HandCardPaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.PutCardExiledWithSourceIntoGraveyardCostHandler;
+import com.github.laxika.magicalvibes.service.cost.CasualtyCostHandler;
+import com.github.laxika.magicalvibes.service.cost.PermanentSacrificePaymentSupport;
+import com.github.laxika.magicalvibes.service.cost.SacrificeCreaturesWithTotalPowerCostHandler;
+import com.github.laxika.magicalvibes.service.cost.SacrificeDistinctNamePermanentsCostHandler;
+import com.github.laxika.magicalvibes.service.cost.SacrificePermanentCostHandler;
+import com.github.laxika.magicalvibes.service.cost.SacrificePermanentsSequenceCostHandler;
+import com.github.laxika.magicalvibes.service.cost.SacrificeSelfCostHandler;
 import com.github.laxika.magicalvibes.service.cost.PutCardFromHandOnTopOfLibraryCostHandler;
 import com.github.laxika.magicalvibes.service.cost.PutCardsFromGraveyardOnBottomOfLibraryCostHandler;
 import com.github.laxika.magicalvibes.service.cost.PutOpponentOwnedExiledCardIntoGraveyardCostHandler;
@@ -34,10 +41,22 @@ public final class TestCostHandlers {
     private TestCostHandlers() {
     }
 
-    /** The registry over every handler, built on {@code hand} and {@code graveyard}. */
+    /**
+     * The registry over every handler, built on {@code hand} and {@code graveyard}; the sacrifice handlers judge
+     * candidates through the given queries but have no departure service to sacrifice with.
+     */
     public static CostHandlerRegistry registry(HandCardPaymentSupport hand, GraveyardCardPaymentSupport graveyard,
                                                PredicateEvaluationService predicateEvaluationService,
                                                GameQueryService gameQueryService) {
+        return registry(hand, graveyard, predicateEvaluationService, gameQueryService,
+                new PermanentSacrificePaymentSupport(gameQueryService, predicateEvaluationService, null, null, null));
+    }
+
+    /** The registry over every handler, built on {@code hand}, {@code graveyard} and {@code sacrifice}. */
+    public static CostHandlerRegistry registry(HandCardPaymentSupport hand, GraveyardCardPaymentSupport graveyard,
+                                               PredicateEvaluationService predicateEvaluationService,
+                                               GameQueryService gameQueryService,
+                                               PermanentSacrificePaymentSupport sacrifice) {
         return new CostHandlerRegistry(List.of(new DiscardCardTypeCostHandler(hand),
                 new DiscardXCardsCostHandler(hand), new ExileCardFromHandCostHandler(hand),
                 new PutCardFromHandOnTopOfLibraryCostHandler(hand), new DiscardLastDrawnCardCostHandler(hand),
@@ -48,7 +67,13 @@ public final class TestCostHandlers {
                 new ExileTopCardOfGraveyardCostHandler(graveyard),
                 new ExileSelfFromGraveyardCostHandler(graveyard),
                 new PutOpponentOwnedExiledCardIntoGraveyardCostHandler(graveyard),
-                new PutCardExiledWithSourceIntoGraveyardCostHandler(graveyard, predicateEvaluationService)));
+                new PutCardExiledWithSourceIntoGraveyardCostHandler(graveyard, predicateEvaluationService),
+                new SacrificePermanentCostHandler(sacrifice, gameQueryService),
+                new SacrificeSelfCostHandler(sacrifice, gameQueryService),
+                new SacrificeDistinctNamePermanentsCostHandler(sacrifice, gameQueryService),
+                new SacrificePermanentsSequenceCostHandler(sacrifice, gameQueryService),
+                new SacrificeCreaturesWithTotalPowerCostHandler(sacrifice, gameQueryService),
+                new CasualtyCostHandler(sacrifice, gameQueryService)));
     }
 
     /** The registry over every handler, each support built on the given zone services. */
@@ -56,10 +81,21 @@ public final class TestCostHandlers {
                                                GameLogService gameLogService,
                                                PredicateEvaluationService predicateEvaluationService,
                                                GameQueryService gameQueryService) {
+        return registry(graveyardService, exileService, gameLogService, predicateEvaluationService, gameQueryService,
+                new PermanentSacrificePaymentSupport(gameQueryService, predicateEvaluationService, null, null,
+                        gameLogService));
+    }
+
+    /** The registry over every handler, each support built on the given zone services, sacrificing with {@code sacrifice}. */
+    public static CostHandlerRegistry registry(GraveyardService graveyardService, ExileService exileService,
+                                               GameLogService gameLogService,
+                                               PredicateEvaluationService predicateEvaluationService,
+                                               GameQueryService gameQueryService,
+                                               PermanentSacrificePaymentSupport sacrifice) {
         return registry(new HandCardPaymentSupport(graveyardService, exileService, gameLogService,
                         predicateEvaluationService, gameQueryService, null),
                 new GraveyardCardPaymentSupport(graveyardService, exileService, gameLogService,
                         predicateEvaluationService),
-                predicateEvaluationService, gameQueryService);
+                predicateEvaluationService, gameQueryService, sacrifice);
     }
 }

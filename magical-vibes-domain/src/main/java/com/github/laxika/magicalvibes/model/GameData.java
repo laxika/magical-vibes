@@ -2970,18 +2970,19 @@ public class GameData {
     public UUID currentlyResolvingControllerId;
 
     /**
-     * True only while a spell's sacrifice additional cost is being paid. Paying a cost is the casting
-     * player's own action, not something a resolving spell or ability causes (Sacred Ground).
+     * True only while a sacrifice cost of a spell or an activated ability is being paid. Paying such a cost is the
+     * player's own action, not something a resolving spell or ability causes (Sacred Ground), even when it is paid
+     * while one waits for a player's input (a mana ability activated to pay an opponent's "unless" cost).
      */
-    public boolean sacrificingAsSpellCost;
+    public boolean sacrificingAsCost;
 
     /**
      * The controller of the spell or ability whose resolution causes a zone change now, as rules events record it:
-     * the resolving one, or the one whose resolution waits for a player's input. Paying a spell's sacrifice cost is
-     * the casting player's own action, not something a resolving spell or ability causes.
+     * the resolving one, or the one whose resolution waits for a player's input. Paying the sacrifice cost of a spell
+     * or an activated ability is the player's own action, not something a resolving spell or ability causes.
      */
     private UUID resolvingControllerForRulesEvents() {
-        if (sacrificingAsSpellCost) {
+        if (sacrificingAsCost) {
             return null;
         }
         if (currentlyResolvingControllerId != null) {
@@ -10912,7 +10913,7 @@ public class GameData {
         copy.activationLoyaltyCountersRemoved = this.activationLoyaltyCountersRemoved;
         copy.graveyardLookBackExcludedCardIds.addAll(this.graveyardLookBackExcludedCardIds);
         copy.lostPrintedAbilityWatcherIdsBeforeLeave.addAll(this.lostPrintedAbilityWatcherIdsBeforeLeave);
-        copy.sacrificingAsSpellCost = this.sacrificingAsSpellCost;
+        copy.sacrificingAsCost = this.sacrificingAsCost;
         copy.permanentTapTriggerBatchDepth = this.permanentTapTriggerBatchDepth;
         this.permanentTapTriggerBatchFiredAbilities.forEach((sourceId, abilities) -> {
             Set<String> copiedAbilities = ConcurrentHashMap.newKeySet();

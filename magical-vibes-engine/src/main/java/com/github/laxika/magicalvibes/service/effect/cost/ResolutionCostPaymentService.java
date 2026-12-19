@@ -411,11 +411,7 @@ public class ResolutionCostPaymentService {
             case PayLifeCost life -> canPayLife(gameData, payerId, fixedLife(life));
             case DiscardCardTypeCost discard -> handlerCanPay(gameData, payerId, discard, sourceCard, entry);
             case DiscardRandomCardCost discard -> handlerCanPay(gameData, payerId, discard, sourceCard, entry);
-            case SacrificePermanentCost sacrifice when !sacrifice.exactCount() -> throw new IllegalStateException(
-                    "A sacrifice count form is paid as a spell or activation cost only: " + sacrifice.form());
-            case SacrificePermanentCost sacrifice ->
-                    sacrificeCandidates(gameData, payerId, sacrifice.filter(), sacrifice.excludeSource(), entry).size()
-                            >= sacrifice.count();
+            case SacrificePermanentCost sacrifice -> handlerCanPay(gameData, payerId, sacrifice, sourceCard, entry);
             case DiscardHandCost discard -> handlerCanPay(gameData, payerId, discard, sourceCard, entry);
             case PutCounterOnControlledCreatureCost ignored -> !blightCandidates(gameData, payerId).isEmpty();
             case CollectEvidenceCost evidence -> requirePlainEvidence(evidence)
@@ -424,7 +420,7 @@ public class ResolutionCostPaymentService {
             case GetPoisonCountersCost ignored -> gameQueryService.canPlayerGetPoisonCounters(gameData, payerId);
             case DamageFromSourceCost ignored -> true;
             case WaterbendCost waterbend -> waterbendPaymentService.canPay(gameData, payerId, waterbend.amount());
-            case SacrificeSelfCost ignored -> sourceToSacrifice(gameData, payerId, entry) != null;
+            case SacrificeSelfCost self -> handlerCanPay(gameData, payerId, self, sourceCard, entry);
             case ExileCardsFromGraveyardCost exile -> handlerCanPay(gameData, payerId, exile, sourceCard, entry);
             case TapMultiplePermanentsCost tap -> choosableTapIds(gameData, tapHandler(gameData, tap, entry), payerId)
                     .size() >= tapCount(gameData, tap, entry);
@@ -447,8 +443,7 @@ public class ResolutionCostPaymentService {
                     >= mill.count();
             case PutCounterOnSourceCost counter -> sourceForCounter(gameData, entry, counter) != null;
             case LandDropCost ignored -> hasLandDropLeft(gameData, payerId);
-            case SacrificeCreaturesWithTotalPowerCost power ->
-                    reachablePower(gameData, powerCandidates(gameData, payerId, entry)) >= power.totalPower();
+            case SacrificeCreaturesWithTotalPowerCost power -> handlerCanPay(gameData, payerId, power, sourceCard, entry);
             case FlipCoinsCost ignored -> true;
             case OpponentCreatesTokensCost ignored -> !opponentsForPayment(gameData, payerId, ignored).isEmpty();
             case PutCounterOnOpponentCreatureCost counters ->
@@ -631,8 +626,7 @@ public class ResolutionCostPaymentService {
             case SacrificePermanentCost sacrifice when !sacrifice.exactCount() -> throw new IllegalStateException(
                     "A sacrifice count form is paid as a spell or activation cost only: " + sacrifice.form());
             case SacrificePermanentCost sacrifice when sacrifice.multiple() -> {
-                List<UUID> candidates = sacrificeCandidates(gameData, payerId, sacrifice.filter(), false,
-                        payment.entry());
+                List<UUID> candidates = sacrificeCandidates(gameData, payer, sacrifice, payment);
                 if (candidates.size() < sacrifice.count()) {
                     yield Outcome.NOT_PAID;
                 }
@@ -644,8 +638,7 @@ public class ResolutionCostPaymentService {
                             permanentRemovalService.hasDeathReplacementQuestion(gameData, permanent))) {
                         // The one possible answer is made unasked (CR 608.2d), as for a single sacrifice; with a
                         // death replacement question the pick asks it first, before they leave together (CR 616.1).
-                        destructionSupport.sacrificeTogether(gameData, all, payerId);
-                        permanentRemovalService.removeOrphanedAuras(gameData);
+                        paySacrifice(gameData, payer, sacrifice, payment.sourceCard(), payment.entry(), candidates);
                         yield afterImmediatePayment(gameData);
                     }
                 }
@@ -656,8 +649,7 @@ public class ResolutionCostPaymentService {
                 yield Outcome.ASKING;
             }
             case SacrificePermanentCost sacrifice -> {
-                List<UUID> candidates = sacrificeCandidates(gameData, payerId, sacrifice.filter(),
-                        sacrifice.excludeSource(), payment.entry());
+                List<UUID> candidates = sacrificeCandidates(gameData, payer, sacrifice, payment);
                 if (candidates.isEmpty()) {
                     yield Outcome.NOT_PAID;
                 }
@@ -669,7 +661,7 @@ public class ResolutionCostPaymentService {
                     if (payment.entry() != null) {
                         destructionSupport.recordSacrificedOn(gameData, payment.entry(), only);
                     }
-                    destructionSupport.sacrificeAndLog(gameData, only, payerId);
+                    paySacrifice(gameData, payer, sacrifice, payment.sourceCard(), payment.entry(), candidates);
                     yield afterImmediatePayment(gameData);
                 }
                 gameData.interaction.setPermanentChoiceContext(
@@ -749,14 +741,17 @@ public class ResolutionCostPaymentService {
                 payWaterbend(gameData, payerId, waterbend, payment.sourceCard(), payment.sourceControllerId(), List.of());
                 yield afterImmediatePayment(gameData);
             }
-            case SacrificeSelfCost ignored -> {
-                Permanent source = sourceToSacrifice(gameData, payerId, payment.entry());
-                if (source == null) {
+            case SacrificeSelfCost self -> {
+                CostContext sacrificeContext = sacrificeContext(gameData, payer, payment.sourceCard(),
+                        payment.entry());
+                List<UUID> source = costHandlers().handlerFor(self).candidates(sacrificeContext, self, 0)
+                        .permanentIds();
+                if (source.isEmpty()) {
                     yield Outcome.NOT_PAID;
                 }
-                destructionSupport.askDeathReplacementsBeforeSacrifice(gameData, List.of(source));
-                destructionSupport.sacrificeAndLog(gameData, source, payerId);
-                permanentRemovalService.removeOrphanedAuras(gameData);
+                destructionSupport.askDeathReplacementsBeforeSacrifice(gameData,
+                        List.of(gameQueryService.findPermanentById(gameData, source.getFirst())));
+                paySacrifice(gameData, payer, self, payment.sourceCard(), payment.entry(), source);
                 yield afterImmediatePayment(gameData);
             }
             case ExileCardsFromGraveyardCost exile -> {
@@ -953,10 +948,10 @@ public class ResolutionCostPaymentService {
                 yield Outcome.PAID;
             }
             case SacrificeCreaturesWithTotalPowerCost power -> {
-                List<UUID> candidates = powerCandidates(gameData, payerId, payment.entry());
-                if (reachablePower(gameData, candidates) < power.totalPower()) {
+                if (!handlerCanPay(gameData, payerId, power, payment.sourceCard(), payment.entry())) {
                     yield Outcome.NOT_PAID;
                 }
+                List<UUID> candidates = sacrificeCandidates(gameData, payer, power, payment);
                 playerInputService.beginMultiPermanentChoice(gameData, payerId, candidates, candidates.size(),
                         new MultiPermanentChoiceContext.ResolutionCostPayment(power, payerId, payment.sourceCard(),
                                 payment.sourceControllerId(), 1),
@@ -1030,10 +1025,8 @@ public class ResolutionCostPaymentService {
         UUID payerId = payer.getId();
         StackEntry entry = payment.entry();
         return switch (cost) {
-            case SacrificePermanentCost sacrifice when !sacrifice.exactCount() -> throw new IllegalStateException(
-                    "A sacrifice count form is paid as a spell or activation cost only: " + sacrifice.form());
             case SacrificePermanentCost sacrifice -> pick(gameData, payerId,
-                    sacrificeCandidates(gameData, payerId, sacrifice.filter(), sacrifice.excludeSource(), entry),
+                    sacrificeCandidates(gameData, payer, sacrifice, payment),
                     sacrifice.count(), sacrificePrompt(sacrifice));
             case TapMultiplePermanentsCost tap -> {
                 int count = tapCount(gameData, tap, entry);
@@ -1338,31 +1331,13 @@ public class ResolutionCostPaymentService {
             throw new IllegalStateException("A permanent was chosen twice");
         }
         switch (context.cost()) {
-            case SacrificePermanentCost sacrifice -> {
-                if (permanentIds.size() != sacrifice.count()) {
-                    throw new IllegalStateException("Must select exactly " + sacrifice.count() + " permanents");
-                }
-                List<UUID> candidates = sacrificeCandidates(gameData, playerId, sacrifice.filter(),
-                        sacrifice.excludeSource(),
-                        gameData.pendingEffectResolutionEntry);
-                if (!candidates.containsAll(permanentIds)) {
-                    throw new IllegalStateException("A selected permanent can't be sacrificed for this cost");
-                }
-            }
-            case SacrificeCreaturesWithTotalPowerCost power -> {
-                List<UUID> candidates = powerCandidates(gameData, playerId, gameData.pendingEffectResolutionEntry);
-                if (!candidates.containsAll(permanentIds)) {
-                    throw new IllegalStateException("A selected creature can't be sacrificed for this cost");
-                }
-                int total = permanentIds.stream()
-                        .map(id -> gameQueryService.findPermanentById(gameData, id))
-                        .mapToInt(permanent -> gameQueryService.getEffectivePower(gameData, permanent))
-                        .sum();
-                if (total < power.totalPower()) {
-                    // Not a partial payment: the selection reaches the total or it isn't one (CR 118.3).
-                    throw new IllegalStateException("Selected creatures have total power below " + power.totalPower());
-                }
-            }
+            case SacrificePermanentCost sacrifice -> costHandlers().handlerFor(sacrifice).validate(
+                    sacrificeContext(gameData, playerId, context.sourceCard(), gameData.pendingEffectResolutionEntry),
+                    sacrifice, 0, CostObjects.permanents(permanentIds));
+            // Not a partial payment: the selection reaches the total or it isn't one (CR 118.3).
+            case SacrificeCreaturesWithTotalPowerCost power -> costHandlers().handlerFor(power).validate(
+                    sacrificeContext(gameData, playerId, context.sourceCard(), gameData.pendingEffectResolutionEntry),
+                    power, 0, CostObjects.permanents(permanentIds));
             case ReturnPermanentToHandCost toHand -> {
                 if (permanentIds.size() != toHand.count()) {
                     throw new IllegalStateException("Must select exactly " + toHand.count() + " permanents");
@@ -1391,26 +1366,10 @@ public class ResolutionCostPaymentService {
     public void completeMultiPermanentChoice(GameData gameData, UUID playerId, List<UUID> permanentIds,
                                              MultiPermanentChoiceContext.ResolutionCostPayment context) {
         switch (context.cost()) {
-            case SacrificePermanentCost ignored -> {
-                List<Permanent> chosen = permanentIds.stream()
-                        .map(permanentId -> gameQueryService.findPermanentById(gameData, permanentId))
-                        .filter(permanent -> permanent != null && playerId.equals(
-                                gameQueryService.findPermanentController(gameData, permanent.getId())))
-                        .toList();
-                destructionSupport.askDeathReplacementsBeforeSacrifice(gameData, chosen);
-                // Sacrificed at the same time, one event (CR 603.10a): each sees the others leave with it.
-                destructionSupport.sacrificeTogether(gameData, chosen, playerId);
-                permanentRemovalService.removeOrphanedAuras(gameData);
-            }
-            case SacrificeCreaturesWithTotalPowerCost ignored -> {
-                List<UUID> chosen = permanentIds.stream()
-                        .filter(id -> gameQueryService.findPermanentById(gameData, id) != null
-                                && playerId.equals(gameQueryService.findPermanentController(gameData, id)))
-                        .toList();
-                // The chosen creatures are sacrificed at the same time (one event, CR 603.10a).
-                destructionSupport.performSimultaneousSacrifice(gameData, chosen);
-                permanentRemovalService.removeOrphanedAuras(gameData);
-            }
+            case SacrificePermanentCost sacrifice -> sacrificeChosen(gameData, playerId, sacrifice,
+                    context.sourceCard(), permanentIds);
+            case SacrificeCreaturesWithTotalPowerCost power -> sacrificeChosen(gameData, playerId, power,
+                    context.sourceCard(), permanentIds);
             case ReturnPermanentToHandCost ignored -> returnToHandTogether(gameData, playerId, permanentIds);
             case WaterbendCost waterbend -> payWaterbend(gameData, playerId, waterbend, context.sourceCard(),
                     context.sourceControllerId(), permanentIds);
@@ -1655,18 +1614,6 @@ public class ResolutionCostPaymentService {
     }
 
     /** The creatures {@code payerId} could sacrifice for a total-power ransom (CR 608.2d, 701.21a). */
-    private List<UUID> powerCandidates(GameData gameData, UUID payerId, StackEntry entry) {
-        return sacrificeCandidates(gameData, payerId, new PermanentIsCreaturePredicate(), false, entry);
-    }
-
-    /** The greatest total power a choice among {@code candidates} can have: every positive power. */
-    private int reachablePower(GameData gameData, List<UUID> candidates) {
-        return candidates.stream()
-                .map(id -> gameQueryService.findPermanentById(gameData, id))
-                .mapToInt(permanent -> Math.max(0, gameQueryService.getEffectivePower(gameData, permanent)))
-                .sum();
-    }
-
     /** Whether {@code playerId} could give up a land drop now ({D}): on their own turn, with one left. */
     private boolean hasLandDropLeft(GameData gameData, UUID playerId) {
         return playerId.equals(gameData.activePlayerId)
@@ -1743,7 +1690,7 @@ public class ResolutionCostPaymentService {
     /** Whether {@code payerId} could pay {@code cost}, asked for by {@code entry}, through its {@link CostHandler}. */
     private <C extends CostEffect> boolean handlerCanPay(GameData gameData, UUID payerId, C cost, Card sourceCard,
                                                          StackEntry entry) {
-        return costHandlers().handlerFor(cost).canPay(resolutionContext(gameData, payerId, sourceCard, entry), cost, 0);
+        return costHandlers().handlerFor(cost).canPay(sacrificeContext(gameData, payerId, sourceCard, entry), cost, 0);
     }
 
     private static CostContext resolutionContext(GameData gameData, UUID payerId, Card sourceCard, StackEntry entry) {
@@ -2175,30 +2122,47 @@ public class ResolutionCostPaymentService {
      * sacrificed or chosen, nor a creature token the asking triggered ability can't make its controller sacrifice
      * (CR 608.2d, 701.21a).
      */
-    private List<UUID> sacrificeCandidates(GameData gameData, UUID payerId,
-                                           com.github.laxika.magicalvibes.model.filter.PermanentPredicate filter,
-                                           boolean excludeSource, StackEntry entry) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(payerId);
-        if (battlefield == null || entry != null
-                && !gameQueryService.canEffectCauseSacrifice(gameData, payerId, entry.getControllerId())) {
-            return List.of();
-        }
-        FilterContext context = filterContext(gameData, entry);
-        UUID sourceId = entry == null ? null : entry.getSourcePermanentId();
-        // "A permanent that shares a card type with it": the subjects a filter names are read as the cost is paid.
-        com.github.laxika.magicalvibes.model.filter.PermanentPredicate bound =
-                entry == null || subjectResolutionService == null ? filter
-                        : subjectResolutionService.bindPermanentSubjects(gameData, entry, null, filter);
-        return battlefield.stream()
-                .filter(permanent -> !excludeSource || sourceId == null || !permanent.getId().equals(sourceId))
-                .filter(permanent -> bound == null || (context == null
-                        ? predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, bound)
-                        : predicateEvaluationService.matchesPermanentPredicate(permanent, bound, context)))
-                .filter(permanent -> !gameQueryService.cantBeChosenToSacrifice(gameData, permanent, bound))
-                .filter(permanent -> !gameQueryService.isCreatureTokenProtectedFromTriggeredAbility(gameData,
-                        permanent, entry))
-                .map(Permanent::getId)
+    /** The permanents {@code payer} could sacrifice for {@code cost}, as its handler offers them for {@code payment}. */
+    private <C extends CostEffect> List<UUID> sacrificeCandidates(GameData gameData, Player payer, C cost,
+                                                                  Payment payment) {
+        return costHandlers().handlerFor(cost).candidates(
+                sacrificeContext(gameData, payer, payment.sourceCard(), payment.entry()), cost, 0).permanentIds();
+    }
+
+    /**
+     * Sacrifices {@code permanentIds} for {@code cost} through its handler, as one event (CR 603.10a), recorded on the
+     * resolution's sacrifice step; a death replacement was asked before.
+     */
+    private <C extends CostEffect> void paySacrifice(GameData gameData, Player payer, C cost, Card sourceCard,
+                                                     StackEntry entry, List<UUID> permanentIds) {
+        costHandlers().handlerFor(cost).pay(sacrificeContext(gameData, payer, sourceCard, entry), cost, 0,
+                CostObjects.permanents(permanentIds));
+        permanentRemovalService.removeOrphanedAuras(gameData);
+    }
+
+    /**
+     * Sacrifices the permanents {@code playerId} chose for {@code cost} that they still control, their death
+     * replacements asked first (CR 616.1), at the same time (CR 603.10a): each sees the others leave with it.
+     */
+    private <C extends CostEffect> void sacrificeChosen(GameData gameData, UUID playerId, C cost, Card sourceCard,
+                                                        List<UUID> permanentIds) {
+        List<Permanent> chosen = permanentIds.stream()
+                .map(permanentId -> gameQueryService.findPermanentById(gameData, permanentId))
+                .filter(permanent -> permanent != null && playerId.equals(
+                        gameQueryService.findPermanentController(gameData, permanent.getId())))
                 .toList();
+        destructionSupport.askDeathReplacementsBeforeSacrifice(gameData, chosen);
+        paySacrifice(gameData, new Player(playerId, gameData.playerIdToName.get(playerId)), cost, sourceCard,
+                gameData.pendingEffectResolutionEntry, chosen.stream().map(Permanent::getId).toList());
+    }
+
+    private static CostContext sacrificeContext(GameData gameData, UUID payerId, Card sourceCard, StackEntry entry) {
+        return sacrificeContext(gameData, new Player(payerId, gameData.playerIdToName.get(payerId)), sourceCard, entry);
+    }
+
+    /** A sacrifice cost's context: paid for {@code entry}, whose source and controller the cost reads. */
+    private static CostContext sacrificeContext(GameData gameData, Player payer, Card sourceCard, StackEntry entry) {
+        return CostContext.resolutionOf(gameData, payer, sourceCard, entry);
     }
 
     /**
@@ -2219,19 +2183,6 @@ public class ResolutionCostPaymentService {
                 .withSourcePermanentId(entry.getSourcePermanentId())
                 .withSourcePermanentSnapshot(entry.getSourcePermanentSnapshot())
                 .withTargetCardId(target == null ? null : target.getOriginalCard().getId());
-    }
-
-    /**
-     * The resolving entry's source permanent while it is still that object on the battlefield (CR 400.7) under
-     * {@code payerId}'s control, which "sacrifice this" needs; else {@code null}.
-     */
-    private Permanent sourceToSacrifice(GameData gameData, UUID payerId, StackEntry entry) {
-        if (entry == null || entry.getSourcePermanentId() == null) {
-            return null;
-        }
-        Permanent source = gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-        return source != null && payerId.equals(gameQueryService.findPermanentController(gameData, source.getId()))
-                ? source : null;
     }
 
     /** The tap handler of {@code tap} for the resolving entry's source (left out when the cost says so). */

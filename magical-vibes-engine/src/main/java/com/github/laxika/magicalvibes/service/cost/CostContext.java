@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.StackEntry;
 
 import java.util.Objects;
 import java.util.UUID;
@@ -22,9 +23,11 @@ import java.util.UUID;
  * @param causeControllerId the controller of the spell or ability asking for the cost: a payer other than this player
  *                          pays a cost an opponent's effect asks for (a discard it causes is caused by an opponent,
  *                          CR 701.9); the payer itself for a cast or an activation
+ * @param entry             the resolving entry that asks for a resolution cost, whose source and target the cost's
+ *                          filter is judged from ("another creature", "an Aura attached to it"), or {@code null}
  */
 public record CostContext(GameData gameData, Player payer, Card source, UUID sourcePermanentId,
-                          CostPurpose purpose, UUID causeControllerId) {
+                          CostPurpose purpose, UUID causeControllerId, StackEntry entry) {
 
     public CostContext {
         Objects.requireNonNull(gameData, "gameData");
@@ -37,18 +40,27 @@ public record CostContext(GameData gameData, Player payer, Card source, UUID sou
 
     /** The cost of casting {@code spell}, paid by its caster. */
     public static CostContext spellCast(GameData gameData, Player caster, Card spell) {
-        return new CostContext(gameData, caster, spell, null, CostPurpose.SPELL_CAST, caster.getId());
+        return new CostContext(gameData, caster, spell, null, CostPurpose.SPELL_CAST, caster.getId(), null);
     }
 
     /** The cost of activating an ability of {@code source} (on {@code sourcePermanentId}, or from a zone: null). */
     public static CostContext activation(GameData gameData, Player activator, Card source, UUID sourcePermanentId) {
         return new CostContext(gameData, activator, source, sourcePermanentId, CostPurpose.ACTIVATION,
-                activator.getId());
+                activator.getId(), null);
     }
 
     /** A cost {@code payer} pays as an effect of {@code source}, controlled by {@code causeControllerId}, resolves. */
     public static CostContext resolution(GameData gameData, Player payer, Card source, UUID causeControllerId) {
-        return new CostContext(gameData, payer, source, null, CostPurpose.RESOLUTION, causeControllerId);
+        return new CostContext(gameData, payer, source, null, CostPurpose.RESOLUTION, causeControllerId, null);
+    }
+
+    /**
+     * A cost {@code payer} pays as {@code entry} resolves: its source and controller ask for it, and its filter is
+     * judged from it.
+     */
+    public static CostContext resolutionOf(GameData gameData, Player payer, Card source, StackEntry entry) {
+        return new CostContext(gameData, payer, source, entry == null ? null : entry.getSourcePermanentId(),
+                CostPurpose.RESOLUTION, entry == null ? null : entry.getControllerId(), entry);
     }
 
     /** The paying player's id. */

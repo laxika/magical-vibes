@@ -425,6 +425,8 @@ class SpellCastingServiceTest {
                 .thenAnswer(inv -> gameQueryService.canSacrificePermanentForCosts(
                         inv.getArgument(0), inv.getArgument(1)));
         lenient().when(gameQueryService.triggeredAbilityCanMoveCreatureToken(any(), any())).thenReturn(true);
+        lenient().when(permanentRemovalService.snapshotEffectivePermanentCard(any(), any()))
+                .thenAnswer(inv -> inv.<Permanent>getArgument(1).getCard());
         lenient().when(castingPermissionService.graveyardCastSource(any(), any(), any(), any(), any()))
                 .thenCallRealMethod();
         // Real cost service (pure logic over two already-mocked collaborators), matching
@@ -435,9 +437,15 @@ class SpellCastingServiceTest {
         com.github.laxika.magicalvibes.service.cost.GraveyardCardPaymentSupport graveyardCardPaymentSupport =
                 new com.github.laxika.magicalvibes.service.cost.GraveyardCardPaymentSupport(graveyardService,
                         exileService, gameLogService, predicateEvaluationService);
+        com.github.laxika.magicalvibes.service.battlefield.DepartureService departureService =
+                new com.github.laxika.magicalvibes.service.battlefield.DepartureService(gameQueryService,
+                        permanentRemovalService, graveyardService, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport.class), gameLogService);
+        com.github.laxika.magicalvibes.service.cost.PermanentSacrificePaymentSupport sacrificeSupport =
+                new com.github.laxika.magicalvibes.service.cost.PermanentSacrificePaymentSupport(gameQueryService,
+                        predicateEvaluationService, departureService, permanentRemovalService, gameLogService);
         com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry costHandlerRegistry =
                 com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(handCardPaymentSupport,
-                        graveyardCardPaymentSupport, predicateEvaluationService, gameQueryService);
+                        graveyardCardPaymentSupport, predicateEvaluationService, gameQueryService, sacrificeSupport);
         AdditionalSpellCostService additionalSpellCostService =
                 new AdditionalSpellCostService(gameQueryService, predicateEvaluationService, costHandlerRegistry);
         svc = new SpellCastingService(cardRevealService, battlefieldEntryService, cloneService, graveyardTargetingService,
@@ -458,9 +466,9 @@ class SpellCastingServiceTest {
                 new SpellCastFinalizer(gameQueryService, predicateEvaluationService, conditionEvaluationService,
                         gameLogService, cardRevealService, spellEvents, targetTriggers),
                 playerInputService);
-        org.springframework.test.util.ReflectionTestUtils.setField(svc, "departureService",
-                new com.github.laxika.magicalvibes.service.battlefield.DepartureService(gameQueryService,
-                        permanentRemovalService, graveyardService, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport.class), gameLogService));
+        org.springframework.test.util.ReflectionTestUtils.setField(svc, "departureService", departureService);
+        org.springframework.test.util.ReflectionTestUtils.setField(svc, "permanentSacrificePaymentSupport",
+                sacrificeSupport);
         org.springframework.test.util.ReflectionTestUtils.setField(svc, "castAnnouncer", castAnnouncer);
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();

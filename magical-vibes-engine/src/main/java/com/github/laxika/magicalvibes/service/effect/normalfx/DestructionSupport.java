@@ -635,7 +635,7 @@ public class DestructionSupport {
      * parked on that step's prompt, once such a step has begun ({@link StackEntry#beginSacrificeStep}): "the sacrificed
      * creature's power" and "if you do" then read its last-known information there (CR 608.2h).
      */
-    private static void recordOnSacrificeStep(GameData gameData, List<DepartureResult> results) {
+    public static void recordOnSacrificeStep(GameData gameData, List<DepartureResult> results) {
         StackEntry stepEntry = gameData.resolvingEntry != null
                 ? gameData.resolvingEntry : gameData.pendingEffectResolutionEntry;
         if (stepEntry != null && stepEntry.getResolutionResults().outcomes().containsKey(StepKind.SACRIFICE)) {

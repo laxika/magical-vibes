@@ -525,6 +525,7 @@ class ResolutionCostPaymentServiceTest {
         private DestructionSupport destruction;
         private com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService removal;
         private PlayerInputService input;
+        private com.github.laxika.magicalvibes.service.battlefield.DepartureService departures;
 
         @BeforeEach
         void withOneCreature() {
@@ -541,9 +542,20 @@ class ResolutionCostPaymentServiceTest {
             removal = org.mockito.Mockito.mock(
                     com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService.class);
             input = org.mockito.Mockito.mock(PlayerInputService.class);
+            departures = org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.battlefield.DepartureService.class);
+            lenient().when(departures.departNow(any(), any(), any()))
+                    .thenReturn(new com.github.laxika.magicalvibes.service.battlefield.DepartureService.Outcome.Done(
+                            List.of(), Set.of()));
             ReflectionTestUtils.setField(service, "destructionSupport", destruction);
             ReflectionTestUtils.setField(service, "permanentRemovalService", removal);
             ReflectionTestUtils.setField(service, "playerInputService", input);
+            ReflectionTestUtils.setField(service, "costHandlerRegistry",
+                    com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(null, null, null,
+                            org.mockito.Mockito.mock(PredicateEvaluationService.class), gameQueryService,
+                            new com.github.laxika.magicalvibes.service.cost.PermanentSacrificePaymentSupport(
+                                    gameQueryService, org.mockito.Mockito.mock(PredicateEvaluationService.class),
+                                    departures, removal, org.mockito.Mockito.mock(
+                                            com.github.laxika.magicalvibes.service.GameLogService.class))));
             when(gameQueryService.canEffectCauseSacrifice(gd, payerId, otherId)).thenReturn(true);
             when(gameQueryService.findPermanentById(gd, bears.getId())).thenReturn(bears);
         }
@@ -557,7 +569,8 @@ class ResolutionCostPaymentServiceTest {
 
             assertThat(outcome).isEqualTo(ResolutionCostPaymentService.Outcome.PAID);
             verify(destruction).recordSacrificedOn(gd, entry, bears);
-            verify(destruction).sacrificeAndLog(gd, bears, payerId);
+            verify(departures).departNow(eq(gd), org.mockito.ArgumentMatchers.argThat(batch ->
+                    batch.intents().equals(List.of(DepartureIntent.sacrifice(bears.getId())))), any());
             org.mockito.Mockito.verifyNoInteractions(input);
         }
 
@@ -572,7 +585,7 @@ class ResolutionCostPaymentServiceTest {
 
             assertThat(outcome).isEqualTo(ResolutionCostPaymentService.Outcome.ASKING);
             verify(input).beginPermanentChoice(eq(gd), eq(payerId), eq(List.of(bears.getId())), any(String.class));
-            verify(destruction, org.mockito.Mockito.never()).sacrificeAndLog(any(), any(), any());
+            verify(departures, org.mockito.Mockito.never()).departNow(any(), any(), any());
         }
     }
 
@@ -586,6 +599,9 @@ class ResolutionCostPaymentServiceTest {
         void withPredicates() {
             predicates = org.mockito.Mockito.mock(PredicateEvaluationService.class);
             ReflectionTestUtils.setField(service, "predicateEvaluationService", predicates);
+            ReflectionTestUtils.setField(service, "costHandlerRegistry",
+                    com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(null, null, null, predicates,
+                            gameQueryService));
             gd.playerBattlefields.put(payerId, new ArrayList<>());
         }
 
@@ -638,8 +654,6 @@ class ResolutionCostPaymentServiceTest {
             Permanent shrunk = new Permanent(new GrizzlyBears());
             gd.playerBattlefields.get(payerId).addAll(List.of(big, shrunk));
             when(predicates.matchesPermanentPredicate(eq(gd), any(Permanent.class), any())).thenReturn(true);
-            when(gameQueryService.findPermanentById(gd, big.getId())).thenReturn(big);
-            when(gameQueryService.findPermanentById(gd, shrunk.getId())).thenReturn(shrunk);
             when(gameQueryService.getEffectivePower(gd, big)).thenReturn(11);
             when(gameQueryService.getEffectivePower(gd, shrunk)).thenReturn(-2);
 

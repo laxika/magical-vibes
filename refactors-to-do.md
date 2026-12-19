@@ -105,6 +105,11 @@ each payment one discard event. The resolution's chosen discard still uses the s
 exile-to-graveyard costs) have handlers over `GraveyardCardPaymentSupport`, each payment one graveyard-leave event, and
 activations defer their triggers above the ability; delve, flashback and splice pay through the support, the
 resolution's asked exile-N through the shared graveyard prompt, and forage and craft are untouched.
+74c: the sacrifice costs (`SacrificePermanentCost` in every form, `SacrificeSelfCost`, the distinct-name and sequence
+costs, `SacrificeCreaturesWithTotalPowerCost`, `CasualtyCost`) have handlers over `PermanentSacrificePaymentSupport`;
+the old activation adapters are one `SacrificeCostChoice`, a cast's separate sacrifice costs are one event, and cost
+sacrifices are never caused by a resolving effect; `SacrificeSourceEquipmentCost`, the resolution's single pick
+prompt, its pay-together `DepartPermanentsEffect` and the `CastingCost` sacrifices still pay through the support only.
 
 ---
 

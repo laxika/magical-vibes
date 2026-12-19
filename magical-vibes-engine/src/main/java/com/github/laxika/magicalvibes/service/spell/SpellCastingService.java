@@ -7,6 +7,9 @@ import com.github.laxika.magicalvibes.service.cost.CostObjects;
 import com.github.laxika.magicalvibes.service.cost.GraveyardCardPaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.HandCardPaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.PaidCost;
+import com.github.laxika.magicalvibes.service.cost.PermanentSacrificePaymentSupport;
+import com.github.laxika.magicalvibes.service.cost.SacrificedPermanent;
+import com.github.laxika.magicalvibes.service.cost.CasualtyCostHandler;
 import com.github.laxika.magicalvibes.model.effect.DiscardHandCost;
 import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.AnyManaSpending;
@@ -361,6 +364,11 @@ public class SpellCastingService {
     @Lazy
     private DepartureService departureService;
 
+    /** The sacrifice costs' payment action, which sacrifices the permanents a spell's costs name. */
+    @org.springframework.beans.factory.annotation.Autowired
+    @Lazy
+    private PermanentSacrificePaymentSupport permanentSacrificePaymentSupport;
+
     @org.springframework.beans.factory.annotation.Autowired
     @Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport permanentCounterSupport;
@@ -435,13 +443,15 @@ public class SpellCastingService {
 
     private void payCasualtyCosts(GameData gameData, Player player, Card card,
                                   List<Integer> casualtyValues, List<UUID> casualtyCreatureIds) {
+        CostContext context = CostContext.spellCast(gameData, player, card);
+        CasualtyCostHandler handler = (CasualtyCostHandler) costHandlerRegistry.handlerFor(
+                new CasualtyCost(0, true));
         for (int i = 0; i < casualtyCreatureIds.size(); i++) {
             int requiredPower = casualtyValues.get(i);
-            paySingleSacrificeCost(gameData, player, card, casualtyCreatureIds.get(i),
-                    "a creature with power " + requiredPower,
-                    permanent -> gameQueryService.isCreature(gameData, permanent)
-                            && gameQueryService.getEffectivePower(gameData, permanent) >= requiredPower);
+            handler.validate(context, new CasualtyCost(0, true), requiredPower,
+                    CostObjects.permanents(List.of(casualtyCreatureIds.get(i))));
         }
+        sacrificeIdsForSpellCost(gameData, player, card, casualtyCreatureIds);
     }
 
     /**
@@ -2697,12 +2707,10 @@ public class SpellCastingService {
     /** Pays the already-validated permanents for a morph face-up sacrifice cost. */
     public void payMorphSacrificeCost(GameData gameData, Player player, UUID sourcePermanentId, Card card,
                                       SacrificePermanentsCost cost, List<UUID> permanentIds) {
-        for (UUID permanentId : permanentIds) {
-            paySingleSacrificeCost(gameData, player, card, permanentId, "a matching permanent",
-                    permanent -> predicateEvaluationService.matchesPermanentPredicate(
-                            permanent, cost.filter(),
-                            FilterContext.of(gameData).withSourcePermanentId(sourcePermanentId)));
-        }
+        sacrificeChosenForSpell(gameData, player, card, permanentIds, "a matching permanent",
+                permanent -> predicateEvaluationService.matchesPermanentPredicate(
+                        permanent, cost.filter(),
+                        FilterContext.of(gameData).withSourcePermanentId(sourcePermanentId)));
     }
 
     /** Validates the discard component of a morph face-up cost before any cost is paid. */
@@ -7001,25 +7009,27 @@ public class SpellCastingService {
             paySpellLifeCost(gameData, player, card, costs.payLifeCost(), resolvedXValue);
         }
         payLifeOrManaCost(gameData, player, card, costs.lifeOrManaCost(), selection, preManaPaymentPool);
-        SacrificeCostPayment sacrificeCostPayment = payAllSacrificeCosts(
-                gameData, player, card, selection.sacrificePermanentId(), costs, resolvedXValue,
-                announcedXValue);
+        // The spell's separate sacrifice costs are one sacrifice: the permanents leave as one event (CR 603.10a).
+        int xBeforeSacrifices = resolvedXValue;
+        SacrificeCostPayment sacrificeCostPayment = permanentSacrificePaymentSupport.together(gameData, () -> {
+            SacrificeCostPayment single = payAllSacrificeCosts(gameData, player, card,
+                    selection.sacrificePermanentId(), costs, xBeforeSacrifices, announcedXValue);
+            paySacrificeChosenPermanentsCost(gameData, player, card, costs.sacrificeMultiplePermanentsCost(),
+                    selection.sacrificePermanentIds());
+            paySacrificeChosenPermanentsCost(gameData, player, card, costs.sacrificeFractionRoundedUpCost(),
+                    selection.sacrificePermanentIds());
+            payEscalateSacrificeCost(gameData, player, card, costs.escalateCost(),
+                    selection.escalateModeCount(), selection.sacrificePermanentIds());
+            Integer anyNumberX = paySacrificeChosenPermanentsCost(gameData, player, card,
+                    costs.sacrificeAnyNumberCost(), selection.sacrificePermanentIds());
+            return anyNumberX == null ? single : single.withResolvedXValue(anyNumberX);
+        });
         resolvedXValue = sacrificeCostPayment.resolvedXValue();
         ExiledCostPayment exiledCostPayment = payExilePermanentCost(
                 gameData, player, card, costs.exilePermanentCost(), selection.sacrificePermanentId());
-        payMultipleSacrificeCost(gameData, player, card, costs.sacrificeMultiplePermanentsCost(),
-                selection.sacrificePermanentIds());
-        paySacrificeFractionRoundedUpCost(gameData, player, card, costs.sacrificeFractionRoundedUpCost(),
-                selection.sacrificePermanentIds());
-        payEscalateSacrificeCost(gameData, player, card, costs.escalateCost(),
-                selection.escalateModeCount(), selection.sacrificePermanentIds());
         payEscalateTapCost(gameData, player, card, costs.escalateCost(),
                 selection.escalateModeCount(), selection.sacrificePermanentIds());
         List<UUID> tappedPermanentIds = List.of();
-        if (costs.sacrificeAnyNumberCost() != null) {
-            resolvedXValue = paySacrificeAnyNumberOfPermanentsCost(gameData, player, card,
-                    costs.sacrificeAnyNumberCost(), selection.sacrificePermanentIds());
-        }
         if (costs.tapAnyNumberCost() != null) {
             resolvedXValue = payTapAnyNumberOfPermanentsCost(gameData, player, card, costs.tapAnyNumberCost(),
                     selection.sacrificePermanentIds());
@@ -8103,98 +8113,84 @@ public class SpellCastingService {
         CastingCostService.ImposedSacrificeRequirement req =
                 castingCostService.getImposedSacrificeRequirementForSpell(gameData, card);
         if (req.isEmpty()) return;
-        for (UUID id : imposedSacrificePermanentIds) {
-            paySingleSacrificeCost(gameData, player, card, id, req.description(),
-                    p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, req.filter()));
-        }
+        sacrificeChosenForSpell(gameData, player, card, imposedSacrificePermanentIds, req.description(),
+                p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, req.filter()));
     }
 
+    /**
+     * Pays a spell's sacrifice costs that name one permanent or take all matching ones through their handlers:
+     * casualty, the single permanent and all matching permanents. The first permanent sacrificed is the spell's
+     * sacrificed permanent; a cost that tracks the sacrificed permanent's mana value, power or toughness sets X, power
+     * never below 0 (CR 107.1b).
+     */
     private SacrificeCostPayment payAllSacrificeCosts(GameData gameData, Player player, Card card,
                                                       UUID sacrificePermanentId,
                                                       AdditionalSpellCostService.ExtractedCosts costs,
                                                       int resolvedXValue, int announcedXValue) {
-        UUID sacrificedCardId = null;
-        Card sacrificedCardSnapshot = null;
-        Permanent sacrificedPermanentSnapshot = null;
+        CostContext context = CostContext.spellCast(gameData, player, card);
+        SacrificedPermanent first = null;
         int sacrificedPower = 0;
         int sacrificedToughness = 0;
+        boolean recordSnapshot = false;
         if (costs.casualtyCost() != null && sacrificePermanentId != null) {
-            CasualtyCost casualtyCost = costs.casualtyCost();
-            int chosenXValue = casualtyCost.powerAtLeastChosenX() ? announcedXValue : casualtyCost.minimumPower();
-            SacrificedCreatureStats stats = paySingleSacrificeCost(gameData, player, card,
-                    sacrificePermanentId,
-                    casualtyCost.powerAtLeastChosenX()
-                            ? "a creature with power " + chosenXValue + " or greater"
-                            : "a creature with power " + casualtyCost.minimumPower() + " or greater",
-                    p -> casualtyCost.powerAtLeastChosenX()
-                            ? gameQueryService.isCreature(gameData, p)
-                                    && gameQueryService.getEffectivePower(gameData, p) >= chosenXValue
-                            : predicateEvaluationService.matchesPermanentPredicate(
-                                    gameData, p, casualtyCost.consumedPermanentFilter()));
-            sacrificedCardId = stats.cardId();
-            sacrificedCardSnapshot = stats.card();
+            first = payCost(context, costs.casualtyCost(), announcedXValue, CostObjects.permanents(
+                    List.of(sacrificePermanentId))).firstSacrificed();
         }
         if (costs.sacrificePermanentCost() != null
                 && (!costs.sacrificePermanentCost().optional() || sacrificePermanentId != null)) {
             SacrificePermanentCost sacPermCost = costs.sacrificePermanentCost();
-            SacrificedCreatureStats stats = paySingleSacrificeCost(gameData, player, card, sacrificePermanentId,
-                    sacPermCost.description(),
-                    p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, sacPermCost.filter()));
-            if (sacrificedCardId == null) {
-                sacrificedCardId = stats.cardId();
-                sacrificedCardSnapshot = stats.card();
-                if (sacPermCost.recordsSacrificedPermanentSnapshot()) {
-                    sacrificedPermanentSnapshot = stats.permanentSnapshot();
+            // A required sacrifice with nothing chosen is named by the handler's check.
+            SacrificedPermanent stats = payCost(context, sacPermCost, 0,
+                    CostObjects.permanents(sacrificePermanentId == null ? List.of() : List.of(sacrificePermanentId)))
+                    .firstSacrificed();
+            if (first == null) {
+                first = stats;
+                recordSnapshot = sacPermCost.recordsSacrificedPermanentSnapshot();
+            }
+            if (stats != null) {
+                if (sacPermCost.trackSacrificedManaValue()) {
+                    resolvedXValue = stats.manaValue();
                 }
-            }
-            if (sacPermCost.trackSacrificedManaValue()) {
-                resolvedXValue = stats.manaValue();
-            }
-            if (sacPermCost.trackSacrificedPower()) {
-                // CR 107.1b — a negative power can't make X negative
-                resolvedXValue = Math.max(0, stats.power());
-                sacrificedPower = stats.power();
-            }
-            if (sacPermCost.trackSacrificedToughness()) {
-                resolvedXValue = stats.toughness();
-                sacrificedToughness = stats.toughness();
+                if (sacPermCost.trackSacrificedPower()) {
+                    // CR 107.1b — a negative power can't make X negative
+                    resolvedXValue = Math.max(0, stats.power());
+                    sacrificedPower = stats.power();
+                }
+                if (sacPermCost.trackSacrificedToughness()) {
+                    resolvedXValue = stats.toughness();
+                    sacrificedToughness = stats.toughness();
+                }
             }
         }
         if (costs.sacrificeAllCost() != null) {
-            int totalPower = paySacrificeAllMatchingPermanentsCost(gameData, player, card, costs.sacrificeAllCost());
+            PaidCost paid = payCost(context, costs.sacrificeAllCost(), 0, CostObjects.NONE);
             if (costs.sacrificeAllCost().trackSacrificedPower()) {
-                resolvedXValue = totalPower;
+                resolvedXValue = paid.xValue();
             }
         }
-        return new SacrificeCostPayment(resolvedXValue, sacrificedCardId, sacrificedCardSnapshot,
-                sacrificedPermanentSnapshot, sacrificedPower, sacrificedToughness);
+        return new SacrificeCostPayment(resolvedXValue, first == null ? null : first.cardId(),
+                first == null ? null : first.card(), recordSnapshot ? first.permanentSnapshot() : null,
+                sacrificedPower, sacrificedToughness);
     }
 
     /**
-     * Pays a multi-permanent sacrifice additional cast cost (Phyrexian Tribute). Legality is
-     * checked by {@code AdditionalSpellCostService.validateMultipleSacrificeCost} before any cost
-     * is consumed, so each sacrifice here is already known to be legal.
+     * Pays a spell's sacrifice cost of several chosen permanents ({@code cost}: a count of them, half of them rounded
+     * up, or any number of them) through its handler, which checks them first. Returns the X the cost gives, if any.
      */
-    private void payMultipleSacrificeCost(GameData gameData, Player player, Card card,
-                                          SacrificePermanentCost cost, List<UUID> sacrificePermanentIds) {
+    private Integer paySacrificeChosenPermanentsCost(GameData gameData, Player player, Card card,
+                                                     SacrificePermanentCost cost, List<UUID> sacrificePermanentIds) {
         if (cost == null) {
-            return;
+            return null;
         }
-        paySacrificeCostTogether(gameData, player, card, sacrificePermanentIds, "a matching permanent",
-                p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()));
+        return payCost(CostContext.spellCast(gameData, player, card), cost, 0,
+                CostObjects.permanents(sacrificePermanentIds != null ? sacrificePermanentIds : List.of())).xValue();
     }
 
-    private void paySacrificeFractionRoundedUpCost(
-            GameData gameData, Player player, Card card, SacrificePermanentCost cost,
-            List<UUID> sacrificePermanentIds) {
-        if (cost == null) {
-            return;
-        }
-        List<Permanent> toSacrifice = additionalSpellCostService.validateSacrificeFractionRoundedUpCost(
-                gameData, player, card, cost, sacrificePermanentIds);
-        paySacrificeCostTogether(gameData, player, card, toSacrifice.stream().map(Permanent::getId).toList(),
-                "a matching permanent",
-                p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()));
+    /** Pays {@code cost} through its handler with {@code objects}, which the handler checks first. */
+    private <C extends CostEffect> PaidCost payCost(CostContext context, C cost, int xValue, CostObjects objects) {
+        CostHandler<C> handler = costHandlerRegistry.handlerFor(cost);
+        handler.validate(context, cost, xValue, objects);
+        return handler.pay(context, cost, xValue, objects);
     }
 
     /** Pays an escalate or entwine cost paid by sacrificing permanents, once per payment owed. */
@@ -8209,7 +8205,7 @@ public class SpellCastingService {
         if (required == 0) {
             return;
         }
-        paySacrificeCostTogether(gameData, player, card, sacrificePermanentIds, "a matching permanent",
+        sacrificeChosenForSpell(gameData, player, card, sacrificePermanentIds, "a matching permanent",
                 p -> predicateEvaluationService.matchesPermanentPredicate(
                         gameData, p, cost.consumedPermanentFilter()));
     }
@@ -8237,39 +8233,6 @@ public class SpellCastingService {
         } finally {
             gameData.endPermanentTapTriggerBatch();
         }
-    }
-
-    /**
-     * Pays the "sacrifice any number of permanents you control" additional cast cost and returns
-     * either the number sacrificed or their total effective power, depending on the cost. Power
-     * is snapshotted before any selected permanent is removed. Legality is checked by
-     * {@code AdditionalSpellCostService.validateSacrificeAnyNumberOfPermanentsCost} before any cost
-     * is consumed.
-     */
-    private int paySacrificeAnyNumberOfPermanentsCost(GameData gameData, Player player, Card card,
-                                                      SacrificePermanentCost cost,
-                                                      List<UUID> sacrificePermanentIds) {
-        List<UUID> ids = sacrificePermanentIds != null ? sacrificePermanentIds : List.of();
-        List<Permanent> toSacrifice = additionalSpellCostService.validateSacrificeAnyNumberOfPermanentsCost(
-                gameData, player, card, cost, ids);
-        int resolvedXValue;
-        if (cost.trackDistinctCardTypes()) {
-            Set<CardType> cardTypes = EnumSet.noneOf(CardType.class);
-            toSacrifice.forEach(permanent ->
-                    cardTypes.addAll(gameQueryService.getEffectiveCardTypes(gameData, permanent)));
-            resolvedXValue = cardTypes.size();
-        } else if (cost.trackSacrificedPower()) {
-            resolvedXValue = toSacrifice.stream()
-                    .mapToInt(permanent -> gameQueryService.getEffectivePower(gameData, permanent))
-                    .sum();
-        } else {
-            resolvedXValue = toSacrifice.size();
-        }
-        for (Permanent permanent : toSacrifice) {
-            paySingleSacrificeCost(gameData, player, card, permanent.getId(), "a matching permanent",
-                    p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()));
-        }
-        return Math.max(0, resolvedXValue);
     }
 
     /**
@@ -8462,7 +8425,13 @@ public class SpellCastingService {
     private record SacrificeCostPayment(int resolvedXValue, UUID sacrificedCardId,
                                         Card sacrificedCardSnapshot,
                                         Permanent sacrificedPermanentSnapshot, int sacrificedPower,
-                                        int sacrificedToughness) {}
+                                        int sacrificedToughness) {
+
+        SacrificeCostPayment withResolvedXValue(int xValue) {
+            return new SacrificeCostPayment(xValue, sacrificedCardId, sacrificedCardSnapshot,
+                    sacrificedPermanentSnapshot, sacrificedPower, sacrificedToughness);
+        }
+    }
 
     private void stampSacrificedCostSnapshot(StackEntry entry, AdditionalCostPayment payment) {
         if (payment.sacrificedCardId() == null) return;
@@ -8474,9 +8443,6 @@ public class SpellCastingService {
     }
 
     private record ExiledCostPayment(UUID cardId, Card cardSnapshot) {}
-
-    private record SacrificedCreatureStats(UUID cardId, Card card, int manaValue, int power, int toughness,
-                                           Permanent permanentSnapshot) {}
 
     /**
      * The creatures and artifacts a cast from hand taps for convoke, improvise or conspire (CR 702.51a, 702.126a,
@@ -8947,135 +8913,38 @@ public class SpellCastingService {
     }
 
     /**
-     * Sacrifices {@code permanents} together to pay a cost of {@code sourceCard}, the spell being cast, as one
-     * {@link DepartureBatch}. Each one that leaves is logged and fires its "whenever you sacrifice" triggers
-     * (CR 701.21a) as it leaves, with {@code sacrificedCard} giving the card those triggers see. A death replacement
-     * answered before the payment ({@link #askCastCostSacrificesFirst}) is applied here.
-     *
-     * @return the ids of the permanents that left the battlefield
+     * The caster sacrifices {@code permanents} together to pay a cost of {@code sourceCard}, the spell being cast
+     * ({@link PermanentSacrificePaymentSupport#sacrifice}); a death replacement answered before the payment
+     * ({@link #askCastCostSacrificesFirst}) is applied as they leave.
      */
-    private Set<UUID> sacrificeForSpellCost(GameData gameData, Player player, Card sourceCard,
-                                            List<Permanent> permanents, String purpose,
-                                            java.util.function.Function<Permanent, Card> sacrificedCard,
-                                            boolean triggerWithSourceCard) {
-        Set<UUID> removed = new HashSet<>();
-        if (permanents.isEmpty()) {
-            return removed;
-        }
-        Map<UUID, Card> triggerCards = new HashMap<>();
-        permanents.forEach(permanent -> triggerCards.put(permanent.getId(), sacrificedCard.apply(permanent)));
-        // "When you sacrifice this while casting a spell with emerge" (Foul Emissary) reads the spell from the event.
-        Card previousSpell = gameData.rulesEvents.setCastingSpell(sourceCard);
-        try {
-            departNowForSpellCost(gameData, player, sourceCard, permanents, purpose, triggerWithSourceCard,
-                    removed, triggerCards);
-        } finally {
-            gameData.rulesEvents.restoreCastingSpell(previousSpell);
-        }
-        return removed;
+    private PaidCost sacrificeForSpellCost(GameData gameData, Player player, Card sourceCard,
+                                           List<Permanent> permanents) {
+        return permanentSacrificePaymentSupport.sacrifice(CostContext.spellCast(gameData, player, sourceCard),
+                permanents.stream().filter(Objects::nonNull).toList());
     }
 
-    private void departNowForSpellCost(GameData gameData, Player player, Card sourceCard, List<Permanent> permanents,
-                                       String purpose, boolean triggerWithSourceCard, Set<UUID> removed,
-                                       Map<UUID, Card> triggerCards) {
-        departureService.departNow(gameData,
-                DepartureBatch.of(permanents.stream().map(p -> DepartureIntent.sacrifice(p.getId())).toList()),
-                DepartureService.Hooks.afterEach((intent, permanent, snapshot, left) -> {
-                    if (!left) {
-                        return;
-                    }
-                    removed.add(permanent.getId());
-                    gameLogService.append(gameData, GameLog.builder()
-                            .text(player.getUsername() + " sacrifices ")
-                            .card(permanent.getCard())
-                            .text(purpose)
-                            .card(sourceCard)
-                            .text(".")
-                            .build());
-                    Card triggerCard = triggerCards.get(permanent.getId());
-                    ActionEvents.sacrificed(gameData, player.getId(), triggerCard);
-                }));
-    }
-
-    /** {@link #sacrificeForSpellCost} for one permanent, the plain "P sacrifices X for S." payment. */
-    private boolean sacrificeForSpellCost(GameData gameData, Player player, Card sourceCard, Permanent permanent,
-                                          boolean triggerWithSourceCard) {
-        return permanent != null && !sacrificeForSpellCost(gameData, player, sourceCard, List.of(permanent), " for ",
-                Permanent::getCard, triggerWithSourceCard).isEmpty();
+    /** {@link #sacrificeForSpellCost} of the permanents {@code permanentIds} names, those still on the battlefield. */
+    private PaidCost sacrificeIdsForSpellCost(GameData gameData, Player player, Card sourceCard,
+                                              List<UUID> permanentIds) {
+        return sacrificeForSpellCost(gameData, player, sourceCard, permanentIds.stream()
+                .map(id -> gameQueryService.findPermanentById(gameData, id))
+                .toList());
     }
 
     /**
-     * Pays a cost that sacrifices several permanents ({@code sacrificePermanentIds}): each is checked as a single
-     * sacrifice would be, then they are all sacrificed together, as one event (CR 603.10a), each seen by its "whenever
-     * you sacrifice" triggers as it was on the battlefield.
+     * Pays a cost that sacrifices the permanents {@code sacrificePermanentIds} names: each is checked as the spell's
+     * cost requires ({@code typeDescription}, {@code typeCheck}), then they are all sacrificed together, as one event
+     * (CR 603.10a).
      */
-    private void paySacrificeCostTogether(GameData gameData, Player player, Card sourceCard,
-                                          List<UUID> sacrificePermanentIds, String typeDescription,
-                                          Predicate<Permanent> typeCheck) {
+    private PaidCost sacrificeChosenForSpell(GameData gameData, Player player, Card sourceCard,
+                                             List<UUID> sacrificePermanentIds, String typeDescription,
+                                             Predicate<Permanent> typeCheck) {
         List<Permanent> toSacrifice = new ArrayList<>();
-        Map<UUID, Card> sacrificedCards = new HashMap<>();
         for (UUID id : sacrificePermanentIds) {
-            Permanent permanent = additionalSpellCostService.validateSingleSacrificeCost(gameData, player, sourceCard,
-                    id, typeDescription, typeCheck);
-            toSacrifice.add(permanent);
-            sacrificedCards.put(permanent.getId(),
-                    permanentRemovalService.snapshotEffectivePermanentCard(gameData, permanent));
+            toSacrifice.add(additionalSpellCostService.validateSingleSacrificeCost(gameData, player, sourceCard,
+                    id, typeDescription, typeCheck));
         }
-        UUID previousCauseControllerId = gameData.currentlyResolvingControllerId;
-        try {
-            gameData.currentlyResolvingControllerId = player.getId();
-            gameData.sacrificingAsSpellCost = true;
-            sacrificeForSpellCost(gameData, player, sourceCard, toSacrifice, " for ",
-                    permanent -> sacrificedCards.get(permanent.getId()), true);
-        } finally {
-            gameData.sacrificingAsSpellCost = false;
-            gameData.currentlyResolvingControllerId = previousCauseControllerId;
-        }
-    }
-
-    private SacrificedCreatureStats paySingleSacrificeCost(GameData gameData, Player player, Card sourceCard,
-                                       UUID sacrificePermanentId, String typeDescription,
-                                       Predicate<Permanent> typeCheck) {
-        Permanent toSacrifice = additionalSpellCostService.validateSingleSacrificeCost(gameData, player, sourceCard,
-                sacrificePermanentId, typeDescription, typeCheck);
-        int manaValue = gameQueryService.getPermanentManaValue(gameData, toSacrifice);
-        int power = gameQueryService.getEffectivePower(gameData, toSacrifice);
-        int toughness = gameQueryService.getEffectiveToughness(gameData, toSacrifice);
-        Card sacrificedCardSnapshot = permanentRemovalService.snapshotEffectivePermanentCard(gameData, toSacrifice);
-        Permanent permanentSnapshot = new Permanent(toSacrifice);
-        // The snapshot keeps the sacrificed permanent's subtypes as they were when it was sacrificed (CR 608.2h),
-        // including ones granted by a permanent that may leave before the spell resolves.
-        permanentSnapshot.setLastKnownSubtypes(Set.copyOf(gameQueryService.getEffectiveSubtypes(gameData, toSacrifice)));
-        UUID previousCauseControllerId = gameData.currentlyResolvingControllerId;
-        try {
-            gameData.currentlyResolvingControllerId = player.getId();
-            gameData.sacrificingAsSpellCost = true;
-            sacrificeForSpellCost(gameData, player, sourceCard, List.of(toSacrifice), " for ",
-                    permanent -> sacrificedCardSnapshot, true);
-        } finally {
-            gameData.sacrificingAsSpellCost = false;
-            gameData.currentlyResolvingControllerId = previousCauseControllerId;
-        }
-        return new SacrificedCreatureStats(toSacrifice.getCard().getId(), sacrificedCardSnapshot, manaValue,
-                power, toughness, permanentSnapshot);
-    }
-
-    /**
-     * Pays "sacrifice all [matching permanents] you control": every matching permanent leaves together. Returns
-     * their total power (at least 0), read before any of them leaves.
-     */
-    private int paySacrificeAllMatchingPermanentsCost(GameData gameData, Player player, Card sourceCard,
-                                                      SacrificePermanentCost cost) {
-        List<Permanent> toSacrifice = gameData.playerBattlefields.get(player.getId()).stream()
-                .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))
-                .toList();
-        int totalPower = 0;
-        for (Permanent permanent : toSacrifice) {
-            totalPower += gameQueryService.getEffectivePower(gameData, permanent);
-        }
-        sacrificeForSpellCost(gameData, player, sourceCard, toSacrifice, " for ",
-                permanent -> permanentRemovalService.snapshotEffectivePermanentCard(gameData, permanent), true);
-        return Math.max(0, totalPower);
+        return sacrificeForSpellCost(gameData, player, sourceCard, toSacrifice);
     }
 
     private void payDiscardHandCost(GameData gameData, Player player, Card sourceCard) {
@@ -9091,7 +8960,7 @@ public class SpellCastingService {
             return;
         }
         if (selection.sacrificePermanentId() != null) {
-            paySingleSacrificeCost(gameData, player, card, selection.sacrificePermanentId(),
+            sacrificeChosenForSpell(gameData, player, card, List.of(selection.sacrificePermanentId()),
                     "a Food", permanent -> predicateEvaluationService.matchesPermanentPredicate(
                             gameData, permanent, cost.consumedPermanentFilter()));
             ActionEvents.foraged(gameData, player.getId());
@@ -9112,8 +8981,7 @@ public class SpellCastingService {
                                                       Card reductionFace, List<UUID> sacrificeIds) {
         List<Permanent> toSacrificeAll = validateSacrificeCreaturesForCostReduction(
                 gameData, player, reductionFace, sacrificeIds);
-        int sacrificedCount = sacrificeForSpellCost(gameData, player, card, toSacrificeAll,
-                " to reduce the cost of ", Permanent::getCard, true).size();
+        int sacrificedCount = sacrificeForSpellCost(gameData, player, card, toSacrificeAll).permanentIds().size();
         return sacrificedCount * sacrificeCreaturesForCostReductionEffect(reductionFace).reductionPerCreature();
     }
 
@@ -9477,6 +9345,7 @@ public class SpellCastingService {
             GameData gameData, Player player, Card card, FlashbackCast flashback,
             int xValue, List<UUID> sacrificePermanentIds) {
         int selectedIndex = 0;
+        List<UUID> toSacrifice = new ArrayList<>();
         for (CastingCost castingCost : flashback.costs()) {
             int count;
             if (castingCost instanceof SacrificePermanentsCost sacrificeCost) {
@@ -9487,11 +9356,10 @@ public class SpellCastingService {
                 continue;
             }
             for (int i = 0; i < count; i++) {
-                Permanent permanent = gameQueryService.findPermanentById(
-                        gameData, sacrificePermanentIds.get(selectedIndex++));
-                sacrificeForSpellCost(gameData, player, card, permanent, false);
+                toSacrifice.add(sacrificePermanentIds.get(selectedIndex++));
             }
         }
+        sacrificeIdsForSpellCost(gameData, player, card, toSacrifice);
     }
 
     private void payFlashbackGraveyardExileCost(GameData gameData, Player player, Card card,
@@ -12572,15 +12440,18 @@ public class SpellCastingService {
         }
         if (use instanceof LibraryTopCastUse top) {
             int selectedIndex = 0;
+            List<Permanent> toSacrifice = new ArrayList<>();
             for (CastingCost cost : top.additionalCosts()) {
                 if (!(cost instanceof SacrificePermanentsCost sacrificeCost)) continue;
                 for (int i = 0; i < sacrificeCost.count(); i++) {
                     UUID permanentId = top.sacrificeIds().get(selectedIndex++);
-                    paySingleSacrificeCost(gameData, player, card, permanentId, "a matching permanent",
+                    toSacrifice.add(additionalSpellCostService.validateSingleSacrificeCost(gameData, player, card,
+                            permanentId, "a matching permanent",
                             permanent -> predicateEvaluationService.matchesPermanentPredicate(
-                                    gameData, permanent, sacrificeCost.filter()));
+                                    gameData, permanent, sacrificeCost.filter())));
                 }
             }
+            sacrificeForSpellCost(gameData, player, card, toSacrifice);
         }
         if (use instanceof ExileCastUse exile && exile.waterbend()) {
             tapExileWaterbendPermanents(gameData, player, card, exile);
@@ -14503,13 +14374,12 @@ public class SpellCastingService {
             for (SpliceEffect splice : spliceCosts) {
                 for (CastingCost cost : splice.costs()) {
                     if (cost instanceof SacrificePermanentsCost sacrificeCost) {
-                        for (int i = 0; i < sacrificeCost.count(); i++) {
-                            UUID permanentId = permanentIds.get(permanentIndex++);
-                            paySingleSacrificeCost(gameData, player, hostSpell, permanentId,
-                                    "a matching permanent",
-                                    permanent -> predicateEvaluationService.matchesPermanentPredicate(
-                                            gameData, permanent, sacrificeCost.filter()));
-                        }
+                        sacrificeChosenForSpell(gameData, player, hostSpell,
+                                permanentIds.subList(permanentIndex, permanentIndex + sacrificeCost.count()),
+                                "a matching permanent",
+                                permanent -> predicateEvaluationService.matchesPermanentPredicate(
+                                        gameData, permanent, sacrificeCost.filter()));
+                        permanentIndex += sacrificeCost.count();
                     } else if (cost instanceof TapUntappedPermanentsCost tapCost) {
                         for (int i = 0; i < tapCost.count(); i++) {
                             Permanent permanent = additionalSpellCostService.validateSingleTapCost(
@@ -14628,7 +14498,7 @@ public class SpellCastingService {
                     p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, kickerEffect.sacrificePredicate()));
             return;
         }
-        additionalSpellCostService.validateMultipleSacrificeCost(gameData, player, card,
+        additionalSpellCostService.validateSacrificeCost(gameData, player, card,
                 SacrificePermanentCost.of(kickerEffect.sacrificeCount(), kickerEffect.sacrificePredicate()),
                 sacrificePermanentIds);
     }
@@ -14822,13 +14692,13 @@ public class SpellCastingService {
         // Pay sacrifice cost if any
         if (kickerEffect.hasSacrificeCost()) {
             if (kickerEffect.sacrificeCount() == 1) {
-                paySingleSacrificeCost(gameData, player, card, objects.kickerSacrifice(),
+                sacrificeChosenForSpell(gameData, player, card, java.util.Collections.singletonList(objects.kickerSacrifice()),
                         kickerEffect.sacrificeDescription(),
                         p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, kickerEffect.sacrificePredicate()));
             } else {
-                payMultipleSacrificeCost(gameData, player, card,
-                        SacrificePermanentCost.of(kickerEffect.sacrificeCount(), kickerEffect.sacrificePredicate()),
-                        objects.kickerSacrifices());
+                sacrificeChosenForSpell(gameData, player, card, objects.kickerSacrifices(), "a matching permanent",
+                        p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p,
+                                kickerEffect.sacrificePredicate()));
             }
         }
         if (kickerEffect.hasTapCost()) {
@@ -15247,10 +15117,9 @@ public class SpellCastingService {
                 payMorphAdditionalCost(gameData, player, card, returnCost,
                         sacrificePermanentId == null ? List.of() : List.of(sacrificePermanentId));
             } else if (cost instanceof SacrificePermanentsCost sacrificeCost) {
-                for (int i = 0; i < sacrificeCost.count(); i++) {
-                    Permanent permanent = gameQueryService.findPermanentById(gameData, selectedIds.get(selectedIndex++));
-                sacrificeForSpellCost(gameData, player, card, permanent, true);
-                }
+                sacrificeIdsForSpellCost(gameData, player, card,
+                        selectedIds.subList(selectedIndex, selectedIndex + sacrificeCost.count()));
+                selectedIndex += sacrificeCost.count();
             } else {
                 throw new IllegalStateException("Cannot pay this graveyard cast cost");
             }
@@ -15428,11 +15297,9 @@ public class SpellCastingService {
         int selectedIndex = 0;
         for (CastingCost cost : graveyardCast.additionalCosts()) {
             if (cost instanceof SacrificePermanentsCost sacrificeCost) {
-                for (int i = 0; i < sacrificeCost.count(); i++) {
-                    Permanent permanent = gameQueryService.findPermanentById(gameData,
-                            sacrificePermanentIds.get(selectedIndex++));
-                    sacrificeForSpellCost(gameData, player, card, permanent, false);
-                }
+                sacrificeIdsForSpellCost(gameData, player, card,
+                        sacrificePermanentIds.subList(selectedIndex, selectedIndex + sacrificeCost.count()));
+                selectedIndex += sacrificeCost.count();
             } else if (cost instanceof ExilePermanentCastingCost) {
                 Permanent permanent = gameQueryService.findPermanentById(
                         gameData, sacrificePermanentIds.get(selectedIndex++));
@@ -16017,10 +15884,7 @@ public class SpellCastingService {
 
         // Sacrifice all required permanents
         if (altCast.getCost(SacrificePermanentsCost.class).isPresent()) {
-            for (UUID sacId : sacrificePermanentIds) {
-                Permanent toSacrifice = gameQueryService.findPermanentById(gameData, sacId);
-                sacrificeForSpellCost(gameData, player, card, toSacrifice, true);
-            }
+            sacrificeIdsForSpellCost(gameData, player, card, sacrificePermanentIds);
         }
 
         // Pay life
@@ -16529,14 +16393,8 @@ public class SpellCastingService {
                                          List<UUID> additionalCostSacrificePermanentIds) {
         Predicate<Permanent> typeCheck = p -> predicateEvaluationService.matchesPermanentPredicate(
                 gameData, p, buybackEffect.sacrificePredicate());
-        if (buybackEffect.sacrificeCount() == 1) {
-            paySingleSacrificeCost(gameData, player, card, sacrificePermanentId,
-                    buybackEffect.sacrificeDescription(), typeCheck);
-        } else {
-            for (UUID id : additionalCostSacrificePermanentIds) {
-                paySingleSacrificeCost(gameData, player, card, id,
-                        buybackEffect.sacrificeDescription(), typeCheck);
-            }
-        }
+        sacrificeChosenForSpell(gameData, player, card, buybackEffect.sacrificeCount() == 1
+                        ? java.util.Collections.singletonList(sacrificePermanentId) : additionalCostSacrificePermanentIds,
+                buybackEffect.sacrificeDescription(), typeCheck);
     }
 }

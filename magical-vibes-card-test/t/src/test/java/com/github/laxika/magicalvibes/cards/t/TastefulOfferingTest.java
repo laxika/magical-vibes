@@ -3,7 +3,9 @@ package com.github.laxika.magicalvibes.cards.t;
 import com.github.laxika.magicalvibes.cards.a.AllIsDust;
 import com.github.laxika.magicalvibes.cards.b.BagEndBanquet;
 import com.github.laxika.magicalvibes.cards.b.BarterInBlood;
+import com.github.laxika.magicalvibes.cards.d.DevouringGreed;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.k.KamiOfOldStone;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -17,7 +19,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({TastefulOffering.class, AllIsDust.class, BagEndBanquet.class, GrizzlyBears.class, BarterInBlood.class, Swamp.class})
+@CardUsed({TastefulOffering.class, DevouringGreed.class, KamiOfOldStone.class, AllIsDust.class, BagEndBanquet.class, GrizzlyBears.class, BarterInBlood.class, Swamp.class})
 class TastefulOfferingTest extends BaseCardTest {
 
     @Test
@@ -125,6 +127,26 @@ class TastefulOfferingTest extends BaseCardTest {
         resolveAllTriggers();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Sacrificing several permanents for a spell's cost is one sacrifice: it seeks once and leaves one boon use")
+    void spellCostSacrificeOfSeveralPermanentsSeeksOnce() {
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new KamiOfOldStone());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new KamiOfOldStone());
+        harness.setLibrary(player1, List.of(
+                new TastefulOffering(), new TastefulOffering(), new TastefulOffering()));
+        castOffering();
+
+        harness.setHand(player1, List.of(new DevouringGreed()));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.castSorceryWithSacrifices(player1, 0, player2.getId(), List.of(first.getId(), second.getId()));
+        resolveAllTriggers();
+
+        harness.assertInGraveyard(player1, "Kami of Old Stone");
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+        assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
     }
 
     @Test

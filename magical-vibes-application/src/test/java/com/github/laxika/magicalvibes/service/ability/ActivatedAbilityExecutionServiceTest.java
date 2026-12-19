@@ -224,6 +224,18 @@ class ActivatedAbilityExecutionServiceTest {
                 new com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport(
                         gameQueryService, predicateEvaluationService, manaSourceColorSupport, gameLogService));
 
+        // Cost sacrifices go through the real sacrifice handlers and their payment support, over the mocks.
+        com.github.laxika.magicalvibes.service.cost.PermanentSacrificePaymentSupport sacrificeSupport =
+                new com.github.laxika.magicalvibes.service.cost.PermanentSacrificePaymentSupport(gameQueryService,
+                        predicateEvaluationService, departureService, permanentRemovalService, gameLogService);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "permanentSacrificePaymentSupport",
+                sacrificeSupport);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "costHandlerRegistry",
+                com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(null, null, gameLogService,
+                        predicateEvaluationService, gameQueryService, sacrificeSupport));
+        lenient().when(permanentRemovalService.snapshotEffectivePermanentCard(any(), any()))
+                .thenAnswer(inv -> inv.<Permanent>getArgument(1).getCard());
+
         // Sacrifices are one departure event: the mock removes each departing permanent from its
         // battlefield and reports it to the caller's hooks, as DepartureService does.
         onDeparture = permanent -> { };
@@ -1190,7 +1202,6 @@ class ActivatedAbilityExecutionServiceTest {
 
             assertThat(gameData.stack).hasSize(1);
             assertThat(gameData.stack.getFirst().getXValue()).isEqualTo(3);
-            verify(gameQueryService).getEffectivePower(gameData, perm);
         }
     }
 

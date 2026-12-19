@@ -2,13 +2,17 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.b.BottomlessPit;
 import com.github.laxika.magicalvibes.cards.b.BraidsCabalMinion;
+import com.github.laxika.magicalvibes.cards.c.CrystalVein;
 import com.github.laxika.magicalvibes.cards.d.Donate;
+import com.github.laxika.magicalvibes.cards.f.ForceSpike;
+import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.m.Millstone;
 import com.github.laxika.magicalvibes.cards.r.Reclaim;
 import com.github.laxika.magicalvibes.cards.r.Ruination;
 import com.github.laxika.magicalvibes.cards.v.VerdantTouch;
 import com.github.laxika.magicalvibes.cards.v.VolrathsStronghold;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -17,6 +21,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 @CardUsed({SacredGround.class, Ruination.class, VolrathsStronghold.class, VerdantTouch.class, StrongholdAssassin.class, BottomlessPit.class, BraidsCabalMinion.class, Donate.class, ShardVolley.class, Reclaim.class, Millstone.class, Shock.class})
 class SacredGroundTest extends BaseCardTest {
@@ -169,6 +175,30 @@ class SacredGroundTest extends BaseCardTest {
         harness.assertNotOnBattlefield(player1, "Volrath's Stronghold");
         harness.assertNotOnBattlefield(player2, "Volrath's Stronghold");
         harness.assertInGraveyard(player1, "Volrath's Stronghold");
+    }
+
+    @Test
+    @CardUsed({CrystalVein.class, ForceSpike.class, LlanowarElves.class})
+    @DisplayName("A land you sacrifice for mana while paying an opponent's Force Spike is not returned")
+    void landSacrificedForManaDuringAnOpponentsSpellIsNotReturned() {
+        harness.addToBattlefield(player1, new SacredGround());
+        harness.addToBattlefield(player1, new CrystalVein());
+        LlanowarElves elves = new LlanowarElves();
+        harness.castFromHand(player1, elves, "{G}");
+        harness.setHand(player2, List.of(new ForceSpike()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        harness.passPriority(player1);
+        harness.castAndResolveInstant(player2, 0, elves.getId());
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.MayAbilityChoice.class);
+
+        // Sacrificing Crystal Vein is its controller's own cost, not an effect of the opponent's resolving spell.
+        gs.activateAbility(gd, player1, 1, 1, null, null, null);
+        harness.handleMayAbilityChosen(player1, true);
+        resolveAllTriggers();
+
+        harness.assertNotOnBattlefield(player1, "Crystal Vein");
+        harness.assertInGraveyard(player1, "Crystal Vein");
+        harness.assertOnBattlefield(player1, "Llanowar Elves");
     }
 
     @Test

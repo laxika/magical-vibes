@@ -72,6 +72,9 @@ import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.service.cost.CostContext;
 import com.github.laxika.magicalvibes.service.cost.CostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
+import com.github.laxika.magicalvibes.service.cost.SacrificeCostHandler;
+import com.github.laxika.magicalvibes.service.cost.PermanentSacrificePaymentSupport;
+import com.github.laxika.magicalvibes.service.cost.SacrificePermanentCostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostObjects;
 import com.github.laxika.magicalvibes.service.cost.PaidCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardHandCost;
@@ -170,25 +173,21 @@ import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
-import com.github.laxika.magicalvibes.service.ability.cost.AllMatchingPermanentSacrificeCostHandler;
 import com.github.laxika.magicalvibes.service.ability.cost.CrewCostHandler;
-import com.github.laxika.magicalvibes.service.ability.cost.DistinctNamePermanentSacrificeCostHandler;
 import com.github.laxika.magicalvibes.service.ability.cost.MultiplePermanentExileCostHandler;
 import com.github.laxika.magicalvibes.service.ability.cost.MultiplePermanentReturnToHandCostHandler;
-import com.github.laxika.magicalvibes.service.ability.cost.MultiplePermanentSacrificeCostHandler;
 import com.github.laxika.magicalvibes.service.ability.cost.MultiplePermanentTapCostHandler;
 import com.github.laxika.magicalvibes.service.ability.cost.MultiplePermanentUntapCostHandler;
 import com.github.laxika.magicalvibes.service.ability.cost.PermanentBounceAction;
 import com.github.laxika.magicalvibes.service.ability.cost.PermanentChoiceCostHandler;
 import com.github.laxika.magicalvibes.service.ability.cost.PermanentExileAction;
 import com.github.laxika.magicalvibes.service.ability.cost.PermanentSacrificeAction;
+import com.github.laxika.magicalvibes.service.ability.cost.SacrificeCostChoice;
 import com.github.laxika.magicalvibes.service.ability.cost.PutCounterOnCreatureCostHandler;
 import com.github.laxika.magicalvibes.service.ability.cost.RemoveCounterFromControlledPermanentsCostHandler;
 import com.github.laxika.magicalvibes.service.ability.cost.RemoveCounterFromCreatureCostHandler;
 import com.github.laxika.magicalvibes.service.ability.cost.RemoveCounterFromPermanentCostHandler;
 import com.github.laxika.magicalvibes.service.ability.cost.RemoveTimeCounterFromPermanentOrSuspendedCardCostHandler;
-import com.github.laxika.magicalvibes.service.ability.cost.SacrificeXPermanentsCostHandler;
-import com.github.laxika.magicalvibes.service.ability.cost.SequencePermanentSacrificeCostHandler;
 import com.github.laxika.magicalvibes.service.ability.cost.TapCostSupport;
 import com.github.laxika.magicalvibes.service.ability.cost.TapTwoSharingCreatureTypeCostHandler;
 import com.github.laxika.magicalvibes.service.ability.cost.UnattachEquipmentFromSourceCostHandler;
@@ -271,6 +270,10 @@ public class AbilityActivationService {
 
     private final GraveyardService graveyardService;
     private final CostHandlerRegistry costHandlerRegistry;
+    /** The sacrifice costs' payment action, which sacrifices the permanents a card's activation chose. */
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private PermanentSacrificePaymentSupport permanentSacrificePaymentSupport;
 
     private final GameQueryService gameQueryService;
 
@@ -1815,21 +1818,13 @@ public class AbilityActivationService {
      * power, toughness or number of mana symbols of one color (when several are tracked, the last of those wins).
      */
     private int trackedSacrificeValue(GameData gameData, SacrificePermanentCost cost, Permanent sacrificed) {
-        int value = 0;
-        if (cost.trackSacrificedManaValue()) {
-            value = gameQueryService.getPermanentManaValue(gameData, sacrificed);
-        }
-        if (cost.trackSacrificedPower()) {
-            value = gameQueryService.getEffectivePower(gameData, sacrificed);
-        }
-        if (cost.trackSacrificedToughness()) {
-            value = gameQueryService.getEffectiveToughness(gameData, sacrificed);
-        }
-        if (cost.trackSacrificedColorSymbols() != null) {
-            var manaCost = gameQueryService.getPermanentManaCost(gameData, sacrificed);
-            value = manaCost != null ? manaCost.countColorSymbols(cost.trackSacrificedColorSymbols()) : 0;
-        }
-        return value;
+        Integer value = sacrificePermanentCostHandler().xValueOf(
+                CostContext.activation(gameData, new Player(null, null), null, null), cost, List.of(sacrificed));
+        return value == null ? 0 : value;
+    }
+
+    private SacrificePermanentCostHandler sacrificePermanentCostHandler() {
+        return (SacrificePermanentCostHandler) costHandlerRegistry.handlerFor(SacrificePermanentCost.creature());
     }
 
     private Integer trackedSacrificedManaValue(GameData gameData, CardEffect costEffect, Permanent chosen) {
@@ -5582,16 +5577,33 @@ public class AbilityActivationService {
         SacrificePermanentCost foodCost = new SacrificePermanentCost(
                 new com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate(CardSubtype.FOOD),
                 "a Food", false);
-        return new MultiplePermanentSacrificeCostHandler(foodCost, predicateEvaluationService,
-                gameQueryService, (data, player, food) -> {
+        return sacrificeCostChoice(gameData, foodCost, new ForageCost(), sourcePermanentId, 0, List.of(),
+                (data, player, food) -> {
                     chooseSacrificeAsCost(data, player, food);
                     ActionEvents.foraged(data, player.getId());
-                }, sourcePermanentId) {
-            @Override public CardEffect costEffect() { return new ForageCost(); }
-            @Override public boolean shouldAutoPayAll(GameData data, UUID playerId, int remaining) {
-                return false;
-            }
-        };
+                }, true);
+    }
+
+    /**
+     * The one-at-a-time choice of the permanents {@code cost} sacrifices for an activation of
+     * {@code sourcePermanentId}'s ability, judged by the cost's handler; each permanent chosen goes to
+     * {@code sacrificeAction}.
+     */
+    @SuppressWarnings("unchecked")
+    private <C extends CostEffect> PermanentChoiceCostHandler sacrificeCostChoice(
+            GameData gameData, C cost, CardEffect costEffect, UUID sourcePermanentId, int xValue,
+            List<UUID> chosenSoFar, PermanentSacrificeAction sacrificeAction, boolean neverForced) {
+        SacrificeCostHandler<C> handler = (SacrificeCostHandler<C>) costHandlerRegistry.handlerFor(cost);
+        Permanent source = sourcePermanentId == null ? null
+                : gameQueryService.findPermanentById(gameData, sourcePermanentId);
+        Card sourceCard = source == null ? null : source.getCard();
+        // A cost that sacrifices all matching permanents counts as one choice the activation makes unasked.
+        int required = cost instanceof SacrificePermanentCost sacrifice && sacrifice.allForm() ? 1
+                : handler.count(CostContext.activation(gameData, new Player(null, null), sourceCard,
+                        sourcePermanentId), cost, xValue);
+        return new SacrificeCostChoice<>(handler, cost, costEffect,
+                playerId -> new Player(playerId, gameData.playerIdToName.get(playerId)), sourceCard,
+                sourcePermanentId, xValue, chosenSoFar, sacrificeAction, neverForced, required);
     }
 
     PermanentChoiceCostHandler toPermanentChoiceCostHandler(GameData gameData, CardEffect effect,
@@ -5615,9 +5627,8 @@ public class AbilityActivationService {
         }
         if (effect instanceof SacrificePermanentCost c) {
             return switch (c.form()) {
-                case EXACTLY -> new MultiplePermanentSacrificeCostHandler(c, predicateEvaluationService, gameQueryService, sacAction, sourcePermanentId);
-                case ALL -> new AllMatchingPermanentSacrificeCostHandler(c, predicateEvaluationService, gameQueryService, sacAction);
-                case X -> new SacrificeXPermanentsCostHandler(c, xValue, predicateEvaluationService, gameQueryService, sacAction, sourcePermanentId);
+                case EXACTLY, ALL, X -> sacrificeCostChoice(gameData, c, c, sourcePermanentId, xValue, chosenSoFar,
+                        sacAction, false);
                 // Chosen through the activation's multi-permanent choice before the other permanent costs.
                 case ANY_NUMBER -> null;
                 case HALF_ROUNDED_UP -> throw new IllegalStateException(
@@ -5625,8 +5636,8 @@ public class AbilityActivationService {
             };
         }
         if (effect instanceof ExilePermanentCost c) return new MultiplePermanentExileCostHandler(c, predicateEvaluationService, gameQueryService, exileAction, sourcePermanentId);
-        if (effect instanceof SacrificeDistinctNamePermanentsCost c) return new DistinctNamePermanentSacrificeCostHandler(c, predicateEvaluationService, gameQueryService, sacAction, chosenSoFar);
-        if (effect instanceof SacrificePermanentsSequenceCost c) return new SequencePermanentSacrificeCostHandler(c, predicateEvaluationService, gameQueryService, sacAction, chosenSoFar, sourcePermanentId);
+        if (effect instanceof SacrificeDistinctNamePermanentsCost c) return sacrificeCostChoice(gameData, c, c, sourcePermanentId, xValue, chosenSoFar, sacAction, false);
+        if (effect instanceof SacrificePermanentsSequenceCost c) return sacrificeCostChoice(gameData, c, c, sourcePermanentId, xValue, chosenSoFar, sacAction, false);
         if (effect instanceof ReturnPermanentToHandCost c) return new MultiplePermanentReturnToHandCostHandler(c, predicateEvaluationService, gameQueryService, bounceAction);
         if (effect instanceof TapMultiplePermanentsCost c) return new MultiplePermanentTapCostHandler(c, tapCostSupport.requiredCount(gameData, c, sourcePermanentId, xValue), predicateEvaluationService, gameQueryService, gameLogService, sourcePermanentId);
         if (effect instanceof UntapMultiplePermanentsCost c) return new MultiplePermanentUntapCostHandler(
@@ -6216,10 +6227,6 @@ public class AbilityActivationService {
         if (source == null) {
             throw new IllegalStateException("Source permanent no longer exists");
         }
-        Set<UUID> uniqueIds = new HashSet<>(permanentIds);
-        if (uniqueIds.size() != permanentIds.size()) {
-            throw new IllegalStateException("Duplicate permanent IDs in selection");
-        }
         ActivatedAbility ability = context.ability() != null
                 ? context.ability()
                 : resolveAbility(gameData, source, context.abilityIndex());
@@ -6229,20 +6236,9 @@ public class AbilityActivationService {
                 .filter(SacrificePermanentCost::anyNumberForm)
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("Activated ability no longer has the required sacrifice cost"));
-        if (permanentIds.size() > cost.count()) {
-            throw new IllegalStateException("Too many permanents selected for the sacrifice cost");
-        }
-        FilterContext filterContext = FilterContext.of(gameData).withSourcePermanentId(source.getId());
-        for (UUID permanentId : permanentIds) {
-            Permanent chosen = gameQueryService.findPermanentById(gameData, permanentId);
-            if (chosen == null
-                    || !context.playerId().equals(gameQueryService.findPermanentController(gameData, permanentId))
-                    || (cost.excludeSource() && permanentId.equals(source.getId()))
-                    || !gameQueryService.canChooseToSacrificeForCosts(gameData, chosen, cost.filter())
-                    || !predicateEvaluationService.matchesPermanentPredicate(chosen, cost.filter(), filterContext)) {
-                throw new IllegalStateException("A selected permanent is no longer a matching permanent you control");
-            }
-        }
+        sacrificePermanentCostHandler().validate(
+                activationCostContext(gameData, context.playerId(), source.getCard(), source.getId()), cost, 0,
+                CostObjects.permanents(permanentIds));
     }
 
     public void completeActivatedAbilitySacrificeAnyNumberCostChoice(
@@ -6264,30 +6260,25 @@ public class AbilityActivationService {
                 .filter(SacrificePermanentCost::anyNumberForm)
                 .findFirst()
                 .orElseThrow(() -> new IllegalStateException("Activated ability no longer has the required sacrifice cost"));
+        List<Permanent> chosenPermanents = permanentIds.stream()
+                .map(permanentId -> gameQueryService.findPermanentById(gameData, permanentId))
+                .filter(Objects::nonNull)
+                .toList();
         int costDerivedXValue;
-        if (cost.trackDistinctCardTypes()) {
-            Set<CardType> cardTypes = new HashSet<>();
-            permanentIds.stream()
-                    .map(permanentId -> gameQueryService.findPermanentById(gameData, permanentId))
-                    .filter(Objects::nonNull)
-                    .forEach(permanent -> cardTypes.addAll(
-                            gameQueryService.getEffectiveCardTypes(gameData, permanent)));
-            costDerivedXValue = cardTypes.size();
-        } else if (cost.trackSacrificedPower()) {
-            int totalPower = permanentIds.stream()
-                    .map(permanentId -> gameQueryService.findPermanentById(gameData, permanentId))
-                    .filter(Objects::nonNull)
-                    .mapToInt(permanent -> gameQueryService.getEffectivePower(gameData, permanent))
-                    .sum();
+        if (cost.trackSacrificedPower() && !cost.trackDistinctCardTypes()
+                && abilityEffects.stream().anyMatch(SacrificeSelfCost.class::isInstance)
+                && gameQueryService.isCreature(gameData, source)) {
             // The source is sacrificed as part of the same cost; when it is a creature at that moment
             // its power counts toward "the total power of the creatures sacrificed this way".
-            if (abilityEffects.stream().anyMatch(SacrificeSelfCost.class::isInstance)
-                    && gameQueryService.isCreature(gameData, source)) {
-                totalPower += gameQueryService.getEffectivePower(gameData, source);
-            }
-            costDerivedXValue = Math.max(0, totalPower);
+            List<Permanent> withSource = new ArrayList<>(chosenPermanents);
+            withSource.add(source);
+            costDerivedXValue = sacrificePermanentCostHandler().xValueOf(
+                    activationCostContext(gameData, player.getId(), source.getCard(), source.getId()), cost,
+                    withSource);
         } else {
-            costDerivedXValue = permanentIds.size();
+            costDerivedXValue = sacrificePermanentCostHandler().xValueOf(
+                    activationCostContext(gameData, player.getId(), source.getCard(), source.getId()), cost,
+                    chosenPermanents);
         }
         List<UUID> sacrificedCardIds = permanentIds.stream()
                 .map(permanentId -> gameQueryService.findPermanentById(gameData, permanentId))
@@ -7745,18 +7736,8 @@ public class AbilityActivationService {
     private List<UUID> collectSacrificeAnyNumberCostCandidates(
             GameData gameData, UUID playerId, Permanent source,
             SacrificePermanentCost cost) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) {
-            return List.of();
-        }
-        FilterContext filterContext = FilterContext.of(gameData).withSourcePermanentId(source.getId());
-        return battlefield.stream()
-                .filter(candidate -> !cost.excludeSource() || !candidate.getId().equals(source.getId()))
-                .filter(candidate -> predicateEvaluationService.matchesPermanentPredicate(
-                        candidate, cost.filter(), filterContext))
-                .filter(candidate -> gameQueryService.canChooseToSacrificeForCosts(gameData, candidate, cost.filter()))
-                .map(Permanent::getId)
-                .toList();
+        return sacrificePermanentCostHandler().candidates(
+                activationCostContext(gameData, playerId, source.getCard(), source.getId()), cost, 0).permanentIds();
     }
 
     private void payExileArtifactsCost(GameData gameData, Player player, List<UUID> permanentIds,
@@ -7986,19 +7967,8 @@ public class AbilityActivationService {
             gameData.pendingActivationCostSacrificeIds.clear();
             return false;
         }
-        com.github.laxika.magicalvibes.model.DepartureBatch sacrifices = com.github.laxika.magicalvibes.model.DepartureBatch.of(
-                chosen.stream().map(p -> com.github.laxika.magicalvibes.model.DepartureIntent.sacrifice(p.getId())).toList());
         gameData.pendingActivationCostSacrificeIds.clear();
-        departureService.departNow(gameData, sacrifices,
-                com.github.laxika.magicalvibes.service.battlefield.DepartureService.Hooks.afterEach(
-                        (intent, sacrificed, snapshot, removed) -> {
-                            if (!removed) {
-                                return;
-                            }
-                            ActionEvents.sacrificed(gameData, player.getId(), snapshot.permanent().getCard());
-                            gameLogService.append(gameData, GameLog.textCardText(
-                                    player.getUsername() + " sacrifices ", sacrificed.getCard(), "."));
-                        }));
+        permanentSacrificePaymentSupport.sacrifice(CostContext.activation(gameData, player, null, null), chosen);
         return false;
     }
 

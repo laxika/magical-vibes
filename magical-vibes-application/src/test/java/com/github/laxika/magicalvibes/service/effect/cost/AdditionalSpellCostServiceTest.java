@@ -50,6 +50,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
@@ -899,9 +900,9 @@ class AdditionalSpellCostServiceTest {
             choosable(half, permanent);
             choosable(half, second);
 
-            assertThat(svc.validateSacrificeFractionRoundedUpCost(gd, player, spell, half,
-                    List.of(permanent.getId(), second.getId()))).containsExactly(permanent, second);
-            assertThatThrownBy(() -> svc.validateSacrificeFractionRoundedUpCost(gd, player, spell, half,
+            assertThatCode(() -> svc.validateSacrificeCost(gd, player, spell, half,
+                    List.of(permanent.getId(), second.getId()))).doesNotThrowAnyException();
+            assertThatThrownBy(() -> svc.validateSacrificeCost(gd, player, spell, half,
                     List.of(permanent.getId())))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Must sacrifice 2");
@@ -912,9 +913,9 @@ class AdditionalSpellCostServiceTest {
         void anyNumberHasAMaximum() {
             SacrificePermanentCost upToOne = SacrificePermanentCost.upTo(1, new PermanentIsCreaturePredicate());
 
-            assertThat(svc.validateSacrificeAnyNumberOfPermanentsCost(gd, player, spell, upToOne, List.of()))
-                    .isEmpty();
-            assertThatThrownBy(() -> svc.validateSacrificeAnyNumberOfPermanentsCost(gd, player, spell, upToOne,
+            assertThatCode(() -> svc.validateSacrificeCost(gd, player, spell, upToOne, List.of()))
+                    .doesNotThrowAnyException();
+            assertThatThrownBy(() -> svc.validateSacrificeCost(gd, player, spell, upToOne,
                     List.of(permanent.getId(), UUID.randomUUID())))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Too many");
