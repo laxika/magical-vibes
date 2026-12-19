@@ -155,11 +155,11 @@ class SpotcycleScouterTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handlePermanentChosen(player1, first.getId());
-        assertThat(first.isTapped()).isTrue();
-        assertThat(second.isTapped()).isFalse();
+        assertThat(first.isTapped()).isFalse();
         harness.handlePermanentChosen(player1, second.getId());
         harness.passBothPriorities();
 
+        assertThat(first.isTapped()).isTrue();
         assertThat(second.isTapped()).isTrue();
         assertThat(gqs.isCreature(gd, vehicle)).isTrue();
     }

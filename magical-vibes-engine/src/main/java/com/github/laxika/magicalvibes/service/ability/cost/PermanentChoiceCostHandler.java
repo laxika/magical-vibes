@@ -47,6 +47,13 @@ public interface PermanentChoiceCostHandler {
     void validateAndPay(GameData gameData, Player player, Permanent chosen);
 
     /**
+     * Pays the cost once every permanent for it is chosen, for a cost paid as one payment of all of them (a tap cost's
+     * permanents become tapped together); a cost paid as each permanent is chosen does nothing here.
+     */
+    default void finishPayment(GameData gameData, Player player) {
+    }
+
+    /**
      * Returns the prompt message shown to the player when they must choose a permanent.
      *
      * @param remaining the number of permanents still to be chosen
@@ -55,7 +62,7 @@ public interface PermanentChoiceCostHandler {
 
     /**
      * Returns the number of permanents the player must choose to fully pay this cost.
-     * Typically 1 for single-sacrifice/tap costs, or N for {@link MultiplePermanentSacrificeCostHandler}.
+     * Typically 1 for single-sacrifice/tap costs, or N for a multi-permanent cost.
      * For power-based costs like Crew, this returns the required power threshold.
      */
     int requiredCount();

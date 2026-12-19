@@ -72,8 +72,9 @@ import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.service.cost.CostContext;
 import com.github.laxika.magicalvibes.service.cost.CostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
-import com.github.laxika.magicalvibes.service.cost.SacrificeCostHandler;
+import com.github.laxika.magicalvibes.service.cost.ChosenPermanentsCostHandler;
 import com.github.laxika.magicalvibes.service.cost.PermanentSacrificePaymentSupport;
+import com.github.laxika.magicalvibes.service.cost.PermanentTapPaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.SacrificePermanentCostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostObjects;
 import com.github.laxika.magicalvibes.service.cost.PaidCost;
@@ -173,23 +174,18 @@ import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
-import com.github.laxika.magicalvibes.service.ability.cost.CrewCostHandler;
 import com.github.laxika.magicalvibes.service.ability.cost.MultiplePermanentExileCostHandler;
 import com.github.laxika.magicalvibes.service.ability.cost.MultiplePermanentReturnToHandCostHandler;
-import com.github.laxika.magicalvibes.service.ability.cost.MultiplePermanentTapCostHandler;
-import com.github.laxika.magicalvibes.service.ability.cost.MultiplePermanentUntapCostHandler;
 import com.github.laxika.magicalvibes.service.ability.cost.PermanentBounceAction;
 import com.github.laxika.magicalvibes.service.ability.cost.PermanentChoiceCostHandler;
 import com.github.laxika.magicalvibes.service.ability.cost.PermanentExileAction;
 import com.github.laxika.magicalvibes.service.ability.cost.PermanentSacrificeAction;
-import com.github.laxika.magicalvibes.service.ability.cost.SacrificeCostChoice;
+import com.github.laxika.magicalvibes.service.ability.cost.PermanentCostChoice;
 import com.github.laxika.magicalvibes.service.ability.cost.PutCounterOnCreatureCostHandler;
 import com.github.laxika.magicalvibes.service.ability.cost.RemoveCounterFromControlledPermanentsCostHandler;
 import com.github.laxika.magicalvibes.service.ability.cost.RemoveCounterFromCreatureCostHandler;
 import com.github.laxika.magicalvibes.service.ability.cost.RemoveCounterFromPermanentCostHandler;
 import com.github.laxika.magicalvibes.service.ability.cost.RemoveTimeCounterFromPermanentOrSuspendedCardCostHandler;
-import com.github.laxika.magicalvibes.service.ability.cost.TapCostSupport;
-import com.github.laxika.magicalvibes.service.ability.cost.TapTwoSharingCreatureTypeCostHandler;
 import com.github.laxika.magicalvibes.service.ability.cost.UnattachEquipmentFromSourceCostHandler;
 import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -274,6 +270,10 @@ public class AbilityActivationService {
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private PermanentSacrificePaymentSupport permanentSacrificePaymentSupport;
+    /** The tap costs' payment action, which taps a waterbend's artifacts and creatures. */
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private PermanentTapPaymentSupport permanentTapPaymentSupport;
 
     private final GameQueryService gameQueryService;
 
@@ -318,7 +318,6 @@ public class AbilityActivationService {
 
     private final GameMutationCoordinator mutationCoordinator;
 
-    private final TapCostSupport tapCostSupport;
 
     private final PermanentCounterSupport permanentCounterSupport;
 
@@ -1762,6 +1761,7 @@ public class AbilityActivationService {
                     .filter(Objects::nonNull)
                     .toList();
             chosenPermanents.forEach(chosen -> handler.validateAndPay(gameData, player, chosen));
+            handler.finishPayment(gameData, player);
             return false;
         }
         List<UUID> validIds = handler.getValidChoiceIds(gameData, playerId);
@@ -1782,23 +1782,14 @@ public class AbilityActivationService {
             return false;
         }
         UUID playerId = player.getId();
-        boolean tapBatch = handler.costEffect() instanceof TapMultiplePermanentsCost;
-        if (tapBatch) {
-            gameData.beginPermanentTapTriggerBatch();
-        }
         if (handler.shouldAutoPayAll(gameData, playerId, required)) {
-            try {
-                for (UUID id : handler.getValidChoiceIds(gameData, playerId)) {
-                    Permanent chosen = gameQueryService.findPermanentById(gameData, id);
-                    if (chosen != null) {
-                        handler.validateAndPay(gameData, player, chosen);
-                    }
-                }
-            } finally {
-                if (tapBatch) {
-                    gameData.endPermanentTapTriggerBatch();
+            for (UUID id : handler.getValidChoiceIds(gameData, playerId)) {
+                Permanent chosen = gameQueryService.findPermanentById(gameData, id);
+                if (chosen != null) {
+                    handler.validateAndPay(gameData, player, chosen);
                 }
             }
+            handler.finishPayment(gameData, player);
             deferActivatedAbilityCostTriggers(gameData, stackSizeBeforeCosts);
             return false;
         }
@@ -1902,6 +1893,7 @@ public class AbilityActivationService {
             }
         }
 
+        handler.finishPayment(gameData, player);
         completeGraveyardAbilityActivation(gameData, player, card, ability, 0, null);
     }
 
@@ -1916,10 +1908,6 @@ public class AbilityActivationService {
                                                    PermanentChoiceContext.HandAbilityCostChoice context,
                                                    UUID chosenPermanentId) {
         UUID playerId = player.getId();
-        boolean tapBatch = context.costEffect() instanceof TapMultiplePermanentsCost;
-        if (tapBatch && gameData.permanentTapTriggerBatchDepth == 0) {
-            gameData.beginPermanentTapTriggerBatch();
-        }
         List<Card> hand = gameData.playerHands.get(playerId);
         if (hand == null || hand.stream().noneMatch(card -> card.getId().equals(context.handCard().getId()))) {
             throw new IllegalStateException("Source card is no longer in hand");
@@ -1972,9 +1960,8 @@ public class AbilityActivationService {
             }
         }
 
-        if (tapBatch) {
-            gameData.endPermanentTapTriggerBatch();
-        }
+        handler.finishPayment(gameData, player);
+        deferActivatedAbilityCostTriggers(gameData, context.stackSizeBeforeCosts());
 
         if (context.ability().isSourceStaysInHand()) {
             completeHandAbilityActivation(gameData, player, context.handCard(), context.ability(),
@@ -4846,7 +4833,10 @@ public class AbilityActivationService {
         }
         int creatureManaPaymentCount = creatureManaPaymentIds.size();
         if (creatureManaPaymentCount > 0) {
-            payCreatureManaPayment(gameData, player, creatureManaPaymentIds);
+            int stackBeforeCreatureTaps = gameData.stack.size();
+            payCost(CostContext.activation(gameData, player, permanent.getCard(), permanent.getId()),
+                    tapCreaturesForManaCost, effectiveXValue, CostObjects.permanents(creatureManaPaymentIds));
+            deferActivatedAbilityCostTriggers(gameData, stackBeforeCreatureTaps);
         }
 
         // Pay mana cost (including targeting tax if applicable)
@@ -5225,13 +5215,17 @@ public class AbilityActivationService {
             }
         }
 
-        // Pay "tap enchanted permanent" cost (Earthlore): the Aura's target, not the Aura, taps.
-        if (abilityEffects.stream().anyMatch(e -> e instanceof TapEnchantedPermanentCost)) {
-            Permanent enchanted = enchantedPermanentForTapCost(gameData, permanent);
-            enchanted.tap();
-            gameData.rulesEvents.occur(new TapEvent.BecameTapped(enchanted, null, true));
-            gameLogService.append(gameData, GameLog.textCardText(
-                    player.getUsername() + " taps ", enchanted.getCard(), " as a cost."));
+        // Pay "tap enchanted permanent" cost (Earthlore): the Aura's target, not the Aura, taps; what that triggers
+        // waits above the ability (CR 603.3).
+        Optional<TapEnchantedPermanentCost> tapEnchantedCost = abilityEffects.stream()
+                .filter(TapEnchantedPermanentCost.class::isInstance)
+                .map(TapEnchantedPermanentCost.class::cast)
+                .findFirst();
+        if (tapEnchantedCost.isPresent()) {
+            int stackBeforeEnchantedTap = gameData.stack.size();
+            payCost(CostContext.activation(gameData, player, permanent.getCard(), permanent.getId()),
+                    tapEnchantedCost.get(), effectiveXValue, CostObjects.NONE);
+            deferActivatedAbilityCostTriggers(gameData, stackBeforeEnchantedTap);
         }
 
         List<Card> cardsMilledAsCost = millControllerCost.isPresent()
@@ -5589,11 +5583,23 @@ public class AbilityActivationService {
      * {@code sourcePermanentId}'s ability, judged by the cost's handler; each permanent chosen goes to
      * {@code sacrificeAction}.
      */
-    @SuppressWarnings("unchecked")
     private <C extends CostEffect> PermanentChoiceCostHandler sacrificeCostChoice(
             GameData gameData, C cost, CardEffect costEffect, UUID sourcePermanentId, int xValue,
             List<UUID> chosenSoFar, PermanentSacrificeAction sacrificeAction, boolean neverForced) {
-        SacrificeCostHandler<C> handler = (SacrificeCostHandler<C>) costHandlerRegistry.handlerFor(cost);
+        return permanentCostChoice(gameData, cost, costEffect, sourcePermanentId, xValue, chosenSoFar,
+                sacrificeAction, neverForced);
+    }
+
+    /**
+     * The one-at-a-time choice of the permanents that pay {@code cost} for an activation of
+     * {@code sourcePermanentId}'s ability, judged by the cost's handler: each permanent chosen goes to
+     * {@code pickAction}, or with none the handler pays with all of them once the last is chosen.
+     */
+    @SuppressWarnings("unchecked")
+    private <C extends CostEffect> PermanentChoiceCostHandler permanentCostChoice(
+            GameData gameData, C cost, CardEffect costEffect, UUID sourcePermanentId, int xValue,
+            List<UUID> chosenSoFar, PermanentSacrificeAction pickAction, boolean neverForced) {
+        ChosenPermanentsCostHandler<C> handler = (ChosenPermanentsCostHandler<C>) costHandlerRegistry.handlerFor(cost);
         Permanent source = sourcePermanentId == null ? null
                 : gameQueryService.findPermanentById(gameData, sourcePermanentId);
         Card sourceCard = source == null ? null : source.getCard();
@@ -5601,9 +5607,28 @@ public class AbilityActivationService {
         int required = cost instanceof SacrificePermanentCost sacrifice && sacrifice.allForm() ? 1
                 : handler.count(CostContext.activation(gameData, new Player(null, null), sourceCard,
                         sourcePermanentId), cost, xValue);
-        return new SacrificeCostChoice<>(handler, cost, costEffect,
+        boolean sourceTapsToo = cost instanceof UntapMultiplePermanentsCost
+                && abilityWithCostRequiresTap(gameData, sourcePermanentId, cost);
+        return new PermanentCostChoice<>(handler, cost, costEffect,
                 playerId -> new Player(playerId, gameData.playerIdToName.get(playerId)), sourceCard,
-                sourcePermanentId, xValue, chosenSoFar, sacrificeAction, neverForced, required);
+                sourcePermanentId, sourceTapsToo, xValue, chosenSoFar, pickAction, neverForced, required);
+    }
+
+    /** Checks {@code objects} against {@code cost} and pays it through its handler. */
+    private <C extends CostEffect> PaidCost payCost(CostContext context, C cost, int xValue, CostObjects objects) {
+        CostHandler<C> handler = costHandlerRegistry.handlerFor(cost);
+        handler.validate(context, cost, xValue, objects);
+        return handler.pay(context, cost, xValue, objects);
+    }
+
+    /**
+     * Pays a permanent-choice cost whose permanents are all chosen ({@link PermanentChoiceCostHandler#finishPayment}),
+     * the abilities its payment triggers waiting above the ability (CR 603.3).
+     */
+    private void finishPermanentChoiceCost(GameData gameData, Player player, PermanentChoiceCostHandler handler) {
+        int stackBefore = gameData.stack.size();
+        handler.finishPayment(gameData, player);
+        deferActivatedAbilityCostTriggers(gameData, stackBefore);
     }
 
     PermanentChoiceCostHandler toPermanentChoiceCostHandler(GameData gameData, CardEffect effect,
@@ -5639,13 +5664,11 @@ public class AbilityActivationService {
         if (effect instanceof SacrificeDistinctNamePermanentsCost c) return sacrificeCostChoice(gameData, c, c, sourcePermanentId, xValue, chosenSoFar, sacAction, false);
         if (effect instanceof SacrificePermanentsSequenceCost c) return sacrificeCostChoice(gameData, c, c, sourcePermanentId, xValue, chosenSoFar, sacAction, false);
         if (effect instanceof ReturnPermanentToHandCost c) return new MultiplePermanentReturnToHandCostHandler(c, predicateEvaluationService, gameQueryService, bounceAction);
-        if (effect instanceof TapMultiplePermanentsCost c) return new MultiplePermanentTapCostHandler(c, tapCostSupport.requiredCount(gameData, c, sourcePermanentId, xValue), predicateEvaluationService, gameQueryService, gameLogService, sourcePermanentId);
-        if (effect instanceof UntapMultiplePermanentsCost c) return new MultiplePermanentUntapCostHandler(
-                c, predicateEvaluationService, gameLogService, gameQueryService,
-                tapUntapSupportProvider.getObject(), sourcePermanentId,
-                abilityWithCostRequiresTap(gameData, sourcePermanentId, c), chosenSoFar);
-        if (effect instanceof TapTwoCreaturesSharingTypeCost c) return new TapTwoSharingCreatureTypeCostHandler(c, gameQueryService, gameLogService, chosenSoFar);
-        if (effect instanceof PowerBasedTapCost c) return new CrewCostHandler(c, gameQueryService, gameLogService, sourcePermanentId);
+        if (effect instanceof TapMultiplePermanentsCost || effect instanceof UntapMultiplePermanentsCost
+                || effect instanceof TapTwoCreaturesSharingTypeCost || effect instanceof PowerBasedTapCost) {
+            CostEffect cost = (CostEffect) effect;
+            return permanentCostChoice(gameData, cost, cost, sourcePermanentId, xValue, chosenSoFar, null, false);
+        }
         if (effect instanceof RemoveCounterFromControlledPermanentCost c) return new RemoveCounterFromPermanentCostHandler(
                 c, gameLogService, predicateEvaluationService, gameQueryService, sourcePermanentId);
         if (effect instanceof RemoveCounterFromControlledCreatureCost c) return new RemoveCounterFromCreatureCostHandler(c, gameQueryService, gameLogService);
@@ -5675,24 +5698,6 @@ public class AbilityActivationService {
                 .anyMatch(untap -> !untap.excludeSource() && !untap.opponentControlled()
                         && !gameQueryService.cantBecomeUntapped(gameData, source)
                         && predicateEvaluationService.matchesPermanentPredicate(gameData, source, untap.filter()));
-    }
-
-    /**
-     * Resolves the permanent a {@link TapEnchantedPermanentCost} taps — the one the source Aura is
-     * attached to — and asserts it can still be tapped. Throws when the Aura is unattached, the
-     * enchanted permanent has left the battlefield, or it is already tapped.
-     */
-    private Permanent enchantedPermanentForTapCost(GameData gameData, Permanent aura) {
-        Permanent enchanted = aura.isAttached() ? gameQueryService.findPermanentById(gameData, aura.getAttachedTo()) : null;
-        if (enchanted == null) {
-            throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, aura),
-                    " is not attached to a permanent"));
-        }
-        if (enchanted.isTapped()) {
-            throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, enchanted),
-                    " is already tapped"));
-        }
-        return enchanted;
     }
 
     private void recordTappedCostPermanent(CardEffect costEffect, Permanent source, UUID chosenPermanentId) {
@@ -5774,10 +5779,6 @@ public class AbilityActivationService {
         int required = handler.requiredCount();
         if (required <= 0) return false;
         UUID playerId = player.getId();
-        boolean tapBatch = handler.costEffect() instanceof TapMultiplePermanentsCost;
-        if (tapBatch) {
-            gameData.beginPermanentTapTriggerBatch();
-        }
         boolean counterKindChoice = handler instanceof RemoveCounterFromPermanentCostHandler counterHandler
                 && required == 1 && gameData.chosenCostCounterType == null
                 && handler.getValidChoiceIds(gameData, playerId).stream()
@@ -5791,35 +5792,30 @@ public class AbilityActivationService {
                 .filter(Objects::nonNull)
                 .anyMatch(candidate -> multiHandler.needsKindChoice(gameData, candidate));
         if (!counterKindChoice && !severalCounterKindChoice && handler.shouldAutoPayAll(gameData, playerId, required)) {
-            try {
-                List<UUID> validIds = handler.getValidChoiceIds(gameData, playerId);
-                for (UUID id : validIds) {
-                    Permanent chosen = gameQueryService.findPermanentById(gameData, id);
-                    if (chosen != null) {
-                        Integer costDerivedXValue = trackedSacrificedManaValue(gameData, handler.costEffect(), chosen);
-                        if (costDerivedXValue != null) {
-                            targetLegalityService.validateActivatedAbilityTargetingAfterCostSelection(
-                                    gameData, player.getId(), ability, abilityEffects, targetId, targetZone,
-                                    source.getCard(), costDerivedXValue);
-                            validateDividedDamageAssignments(gameData, player.getId(), source, ability,
-                                    abilityEffects, costDerivedXValue, damageAssignments, false);
-                        }
-                        recordSacrificedLandCard(gameData, handler.costEffect(), source, abilityIndex, chosen);
-                        recordTrackedExiledCard(handler.costEffect(), source, chosen);
-                        int stackSizeBeforePayment = gameData.stack.size();
-                        handler.validateAndPay(gameData, player, chosen);
-                        deferActivatedAbilityCostTriggers(gameData, stackSizeBeforePayment);
-                        recordTappedCostPermanent(handler.costEffect(), source, chosen.getId());
-                        if (handler.costEffect() instanceof CostEffect cost && cost.tracksChosenPermanents()) {
-                            chosenCostPermanentIds.add(id);
-                        }
+            List<UUID> validIds = handler.getValidChoiceIds(gameData, playerId);
+            for (UUID id : validIds) {
+                Permanent chosen = gameQueryService.findPermanentById(gameData, id);
+                if (chosen != null) {
+                    Integer costDerivedXValue = trackedSacrificedManaValue(gameData, handler.costEffect(), chosen);
+                    if (costDerivedXValue != null) {
+                        targetLegalityService.validateActivatedAbilityTargetingAfterCostSelection(
+                                gameData, player.getId(), ability, abilityEffects, targetId, targetZone,
+                                source.getCard(), costDerivedXValue);
+                        validateDividedDamageAssignments(gameData, player.getId(), source, ability,
+                                abilityEffects, costDerivedXValue, damageAssignments, false);
+                    }
+                    recordSacrificedLandCard(gameData, handler.costEffect(), source, abilityIndex, chosen);
+                    recordTrackedExiledCard(handler.costEffect(), source, chosen);
+                    int stackSizeBeforePayment = gameData.stack.size();
+                    handler.validateAndPay(gameData, player, chosen);
+                    deferActivatedAbilityCostTriggers(gameData, stackSizeBeforePayment);
+                    recordTappedCostPermanent(handler.costEffect(), source, chosen.getId());
+                    if (handler.costEffect() instanceof CostEffect cost && cost.tracksChosenPermanents()) {
+                        chosenCostPermanentIds.add(id);
                     }
                 }
-            } finally {
-                if (tapBatch) {
-                    gameData.endPermanentTapTriggerBatch();
-                }
             }
+            finishPermanentChoiceCost(gameData, player, handler);
             return false;
         }
         List<UUID> validIds = handler.getValidChoiceIds(gameData, playerId);
@@ -5932,11 +5928,6 @@ public class AbilityActivationService {
         if (sourcePermanent == null) {
             throw new IllegalStateException("Source permanent no longer exists");
         }
-        boolean tapBatch = context.costEffect() instanceof TapMultiplePermanentsCost;
-        if (tapBatch && gameData.permanentTapTriggerBatchDepth == 0) {
-            gameData.beginPermanentTapTriggerBatch();
-        }
-
         int effectiveIndex = effectiveAbilityIndex(context.abilityIndex());
         ActivatedAbility ability = context.ability() != null
                 ? context.ability()
@@ -5969,6 +5960,7 @@ public class AbilityActivationService {
 
         if (context.costEffect() instanceof PowerBasedTapCost && context.remaining() <= 0
                 && chosenPermanentId.equals(playerId)) {
+            finishPermanentChoiceCost(gameData, player, handler);
             boolean nonTargeting = !ability.isNeedsTarget() && !ability.isNeedsSpellTarget();
             completeActivationAndRecordWithChosenPermanents(gameData, player, sourcePermanent, ability,
                     activationEffects, context.xValue() != null ? context.xValue() : 0,
@@ -6106,9 +6098,7 @@ public class AbilityActivationService {
                 return;
             }
         }
-        if (tapBatch) {
-            gameData.endPermanentTapTriggerBatch();
-        }
+        finishPermanentChoiceCost(gameData, player, handler);
 
         int finalXValue = updatedXValue != null ? updatedXValue : (context.xValue() != null ? context.xValue() : 0);
         if (paymentValue != null) {
@@ -7309,9 +7299,14 @@ public class AbilityActivationService {
         }
 
         // "Tap enchanted permanent" cost needs the Aura to be attached to an untapped permanent
-        if (abilityEffects.stream().anyMatch(e -> e instanceof TapEnchantedPermanentCost)) {
-            enchantedPermanentForTapCost(gameData, permanent);
-        }
+        abilityEffects.stream()
+                .filter(TapEnchantedPermanentCost.class::isInstance)
+                .map(TapEnchantedPermanentCost.class::cast)
+                .findFirst()
+                .ifPresent(cost -> costHandlerRegistry.handlerFor(cost).validate(
+                        CostContext.activation(gameData, new Player(playerId, gameData.playerIdToName.get(playerId)),
+                                permanent.getCard(), permanent.getId()), cost,
+                        xValue, CostObjects.NONE));
 
         // Mill-controller cost (e.g. Deranged Assistant: "{T}, Mill a card: Add {C}.")
         Optional<MillControllerCost> millControllerCost = abilityEffects.stream()
@@ -8778,13 +8773,9 @@ public class AbilityActivationService {
         if (tapCount < 0) {
             throw new IllegalStateException("Not enough mana or untapped artifacts and creatures to pay waterbend cost");
         }
-        for (int i = 0; i < tapCount; i++) {
-            Permanent chosen = eligible.get(i);
-            chosen.tap();
-            gameData.rulesEvents.occur(new TapEvent.BecameTapped(chosen, null, true));
-            gameLogService.append(gameData, GameLog.textCardText(
-                    gameData.playerIdToName.get(playerId) + " taps ", chosen.getCard(), " as a waterbend cost."));
-        }
+        permanentTapPaymentSupport.tap(CostContext.activation(gameData,
+                        new Player(playerId, gameData.playerIdToName.get(playerId)), source.getCard(), source.getId()),
+                eligible.subList(0, tapCount), PermanentTapPaymentSupport.TapStep.WATERBEND);
 
         int remaining = amount - tapCount;
         if (remaining > 0) {
@@ -8830,44 +8821,19 @@ public class AbilityActivationService {
         if (selectedCreatureManaPaymentIds.size() > maximumCreatureCount) {
             throw new IllegalStateException("Too many creatures selected to pay the ability's mana cost");
         }
-        Set<UUID> distinctIds = new HashSet<>();
-        for (UUID creatureId : selectedCreatureManaPaymentIds) {
-            if (!distinctIds.add(creatureId)) {
-                throw new IllegalStateException("A creature cannot be selected more than once");
-            }
-            Permanent creature = battlefield.stream()
-                    .filter(candidate -> candidate.getId().equals(creatureId))
-                    .findFirst()
-                    .orElse(null);
-            if (creature == null || !gameQueryService.isCreature(gameData, creature)) {
-                throw new IllegalStateException("You may select only creatures you control");
-            }
-            if (creature.isTapped()) {
-                throw new IllegalStateException("Selected creature is already tapped");
-            }
-            if (creature.isTapRestrictedUnlessAttacking()) {
-                throw new IllegalStateException("Selected creature can't become tapped unless it is attacking");
-            }
-            if (ability.isRequiresTap() && creature.getId().equals(source.getId())) {
-                throw new IllegalStateException("The source cannot pay both tap costs");
-            }
+        if (ability.isRequiresTap() && selectedCreatureManaPaymentIds.contains(source.getId())) {
+            throw new IllegalStateException("The source cannot pay both tap costs");
         }
+        TapCreaturesForManaCost cost = ability.getEffects().stream()
+                .filter(TapCreaturesForManaCost.class::isInstance)
+                .map(TapCreaturesForManaCost.class::cast)
+                .findFirst()
+                .orElseThrow();
+        costHandlerRegistry.handlerFor(cost).validate(
+                CostContext.activation(gameData, new Player(playerId, gameData.playerIdToName.get(playerId)),
+                        source.getCard(), source.getId()),
+                cost, xValue, CostObjects.permanents(selectedCreatureManaPaymentIds));
         return selectedCreatureManaPaymentIds.size();
-    }
-
-    private void payCreatureManaPayment(GameData gameData, Player player, List<UUID> creatureIds) {
-        for (UUID creatureId : creatureIds) {
-            Permanent creature = gameQueryService.findPermanentById(gameData, creatureId);
-            if (creature == null) {
-                throw new IllegalStateException("Selected creature is no longer on the battlefield");
-            }
-            if (!creature.tap()) {
-                throw new IllegalStateException("Selected creature can't become tapped unless it is attacking");
-            }
-            gameData.rulesEvents.occur(new TapEvent.BecameTapped(creature, null, true));
-            gameLogService.append(gameData,
-                    GameLog.textCardText(player.getUsername() + " taps ", creature.getCard(), " as a cost."));
-        }
     }
 
     /** Activating {@code ability} of {@code permanent}. */

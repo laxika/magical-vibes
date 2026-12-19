@@ -470,6 +470,9 @@ class SpellCastingServiceTest {
         org.springframework.test.util.ReflectionTestUtils.setField(svc, "permanentSacrificePaymentSupport",
                 sacrificeSupport);
         org.springframework.test.util.ReflectionTestUtils.setField(svc, "castAnnouncer", castAnnouncer);
+        org.springframework.test.util.ReflectionTestUtils.setField(svc, "permanentTapPaymentSupport",
+                new com.github.laxika.magicalvibes.service.cost.PermanentTapPaymentSupport(gameQueryService,
+                        predicateEvaluationService, gameLogService, null));
         player1Id = UUID.randomUUID();
         player2Id = UUID.randomUUID();
         player1 = new Player(player1Id, "Player1");

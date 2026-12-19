@@ -81,8 +81,8 @@ class ThunderhawkGunshipTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handlePermanentChosen(player1, crew.getId());
-        assertThat(crew.isTapped()).isTrue();
         finishCrewing();
+        assertThat(crew.isTapped()).isTrue();
         assertThat(gqs.isCreature(gd, vehicle)).isFalse();
         harness.passBothPriorities();
 

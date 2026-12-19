@@ -78,6 +78,8 @@ import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -118,6 +120,10 @@ import java.util.function.Predicate;
 @Component
 @RequiredArgsConstructor(onConstructor_ = @org.springframework.beans.factory.annotation.Autowired)
 public class AdditionalSpellCostService {
+
+    /** What a waterbend may tap: an artifact or a creature (CR 701.67a). */
+    private static final PermanentAnyOfPredicate ARTIFACT_OR_CREATURE = new PermanentAnyOfPredicate(List.of(
+            new PermanentIsArtifactPredicate(), new PermanentIsCreaturePredicate()));
 
     /**
      * Every additional-cast-cost type this service knows how to check. A spell-slot
@@ -1075,13 +1081,9 @@ public class AdditionalSpellCostService {
                 }
             }
             case TapMultiplePermanentsCost cost -> {
-                int required = fixedTapCount(cost);
-                long matching = battlefield.stream()
-                        .filter(p -> !p.isTapped())
-                        .filter(p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter()))
-                        .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
-                        .count();
-                if (matching < required) return false;
+                if (!costHandlers().handlerFor(cost).canPay(castContext(gameData, playerId, card), cost, 0)) {
+                    return false;
+                }
             }
             // Teamwork is optional, so declining it is always legal.
             case TeamworkCost ignored -> { }
@@ -1090,12 +1092,7 @@ public class AdditionalSpellCostService {
                     return true;
                 }
                 int amount = cost.effectiveAmount(0);
-                long matching = battlefield.stream()
-                        .filter(p -> !p.isTapped())
-                        .filter(p -> gameQueryService.isArtifact(gameData, p)
-                                || gameQueryService.isCreature(gameData, p))
-                        .filter(p -> !gameQueryService.cantBeChosen(gameData, p))
-                        .count();
+                long matching = costPermanentCandidates(gameData, playerId, cost).size();
                 int availableMana = gameData.playerManaPools.getOrDefault(playerId, new ManaPool()).getTotalAllMana();
                 if (availableMana + Math.min(amount, (int) matching) < amount) return false;
             }
@@ -2282,61 +2279,37 @@ public class AdditionalSpellCostService {
                                                     EscalateCost cost, int modesChosen,
                                                     List<UUID> tapPermanentIds) {
         int required = cost.permanentsPerPayment() * escalatePayments(card, cost, modesChosen);
-        List<UUID> ids = tapPermanentIds != null ? tapPermanentIds : List.of();
-        if (ids.size() != required) {
-            throw new IllegalStateException("Must tap " + required + " permanents to " + cost.verb() + " "
-                    + card.getName());
-        }
-        if (ids.stream().distinct().count() != ids.size()) {
-            throw new IllegalStateException("Duplicate " + cost.verb() + " tap targets for " + card.getName());
-        }
-        List<Permanent> chosen = new ArrayList<>();
-        for (UUID id : ids) {
-            chosen.add(validateSingleTapCost(gameData, player, card, cost.consumedPermanentFilter(), id));
-        }
-        return chosen;
+        return validateTapThroughHandler(gameData, player, card,
+                new TapMultiplePermanentsCost(required, cost.consumedPermanentFilter()), 0, tapPermanentIds);
     }
 
     /**
-     * Validates the "tap any number of untapped permanents you control" additional cast cost (Burn
-     * at the Stake) without mutating anything. Any count is legal, including zero, but every chosen
-     * permanent must be distinct, controlled by the caster, untapped, and match the cost's filter.
-     * Returns them in selection order so payment cannot re-resolve a different set.
+     * The permanents {@code ids} name to pay {@code cost}, one of a spell's tap costs, checked by its handler before
+     * anything is paid (CR 601.2h), in the order named.
+     */
+    private <C extends CostEffect> List<Permanent> validateTapThroughHandler(GameData gameData, Player player,
+                                                                             Card card, C cost, int xValue,
+                                                                             List<UUID> ids) {
+        CostObjects objects = CostObjects.permanents(ids);
+        costHandlers().handlerFor(cost).validate(castContext(gameData, player, card), cost, xValue, objects);
+        return objects.permanentIds().stream().map(id -> gameQueryService.findPermanentById(gameData, id)).toList();
+    }
+
+    /**
+     * Validates the "tap any number of untapped permanents you control" additional cast cost (Burn at the Stake)
+     * without mutating anything: any number, none included, of distinct untapped matching permanents the caster
+     * controls. Returns them in selection order so payment cannot re-resolve a different set.
      */
     public List<Permanent> validateTapAnyNumberOfPermanentsCost(GameData gameData, Player player, Card card,
                                                                 TapAnyNumberOfPermanentsCost cost,
                                                                 List<UUID> tapPermanentIds) {
-        List<UUID> ids = tapPermanentIds != null ? tapPermanentIds : List.of();
-        if (ids.stream().distinct().count() != ids.size()) {
-            throw new IllegalStateException("Duplicate permanents chosen to tap for " + card.getName());
-        }
-        List<Permanent> chosen = new ArrayList<>();
-        for (UUID id : ids) {
-            Permanent permanent = gameQueryService.findPermanentById(gameData, id);
-            if (permanent == null) {
-                throw new IllegalStateException("Permanent to tap not found on battlefield");
-            }
-            if (!player.getId().equals(gameQueryService.findPermanentController(gameData, id))) {
-                throw new IllegalStateException("Can only tap permanents you control to cast " + card.getName());
-            }
-            if (permanent.isTapped()) {
-                throw new IllegalStateException("Cannot tap an already tapped permanent to cast " + card.getName());
-            }
-            validateCanBecomeTapped(gameData, permanent, card);
-            if (!predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, cost.filter())) {
-                throw new IllegalStateException("Permanent does not match the tap cost of " + card.getName());
-            }
-            rejectUnchoosable(gameData, permanent);
-            chosen.add(permanent);
-        }
-        return chosen;
+        return validateTapThroughHandler(gameData, player, card, cost, 0, tapPermanentIds);
     }
 
     /** Validates the creatures selected to reduce a spell's generic mana cost. */
     public List<Permanent> validateTapCreaturesForManaCost(GameData gameData, Player player, Card card,
                                                            List<UUID> tapPermanentIds) {
-        return validateTapAnyNumberOfPermanentsCost(gameData, player, card,
-                new TapAnyNumberOfPermanentsCost(new PermanentIsCreaturePredicate()), tapPermanentIds);
+        return validateTapThroughHandler(gameData, player, card, new TapCreaturesForManaCost(), 0, tapPermanentIds);
     }
 
     /** Validates a spell cost that taps untapped permanents the caster controls. */
@@ -2350,74 +2323,17 @@ public class AdditionalSpellCostService {
                                                              TapMultiplePermanentsCost cost,
                                                              List<UUID> tapPermanentIds,
                                                              int announcedXValue) {
-        List<UUID> ids = tapPermanentIds != null ? tapPermanentIds : List.of();
-        int requiredCount = fixedTapCount(cost, announcedXValue);
-        if (ids.size() != requiredCount) {
-            throw new IllegalStateException("Must tap " + requiredCount + " permanents to cast " + card.getName());
-        }
-        if (ids.stream().distinct().count() != ids.size()) {
-            throw new IllegalStateException("Duplicate permanents chosen to tap for " + card.getName());
-        }
-        List<Permanent> chosen = new ArrayList<>();
-        for (UUID id : ids) {
-            Permanent permanent = gameQueryService.findPermanentById(gameData, id);
-            if (permanent == null) {
-                throw new IllegalStateException("Permanent to tap not found on battlefield");
-            }
-            if (!player.getId().equals(gameQueryService.findPermanentController(gameData, id))) {
-                throw new IllegalStateException("Can only tap permanents you control to cast " + card.getName());
-            }
-            if (permanent.isTapped()) {
-                throw new IllegalStateException("Cannot tap an already tapped permanent to cast " + card.getName());
-            }
-            validateCanBecomeTapped(gameData, permanent, card);
-            if (!predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, cost.filter())) {
-                throw new IllegalStateException("Permanent does not match the tap cost of " + card.getName());
-            }
-            rejectUnchoosable(gameData, permanent);
-            chosen.add(permanent);
-        }
-        return chosen;
+        fixedTapCount(cost, announcedXValue);
+        return validateTapThroughHandler(gameData, player, card, cost, announcedXValue, tapPermanentIds);
     }
 
-    /** Validates the creatures selected for an optional teamwork additional cast cost. */
+    /** Validates the creatures selected for an optional teamwork additional cast cost; none is no payment. */
     public List<Permanent> validateTeamworkCost(GameData gameData, Player player, Card card,
                                                  TeamworkCost cost, List<UUID> teamworkPermanentIds) {
-        List<UUID> ids = teamworkPermanentIds != null ? teamworkPermanentIds : List.of();
-        if (ids.isEmpty()) {
+        if (teamworkPermanentIds == null || teamworkPermanentIds.isEmpty()) {
             return List.of();
         }
-        if (ids.stream().distinct().count() != ids.size()) {
-            throw new IllegalStateException("Duplicate creatures chosen for teamwork for " + card.getName());
-        }
-        List<Permanent> chosen = new ArrayList<>();
-        int totalPower = 0;
-        for (UUID id : ids) {
-            Permanent permanent = gameQueryService.findPermanentById(gameData, id);
-            if (permanent == null) {
-                throw new IllegalStateException("Creature to tap for teamwork not found on battlefield");
-            }
-            if (!player.getId().equals(gameQueryService.findPermanentController(gameData, id))) {
-                throw new IllegalStateException("Can only tap creatures you control for teamwork on "
-                        + card.getName());
-            }
-            if (permanent.isTapped()) {
-                throw new IllegalStateException("Cannot tap an already tapped creature for teamwork on "
-                        + card.getName());
-            }
-            validateCanBecomeTapped(gameData, permanent, card);
-            if (!gameQueryService.isCreature(gameData, permanent)) {
-                throw new IllegalStateException("Teamwork can tap only creatures");
-            }
-            rejectUnchoosable(gameData, permanent);
-            totalPower += gameQueryService.getEffectivePower(gameData, permanent);
-            chosen.add(permanent);
-        }
-        if (totalPower < cost.requiredPower()) {
-            throw new IllegalStateException("The creatures tapped for teamwork must have total power at least "
-                    + cost.requiredPower() + " for " + card.getName());
-        }
-        return chosen;
+        return validateTapThroughHandler(gameData, player, card, cost, 0, teamworkPermanentIds);
     }
 
     /** Validates the selected artifacts and creatures paying a spell's Waterbend cost. */
@@ -2426,7 +2342,10 @@ public class AdditionalSpellCostService {
         return validateWaterbendCost(gameData, player, card, cost, waterbendPermanentIds, 0);
     }
 
-    /** Validates a Waterbend cost using the spell's announced X value when it scales with X. */
+    /**
+     * Validates a Waterbend cost using the spell's announced X value when it scales with X: no more untapped artifacts
+     * and creatures the caster controls than the generic mana they pay for (CR 701.67a).
+     */
     public List<Permanent> validateWaterbendCost(GameData gameData, Player player, Card card,
                                                   WaterbendCost cost, List<UUID> waterbendPermanentIds,
                                                   int announcedXValue) {
@@ -2436,36 +2355,8 @@ public class AdditionalSpellCostService {
             throw new IllegalStateException("Cannot tap more than " + amount
                     + " permanents for the waterbend cost of " + card.getName());
         }
-        if (ids.stream().distinct().count() != ids.size()) {
-            throw new IllegalStateException("Duplicate permanents chosen for the waterbend cost of " + card.getName());
-        }
-        List<Permanent> chosen = new ArrayList<>();
-        for (UUID id : ids) {
-            Permanent permanent = gameQueryService.findPermanentById(gameData, id);
-            if (permanent == null) {
-                throw new IllegalStateException("Permanent to tap for waterbend not found on battlefield");
-            }
-            if (!player.getId().equals(gameQueryService.findPermanentController(gameData, id))) {
-                throw new IllegalStateException("Can only tap permanents you control for the waterbend cost of "
-                        + card.getName());
-            }
-            if (permanent.isTapped()) {
-                throw new IllegalStateException("Cannot tap an already tapped permanent for the waterbend cost of "
-                        + card.getName());
-            }
-            validateCanBecomeTapped(gameData, permanent, card);
-            if (!gameQueryService.isArtifact(gameData, permanent)
-                    && !gameQueryService.isCreature(gameData, permanent)) {
-                throw new IllegalStateException("Waterbend can tap only artifacts or creatures");
-            }
-            rejectUnchoosable(gameData, permanent);
-            chosen.add(permanent);
-        }
-        return chosen;
-    }
-
-    private int fixedTapCount(TapMultiplePermanentsCost cost) {
-        return fixedTapCount(cost, 0);
+        return validateTapThroughHandler(gameData, player, card, new TapAnyNumberOfPermanentsCost(
+                ARTIFACT_OR_CREATURE), 0, ids);
     }
 
     /**
@@ -2482,10 +2373,9 @@ public class AdditionalSpellCostService {
             case SacrificePermanentCost sacrifice -> permanent -> predicateEvaluationService
                     .matchesPermanentPredicate(gameData, permanent, sacrifice.filter())
                     && gameQueryService.canChooseToSacrificeForCosts(gameData, permanent);
-            case TapMultiplePermanentsCost tap -> permanent -> tappable(gameData, permanent, tap.filter());
-            case TapAnyNumberOfPermanentsCost tap -> permanent -> tappable(gameData, permanent, tap.filter());
-            case TapCreaturesForManaCost tap -> permanent -> tappable(gameData, permanent,
-                    tap.consumedPermanentFilter());
+            case TapMultiplePermanentsCost tap -> handlerCandidates(gameData, playerId, tap);
+            case TapAnyNumberOfPermanentsCost tap -> handlerCandidates(gameData, playerId, tap);
+            case TapCreaturesForManaCost tap -> handlerCandidates(gameData, playerId, tap);
             case ReturnPermanentToHandCost returned -> permanent -> predicateEvaluationService
                     .matchesPermanentPredicate(gameData, permanent, returned.filter())
                     && !gameQueryService.cantBeChosen(gameData, permanent);
@@ -2498,13 +2388,9 @@ public class AdditionalSpellCostService {
                     && predicateEvaluationService.matchesPermanentPredicate(gameData, permanent,
                     casualty.consumedPermanentFilter())
                     && gameQueryService.canChooseToSacrificeForCosts(gameData, permanent);
-            case TeamworkCost teamwork -> permanent -> tappable(gameData, permanent,
-                    teamwork.consumedPermanentFilter());
-            case WaterbendCost ignored -> permanent -> !permanent.isTapped()
-                    && !permanent.isTapRestrictedUnlessAttacking()
-                    && (gameQueryService.isArtifact(gameData, permanent)
-                    || gameQueryService.isCreature(gameData, permanent))
-                    && !gameQueryService.cantBeChosen(gameData, permanent);
+            case TeamworkCost teamwork -> handlerCandidates(gameData, playerId, teamwork);
+            case WaterbendCost ignored -> handlerCandidates(gameData, playerId,
+                    new TapAnyNumberOfPermanentsCost(ARTIFACT_OR_CREATURE));
             case BeholdCost behold when !behold.chosenCreatureType() -> permanent -> predicateEvaluationService
                     .matchesPermanentPredicate(gameData, permanent, new PermanentHasSubtypePredicate(behold.subtype()))
                     && !gameQueryService.cantBeChosen(gameData, permanent);
@@ -2625,14 +2511,15 @@ public class AdditionalSpellCostService {
                 || predicateEvaluationService.matchesCardPredicate(card, predicate, card.getId(), gameData)).toList();
     }
 
-    /**
-     * Whether {@code permanent} could be tapped to pay a spell's tap cost of {@code filter}: untapped, matching, able to
-     * become tapped for it and choosable ({@link #validateTapMultiplePermanentsCost}).
-     */
-    private boolean tappable(GameData gameData, Permanent permanent, PermanentPredicate filter) {
-        return !permanent.isTapped() && !permanent.isTapRestrictedUnlessAttacking()
-                && predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, filter)
-                && !gameQueryService.cantBeChosen(gameData, permanent);
+    /** The permanents {@code cost}'s handler offers {@code playerId} to pay it with, as a spell's cost. */
+    private <C extends CostEffect> Predicate<Permanent> handlerCandidates(GameData gameData, UUID playerId, C cost) {
+        List<UUID> candidates = costHandlers().handlerFor(cost).candidates(castContext(gameData, playerId, null),
+                cost, 0).permanentIds();
+        return permanent -> candidates.contains(permanent.getId());
+    }
+
+    private int fixedTapCount(TapMultiplePermanentsCost cost) {
+        return fixedTapCount(cost, 0);
     }
 
     private int fixedTapCount(TapMultiplePermanentsCost cost, int announcedXValue) {
@@ -2657,30 +2544,8 @@ public class AdditionalSpellCostService {
         if (tapPermanentId == null) {
             throw new IllegalStateException("A permanent must be chosen to tap for " + card.getName());
         }
-        Permanent permanent = gameQueryService.findPermanentById(gameData, tapPermanentId);
-        if (permanent == null) {
-            throw new IllegalStateException("Permanent to tap not found on battlefield");
-        }
-        if (!player.getId().equals(gameQueryService.findPermanentController(gameData, tapPermanentId))) {
-            throw new IllegalStateException("Can only tap permanents you control to cast " + card.getName());
-        }
-        if (permanent.isTapped()) {
-            throw new IllegalStateException("Cannot tap an already tapped permanent to cast " + card.getName());
-        }
-        validateCanBecomeTapped(gameData, permanent, card);
-        if (!predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, filter)) {
-            throw new IllegalStateException("Permanent does not match the tap cost of " + card.getName());
-        }
-        rejectUnchoosable(gameData, permanent);
-        return permanent;
-    }
-
-    private void validateCanBecomeTapped(GameData gameData, Permanent permanent, Card card) {
-        if (permanent.isTapRestrictedUnlessAttacking()) {
-            throw new GameActionException(GameText.builder().text("Cannot tap ")
-                    .ref(FaceDownVisibility.ref(gameData, permanent))
-                    .text(" for " + card.getName() + " unless it is attacking").build());
-        }
+        return validateTapThroughHandler(gameData, player, card, new TapMultiplePermanentsCost(1, filter), 0,
+                List.of(tapPermanentId)).getFirst();
     }
 
     /**

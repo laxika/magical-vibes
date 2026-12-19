@@ -1823,10 +1823,22 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
      *
      * @param sourcePermanentId the asking effect's source, which a tap cost may leave out
      * @param remaining         how many permanents a tap cost still needs, this pick included
+     * @param chosenSoFar       the permanents a tap cost's earlier picks chose, all tapped together once the last is
+     *                          chosen
      */
     record ResolutionCostPayment(com.github.laxika.magicalvibes.model.effect.CostEffect cost, UUID payerId,
-                                 Card sourceCard, UUID sourceControllerId, UUID sourcePermanentId, int remaining)
+                                 Card sourceCard, UUID sourceControllerId, UUID sourcePermanentId, int remaining,
+                                 List<UUID> chosenSoFar)
             implements PermanentChoiceContext {
+
+        public ResolutionCostPayment {
+            chosenSoFar = chosenSoFar == null ? List.of() : List.copyOf(chosenSoFar);
+        }
+
+        public ResolutionCostPayment(com.github.laxika.magicalvibes.model.effect.CostEffect cost, UUID payerId,
+                                     Card sourceCard, UUID sourceControllerId, UUID sourcePermanentId, int remaining) {
+            this(cost, payerId, sourceCard, sourceControllerId, sourcePermanentId, remaining, List.of());
+        }
 
         public ResolutionCostPayment(com.github.laxika.magicalvibes.model.effect.CostEffect cost, UUID payerId,
                                      Card sourceCard, UUID sourceControllerId) {

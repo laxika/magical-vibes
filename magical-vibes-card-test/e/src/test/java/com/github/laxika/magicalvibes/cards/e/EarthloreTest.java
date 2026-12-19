@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.e;
 
 import com.github.laxika.magicalvibes.cards.b.BalduvianBears;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.p.PsychicVenom;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -15,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Earthlore.class, Forest.class, BalduvianBears.class})
+@CardUsed({Earthlore.class, Forest.class, BalduvianBears.class, PsychicVenom.class})
 class EarthloreTest extends BaseCardTest {
 
     private Permanent land;
@@ -66,6 +67,24 @@ class EarthloreTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castEnchantment(player1, 0, creature.getId()))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("What tapping the enchanted land triggers waits above the ability and resolves first")
+    void tapTriggerOfThePaidCostGoesAboveTheAbility() {
+        setupEarthloreOnLand();
+        Permanent venom = harness.addToBattlefieldAndReturn(player1, new PsychicVenom());
+        venom.setAttachedTo(land.getId());
+        int lifeBefore = gd.getLife(player1.getId());
+
+        harness.activateAbility(player1, 1, null, blocker.getId());
+
+        assertThat(gd.stack).hasSize(2);
+        assertThat(gd.stack.getLast().getCard().getName()).isEqualTo("Psychic Venom");
+        assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Earthlore");
+        harness.passBothPriorities();
+        assertThat(gd.getLife(player1.getId())).isEqualTo(lifeBefore - 2);
+        assertThat(gqs.getEffectivePower(gd, blocker)).isEqualTo(2);
     }
 
     @Test

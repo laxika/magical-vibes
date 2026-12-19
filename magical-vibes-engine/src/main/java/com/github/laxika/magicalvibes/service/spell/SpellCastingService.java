@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.service.cost.GraveyardCardPaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.HandCardPaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.PaidCost;
 import com.github.laxika.magicalvibes.service.cost.PermanentSacrificePaymentSupport;
+import com.github.laxika.magicalvibes.service.cost.PermanentTapPaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.SacrificedPermanent;
 import com.github.laxika.magicalvibes.service.cost.CasualtyCostHandler;
 import com.github.laxika.magicalvibes.model.effect.DiscardHandCost;
@@ -164,7 +165,6 @@ import com.github.laxika.magicalvibes.model.effect.ShuffleTargetCardsFromGraveya
 import com.github.laxika.magicalvibes.model.effect.SpellCastingAbilityGrantingEffect;
 import com.github.laxika.magicalvibes.model.effect.SpliceEffect;
 import com.github.laxika.magicalvibes.model.effect.SpreeAdditionalManaCost;
-import com.github.laxika.magicalvibes.model.effect.TapAnyNumberOfPermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.TapCreaturesForManaCost;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
@@ -368,6 +368,10 @@ public class SpellCastingService {
     @org.springframework.beans.factory.annotation.Autowired
     @Lazy
     private PermanentSacrificePaymentSupport permanentSacrificePaymentSupport;
+    /** The tap costs' payment action, which taps a waterbend's artifacts and creatures. */
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private PermanentTapPaymentSupport permanentTapPaymentSupport;
 
     @org.springframework.beans.factory.annotation.Autowired
     @Lazy
@@ -7031,19 +7035,19 @@ public class SpellCastingService {
                 selection.escalateModeCount(), selection.sacrificePermanentIds());
         List<UUID> tappedPermanentIds = List.of();
         if (costs.tapAnyNumberCost() != null) {
-            resolvedXValue = payTapAnyNumberOfPermanentsCost(gameData, player, card, costs.tapAnyNumberCost(),
-                    selection.sacrificePermanentIds());
+            resolvedXValue = payTapCost(gameData, player, card, costs.tapAnyNumberCost(),
+                    selection.sacrificePermanentIds(), 0).xValue();
         }
         if (costs.tapCreaturesForManaCost() != null) {
-            payTapCreaturesForManaCost(gameData, player, card, selection.sacrificePermanentIds());
+            payTapCost(gameData, player, card, costs.tapCreaturesForManaCost(), selection.sacrificePermanentIds(), 0);
         }
         if (costs.tapMultipleCost() != null) {
-            tappedPermanentIds = payTapMultiplePermanentsCost(gameData, player, card, costs.tapMultipleCost(),
-                    selection.sacrificePermanentIds(), announcedXValue);
+            tappedPermanentIds = payTapCost(gameData, player, card, costs.tapMultipleCost(),
+                    selection.sacrificePermanentIds(), announcedXValue).permanentIds();
         }
         if (costs.teamworkCost() != null && selection.sacrificePermanentIds() != null
                 && !selection.sacrificePermanentIds().isEmpty()) {
-            payTeamworkCost(gameData, player, card, costs.teamworkCost(), selection.sacrificePermanentIds());
+            payTapCost(gameData, player, card, costs.teamworkCost(), selection.sacrificePermanentIds(), 0);
         }
         if (costs.returnAnyNumberCost() != null) {
             resolvedXValue = payReturnAnyNumberOfPermanentsToHandCost(gameData, player, card,
@@ -8210,129 +8214,30 @@ public class SpellCastingService {
                         gameData, p, cost.consumedPermanentFilter()));
     }
 
+    /** Pays an escalate or entwine cost paid by tapping permanents, once per payment owed, as one batch of taps. */
     private void payEscalateTapCost(GameData gameData, Player player, Card card,
                                     EscalateCost cost, int modesChosen, List<UUID> tapPermanentIds) {
         if (cost == null || !cost.taps()) {
             return;
         }
-        List<Permanent> toTap = additionalSpellCostService.validateEscalateTapCost(
-                gameData, player, card, cost, modesChosen, tapPermanentIds);
-        gameData.beginPermanentTapTriggerBatch();
-        try {
-            for (Permanent permanent : toTap) {
-                permanent.tap();
-                gameData.rulesEvents.occur(new TapEvent.BecameTapped(permanent, null, true));
-                gameLogService.append(gameData, GameLog.builder()
-                        .text(player.getUsername() + " taps ")
-                        .card(permanent.getCard())
-                        .text(" to " + cost.verb() + " ")
-                        .card(card)
-                        .text(".")
-                        .build());
-            }
-        } finally {
-            gameData.endPermanentTapTriggerBatch();
-        }
+        int required = cost.permanentsPerPayment() * additionalSpellCostService.escalatePayments(
+                card, cost, modesChosen);
+        CostContext context = CostContext.spellCast(gameData, player, card);
+        TapMultiplePermanentsCost tap = new TapMultiplePermanentsCost(required, cost.consumedPermanentFilter());
+        CostObjects objects = CostObjects.permanents(tapPermanentIds);
+        costHandlerRegistry.handlerFor(tap).validate(context, tap, 0, objects);
+        tapForCastingCost(gameData, player, card,
+                permanentTapPaymentSupport.permanents(gameData, objects.permanentIds()), " to escalate ");
     }
 
     /**
-     * Pays the "tap any number of untapped permanents you control" additional cast cost (Burn at
-     * the Stake) and returns the number tapped, which becomes the spell's X value so a companion
-     * effect can scale with it. Legality is checked by
-     * {@code AdditionalSpellCostService.validateTapAnyNumberOfPermanentsCost} before any cost is
-     * consumed.
+     * Pays a spell's tap cost through its handler, one batch of taps, and returns the payment: the permanents tapped
+     * and, for a cost that taps any number, their number as the spell's X.
      */
-    private int payTapAnyNumberOfPermanentsCost(GameData gameData, Player player, Card card,
-                                                TapAnyNumberOfPermanentsCost cost, List<UUID> tapPermanentIds) {
-        List<Permanent> toTap = additionalSpellCostService.validateTapAnyNumberOfPermanentsCost(
-                gameData, player, card, cost, tapPermanentIds);
-        gameData.beginPermanentTapTriggerBatch();
-        try {
-            for (Permanent permanent : toTap) {
-                permanent.tap();
-                gameData.rulesEvents.occur(new TapEvent.BecameTapped(permanent, null, true));
-                gameLogService.append(gameData, GameLog.builder()
-                        .text(player.getUsername() + " taps ")
-                        .card(permanent.getCard())
-                        .text(" to cast ")
-                        .card(card)
-                        .text(".")
-                        .build());
-            }
-        } finally {
-            gameData.endPermanentTapTriggerBatch();
-        }
-        return toTap.size();
-    }
-
-    private void payTapCreaturesForManaCost(GameData gameData, Player player, Card card,
-                                            List<UUID> tapPermanentIds) {
-        List<Permanent> toTap = additionalSpellCostService.validateTapCreaturesForManaCost(
-                gameData, player, card, tapPermanentIds);
-        gameData.beginPermanentTapTriggerBatch();
-        try {
-            for (Permanent permanent : toTap) {
-                permanent.tap();
-                gameData.rulesEvents.occur(new TapEvent.BecameTapped(permanent, null, true));
-                gameLogService.append(gameData, GameLog.builder()
-                        .text(player.getUsername() + " taps ")
-                        .card(permanent.getCard())
-                        .text(" to reduce the cost of ")
-                        .card(card)
-                        .text(".")
-                        .build());
-            }
-        } finally {
-            gameData.endPermanentTapTriggerBatch();
-        }
-    }
-
-    /** Pays an exact-count untapped-permanent tap cost after cast-time validation. */
-    private List<UUID> payTapMultiplePermanentsCost(GameData gameData, Player player, Card card,
-                                             TapMultiplePermanentsCost cost, List<UUID> tapPermanentIds,
-                                             int announcedXValue) {
-        List<Permanent> toTap = additionalSpellCostService.validateTapMultiplePermanentsCost(
-                gameData, player, card, cost, tapPermanentIds, announcedXValue);
-        gameData.beginPermanentTapTriggerBatch();
-        try {
-            for (Permanent permanent : toTap) {
-                permanent.tap();
-                gameData.rulesEvents.occur(new TapEvent.BecameTapped(permanent, null, true));
-                gameLogService.append(gameData, GameLog.builder()
-                        .text(player.getUsername() + " taps ")
-                        .card(permanent.getCard())
-                        .text(" to cast ")
-                        .card(card)
-                        .text(".")
-                        .build());
-            }
-        } finally {
-            gameData.endPermanentTapTriggerBatch();
-        }
-        return toTap.stream().map(Permanent::getId).toList();
-    }
-
-    private void payTeamworkCost(GameData gameData, Player player, Card card,
-                                 TeamworkCost cost, List<UUID> teamworkPermanentIds) {
-        List<Permanent> toTap = additionalSpellCostService.validateTeamworkCost(
-                gameData, player, card, cost, teamworkPermanentIds);
-        gameData.beginPermanentTapTriggerBatch();
-        try {
-            for (Permanent permanent : toTap) {
-                permanent.tap();
-                gameData.rulesEvents.occur(new TapEvent.BecameTapped(permanent, null, true));
-                gameData.rulesEvents.occur(new TapEvent.TappedForTeamwork(permanent));
-                gameLogService.append(gameData, GameLog.builder()
-                        .text(player.getUsername() + " taps ")
-                        .card(permanent.getCard())
-                        .text(" to cast ")
-                        .card(card)
-                        .text(" using teamwork.")
-                        .build());
-            }
-        } finally {
-            gameData.endPermanentTapTriggerBatch();
-        }
+    private <C extends CostEffect> PaidCost payTapCost(GameData gameData, Player player, Card card, C cost,
+                                                      List<UUID> tapPermanentIds, int announcedXValue) {
+        return payCost(CostContext.spellCast(gameData, player, card), cost, announcedXValue,
+                CostObjects.permanents(tapPermanentIds));
     }
 
     /** Applies the selected artifact/creature contributions to a spell's Waterbend cost. */
@@ -8344,17 +8249,8 @@ public class SpellCastingService {
         }
         List<Permanent> toTap = additionalSpellCostService.validateWaterbendCost(
                 gameData, player, card, cost, waterbendPermanentIds, announcedXValue);
-        for (Permanent permanent : toTap) {
-            permanent.tap();
-            gameData.rulesEvents.occur(new TapEvent.BecameTapped(permanent, null, true));
-            gameLogService.append(gameData, GameLog.builder()
-                    .text(player.getUsername() + " taps ")
-                    .card(permanent.getCard())
-                    .text(" as a waterbend cost for ")
-                    .card(card)
-                    .text(".")
-                    .build());
-        }
+        permanentTapPaymentSupport.tap(CostContext.spellCast(gameData, player, card), toTap,
+                PermanentTapPaymentSupport.TapStep.WATERBEND);
         ActionEvents.bent(gameData, player.getId(), BendingType.WATERBEND);
         return java.util.Collections.nCopies(toTap.size(), null);
     }
@@ -12409,18 +12305,9 @@ public class SpellCastingService {
 
     /** Taps the permanents a cast from exile's waterbend cost names ({@link #exileAlternativeManaCost}). */
     private void tapExileWaterbendPermanents(GameData gameData, Player player, Card card, ExileCastUse use) {
-        for (UUID permanentId : use.waterbendPermanentIds()) {
-            Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
-            permanent.tap();
-            gameData.rulesEvents.occur(new TapEvent.BecameTapped(permanent, null, true));
-            gameLogService.append(gameData, GameLog.builder()
-                    .text(player.getUsername() + " taps ")
-                    .card(permanent.getCard())
-                    .text(" as a waterbend cost for ")
-                    .card(card)
-                    .text(".")
-                    .build());
-        }
+        permanentTapPaymentSupport.tap(CostContext.spellCast(gameData, player, card),
+                permanentTapPaymentSupport.permanents(gameData, use.waterbendPermanentIds()),
+                PermanentTapPaymentSupport.TapStep.WATERBEND);
         ActionEvents.bent(gameData, player.getId(), BendingType.WATERBEND);
     }
 
@@ -12612,18 +12499,22 @@ public class SpellCastingService {
      * (a flashback cost's tap, harmonize's creature): each becomes tapped (CR 701.26a) and the log says what for.
      */
     private void tapForPermissionCost(GameData gameData, Player player, Card card, List<UUID> tapIds) {
-        for (UUID tapId : tapIds) {
-            Permanent permanent = gameQueryService.findPermanentById(gameData, tapId);
-            permanent.tap();
-            gameData.rulesEvents.occur(new TapEvent.BecameTapped(permanent, null, true));
-            gameLogService.append(gameData, GameLog.builder()
-                    .text(player.getUsername() + " taps ")
-                    .card(permanent.getCard())
-                    .text(" for ")
-                    .card(card)
-                    .text(".")
-                    .build());
-        }
+        tapForCastingCost(gameData, player, card, permanentTapPaymentSupport.permanents(gameData, tapIds), " for ");
+    }
+
+    /**
+     * Taps {@code permanents} as one batch to pay a cost of casting {@code card} that has no handler (a permission's,
+     * a splice's, a kicker's or an alternative cost's tap), each logged "[player] taps [permanent][why][card]."
+     */
+    private void tapForCastingCost(GameData gameData, Player player, Card card, List<Permanent> permanents,
+                                   String why) {
+        permanentTapPaymentSupport.tap(CostContext.spellCast(gameData, player, card), permanents,
+                new PermanentTapPaymentSupport.TapStep() {
+                    @Override
+                    public GameLog.Builder endLogLine(CostContext context, Permanent tapped, GameLog.Builder line) {
+                        return line.text(why).card(card).text(".");
+                    }
+                });
     }
 
     /** Stamps {@code spell} with what its cast took from the top of a library or from exile ({@code use}). */
@@ -14381,19 +14272,12 @@ public class SpellCastingService {
                                         gameData, permanent, sacrificeCost.filter()));
                         permanentIndex += sacrificeCost.count();
                     } else if (cost instanceof TapUntappedPermanentsCost tapCost) {
+                        List<Permanent> toTap = new ArrayList<>();
                         for (int i = 0; i < tapCost.count(); i++) {
-                            Permanent permanent = additionalSpellCostService.validateSingleTapCost(
-                                    gameData, player, hostSpell, tapCost.filter(), permanentIds.get(permanentIndex++));
-                            permanent.tap();
-                            gameData.rulesEvents.occur(new TapEvent.BecameTapped(permanent, null, true));
-                            gameLogService.append(gameData, GameLog.builder()
-                                    .text(player.getUsername() + " taps ")
-                                    .card(permanent.getCard())
-                                    .text(" to splice onto ")
-                                    .card(hostSpell)
-                                    .text(".")
-                                    .build());
+                            toTap.add(additionalSpellCostService.validateSingleTapCost(
+                                    gameData, player, hostSpell, tapCost.filter(), permanentIds.get(permanentIndex++)));
                         }
+                        tapForCastingCost(gameData, player, hostSpell, toTap, " to splice onto ");
                     } else if (cost instanceof ReturnPermanentsCost returnCost) {
                         for (int i = 0; i < returnCost.count(); i++) {
                             Permanent permanent = validateSpliceReturnCost(gameData, player, hostSpell,
@@ -14704,15 +14588,7 @@ public class SpellCastingService {
         if (kickerEffect.hasTapCost()) {
             Permanent tapped = additionalSpellCostService.validateSingleTapCost(
                     gameData, player, card, kickerEffect.tapPredicate(), objects.kickerTap());
-            tapped.tap();
-            gameData.rulesEvents.occur(new TapEvent.BecameTapped(tapped, null, true));
-            gameLogService.append(gameData, GameLog.builder()
-                    .text(player.getUsername() + " taps ")
-                    .card(tapped.getCard())
-                    .text(" to pay kicker cost for ")
-                    .card(card)
-                    .text(".")
-                    .build());
+            tapForCastingCost(gameData, player, card, List.of(tapped), " to pay kicker cost for ");
         }
         if (kickerEffect.hasReturnCost()) {
             payReturnPermanentToHandCost(gameData, player, card,
@@ -15904,19 +15780,8 @@ public class SpellCastingService {
         // Tap untapped permanents
         var tapCost = altCast.getCost(TapUntappedPermanentsCost.class);
         if (tapCost.isPresent()) {
-            for (UUID tapId : objects.taps()) {
-                Permanent toTap = gameQueryService.findPermanentById(gameData, tapId);
-                if (toTap != null) {
-                    toTap.tap();
-                    gameLogService.append(gameData, GameLog.builder()
-                            .text(player.getUsername() + " taps ")
-                            .card(toTap.getCard())
-                            .text(" for ")
-                            .card(card)
-                            .text(".")
-                            .build());
-                }
-            }
+            tapForCastingCost(gameData, player, card,
+                    permanentTapPaymentSupport.permanents(gameData, objects.taps()), " for ");
         }
 
         // Return permanents to their owner's hand

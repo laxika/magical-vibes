@@ -25,9 +25,17 @@ import java.util.UUID;
  *                          CR 701.9); the payer itself for a cast or an activation
  * @param entry             the resolving entry that asks for a resolution cost, whose source and target the cost's
  *                          filter is judged from ("another creature", "an Aura attached to it"), or {@code null}
+ * @param sourceTapsToo     whether the activated ability also has {T} in its cost, so its source becomes tapped as
+ *                          part of the same payment (an untap cost may then untap it, CR 601.2h)
  */
 public record CostContext(GameData gameData, Player payer, Card source, UUID sourcePermanentId,
-                          CostPurpose purpose, UUID causeControllerId, StackEntry entry) {
+                          CostPurpose purpose, UUID causeControllerId, StackEntry entry, boolean sourceTapsToo) {
+
+    /** A context whose source is not tapped by the same payment. */
+    public CostContext(GameData gameData, Player payer, Card source, UUID sourcePermanentId, CostPurpose purpose,
+                       UUID causeControllerId, StackEntry entry) {
+        this(gameData, payer, source, sourcePermanentId, purpose, causeControllerId, entry, false);
+    }
 
     public CostContext {
         Objects.requireNonNull(gameData, "gameData");
@@ -61,6 +69,12 @@ public record CostContext(GameData gameData, Player payer, Card source, UUID sou
     public static CostContext resolutionOf(GameData gameData, Player payer, Card source, StackEntry entry) {
         return new CostContext(gameData, payer, source, entry == null ? null : entry.getSourcePermanentId(),
                 CostPurpose.RESOLUTION, entry == null ? null : entry.getControllerId(), entry);
+    }
+
+    /** This context, for an activated ability that also has {T} in its cost when {@code sourceTapsToo}. */
+    public CostContext withSourceTapsToo(boolean sourceTapsToo) {
+        return new CostContext(gameData, payer, source, sourcePermanentId, purpose, causeControllerId, entry,
+                sourceTapsToo);
     }
 
     /** The paying player's id. */

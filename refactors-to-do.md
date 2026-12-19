@@ -110,6 +110,11 @@ costs, `SacrificeCreaturesWithTotalPowerCost`, `CasualtyCost`) have handlers ove
 the old activation adapters are one `SacrificeCostChoice`, a cast's separate sacrifice costs are one event, and cost
 sacrifices are never caused by a resolving effect; `SacrificeSourceEquipmentCost`, the resolution's single pick
 prompt, its pay-together `DepartPermanentsEffect` and the `CastingCost` sacrifices still pay through the support only.
+74d: the tap and untap costs (`TapMultiplePermanentsCost`, `TapAnyNumberOfPermanentsCost`, `TapCreaturesForManaCost`,
+`TapTwoCreaturesSharingTypeCost`, `UntapMultiplePermanentsCost`, crew, saddle, teamwork, `TapEnchantedPermanentCost`,
+`TapGrantingEquipmentCost`) have handlers over `PermanentTapPaymentSupport`, each payment one batch of taps paid after
+the last pick (`SacrificeCostChoice` became the generic `PermanentCostChoice`); escalate's, waterbend's and the
+`CastingCost` taps tap through the support, and the resolution's pay-together `TapPermanentsEffect` is untouched.
 
 ---
 

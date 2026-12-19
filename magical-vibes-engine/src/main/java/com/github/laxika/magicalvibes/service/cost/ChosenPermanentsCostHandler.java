@@ -1,0 +1,62 @@
+package com.github.laxika.magicalvibes.service.cost;
+
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.effect.CostEffect;
+
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * A {@link CostHandler} of a cost paid with permanents the payer chooses, which an activation or a resolution chooses
+ * one permanent at a time ({@code PermanentCostChoice}): how much it takes, which permanent may be chosen next so the
+ * rest can still be paid, how much each one chosen pays, and the prompt and messages of that choice. A choice counts
+ * down {@link #count}, each permanent chosen paying its {@link #weight} (one, or a creature's power for crew).
+ *
+ * @param <C> the cost record this handler pays
+ */
+public interface ChosenPermanentsCostHandler<C extends CostEffect> extends CostHandler<C> {
+
+    /** How much paying {@code cost} with the X {@code xValue} takes, the amount its choice counts down. */
+    int count(CostContext context, C cost, int xValue);
+
+    /**
+     * The permanents that may be chosen next once {@code chosenSoFar} are chosen, each leaving the rest of the cost
+     * payable.
+     */
+    default List<UUID> choosableNext(CostContext context, C cost, int xValue, List<UUID> chosenSoFar) {
+        return candidates(context, cost, xValue).permanentIds().stream()
+                .filter(id -> !chosenSoFar.contains(id))
+                .toList();
+    }
+
+    /**
+     * Checks that {@code chosen} may be chosen next once {@code chosenSoFar} are.
+     *
+     * @throws IllegalStateException naming what is wrong
+     */
+    void validateNext(CostContext context, C cost, int xValue, List<UUID> chosenSoFar, Permanent chosen);
+
+    /** How much of {@link #count} choosing {@code chosen} pays: one permanent, unless the cost counts otherwise. */
+    default int weight(CostContext context, C cost, Permanent chosen) {
+        return 1;
+    }
+
+    /**
+     * Whether no choice is left with {@code remaining} still to pay: choosing every permanent {@link #choosableNext}
+     * offers completes the payment, so the permanents are chosen unasked.
+     */
+    default boolean forced(CostContext context, C cost, int xValue, List<UUID> chosenSoFar, int remaining) {
+        return choosableNext(context, cost, xValue, chosenSoFar).size() <= remaining;
+    }
+
+    /** Whether {@code remaining} can still be paid once {@code chosenSoFar} are chosen. */
+    default boolean canFinish(CostContext context, C cost, int xValue, List<UUID> chosenSoFar, int remaining) {
+        return choosableNext(context, cost, xValue, chosenSoFar).size() >= remaining;
+    }
+
+    /** Why {@code cost} can't be paid, for a player who tries to anyway. */
+    String cannotPayMessage(CostContext context, C cost, int xValue);
+
+    /** The prompt that asks for the next permanent, {@code remaining} still to pay. */
+    String prompt(C cost, List<UUID> chosenSoFar, int remaining);
+}

@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.d;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.cards.a.AdaptiveGemguard;
 import com.github.laxika.magicalvibes.cards.r.RiverHeraldScout;
+import com.github.laxika.magicalvibes.cards.v.VeloheartBike;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
@@ -16,7 +17,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({DeeprootPilgrimage.class, AdaptiveGemguard.class, RiverHeraldScout.class})
+@CardUsed({DeeprootPilgrimage.class, AdaptiveGemguard.class, RiverHeraldScout.class, VeloheartBike.class})
 class DeeprootPilgrimageTest extends BaseCardTest {
 
     @Test
@@ -68,6 +69,22 @@ class DeeprootPilgrimageTest extends BaseCardTest {
         harness.handlePermanentChosen(player1, secondMerfolk.getId());
         resolveAllTriggers();
 
+        assertThat(findPermanents(player1, "Merfolk")).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Triggers only once when two Merfolk crew a Vehicle together")
+    void triggersOnceForMerfolkTappedToCrew() {
+        harness.addToBattlefield(player1, new DeeprootPilgrimage());
+        Permanent bike = addCreatureReady(player1, new VeloheartBike());
+        Permanent firstMerfolk = addCreatureReady(player1, new RiverHeraldScout());
+        Permanent secondMerfolk = addCreatureReady(player1, new RiverHeraldScout());
+
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(bike), 1, null, null);
+        resolveAllTriggers();
+
+        assertThat(firstMerfolk.isTapped()).isTrue();
+        assertThat(secondMerfolk.isTapped()).isTrue();
         assertThat(findPermanents(player1, "Merfolk")).hasSize(1);
     }
 

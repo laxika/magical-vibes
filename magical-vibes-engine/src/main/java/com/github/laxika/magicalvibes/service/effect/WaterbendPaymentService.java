@@ -1,15 +1,18 @@
 package com.github.laxika.magicalvibes.service.effect;
 
-import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.BendingType;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.cost.CostContext;
+import com.github.laxika.magicalvibes.service.cost.PermanentTapPaymentSupport;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Lazy;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import org.springframework.stereotype.Component;
 
@@ -22,6 +25,10 @@ public class WaterbendPaymentService {
 
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
+    /** Taps the chosen artifacts and creatures as one batch. */
+    @Autowired
+    @Lazy
+    private PermanentTapPaymentSupport permanentTapPaymentSupport;
 
     public WaterbendPaymentService(GameQueryService gameQueryService,
                                    GameLogService gameLogService) {
@@ -75,17 +82,9 @@ public class WaterbendPaymentService {
             }
         }
 
-        for (Permanent permanent : toTap) {
-            permanent.tap();
-            gameData.rulesEvents.occur(new TapEvent.BecameTapped(permanent, null, true));
-            gameLogService.append(gameData, GameLog.builder()
-                    .text(gameData.playerIdToName.get(playerId) + " taps ")
-                    .card(permanent.getCard())
-                    .text(" as a waterbend cost for ")
-                    .card(sourceCard)
-                    .text(".")
-                    .build());
-        }
+        permanentTapPaymentSupport.tap(CostContext.resolution(gameData,
+                        new Player(playerId, gameData.playerIdToName.get(playerId)), sourceCard, null), toTap,
+                PermanentTapPaymentSupport.TapStep.WATERBEND);
 
         int remainingMana = amount - toTap.size();
         if (remainingMana > 0) {

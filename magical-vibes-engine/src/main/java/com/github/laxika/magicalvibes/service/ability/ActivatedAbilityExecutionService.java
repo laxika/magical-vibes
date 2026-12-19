@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.ability;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.effect.AwardManaOfTypeLandsCouldProduceEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
+import com.github.laxika.magicalvibes.model.effect.TapGrantingEquipmentCost;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
@@ -145,6 +146,8 @@ import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import com.github.laxika.magicalvibes.service.cost.CostContext;
+import com.github.laxika.magicalvibes.service.cost.CostHandler;
+import com.github.laxika.magicalvibes.service.cost.CostObjects;
 import com.github.laxika.magicalvibes.service.cost.PaidCost;
 import com.github.laxika.magicalvibes.service.cost.PermanentSacrificePaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.SacrificeSelfCostHandler;
@@ -875,20 +878,23 @@ public class ActivatedAbilityExecutionService {
             }
         }
 
-        boolean shouldTapGrantingEquipment = abilityEffects.stream().anyMatch(effect -> effect instanceof CostEffect cost
-                && cost.tapsGrantingEquipment());
-        if (shouldTapGrantingEquipment && ability.getGrantSourcePermanentId() != null) {
-            Permanent equipment = gameQueryService.findPermanentById(gameData, ability.getGrantSourcePermanentId());
-            if (equipment == null) {
-                throw new IllegalStateException("The granting Equipment is not on the battlefield");
+        Optional<TapGrantingEquipmentCost> tapGrantingEquipment = abilityEffects.stream()
+                .filter(TapGrantingEquipmentCost.class::isInstance)
+                .map(TapGrantingEquipmentCost.class::cast)
+                .findFirst();
+        if (tapGrantingEquipment.isPresent() && ability.getGrantSourcePermanentId() != null) {
+            // The Equipment's tap triggers wait above the ability, as every cost's do (CR 603.3).
+            CostHandler<TapGrantingEquipmentCost> handler = costHandlerRegistry.handlerFor(tapGrantingEquipment.get());
+            CostContext context = CostContext.activation(gameData, player, permanent.getCard(), permanent.getId());
+            CostObjects equipment = CostObjects.permanents(List.of(ability.getGrantSourcePermanentId()));
+            handler.validate(context, tapGrantingEquipment.get(), 0, equipment);
+            int stackBefore = gameData.stack.size();
+            handler.pay(context, tapGrantingEquipment.get(), 0, equipment);
+            if (gameData.stack.size() > stackBefore) {
+                gameData.pendingActivatedAbilityCostTriggers.addAll(
+                        new ArrayList<>(gameData.stack.subList(stackBefore, gameData.stack.size())));
+                gameData.stack.subList(stackBefore, gameData.stack.size()).clear();
             }
-            if (equipment.isTapped()) {
-                throw new IllegalStateException("The granting Equipment is already tapped");
-            }
-            equipment.tap();
-            gameData.rulesEvents.occur(new TapEvent.BecameTapped(equipment, null, true));
-            gameLogService.append(gameData, GameLog.textCardText(
-                    player.getUsername() + " taps ", equipment.getCard(), " as a cost."));
         }
 
         Card unattachedEquipmentCard = null;

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.r;
 
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.cards.d.DeeprootPilgrimage;
 import com.github.laxika.magicalvibes.cards.m.MysteriosPhantasm;
 import com.github.laxika.magicalvibes.cards.p.PeterParkersCamera;
 import com.github.laxika.magicalvibes.model.Card;
@@ -18,7 +19,8 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({RentIsDue.class, MysteriosPhantasm.class, PeterParkersCamera.class})
+@CardUsed({RentIsDue.class, MysteriosPhantasm.class, PeterParkersCamera.class, DeeprootPilgrimage.class,
+        RiverHeraldScout.class})
 class RentIsDueTest extends BaseCardTest {
 
     @Test
@@ -139,6 +141,29 @@ class RentIsDueTest extends BaseCardTest {
         assertThat(unused.isTapped()).isFalse();
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         harness.assertOnBattlefield(player1, "Rent Is Due");
+    }
+
+    @Test
+    @DisplayName("The two permanents chosen one at a time become tapped together: a \"one or more\" ability triggers once")
+    void chosenPermanentsBecomeTappedTogether() {
+        harness.addToBattlefield(player1, new RentIsDue());
+        harness.addToBattlefield(player1, new DeeprootPilgrimage());
+        Permanent first = addCreatureReady(player1, new RiverHeraldScout());
+        Permanent second = addCreatureReady(player1, new RiverHeraldScout());
+        Permanent unused = addTreasureToken(player1);
+        harness.setHand(player1, List.of());
+        harness.setLibrary(player1, List.of(new MysteriosPhantasm()));
+
+        resolveEndStepTrigger(true);
+        harness.handlePermanentChosen(player1, first.getId());
+        assertThat(first.isTapped()).isFalse();
+        harness.handlePermanentChosen(player1, second.getId());
+        resolveAllTriggers();
+
+        assertThat(first.isTapped()).isTrue();
+        assertThat(second.isTapped()).isTrue();
+        assertThat(unused.isTapped()).isFalse();
+        assertThat(findPermanents(player1, "Merfolk")).hasSize(1);
     }
 
     @Test

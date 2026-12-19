@@ -682,7 +682,8 @@ class AdditionalSpellCostServiceTest {
         void waterbendOffersUntappedArtifactsAndCreatures() {
             Permanent other = onBattlefield();
             other.tap();
-            when(gameQueryService.isArtifact(gd, permanent)).thenReturn(true);
+            when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(permanent), any()))
+                    .thenReturn(true);
 
             assertThat(svc.costPermanentCandidates(gd, playerId,
                     new com.github.laxika.magicalvibes.model.effect.WaterbendCost(2)))
@@ -696,8 +697,7 @@ class AdditionalSpellCostServiceTest {
             other.tap();
             com.github.laxika.magicalvibes.model.effect.TeamworkCost cost =
                     new com.github.laxika.magicalvibes.model.effect.TeamworkCost(2);
-            when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), any(Permanent.class),
-                    eq(cost.consumedPermanentFilter()))).thenReturn(true);
+            when(gameQueryService.isCreature(eq(gd), any(Permanent.class))).thenReturn(true);
 
             assertThat(svc.costPermanentCandidates(gd, playerId, cost)).containsExactly(permanent.getId());
         }

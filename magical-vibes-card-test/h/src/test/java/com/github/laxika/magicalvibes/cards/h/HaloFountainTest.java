@@ -177,16 +177,20 @@ class HaloFountainTest extends BaseCardTest {
         addFountain();
         Permanent stunned = addTappedCreature(player1);
         stunned.setCounterCount(CounterType.STUN, 2);
-        addTappedCreature(player1);
+        Permanent other = addTappedCreature(player1);
         addTappedCreature(player1);
         harness.addMana(player1, ManaColor.WHITE, 2);
 
         harness.activateAbility(player1, 0, 1, null, null);
         harness.handlePermanentChosen(player1, stunned.getId());
 
-        assertThat(stunned.getCounterCount(CounterType.STUN)).isEqualTo(1);
         assertThatThrownBy(() -> harness.handlePermanentChosen(player1, stunned.getId()))
                 .isInstanceOf(IllegalStateException.class);
+        harness.handlePermanentChosen(player1, other.getId());
+
+        assertThat(stunned.getCounterCount(CounterType.STUN)).isEqualTo(1);
+        assertThat(stunned.isTapped()).isTrue();
+        assertThat(other.isTapped()).isFalse();
     }
 
     @Test

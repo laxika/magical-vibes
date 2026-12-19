@@ -516,7 +516,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   death replacements first, CR 616.1), `SacrificeSelfCost`, blight (`PutCounterOnControlledCreatureCost.blight`, CR 701.68), plain
   `CollectEvidenceCost` (CR 701.59), `ExileCardsFromGraveyardCost` (exact count or `all()`), `ExileCardsCost`, `GetPoisonCountersCost`,
   `DamageFromSourceCost` (dealt by `Payment.entry`, CR 608.2h), fixed `WaterbendCost` (CR 701.67a; its mana is a tax),
-  `TapMultiplePermanentsCost` (`MultiplePermanentTapCostHandler`; `withDescription` names the kind in its text), `SourceControllerDrawsCost`, `AnyOfCost`, `AllOfCost`. A sacrifice
+  `TapMultiplePermanentsCost` (`TapMultiplePermanentsCostHandler`; `withDescription` names the kind in its text), `SourceControllerDrawsCost`, `AnyOfCost`, `AllOfCost`. A sacrifice
   offers only what the payer could sacrifice for that entry (U3c): none while an opponent's effect can't make them sacrifice (Sigarda,
   `canEffectCauseSacrifice`), never a permanent that can't be sacrificed or chosen (`cantBeChosenToSacrifice`), nor a creature token the
   asking triggered ability can't make its controller sacrifice (`GameQueryService.isCreatureTokenProtectedFromTriggeredAbility`, The

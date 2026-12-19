@@ -23,6 +23,17 @@ import com.github.laxika.magicalvibes.service.cost.SacrificeDistinctNamePermanen
 import com.github.laxika.magicalvibes.service.cost.SacrificePermanentCostHandler;
 import com.github.laxika.magicalvibes.service.cost.SacrificePermanentsSequenceCostHandler;
 import com.github.laxika.magicalvibes.service.cost.SacrificeSelfCostHandler;
+import com.github.laxika.magicalvibes.service.cost.TapMultiplePermanentsCostHandler;
+import com.github.laxika.magicalvibes.service.cost.TapAnyNumberOfPermanentsCostHandler;
+import com.github.laxika.magicalvibes.service.cost.TapCreaturesForManaCostHandler;
+import com.github.laxika.magicalvibes.service.cost.TapTwoCreaturesSharingTypeCostHandler;
+import com.github.laxika.magicalvibes.service.cost.UntapMultiplePermanentsCostHandler;
+import com.github.laxika.magicalvibes.service.cost.CrewCostHandler;
+import com.github.laxika.magicalvibes.service.cost.SaddleCostHandler;
+import com.github.laxika.magicalvibes.service.cost.TeamworkCostHandler;
+import com.github.laxika.magicalvibes.service.cost.TapEnchantedPermanentCostHandler;
+import com.github.laxika.magicalvibes.service.cost.TapGrantingEquipmentCostHandler;
+import com.github.laxika.magicalvibes.service.cost.PermanentTapPaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.PutCardFromHandOnTopOfLibraryCostHandler;
 import com.github.laxika.magicalvibes.service.cost.PutCardsFromGraveyardOnBottomOfLibraryCostHandler;
 import com.github.laxika.magicalvibes.service.cost.PutOpponentOwnedExiledCardIntoGraveyardCostHandler;
@@ -34,7 +45,8 @@ import java.util.List;
 
 /**
  * A {@link CostHandlerRegistry} over every real cost handler, for service tests that build their services outside
- * Spring: the handlers pay through the zone services the test gives (usually mocks).
+ * Spring: the handlers pay through the zone services the test gives (usually mocks); the tap handlers judge through
+ * the given queries but log nothing and untap with no untap support.
  */
 public final class TestCostHandlers {
 
@@ -57,6 +69,8 @@ public final class TestCostHandlers {
                                                PredicateEvaluationService predicateEvaluationService,
                                                GameQueryService gameQueryService,
                                                PermanentSacrificePaymentSupport sacrifice) {
+        PermanentTapPaymentSupport tap = new PermanentTapPaymentSupport(gameQueryService, predicateEvaluationService,
+                null, null);
         return new CostHandlerRegistry(List.of(new DiscardCardTypeCostHandler(hand),
                 new DiscardXCardsCostHandler(hand), new ExileCardFromHandCostHandler(hand),
                 new PutCardFromHandOnTopOfLibraryCostHandler(hand), new DiscardLastDrawnCardCostHandler(hand),
@@ -73,7 +87,17 @@ public final class TestCostHandlers {
                 new SacrificeDistinctNamePermanentsCostHandler(sacrifice, gameQueryService),
                 new SacrificePermanentsSequenceCostHandler(sacrifice, gameQueryService),
                 new SacrificeCreaturesWithTotalPowerCostHandler(sacrifice, gameQueryService),
-                new CasualtyCostHandler(sacrifice, gameQueryService)));
+                new CasualtyCostHandler(sacrifice, gameQueryService),
+                new TapMultiplePermanentsCostHandler(tap, gameQueryService),
+                new TapAnyNumberOfPermanentsCostHandler(tap),
+                new TapCreaturesForManaCostHandler(tap, gameQueryService),
+                new TapTwoCreaturesSharingTypeCostHandler(tap, gameQueryService),
+                new UntapMultiplePermanentsCostHandler(gameQueryService, predicateEvaluationService, null, null),
+                new CrewCostHandler(tap, gameQueryService),
+                new SaddleCostHandler(tap, gameQueryService),
+                new TeamworkCostHandler(tap, gameQueryService),
+                new TapEnchantedPermanentCostHandler(tap, gameQueryService),
+                new TapGrantingEquipmentCostHandler(tap, gameQueryService)));
     }
 
     /** The registry over every handler, each support built on the given zone services. */
