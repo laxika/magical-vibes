@@ -4,6 +4,18 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cost.CollectEvidenceCostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
+import com.github.laxika.magicalvibes.service.cost.CounterPaymentSupport;
+import com.github.laxika.magicalvibes.service.cost.PutCounterOnControlledCreatureCostHandler;
+import com.github.laxika.magicalvibes.service.cost.PutCounterOnOpponentCreatureCostHandler;
+import com.github.laxika.magicalvibes.service.cost.PutCounterOnSourceCostHandler;
+import com.github.laxika.magicalvibes.service.cost.RemoveCounterFromControlledCreatureCostHandler;
+import com.github.laxika.magicalvibes.service.cost.RemoveCounterFromControlledPermanentCostHandler;
+import com.github.laxika.magicalvibes.service.cost.RemoveCounterFromGrantingPermanentCostHandler;
+import com.github.laxika.magicalvibes.service.cost.RemoveCounterFromSourceCostHandler;
+import com.github.laxika.magicalvibes.service.cost.RemoveOneOrMoreCountersFromControlledPermanentsCostHandler;
+import com.github.laxika.magicalvibes.service.cost.RemoveOneOrMoreCountersFromSourceCostHandler;
+import com.github.laxika.magicalvibes.service.cost.RemoveTimeCounterFromPermanentOrSuspendedCardCostHandler;
+import com.github.laxika.magicalvibes.service.cost.RemoveXCountersFromSourceCostHandler;
 import com.github.laxika.magicalvibes.service.cost.DiscardCardTypeCostHandler;
 import com.github.laxika.magicalvibes.service.cost.DiscardHandCostHandler;
 import com.github.laxika.magicalvibes.service.cost.DiscardLastDrawnCardCostHandler;
@@ -58,7 +70,7 @@ import java.util.List;
  * the given queries but log nothing and untap with no untap support, and the move handlers move with the removal
  * service a test gives ({@link #registry(HandCardPaymentSupport, GraveyardCardPaymentSupport,
  * PredicateEvaluationService, GameQueryService, PermanentSacrificePaymentSupport, PermanentMovePaymentSupport)}), or
- * with none.
+ * with none. The counter handlers judge through the given queries but have no counter action to pay with.
  */
 public final class TestCostHandlers {
 
@@ -95,6 +107,7 @@ public final class TestCostHandlers {
                                                PermanentMovePaymentSupport move) {
         PermanentTapPaymentSupport tap = new PermanentTapPaymentSupport(gameQueryService, predicateEvaluationService,
                 null, null);
+        CounterPaymentSupport counters = new CounterPaymentSupport(gameQueryService, null, null);
         return new CostHandlerRegistry(List.of(new DiscardCardTypeCostHandler(hand),
                 new DiscardXCardsCostHandler(hand), new ExileCardFromHandCostHandler(hand),
                 new PutCardFromHandOnTopOfLibraryCostHandler(hand), new DiscardLastDrawnCardCostHandler(hand),
@@ -129,7 +142,20 @@ public final class TestCostHandlers {
                 new PutSelfOnBottomOfOwnersLibraryCostHandler(move, gameQueryService),
                 new ExileSourceEquipmentCostHandler(move, gameQueryService),
                 new UnattachEquipmentFromSourceCostHandler(move, gameQueryService),
-                new UnattachSourceEquipmentCostHandler(move, gameQueryService)));
+                new UnattachSourceEquipmentCostHandler(move, gameQueryService),
+                new PutCounterOnControlledCreatureCostHandler(counters, gameQueryService, null),
+                new PutCounterOnSourceCostHandler(counters, gameQueryService),
+                new PutCounterOnOpponentCreatureCostHandler(counters, gameQueryService),
+                new RemoveCounterFromControlledCreatureCostHandler(counters, gameQueryService),
+                new RemoveCounterFromControlledPermanentCostHandler(counters, gameQueryService,
+                        predicateEvaluationService),
+                new RemoveOneOrMoreCountersFromControlledPermanentsCostHandler(counters, gameQueryService,
+                        predicateEvaluationService),
+                new RemoveCounterFromSourceCostHandler(counters),
+                new RemoveCounterFromGrantingPermanentCostHandler(counters),
+                new RemoveXCountersFromSourceCostHandler(counters),
+                new RemoveOneOrMoreCountersFromSourceCostHandler(counters),
+                new RemoveTimeCounterFromPermanentOrSuspendedCardCostHandler(counters, gameQueryService, null)));
     }
 
     /** The registry over every handler, each support built on the given zone services. */

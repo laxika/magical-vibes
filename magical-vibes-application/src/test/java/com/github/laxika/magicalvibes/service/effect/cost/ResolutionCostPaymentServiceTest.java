@@ -753,7 +753,7 @@ class ResolutionCostPaymentServiceTest {
         }
 
         @Test
-        @DisplayName("Removing two oil counters needs them on the entry's source, removed through the counter action")
+        @DisplayName("Removing two oil counters needs them on the entry's source, and removes them from it")
         void sourceCountersAreRemovedFromTheSource() {
             Permanent source = new Permanent(new GrizzlyBears());
             source.setCounterCount(CounterType.OIL, 1);
@@ -767,7 +767,7 @@ class ResolutionCostPaymentServiceTest {
             source.setCounterCount(CounterType.OIL, 2);
             assertThat(service.pay(gd, payer, twoOil, payment(entry)))
                     .isEqualTo(ResolutionCostPaymentService.Outcome.PAID);
-            verify(counters).removeCounterFromPermanent(gd, source, CounterType.OIL, 2);
+            assertThat(source.getCounterCount(CounterType.OIL)).isZero();
         }
 
         @Test
@@ -776,6 +776,7 @@ class ResolutionCostPaymentServiceTest {
             Permanent holder = new Permanent(new GrizzlyBears());
             holder.setCounterCount(CounterType.QUEST, 2);
             gd.playerBattlefields.get(payerId).add(holder);
+            when(gameQueryService.findPermanentById(gd, holder.getId())).thenReturn(holder);
             RemoveCounterFromControlledPermanentCost three = new RemoveCounterFromControlledPermanentCost(
                     List.of(CounterType.QUEST), 3, null, false);
 
@@ -784,7 +785,7 @@ class ResolutionCostPaymentServiceTest {
             holder.setCounterCount(CounterType.QUEST, 3);
             assertThat(service.pay(gd, payer, three, payment(null)))
                     .isEqualTo(ResolutionCostPaymentService.Outcome.PAID);
-            verify(counters).removeCounterFromPermanent(gd, holder, CounterType.QUEST, 3);
+            assertThat(holder.getCounterCount(CounterType.QUEST)).isZero();
         }
 
         @Test

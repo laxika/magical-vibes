@@ -915,9 +915,8 @@ public class AdditionalSpellCostService {
                                     && gameQueryService.canChooseToSacrificeForCosts(gameData, permanent)),
                     List.of(), List.of(), cost.count(), null, key);
             case PutCounterOnControlledCreatureCost cost -> new CastCostAlternative(
-                    CastCostAlternative.Kind.PUT_COUNTERS, label, payable, permanentIds(battlefield, permanent ->
-                            isChoosableCreature(gameData, permanent)
-                                    && canReceiveCounters(gameData, permanent, cost.counterType())),
+                    CastCostAlternative.Kind.PUT_COUNTERS, label, payable, permanentIds(battlefield,
+                            handlerCandidates(gameData, playerId, cost)),
                     List.of(), List.of(), 1, null, key);
             case TapMultiplePermanentsCost cost -> new CastCostAlternative(CastCostAlternative.Kind.TAP, label,
                     payable, permanentIds(battlefield, permanent -> !permanent.isTapped()
@@ -1064,7 +1063,7 @@ public class AdditionalSpellCostService {
             }
             case PutCounterOnControlledCreatureCost cost -> {
                 if (!cost.optional()
-                        && battlefield.stream().noneMatch(p -> isChoosableCreature(gameData, p))) {
+                        && !costHandlers().handlerFor(cost).canPay(castContext(gameData, playerId, card), cost, 0)) {
                     return false;
                 }
             }
@@ -1450,7 +1449,7 @@ public class AdditionalSpellCostService {
         if (costs.putCounterCost() != null
                 && (!costs.putCounterCost().optional() || selection.sacrificePermanentId() != null)) {
             validatePutCounterOnControlledCreatureCost(gameData, player, card, costs.putCounterCost(),
-                    selection.sacrificePermanentId());
+                    selection.sacrificePermanentId(), announcedXValue == null ? 0 : announcedXValue);
         }
         if (costs.exileAnyNumberOfCardsFromHandCost() != null) {
             validateExileAnyNumberOfCardsFromHandCost(gameData, player, card,
@@ -2374,8 +2373,7 @@ public class AdditionalSpellCostService {
             case TapCreaturesForManaCost tap -> handlerCandidates(gameData, playerId, tap);
             case ReturnPermanentToHandCost returned -> handlerCandidates(gameData, playerId, returned);
             case ExilePermanentCost exile -> handlerCandidates(gameData, playerId, exile);
-            case PutCounterOnControlledCreatureCost counters -> permanent -> isChoosableCreature(gameData, permanent)
-                    && canReceiveCounters(gameData, permanent, counters.counterType());
+            case PutCounterOnControlledCreatureCost counters -> handlerCandidates(gameData, playerId, counters);
             case CasualtyCost casualty -> permanent -> gameQueryService.canSacrificeCreaturesForCosts(gameData)
                     && predicateEvaluationService.matchesPermanentPredicate(gameData, permanent,
                     casualty.consumedPermanentFilter())
@@ -2578,36 +2576,15 @@ public class AdditionalSpellCostService {
     }
 
     /**
-     * Validates the "put a counter on a creature you control" cost (e.g. Scarscale Ritual)
-     * without mutating anything. Returns the creature that would receive the counter.
+     * Validates the "put a counter on a creature you control" cost (e.g. Scarscale Ritual) through its handler, with the
+     * announced X {@code xValue}, without mutating anything. Returns the creature that would receive the counters.
      */
     public Permanent validatePutCounterOnControlledCreatureCost(GameData gameData, Player player, Card card,
-                                                                PutCounterOnControlledCreatureCost cost, UUID creatureId) {
-        return validateControlledCreatureForCounterCost(gameData, player, card, creatureId, cost.counterType());
-    }
-
-    private Permanent validateControlledCreatureForCounterCost(GameData gameData, Player player, Card card,
-                                                               UUID creatureId, CounterType counterType) {
-        if (creatureId == null) {
-            throw new IllegalStateException("Must put a counter on a creature you control to cast " + card.getName());
-        }
-        Permanent creature = gameQueryService.findPermanentById(gameData, creatureId);
-        if (creature == null) {
-            throw new IllegalStateException("Counter target not found on battlefield");
-        }
-        UUID controllerId = gameQueryService.findPermanentController(gameData, creatureId);
-        if (!player.getId().equals(controllerId)) {
-            throw new IllegalStateException("Can only put a counter on a creature you control");
-        }
-        if (!gameQueryService.isCreature(gameData, creature)) {
-            throw new IllegalStateException("Counter target must be a creature");
-        }
-        if (!canReceiveCounters(gameData, creature, counterType)) {
-            throw new IllegalStateException("Creature cannot have " + counterType + " counters put on it to cast "
-                    + card.getName());
-        }
-        rejectUnchoosable(gameData, creature);
-        return creature;
+                                                                PutCounterOnControlledCreatureCost cost, UUID creatureId,
+                                                                int xValue) {
+        costHandlers().handlerFor(cost).validate(castContext(gameData, player, card), cost, xValue,
+                CostObjects.permanents(creatureId == null ? List.of() : List.of(creatureId)));
+        return gameQueryService.findPermanentById(gameData, creatureId);
     }
 
     /** Refuses a permanent chosen to pay a cost that {@link GameQueryService#cantBeChosen can't be chosen}. */
@@ -2617,17 +2594,9 @@ public class AdditionalSpellCostService {
         }
     }
 
-    /** Whether {@code permanent} is a creature a player can choose to put counters on to pay a cost. */
+    /** Whether {@code permanent} is a creature a player can choose to pay a cost. */
     private boolean isChoosableCreature(GameData gameData, Permanent permanent) {
         return gameQueryService.isCreature(gameData, permanent) && !gameQueryService.cantBeChosen(gameData, permanent);
-    }
-
-    private boolean canReceiveCounters(GameData gameData, Permanent creature, CounterType counterType) {
-        return !gameQueryService.cantHaveCounters(gameData, creature)
-                && (counterType != CounterType.PLUS_ONE_PLUS_ONE
-                || !gameQueryService.cantHavePlusOnePlusOneCounters(gameData, creature))
-                && (counterType != CounterType.MINUS_ONE_MINUS_ONE
-                || !gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, creature));
     }
 
     /** Validates the selected opponent-owned exiled card without mutating anything; returns its exile entry. */

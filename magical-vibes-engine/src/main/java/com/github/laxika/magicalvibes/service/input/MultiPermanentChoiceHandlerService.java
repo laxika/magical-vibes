@@ -1649,32 +1649,9 @@ public class MultiPermanentChoiceHandlerService {
 
     private void handleOpponentCreatureCounterPlacement(GameData gameData, List<UUID> permanentIds,
             MultiPermanentChoiceContext.OpponentCreatureCounterPlacement context) {
-        Permanent target = permanentIds.isEmpty() ? null
-                : gameQueryService.findPermanentById(gameData, permanentIds.getFirst());
-        if (target != null && gameQueryService.isCreature(gameData, target)
-                && permanentCounterSupport.canReceiveCounter(gameData, target, context.counterType())
-                && gameData.pendingEffectResolutionEntry != null) {
-            StackEntry placementEntry = new StackEntry(gameData.pendingEffectResolutionEntry);
-            placementEntry.setControllerId(context.placingPlayerId());
-            permanentCounterSupport.placeCounterOnPermanent(gameData, placementEntry, target,
-                    context.counterType(), 1);
+        if (resolutionCostPaymentService.completeOpponentCreatureCounterPick(gameData, permanentIds, context)) {
+            inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
         }
-
-        int remainingCount = context.remainingCount() - 1;
-        if (remainingCount > 0) {
-            List<UUID> candidates = gameQueryService.choosablePermanentIds(gameData,
-                    permanentCounterSupport.opponentCreaturesThatCanReceiveCounter(
-                            gameData, context.placingPlayerId(), context.counterType()));
-            if (!candidates.isEmpty()) {
-                playerInputService.beginMultiPermanentChoice(gameData, context.placingPlayerId(), candidates, 1,
-                        new MultiPermanentChoiceContext.OpponentCreatureCounterPlacement(
-                                context.counterType(), remainingCount, context.placingPlayerId()),
-                        "Choose a creature to put a counter on.");
-                return;
-            }
-        }
-
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
     }
 
     private void handleOwnPermanentCounterPlacementWithChosenReference(

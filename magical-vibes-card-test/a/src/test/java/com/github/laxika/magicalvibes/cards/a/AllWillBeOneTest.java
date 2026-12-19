@@ -3,7 +3,9 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.e.EvolvingAdaptive;
 import com.github.laxika.magicalvibes.cards.e.ExperimentalAugury;
 import com.github.laxika.magicalvibes.cards.j.JaceThePerfectedMind;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.PrologueToPhyresis;
+import com.github.laxika.magicalvibes.cards.s.ScarscaleRitual;
 import com.github.laxika.magicalvibes.cards.w.WhirlerVirtuoso;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -22,8 +24,29 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({AllWillBeOne.class, PrologueToPhyresis.class, EvolvingAdaptive.class,
         ArchfiendOfTheDross.class, JaceThePerfectedMind.class, ExperimentalAugury.class,
-        WhirlerVirtuoso.class})
+        WhirlerVirtuoso.class, GrizzlyBears.class, ScarscaleRitual.class})
 class AllWillBeOneTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Triggers once when you put a counter on a creature to pay a spell's additional cost")
+    void triggersOnceForCounterPutAsSpellCost() {
+        harness.addToBattlefield(player1, new AllWillBeOne());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        harness.setHand(player1, List.of(new ScarscaleRitual()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.castSorceryWithSacrifice(player1, 0, bears.getId());
+
+        assertThat(bears.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
+        harness.handlePermanentChosen(player1, player2.getId());
+        assertThat(gd.interaction.activeInteraction()).isNull();
+        assertThat(gd.stack).filteredOn(entry -> entry.getCard().getName().equals("All Will Be One")).hasSize(1);
+        harness.passBothPriorities();
+
+        harness.assertLife(player2, 19);
+    }
 
     @Test
     void dealsDamageWhenAnOpponentGetsPoisonCounter() {

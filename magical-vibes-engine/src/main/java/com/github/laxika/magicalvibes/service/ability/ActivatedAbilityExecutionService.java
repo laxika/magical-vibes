@@ -712,31 +712,19 @@ public class ActivatedAbilityExecutionService {
             tapUntapSupportProvider.getObject().untapPermanent(gameData, permanent);
         }
 
-        // "Remove all {type} counters from this permanent" is an additional cost — snapshot the
-        // number removed into xValue before clearing them so a companion effect scales correctly.
-        Optional<RemoveXCountersFromSourceCost> removeAllCounters = abilityEffects.stream()
+        // "Remove all {type} counters from this permanent" is an additional cost whose payment sets X to the number
+        // removed; Hankyu keeps its aim counters on the Equipment while the equipped creature activates the ability,
+        // so that cost is paid from the granting Equipment.
+        RemoveXCountersFromSourceCost removeAllCounters = abilityEffects.stream()
                 .filter(RemoveXCountersFromSourceCost.class::isInstance)
                 .map(RemoveXCountersFromSourceCost.class::cast)
                 .filter(RemoveXCountersFromSourceCost::all)
-                .findFirst();
-        Permanent counterCostSource = null;
-        if (removeAllCounters.isPresent()) {
-            CounterType counterType = removeAllCounters.get().counterType();
-            // Hankyu keeps its aim counters on the Equipment while the equipped creature activates
-            // the ability, so the cost is paid from the granting Equipment.
-            Permanent counterSource = permanent;
-            if (removeAllCounters.get().fromGrantingEquipment() && ability.getGrantSourcePermanentId() != null) {
-                counterSource = gameQueryService.findPermanentById(gameData, ability.getGrantSourcePermanentId());
-            }
-            if (counterSource != null) {
-                effectiveXValue = counterSource.getCounterCount(counterType);
-                counterSource.setCounterCount(counterType, 0);
-                counterCostSource = counterSource;
-            }
-        }
+                .findFirst()
+                .orElse(null);
 
         // Snapshot charge counters before sacrifice so the value survives in the stack entry's xValue
-        else if (abilityEffects.stream().anyMatch(e -> e instanceof DestroyNonlandPermanentsWithManaValueEqualToChargeCountersEffect)) {
+        if (removeAllCounters == null && abilityEffects.stream()
+                .anyMatch(e -> e instanceof DestroyNonlandPermanentsWithManaValueEqualToChargeCountersEffect)) {
             effectiveXValue = permanent.getCounterCount(CounterType.CHARGE);
         }
 
@@ -746,8 +734,16 @@ public class ActivatedAbilityExecutionService {
         // We defer any stack entries added by sacrifice/exile so they end up ON TOP of
         // the activated ability — matching the same pattern used for tap triggers above.
         int stackBeforeCosts = gameData.stack.size();
-        // The removal is reported inside the boundary, so the abilities it triggers go on top too.
-        gameData.reportCountersRemoved(counterCostSource);
+        // The removal is paid inside the boundary, so the abilities it triggers go on top too.
+        if (removeAllCounters != null) {
+            List<UUID> counterSource = removeAllCounters.fromGrantingEquipment()
+                    && ability.getGrantSourcePermanentId() != null
+                    ? List.of(ability.getGrantSourcePermanentId()) : List.of();
+            CostHandler<RemoveXCountersFromSourceCost> handler = costHandlerRegistry.handlerFor(removeAllCounters);
+            effectiveXValue = handler.pay(CostContext.activation(gameData, player, permanent.getCard(),
+                    permanent.getId()), removeAllCounters, effectiveXValue,
+                    CostObjects.permanents(counterSource)).xValue();
+        }
 
         // Pay life here, after the activation has established its cost-trigger boundary. The life
         // loss trigger must be deferred until the activated ability is on the stack, so it resolves

@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.service.cost.CostContext;
 import com.github.laxika.magicalvibes.service.cost.CostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
 import com.github.laxika.magicalvibes.service.cost.CostObjects;
+import com.github.laxika.magicalvibes.service.cost.CounterPaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.GraveyardCardPaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.HandCardPaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.PaidCost;
@@ -373,6 +374,10 @@ public class SpellCastingService {
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private PermanentTapPaymentSupport permanentTapPaymentSupport;
+    /** The counter costs' payment action, which removes the counters a casting cost or cost reduction names. */
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private CounterPaymentSupport counterPaymentSupport;
     /** The payment action of the costs that move permanents, which returns or exiles a casting cost's permanents. */
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
@@ -465,18 +470,18 @@ public class SpellCastingService {
 
     /**
      * Pays a spell's "as an additional cost to cast this spell, put a -1/-1 counter on a creature you
-     * control" cost (e.g. Scarscale Ritual). The creature is supplied via {@code sacrificePermanentId}.
-     * The counter is placed directly; the creature dies later via state-based actions if its toughness
-     * reaches 0.
+     * control" cost (e.g. Scarscale Ritual) through its handler, the caster putting the counters. The creature is
+     * supplied via {@code sacrificePermanentId}; it dies later via state-based actions if its toughness reaches 0.
      */
     private void payPutCounterOnControlledCreatureCost(GameData gameData, Player player, Card card,
                                                        PutCounterOnControlledCreatureCost cost, UUID creatureId,
                                                        int announcedX) {
         if (cost == null || (cost.optional() && creatureId == null)) return;
-        Permanent creature = additionalSpellCostService.validatePutCounterOnControlledCreatureCost(gameData, player, card, cost, creatureId);
-        int count = amountEvaluationService.evaluate(gameData, cost.amount(),
-                new com.github.laxika.magicalvibes.service.effect.AmountContext(player.getId(), null, null, announcedX, 0));
-        putCountersAsCost(gameData, player, card, creature, cost.counterType(), count);
+        CostHandler<PutCounterOnControlledCreatureCost> handler = costHandlerRegistry.handlerFor(cost);
+        CostContext context = CostContext.spellCast(gameData, player, card);
+        CostObjects creature = CostObjects.permanents(creatureId == null ? List.of() : List.of(creatureId));
+        handler.validate(context, cost, announcedX, creature);
+        handler.pay(context, cost, announcedX, creature);
     }
 
     /**
@@ -536,30 +541,6 @@ public class SpellCastingService {
                         || alternative instanceof TapMultiplePermanentsCost);
     }
 
-    private void putCountersAsCost(GameData gameData, Player player, Card card, Permanent creature,
-                                   CounterType type, int count) {
-        count = gameQueryService.replaceCounters(gameData, creature, type, count);
-        if (count <= 0) {
-            return;
-        }
-        int previousCount = creature.getCounterCount(type);
-        creature.setCounterCount(type, previousCount + count);
-        gameData.rulesEvents.occur(CounterChangeEvent.ofPlayer(CounterChangeEvent.Kind.YOU_PUT_COUNTERS,
-                player.getId(), count));
-        permanentCounterSupport.announceCountersPut(gameData, creature, type, count, previousCount, player.getId());
-        String counterName = type == CounterType.MINUS_ONE_MINUS_ONE ? "-1/-1"
-                : type == CounterType.PLUS_ONE_PLUS_ONE ? "+1/+1"
-                : type.name().toLowerCase();
-        String counterText = count == 1 ? "a " + counterName + " counter" : count + " " + counterName + " counters";
-        gameLogService.append(gameData, GameLog.builder()
-                .text(player.getUsername() + " puts " + counterText + " on ")
-                .card(creature.getCard())
-                .text(" for ")
-                .card(card)
-                .text(".")
-                .build());
-    }
-
     private void payRemoveCountersFromControlledCreaturesCost(
             GameData gameData, Player player, Card card,
             RemoveCountersFromControlledCreaturesCastingCost cost, List<UUID> permanentIds) {
@@ -568,21 +549,8 @@ public class SpellCastingService {
         }
         additionalSpellCostService.validateRemoveCountersFromControlledCreaturesCost(
                 gameData, player, card, cost, permanentIds);
-        List<Permanent> paidFrom = new ArrayList<>();
-        for (UUID permanentId : permanentIds) {
-            Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
-            removeOneCounter(gameData, permanent, cost.counterType());
-            paidFrom.add(permanent);
-            String label = cost.counterType() == null ? "" : counterLabel(cost.counterType()) + " ";
-            gameLogService.append(gameData, GameLog.builder()
-                    .text(player.getUsername() + " removes a " + label + "counter from ")
-                    .card(permanent.getCard())
-                    .text(" to cast ")
-                    .card(card)
-                    .text(".")
-                    .build());
-        }
-        paidFrom.forEach(gameData::reportCountersRemoved);
+        counterPaymentSupport.removeNamed(CostContext.spellCast(gameData, player, card), permanentIds, List.of(),
+                CounterPaymentSupport.castingCostKinds(cost.counterType()));
     }
 
     private void payRemoveXCountersFromControlledPermanentsCost(
@@ -593,53 +561,8 @@ public class SpellCastingService {
         }
         additionalSpellCostService.validateRemoveXCountersFromControlledPermanentsCost(
                 gameData, player, card, cost, xValue, permanentIds);
-        List<Permanent> paidFrom = new ArrayList<>();
-        for (UUID permanentId : permanentIds) {
-            Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
-            removeOneCounter(gameData, permanent, cost.counterType());
-            paidFrom.add(permanent);
-            gameLogService.append(gameData, GameLog.builder()
-                    .text(player.getUsername() + " removes a ")
-                    .text(counterLabel(cost.counterType()))
-                    .text(" counter from ")
-                    .card(permanent.getCard())
-                    .text(" to cast ")
-                    .card(card)
-                    .text(" by flashback.")
-                    .build());
-        }
-        paidFrom.forEach(gameData::reportCountersRemoved);
-    }
-
-    /**
-     * Removes one counter for a spell-casting counter cost: of {@code counterType}, of the first removable kind for a
-     * null kind ({@link GameQueryService#removableCounterKinds}: never a stun counter an opponent's Fear of Sleep
-     * Paralysis keeps on it, CR 118.3), or a -1/-1 then a +1/+1 counter for {@link CounterType#ANY}.
-     */
-    private void removeOneCounter(GameData gameData, Permanent permanent, CounterType counterType) {
-        if (counterType == null) {
-            CounterType actualType = gameQueryService.removableCounterKinds(gameData, permanent, 1).stream()
-                    .findFirst()
-                    .orElseThrow(() -> new IllegalStateException("Permanent has no counters to remove"));
-            removeOneCounter(gameData, permanent, actualType);
-            return;
-        }
-        if (counterType == CounterType.ANY) {
-            CounterType actualType = permanent.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE) > 0
-                    ? CounterType.MINUS_ONE_MINUS_ONE : CounterType.PLUS_ONE_PLUS_ONE;
-            permanent.setCounterCount(actualType, permanent.getCounterCount(actualType) - 1);
-            return;
-        }
-        permanent.setCounterCount(counterType, permanent.getCounterCount(counterType) - 1);
-    }
-
-    private String counterLabel(CounterType counterType) {
-        return switch (counterType) {
-            case PLUS_ONE_PLUS_ONE -> "+1/+1";
-            case MINUS_ONE_MINUS_ONE -> "-1/-1";
-            case CHARGE -> "charge";
-            default -> counterType.name().toLowerCase();
-        };
+        counterPaymentSupport.removeNamed(CostContext.spellCast(gameData, player, card), permanentIds, List.of(),
+                CounterPaymentSupport.castingCostKinds(cost.counterType()));
     }
 
     /**
@@ -8938,22 +8861,8 @@ public class SpellCastingService {
         List<UUID> selectedPermanentIds = permanentIds == null ? List.of() : permanentIds;
         additionalSpellCostService.validateRemoveCountersForCostReduction(
                 gameData, player, card, effect, selectedPermanentIds);
-        List<Permanent> paidFrom = new ArrayList<>();
-        for (UUID permanentId : selectedPermanentIds) {
-            Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
-            removeOneCounter(gameData, permanent, effect.counterType());
-            paidFrom.add(permanent);
-            gameLogService.append(gameData, GameLog.builder()
-                    .text(player.getUsername() + " removes a ")
-                    .text(counterLabel(effect.counterType()))
-                    .text(" counter from ")
-                    .card(permanent.getCard())
-                    .text(" to reduce the cost of ")
-                    .card(card)
-                    .text(".")
-                    .build());
-        }
-        paidFrom.forEach(gameData::reportCountersRemoved);
+        counterPaymentSupport.removeNamed(CostContext.spellCast(gameData, player, card), selectedPermanentIds,
+                List.of(), CounterPaymentSupport.castingCostKinds(effect.counterType()));
         return selectedPermanentIds.size() * effect.reductionPerCounter();
     }
 
@@ -10552,24 +10461,8 @@ public class SpellCastingService {
     private void payExileCounterCost(GameData gameData, Player player, Card card, int count,
                                      List<UUID> selectedPermanentIds, List<CounterType> chosenTypes) {
         if (count <= 0) return;
-        List<Permanent> paidFrom = new ArrayList<>();
-        for (int index = 0; index < selectedPermanentIds.size(); index++) {
-            UUID permanentId = selectedPermanentIds.get(index);
-            Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
-            paidFrom.add(permanent);
-            if (chosenTypes.isEmpty()) {
-                removeAnyCounter(gameData, permanent);
-            } else {
-                CounterType counterType = chosenTypes.get(index);
-                if (gameQueryService.removableCounterCount(gameData, permanent, counterType) <= 0) {
-                    throw new IllegalStateException("Selected counter is no longer available");
-                }
-                permanent.setCounterCount(counterType, permanent.getCounterCount(counterType) - 1);
-            }
-        }
-        paidFrom.forEach(gameData::reportCountersRemoved);
-        gameLogService.append(gameData, GameLog.textCardText(
-                player.getUsername() + " removes " + count + " counters from creatures to cast ", card, "."));
+        counterPaymentSupport.removeNamed(CostContext.spellCast(gameData, player, card), selectedPermanentIds,
+                chosenTypes, CounterPaymentSupport.castingCostKinds(null));
     }
 
     /** "Choose a counter to remove from {permanent}.", naming a face-down permanent to who may look at it (CR 708.6). */
@@ -10630,20 +10523,6 @@ public class SpellCastingService {
                     available.keySet().stream().map(Enum::name).toList());
         }
         return new CounterKindStep(List.copyOf(chosen), null, List.of());
-    }
-
-    /**
-     * Removes one removable counter ({@link GameQueryService#removableCounterKinds}: never a stun counter an
-     * opponent's Fear of Sleep Paralysis keeps on it, CR 118.3), a -1/-1 then a +1/+1 counter before any other kind.
-     */
-    private void removeAnyCounter(GameData gameData, Permanent permanent) {
-        List<CounterType> removable = gameQueryService.removableCounterKinds(gameData, permanent, 1);
-        CounterType counterType = Stream.of(CounterType.MINUS_ONE_MINUS_ONE, CounterType.PLUS_ONE_PLUS_ONE)
-                .filter(removable::contains)
-                .findFirst()
-                .orElseGet(() -> removable.stream().findFirst()
-                        .orElseThrow(() -> new IllegalStateException("No counter to remove")));
-        permanent.setCounterCount(counterType, permanent.getCounterCount(counterType) - 1);
     }
 
     /**

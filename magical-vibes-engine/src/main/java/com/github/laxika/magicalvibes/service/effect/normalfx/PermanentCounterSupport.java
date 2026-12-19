@@ -333,6 +333,25 @@ public class PermanentCounterSupport {
                                         CounterType counterType, int count, boolean modularAbility,
                                         UUID placingPlayerIdOverride, boolean replacementsApplied,
                                         boolean batched) {
+        return placeCounterOnPermanent(gameData, entry, target, counterType, count, modularAbility,
+                placingPlayerIdOverride, replacementsApplied, batched, true);
+    }
+
+    /**
+     * Puts {@code count} counters of {@code counterType} on {@code target} as {@code placingPlayerId} pays a cost: the
+     * counter replacements that apply to that player's placement apply, and every "counters were put" event is raised
+     * once, as for any placement; the payment logs it itself. Returns how many counters were put.
+     */
+    public int putCountersAsCost(GameData gameData, Permanent target, CounterType counterType, int count,
+                                 UUID placingPlayerId) {
+        return placeCounterOnPermanent(gameData, null, target, counterType, count, false, placingPlayerId, false,
+                false, false);
+    }
+
+    private int placeCounterOnPermanent(GameData gameData, StackEntry entry, Permanent target,
+                                        CounterType counterType, int count, boolean modularAbility,
+                                        UUID placingPlayerIdOverride, boolean replacementsApplied,
+                                        boolean batched, boolean logged) {
         if (gameQueryService.cantHaveCounters(gameData, target)) return 0;
 
         int previousLoreCount = counterType == CounterType.LORE
@@ -553,6 +572,9 @@ public class PermanentCounterSupport {
         if (counterName == null || count <= 0) return 0;
 
         emitCountersPut(gameData, target, counterType, count, previousCount, counterPlacingPlayerId, batched);
+        if (!logged) {
+            return count;
+        }
 
         Card card = target.getCard();
         String counterText = count == 1 ? "a " + counterName + " counter" : count + " " + counterName + " counters";
@@ -630,27 +652,6 @@ public class PermanentCounterSupport {
             case MINUS_ONE_MINUS_ONE -> !gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, permanent);
             default -> true;
         };
-    }
-
-    /**
-     * The creatures {@code playerId}'s opponents control that a counter of {@code counterType} could be put on, every
-     * opponent's in turn order: "a creature an opponent controls" is any opponent's, chosen again for each counter
-     * (Sheltering Ancient's cumulative upkeep, CR 702.24a, and its ruling). Creatures that can't be chosen are left
-     * out, since each counter's creature is a choice.
-     */
-    public List<UUID> opponentCreaturesThatCanReceiveCounter(GameData gameData, UUID playerId, CounterType counterType) {
-        List<UUID> creatureIds = new ArrayList<>();
-        for (UUID opponentId : gameData.orderedPlayerIds) {
-            if (opponentId.equals(playerId)) continue;
-            for (Permanent permanent : gameData.playerBattlefields.getOrDefault(opponentId, List.of())) {
-                if (gameQueryService.isCreature(gameData, permanent)
-                        && canReceiveCounter(gameData, permanent, counterType)
-                        && !gameQueryService.cantBeChosen(gameData, permanent)) {
-                    creatureIds.add(permanent.getId());
-                }
-            }
-        }
-        return creatureIds;
     }
 
     /**

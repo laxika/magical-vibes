@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.testutil.PermanentGrants;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
+import com.github.laxika.magicalvibes.cards.d.DevotedDruid;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.s.Skinrender;
 import com.github.laxika.magicalvibes.cards.s.Solemnity;
@@ -21,8 +22,26 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({RikkuResourcefulGuardian.class, GrizzlyBears.class, Skinrender.class, AirElemental.class, Solemnity.class})
+@CardUsed({RikkuResourcefulGuardian.class, DevotedDruid.class, GrizzlyBears.class, Skinrender.class, AirElemental.class, Solemnity.class})
 class RikkuResourcefulGuardianTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Triggers once when you put a counter on a creature to pay an activation cost")
+    void triggersOnceForCounterPutAsActivationCost() {
+        Permanent druid = addCreatureReady(player1, new DevotedDruid());
+        addCreatureReady(player1, new RikkuResourcefulGuardian());
+        druid.tap();
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.activateAbility(player1, 0, 0, null, null);
+
+        assertThat(druid.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE)).isEqualTo(1);
+        assertThat(gd.stack).filteredOn(entry -> entry.getCard().getName().equals("Rikku, Resourceful Guardian"))
+                .hasSize(1);
+        resolveAllTriggers();
+        assertThat(gqs.hasCantBeBlocked(gd, druid)).isTrue();
+    }
 
     @Test
     @DisplayName("Moves a counter from an opponent's creature and makes the destination unblockable until end of turn")

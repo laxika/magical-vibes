@@ -2,6 +2,8 @@ package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.f.FieryConfluence;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.m.MistralCharger;
+import com.github.laxika.magicalvibes.cards.n.NovijenSages;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.Spellbook;
@@ -23,8 +25,32 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({CloudsculptArmorer.class, FieryConfluence.class, GrizzlyBears.class, Plains.class,
-        Shock.class, Spellbook.class, VampireHexmage.class, ChandraNalaar.class})
+        Shock.class, Spellbook.class, VampireHexmage.class, ChandraNalaar.class, NovijenSages.class,
+        MistralCharger.class})
 class CloudsculptArmorerTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Triggers once when a cost removes two counters from the same creature")
+    void triggersOnceWhenACostRemovesTwoCountersFromOneCreature() {
+        Permanent sages = addCreatureReady(player1, new NovijenSages());
+        sages.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+        Permanent charger = addCreatureReady(player1, new MistralCharger());
+        charger.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 1);
+        harness.addToBattlefield(player1, new CloudsculptArmorer());
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears(), new GrizzlyBears()));
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        harness.activateAbility(player1, 0, 0, null, null);
+        harness.handlePermanentChosen(player1, sages.getId());
+        harness.handlePermanentChosen(player1, sages.getId());
+
+        assertThat(sages.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();
+        assertThat(charger.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+        assertThat(gd.stack).filteredOn(entry -> entry.getCard().getName().equals("Cloudsculpt Armorer"))
+                .hasSize(1);
+    }
 
     @Test
     @DisplayName("Entering puts a shield counter on target artifact or creature")

@@ -1828,16 +1828,26 @@ public sealed interface ChoiceContext {
      * @param sourcePermanentId the asking entry's source, left out when the cost says so
      * @param remaining         the counters still to remove, this pick included
      * @param permanentOptions  each option's permanent and counter kind, by option key
+     * @param picked            the counters picked so far, removed together with the last pick
      */
     record ResolutionCostCounterRemoval(UUID payerId,
                                         com.github.laxika.magicalvibes.model.effect.RemoveCounterFromControlledPermanentCost cost,
                                         UUID sourcePermanentId, int remaining,
-                                        Map<String, CounterSelection> permanentOptions)
+                                        Map<String, CounterSelection> permanentOptions,
+                                        List<CounterSelection> picked)
             implements ChoiceContext {
 
         public ResolutionCostCounterRemoval {
             permanentOptions = java.util.Collections.unmodifiableMap(
                     new java.util.LinkedHashMap<>(permanentOptions));
+            picked = picked == null ? List.of() : List.copyOf(picked);
+        }
+
+        public ResolutionCostCounterRemoval(UUID payerId,
+                                            com.github.laxika.magicalvibes.model.effect.RemoveCounterFromControlledPermanentCost cost,
+                                            UUID sourcePermanentId, int remaining,
+                                            Map<String, CounterSelection> permanentOptions) {
+            this(payerId, cost, sourcePermanentId, remaining, permanentOptions, List.of());
         }
 
         public List<String> options() {

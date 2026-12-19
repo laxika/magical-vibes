@@ -177,11 +177,6 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.ability.cost.PermanentChoiceCostHandler;
 import com.github.laxika.magicalvibes.service.ability.cost.PermanentCostChoice;
-import com.github.laxika.magicalvibes.service.ability.cost.PutCounterOnCreatureCostHandler;
-import com.github.laxika.magicalvibes.service.ability.cost.RemoveCounterFromControlledPermanentsCostHandler;
-import com.github.laxika.magicalvibes.service.ability.cost.RemoveCounterFromCreatureCostHandler;
-import com.github.laxika.magicalvibes.service.ability.cost.RemoveCounterFromPermanentCostHandler;
-import com.github.laxika.magicalvibes.service.ability.cost.RemoveTimeCounterFromPermanentOrSuspendedCardCostHandler;
 import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
@@ -1750,7 +1745,7 @@ public class AbilityActivationService {
         // Mirror battlefield handlePermanentChoiceCost: sequence costs expose only the current
         // slot's candidates via getValidChoiceIds, so size<=required is not a safe auto-pay gate.
         if (handler.shouldAutoPayAll(gameData, playerId, required)) {
-            List<UUID> validIds = handler.getValidChoiceIds(gameData, playerId);
+            List<UUID> validIds = handler.autoPayIds(gameData, playerId, required);
             List<Permanent> chosenPermanents = validIds.stream()
                     .map(id -> gameQueryService.findPermanentById(gameData, id))
                     .filter(Objects::nonNull)
@@ -1778,7 +1773,7 @@ public class AbilityActivationService {
         }
         UUID playerId = player.getId();
         if (handler.shouldAutoPayAll(gameData, playerId, required)) {
-            for (UUID id : handler.getValidChoiceIds(gameData, playerId)) {
+            for (UUID id : handler.autoPayIds(gameData, playerId, required)) {
                 Permanent chosen = gameQueryService.findPermanentById(gameData, id);
                 if (chosen != null) {
                     handler.validateAndPay(gameData, player, chosen);
@@ -1869,7 +1864,7 @@ public class AbilityActivationService {
                 throw new IllegalStateException("Not enough permanents remaining");
             }
             if (handler.shouldAutoPayAll(gameData, playerId, remaining)) {
-                List<UUID> validIds = handler.getValidChoiceIds(gameData, playerId);
+                List<UUID> validIds = handler.autoPayIds(gameData, playerId, remaining);
                 for (UUID id : validIds) {
                     Permanent autoPay = gameQueryService.findPermanentById(gameData, id);
                     if (autoPay != null) {
@@ -1936,7 +1931,7 @@ public class AbilityActivationService {
                 throw new IllegalStateException("Not enough permanents remaining");
             }
             if (handler.shouldAutoPayAll(gameData, playerId, remaining)) {
-                for (UUID id : handler.getValidChoiceIds(gameData, playerId)) {
+                for (UUID id : handler.autoPayIds(gameData, playerId, remaining)) {
                     Permanent autoPay = gameQueryService.findPermanentById(gameData, id);
                     if (autoPay != null) {
                         handler.validateAndPay(gameData, player, autoPay);
@@ -4254,16 +4249,14 @@ public class AbilityActivationService {
                 .map(RemoveTimeCounterFromPermanentOrSuspendedCardCost.class::cast)
                 .findFirst()
                 .orElse(null);
-        RemoveTimeCounterFromPermanentOrSuspendedCardCostHandler timeCounterCostHandler =
-                timeCounterCost == null ? null : new RemoveTimeCounterFromPermanentOrSuspendedCardCostHandler(
-                        gameLogService, removeTimeCounterFromExiledCardEffectHandler, permanentCounterSupport,
-                        gameQueryService);
 
         for (PermanentChoiceCostHandler handler : permanentChoiceCosts) {
             handler.validateCanPay(gameData, playerId);
         }
-        if (timeCounterCostHandler != null) {
-            timeCounterCostHandler.validateCanPay(gameData, playerId);
+        if (timeCounterCost != null && timeCounterCostCardIds(gameData, playerId, permanent, timeCounterCost)
+                .isEmpty()) {
+            throw new IllegalStateException(
+                    "No permanent you control or suspended card you own has a time counter to remove");
         }
 
         // The variable X of a remove-X-counters cost is announced before targets are checked
@@ -4779,22 +4772,6 @@ public class AbilityActivationService {
             }
         }
 
-        Optional<RemoveCounterFromSourceCost> removeCounterCost = abilityEffects.stream()
-                .filter(e -> e instanceof RemoveCounterFromSourceCost)
-                .map(e -> (RemoveCounterFromSourceCost) e)
-                .findFirst();
-
-        Optional<RemoveCounterFromGrantingPermanentCost> removeGrantingCounterCost = abilityEffects.stream()
-                .filter(RemoveCounterFromGrantingPermanentCost.class::isInstance)
-                .map(RemoveCounterFromGrantingPermanentCost.class::cast)
-                .findFirst();
-
-        Optional<RemoveXCountersFromSourceCost> removeXCounterCost = abilityEffects.stream()
-                .filter(RemoveXCountersFromSourceCost.class::isInstance)
-                .map(RemoveXCountersFromSourceCost.class::cast)
-                .filter(cost -> !cost.all())
-                .findFirst();
-
         Optional<MillControllerCost> millControllerCost = abilityEffects.stream()
                 .filter(e -> e instanceof MillControllerCost)
                 .map(e -> (MillControllerCost) e)
@@ -5018,197 +4995,32 @@ public class AbilityActivationService {
                     exileTopGraveyardCostToPay, effectiveXValue, CostObjects.NONE);
         }
 
-        // The counters the costs below remove trigger abilities that go on the stack above this one (CR 603.3).
-        int stackSizeBeforeCounterRemovalCosts = gameData.stack.size();
-        // Pay remove-counter cost: remove counters respecting counter type
-        if (removeCounterCost.isPresent()) {
-            int count = removeCounterCost.get().count();
-            CounterType ct = removeCounterCost.get().counterType();
-            if (ct == CounterType.ANY && count == 1 && gameData.chosenCostCounterType != null) {
-                ct = gameData.chosenCostCounterType;
-            }
-            int removedMinus = 0;
-            int removedPlus = 0;
-            switch (ct) {
-                case MINUS_ONE_MINUS_ONE -> {
-                    removedMinus = count;
-                    permanent.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, permanent.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE) - count);
-                }
-                case PLUS_ONE_PLUS_ONE -> {
-                    removedPlus = count;
-                    permanent.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) - count);
-                }
-                case ANY -> {
-                    if (gameData.chosenCostCounterTypes != null && gameData.chosenCostCounterTypes.size() == count) {
-                        for (CounterType kind : gameData.chosenCostCounterTypes) {
-                            permanent.setCounterCount(kind, permanent.getCounterCount(kind) - 1);
-                            if (kind == CounterType.MINUS_ONE_MINUS_ONE) removedMinus++;
-                            if (kind == CounterType.PLUS_ONE_PLUS_ONE) removedPlus++;
-                        }
-                        break;
-                    }
-                    removedMinus = Math.min(count, permanent.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE));
-                    permanent.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE, permanent.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE) - removedMinus);
-                    int remaining = count - removedMinus;
-                    if (remaining > 0) {
-                        removedPlus = Math.min(remaining, permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE));
-                        permanent.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, permanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) - removedPlus);
-                        removeOtherPermanentCounters(gameData, permanent, remaining - removedPlus);
-                    }
-                }
-                case SILVER -> throw new IllegalStateException("Silver counters are not on permanents");
-                default -> permanent.setCounterCount(ct, permanent.getCounterCount(ct) - count);
-            }
-            gameData.reportCountersRemoved(permanent);
-            String counterTypeLabel;
-            if (ct == CounterType.ANY) {
-                if (removedMinus > 0 && removedPlus == 0) {
-                    counterTypeLabel = "-1/-1";
-                } else if (removedPlus > 0 && removedMinus == 0) {
-                    counterTypeLabel = "+1/+1";
-                } else {
-                    counterTypeLabel = "";
-                }
-            } else if (ct == CounterType.MINUS_ONE_MINUS_ONE) {
-                counterTypeLabel = "-1/-1";
-            } else if (ct == CounterType.PLUS_ONE_PLUS_ONE) {
-                counterTypeLabel = "+1/+1";
-            } else {
-                counterTypeLabel = ct.name().toLowerCase().replace('_', ' ');
-            }
-            String counterWord = count == 1 ? "a " + counterTypeLabel + " counter" : count + " " + counterTypeLabel + " counters";
-            gameLogService.append(gameData, GameLog.textCardText(
-                    player.getUsername() + " removes " + counterWord + " from ", permanent.getCard(), "."));
-        }
-
-        if (removeGrantingCounterCost.isPresent()) {
-            Permanent grantingPermanent = ability.getGrantSourcePermanentId() == null
-                    ? null
-                    : gameQueryService.findPermanentById(gameData, ability.getGrantSourcePermanentId());
-            if (grantingPermanent == null) {
-                throw new IllegalStateException("The granting permanent is not on the battlefield");
-            }
-            int count = removeGrantingCounterCost.get().count();
-            CounterType ct = removeGrantingCounterCost.get().counterType();
-            int removedMinus = 0;
-            int removedPlus = 0;
-            switch (ct) {
-                case MINUS_ONE_MINUS_ONE -> {
-                    removedMinus = count;
-                    grantingPermanent.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE,
-                            grantingPermanent.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE) - count);
-                }
-                case PLUS_ONE_PLUS_ONE -> {
-                    removedPlus = count;
-                    grantingPermanent.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE,
-                            grantingPermanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) - count);
-                }
-                case ANY -> {
-                    removedMinus = Math.min(count, grantingPermanent.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE));
-                    grantingPermanent.setCounterCount(CounterType.MINUS_ONE_MINUS_ONE,
-                            grantingPermanent.getCounterCount(CounterType.MINUS_ONE_MINUS_ONE) - removedMinus);
-                    int remaining = count - removedMinus;
-                    if (remaining > 0) {
-                        removedPlus = Math.min(remaining, grantingPermanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE));
-                        grantingPermanent.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE,
-                                grantingPermanent.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE) - removedPlus);
-                        removeOtherPermanentCounters(gameData, grantingPermanent, remaining - removedPlus);
-                    }
-                }
-                case SILVER -> throw new IllegalStateException("Silver counters are not on permanents");
-                default -> grantingPermanent.setCounterCount(ct,
-                        grantingPermanent.getCounterCount(ct) - count);
-            }
-            gameData.reportCountersRemoved(grantingPermanent);
-            String counterTypeLabel;
-            if (ct == CounterType.ANY) {
-                if (removedMinus > 0 && removedPlus == 0) {
-                    counterTypeLabel = "-1/-1";
-                } else if (removedPlus > 0 && removedMinus == 0) {
-                    counterTypeLabel = "+1/+1";
-                } else {
-                    counterTypeLabel = "";
-                }
-            } else if (ct == CounterType.MINUS_ONE_MINUS_ONE) {
-                counterTypeLabel = "-1/-1";
-            } else if (ct == CounterType.PLUS_ONE_PLUS_ONE) {
-                counterTypeLabel = "+1/+1";
-            } else {
-                counterTypeLabel = ct.name().toLowerCase().replace('_', ' ');
-            }
-            String counterWord = count == 1 ? "a " + counterTypeLabel + " counter" : count + " " + counterTypeLabel + " counters";
-            gameLogService.append(gameData, GameLog.textCardText(
-                    player.getUsername() + " removes " + counterWord + " from ", grantingPermanent.getCard(), "."));
-        }
-
-        // Pay remove-X-counter cost (Night Dealings, Cruel Sadist): X counters of the declared type,
-        // X being the activation's chosen X, which the ability's effects read back with an XValue amount.
-        if (removeXCounterCost.isPresent()) {
-            CounterType counterType = removeXCounterCost.get().counterType();
-            int count = effectiveXValue;
-            int available = permanent.getCounterCount(counterType);
-            if (count < 0 || count > available) {
-                throw new IllegalStateException("Not enough counters to remove (need " + count + ", have " + available + ")");
-            }
-            permanent.setCounterCount(counterType, available - count);
-            gameData.reportCountersRemoved(permanent);
-            String counterLabel = counterType.name().toLowerCase().replace('_', ' ');
-            String counterWord = count == 1 ? "a " + counterLabel + " counter" : count + " " + counterLabel + " counters";
-            gameLogService.append(gameData, GameLog.textCardText(
-                    player.getUsername() + " removes " + counterWord + " from ", permanent.getCard(), "."));
-        }
-
-        Optional<RemoveOneOrMoreCountersFromSourceCost> removeOneOrMoreCountersCost = abilityEffects.stream()
-                .filter(RemoveOneOrMoreCountersFromSourceCost.class::isInstance)
-                .map(RemoveOneOrMoreCountersFromSourceCost.class::cast)
-                .findFirst();
-        if (removeOneOrMoreCountersCost.isPresent()) {
-            CounterType counterType = removeOneOrMoreCountersCost.get().counterType();
-            int count = effectiveXValue;
-            int remaining = permanent.getCounterCount(counterType) - count;
-            if (count < 1 || remaining < 0) {
-                throw new IllegalStateException("Not enough counters to remove");
-            }
-            permanent.setCounterCount(counterType, remaining);
-            gameData.reportCountersRemoved(permanent);
-            String counterLabel = counterType.name().toLowerCase().replace('_', ' ');
-            String counterWord = count == 1 ? "a " + counterLabel + " counter" : count + " " + counterLabel + " counters";
-            gameLogService.append(gameData, GameLog.textCardText(
-                    player.getUsername() + " removes " + counterWord + " from ", permanent.getCard(), "."));
-        }
-
-        deferActivatedAbilityCostTriggers(gameData, stackSizeBeforeCounterRemovalCosts);
-
-        // Pay put-counter cost (e.g. "Put a -1/-1 counter on this creature: ...", "Put a verse counter on Yisan: ...")
-        Optional<PutCounterOnSourceCost> putCounterCost = abilityEffects.stream()
-                .filter(e -> e instanceof PutCounterOnSourceCost)
-                .map(e -> (PutCounterOnSourceCost) e)
-                .findFirst();
-        if (putCounterCost.isPresent() && !gameQueryService.cantHaveCounters(gameData, permanent)) {
-            PutCounterOnSourceCost c = putCounterCost.get();
-            int placedCount = gameQueryService.replaceCounters(gameData, permanent, c.counterType(), c.count());
-            permanent.setCounterCount(c.counterType(), permanent.getCounterCount(c.counterType()) + placedCount);
-            if (placedCount > 0) {
-                gameData.rulesEvents.occur(CounterChangeEvent.ofPlayer(CounterChangeEvent.Kind.YOU_PUT_COUNTERS,
-                        playerId, placedCount));
-                permanentCounterSupport.recordCountersPut(gameData, permanent, c.counterType(), playerId);
-            }
-            if (c.counterType() == CounterType.PLUS_ONE_PLUS_ONE && c.count() > 0) {
-                permanentCounterSupport.recordPlusOnePlusOneCountersPutOnControlledCreaturesThisTurn(
-                        gameData, permanent, placedCount, playerId);
-            }
-            String counterLabel = switch (c.counterType()) {
-                case PLUS_ONE_PLUS_ONE -> "+1/+1";
-                case MINUS_ONE_MINUS_ONE -> "-1/-1";
-                case MINUS_ZERO_MINUS_ONE -> "-0/-1";
-                default -> c.counterType().name().toLowerCase().replace('_', ' ');
-            };
-            String counterWord = placedCount == 1 ? "a " + counterLabel + " counter" : placedCount + " " + counterLabel + " counters";
-            if (placedCount > 0) {
-                gameLogService.append(gameData, GameLog.textCardText(
-                        player.getUsername() + " puts " + counterWord + " on ", permanent.getCard(), "."));
+        // The counters the costs below put or remove trigger abilities that go on the stack above this one
+        // (CR 603.3); the payer's chosen kinds of counter are the ones removed.
+        int stackSizeBeforeCounterCosts = gameData.stack.size();
+        for (CardEffect effect : abilityEffects) {
+            if (effect instanceof RemoveCounterFromSourceCost
+                    || effect instanceof RemoveCounterFromGrantingPermanentCost
+                    || (effect instanceof RemoveXCountersFromSourceCost xCost && !xCost.all())
+                    || effect instanceof RemoveOneOrMoreCountersFromSourceCost) {
+                CostEffect cost = (CostEffect) effect;
+                CostObjects objects = sourceCounterObjects(cost, ability);
+                List<CounterType> chosenKinds = gameData.chosenCostCounterTypes != null
+                        ? gameData.chosenCostCounterTypes
+                        : gameData.chosenCostCounterType != null ? List.of(gameData.chosenCostCounterType) : List.of();
+                payCost(CostContext.activation(gameData, player, permanent.getCard(), permanent.getId()), cost,
+                        effectiveXValue, CostObjects.counters(objects.permanentIds(),
+                                cost instanceof RemoveCounterFromSourceCost sourceCost
+                                        && sourceCost.counterType() == CounterType.ANY ? chosenKinds : List.of()));
             }
         }
+        for (CardEffect effect : abilityEffects) {
+            if (effect instanceof PutCounterOnSourceCost cost) {
+                payCost(CostContext.activation(gameData, player, permanent.getCard(), permanent.getId()), cost,
+                        effectiveXValue, CostObjects.NONE);
+            }
+        }
+        deferActivatedAbilityCostTriggers(gameData, stackSizeBeforeCounterCosts);
 
         // Pay "tap enchanted permanent" cost (Earthlore): the Aura's target, not the Aura, taps; what that triggers
         // waits above the ability (CR 603.3).
@@ -5298,8 +5110,8 @@ public class AbilityActivationService {
             effectiveXValue = costDerivedXValue;
         }
 
-        if (timeCounterCostHandler != null) {
-            List<UUID> validCardIds = timeCounterCostHandler.validCardIds(gameData, playerId);
+        if (timeCounterCost != null) {
+            List<UUID> validCardIds = timeCounterCostCardIds(gameData, playerId, permanent, timeCounterCost);
             if (validCardIds.isEmpty()) {
                 throw new IllegalStateException(
                         "No permanent you control or suspended card you own has a time counter to remove");
@@ -5317,7 +5129,7 @@ public class AbilityActivationService {
                 mutationCoordinator.invalidateAllPlayerViews(gameData);
                 return;
             }
-            timeCounterCostHandler.validateAndPay(gameData, player, validCardIds.getFirst());
+            payTimeCounterCost(gameData, player, permanent, timeCounterCost, validCardIds.getFirst());
         }
 
         SacrificePermanentCost sacrificeAnyNumberCost = abilityEffects.stream()
@@ -5594,6 +5406,16 @@ public class AbilityActivationService {
     private <C extends CostEffect> PermanentChoiceCostHandler permanentCostChoice(
             GameData gameData, C cost, CardEffect costEffect, UUID sourcePermanentId, int xValue,
             List<UUID> chosenSoFar, PermanentCostChoice.PickAction pickAction, boolean neverForced) {
+        return permanentCostChoice(gameData, cost, costEffect, sourcePermanentId, xValue, chosenSoFar, List.of(),
+                pickAction, neverForced);
+    }
+
+    /** {@link #permanentCostChoice}, a counter cost's {@code chosenKinds} chosen for the picks {@code chosenSoFar}. */
+    @SuppressWarnings("unchecked")
+    private <C extends CostEffect> PermanentChoiceCostHandler permanentCostChoice(
+            GameData gameData, C cost, CardEffect costEffect, UUID sourcePermanentId, int xValue,
+            List<UUID> chosenSoFar, List<CounterType> chosenKinds, PermanentCostChoice.PickAction pickAction,
+            boolean neverForced) {
         ChosenPermanentsCostHandler<C> handler = (ChosenPermanentsCostHandler<C>) costHandlerRegistry.handlerFor(cost);
         Permanent source = sourcePermanentId == null ? null
                 : gameQueryService.findPermanentById(gameData, sourcePermanentId);
@@ -5606,7 +5428,57 @@ public class AbilityActivationService {
                 && abilityWithCostRequiresTap(gameData, sourcePermanentId, cost);
         return new PermanentCostChoice<>(handler, cost, costEffect,
                 playerId -> new Player(playerId, gameData.playerIdToName.get(playerId)), sourceCard,
-                sourcePermanentId, sourceTapsToo, xValue, chosenSoFar, pickAction, neverForced, required);
+                sourcePermanentId, sourceTapsToo, xValue, chosenSoFar, chosenKinds, pickAction, neverForced,
+                required);
+    }
+
+    /**
+     * The cards a time-counter cost of {@code source}'s ability can take a counter from, as its handler offers them:
+     * the card of each permanent, then each suspended card.
+     */
+    private List<UUID> timeCounterCostCardIds(GameData gameData, UUID playerId, Permanent source,
+                                              RemoveTimeCounterFromPermanentOrSuspendedCardCost cost) {
+        CostObjects candidates = costHandlerRegistry.handlerFor(cost).candidates(
+                activationCostContext(gameData, playerId, source.getCard(), source.getId()), cost, 0);
+        List<UUID> cardIds = new ArrayList<>();
+        for (UUID permanentId : candidates.permanentIds()) {
+            cardIds.add(gameQueryService.findPermanentById(gameData, permanentId).getCard().getId());
+        }
+        candidates.exiledCards().forEach(card -> cardIds.add(card.getId()));
+        return cardIds;
+    }
+
+    /** Pays a time-counter cost of {@code source}'s ability with the permanent or suspended card {@code cardId}. */
+    private void payTimeCounterCost(GameData gameData, Player player, Permanent source,
+                                    RemoveTimeCounterFromPermanentOrSuspendedCardCost cost, UUID cardId) {
+        CostObjects candidates = costHandlerRegistry.handlerFor(cost).candidates(
+                activationCostContext(gameData, player.getId(), source.getCard(), source.getId()), cost, 0);
+        CostObjects chosen = null;
+        for (UUID permanentId : candidates.permanentIds()) {
+            if (gameQueryService.findPermanentById(gameData, permanentId).getCard().getId().equals(cardId)) {
+                chosen = CostObjects.permanents(List.of(permanentId));
+            }
+        }
+        for (Card card : candidates.exiledCards()) {
+            if (chosen == null && card.getId().equals(cardId)) {
+                chosen = CostObjects.exiledCards(List.of(card));
+            }
+        }
+        if (chosen == null) {
+            throw new IllegalStateException("Chosen card no longer has a time counter to remove");
+        }
+        payGraveyardCardCost(gameData, player, source.getCard(), source.getId(), cost, 0, chosen);
+    }
+
+    /**
+     * The permanent a source-counter cost of {@code ability} names: the permanent that granted it for a cost that
+     * removes counters from the granting permanent, else none (the cost's source).
+     */
+    private static CostObjects sourceCounterObjects(CostEffect cost, ActivatedAbility ability) {
+        boolean fromGranter = cost instanceof RemoveCounterFromGrantingPermanentCost
+                || (cost instanceof RemoveXCountersFromSourceCost xCost && xCost.fromGrantingEquipment());
+        return fromGranter && ability.getGrantSourcePermanentId() != null
+                ? CostObjects.permanents(List.of(ability.getGrantSourcePermanentId())) : CostObjects.NONE;
     }
 
     /** Checks {@code objects} against {@code cost} and pays it through its handler. */
@@ -5634,6 +5506,13 @@ public class AbilityActivationService {
     PermanentChoiceCostHandler toPermanentChoiceCostHandler(GameData gameData, CardEffect effect,
                                                             UUID sourcePermanentId, int xValue,
                                                             List<UUID> chosenSoFar) {
+        return toPermanentChoiceCostHandler(gameData, effect, sourcePermanentId, xValue, chosenSoFar, List.of());
+    }
+
+    PermanentChoiceCostHandler toPermanentChoiceCostHandler(GameData gameData, CardEffect effect,
+                                                            UUID sourcePermanentId, int xValue,
+                                                            List<UUID> chosenSoFar,
+                                                            List<CounterType> chosenCounterKinds) {
         if (effect instanceof ForageCost) {
             return forageFoodCostHandler(gameData, sourcePermanentId);
         }
@@ -5660,12 +5539,15 @@ public class AbilityActivationService {
             CostEffect cost = (CostEffect) effect;
             return permanentCostChoice(gameData, cost, cost, sourcePermanentId, xValue, chosenSoFar, null, false);
         }
-        if (effect instanceof RemoveCounterFromControlledPermanentCost c) return new RemoveCounterFromPermanentCostHandler(
-                c, gameLogService, predicateEvaluationService, gameQueryService, sourcePermanentId);
-        if (effect instanceof RemoveCounterFromControlledCreatureCost c) return new RemoveCounterFromCreatureCostHandler(c, gameQueryService, gameLogService);
-        if (effect instanceof RemoveOneOrMoreCountersFromControlledPermanentsCost c) return new RemoveCounterFromControlledPermanentsCostHandler(
-                c, xValue, predicateEvaluationService, gameLogService, gameQueryService);
-        if (effect instanceof PutCounterOnControlledCreatureCost c) return new PutCounterOnCreatureCostHandler(c, xValue, gameQueryService, amountEvaluationService, gameLogService, permanentCounterSupport);
+        // Paid by the handler once every permanent is chosen: counters put on the creature, or removed together.
+        if (effect instanceof RemoveCounterFromControlledPermanentCost
+                || effect instanceof RemoveCounterFromControlledCreatureCost
+                || effect instanceof RemoveOneOrMoreCountersFromControlledPermanentsCost
+                || effect instanceof PutCounterOnControlledCreatureCost) {
+            CostEffect cost = (CostEffect) effect;
+            return permanentCostChoice(gameData, cost, cost, sourcePermanentId, xValue, chosenSoFar,
+                    chosenCounterKinds, null, false);
+        }
         return null;
     }
 
@@ -5768,20 +5650,15 @@ public class AbilityActivationService {
         int required = handler.requiredCount();
         if (required <= 0) return false;
         UUID playerId = player.getId();
-        boolean counterKindChoice = handler instanceof RemoveCounterFromPermanentCostHandler counterHandler
-                && required == 1 && gameData.chosenCostCounterType == null
+        // A counter cost whose payer chooses the kinds of counter removed isn't paid unasked.
+        boolean counterKindChoice = handler instanceof PermanentCostChoice<?> counterChoice
+                && gameData.chosenCostCounterType == null && gameData.chosenCostCounterTypes == null
                 && handler.getValidChoiceIds(gameData, playerId).stream()
                 .map(id -> gameQueryService.findPermanentById(gameData, id))
                 .filter(Objects::nonNull)
-                .anyMatch(candidate -> counterHandler.removableKinds(gameData, candidate).size() > 1);
-        boolean severalCounterKindChoice = handler instanceof RemoveCounterFromControlledPermanentsCostHandler multiHandler
-                && gameData.chosenCostCounterTypes == null
-                && handler.getValidChoiceIds(gameData, playerId).stream()
-                .map(id -> gameQueryService.findPermanentById(gameData, id))
-                .filter(Objects::nonNull)
-                .anyMatch(candidate -> multiHandler.needsKindChoice(gameData, candidate));
-        if (!counterKindChoice && !severalCounterKindChoice && handler.shouldAutoPayAll(gameData, playerId, required)) {
-            List<UUID> validIds = handler.getValidChoiceIds(gameData, playerId);
+                .anyMatch(candidate -> !counterChoice.counterKindChoice(gameData, playerId, candidate).isEmpty());
+        if (!counterKindChoice && handler.shouldAutoPayAll(gameData, playerId, required)) {
+            List<UUID> validIds = handler.autoPayIds(gameData, playerId, required);
             for (UUID id : validIds) {
                 Permanent chosen = gameQueryService.findPermanentById(gameData, id);
                 if (chosen != null) {
@@ -5812,21 +5689,16 @@ public class AbilityActivationService {
                 playerId, source.getId(), abilityIndex, xValue, targetId, targetZone,
                 targetIds, handler.costEffect(), required, List.of(), ability, new Permanent(source),
                 exiledSourceCard(gameData, source), damageAssignments);
-        if (counterKindChoice && validIds.size() == 1
-                && handler instanceof RemoveCounterFromPermanentCostHandler counterHandler) {
-            beginControlledCounterKindChoice(gameData, playerId, costChoice, validIds.getFirst(),
-                    counterHandler.removableKinds(gameData,
-                            gameQueryService.findPermanentById(gameData, validIds.getFirst())),
-                    1, List.of());
-            return true;
-        }
-        if (severalCounterKindChoice && validIds.size() == 1
-                && handler instanceof RemoveCounterFromControlledPermanentsCostHandler multiHandler) {
-            beginControlledCounterKindChoice(gameData, playerId, costChoice, validIds.getFirst(),
-                    multiHandler.removableKinds(gameData,
-                            gameQueryService.findPermanentById(gameData, validIds.getFirst())),
-                    handler.requiredCount(), List.of());
-            return true;
+        // One permanent paying a one-pick counter cost has its kinds asked without asking for it first.
+        if (counterKindChoice && validIds.size() == 1 && required == 1
+                && handler instanceof PermanentCostChoice<?> counterChoice) {
+            List<CounterType> kinds = counterChoice.counterKindChoice(gameData, playerId,
+                    gameQueryService.findPermanentById(gameData, validIds.getFirst()));
+            if (!kinds.isEmpty()) {
+                beginControlledCounterKindChoice(gameData, playerId, costChoice, validIds.getFirst(), kinds,
+                        counterChoice.kindsPerPick(), List.of());
+                return true;
+            }
         }
         gameData.interaction.setPermanentChoiceContext(costChoice);
         playerInputService.beginPermanentChoice(gameData, playerId, validIds,
@@ -5887,14 +5759,10 @@ public class AbilityActivationService {
         if (cost == null) {
             throw new IllegalStateException("Activated ability no longer has the required cost");
         }
-        RemoveTimeCounterFromPermanentOrSuspendedCardCostHandler handler =
-                new RemoveTimeCounterFromPermanentOrSuspendedCardCostHandler(
-                        gameLogService, removeTimeCounterFromExiledCardEffectHandler, permanentCounterSupport,
-                        gameQueryService);
-        if (!handler.validCardIds(gameData, player.getId()).contains(chosenCardId)) {
+        if (!timeCounterCostCardIds(gameData, player.getId(), sourcePermanent, cost).contains(chosenCardId)) {
             throw new IllegalStateException("Chosen permanent or suspended card is no longer valid");
         }
-        handler.validateAndPay(gameData, player, chosenCardId);
+        payTimeCounterCost(gameData, player, sourcePermanent, cost, chosenCardId);
         gameData.interaction.clearAwaitingInput();
         boolean nonTargeting = !ability.isNeedsTarget() && !ability.isNeedsSpellTarget();
         completeActivationAndRecord(gameData, player, sourcePermanent, ability, abilityEffects,
@@ -5937,7 +5805,8 @@ public class AbilityActivationService {
             }
         }
 
-        PermanentChoiceCostHandler handler = toPermanentChoiceCostHandler(gameData, context.costEffect(), context.sourcePermanentId(), context.xValue(), context.chosenSoFar());
+        PermanentChoiceCostHandler handler = toPermanentChoiceCostHandler(gameData, context.costEffect(),
+                context.sourcePermanentId(), context.xValue(), context.chosenSoFar(), context.chosenCounterKinds());
         if (handler == null) {
             throw new IllegalStateException("Unknown cost effect type");
         }
@@ -5973,22 +5842,15 @@ public class AbilityActivationService {
         }
 
         // Each counter a pick removes is of the kind its payer chooses, not only the last one.
-        if (handler instanceof RemoveCounterFromPermanentCostHandler counterHandler
-                && gameData.chosenCostCounterType == null
+        if (handler instanceof PermanentCostChoice<?> counterChoice
+                && gameData.chosenCostCounterType == null && gameData.chosenCostCounterTypes == null
                 && handler.getValidChoiceIds(gameData, playerId).contains(chosenPermanentId)) {
-            List<CounterType> kinds = counterHandler.removableKinds(gameData, chosen);
-            if (kinds.size() > 1) {
-                beginControlledCounterKindChoice(gameData, playerId, context, chosenPermanentId, kinds, 1, List.of());
+            List<CounterType> kinds = counterChoice.counterKindChoice(gameData, playerId, chosen);
+            if (!kinds.isEmpty()) {
+                beginControlledCounterKindChoice(gameData, playerId, context, chosenPermanentId, kinds,
+                        counterChoice.kindsPerPick(), List.of());
                 return;
             }
-        }
-        if (handler instanceof RemoveCounterFromControlledPermanentsCostHandler multiHandler
-                && gameData.chosenCostCounterTypes == null
-                && handler.getValidChoiceIds(gameData, playerId).contains(chosenPermanentId)
-                && multiHandler.needsKindChoice(gameData, chosen)) {
-            beginControlledCounterKindChoice(gameData, playerId, context, chosenPermanentId,
-                    multiHandler.removableKinds(gameData, chosen), handler.requiredCount(), List.of());
-            return;
         }
 
         // Capture the sacrificed permanent's tracked value before sacrifice (e.g. Birthing Pod, Fling)
@@ -6030,13 +5892,16 @@ public class AbilityActivationService {
         // need the just-paid permanent threaded into the handler for the remaining choices.
         List<UUID> chosenSoFar = new ArrayList<>(context.chosenSoFar());
         chosenSoFar.add(chosenPermanentId);
-        handler = toPermanentChoiceCostHandler(gameData, context.costEffect(), context.sourcePermanentId(), context.xValue(), chosenSoFar);
+        List<CounterType> chosenCounterKinds = handler instanceof PermanentCostChoice<?> counterChoice
+                ? counterChoice.chosenKinds() : List.of();
+        handler = toPermanentChoiceCostHandler(gameData, context.costEffect(), context.sourcePermanentId(),
+                context.xValue(), chosenSoFar, chosenCounterKinds);
         if (remaining > 0) {
             if (!handler.canPayRemaining(gameData, playerId, remaining)) {
                 throw new IllegalStateException("Not enough permanents remaining");
             }
             if (handler.shouldAutoPayAll(gameData, playerId, remaining)) {
-                List<UUID> validIds = handler.getValidChoiceIds(gameData, playerId);
+                List<UUID> validIds = handler.autoPayIds(gameData, playerId, remaining);
                 for (UUID id : validIds) {
                     Permanent autoPay = gameQueryService.findPermanentById(gameData, id);
                     if (autoPay != null) {
@@ -6060,7 +5925,7 @@ public class AbilityActivationService {
                         playerId, context.sourcePermanentId(), context.abilityIndex(), context.xValue(),
                         context.targetId(), context.targetZone(), context.targetIds(), context.costEffect(), remaining,
                         chosenSoFar, ability, new Permanent(sourcePermanent), context.sourceCard(),
-                        context.damageAssignments()));
+                        context.damageAssignments(), chosenCounterKinds));
                 playerInputService.beginPermanentChoice(gameData, playerId, validIds,
                         handler.getPromptMessage(remaining));
                 mutationCoordinator.invalidateAllPlayerViews(gameData);
@@ -6778,17 +6643,11 @@ public class AbilityActivationService {
             throw new IllegalStateException("Activate only if this creature has another activated ability");
         }
 
-        if (abilityEffects.stream().anyMatch(PutCounterOnSourceCost.class::isInstance)
-                && gameQueryService.cantHaveCounters(gameData, permanent)) {
-            throw new IllegalStateException("Counters can't be put on this permanent");
-        }
-        boolean requiresMinusCounters = abilityEffects.stream().anyMatch(effect ->
-                effect instanceof PutCounterOnSourceCost cost && cost.counterType() == CounterType.MINUS_ONE_MINUS_ONE);
-        boolean requiresPlusCounters = abilityEffects.stream().anyMatch(effect ->
-                effect instanceof PutCounterOnSourceCost cost && cost.counterType() == CounterType.PLUS_ONE_PLUS_ONE);
-        if ((requiresMinusCounters && gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, permanent))
-                || (requiresPlusCounters && gameQueryService.cantHavePlusOnePlusOneCounters(gameData, permanent))) {
-            throw new IllegalStateException("Required counters can't be put on this permanent");
+        for (CardEffect effect : abilityEffects) {
+            if (effect instanceof PutCounterOnSourceCost cost) {
+                costHandlerRegistry.handlerFor(cost).validate(activationCostContext(gameData, playerId,
+                        permanent.getCard(), permanent.getId()), cost, 0, CostObjects.NONE);
+            }
         }
 
         // Untap requirement ({Q}): the permanent must be tapped, and creatures obey the same
@@ -6858,10 +6717,12 @@ public class AbilityActivationService {
                     + exileArtifactsCost.minimumCount() + " other artifacts to exile as a cost");
         }
 
-        if (abilityEffects.stream().anyMatch(RemoveTimeCounterFromPermanentOrSuspendedCardCost.class::isInstance)) {
-            new RemoveTimeCounterFromPermanentOrSuspendedCardCostHandler(
-                    gameLogService, removeTimeCounterFromExiledCardEffectHandler, permanentCounterSupport,
-                    gameQueryService).validateCanPay(gameData, playerId);
+        for (CardEffect effect : abilityEffects) {
+            if (effect instanceof RemoveTimeCounterFromPermanentOrSuspendedCardCost cost
+                    && timeCounterCostCardIds(gameData, playerId, permanent, cost).isEmpty()) {
+                throw new IllegalStateException(
+                        "No permanent you control or suspended card you own has a time counter to remove");
+            }
         }
 
         for (CardEffect effect : abilityEffects) {
@@ -7214,69 +7075,15 @@ public class AbilityActivationService {
             }
         }
 
-        // Remove-counter cost availability
-        Optional<RemoveCounterFromSourceCost> removeCounterCost = abilityEffects.stream()
-                .filter(e -> e instanceof RemoveCounterFromSourceCost)
-                .map(e -> (RemoveCounterFromSourceCost) e)
-                .findFirst();
-
-        Optional<RemoveCounterFromGrantingPermanentCost> removeGrantingCounterCost = abilityEffects.stream()
-                .filter(RemoveCounterFromGrantingPermanentCost.class::isInstance)
-                .map(RemoveCounterFromGrantingPermanentCost.class::cast)
-                .findFirst();
-        if (removeCounterCost.isPresent()) {
-            int required = removeCounterCost.get().count();
-            CounterType ct = removeCounterCost.get().counterType();
-            int available = switch (ct) {
-                case SILVER -> 0; // Silver counters are on exiled cards, not permanents
-                case ANY -> gameQueryService.removableCounterTotal(gameData, permanent);
-                default -> permanent.getCounterCount(ct);
-            };
-            if (available < required) {
-                throw new IllegalStateException("Not enough counters to remove (need " + required + ", have " + available + ")");
-            }
-        }
-
-        if (removeGrantingCounterCost.isPresent()) {
-            Permanent grantingPermanent = ability.getGrantSourcePermanentId() == null
-                    ? null
-                    : gameQueryService.findPermanentById(gameData, ability.getGrantSourcePermanentId());
-            if (grantingPermanent == null) {
-                throw new IllegalStateException("The granting permanent is not on the battlefield");
-            }
-            int required = removeGrantingCounterCost.get().count();
-            CounterType ct = removeGrantingCounterCost.get().counterType();
-            int available = switch (ct) {
-                case SILVER -> 0;
-                case ANY -> gameQueryService.removableCounterTotal(gameData, grantingPermanent);
-                default -> grantingPermanent.getCounterCount(ct);
-            };
-            if (available < required) {
-                throw new IllegalStateException("Not enough counters to remove (need " + required + ", have " + available + ")");
-            }
-        }
-
-        // Remove-X-counter cost: the chosen X may not exceed the counters actually present
-        Optional<RemoveXCountersFromSourceCost> removeXCounterCost = abilityEffects.stream()
-                .filter(RemoveXCountersFromSourceCost.class::isInstance)
-                .map(RemoveXCountersFromSourceCost.class::cast)
-                .filter(cost -> !cost.all())
-                .findFirst();
-        if (removeXCounterCost.isPresent()) {
-            int available = permanent.getCounterCount(removeXCounterCost.get().counterType());
-            if (xValue < 0 || xValue > available) {
-                throw new IllegalStateException("Not enough counters to remove (need " + xValue + ", have " + available + ")");
-            }
-        }
-
-        Optional<RemoveOneOrMoreCountersFromSourceCost> removeOneOrMoreCountersCost = abilityEffects.stream()
-                .filter(RemoveOneOrMoreCountersFromSourceCost.class::isInstance)
-                .map(RemoveOneOrMoreCountersFromSourceCost.class::cast)
-                .findFirst();
-        if (removeOneOrMoreCountersCost.isPresent()) {
-            int available = permanent.getCounterCount(removeOneOrMoreCountersCost.get().counterType());
-            if (xValue < 1 || xValue > available) {
-                throw new IllegalStateException("Must remove between one and " + available + " counters");
+        // Counters the source (or the permanent that granted the ability) must have to remove
+        for (CardEffect effect : abilityEffects) {
+            if (effect instanceof RemoveCounterFromSourceCost
+                    || effect instanceof RemoveCounterFromGrantingPermanentCost
+                    || (effect instanceof RemoveXCountersFromSourceCost xCost && !xCost.all())
+                    || effect instanceof RemoveOneOrMoreCountersFromSourceCost) {
+                CostEffect cost = (CostEffect) effect;
+                costHandlerRegistry.handlerFor(cost).validate(activationCostContext(gameData, playerId,
+                        permanent.getCard(), permanent.getId()), cost, xValue, sourceCounterObjects(cost, ability));
             }
         }
 
@@ -8128,7 +7935,7 @@ public class AbilityActivationService {
                                                       String label) {
         CounterType chosen = pickCounterKind(choice.counterTypes(), label);
         gameData.interaction.clearAwaitingInput();
-        if (!(choice.costChoice().costEffect() instanceof RemoveOneOrMoreCountersFromControlledPermanentsCost)) {
+        if (choice.required() <= 1) {
             gameData.chosenCostCounterType = chosen;
             try {
                 completeActivatedAbilityCostChoice(gameData, player, choice.costChoice(), choice.chosenPermanentId());
@@ -8163,22 +7970,6 @@ public class AbilityActivationService {
                 .filter(kind -> ChoiceContext.AdjustChosenCounterTypeChoice.counterLabel(kind).equals(label))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Invalid counter kind: " + label));
-    }
-
-    private void removeOtherPermanentCounters(GameData gameData, Permanent permanent, int count) {
-        int remaining = count;
-        for (CounterType type : CounterType.values()) {
-            if (remaining == 0) {
-                return;
-            }
-            if (type == CounterType.ANY || type == CounterType.SILVER
-                    || type == CounterType.MINUS_ONE_MINUS_ONE || type == CounterType.PLUS_ONE_PLUS_ONE) {
-                continue;
-            }
-            int removed = Math.min(remaining, gameQueryService.removableCounterCount(gameData, permanent, type));
-            permanent.setCounterCount(type, permanent.getCounterCount(type) - removed);
-            remaining -= removed;
-        }
     }
 
     private void validateTimingRestrictions(GameData gameData, UUID playerId, Permanent permanent, ActivatedAbility ability) {

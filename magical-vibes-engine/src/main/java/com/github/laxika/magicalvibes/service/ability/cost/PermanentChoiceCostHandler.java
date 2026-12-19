@@ -98,4 +98,12 @@ public interface PermanentChoiceCostHandler {
     default boolean shouldAutoPayAll(GameData gameData, UUID playerId, int remaining) {
         return getValidChoiceIds(gameData, playerId).size() <= remaining;
     }
+
+    /**
+     * The permanents paid unasked once {@link #shouldAutoPayAll}, in order, each handed to {@link #validateAndPay}: by
+     * default every valid choice once; a counter cost names a permanent once for each counter it removes from it.
+     */
+    default List<UUID> autoPayIds(GameData gameData, UUID playerId, int remaining) {
+        return getValidChoiceIds(gameData, playerId);
+    }
 }

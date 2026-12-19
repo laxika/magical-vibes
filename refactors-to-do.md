@@ -119,6 +119,11 @@ the last pick (`SacrificeCostChoice` became the generic `PermanentCostChoice`); 
 form, `ExilePermanentCost`, the self and source-Equipment moves, both unattach costs) have handlers over
 `PermanentMovePaymentSupport`, each payment's permanents leaving as one event; the activation adapters are gone, and the
 `CastingCost` returns and exiles move through the support; `GainControlOfPermanentsCost` stays in the resolution service.
+74f: the counter costs (put on a controlled creature incl. blight, on the source, on opponents' creatures; remove from
+the source, the granting permanent, controlled creatures or permanents, X or one-or-more, a time counter) have handlers
+over `CounterPaymentSupport`: the payer puts counters once (no double "you put counters" event), a payment's counters
+leave each permanent as one removal, the activation adapters are gone, and the `CastingCost` and cost-reduction
+removals remove through the support; `payLoyaltyCost` is untouched.
 
 ---
 

@@ -1354,6 +1354,15 @@ class AbilityActivationServiceTest {
     @DisplayName("activateAbility — counter costs")
     class ActivateAbilityCounterCosts {
 
+        /** The counter cost handlers find the permanents they pay with on the battlefield. */
+        @BeforeEach
+        void findPermanentsOnTheBattlefield() {
+            lenient().when(gameQueryService.findPermanentById(eq(gameData), any(UUID.class))).thenAnswer(invocation ->
+                    gameData.playerBattlefields.values().stream().flatMap(List::stream)
+                            .filter(permanent -> permanent.getId().equals(invocation.getArgument(1)))
+                            .findFirst().orElse(null));
+        }
+
         @Test
         @DisplayName("RemoveCounterFromSourceCost(CHARGE): insufficient counters throws")
         void removeChargeCountersInsufficientThrows() {

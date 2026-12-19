@@ -529,9 +529,21 @@ public sealed interface MultiPermanentChoiceContext {
 
     }
 
-    /** Put one counter on an opponent's creature for each remaining cumulative-upkeep payment. */
+    /**
+     * Choose an opponent's creature to put a counter on for each remaining cumulative-upkeep payment; the counters go
+     * on the creatures {@code chosen} so far together once the last is chosen.
+     */
     record OpponentCreatureCounterPlacement(CounterType counterType, int remainingCount,
-                                             UUID placingPlayerId) implements MultiPermanentChoiceContext {
+                                             UUID placingPlayerId, List<UUID> chosen)
+            implements MultiPermanentChoiceContext {
+
+        public OpponentCreatureCounterPlacement {
+            chosen = chosen == null ? List.of() : List.copyOf(chosen);
+        }
+
+        public OpponentCreatureCounterPlacement(CounterType counterType, int remainingCount, UUID placingPlayerId) {
+            this(counterType, remainingCount, placingPlayerId, List.of());
+        }
     }
 
     /** Put counters on the chosen permanent and remember it for a following effect. */

@@ -67,6 +67,7 @@ import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageFromSourceCost;
 import com.github.laxika.magicalvibes.service.cost.CostContext;
 import com.github.laxika.magicalvibes.service.cost.CostHandler;
+import com.github.laxika.magicalvibes.service.cost.RemoveCounterFromControlledPermanentCostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
 import com.github.laxika.magicalvibes.service.cost.CostObjects;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
@@ -115,6 +116,7 @@ import com.github.laxika.magicalvibes.service.input.PermanentChoiceHandlerServic
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -409,7 +411,7 @@ public class ResolutionCostPaymentService {
             case DiscardRandomCardCost discard -> handlerCanPay(gameData, payerId, discard, sourceCard, entry);
             case SacrificePermanentCost sacrifice -> handlerCanPay(gameData, payerId, sacrifice, sourceCard, entry);
             case DiscardHandCost discard -> handlerCanPay(gameData, payerId, discard, sourceCard, entry);
-            case PutCounterOnControlledCreatureCost ignored -> !blightCandidates(gameData, payerId).isEmpty();
+            case PutCounterOnControlledCreatureCost blight -> handlerCanPay(gameData, payerId, blight, sourceCard, entry);
             case CollectEvidenceCost evidence -> requirePlainEvidence(evidence)
                     && handlerCanPay(gameData, payerId, evidence, sourceCard, entry);
             case ExileCardsFromGraveyardCost exile when exile.allForm() -> true;
@@ -427,23 +429,22 @@ public class ResolutionCostPaymentService {
             case PayEnergyCost energy -> gameData.playerEnergyCounters.getOrDefault(payerId, 0)
                     >= energy.fixedAmount();
             case ExileTopCardOfGraveyardCost top -> handlerCanPay(gameData, payerId, top, sourceCard, entry);
-            case RemoveCounterFromSourceCost counters -> sourceWithCounters(gameData, entry, counters) != null;
+            case RemoveCounterFromSourceCost counters -> handlerCanPay(gameData, payerId, counters, sourceCard, entry);
             case RemoveCounterFromControlledPermanentCost counters ->
-                    removableCounters(gameData, payerId, counters, entry) >= counters.count();
+                    handlerCanPay(gameData, payerId, counters, sourceCard, entry);
             case PutCardsFromGraveyardOnBottomOfLibraryCost bottom ->
                     handlerCanPay(gameData, payerId, bottom, sourceCard, entry);
             case ReturnCardFromGraveyardToHandCost toHand ->
                     !graveyardReturnIndices(gameData, payerId, toHand, entry).isEmpty();
             case MillControllerCost mill -> gameData.playerDecks.getOrDefault(payerId, List.of()).size()
                     >= mill.count();
-            case PutCounterOnSourceCost counter -> sourceForCounter(gameData, entry, counter) != null;
+            case PutCounterOnSourceCost counter -> handlerCanPay(gameData, payerId, counter, sourceCard, entry);
             case LandDropCost ignored -> hasLandDropLeft(gameData, payerId);
             case SacrificeCreaturesWithTotalPowerCost power -> handlerCanPay(gameData, payerId, power, sourceCard, entry);
             case FlipCoinsCost ignored -> true;
             case OpponentCreatesTokensCost ignored -> !opponentsForPayment(gameData, payerId, ignored).isEmpty();
             case PutCounterOnOpponentCreatureCost counters ->
-                    !gameQueryService.choosablePermanentIds(gameData, permanentCounterSupport
-                            .opponentCreaturesThatCanReceiveCounter(gameData, payerId, counters.counterType())).isEmpty();
+                    handlerCanPay(gameData, payerId, counters, sourceCard, entry);
             case DrawCardsCost ignored -> !drawService.isDrawPrevented(gameData, payerId);
             case ExileTopCardOfLibraryCost exile -> libraryExileSupport.hasAtLeast(gameData, payerId, exile.count());
             case OpponentGainsLifeCost ignored -> !opponentsForPayment(gameData, payerId, ignored).isEmpty();
@@ -671,7 +672,8 @@ public class ResolutionCostPaymentService {
                 yield afterImmediatePayment(gameData);
             }
             case PutCounterOnControlledCreatureCost blight -> {
-                List<UUID> candidates = blightCandidates(gameData, payerId);
+                List<UUID> candidates = handlerPermanentCandidates(gameData, payerId, blight, payment.sourceCard(),
+                        payment.entry());
                 if (candidates.isEmpty()) {
                     yield Outcome.NOT_PAID;
                 }
@@ -831,21 +833,16 @@ public class ResolutionCostPaymentService {
             case ExileTopCardOfGraveyardCost top ->
                     payThroughHandler(gameData, payer, top, payment) ? afterImmediatePayment(gameData)
                             : Outcome.NOT_PAID;
-            case RemoveCounterFromSourceCost counters -> {
-                Permanent source = sourceWithCounters(gameData, payment.entry(), counters);
-                if (source == null) {
-                    yield Outcome.NOT_PAID;
-                }
-                permanentCounterSupport.removeCounterFromPermanent(gameData, source, counters.counterType(),
-                        counters.count());
-                yield afterImmediatePayment(gameData);
-            }
+            case RemoveCounterFromSourceCost counters ->
+                    payCounterCost(gameData, payer, counters, payment, CostObjects.NONE)
+                            ? afterImmediatePayment(gameData) : Outcome.NOT_PAID;
             case RemoveCounterFromControlledPermanentCost counters -> {
-                if (removableCounters(gameData, payerId, counters, payment.entry()) < counters.count()) {
+                if (!handlerCanPay(gameData, payerId, counters, payment.sourceCard(), payment.entry())) {
                     yield Outcome.NOT_PAID;
                 }
                 yield removeNextCounters(gameData, payerId, counters,
-                        payment.entry() == null ? null : payment.entry().getSourcePermanentId(), counters.count(), true);
+                        payment.entry() == null ? null : payment.entry().getSourcePermanentId(), counters.count(),
+                        List.of());
             }
             case PutCardsFromGraveyardOnBottomOfLibraryCost bottom when bottom.fromSingleGraveyard() -> {
                 if (!handlerCanPay(gameData, payerId, bottom, payment.sourceCard(), payment.entry())) {
@@ -901,15 +898,8 @@ public class ResolutionCostPaymentService {
                 graveyardService.resolveMillPlayer(gameData, payerId, mill.count());
                 yield afterImmediatePayment(gameData);
             }
-            case PutCounterOnSourceCost counter -> {
-                Permanent source = sourceForCounter(gameData, payment.entry(), counter);
-                if (source == null) {
-                    yield Outcome.NOT_PAID;
-                }
-                permanentCounterSupport.placeCounterOnPermanentForPlayer(gameData, payment.entry(), source,
-                        counter.counterType(), counter.count(), payerId);
-                yield afterImmediatePayment(gameData);
-            }
+            case PutCounterOnSourceCost counter -> payCounterCost(gameData, payer, counter, payment, CostObjects.NONE)
+                    ? afterImmediatePayment(gameData) : Outcome.NOT_PAID;
             case ReturnPermanentToHandCost toHand -> {
                 List<UUID> candidates = returnCandidates(gameData, payerId, toHand, payment.entry());
                 if (candidates.isEmpty()) {
@@ -954,19 +944,14 @@ public class ResolutionCostPaymentService {
             case FlipCoinsCost flip -> flipCoins(gameData, payer, flip, payment);
             case OpponentCreatesTokensCost tokens -> payToOpponents(gameData, payerId, tokens, tokens.count(), payment);
             case PutCounterOnOpponentCreatureCost counters -> {
-                List<UUID> candidates = gameQueryService.choosablePermanentIds(gameData, permanentCounterSupport
-                        .opponentCreaturesThatCanReceiveCounter(gameData, payerId, counters.counterType()));
+                List<UUID> candidates = handlerPermanentCandidates(gameData, payerId, counters, payment.sourceCard(),
+                        payment.entry());
                 if (candidates.isEmpty()) {
                     yield Outcome.NOT_PAID;
                 }
                 if (candidates.size() == 1) {
                     // One creature to choose for every counter (CR 608.2d): all of them go on it.
-                    StackEntry placement = payment.entry() == null
-                            ? new StackEntry(payment.sourceCard(), payerId) : new StackEntry(payment.entry());
-                    placement.setControllerId(payerId);
-                    permanentCounterSupport.placeCounterOnPermanent(gameData, placement,
-                            gameQueryService.findPermanentById(gameData, candidates.getFirst()),
-                            counters.counterType(), counters.count());
+                    payCounterCost(gameData, payer, counters, payment, CostObjects.permanents(candidates));
                     yield afterImmediatePayment(gameData);
                 }
                 playerInputService.beginMultiPermanentChoice(gameData, payerId, candidates, 1,
@@ -1184,14 +1169,13 @@ public class ResolutionCostPaymentService {
         if (!(context.cost() instanceof PutCounterOnControlledCreatureCost blight)) {
             throw new IllegalStateException("No permanent choice pays " + context.cost());
         }
-        if (!blightCandidates(gameData, payerId).contains(permanentId)) {
+        CostContext blightContext = sacrificeContext(gameData, payerId, context.sourceCard(),
+                gameData.pendingEffectResolutionEntry);
+        CostHandler<PutCounterOnControlledCreatureCost> handler = costHandlers().handlerFor(blight);
+        if (!handler.candidates(blightContext, blight, 0).permanentIds().contains(permanentId)) {
             throw new IllegalStateException("That creature can't be blighted");
         }
-        Permanent creature = gameQueryService.findPermanentById(gameData, permanentId);
-        StackEntry entry = gameData.pendingEffectResolutionEntry != null
-                ? gameData.pendingEffectResolutionEntry : new StackEntry(context.sourceCard(), payerId);
-        permanentCounterSupport.placeCounterOnPermanentForPlayer(gameData, entry, creature,
-                CounterType.MINUS_ONE_MINUS_ONE, blight.count(), payerId);
+        handler.pay(blightContext, blight, 0, CostObjects.permanents(List.of(permanentId)));
     }
 
     /**
@@ -1377,31 +1361,6 @@ public class ResolutionCostPaymentService {
     }
 
 
-    /**
-     * The resolving entry's source while it is that permanent (CR 400.7) with {@code counters}' counters on it, from
-     * which "remove two oil counters from it" removes them; else {@code null}.
-     */
-    private Permanent sourceWithCounters(GameData gameData, StackEntry entry, RemoveCounterFromSourceCost counters) {
-        Permanent source = entry == null || entry.getSourcePermanentId() == null ? null
-                : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-        return source != null && source.getCounterCount(counters.counterType()) >= counters.count() ? source : null;
-    }
-
-    /** The resolving entry's source while it is that permanent and can get {@code counter}'s kind of counter. */
-    private Permanent sourceForCounter(GameData gameData, StackEntry entry, PutCounterOnSourceCost counter) {
-        Permanent source = entry == null || entry.getSourcePermanentId() == null ? null
-                : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
-        if (source == null || gameQueryService.cantHaveCounters(gameData, source)) {
-            return null;
-        }
-        boolean blocked = switch (counter.counterType()) {
-            case MINUS_ONE_MINUS_ONE -> gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, source);
-            case PLUS_ONE_PLUS_ONE -> gameQueryService.cantHavePlusOnePlusOneCounters(gameData, source);
-            default -> false;
-        };
-        return blocked ? null : source;
-    }
-
     /** The graveyard indices of {@code payerId}'s cards {@code toHand} may return, judged from the entry's source. */
     private List<Integer> graveyardReturnIndices(GameData gameData, UUID payerId,
                                                  ReturnCardFromGraveyardToHandCost toHand, StackEntry entry) {
@@ -1455,56 +1414,26 @@ public class ResolutionCostPaymentService {
     }
 
     /**
-     * The counters {@code payerId} could remove for {@code counters}: those of an allowed kind on the permanents they
-     * control that the cost allows and that can be chosen, the entry's source left out when it says so (silver counters
-     * are on exiled cards, never on permanents).
-     */
-    private int removableCounters(GameData gameData, UUID payerId, RemoveCounterFromControlledPermanentCost counters,
-                                  StackEntry entry) {
-        UUID sourceId = entry == null ? null : entry.getSourcePermanentId();
-        return counterCandidates(gameData, payerId, counters, sourceId).stream()
-                .mapToInt(permanent -> removableKinds(gameData, permanent, counters).stream()
-                        .mapToInt(kind -> gameQueryService.removableCounterCount(gameData, permanent, kind)).sum())
-                .sum();
-    }
-
-    private List<Permanent> counterCandidates(GameData gameData, UUID payerId,
-                                              RemoveCounterFromControlledPermanentCost counters, UUID sourceId) {
-        return gameData.playerBattlefields.getOrDefault(payerId, List.of()).stream()
-                .filter(permanent -> !(counters.excludeSource() && permanent.getId().equals(sourceId)))
-                .filter(permanent -> counters.permanentFilter() == null
-                        || predicateEvaluationService.matchesPermanentPredicate(gameData, permanent,
-                        counters.permanentFilter()))
-                .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
-                .filter(permanent -> !removableKinds(gameData, permanent, counters).isEmpty())
-                .toList();
-    }
-
-    /**
-     * The kinds of counter on {@code permanent} that {@code counters} allows and that can be removed from it (not the
-     * stun counters an opponent's Fear of Sleep Paralysis keeps on it, CR 118.3), in a fixed order.
-     */
-    private List<CounterType> removableKinds(GameData gameData, Permanent permanent,
-                                             RemoveCounterFromControlledPermanentCost counters) {
-        return gameQueryService.removableCounterKinds(gameData, permanent, 1).stream()
-                .filter(counters::allows)
-                .toList();
-    }
-
-    /**
-     * Removes the next of {@code remaining} counters for {@code counters}: all of them at once, on the first pick, when
-     * one permanent with one allowed kind has them (nothing to choose), else the payer picks the permanent and kind of
-     * the next one ({@link ChoiceContext.ResolutionCostCounterRemoval}).
+     * Asks for the next of {@code remaining} counters for {@code counters}, the counters {@code picked} so far taken
+     * from what is left; when the first pick has one permanent with one allowed kind to choose (nothing to choose), all
+     * of them are removed unasked. The counters are removed together through the cost's handler once the last is
+     * picked ({@link ChoiceContext.ResolutionCostCounterRemoval}).
      */
     private Outcome removeNextCounters(GameData gameData, UUID payerId,
                                        RemoveCounterFromControlledPermanentCost counters, UUID sourceId,
-                                       int remaining, boolean firstPick) {
-        List<Permanent> candidates = counterCandidates(gameData, payerId, counters, sourceId);
-        if (firstPick && candidates.size() == 1
-                && removableKinds(gameData, candidates.getFirst(), counters).size() == 1) {
-            Permanent only = candidates.getFirst();
-            permanentCounterSupport.removeCounterFromPermanent(gameData, only,
-                    removableKinds(gameData, only, counters).getFirst(), remaining);
+                                       int remaining, List<ChoiceContext.CounterSelection> picked) {
+        RemoveCounterFromControlledPermanentCostHandler handler =
+                (RemoveCounterFromControlledPermanentCostHandler) costHandlers().handlerFor(counters);
+        CostContext context = counterRemovalContext(gameData, payerId, sourceId);
+        List<UUID> pickedIds = picked.stream().map(ChoiceContext.CounterSelection::permanentId).toList();
+        List<CounterType> pickedKinds = picked.stream().map(ChoiceContext.CounterSelection::counterType).toList();
+        List<Permanent> candidates = handler.choosableNext(context, counters, 0, pickedIds).stream()
+                .map(id -> gameQueryService.findPermanentById(gameData, id))
+                .toList();
+        if (picked.isEmpty() && candidates.size() == 1
+                && handler.kindsLeft(context, counters, candidates.getFirst(), List.of(), List.of()).size() == 1) {
+            handler.pay(context, counters, 0,
+                    CostObjects.permanents(Collections.nCopies(remaining, candidates.getFirst().getId())));
             return afterImmediatePayment(gameData);
         }
         // Keyed by permanent and kind; a face-down permanent is named only to who may look at it (CR 708.6), and
@@ -1513,7 +1442,7 @@ public class ResolutionCostPaymentService {
         List<ChoiceOption> choices = new java.util.ArrayList<>();
         for (Permanent permanent : candidates) {
             GameText.ObjectRef name = FaceDownVisibility.ref(gameData, permanent);
-            List<CounterType> kinds = removableKinds(gameData, permanent, counters);
+            List<CounterType> kinds = handler.kindsLeft(context, counters, permanent, pickedIds, pickedKinds);
             for (CounterType kind : kinds) {
                 String kindLabel = ChoiceContext.AdjustChosenCounterTypeChoice.counterLabel(kind);
                 GameText label = kinds.size() == 1 ? GameText.of(name)
@@ -1524,18 +1453,19 @@ public class ResolutionCostPaymentService {
                 choices.add(new ChoiceOption(key, label));
             }
         }
-        var context = new ChoiceContext.ResolutionCostCounterRemoval(payerId, counters, sourceId, remaining, options);
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(payerId, null, null, context,
+        var choice = new ChoiceContext.ResolutionCostCounterRemoval(payerId, counters, sourceId, remaining, options,
+                picked);
+        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(payerId, null, null, choice,
                 choices, GameText.plain("Choose a permanent to remove a counter from (" + remaining
                         + " remaining).")));
         return Outcome.ASKING;
     }
 
     /**
-     * Completes one pick of a {@link ChoiceContext.ResolutionCostCounterRemoval}: that counter is removed through the
-     * counter action; while more are to be removed the next pick is asked (or the rest removed when nothing is left to
-     * choose). Returns whether the payment is complete, after which the caller ends through the epilogue that resumes
-     * the asking resolution.
+     * Completes one pick of a {@link ChoiceContext.ResolutionCostCounterRemoval}: while more are to be removed the next
+     * pick is asked; with the last one every counter picked is removed together through the cost's handler. Returns
+     * whether the payment is complete, after which the caller ends through the epilogue that resumes the asking
+     * resolution.
      */
     public boolean completeCounterRemoval(GameData gameData, String option,
                                           ChoiceContext.ResolutionCostCounterRemoval context) {
@@ -1543,20 +1473,79 @@ public class ResolutionCostPaymentService {
         if (selection == null) {
             throw new IllegalArgumentException("Invalid permanent choice: " + option);
         }
-        Permanent permanent = gameQueryService.findPermanentById(gameData, selection.permanentId());
-        if (permanent == null || !context.payerId().equals(
-                gameQueryService.findPermanentController(gameData, permanent.getId()))
-                || !removableKinds(gameData, permanent, context.cost()).contains(selection.counterType())) {
-            throw new IllegalArgumentException("That permanent can't pay this counter removal");
-        }
         gameData.interaction.clearAwaitingInput();
-        permanentCounterSupport.removeCounterFromPermanent(gameData, permanent, selection.counterType(), 1);
+        List<ChoiceContext.CounterSelection> picked = new ArrayList<>(context.picked());
+        picked.add(selection);
         int remaining = context.remaining() - 1;
-        if (remaining <= 0) {
-            return true;
+        if (remaining > 0) {
+            return removeNextCounters(gameData, context.payerId(), context.cost(), context.sourcePermanentId(),
+                    remaining, picked) != Outcome.ASKING;
         }
-        return removeNextCounters(gameData, context.payerId(), context.cost(), context.sourcePermanentId(), remaining,
-                false) != Outcome.ASKING;
+        costHandlers().handlerFor(context.cost()).pay(
+                counterRemovalContext(gameData, context.payerId(), context.sourcePermanentId()), context.cost(), 0,
+                CostObjects.counters(picked.stream().map(ChoiceContext.CounterSelection::permanentId).toList(),
+                        picked.stream().map(ChoiceContext.CounterSelection::counterType).toList()));
+        return true;
+    }
+
+    /** The context of a resolution's counter removal by {@code payerId}, for the entry being resolved. */
+    private static CostContext counterRemovalContext(GameData gameData, UUID payerId, UUID sourceId) {
+        StackEntry entry = gameData.pendingEffectResolutionEntry;
+        Card source = entry == null ? null : entry.getCard();
+        return new CostContext(gameData, new Player(payerId, gameData.playerIdToName.get(payerId)), source, sourceId,
+                CostPurpose.RESOLUTION, entry == null ? null : entry.getControllerId(), entry, false);
+    }
+
+    /**
+     * Completes one pick of an {@link MultiPermanentChoiceContext.OpponentCreatureCounterPlacement}: while more
+     * counters are left the next creature is asked; with the last one every counter goes on the creatures chosen
+     * together, through the cost's handler. Returns whether the payment is complete.
+     */
+    public boolean completeOpponentCreatureCounterPick(GameData gameData, List<UUID> permanentIds,
+                                                       MultiPermanentChoiceContext.OpponentCreatureCounterPlacement context) {
+        UUID payerId = context.placingPlayerId();
+        StackEntry entry = gameData.pendingEffectResolutionEntry;
+        Card source = entry == null ? null : entry.getCard();
+        List<UUID> candidates = handlerPermanentCandidates(gameData, payerId,
+                new PutCounterOnOpponentCreatureCost(context.counterType(), context.remainingCount()), source, entry);
+        List<UUID> chosen = new ArrayList<>(context.chosen());
+        if (!permanentIds.isEmpty() && candidates.contains(permanentIds.getFirst())) {
+            chosen.add(permanentIds.getFirst());
+        }
+        int remaining = context.remainingCount() - 1;
+        if (remaining > 0 && !candidates.isEmpty()) {
+            playerInputService.beginMultiPermanentChoice(gameData, payerId, candidates, 1,
+                    new MultiPermanentChoiceContext.OpponentCreatureCounterPlacement(context.counterType(), remaining,
+                            payerId, chosen),
+                    "Choose a creature to put a counter on.");
+            return false;
+        }
+        if (!chosen.isEmpty()) {
+            PutCounterOnOpponentCreatureCost placed = new PutCounterOnOpponentCreatureCost(context.counterType(),
+                    chosen.size());
+            costHandlers().handlerFor(placed).pay(sacrificeContext(gameData, payerId, source, entry), placed, 0,
+                    CostObjects.permanents(chosen));
+        }
+        return true;
+    }
+
+    /** Pays a counter cost for {@code payment} through its handler with {@code objects}; false when it can't. */
+    private <C extends CostEffect> boolean payCounterCost(GameData gameData, Player payer, C cost, Payment payment,
+                                                          CostObjects objects) {
+        CostContext context = sacrificeContext(gameData, payer, payment.sourceCard(), payment.entry());
+        CostHandler<C> handler = costHandlers().handlerFor(cost);
+        if (!handler.canPay(context, cost, 0)) {
+            return false;
+        }
+        handler.pay(context, cost, 0, objects);
+        return true;
+    }
+
+    /** The permanents {@code cost}'s handler offers {@code payerId} for {@code entry}. */
+    private <C extends CostEffect> List<UUID> handlerPermanentCandidates(GameData gameData, UUID payerId, C cost,
+                                                                         Card sourceCard, StackEntry entry) {
+        return costHandlers().handlerFor(cost).candidates(sacrificeContext(gameData, payerId, sourceCard, entry), cost,
+                0).permanentIds();
     }
 
     /** The permanents {@code payerId} could return for {@code toHand}, as its handler offers them. */
@@ -1762,21 +1751,6 @@ public class ResolutionCostPaymentService {
             return noun;
         }
         return ("aeiou".indexOf(Character.toLowerCase(noun.charAt(0))) >= 0 ? "an " : "a ") + noun;
-    }
-
-    /** The creatures {@code payerId} controls that can get -1/-1 counters and be chosen (CR 701.68b). */
-    private List<UUID> blightCandidates(GameData gameData, UUID payerId) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(payerId);
-        if (battlefield == null) {
-            return List.of();
-        }
-        return battlefield.stream()
-                .filter(permanent -> gameQueryService.isCreature(gameData, permanent))
-                .filter(permanent -> !gameQueryService.cantHaveCounters(gameData, permanent))
-                .filter(permanent -> !gameQueryService.cantHaveMinusOneMinusOneCounters(gameData, permanent))
-                .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
-                .map(Permanent::getId)
-                .toList();
     }
 
     /**

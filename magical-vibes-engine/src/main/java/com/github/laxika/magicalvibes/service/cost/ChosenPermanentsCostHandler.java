@@ -49,6 +49,15 @@ public interface ChosenPermanentsCostHandler<C extends CostEffect> extends CostH
         return choosableNext(context, cost, xValue, chosenSoFar).size() <= remaining;
     }
 
+    /**
+     * The permanents chosen unasked once {@link #forced}, in order: every permanent {@link #choosableNext} offers,
+     * unless a pick of one permanent pays only part of what it can (a counter cost names a permanent once for each
+     * counter it removes from it).
+     */
+    default List<UUID> forcedPicks(CostContext context, C cost, int xValue, List<UUID> chosenSoFar, int remaining) {
+        return choosableNext(context, cost, xValue, chosenSoFar);
+    }
+
     /** Whether {@code remaining} can still be paid once {@code chosenSoFar} are chosen. */
     default boolean canFinish(CostContext context, C cost, int xValue, List<UUID> chosenSoFar, int remaining) {
         return choosableNext(context, cost, xValue, chosenSoFar).size() >= remaining;

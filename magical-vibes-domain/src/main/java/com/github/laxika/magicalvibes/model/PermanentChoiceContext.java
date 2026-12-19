@@ -455,7 +455,9 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     /**
      * An activated ability whose permanent-choice cost is being paid one choice at a time.
      * The ability definition and source snapshot are retained because paying an earlier choice
-     * may remove the source from the battlefield before the remaining choices are answered.
+     * may remove the source from the battlefield before the remaining choices are answered. A counter cost's
+     * {@code chosenCounterKinds} are the kinds of counter its payer chose for each permanent chosen so far, a
+     * {@code null} kind where none was chosen; the counters are removed together once the last is chosen.
      */
     record ActivatedAbilityCostChoice(UUID activatingPlayerId,
                                       UUID sourcePermanentId,
@@ -470,11 +472,24 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                                       ActivatedAbility ability,
                                       Permanent sourcePermanentSnapshot,
                                       Card sourceCard,
-                                      Map<UUID, Integer> damageAssignments) implements PermanentChoiceContext {
+                                      Map<UUID, Integer> damageAssignments,
+                                      List<CounterType> chosenCounterKinds) implements PermanentChoiceContext {
 
         public ActivatedAbilityCostChoice {
             targetIds = targetIds != null ? List.copyOf(targetIds) : List.of();
             damageAssignments = damageAssignments != null ? Map.copyOf(damageAssignments) : Map.of();
+            chosenCounterKinds = chosenCounterKinds == null ? List.of()
+                    : java.util.Collections.unmodifiableList(new java.util.ArrayList<>(chosenCounterKinds));
+        }
+
+        public ActivatedAbilityCostChoice(UUID activatingPlayerId, UUID sourcePermanentId, Integer abilityIndex,
+                                          Integer xValue, UUID targetId, Zone targetZone, List<UUID> targetIds,
+                                          CardEffect costEffect, int remaining, List<UUID> chosenSoFar,
+                                          ActivatedAbility ability, Permanent sourcePermanentSnapshot,
+                                          Card sourceCard, Map<UUID, Integer> damageAssignments) {
+            this(activatingPlayerId, sourcePermanentId, abilityIndex, xValue, targetId, targetZone, targetIds,
+                    costEffect, remaining, chosenSoFar, ability, sourcePermanentSnapshot, sourceCard,
+                    damageAssignments, List.of());
         }
 
         public ActivatedAbilityCostChoice(UUID activatingPlayerId, UUID sourcePermanentId, Integer abilityIndex,
