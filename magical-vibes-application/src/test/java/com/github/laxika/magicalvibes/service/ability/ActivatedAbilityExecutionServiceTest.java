@@ -234,7 +234,7 @@ class ActivatedAbilityExecutionServiceTest {
                 com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(null, null, gameLogService,
                         predicateEvaluationService, gameQueryService, sacrificeSupport,
                         new com.github.laxika.magicalvibes.service.cost.PermanentMovePaymentSupport(gameQueryService,
-                                predicateEvaluationService, permanentRemovalService, gameLogService)));
+                                predicateEvaluationService, permanentRemovalService, gameLogService), lifeSupport));
         lenient().when(permanentRemovalService.snapshotEffectivePermanentCard(any(), any()))
                 .thenAnswer(inv -> inv.<Permanent>getArgument(1).getCard());
 
@@ -434,8 +434,6 @@ class ActivatedAbilityExecutionServiceTest {
             List<CardEffect> effects = List.of(PayLifeCost.x());
             ActivatedAbility ability = new ActivatedAbility(false, "{X}{B}", effects,
                     "{X}{B}: Pay X life.").withXValue();
-            when(amountEvaluationService.evaluateCost(eq(gameData), eq(new XValue()), eq(player1Id), eq(perm), eq(3)))
-                    .thenReturn(3);
 
             service.completeActivationAfterCosts(gameData, player1, perm, ability, effects,
                     3, null, null, false);
@@ -453,8 +451,6 @@ class ActivatedAbilityExecutionServiceTest {
             List<CardEffect> effects = List.of(new PayLifeCost(new CardsInHand(CountScope.CONTROLLER)));
             ActivatedAbility ability = new ActivatedAbility(false, null, effects,
                     "Equip—Pay one life for each card in hand.");
-            when(amountEvaluationService.evaluateCost(eq(gameData), eq(new CardsInHand(CountScope.CONTROLLER)),
-                    eq(player1Id), eq(perm), anyInt())).thenReturn(3);
 
             service.completeActivationAfterCosts(gameData, player1, perm, ability, effects,
                     0, null, null, false);

@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.c;
 
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.v.VengefulWarchief;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -9,9 +10,10 @@ import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({CleavingReaper.class, Forest.class})
+@CardUsed({CleavingReaper.class, Forest.class, VengefulWarchief.class})
 class CleavingReaperTest extends BaseCardTest {
 
     @Test
@@ -59,5 +61,19 @@ class CleavingReaperTest extends BaseCardTest {
 
         harness.assertLife(player1, 20);
         harness.assertInGraveyard(player1, "Cleaving Reaper");
+    }
+
+    @Test
+    @DisplayName("A trigger the life payment causes waits above the ability")
+    void lifePaymentTriggerWaitsAboveTheAbility() {
+        harness.setGraveyard(player1, List.of(new CleavingReaper()));
+        harness.setLife(player1, 20);
+        harness.addToBattlefield(player1, new VengefulWarchief());
+        harness.enterBattlefieldAndReturn(player1, new CleavingReaper());
+
+        harness.activateGraveyardAbility(player1, 0);
+
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getName())
+                .containsExactly("Cleaving Reaper", "Vengeful Warchief");
     }
 }

@@ -78,7 +78,9 @@ import com.github.laxika.magicalvibes.service.cost.PermanentSacrificePaymentSupp
 import com.github.laxika.magicalvibes.service.cost.PermanentTapPaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.SacrificePermanentCostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostObjects;
+import com.github.laxika.magicalvibes.service.cost.ForageCostHandler;
 import com.github.laxika.magicalvibes.service.cost.PaidCost;
+import com.github.laxika.magicalvibes.service.cost.PayLifeCostHandler;
 import com.github.laxika.magicalvibes.model.effect.DiscardHandCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardRandomCardCost;
 import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTargetsEffect;
@@ -560,26 +562,18 @@ public class AbilityActivationService {
             lifeCosts.add(payLifeCost);
         }
 
-        if (!gameQueryService.canPayLifeForCosts(gameData, true)
-                || !gameQueryService.canPlayerLoseLife(gameData, playerId)) {
-            throw new IllegalStateException("Players can't pay life to activate abilities");
-        }
-
-        int life = gameData.getLife(playerId);
-        List<Integer> amounts = new ArrayList<>(lifeCosts.size());
+        // Each payment is judged with the life the ones before it leave (CR 119.4); Karn's Sylex doesn't stop paying
+        // life for a mana ability.
+        PayLifeCostHandler handler = lifeCostHandler();
+        CostContext context = activationCostContext(gameData, playerId, permanent.getCard(), permanent.getId());
+        int total = 0;
         for (PayLifeCost lifeCost : lifeCosts) {
-            int amount = lifePaymentAmount(gameData, playerId, permanent, lifeCost, 0);
-            if (life < amount) {
-                throw new IllegalStateException("Not enough life to pay (need " + amount + ", have " + life + ")");
-            }
-            amounts.add(amount);
-            life -= amount;
+            handler.validate(context, lifeCost, 0, true);
+            total += Math.max(0, handler.amount(context, lifeCost, 0));
+            handler.validate(context, new PayLifeCost(total), 0, true);
         }
-        for (int amount : amounts) {
-            if (amount > 0) {
-                lifeSupport.applyLifePayment(gameData, playerId, amount,
-                        GameText.of(FaceDownVisibility.ref(gameData, permanent)));
-            }
+        for (PayLifeCost lifeCost : lifeCosts) {
+            handler.pay(context, lifeCost, 0, CostObjects.NONE);
         }
     }
 
@@ -1517,19 +1511,15 @@ public class AbilityActivationService {
                     + xValue + ")");
         }
 
-        // Mill-controller activation cost (Rot Farm Skeleton: "Mill four cards"). CR 701.17b — a
-        // player can't pay a cost that mills more cards than their library holds.
+        // Mill-controller activation cost (Rot Farm Skeleton: "Mill four cards").
         MillControllerCost graveyardMillCost = ability.getEffects().stream()
                 .filter(MillControllerCost.class::isInstance)
                 .map(MillControllerCost.class::cast)
                 .findFirst()
                 .orElse(null);
         if (graveyardMillCost != null) {
-            List<Card> deck = gameData.playerDecks.get(playerId);
-            if (deck == null || deck.size() < graveyardMillCost.count()) {
-                throw new IllegalStateException("Not enough cards in library to mill (need "
-                        + graveyardMillCost.count() + ")");
-            }
+            costHandlerRegistry.handlerFor(graveyardMillCost).validate(activationCostContext(gameData, playerId,
+                    card), graveyardMillCost, xValue, CostObjects.NONE);
         }
 
         // Discard-card(s) activation cost (Eternalize—{cost}, Discard a card / Haunted Dead Discard two):
@@ -1548,13 +1538,8 @@ public class AbilityActivationService {
 
         for (CardEffect effect : ability.getEffects()) {
             if (effect instanceof PayLifeCost lifeCost) {
-                int needed = lifePaymentAmount(gameData, playerId, null, lifeCost, xValue);
-                if (amountEvaluationService.isUnpayableCost(gameData, lifeCost.amount(), playerId)
-                        || !gameQueryService.canPayLifeForCosts(gameData)
-                        || !gameQueryService.canPlayerLoseLife(gameData, playerId)
-                        || gameData.getLife(playerId) < needed) {
-                    throw new IllegalStateException("Cannot pay life for the graveyard ability");
-                }
+                lifeCostHandler().validate(activationCostContext(gameData, playerId, card), lifeCost, xValue,
+                        CostObjects.NONE);
             }
         }
 
@@ -1629,7 +1614,7 @@ public class AbilityActivationService {
         // Pay the mill-controller cost. Milled cards land on top of the graveyard, leaving the
         // source card (and the ability's own self-return) untouched.
         if (graveyardMillCost != null) {
-            graveyardService.resolveMillPlayer(gameData, playerId, graveyardMillCost.count());
+            payGraveyardCardCost(gameData, player, card, null, graveyardMillCost, xValue, CostObjects.NONE);
         }
 
         // Pay the exile-N-cards-from-graveyard cost: the chosen cards, or the only ones there are
@@ -2027,15 +2012,15 @@ public class AbilityActivationService {
                 lifePayment)) {
             return;
         }
-        if (!isManaAbility(ability)) {
-            // Triggered by the cost sacrifices, so put on the stack once the ability is (CR 603.3).
-            deferActivatedAbilityCostTriggers(gameData, stackSizeBeforeSacrifices);
-        }
         for (CardEffect effect : ability.getEffects()) {
             if (effect instanceof PayLifeCost lifeCost) {
-                lifeSupport.applyLifePayment(gameData, playerId,
-                        lifePaymentAmount(gameData, playerId, null, lifeCost, xValue), card.getName());
+                lifeCostHandler().pay(CostContext.activation(gameData, player, card, null), lifeCost, xValue,
+                        CostObjects.NONE);
             }
+        }
+        if (!isManaAbility(ability)) {
+            // Triggered by the cost sacrifices and life payments, so put on the stack once the ability is (CR 603.3).
+            deferActivatedAbilityCostTriggers(gameData, stackSizeBeforeSacrifices);
         }
 
         // CR 605.3b: a graveyard-activated mana ability (Jack-o'-Lantern) doesn't use the stack and
@@ -2379,16 +2364,8 @@ public class AbilityActivationService {
                 .findFirst()
                 .orElse(null);
         if (payLifeCost != null) {
-            if (!gameQueryService.canPayLifeForCosts(gameData, isManaAbility(ability, abilityEffects))
-                    || !gameQueryService.canPlayerLoseLife(gameData, playerId)
-                    || amountEvaluationService.isUnpayableCost(gameData, payLifeCost.amount(), playerId)) {
-                throw new IllegalStateException("Players can't pay life to activate abilities");
-            }
-            int life = gameData.getLife(playerId);
-            int needed = lifePaymentAmount(gameData, playerId, null, payLifeCost, effectiveXValue);
-            if (life < needed) {
-                throw new IllegalStateException("Not enough life to pay (need " + needed + ", have " + life + ")");
-            }
+            lifeCostHandler().validate(activationCostContext(gameData, playerId, card), payLifeCost, effectiveXValue,
+                    isManaAbility(ability, abilityEffects));
         }
 
         int stackSizeBeforeCosts = gameData.stack.size();
@@ -2435,10 +2412,8 @@ public class AbilityActivationService {
                 handUnitsSpent.count(ManaSourceTrait.TREASURE) > 0);
 
         if (payLifeCost != null) {
-            int amount = lifePaymentAmount(gameData, playerId, null, payLifeCost, effectiveXValue);
-            if (amount > 0) {
-                lifeSupport.applyLifePayment(gameData, playerId, amount, card.getName());
-            }
+            lifeCostHandler().pay(CostContext.activation(gameData, player, card, null), payLifeCost, effectiveXValue,
+                    CostObjects.NONE);
             deferActivatedAbilityCostTriggers(gameData, stackSizeBeforeCosts);
         }
 
@@ -3425,7 +3400,7 @@ public class AbilityActivationService {
                 .orElse(null);
         if (controllerGraveyardCost == null && ability.getEffects().stream()
                 .anyMatch(ForageCost.class::isInstance)) {
-            controllerGraveyardCost = new ExileCardsFromGraveyardCost(3, null);
+            controllerGraveyardCost = ForageCostHandler.graveyardExile(new ForageCost());
         }
         if (controllerGraveyardCost != null) {
             PendingAbilityActivation pending = gameData.pendingAbilityActivation;
@@ -4183,9 +4158,11 @@ public class AbilityActivationService {
                 .filter(ForageCost.class::isInstance)
                 .map(ForageCost.class::cast).findFirst().orElse(null);
         if (forageCost != null) {
-            boolean hasFood = forageFoodCostHandler(gameData, permanent.getId())
-                    .getValidChoiceIds(gameData, playerId).size() > 0;
-            boolean hasGraveyardCards = gameData.playerGraveyards.getOrDefault(playerId, List.of()).size() >= 3;
+            ForageCostHandler forageHandler = (ForageCostHandler) costHandlerRegistry.handlerFor(forageCost);
+            CostContext forageContext = CostContext.activation(gameData, player, permanent.getCard(),
+                    permanent.getId());
+            boolean hasFood = forageHandler.canSacrificeFood(forageContext, forageCost);
+            boolean hasGraveyardCards = forageHandler.canExileGraveyardCards(forageContext, forageCost);
             if (!hasFood && !hasGraveyardCards) {
                 throw new IllegalStateException("Cannot forage without a Food or three graveyard cards");
             }
@@ -4212,7 +4189,7 @@ public class AbilityActivationService {
             if (sacrificeFood && !hasFood || !sacrificeFood && !hasGraveyardCards) {
                 throw new IllegalStateException("The chosen forage payment cannot be paid");
             }
-            CardEffect selectedForageCost = sacrificeFood ? forageCost : new ExileCardsFromGraveyardCost(3, null);
+            CardEffect selectedForageCost = sacrificeFood ? forageCost : ForageCostHandler.graveyardExile(forageCost);
             List<CardEffect> chosenAbilityEffects = new ArrayList<>(abilityEffects);
             chosenAbilityEffects.set(chosenAbilityEffects.indexOf(forageCost), selectedForageCost);
             abilityEffects = List.copyOf(chosenAbilityEffects);
@@ -4936,11 +4913,16 @@ public class AbilityActivationService {
                 .orElse(null);
         List<UUID> activatedAbilityExiledCardIds = List.of();
         if (exileNGraveyardCostToPay != null) {
-            PaidCost paid = payGraveyardCardCost(gameData, player, permanent.getCard(), permanent.getId(),
-                    exileNGraveyardCostToPay, effectiveXValue, exileAnyGraveyardCardIds != null
-                            ? graveyardCardsById(gameData, playerId, exileAnyGraveyardCardIds)
-                            : firstCandidates(gameData, player, permanent.getCard(), permanent.getId(),
-                            exileNGraveyardCostToPay, effectiveXValue, exileNGraveyardCostToPay.count()));
+            CostObjects exiledCards = exileAnyGraveyardCardIds != null
+                    ? graveyardCardsById(gameData, playerId, exileAnyGraveyardCardIds)
+                    : firstCandidates(gameData, player, permanent.getCard(), permanent.getId(),
+                    exileNGraveyardCostToPay, effectiveXValue, exileNGraveyardCostToPay.count());
+            // Forage chosen as its three graveyard cards is paid as forage, which raises the foraged event.
+            PaidCost paid = forageCost != null
+                    ? payGraveyardCardCost(gameData, player, permanent.getCard(), permanent.getId(), forageCost,
+                    effectiveXValue, exiledCards)
+                    : payGraveyardCardCost(gameData, player, permanent.getCard(), permanent.getId(),
+                    exileNGraveyardCostToPay, effectiveXValue, exiledCards);
             if (exileNGraveyardCostToPay.tracksExiledCards()) {
                 activatedAbilityExiledCardIds = paid.cards().stream().map(Card::getId).toList();
             }
@@ -4948,12 +4930,6 @@ public class AbilityActivationService {
 
         if (exiledGraveyardCardSnapshot != null && exileGraveyardCost.tracksExiledCards()) {
             activatedAbilityExiledCardIds = List.of(exiledGraveyardCardSnapshot.getId());
-        }
-
-        if (forageCost != null && exileNGraveyardCostToPay != null) {
-            int stackSizeBeforeForage = gameData.stack.size();
-            ActionEvents.foraged(gameData, playerId);
-            deferActivatedAbilityCostTriggers(gameData, stackSizeBeforeForage);
         }
 
         ExileCardsFromGraveyardCost exileXGraveyardCostToPay = abilityEffects.stream()
@@ -5035,14 +5011,16 @@ public class AbilityActivationService {
             deferActivatedAbilityCostTriggers(gameData, stackBeforeEnchantedTap);
         }
 
-        List<Card> cardsMilledAsCost = millControllerCost.isPresent()
-                ? graveyardService.resolveMillPlayerAndReturnAllMilledCards(
-                        gameData, playerId, millControllerCost.get().count())
-                : List.of();
-
-        // Pay exile-top-of-library cost (e.g. Royal Herbalist)
+        // Mill and exile-top-of-library costs; what they trigger waits above the ability (CR 603.3).
+        CostContext libraryCostContext = CostContext.activation(gameData, player, permanent.getCard(),
+                permanent.getId());
+        int libraryCostX = effectiveXValue;
+        List<Card> cardsMilledAsCost = millControllerCost
+                .map(cost -> payDeferringTriggers(libraryCostContext, cost, libraryCostX, CostObjects.NONE).cards())
+                .orElse(List.of());
         Card exiledTopCardSnapshot = exileTopLibraryCost
-                .map(cost -> payExileTopOfLibraryCost(gameData, playerId, permanent, cost))
+                .map(cost -> payDeferringTriggers(libraryCostContext, cost, libraryCostX, CostObjects.NONE)
+                        .lastCard())
                 .orElse(null);
 
         // Pay discard-your-hand cost
@@ -5374,11 +5352,14 @@ public class AbilityActivationService {
                 original.damageAssignments(), source, null);
     }
 
+    /**
+     * Forage's Food, chosen like the activation's other cost sacrifices and sacrificed together with them; foraging
+     * as its three graveyard cards is paid through {@link ForageCostHandler}.
+     */
     private PermanentChoiceCostHandler forageFoodCostHandler(GameData gameData, UUID sourcePermanentId) {
-        SacrificePermanentCost foodCost = new SacrificePermanentCost(
-                new com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate(CardSubtype.FOOD),
-                "a Food", false);
-        return sacrificeCostChoice(gameData, foodCost, new ForageCost(), sourcePermanentId, 0, List.of(),
+        ForageCost forage = new ForageCost();
+        return sacrificeCostChoice(gameData, ForageCostHandler.foodSacrifice(forage), forage, sourcePermanentId, 0,
+                List.of(),
                 (data, player, food) -> {
                     chooseSacrificeAsCost(data, player, food);
                     ActionEvents.foraged(data, player.getId());
@@ -5486,6 +5467,15 @@ public class AbilityActivationService {
         CostHandler<C> handler = costHandlerRegistry.handlerFor(cost);
         handler.validate(context, cost, xValue, objects);
         return handler.pay(context, cost, xValue, objects);
+    }
+
+    /** {@link #payCost}, the abilities its payment triggers waiting above the ability (CR 603.3). */
+    private <C extends CostEffect> PaidCost payDeferringTriggers(CostContext context, C cost, int xValue,
+                                                                 CostObjects objects) {
+        int stackBefore = context.gameData().stack.size();
+        PaidCost paid = payCost(context, cost, xValue, objects);
+        deferActivatedAbilityCostTriggers(context.gameData(), stackBefore);
+        return paid;
     }
 
     /**
@@ -6565,18 +6555,8 @@ public class AbilityActivationService {
                     handler.validateCanPay(gameData, playerId);
                 }
                 if (effect instanceof PayLifeCost lifeCost) {
-                    if (amountEvaluationService.isUnpayableCost(gameData, lifeCost.amount(), playerId)) {
-                        throw new IllegalStateException("This life payment can't be paid");
-                    }
-                    int needed = lifePaymentAmount(gameData, playerId, permanent, lifeCost, xValue);
-                    int life = gameData.getLife(playerId);
-                    if (needed > 0 && !gameQueryService.canPlayerLoseLife(gameData, playerId)) {
-                        throw new IllegalStateException("Players can't pay life to activate abilities");
-                    }
-                    if (needed > 0 && life < needed) {
-                        throw new IllegalStateException(
-                                "Not enough life to pay (need " + needed + ", have " + life + ")");
-                    }
+                    lifeCostHandler().validate(activationCostContext(gameData, playerId, permanent.getCard(),
+                            permanent.getId()), lifeCost, xValue, true);
                 }
             }
             return;
@@ -6670,11 +6650,9 @@ public class AbilityActivationService {
         if (!gameQueryService.canPayLifeForCosts(gameData, manaAbility)
                 || !gameQueryService.canSacrificeCreaturesForCosts(gameData)) {
             for (CardEffect effect : abilityEffects) {
-                boolean paysPositiveLife = effect instanceof PayLifeCost lifeCost
-                        && lifePaymentAmount(gameData, playerId, permanent, lifeCost, xValue) > 0;
-                if (paysPositiveLife
-                        && !gameQueryService.canPayLifeForCosts(gameData, manaAbility)) {
-                    throw new IllegalStateException("Players can't pay life to activate abilities");
+                if (effect instanceof PayLifeCost lifeCost) {
+                    lifeCostHandler().validate(activationCostContext(gameData, playerId, permanent.getCard(),
+                            permanent.getId()), lifeCost, xValue, manaAbility);
                 }
                 if (effect instanceof SacrificePermanentCost sacrifice && sacrifice.sacrificesChosenCreature()
                         && !gameQueryService.canSacrificeCreaturesForCosts(gameData)) {
@@ -6691,10 +6669,9 @@ public class AbilityActivationService {
         // Permanent-choice costs (sacrifice, tap others, crew, ...) need enough valid choices
         UUID sourceId = permanent.getId();
         for (CardEffect effect : abilityEffects) {
-            if (effect instanceof ForageCost) {
-                if (gameData.playerGraveyards.getOrDefault(playerId, List.of()).size() < 3
-                        && forageFoodCostHandler(gameData, sourceId)
-                                .getValidChoiceIds(gameData, playerId).isEmpty()) {
+            if (effect instanceof ForageCost forage) {
+                if (!costHandlerRegistry.handlerFor(forage).canPay(activationCostContext(gameData, playerId,
+                        permanent.getCard(), sourceId), forage, xValue)) {
                     throw new IllegalStateException("Cannot forage without a Food or three graveyard cards");
                 }
                 continue;
@@ -6820,23 +6797,12 @@ public class AbilityActivationService {
         // Pay-life cost: its amount is fixed as the total cost is determined (CR 601.2f, 602.2b). A payer with less
         // life can't pay it (CR 118.3, 119.4), nor one whose life total can't change (CR 119.8); a cost counting the
         // colors of a commander's color identity can't be paid by a player with no commander (CR 903.4f).
-        Optional<PayLifeCost> payLifeCost = abilityEffects.stream()
+        abilityEffects.stream()
                 .filter(PayLifeCost.class::isInstance)
                 .map(PayLifeCost.class::cast)
-                .findFirst();
-        if (payLifeCost.isPresent()) {
-            if (amountEvaluationService.isUnpayableCost(gameData, payLifeCost.get().amount(), playerId)) {
-                throw new IllegalStateException("This life payment can't be paid");
-            }
-            int life = gameData.playerLifeTotals.getOrDefault(playerId, 0);
-            int needed = lifePaymentAmount(gameData, playerId, permanent, payLifeCost.get(), xValue);
-            if (needed > 0 && !gameQueryService.canPlayerLoseLife(gameData, playerId)) {
-                throw new IllegalStateException("Players can't pay life to activate abilities");
-            }
-            if (needed > 0 && life < needed) {
-                throw new IllegalStateException("Not enough life to pay (need " + needed + ", have " + life + ")");
-            }
-        }
+                .findFirst()
+                .ifPresent(cost -> lifeCostHandler().validate(activationCostContext(gameData, playerId,
+                        permanent.getCard(), permanent.getId()), cost, xValue, isManaAbility(ability, abilityEffects)));
 
         // Pay-energy cost ("Pay X {E}" reads the announced X, CR 107.3a): a player can't pay more energy than they
         // have (CR 107.14, 118.3).
@@ -7097,29 +7063,12 @@ public class AbilityActivationService {
                                 permanent.getCard(), permanent.getId()), cost,
                         xValue, CostObjects.NONE));
 
-        // Mill-controller cost (e.g. Deranged Assistant: "{T}, Mill a card: Add {C}.")
-        Optional<MillControllerCost> millControllerCost = abilityEffects.stream()
-                .filter(e -> e instanceof MillControllerCost)
-                .map(e -> (MillControllerCost) e)
-                .findFirst();
-        if (millControllerCost.isPresent()) {
-            int required = millControllerCost.get().count();
-            List<Card> deck = gameData.playerDecks.get(playerId);
-            if (deck == null || deck.size() < required) {
-                throw new IllegalStateException("Not enough cards in library to mill (need " + required + ")");
-            }
-        }
-
-        // Exile-top-of-library cost (e.g. Royal Herbalist: "{2}, Exile the top card of your library: …")
-        Optional<ExileTopCardOfLibraryCost> exileTopLibraryCost = abilityEffects.stream()
-                .filter(e -> e instanceof ExileTopCardOfLibraryCost)
-                .map(e -> (ExileTopCardOfLibraryCost) e)
-                .findFirst();
-        if (exileTopLibraryCost.isPresent()) {
-            int required = exileTopLibraryCost.get().count();
-            List<Card> deck = gameData.playerDecks.get(playerId);
-            if (deck == null || deck.size() < required) {
-                throw new IllegalStateException("Not enough cards in library to exile (need " + required + ")");
+        // Mill (Deranged Assistant) and exile-top-of-library (Royal Herbalist) costs need that many library cards.
+        for (CardEffect effect : abilityEffects) {
+            if (effect instanceof MillControllerCost || effect instanceof ExileTopCardOfLibraryCost) {
+                CostEffect cost = (CostEffect) effect;
+                costHandlerRegistry.handlerFor(cost).validate(activationCostContext(gameData, playerId,
+                        permanent.getCard(), permanent.getId()), cost, xValue, CostObjects.NONE);
             }
         }
 
@@ -8443,7 +8392,16 @@ public class AbilityActivationService {
      * announced X.
      */
     private int lifePaymentAmount(GameData gameData, UUID playerId, Permanent permanent, PayLifeCost cost, int xValue) {
-        return amountEvaluationService.evaluateCost(gameData, cost.amount(), playerId, permanent, xValue);
+        return lifeCostHandler().amount(activationCostContext(gameData, playerId,
+                permanent == null ? null : permanent.getCard(), permanent == null ? null : permanent.getId()), cost,
+                xValue);
+    }
+
+    /** Any life cost, to find the life cost's handler by. */
+    private static final PayLifeCost LIFE_COST_KEY = new PayLifeCost(0);
+
+    private PayLifeCostHandler lifeCostHandler() {
+        return (PayLifeCostHandler) costHandlerRegistry.handlerFor(LIFE_COST_KEY);
     }
 
     /** The energy a {@link PayEnergyCost} asks of the activating player ("Pay X {E}" reads the announced X). */
@@ -9030,32 +8988,6 @@ public class AbilityActivationService {
             gameData.stack.addAll(gameData.pendingActivatedAbilityCostTriggers);
             gameData.pendingActivatedAbilityCostTriggers.clear();
         }
-    }
-
-    private Card payExileTopOfLibraryCost(GameData gameData, UUID playerId, Permanent permanent,
-                                          ExileTopCardOfLibraryCost cost) {
-        int count = cost.count();
-        List<Card> deck = gameData.playerDecks.get(playerId);
-        String playerName = gameData.playerIdToName.get(playerId);
-        Card lastExiledCard = null;
-        for (int i = 0; i < count; i++) {
-            if (deck == null || deck.isEmpty()) {
-                throw new IllegalStateException("Not enough cards in library to exile (need " + count + ")");
-            }
-            Card topCard = deck.removeFirst();
-            lastExiledCard = topCard;
-            exileService.exileCard(gameData, playerId, topCard);
-            // Remember the exiled card so the ability's effect can look at it at resolution
-            // (Storm Elemental's "if the exiled card is a snow land").
-            if (cost.imprintOnSource()) {
-                gameData.setImprintedCard(permanent.getCard(), topCard);
-            }
-            gameLogService.append(gameData, GameLog.textCardText(
-                    playerName + " exiles ", topCard, " from the top of their library as a cost."));
-            log.info("Game {} - {} exiles {} from library top as activation cost",
-                    gameData.id, playerName, topCard.getName());
-        }
-        return lastExiledCard;
     }
 
     private void payDiscardHandCost(GameData gameData, Player player) {

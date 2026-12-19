@@ -81,7 +81,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentAnyOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
-import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
@@ -170,7 +169,6 @@ public class AdditionalSpellCostService {
     private final GameQueryService gameQueryService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final ObjectProvider<CastingCostService> castingCostService;
-    private final ObjectProvider<AmountEvaluationService> amountEvaluationService;
     @Autowired
     @Lazy
     private ManaSpendRules manaSpendRules;
@@ -181,13 +179,12 @@ public class AdditionalSpellCostService {
 
     /**
      * Compatibility constructor for isolated additional-cost queries without a casting-cost service, judging the costs
-     * that have a handler through {@code costHandlerRegistry} (the application's, or one a test builds). Without an
-     * amount evaluator, a life cost reads only a fixed amount.
+     * that have a handler through {@code costHandlerRegistry} (the application's, or one a test builds).
      */
     public AdditionalSpellCostService(GameQueryService gameQueryService,
                                       PredicateEvaluationService predicateEvaluationService,
                                       CostHandlerRegistry costHandlerRegistry) {
-        this(gameQueryService, predicateEvaluationService, null, null);
+        this(gameQueryService, predicateEvaluationService, (ObjectProvider<CastingCostService>) null);
         this.costHandlerRegistry = costHandlerRegistry;
     }
 
@@ -997,11 +994,9 @@ public class AdditionalSpellCostService {
         List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(playerId, List.of());
         List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, List.of());
         List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
-        // Battlefield static effects may prohibit life payments or particular permanent sacrifices.
-        boolean lifePaymentAllowed = gameQueryService.canPayLifeForCosts(gameData, playerId);
         for (CardEffect effect : card.getCastingCostsAndSpellEffects()) {
             if (!costSatisfiable(gameData, playerId, card, effect, includeFlashbackOnlyCosts, withoutManaCost,
-                    battlefield, graveyard, hand, lifePaymentAllowed)) {
+                    battlefield, graveyard, hand)) {
                 return false;
             }
         }
@@ -1017,22 +1012,23 @@ public class AdditionalSpellCostService {
         return costSatisfiable(gameData, playerId, card, alternative, false, withoutManaCost,
                 gameData.playerBattlefields.getOrDefault(playerId, List.of()),
                 gameData.playerGraveyards.getOrDefault(playerId, List.of()),
-                gameData.playerHands.getOrDefault(playerId, List.of()),
-                gameQueryService.canPayLifeForCosts(gameData, playerId));
+                gameData.playerHands.getOrDefault(playerId, List.of()));
     }
 
     private boolean costSatisfiable(GameData gameData, UUID playerId, Card card, CardEffect effect,
                                     boolean includeFlashbackOnlyCosts, boolean withoutManaCost,
-                                    List<Permanent> battlefield, List<Card> graveyard, List<Card> hand,
-                                    boolean lifePaymentAllowed) {
+                                    List<Permanent> battlefield, List<Card> graveyard, List<Card> hand) {
         switch (effect) {
             case AnyOfCost cost -> {
                 return cost.alternatives().stream().anyMatch(alternative -> costSatisfiable(gameData, playerId,
                         card, alternative, includeFlashbackOnlyCosts, withoutManaCost, battlefield, graveyard,
-                        hand, lifePaymentAllowed));
+                        hand));
             }
-            case LandDropCost ignored -> {
-                if (!canPayLandDropCost(gameData, playerId)) return false;
+            case LandDropCost cost -> {
+                if (playerId == null
+                        || !costHandlers().handlerFor(cost).canPay(castContext(gameData, playerId, card), cost, 0)) {
+                    return false;
+                }
             }
             // Casualty is optional, so it never makes a spell uncastable by itself.
             case CasualtyCost ignored -> { }
@@ -1141,9 +1137,9 @@ public class AdditionalSpellCostService {
             // A life payment is only legal while the life total covers it (CR 119.4); "pay X life" is always
             // payable, as X may be announced as 0.
             case PayLifeCost cost -> {
-                int amount = spellLifePayment(gameData, playerId, cost, 0);
-                if (amount > 0 && !lifePaymentAllowed) return false;
-                if (gameData.getLife(playerId) < amount) return false;
+                if (!costHandlers().handlerFor(cost).canPay(castContext(gameData, playerId, card), cost, 0)) {
+                    return false;
+                }
             }
              // Escalate is payable with a single mode (zero extra payments), so it never blocks
              // playability by itself — concrete mode+payment selections are validated at cast.
@@ -1275,17 +1271,9 @@ public class AdditionalSpellCostService {
     // Validation — is this concrete selection a legal payment? Mutates nothing.
     // ------------------------------------------------------------------
 
-    private boolean canPayLandDropCost(GameData gameData, UUID playerId) {
-        return playerId != null
-                && playerId.equals(gameData.activePlayerId)
-                && gameData.landDropsUsedThisTurn(playerId)
-                < gameQueryService.getMaxLandsThisTurn(gameData, playerId);
-    }
-
     public void validateLandDropCost(GameData gameData, Player player, Card card) {
-        if (!canPayLandDropCost(gameData, player.getId())) {
-            throw new IllegalStateException("No land drop available to cast " + card.getName());
-        }
+        LandDropCost cost = new LandDropCost();
+        costHandlers().handlerFor(cost).validate(castContext(gameData, player, card), cost, 0, CostObjects.NONE);
     }
 
     /**
@@ -1735,12 +1723,7 @@ public class AdditionalSpellCostService {
      * while their life total is at least the amount paid (CR 119.4).
      */
     public void validatePayLifeCost(GameData gameData, Player player, Card card, PayLifeCost cost) {
-        validateCanPayLifeForCost(gameData, player.getId(), card);
-        int life = gameData.getLife(player.getId());
-        int amount = cost.fixedAmount();
-        if (life < amount) {
-            throw new IllegalStateException("Not enough life to pay " + amount + " life for " + card.getName());
-        }
+        validateSpellLifeCost(gameData, player, card, cost, 0);
     }
 
     /**
@@ -1786,28 +1769,8 @@ public class AdditionalSpellCostService {
      */
     public void validateSpellLifeCost(GameData gameData, Player player, Card card, PayLifeCost cost,
                                       int announcedX) {
-        int amount = spellLifePayment(gameData, player.getId(), cost, announcedX);
-        if (amount < 0) {
-            throw new IllegalStateException("X cannot be negative for " + card.getName());
-        }
-        if (amount > 0) {
-            validateCanPayLifeForCost(gameData, player.getId(), card);
-        }
-        if (gameData.getLife(player.getId()) < amount) {
-            throw new IllegalStateException("Not enough life to pay " + amount + " life for " + card.getName());
-        }
-    }
-
-    /**
-     * The life a spell's "pay [amount] life" cost asks of its payer with the announced X, as the total cost is
-     * determined (CR 107.3a, 601.2f; {@code AmountEvaluationService.evaluateCost}). Without an amount evaluator (the
-     * compatibility constructor) only a fixed amount is read.
-     */
-    private int spellLifePayment(GameData gameData, UUID payerId, PayLifeCost cost, int announcedX) {
-        AmountEvaluationService evaluator = amountEvaluationService == null
-                ? null : amountEvaluationService.getIfAvailable();
-        return evaluator == null ? cost.fixedAmount()
-                : evaluator.evaluateCost(gameData, cost.amount(), payerId, null, announcedX);
+        costHandlers().handlerFor(cost).validate(castContext(gameData, player, card), cost, announcedX,
+                CostObjects.NONE);
     }
 
     /**
@@ -1908,35 +1871,26 @@ public class AdditionalSpellCostService {
 
     public boolean canPayForageCost(GameData gameData, UUID playerId, Card card,
                                               ForageCost cost) {
-        List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(playerId, List.of());
-        boolean hasFood = battlefield.stream().anyMatch(permanent ->
-                predicateEvaluationService.matchesPermanentPredicate(
-                        gameData, permanent, cost.consumedPermanentFilter()));
-        long graveyardCards = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
-                .filter(graveyardCard -> !graveyardCard.getId().equals(card.getId()))
-                .count();
-        return hasFood || graveyardCards >= cost.consumedGraveyardCardCount();
+        return costHandlers().handlerFor(cost).canPay(castContext(gameData, playerId, card), cost, 0);
     }
 
+    /** Validates the forage {@code selection} names: its Food, or the graveyard cards its indices name. */
     public void validateForageCost(GameData gameData, Player player, Card card,
                                              ForageCost cost, CostSelection selection,
                                              int excludedGraveyardIndex) {
+        costHandlers().handlerFor(cost).validate(castContext(gameData, player, card), cost, 0,
+                forageObjects(gameData, player, selection, excludedGraveyardIndex));
+    }
+
+    /** The Food or the graveyard cards a forage {@code selection} names, as cost objects. */
+    public CostObjects forageObjects(GameData gameData, Player player, CostSelection selection,
+                                     int excludedGraveyardIndex) {
         List<Integer> graveyardIndices = selection.exileGraveyardCardIndices();
-        boolean hasGraveyardSelection = graveyardIndices != null && !graveyardIndices.isEmpty();
-        if (selection.sacrificePermanentId() != null && hasGraveyardSelection) {
-            throw new IllegalStateException("Choose only one way to forage to cast " + card.getName());
-        }
-        if (selection.sacrificePermanentId() != null) {
-            validateSingleSacrificeCost(gameData, player, card, selection.sacrificePermanentId(),
-                    "a Food", permanent -> predicateEvaluationService.matchesPermanentPredicate(
-                            gameData, permanent, cost.consumedPermanentFilter()));
-        } else if (hasGraveyardSelection) {
-            validateExileNCardsFromGraveyardCost(gameData, player, card,
-                    new ExileCardsFromGraveyardCost(cost.consumedGraveyardCardCount(), null),
-                    graveyardIndices, excludedGraveyardIndex);
-        } else {
-            throw new IllegalStateException("Must forage to cast " + card.getName());
-        }
+        return new CostObjects(
+                selection.sacrificePermanentId() == null ? List.of() : List.of(selection.sacrificePermanentId()),
+                List.of(),
+                graveyardIndices == null || graveyardIndices.isEmpty() ? List.of()
+                        : graveyardCardsAt(gameData, player, graveyardIndices, excludedGraveyardIndex));
     }
 
     /**

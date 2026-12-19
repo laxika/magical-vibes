@@ -77,7 +77,7 @@ class UnlessPaysEffectHandlerTest {
         lenient().when(subjectResolutionService.spellOnStack(any(), any(), any())).thenReturn(spell);
         handler = new UnlessPaysEffectHandler(subjectResolutionService, amountEvaluationService, gameQueryService,
                 gameLogService, lifeSupport, com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(
-                        null, null, gameLogService, null, gameQueryService));
+                        null, null, gameLogService, null, gameQueryService, lifeSupport));
     }
 
     private StackEntry counterEntry(UnlessPaysEffect effect) {

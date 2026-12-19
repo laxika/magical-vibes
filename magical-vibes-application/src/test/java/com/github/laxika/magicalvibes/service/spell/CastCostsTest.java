@@ -78,7 +78,8 @@ class CastCostsTest {
     private static final CastCosts.CastChoices NO_CHOICES = new CastCosts.CastChoices(null, null, false, false);
 
     /** Reads a card's own additional costs as printed, with none granted by the battlefield. */
-    private static final AdditionalSpellCostService ADDITIONAL_COSTS = new AdditionalSpellCostService(null, null, null) {
+    private static final AdditionalSpellCostService ADDITIONAL_COSTS = new AdditionalSpellCostService(null, null,
+            (com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry) null) {
         @Override
         public ExtractedCosts peek(GameData gameData, UUID playerId, Card card) {
             return peek(card);

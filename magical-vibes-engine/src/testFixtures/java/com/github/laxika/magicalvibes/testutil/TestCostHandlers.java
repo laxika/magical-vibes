@@ -58,6 +58,13 @@ import com.github.laxika.magicalvibes.service.cost.UnattachSourceEquipmentCostHa
 import com.github.laxika.magicalvibes.service.cost.PutCardFromHandOnTopOfLibraryCostHandler;
 import com.github.laxika.magicalvibes.service.cost.PutCardsFromGraveyardOnBottomOfLibraryCostHandler;
 import com.github.laxika.magicalvibes.service.cost.PutOpponentOwnedExiledCardIntoGraveyardCostHandler;
+import com.github.laxika.magicalvibes.service.cost.ExileTopCardOfLibraryCostHandler;
+import com.github.laxika.magicalvibes.service.cost.ForageCostHandler;
+import com.github.laxika.magicalvibes.service.cost.LandDropCostHandler;
+import com.github.laxika.magicalvibes.service.cost.MillControllerCostHandler;
+import com.github.laxika.magicalvibes.service.cost.PayLifeCostHandler;
+import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
+import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
@@ -70,7 +77,8 @@ import java.util.List;
  * the given queries but log nothing and untap with no untap support, and the move handlers move with the removal
  * service a test gives ({@link #registry(HandCardPaymentSupport, GraveyardCardPaymentSupport,
  * PredicateEvaluationService, GameQueryService, PermanentSacrificePaymentSupport, PermanentMovePaymentSupport)}), or
- * with none. The counter handlers judge through the given queries but have no counter action to pay with.
+ * with none. The counter handlers judge through the given queries but have no counter action to pay with; the life,
+ * mill, library-exile and land-drop handlers pay through the zone services and life support a test gives, or none.
  */
 public final class TestCostHandlers {
 
@@ -105,21 +113,37 @@ public final class TestCostHandlers {
                                                GameQueryService gameQueryService,
                                                PermanentSacrificePaymentSupport sacrifice,
                                                PermanentMovePaymentSupport move) {
+        return build(hand, graveyard, predicateEvaluationService, gameQueryService, sacrifice, move, null, null, null,
+                null);
+    }
+
+    private static CostHandlerRegistry build(HandCardPaymentSupport hand, GraveyardCardPaymentSupport graveyard,
+                                             PredicateEvaluationService predicateEvaluationService,
+                                             GameQueryService gameQueryService,
+                                             PermanentSacrificePaymentSupport sacrifice,
+                                             PermanentMovePaymentSupport move, LifeSupport lifeSupport,
+                                             GraveyardService graveyardService, ExileService exileService,
+                                             GameLogService gameLogService) {
         PermanentTapPaymentSupport tap = new PermanentTapPaymentSupport(gameQueryService, predicateEvaluationService,
                 null, null);
         CounterPaymentSupport counters = new CounterPaymentSupport(gameQueryService, null, null);
+        SacrificePermanentCostHandler sacrificeHandler = new SacrificePermanentCostHandler(sacrifice, gameQueryService);
+        ExileCardsFromGraveyardCostHandler graveyardExileHandler =
+                new ExileCardsFromGraveyardCostHandler(graveyard, gameQueryService);
+        AmountEvaluationService amounts = gameQueryService == null || predicateEvaluationService == null ? null
+                : new AmountEvaluationService(predicateEvaluationService, gameQueryService);
         return new CostHandlerRegistry(List.of(new DiscardCardTypeCostHandler(hand),
                 new DiscardXCardsCostHandler(hand), new ExileCardFromHandCostHandler(hand),
                 new PutCardFromHandOnTopOfLibraryCostHandler(hand), new DiscardLastDrawnCardCostHandler(hand),
                 new DiscardRandomCardCostHandler(hand), new DiscardHandCostHandler(hand),
-                new ExileCardsFromGraveyardCostHandler(graveyard, gameQueryService),
+                graveyardExileHandler,
                 new CollectEvidenceCostHandler(graveyard),
                 new PutCardsFromGraveyardOnBottomOfLibraryCostHandler(graveyard),
                 new ExileTopCardOfGraveyardCostHandler(graveyard),
                 new ExileSelfFromGraveyardCostHandler(graveyard),
                 new PutOpponentOwnedExiledCardIntoGraveyardCostHandler(graveyard),
                 new PutCardExiledWithSourceIntoGraveyardCostHandler(graveyard, predicateEvaluationService),
-                new SacrificePermanentCostHandler(sacrifice, gameQueryService),
+                sacrificeHandler,
                 new SacrificeSelfCostHandler(sacrifice, gameQueryService),
                 new SacrificeDistinctNamePermanentsCostHandler(sacrifice, gameQueryService),
                 new SacrificePermanentsSequenceCostHandler(sacrifice, gameQueryService),
@@ -155,7 +179,12 @@ public final class TestCostHandlers {
                 new RemoveCounterFromGrantingPermanentCostHandler(counters),
                 new RemoveXCountersFromSourceCostHandler(counters),
                 new RemoveOneOrMoreCountersFromSourceCostHandler(counters),
-                new RemoveTimeCounterFromPermanentOrSuspendedCardCostHandler(counters, gameQueryService, null)));
+                new RemoveTimeCounterFromPermanentOrSuspendedCardCostHandler(counters, gameQueryService, null),
+                new PayLifeCostHandler(lifeSupport, gameQueryService, amounts),
+                new LandDropCostHandler(gameQueryService, gameLogService),
+                new MillControllerCostHandler(graveyardService),
+                new ExileTopCardOfLibraryCostHandler(exileService, gameLogService),
+                new ForageCostHandler(sacrificeHandler, graveyardExileHandler)));
     }
 
     /** The registry over every handler, each support built on the given zone services. */
@@ -166,6 +195,18 @@ public final class TestCostHandlers {
         return registry(graveyardService, exileService, gameLogService, predicateEvaluationService, gameQueryService,
                 new PermanentSacrificePaymentSupport(gameQueryService, predicateEvaluationService, null, null,
                         gameLogService));
+    }
+
+    /** The registry over every handler, each support built on the given zone services, paying life with {@code lifeSupport}. */
+    public static CostHandlerRegistry registry(GraveyardService graveyardService, ExileService exileService,
+                                               GameLogService gameLogService,
+                                               PredicateEvaluationService predicateEvaluationService,
+                                               GameQueryService gameQueryService, LifeSupport lifeSupport) {
+        return registry(graveyardService, exileService, gameLogService, predicateEvaluationService, gameQueryService,
+                new PermanentSacrificePaymentSupport(gameQueryService, predicateEvaluationService, null, null,
+                        gameLogService),
+                new PermanentMovePaymentSupport(gameQueryService, predicateEvaluationService, null, null),
+                lifeSupport);
     }
 
     /** The registry over every handler, each support built on the given zone services, sacrificing with {@code sacrifice}. */
@@ -188,10 +229,25 @@ public final class TestCostHandlers {
                                                GameQueryService gameQueryService,
                                                PermanentSacrificePaymentSupport sacrifice,
                                                PermanentMovePaymentSupport move) {
-        return registry(new HandCardPaymentSupport(graveyardService, exileService, gameLogService,
+        return registry(graveyardService, exileService, gameLogService, predicateEvaluationService, gameQueryService,
+                sacrifice, move, null);
+    }
+
+    /**
+     * The registry over every handler, each support built on the given zone services, sacrificing with
+     * {@code sacrifice}, moving with {@code move} and paying life with {@code lifeSupport}.
+     */
+    public static CostHandlerRegistry registry(GraveyardService graveyardService, ExileService exileService,
+                                               GameLogService gameLogService,
+                                               PredicateEvaluationService predicateEvaluationService,
+                                               GameQueryService gameQueryService,
+                                               PermanentSacrificePaymentSupport sacrifice,
+                                               PermanentMovePaymentSupport move, LifeSupport lifeSupport) {
+        return build(new HandCardPaymentSupport(graveyardService, exileService, gameLogService,
                         predicateEvaluationService, gameQueryService, null),
                 new GraveyardCardPaymentSupport(graveyardService, exileService, gameLogService,
                         predicateEvaluationService),
-                predicateEvaluationService, gameQueryService, sacrifice, move);
+                predicateEvaluationService, gameQueryService, sacrifice, move, lifeSupport, graveyardService,
+                exileService, gameLogService);
     }
 }

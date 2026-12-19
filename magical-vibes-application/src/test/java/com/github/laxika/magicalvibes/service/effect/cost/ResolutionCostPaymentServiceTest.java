@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.effect.OpponentGainsLifeCost;
 import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CoinFlipCostSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.LibraryExileSupport;
 import com.github.laxika.magicalvibes.model.effect.DamageFromSourceCost;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DepartPermanentsEffect;
@@ -107,7 +106,7 @@ class ResolutionCostPaymentServiceTest {
         gd.playerLifeTotals.put(payerId, 5);
         service = new ResolutionCostPaymentService(gameQueryService, lifeSupport,
                 com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(null, null, null, null,
-                        gameQueryService));
+                        gameQueryService, lifeSupport));
         lenient().when(gameQueryService.removableCounterCount(any(), any(), any())).thenCallRealMethod();
         lenient().when(gameQueryService.removableCounterKinds(any(), any(), anyInt())).thenCallRealMethod();
         lenient().when(gameQueryService.removableCounterTotal(any(), any())).thenCallRealMethod();
@@ -693,11 +692,11 @@ class ResolutionCostPaymentServiceTest {
             ReflectionTestUtils.setField(service, "predicateEvaluationService", predicates);
             ReflectionTestUtils.setField(service, "playerInputService", input);
             ReflectionTestUtils.setField(service, "permanentCounterSupport", counters);
-            ReflectionTestUtils.setField(service, "graveyardService", graveyards);
-            // The return handler judges what may be returned with the same predicates.
+            // The return handler judges what may be returned with the same predicates; the mill handler mills
+            // through the mocked graveyard service.
             ReflectionTestUtils.setField(service, "costHandlerRegistry",
-                    com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(null, null, null, predicates,
-                            gameQueryService));
+                    com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(graveyards, null, null,
+                            predicates, gameQueryService, lifeSupport));
             gd.playerBattlefields.put(payerId, new ArrayList<>());
         }
 
@@ -730,7 +729,7 @@ class ResolutionCostPaymentServiceTest {
             gd.playerDecks.get(payerId).add(new GrizzlyBears());
             assertThat(service.pay(gd, payer, new MillControllerCost(2), payment(null)))
                     .isEqualTo(ResolutionCostPaymentService.Outcome.PAID);
-            verify(graveyards).resolveMillPlayer(gd, payerId, 2);
+            verify(graveyards).resolveMillPlayerAndReturnAllMilledCards(gd, payerId, 2);
         }
 
         @Test
@@ -869,15 +868,26 @@ class ResolutionCostPaymentServiceTest {
         @Test
         @DisplayName("Exiling the top cards of the library needs that many cards there")
         void exilingTheTopCardsNeedsTheCards() {
-            LibraryExileSupport library = org.mockito.Mockito.mock(LibraryExileSupport.class);
-            ReflectionTestUtils.setField(service, "libraryExileSupport", library);
-            when(library.hasAtLeast(gd, payerId, 3)).thenReturn(false, true);
+            com.github.laxika.magicalvibes.service.exile.ExileService exile =
+                    org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.exile.ExileService.class);
+            ReflectionTestUtils.setField(service, "costHandlerRegistry",
+                    com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(null, exile,
+                            org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.GameLogService.class),
+                            null, gameQueryService, lifeSupport));
+            Card first = new GrizzlyBears();
+            Card second = new GrizzlyBears();
+            gd.playerDecks.put(payerId, new ArrayList<>(List.of(first, second)));
 
             assertThat(service.pay(gd, payer, new ExileTopCardOfLibraryCost(3), payment(null)))
                     .isEqualTo(ResolutionCostPaymentService.Outcome.NOT_PAID);
+            Card third = new GrizzlyBears();
+            gd.playerDecks.get(payerId).add(third);
             assertThat(service.pay(gd, payer, new ExileTopCardOfLibraryCost(3), payment(null)))
                     .isEqualTo(ResolutionCostPaymentService.Outcome.PAID);
-            verify(library).exileTopCards(gd, payerId, 3);
+            assertThat(gd.playerDecks.get(payerId)).isEmpty();
+            verify(exile).exileCard(gd, payerId, first);
+            verify(exile).exileCard(gd, payerId, second);
+            verify(exile).exileCard(gd, payerId, third);
         }
 
         @Test
@@ -1021,7 +1031,9 @@ class ResolutionCostPaymentServiceTest {
                 new ResolutionCostPaymentService.Payment(source, payerId, null, entry)))
                 .isEqualTo(ResolutionCostPaymentService.Outcome.PAID);
 
-        verify(lifeSupport).applyLifePayment(gd, payerId, 3, "Toxic Deluge");
+        verify(lifeSupport).applyLifePayment(eq(gd), eq(payerId), eq(3),
+                org.mockito.ArgumentMatchers.<com.github.laxika.magicalvibes.model.text.GameText>argThat(
+                        text -> text != null && "Toxic Deluge".equals(text.renderPublic())));
         assertThat(entry.getResolutionResults().outcome(com.github.laxika.magicalvibes.model.StepKind.PAY_LIFE)
                 .amount()).isEqualTo(3);
     }

@@ -52,81 +52,6 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 74. Each cost type is paid by four separate dispatchers
-
-**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (casting)
-
-**Problem.** Paying a cost is a switch on the cost's type in four places that grew independently. Measured `instanceof`
-sites and the distinct cost types each handles:
-
-| Dispatcher | Sites | Cost types |
-|---|---|---|
-| `SpellCastingService` | 94 | 28 |
-| `AdditionalSpellCostService` | 68 | 32 |
-| `AbilityActivationService` | 64 | 27 |
-| `ResolutionCostPaymentService` | 118 | 38 |
-| `ExileFreeCastQueueSupport` | 30 | 12 |
-
-`SacrificePermanentCost` alone is matched at 46 sites in 17 files. `payDiscardHandCost`, `payRandomDiscardCost`,
-`payDiscardCost`, `payCollectEvidenceCost` and `payPutOpponentOwnedExiledCardIntoGraveyardCost` each exist in both
-`SpellCastingService` and `AbilityActivationService`. A strategy shape already exists in `ability/cost/*CostHandler`
-(`PermanentChoiceCostHandler` is 2.7k lines), but only activation uses it.
-
-**Why it matters.** The copies drift. "Discard your hand" as a spell cost is paid inside `beginDiscardEvent` /
-`finishDiscardEvent`, so it is one discard of several cards. As an ability cost (`AbilityActivationService.payDiscardHandCost`,
-`payRandomDiscardCost`) it discards card by card with no discard event (`service/ability` has no `beginDiscardEvent`), so a
-"whenever you discard one or more cards" ability can trigger once per card. That comes from reading the code and has not
-been reproduced. A new cost type has to be taught to up to five dispatchers.
-
-**Proposed direction.** One `CostHandler<C extends CostEffect>` per cost type with `canPay`, `candidates`, `choose` and
-`pay(payer, source, CostRef, objects)`, with the event batching inside `pay`. Spell casts, activations, resolution costs
-and free casts look handlers up in a registry; the context decides only when to pay and how triggers are deferred. It
-pairs with entry 75 (activations adopt `CostRef` payments). Estimated 3–5k lines removed.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 74: one payment handler per cost type, shared by spell casts, activations, resolution costs
-and free casts. Read AGENTS.md, agent-docs/ARCHITECTURE.md, agent-docs/architecture/casting-stack.md and
-agent-docs/COST_MODIFICATION_HANDLERS.md. Tabulate, per cost record type, which of SpellCastingService,
-AdditionalSpellCostService, AbilityActivationService, ResolutionCostPaymentService and ExileFreeCastQueueSupport handle it
-and how their behaviour differs (event batching, triggers, logging, choices). Propose the CostHandler interface and
-registry, building on ability/cost/*CostHandler, and show me before migrating. First write a failing test: an activated
-ability with "Discard your hand" as a cost, with a "whenever you discard one or more cards" watcher, triggers once. Then
-migrate cost types in batches, most-duplicated first. Run only the touched test classes by FQCN. Don't commit.
-```
-
-**Progress.** 74a: the hand-card costs (`DiscardHandCost`, `DiscardRandomCardCost`, `DiscardCardTypeCost`,
-`DiscardXCardsCost`, `ExileCardFromHandCost`, `PutCardFromHandOnTopOfLibraryCost`, `DiscardLastDrawnCardCost`) have
-handlers in `service/cost`; casts, activations and the resolution's discard-hand and random discard pay through them,
-each payment one discard event. The resolution's chosen discard still uses the shared discard prompt.
-74b: the graveyard and exile costs (`ExileCardsFromGraveyardCost`, `CollectEvidenceCost`,
-`PutCardsFromGraveyardOnBottomOfLibraryCost`, `ExileTopCardOfGraveyardCost`, `ExileSelfFromGraveyardCost`, both
-exile-to-graveyard costs) have handlers over `GraveyardCardPaymentSupport`, each payment one graveyard-leave event, and
-activations defer their triggers above the ability; delve, flashback and splice pay through the support, the
-resolution's asked exile-N through the shared graveyard prompt, and forage and craft are untouched.
-74c: the sacrifice costs (`SacrificePermanentCost` in every form, `SacrificeSelfCost`, the distinct-name and sequence
-costs, `SacrificeCreaturesWithTotalPowerCost`, `CasualtyCost`) have handlers over `PermanentSacrificePaymentSupport`;
-the old activation adapters are one `SacrificeCostChoice`, a cast's separate sacrifice costs are one event, and cost
-sacrifices are never caused by a resolving effect; `SacrificeSourceEquipmentCost`, the resolution's single pick
-prompt, its pay-together `DepartPermanentsEffect` and the `CastingCost` sacrifices still pay through the support only.
-74d: the tap and untap costs (`TapMultiplePermanentsCost`, `TapAnyNumberOfPermanentsCost`, `TapCreaturesForManaCost`,
-`TapTwoCreaturesSharingTypeCost`, `UntapMultiplePermanentsCost`, crew, saddle, teamwork, `TapEnchantedPermanentCost`,
-`TapGrantingEquipmentCost`) have handlers over `PermanentTapPaymentSupport`, each payment one batch of taps paid after
-the last pick (`SacrificeCostChoice` became the generic `PermanentCostChoice`); escalate's, waterbend's and the
-`CastingCost` taps tap through the support, and the resolution's pay-together `TapPermanentsEffect` is untouched.
-74e: the costs that return, exile or bottom a permanent or unattach Equipment (`ReturnPermanentToHandCost` in every
-form, `ExilePermanentCost`, the self and source-Equipment moves, both unattach costs) have handlers over
-`PermanentMovePaymentSupport`, each payment's permanents leaving as one event; the activation adapters are gone, and the
-`CastingCost` returns and exiles move through the support; `GainControlOfPermanentsCost` stays in the resolution service.
-74f: the counter costs (put on a controlled creature incl. blight, on the source, on opponents' creatures; remove from
-the source, the granting permanent, controlled creatures or permanents, X or one-or-more, a time counter) have handlers
-over `CounterPaymentSupport`: the payer puts counters once (no double "you put counters" event), a payment's counters
-leave each permanent as one removal, the activation adapters are gone, and the `CastingCost` and cost-reduction
-removals remove through the support; `payLoyaltyCost` is untouched.
-
----
-
 ## 75. Activated abilities have a separate activation route per zone
 
 **Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (casting)
@@ -148,7 +73,7 @@ stack abilities carry `maxActivationsPerTurn` but never enforce or record it. Ha
 
 **Proposed direction.** A sealed `ActivationSource` (permanent, graveyard card, hand card, exiled card, stack spell,
 emblem, command zone), as `CastSource` is for spells. One `ActivationRequest` with keyed payments goes through one
-pipeline: legality (every validator), targets, costs (through entry 74's handlers), push. Estimated 2–3k lines removed.
+pipeline: legality (every validator), targets, costs (through their `CostHandler`s), push. Estimated 2–3k lines removed.
 
 **Prompt to start it:**
 
@@ -159,7 +84,7 @@ AbilityActivationService (battlefield, graveyard, hand, exile, stack, emblem, co
 it runs, how it collects targets and costs, how it records the activation. Propose ActivationSource and ActivationRequest
 (keyed CostRef payments, as CastRequest has) and show me the design. First write failing tests for the gaps (a per-turn
 activation limit on a graveyard ability is enforced). Then move zones onto the pipeline one at a time, battlefield
-last, collapsing the telescoping overloads. Coordinate with entry 74 if it is in progress. Run only the touched test
+last, collapsing the telescoping overloads. Run only the touched test
 classes by FQCN. Don't commit.
 ```
 
@@ -177,7 +102,7 @@ fields that `finally` blocks reset: `announcedAlternativeCostId`, `castCostMinim
 
 **Why it matters.** Every cast mechanic touches this method, and keyword branches that belong to one cost are spread
 through all phases. Cast-scoped `GameData` fields violate the "lasting state is not a field with a reset" invariant, and a
-missed reset leaks into the next cast. It is the main obstacle to entries 73 and 74.
+missed reset leaks into the next cast.
 
 **Proposed direction.** Build a `CastContext` from `CastRequest` and pass it through ordered phase objects: announce and
 face, modes, targets, total cost, payment, becomes cast (entry 72's finalizer). Keyword-specific steps move into the

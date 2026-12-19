@@ -926,7 +926,6 @@ class AdditionalSpellCostServiceTest {
             SacrificePermanentCost all = SacrificePermanentCost.all(new PermanentIsCreaturePredicate());
             soulblast.addCastingCost(all);
             controlledMatching(all, permanent);
-            when(gameQueryService.canPayLifeForCosts(gd, player.getId())).thenReturn(true);
             when(gameQueryService.canSacrificePermanentForCosts(gd, permanent)).thenReturn(false);
 
             assertThat(svc.satisfiable(gd, player.getId(), soulblast)).isFalse();
@@ -937,7 +936,6 @@ class AdditionalSpellCostServiceTest {
         void anyNumberIsAlwaysSatisfiable() {
             Card greed = new Card();
             greed.addCastingCost(SacrificePermanentCost.anyNumber(new PermanentIsCreaturePredicate()));
-            when(gameQueryService.canPayLifeForCosts(gd, player.getId())).thenReturn(true);
 
             assertThat(svc.satisfiable(gd, player.getId(), greed)).isTrue();
         }

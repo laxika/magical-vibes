@@ -90,11 +90,10 @@ Every cast path validates all additional costs before the first payment and reje
 Owner: `AdditionalSpellCostService`, `SpellCastingService`.
 Why: payments are not rewound, so a late throw leaks what was paid.
 
-### One handler per cost type (CR 603.2c)
-A migrated cost type is judged and paid only by its `CostHandler` (`canPay`, `candidates`, `validate`, `pay`), looked up in `CostHandlerRegistry` by spell casts, activations and resolution costs; callers keep when to pay, how objects are chosen and trigger deferral. Services built outside Spring take the registry; tests build it with `TestCostHandlers`.
-Whatever one payment moves is one event, through its type's payment support: one discard, one graveyard-leave batch, one sacrifice event (a spell's or activation's sacrifice is its payer's own action, `GameData.sacrificingAsCost`), one batch of taps, one leave-the-battlefield batch for returned, exiled or bottomed permanents, one counter placement by the payer and one removal for each permanent a counter cost takes counters from (`CounterPaymentSupport`, which a spell's casting-cost counter removals use too). Exiled cards link to the activating permanent, or to the spell for delve, "exile any number" and a spell's exile-a-permanent cost, never for a resolution cost.
-Permanents picked one at a time (`ChosenPermanentsCostHandler`) are asked through one `PermanentCostChoice` in an activation and the resolution choice's picks in a resolution, and paid once the last is chosen; a counter cost names a permanent once for each counter it takes and keeps the kinds chosen for each pick (`CostObjects.counterKinds`).
-Owner: `CostHandler`, `CostHandlerRegistry`, the `*PaymentSupport` classes in `service/cost`.
+### One handler per cost type (CR 603.2c, 603.3)
+A non-mana cost is judged and paid only by its `CostHandler` (`canPay`, `candidates`, `validate`, `pay`) from `CostHandlerRegistry`; a cast, an activation or a resolution decides only when it is paid, how its objects are chosen (one at a time: `ChosenPermanentsCostHandler`, paid once the last is chosen) and where its triggers wait (an activation's above the ability). Mana is priced into the total cost; a composite cost delegates to its parts' handlers.
+What one payment moves is one event (one discard, graveyard-leave, sacrifice, tap, leave-the-battlefield or library batch, one counter placement or removal per permanent), and a cost's sacrifice is its payer's own action, never caused by what is resolving.
+Owner: `CostHandler`, `CostHandlerRegistry`, the `*PaymentSupport` classes in `service/cost`; tests build the registry with `TestCostHandlers`.
 Why: four dispatchers each paid the same cost their own way and drifted ("discard your hand" triggered "one or more" abilities once per card as an activation cost; creatures tapped to crew one pick at a time did the same; lands returned for Soratami Seer left one at a time; a spell's put-counter cost triggered "you put counters" twice and an activation's never).
 
 ### Cost sacrifices ask first and leave together (CR 616.1, 603.10a)

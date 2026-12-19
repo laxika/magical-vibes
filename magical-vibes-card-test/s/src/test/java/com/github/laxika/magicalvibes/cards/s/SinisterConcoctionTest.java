@@ -7,6 +7,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -15,7 +16,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({SinisterConcoction.class, Forest.class, GrizzlyBears.class})
+@CardUsed({SinisterConcoction.class, Forest.class, GrizzlyBears.class, SidisiBroodTyrant.class})
 class SinisterConcoctionTest extends BaseCardTest {
 
     @Test
@@ -130,5 +131,22 @@ class SinisterConcoctionTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         harness.assertNotInGraveyard(player1, "Forest");
         harness.assertNotInGraveyard(player1, "Sinister Concoction");
+    }
+
+    @Test
+    @DisplayName("A trigger the milled card causes waits above the ability")
+    void millTriggerWaitsAboveTheAbility() {
+        harness.addToBattlefield(player1, new SinisterConcoction());
+        harness.addToBattlefield(player1, new SidisiBroodTyrant());
+        Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        harness.setLibrary(player1, List.of(new GrizzlyBears()));
+        harness.setHand(player1, List.of(new Forest()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getName())
+                .containsExactly("Sinister Concoction", "Sidisi, Brood Tyrant");
     }
 }

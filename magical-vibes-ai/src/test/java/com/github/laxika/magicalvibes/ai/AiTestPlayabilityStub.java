@@ -69,7 +69,9 @@ final class AiTestPlayabilityStub {
                 .thenAnswer(inv -> {
                     Card card = inv.getArgument(2);
                     return CastCosts.additionalCostParts(
-                            new AdditionalSpellCostService(null, null, null).peek(card).extractedCosts(), card);
+                            new AdditionalSpellCostService(null, null,
+                                    (com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry) null)
+                                    .peek(card).extractedCosts(), card);
                 });
         // Mirror of the card-level discard-cost query: null = no discard cost on the card,
         // else the indices of every other hand card (predicate treated as satisfiable).

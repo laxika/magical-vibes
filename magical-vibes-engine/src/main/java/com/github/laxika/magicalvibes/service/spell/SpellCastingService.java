@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.service.cost.CostContext;
 import com.github.laxika.magicalvibes.service.cost.CostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
 import com.github.laxika.magicalvibes.service.cost.CostObjects;
+import com.github.laxika.magicalvibes.service.cost.PayLifeCostHandler;
 import com.github.laxika.magicalvibes.service.cost.CounterPaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.GraveyardCardPaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.HandCardPaymentSupport;
@@ -131,6 +132,7 @@ import com.github.laxika.magicalvibes.model.effect.ExilePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ForageCost;
+import com.github.laxika.magicalvibes.model.effect.LandDropCost;
 import com.github.laxika.magicalvibes.model.effect.GainControlOfTargetEffect;
 import com.github.laxika.magicalvibes.model.effect.GiftEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantSourceActivatedAbilitiesUntilEndOfTurnEffect;
@@ -6924,8 +6926,10 @@ public class SpellCastingService {
             cardRevealService.revealMatchingHandCardsToAllPlayers(gameData, player.getId(), revealed);
         }
         if (costs.landDropCost()) {
-            additionalSpellCostService.validateLandDropCost(gameData, player, card);
-            gameData.payLandDrop(player.getId());
+            LandDropCost landDrop = new LandDropCost();
+            CostContext context = CostContext.spellCast(gameData, player, card);
+            costHandlerRegistry.handlerFor(landDrop).validate(context, landDrop, 0, CostObjects.NONE);
+            costHandlerRegistry.handlerFor(landDrop).pay(context, landDrop, 0, CostObjects.NONE);
         }
         if (costs.payLifeCost() != null) {
             paySpellLifeCost(gameData, player, card, costs.payLifeCost(), resolvedXValue);
@@ -7940,10 +7944,8 @@ public class SpellCastingService {
      * {@code AdditionalSpellCostService.validateSpellLifeCost} before any cost is consumed.
      */
     private void paySpellLifeCost(GameData gameData, Player player, Card card, PayLifeCost cost, int announcedX) {
-        int amount = amountEvaluationService.evaluateCost(gameData, cost.amount(), player.getId(), null, announcedX);
-        if (amount > 0) {
-            lifeSupport.applyLifePayment(gameData, player.getId(), amount, card.getName());
-        }
+        costHandlerRegistry.handlerFor(cost).pay(CostContext.spellCast(gameData, player, card), cost, announcedX,
+                CostObjects.NONE);
     }
 
     /**
@@ -7951,12 +7953,7 @@ public class SpellCastingService {
      * total at least N, CR 119.4) is checked by {@code AdditionalSpellCostService} before any cost is consumed.
      */
     private void payLifeCost(GameData gameData, Player player, Card card, PayLifeCost cost) {
-        UUID playerId = player.getId();
-        int amount = cost.fixedAmount();
-        if (amount <= 0) {
-            return;
-        }
-        lifeSupport.applyLifePayment(gameData, playerId, amount, card.getName());
+        paySpellLifeCost(gameData, player, card, cost, 0);
     }
 
     private void payLifeOrManaCost(GameData gameData, Player player, Card card,
@@ -8478,8 +8475,8 @@ public class SpellCastingService {
                 && alternateCast.getCost(LifeCastingCost.class).map(LifeCastingCost::amount).orElse(0) > 0) {
             payments++;
         }
-        if (costs.payLifeCost() != null && amountEvaluationService.evaluateCost(
-                gameData, costs.payLifeCost().amount(), player.getId(), null, xLife) > 0) {
+        if (costs.payLifeCost() != null && ((PayLifeCostHandler) costHandlerRegistry.handlerFor(costs.payLifeCost()))
+                .amount(CostContext.spellCast(gameData, player, card), costs.payLifeCost(), xLife) > 0) {
             payments++;
         }
         if (costs.lifeOrManaCost() != null && costs.lifeOrManaCost().paysLife(selection)) {
@@ -8765,22 +8762,10 @@ public class SpellCastingService {
         if (cost == null) {
             return;
         }
-        if (selection.sacrificePermanentId() != null) {
-            sacrificeChosenForSpell(gameData, player, card, List.of(selection.sacrificePermanentId()),
-                    "a Food", permanent -> predicateEvaluationService.matchesPermanentPredicate(
-                            gameData, permanent, cost.consumedPermanentFilter()));
-            ActionEvents.foraged(gameData, player.getId());
-            return;
-        }
-        List<Integer> graveyardIndices = selection.exileGraveyardCardIndices();
-        if (graveyardIndices != null && !graveyardIndices.isEmpty()) {
-            payExileNCardsFromGraveyardCost(gameData, player, card,
-                    new ExileCardsFromGraveyardCost(cost.consumedGraveyardCardCount(), null),
-                    graveyardIndices);
-            ActionEvents.foraged(gameData, player.getId());
-            return;
-        }
-        throw new IllegalStateException("Must forage to cast " + card.getName());
+        CostContext context = CostContext.spellCast(gameData, player, card);
+        CostObjects objects = additionalSpellCostService.forageObjects(gameData, player, selection, -1);
+        costHandlerRegistry.handlerFor(cost).validate(context, cost, 0, objects);
+        costHandlerRegistry.handlerFor(cost).pay(context, cost, 0, objects);
     }
 
     private int paySacrificeCreaturesForCostReduction(GameData gameData, Player player, Card card,
@@ -13918,16 +13903,9 @@ public class SpellCastingService {
     }
 
     private void payBuybackLifeCost(GameData gameData, Player player, Card card, PayLifeCost cost) {
-        UUID playerId = player.getId();
-        int currentLife = gameData.getLife(playerId);
-        int amount = cost.fixedAmount();
-        if (currentLife < amount) {
-            throw new IllegalStateException("Not enough life to pay buyback cost");
-        }
-        if (amount > 0) {
-            lifeSupport.applyLifePayment(gameData, playerId, amount,
-                    "buyback of " + card.getName());
-        }
+        CostContext context = CostContext.spellCast(gameData, player, card);
+        costHandlerRegistry.handlerFor(cost).validate(context, cost, 0, CostObjects.NONE);
+        costHandlerRegistry.handlerFor(cost).pay(context, cost, 0, CostObjects.NONE);
     }
 
     private void payRandomBuybackDiscardCost(GameData gameData, Player player, Card card, int count) {

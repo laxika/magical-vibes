@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.r;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.n.NoxiousRevival;
+import com.github.laxika.magicalvibes.cards.s.SidisiBroodTyrant;
 import com.github.laxika.magicalvibes.cards.t.ThoughtScour;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -17,7 +18,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({RotFarmSkeleton.class, Forest.class, GrizzlyBears.class, NoxiousRevival.class, ThoughtScour.class})
+@CardUsed({RotFarmSkeleton.class, Forest.class, GrizzlyBears.class, NoxiousRevival.class, ThoughtScour.class,
+        SidisiBroodTyrant.class})
 class RotFarmSkeletonTest extends BaseCardTest {
 
     private void mainPhase() {
@@ -156,5 +158,20 @@ class RotFarmSkeletonTest extends BaseCardTest {
 
         harness.assertNotOnBattlefield(player1, "Rot Farm Skeleton");
         harness.assertInGraveyard(player1, "Rot Farm Skeleton");
+    }
+
+    @Test
+    @DisplayName("A trigger the milled cards cause waits above the ability")
+    void millTriggerWaitsAboveTheAbility() {
+        mainPhase();
+        harness.addToBattlefield(player1, new SidisiBroodTyrant());
+        harness.setGraveyard(player1, List.of(new RotFarmSkeleton()));
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new Forest(), new Forest(), new Forest()));
+        payMana();
+
+        harness.activateGraveyardAbility(player1, 0);
+
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getName())
+                .containsExactly("Rot Farm Skeleton", "Sidisi, Brood Tyrant");
     }
 }

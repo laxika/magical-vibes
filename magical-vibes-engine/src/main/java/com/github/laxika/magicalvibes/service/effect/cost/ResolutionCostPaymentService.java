@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.model.effect.OpponentGainsLifeCost;
 import com.github.laxika.magicalvibes.model.effect.PutCounterOnOpponentCreatureCost;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CoinFlipCostSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.CoinFlipService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.LibraryExileSupport;
 import com.github.laxika.magicalvibes.model.effect.MillControllerCost;
 import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
 import com.github.laxika.magicalvibes.model.effect.PutCardsFromGraveyardOnBottomOfLibraryCost;
@@ -69,6 +68,7 @@ import com.github.laxika.magicalvibes.service.cost.CostContext;
 import com.github.laxika.magicalvibes.service.cost.CostHandler;
 import com.github.laxika.magicalvibes.service.cost.RemoveCounterFromControlledPermanentCostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
+import com.github.laxika.magicalvibes.service.cost.PayLifeCostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostObjects;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
@@ -110,7 +110,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PlayerInteractionSupport;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
-import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PermanentChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
@@ -141,8 +140,9 @@ import org.springframework.stereotype.Component;
  *   <li>{@link PayXManaCost}: the X chosen by its caller first (CR 107.3f), then {@link #paidWith} that X paid as
  *   {@link PayManaCost}; {@link #couldPossiblyPay} asks whether X = 1 might be paid within its limit, and
  *   {@link #mostXPayable} bounds the question.</li>
- *   <li>{@link PayLifeCost} with a fixed amount: losing that life ({@link LifeSupport#applyLifePayment}, CR 119.4), only
- *   while the payer can lose life (CR 119.8, {@link #canPayLife}), recorded as the entry's {@code PAY_LIFE} step.</li>
+ *   <li>{@link PayLifeCost}: its {@code PayLifeCostHandler}, losing that life (CR 119.4) only while the payer can lose
+ *   life (CR 119.8), recorded as the entry's {@code PAY_LIFE} step, with the Lich's Duel Mastery question asked
+ *   first.</li>
  *   <li>{@link DiscardCardTypeCost}: the shared discard prompt, so madness and "whenever a player discards" see it;
  *   caused by the source's controller's ability when the payer is another player (CR 701.9); paid as a cost
  *   ({@link GameData#discardPaidAsCost}), so Library of Leng's "if an effect causes you to discard" doesn't apply.
@@ -193,8 +193,8 @@ import org.springframework.stereotype.Component;
  *   owner's hand.</li>
  *   <li>{@link PutCardFromHandOnTopOfLibraryCost}: a card the payer chooses from their hand, put on top of their
  *   library; payable while their hand isn't empty.</li>
- *   <li>{@link LandDropCost} ({D}): one of the payer's land drops this turn, payable only on their own turn while
- *   they have a land drop left.</li>
+ *   <li>{@link LandDropCost} ({D}), {@link MillControllerCost} and {@link ExileTopCardOfLibraryCost}: their
+ *   {@code CostHandler}s, as a cast or activation pays them.</li>
  *   <li>{@link SacrificeCreaturesWithTotalPowerCost}: any number of the payer's creatures they could sacrifice, whose
  *   total power reaches the amount, chosen together and sacrificed together with their death replacements asked
  *   first (CR 616.1).</li>
@@ -325,9 +325,6 @@ public class ResolutionCostPaymentService {
     private PermanentRemovalService permanentRemovalService;
     @Autowired
     @Lazy
-    private GraveyardService graveyardService;
-    @Autowired
-    @Lazy
     private ExileService exileService;
     @Autowired
     @Lazy
@@ -356,9 +353,6 @@ public class ResolutionCostPaymentService {
     @Autowired
     @Lazy
     private CoinFlipService coinFlipService;
-    @Autowired
-    @Lazy
-    private LibraryExileSupport libraryExileSupport;
 
     @Autowired
     public ResolutionCostPaymentService(GameQueryService gameQueryService, LifeSupport lifeSupport) {
@@ -406,7 +400,7 @@ public class ResolutionCostPaymentService {
             case PayManaCost mana -> lifeForMana(gameData, payerId, mana, true) >= 0;
             case PayXManaCost xCost -> maximumX(xCost) >= 1
                     && lifeForMana(gameData, payerId, paidWith(xCost, 1), true) >= 0;
-            case PayLifeCost life -> canPayLife(gameData, payerId, fixedLife(life));
+            case PayLifeCost life -> handlerCanPay(gameData, payerId, life, sourceCard, entry);
             case DiscardCardTypeCost discard -> handlerCanPay(gameData, payerId, discard, sourceCard, entry);
             case DiscardRandomCardCost discard -> handlerCanPay(gameData, payerId, discard, sourceCard, entry);
             case SacrificePermanentCost sacrifice -> handlerCanPay(gameData, payerId, sacrifice, sourceCard, entry);
@@ -436,17 +430,16 @@ public class ResolutionCostPaymentService {
                     handlerCanPay(gameData, payerId, bottom, sourceCard, entry);
             case ReturnCardFromGraveyardToHandCost toHand ->
                     !graveyardReturnIndices(gameData, payerId, toHand, entry).isEmpty();
-            case MillControllerCost mill -> gameData.playerDecks.getOrDefault(payerId, List.of()).size()
-                    >= mill.count();
+            case MillControllerCost mill -> handlerCanPay(gameData, payerId, mill, sourceCard, entry);
             case PutCounterOnSourceCost counter -> handlerCanPay(gameData, payerId, counter, sourceCard, entry);
-            case LandDropCost ignored -> hasLandDropLeft(gameData, payerId);
+            case LandDropCost landDrop -> handlerCanPay(gameData, payerId, landDrop, sourceCard, entry);
             case SacrificeCreaturesWithTotalPowerCost power -> handlerCanPay(gameData, payerId, power, sourceCard, entry);
             case FlipCoinsCost ignored -> true;
             case OpponentCreatesTokensCost ignored -> !opponentsForPayment(gameData, payerId, ignored).isEmpty();
             case PutCounterOnOpponentCreatureCost counters ->
                     handlerCanPay(gameData, payerId, counters, sourceCard, entry);
             case DrawCardsCost ignored -> !drawService.isDrawPrevented(gameData, payerId);
-            case ExileTopCardOfLibraryCost exile -> libraryExileSupport.hasAtLeast(gameData, payerId, exile.count());
+            case ExileTopCardOfLibraryCost exile -> handlerCanPay(gameData, payerId, exile, sourceCard, entry);
             case OpponentGainsLifeCost ignored -> !opponentsForPayment(gameData, payerId, ignored).isEmpty();
             case GainControlOfPermanentsCost control ->
                     gainControlCandidates(gameData, payerId, control).size() >= control.count();
@@ -498,7 +491,7 @@ public class ResolutionCostPaymentService {
     public boolean couldPossiblyPay(GameData gameData, UUID payerId, CostEffect cost, Card sourceCard,
                                     StackEntry entry) {
         return switch (cost) {
-            case PayLifeCost life -> canPayLife(gameData, payerId, fixedLife(life));
+            case PayLifeCost life -> handlerCanPay(gameData, payerId, life, sourceCard, entry);
             case PayManaCost mana -> couldPossiblyPayMana(gameData, payerId, mana);
             case PayXManaCost xCost -> maximumX(xCost) >= 1 && couldPossiblyPayMana(gameData, payerId,
                     paidWith(xCost, 1));
@@ -600,7 +593,7 @@ public class ResolutionCostPaymentService {
             case PayManaCost mana -> payMana(gameData, payer, mana, payment);
             case PayXManaCost ignored -> throw new IllegalArgumentException(
                     "The X is chosen first, then the cost with it is paid (paidWith): " + cost);
-            case PayLifeCost life -> payLife(gameData, payer, fixedLife(life), payment);
+            case PayLifeCost life -> payLife(gameData, payer, life, payment);
             case DiscardCardTypeCost discard -> {
                 List<Integer> indices = discardableIndices(gameData, payerId, discard, payment.sourceCard());
                 if (indices.size() < discard.count() || discardLocked(gameData, payerId, payment)) {
@@ -891,13 +884,8 @@ public class ResolutionCostPaymentService {
                         .build());
                 yield Outcome.ASKING;
             }
-            case MillControllerCost mill -> {
-                if (gameData.playerDecks.getOrDefault(payerId, List.of()).size() < mill.count()) {
-                    yield Outcome.NOT_PAID;
-                }
-                graveyardService.resolveMillPlayer(gameData, payerId, mill.count());
-                yield afterImmediatePayment(gameData);
-            }
+            case MillControllerCost mill -> payThroughHandler(gameData, payer, mill, payment)
+                    ? afterImmediatePayment(gameData) : Outcome.NOT_PAID;
             case PutCounterOnSourceCost counter -> payCounterCost(gameData, payer, counter, payment, CostObjects.NONE)
                     ? afterImmediatePayment(gameData) : Outcome.NOT_PAID;
             case ReturnPermanentToHandCost toHand -> {
@@ -923,13 +911,8 @@ public class ResolutionCostPaymentService {
                                 HandToLibraryPlacement.TOP));
                 yield Outcome.ASKING;
             }
-            case LandDropCost ignored -> {
-                if (!hasLandDropLeft(gameData, payerId)) {
-                    yield Outcome.NOT_PAID;
-                }
-                gameData.payLandDrop(payerId);
-                yield Outcome.PAID;
-            }
+            case LandDropCost landDrop -> payThroughHandler(gameData, payer, landDrop, payment)
+                    ? Outcome.PAID : Outcome.NOT_PAID;
             case SacrificeCreaturesWithTotalPowerCost power -> {
                 if (!handlerCanPay(gameData, payerId, power, payment.sourceCard(), payment.entry())) {
                     yield Outcome.NOT_PAID;
@@ -969,13 +952,8 @@ public class ResolutionCostPaymentService {
                 }
                 yield afterImmediatePayment(gameData);
             }
-            case ExileTopCardOfLibraryCost exile -> {
-                if (!libraryExileSupport.hasAtLeast(gameData, payerId, exile.count())) {
-                    yield Outcome.NOT_PAID;
-                }
-                libraryExileSupport.exileTopCards(gameData, payerId, exile.count());
-                yield afterImmediatePayment(gameData);
-            }
+            case ExileTopCardOfLibraryCost exile -> payThroughHandler(gameData, payer, exile, payment)
+                    ? afterImmediatePayment(gameData) : Outcome.NOT_PAID;
             case OpponentGainsLifeCost life -> payToOpponents(gameData, payerId, life, life.payments(), payment);
             case GainControlOfPermanentsCost control -> {
                 if (gainControlCandidates(gameData, payerId, control).size() < control.count()) {
@@ -1556,14 +1534,6 @@ public class ResolutionCostPaymentService {
     }
 
 
-    /** The creatures {@code payerId} could sacrifice for a total-power ransom (CR 608.2d, 701.21a). */
-    /** Whether {@code playerId} could give up a land drop now ({D}): on their own turn, with one left. */
-    private boolean hasLandDropLeft(GameData gameData, UUID playerId) {
-        return playerId.equals(gameData.activePlayerId)
-                && gameData.landDropsUsedThisTurn(playerId)
-                < gameQueryService.getMaxLandsThisTurn(gameData, playerId);
-    }
-
     /**
      * Completes the evidence collected for a {@link CollectEvidenceCost} ransom: the chosen cards, whose total mana value
      * the choice checked, are exiled as one graveyard-leave batch and the evidence-collected event raised (CR 701.59a);
@@ -1980,18 +1950,14 @@ public class ResolutionCostPaymentService {
         entry.recordStep(StepKind.PAY_MANA, StepOutcome.ofManaPaid(payerId, spent));
     }
 
-    private Outcome payLife(GameData gameData, Player payer, int life, Payment payment) {
-        UUID payerId = payer.getId();
-        if (!canPayLife(gameData, payerId, life)) {
+    private Outcome payLife(GameData gameData, Player payer, PayLifeCost cost, Payment payment) {
+        CostContext context = sacrificeContext(gameData, payer, payment.sourceCard(), payment.entry());
+        PayLifeCostHandler handler = (PayLifeCostHandler) costHandlers().handlerFor(cost);
+        if (!handler.canPay(context, cost, 0)) {
             return Outcome.NOT_PAID;
         }
-        return payAskingDeathReplacementsFirst(gameData, payer, life, payment, () -> {
-            lifeSupport.applyLifePayment(gameData, payerId, life, payment.sourceCard().getName());
-            // "That many" after "you may pay life equal to …" reads the life paid (Madame Null, Power Broker).
-            if (payment.entry() != null) {
-                payment.entry().recordStep(StepKind.PAY_LIFE, StepOutcome.ofAmounts(Map.of(payerId, life)));
-            }
-        });
+        return payAskingDeathReplacementsFirst(gameData, payer, handler.amount(context, cost, 0), payment,
+                () -> handler.pay(context, cost, 0, CostObjects.NONE));
     }
 
     /**
@@ -2011,13 +1977,6 @@ public class ResolutionCostPaymentService {
             pay.run();
         }, replay);
         return stopped ? Outcome.ASKING : Outcome.PAID;
-    }
-
-    private static int fixedLife(PayLifeCost life) {
-        if (life.amount() instanceof Fixed fixed) {
-            return fixed.value();
-        }
-        throw new IllegalArgumentException("Read the life amount before paying it: " + life);
     }
 
     private static boolean causedByOpponent(UUID payerId, Payment payment) {

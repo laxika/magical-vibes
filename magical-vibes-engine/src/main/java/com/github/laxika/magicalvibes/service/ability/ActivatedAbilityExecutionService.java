@@ -146,6 +146,7 @@ import lombok.RequiredArgsConstructor;
 import com.github.laxika.magicalvibes.service.cost.CostContext;
 import com.github.laxika.magicalvibes.service.cost.CostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostObjects;
+import com.github.laxika.magicalvibes.service.cost.PayLifeCostHandler;
 import com.github.laxika.magicalvibes.service.cost.PaidCost;
 import com.github.laxika.magicalvibes.service.cost.PermanentSacrificePaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.SacrificeSelfCostHandler;
@@ -394,8 +395,9 @@ public class ActivatedAbilityExecutionService {
                 .map(PayLifeCost.class::cast)
                 .findFirst().orElse(null);
         if (payLifeCost != null) {
-            payments += amountEvaluationService.evaluateCost(
-                    gameData, payLifeCost.amount(), playerId, permanent, xValue) > 0 ? 1 : 0;
+            payments += ((PayLifeCostHandler) costHandlerRegistry.handlerFor(payLifeCost)).amount(
+                    CostContext.activation(gameData, new Player(playerId, gameData.playerIdToName.get(playerId)),
+                            permanent.getCard(), permanent.getId()), payLifeCost, xValue) > 0 ? 1 : 0;
         }
         Map<UUID, Integer> losses = new LinkedHashMap<>();
         losses.put(playerId, payments);
@@ -753,14 +755,9 @@ public class ActivatedAbilityExecutionService {
                 .filter(PayLifeCost.class::isInstance)
                 .map(PayLifeCost.class::cast)
                 .findFirst()
-                .ifPresent(payLifeCost -> {
-                    int amount = amountEvaluationService.evaluateCost(
-                            gameData, payLifeCost.amount(), playerId, permanent, costXValue);
-                    if (amount > 0) {
-                        lifeSupport.applyLifePayment(gameData, playerId, amount,
-                                GameText.of(FaceDownVisibility.ref(gameData, permanent)));
-                    }
-                });
+                .ifPresent(payLifeCost -> costHandlerRegistry.handlerFor(payLifeCost).pay(
+                        CostContext.activation(gameData, player, permanent.getCard(), permanent.getId()),
+                        payLifeCost, costXValue, CostObjects.NONE));
 
         abilityEffects.stream()
                 .filter(PayEnergyCost.class::isInstance)

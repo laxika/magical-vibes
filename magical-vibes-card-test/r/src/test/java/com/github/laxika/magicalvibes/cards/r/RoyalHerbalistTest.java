@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.cards.r;
 
+import com.github.laxika.magicalvibes.cards.l.LaeliaTheBladeReforged;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -13,7 +14,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed(RoyalHerbalist.class)
+@CardUsed({RoyalHerbalist.class, LaeliaTheBladeReforged.class})
 class RoyalHerbalistTest extends BaseCardTest {
 
     @Test
@@ -120,5 +121,18 @@ class RoyalHerbalistTest extends BaseCardTest {
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(lifeBefore + 2);
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(opponentLifeBefore);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A trigger the exiled top card causes waits above the ability")
+    void exileTriggerWaitsAboveTheAbility() {
+        harness.addToBattlefield(player1, new RoyalHerbalist());
+        harness.addToBattlefield(player1, new LaeliaTheBladeReforged());
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        harness.activateAbility(player1, 0, null, null);
+
+        assertThat(gd.stack).extracting(entry -> entry.getCard().getName())
+                .containsExactly("Royal Herbalist", "Laelia, the Blade Reforged");
     }
 }
