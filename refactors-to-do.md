@@ -96,6 +96,11 @@ ability with "Discard your hand" as a cost, with a "whenever you discard one or 
 migrate cost types in batches, most-duplicated first. Run only the touched test classes by FQCN. Don't commit.
 ```
 
+**Progress.** 74a: the hand-card costs (`DiscardHandCost`, `DiscardRandomCardCost`, `DiscardCardTypeCost`,
+`DiscardXCardsCost`, `ExileCardFromHandCost`, `PutCardFromHandOnTopOfLibraryCost`, `DiscardLastDrawnCardCost`) have
+handlers in `service/cost`; casts, activations and the resolution's discard-hand and random discard pay through them,
+each payment one discard event. The resolution's chosen discard still uses the shared discard prompt.
+
 ---
 
 ## 75. Activated abilities have a separate activation route per zone

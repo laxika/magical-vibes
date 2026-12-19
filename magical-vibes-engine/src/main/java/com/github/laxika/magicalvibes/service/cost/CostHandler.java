@@ -1,0 +1,48 @@
+package com.github.laxika.magicalvibes.service.cost;
+
+import com.github.laxika.magicalvibes.model.effect.CostEffect;
+
+/**
+ * Pays one type of cost, the same way whatever it is paid for: a spell's additional cost, an activated ability's cost
+ * or a cost a resolving effect asks for ({@link CostPurpose}). The handler owns the payment action, which is the action
+ * every payment of the cost takes (the zone move, its events, its replacements), and batches the events of a payment
+ * that moves several objects at once into the one event the rules see ("discard your hand" is one discard of all its
+ * cards). It never decides when the cost is paid, how its objects are chosen (announced with a cast, prompted one at a
+ * time, chosen unasked when there is no choice) or where the abilities its payment triggers wait: those belong to its
+ * caller, which defers them until the spell or ability is on the stack (CR 601.2i, 602.2i, 603.3).
+ *
+ * <p>Every handler is a Spring {@code @Component}; {@link CostHandlerRegistry} looks one up by the cost's class.
+ *
+ * @param <C> the cost record this handler pays
+ */
+public interface CostHandler<C extends CostEffect> {
+
+    /** The cost record this handler pays. */
+    Class<C> costType();
+
+    /**
+     * Whether {@code payer} could pay {@code cost} in full now, with the X it is paid for (CR 118.3); a cost that takes
+     * none of the objects it names (an empty hand discarded) can be paid.
+     */
+    boolean canPay(CostContext context, C cost, int xValue);
+
+    /**
+     * The objects that could be chosen to pay {@code cost}, every one of them, for the caller to offer, choose among or
+     * validate a choice against. A cost that chooses no object returns {@link CostObjects#NONE}.
+     */
+    CostObjects candidates(CostContext context, C cost, int xValue);
+
+    /**
+     * Checks that {@code objects} pay {@code cost} in full, before anything is paid (CR 601.2h): each object is a
+     * candidate, and there are as many as the cost takes.
+     *
+     * @throws IllegalStateException naming what is wrong with the choice
+     */
+    void validate(CostContext context, C cost, int xValue, CostObjects objects);
+
+    /**
+     * Pays {@code cost} with {@code objects}, which {@link #validate} accepted, and logs the payment. A cost that
+     * chooses its objects itself (at random, or all of them) ignores {@code objects}.
+     */
+    PaidCost pay(CostContext context, C cost, int xValue, CostObjects objects);
+}

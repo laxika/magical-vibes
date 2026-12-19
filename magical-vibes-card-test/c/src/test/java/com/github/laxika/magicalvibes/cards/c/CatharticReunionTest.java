@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.c;
 
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.cards.s.ScroungingSkyray;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.cards.b.BloodbraidElf;
@@ -18,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({CatharticReunion.class, Forest.class, Island.class, Mountain.class, BloodbraidElf.class})
+@CardUsed({CatharticReunion.class, Forest.class, Island.class, Mountain.class, BloodbraidElf.class, ScroungingSkyray.class})
 class CatharticReunionTest extends BaseCardTest {
 
     @Test
@@ -146,5 +149,21 @@ class CatharticReunionTest extends BaseCardTest {
 
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(first, second);
         assertThat(gd.playerHands.get(player1.getId())).contains(kept).hasSize(4);
+    }
+
+    @Test
+    @DisplayName("The two cards discarded for the cost are one discard, so a \"one or more cards\" ability triggers once")
+    void discardCostIsOneDiscardEvent() {
+        Permanent skyray = harness.addToBattlefieldAndReturn(player1, new ScroungingSkyray());
+        harness.setHand(player1, List.of(new CatharticReunion(), new Forest(), new Island(), new Mountain()));
+        harness.setLibrary(player1, List.of(new Forest(), new Forest(), new Forest()));
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+        harness.addMana(player1, ManaColor.RED, 1);
+
+        harness.castSorceryWithDiscards(player1, 0, 0, (java.util.UUID) null, List.of(1, 2));
+
+        assertThat(gd.stack).filteredOn(entry -> skyray.getId().equals(entry.getSourcePermanentId())).hasSize(1);
+        resolveAllTriggers();
+        assertThat(skyray.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
 }

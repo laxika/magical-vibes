@@ -67,6 +67,11 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.GraveyardReturnSup
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.DamageFromSourceCost;
+import com.github.laxika.magicalvibes.service.cost.CostContext;
+import com.github.laxika.magicalvibes.service.cost.CostHandler;
+import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
+import com.github.laxika.magicalvibes.service.cost.CostObjects;
+import com.github.laxika.magicalvibes.service.cost.HandCardPaymentSupport;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardHandCost;
@@ -103,7 +108,6 @@ import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalServic
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.DiscardHandEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PlayerInteractionSupport;
@@ -140,11 +144,12 @@ import org.springframework.stereotype.Component;
  *   {@link #mostXPayable} bounds the question.</li>
  *   <li>{@link PayLifeCost} with a fixed amount: losing that life ({@link LifeSupport#applyLifePayment}, CR 119.4), only
  *   while the payer can lose life (CR 119.8, {@link #canPayLife}), recorded as the entry's {@code PAY_LIFE} step.</li>
- *   <li>{@link DiscardCardTypeCost} and {@link DiscardRandomCardCost}: the shared discard prompt or random discard, so
- *   madness and "whenever a player discards" see it; caused by the source's controller's ability when the payer is
- *   another player (CR 701.9); paid as a cost ({@link GameData#discardPaidAsCost}), so Library of Leng's "if an effect
- *   causes you to discard" doesn't apply. Not payable to an opponent's spell or ability that can't cause the payer to
- *   discard (Tamiyo, Collector of Tales' ruling).</li>
+ *   <li>{@link DiscardCardTypeCost}: the shared discard prompt, so madness and "whenever a player discards" see it;
+ *   caused by the source's controller's ability when the payer is another player (CR 701.9); paid as a cost
+ *   ({@link GameData#discardPaidAsCost}), so Library of Leng's "if an effect causes you to discard" doesn't apply.
+ *   {@link DiscardRandomCardCost}: its {@code CostHandler}, which discards the cards as one event, caused and
+ *   untouched by Library of Leng the same way. Neither is payable to an opponent's spell or ability that can't cause
+ *   the payer to discard (Tamiyo, Collector of Tales' ruling).</li>
  *   <li>{@link SacrificePermanentCost} of one permanent: the shared sacrifice choice, through the sacrifice action (sacrifice triggers,
  *   death replacements); the one permanent that could be sacrificed is sacrificed unasked (CR 608.2d), unless its
  *   move to the graveyard has a death replacement question, which its pick's completion asks first (CR 616.1). The
@@ -152,8 +157,8 @@ import org.springframework.stereotype.Component;
  *   <li>{@link SacrificePermanentCost} of several permanents: exactly that many chosen permanents, sacrificed together with their
  *   death replacements asked first (CR 616.1); when only that many could be sacrificed and none has a death
  *   replacement question, they are sacrificed together unasked (CR 608.2d).</li>
- *   <li>{@link DiscardHandCost}: the discard-hand action, caused like the other discards (CR 118.12a); payable with
- *   an empty hand, but not under that lock.</li>
+ *   <li>{@link DiscardHandCost}: its {@code CostHandler}, one discard event, caused like the other discards
+ *   (CR 118.12a); payable with an empty hand, but not under that lock.</li>
  *   <li>{@link PutCounterOnControlledCreatureCost#blight} with a fixed count: the payer puts the -1/-1 counters on one
  *   creature they control that can get them (CR 701.68a, 701.68b), through the counter action and its replacements,
  *   on the resolving entry.</li>
@@ -291,6 +296,13 @@ public class ResolutionCostPaymentService {
     @Autowired
     @Lazy
     private PredicateEvaluationService predicateEvaluationService;
+    /**
+     * The handlers that pay this service's hand-card costs: Spring's registry, or (for an instance built outside
+     * Spring) handlers that only answer whether a cost can be paid ({@link #costHandlers()}).
+     */
+    @Autowired(required = false)
+    @Lazy
+    private CostHandlerRegistry costHandlerRegistry;
     @Autowired
     @Lazy
     private PlayerInputService playerInputService;
@@ -318,9 +330,6 @@ public class ResolutionCostPaymentService {
     @Autowired
     @Lazy
     private ExileService exileService;
-    @Autowired
-    @Lazy
-    private DiscardHandEffectHandler discardHandEffectHandler;
     @Autowired
     @Lazy
     private DamageSupport damageSupport;
@@ -394,16 +403,14 @@ public class ResolutionCostPaymentService {
             case PayXManaCost xCost -> maximumX(xCost) >= 1
                     && lifeForMana(gameData, payerId, paidWith(xCost, 1), true) >= 0;
             case PayLifeCost life -> canPayLife(gameData, payerId, fixedLife(life));
-            case DiscardCardTypeCost discard -> canDiscardFor(gameData, payerId, entry)
-                    && discardableIndices(gameData, payerId, discard, sourceCard).size() >= discard.count();
-            case DiscardRandomCardCost discard -> canDiscardFor(gameData, payerId, entry)
-                    && handSize(gameData, payerId) >= discard.count();
+            case DiscardCardTypeCost discard -> handlerCanPay(gameData, payerId, discard, sourceCard, entry);
+            case DiscardRandomCardCost discard -> handlerCanPay(gameData, payerId, discard, sourceCard, entry);
             case SacrificePermanentCost sacrifice when !sacrifice.exactCount() -> throw new IllegalStateException(
                     "A sacrifice count form is paid as a spell or activation cost only: " + sacrifice.form());
             case SacrificePermanentCost sacrifice ->
                     sacrificeCandidates(gameData, payerId, sacrifice.filter(), sacrifice.excludeSource(), entry).size()
                             >= sacrifice.count();
-            case DiscardHandCost ignored -> canDiscardFor(gameData, payerId, entry);
+            case DiscardHandCost discard -> handlerCanPay(gameData, payerId, discard, sourceCard, entry);
             case PutCounterOnControlledCreatureCost ignored -> !blightCandidates(gameData, payerId).isEmpty();
             case CollectEvidenceCost evidence -> graveyardManaValue(gameData, payerId) >= evidence.minimumManaValue();
             case ExileCardsFromGraveyardCost exile when exile.allForm() -> true;
@@ -612,16 +619,8 @@ public class ResolutionCostPaymentService {
                 yield Outcome.ASKING;
             }
             case DiscardRandomCardCost discard -> {
-                if (handSize(gameData, payerId) < discard.count() || discardLocked(gameData, payerId, payment)) {
+                if (!payThroughHandler(gameData, payer, discard, payment)) {
                     yield Outcome.NOT_PAID;
-                }
-                gameData.discardCausedByOpponent = causedByOpponent(payerId, payment);
-                gameData.discardPaidAsCost = true;
-                try {
-                    playerInteractionSupport.resolveRandomDiscardCards(gameData, payerId,
-                            payment.sourceCard().getName(), discard.count());
-                } finally {
-                    gameData.discardPaidAsCost = false;
                 }
                 yield Outcome.PAID;
             }
@@ -674,11 +673,10 @@ public class ResolutionCostPaymentService {
                 playerInputService.beginPermanentChoice(gameData, payerId, candidates, sacrificePrompt(sacrifice));
                 yield Outcome.ASKING;
             }
-            case DiscardHandCost ignored -> {
-                if (discardLocked(gameData, payerId, payment)) {
+            case DiscardHandCost discard -> {
+                if (!payThroughHandler(gameData, payer, discard, payment)) {
                     yield Outcome.NOT_PAID;
                 }
-                discardHand(gameData, payerId, payment);
                 yield afterImmediatePayment(gameData);
             }
             case PutCounterOnControlledCreatureCost blight -> {
@@ -1715,32 +1713,45 @@ public class ResolutionCostPaymentService {
     }
 
     /**
-     * {@code payerId} discards their hand through the discard-hand action (madness, "whenever a player discards"),
-     * caused by the spell or ability that asks for the payment: "[do something] unless [a player does something
-     * else]" is that spell or ability offering the payer the choice (CR 118.12a), so a hand discarded to an opponent's
-     * Perplex is discarded by a spell that opponent controls (Obstinate Baloth, Wilt-Leaf Liege).
+     * Pays a hand-card cost for {@code payer} through its {@link CostHandler}, caused by the spell or ability that
+     * asks for the payment: "[do something] unless [a player does something else]" is that spell or ability offering
+     * the payer the choice (CR 118.12a), so a hand discarded to an opponent's Perplex is discarded by a spell that
+     * opponent controls (Obstinate Baloth, Wilt-Leaf Liege). False, paying nothing, when it can't be paid.
      */
-    private void discardHand(GameData gameData, UUID payerId, Payment payment) {
-        Card sourceCard = payment.sourceCard();
-        UUID causeControllerId = payment.sourceControllerId() == null ? payerId : payment.sourceControllerId();
-        gameData.discardPaidAsCost = true;
-        try {
-            discardHandEffectHandler.discardHand(gameData, payerId, causeControllerId, sourceCard.getName());
-        } finally {
-            gameData.discardPaidAsCost = false;
+    private <C extends CostEffect> boolean payThroughHandler(GameData gameData, Player payer, C cost,
+                                                             Payment payment) {
+        CostContext context = CostContext.resolution(gameData, payer, payment.sourceCard(),
+                payment.sourceControllerId());
+        CostHandler<C> handler = costHandlers().handlerFor(cost);
+        if (!handler.canPay(context, cost, 0)) {
+            return false;
         }
+        handler.pay(context, cost, 0, CostObjects.NONE);
+        return true;
+    }
+
+    /** Whether {@code payerId} could pay {@code cost}, asked for by {@code entry}, through its {@link CostHandler}. */
+    private <C extends CostEffect> boolean handlerCanPay(GameData gameData, UUID payerId, C cost, Card sourceCard,
+                                                         StackEntry entry) {
+        return costHandlers().handlerFor(cost).canPay(resolutionContext(gameData, payerId, sourceCard, entry), cost, 0);
+    }
+
+    private static CostContext resolutionContext(GameData gameData, UUID payerId, Card sourceCard, StackEntry entry) {
+        return CostContext.resolution(gameData, new Player(payerId, gameData.playerIdToName.get(payerId)), sourceCard,
+                entry == null ? null : entry.getControllerId());
+    }
+
+    private CostHandlerRegistry costHandlers() {
+        if (costHandlerRegistry == null) {
+            costHandlerRegistry = HandCardPaymentSupport.queryHandlers(predicateEvaluationService, gameQueryService);
+        }
+        return costHandlerRegistry;
     }
 
     /**
-     * Whether a discard paid for the payment {@code entry} asks for could be made: not while the entry's controller is
-     * an opponent of {@code payerId} whose spells and abilities can't cause them to discard, as the payer can't take
-     * an option to discard such a spell or ability gives them (Tamiyo, Collector of Tales' ruling).
+     * Whether a discard paid for {@code payment} can't be made: its source's controller is an opponent of
+     * {@code payerId} whose spells and abilities can't cause them to discard (Tamiyo, Collector of Tales' ruling).
      */
-    private boolean canDiscardFor(GameData gameData, UUID payerId, StackEntry entry) {
-        return entry == null || !discardLocked(gameData, payerId, entry.getControllerId());
-    }
-
-    /** {@link #canDiscardFor}'s lock for {@code payment}: the discard can't be paid at all. */
     private boolean discardLocked(GameData gameData, UUID payerId, Payment payment) {
         return discardLocked(gameData, payerId, payment.sourceControllerId());
     }
@@ -2140,14 +2151,12 @@ public class ResolutionCostPaymentService {
 
     private List<Integer> discardableIndices(GameData gameData, UUID payerId, DiscardCardTypeCost discard,
                                              Card sourceCard) {
-        List<Card> hand = gameData.playerHands.get(payerId);
+        List<Card> hand = gameData.playerHands.getOrDefault(payerId, List.of());
+        List<Card> candidates = costHandlers().handlerFor(discard)
+                .candidates(resolutionContext(gameData, payerId, sourceCard, null), discard, 0).handCards();
         List<Integer> indices = new ArrayList<>();
-        if (hand == null) {
-            return indices;
-        }
         for (int i = 0; i < hand.size(); i++) {
-            if (discard.predicate() == null || predicateEvaluationService.matchesCardPredicate(
-                    hand.get(i), discard.predicate(), sourceCard == null ? null : sourceCard.getId(), gameData, payerId)) {
+            if (candidates.contains(hand.get(i))) {
                 indices.add(i);
             }
         }

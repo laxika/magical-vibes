@@ -1,5 +1,12 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.service.cost.CostContext;
+import com.github.laxika.magicalvibes.service.cost.CostHandler;
+import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
+import com.github.laxika.magicalvibes.service.cost.CostObjects;
+import com.github.laxika.magicalvibes.service.cost.HandCardPaymentSupport;
+import com.github.laxika.magicalvibes.service.cost.PaidCost;
+import com.github.laxika.magicalvibes.model.effect.DiscardHandCost;
 import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.AnyManaSpending;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -320,6 +327,8 @@ public class SpellCastingService {
     private final com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService conditionEvaluationService;
 
     private final AdditionalSpellCostService additionalSpellCostService;
+    private final CostHandlerRegistry costHandlerRegistry;
+    private final HandCardPaymentSupport handCardPaymentSupport;
 
     private final CastCosts castCosts;
 
@@ -616,30 +625,15 @@ public class SpellCastingService {
      * Pays a spell's "as an additional cost to cast this spell, discard a card" cost
      * (e.g. Seize the Spoils). {@code discardHandCardIndex} is the index into the caster's hand
      * as it was <em>before</em> the spell left the hand (i.e. the index the caller/UI sees), so it
-     * is adjusted for the already-removed spell at {@code spellCardIndex}. The chosen card must
-     * match the cost's predicate and cannot be the spell being cast. Fires discard triggers.
+     * is adjusted for the already-removed spell at {@code spellCardIndex}. The discarded card is
+     * remembered for a kicker's "the discarded card" ({@link #stampKickerDiscardedCard}).
      */
     private void payDiscardCost(GameData gameData, Player player, Card card, DiscardCardTypeCost cost,
                                 Integer discardHandCardIndex, int spellCardIndex) {
         if (cost == null) return;
         int effectiveIndex = additionalSpellCostService.validateDiscardCost(gameData, player, card, cost, discardHandCardIndex, spellCardIndex);
-        UUID playerId = player.getId();
-        List<Card> hand = gameData.playerHands.get(playerId);
-        Card toDiscard = hand.get(effectiveIndex);
-        hand.remove(effectiveIndex);
-        graveyardService.discardCard(gameData, playerId, toDiscard, false);
-        if (cost.imprintOnSource()) {
-            gameData.setImprintedCard(card, toDiscard);
-        }
-        gameData.pendingDiscardedCostCards.put(card.getId(), toDiscard);
-        gameLogService.append(gameData, GameLog.builder()
-                .text(player.getUsername() + " discards ")
-                .card(toDiscard)
-                .text(" to cast ")
-                .card(card)
-                .text(".")
-                .build());
-        gameData.discarded(playerId, toDiscard);
+        PaidCost paid = payHandCardCost(gameData, player, card, cost, 0, List.of(effectiveIndex));
+        gameData.pendingDiscardedCostCards.put(card.getId(), paid.lastCard());
     }
 
     /**
@@ -712,28 +706,23 @@ public class SpellCastingService {
         return revealedPower == null ? 0 : Math.max(0, revealedPower);
     }
 
-    /** Pays a fixed-count discard additional cast cost, removing the selected cards from highest index first. */
+    /** Pays a fixed-count discard additional cast cost, its cards discarded as one discard event. */
     private void payDiscardCardsCost(GameData gameData, Player player, Card card, DiscardCardTypeCost cost,
                                      List<Integer> discardHandCardIndices, int spellCardIndex) {
-        List<Integer> effectiveIndices = new ArrayList<>(
-                additionalSpellCostService.validateDiscardCardsCost(
-                        gameData, player, card, cost, discardHandCardIndices, spellCardIndex));
-        effectiveIndices.sort(java.util.Collections.reverseOrder());
-        UUID playerId = player.getId();
-        List<Card> hand = gameData.playerHands.get(playerId);
-        for (int effectiveIndex : effectiveIndices) {
-            Card toDiscard = hand.get(effectiveIndex);
-            hand.remove(effectiveIndex);
-            graveyardService.discardCard(gameData, playerId, toDiscard, false);
-            gameLogService.append(gameData, GameLog.builder()
-                    .text(player.getUsername() + " discards ")
-                    .card(toDiscard)
-                    .text(" to cast ")
-                    .card(card)
-                    .text(".")
-                    .build());
-            gameData.discarded(playerId, toDiscard);
-        }
+        payHandCardCost(gameData, player, card, cost, 0, additionalSpellCostService.validateDiscardCardsCost(
+                gameData, player, card, cost, discardHandCardIndices, spellCardIndex));
+    }
+
+    /**
+     * Pays a hand-card cost of {@code card}'s cast through its {@link CostHandler} with the cards at {@code
+     * effectiveIndices} of the hand (the spell already removed), which its validator returned.
+     */
+    private <C extends CostEffect> PaidCost payHandCardCost(GameData gameData, Player player, Card card, C cost,
+                                                            int xValue, List<Integer> effectiveIndices) {
+        List<Card> hand = gameData.playerHands.getOrDefault(player.getId(), List.of());
+        List<Card> cards = effectiveIndices.stream().map(hand::get).toList();
+        return costHandlerRegistry.handlerFor(cost).pay(CostContext.spellCast(gameData, player, card), cost, xValue,
+                CostObjects.handCards(cards));
     }
 
     /** Pays the optional additional cost that exiles selected matching cards from hand. */
@@ -741,23 +730,9 @@ public class SpellCastingService {
             GameData gameData, Player player, Card card, ExileCardFromHandCost cost,
             List<Integer> exileHandCardIndices, int spellCardIndex) {
         if (cost == null) return;
-        List<Integer> effectiveIndices = new ArrayList<>(
+        payHandCardCost(gameData, player, card, cost, 0,
                 additionalSpellCostService.validateExileAnyNumberOfCardsFromHandCost(
                         gameData, player, card, cost, exileHandCardIndices, spellCardIndex));
-        effectiveIndices.sort(java.util.Collections.reverseOrder());
-        UUID playerId = player.getId();
-        List<Card> hand = gameData.playerHands.get(playerId);
-        for (int effectiveIndex : effectiveIndices) {
-            Card toExile = hand.remove(effectiveIndex);
-            gameData.addToExile(playerId, toExile);
-            gameLogService.append(gameData, GameLog.builder()
-                    .text(player.getUsername() + " exiles ")
-                    .card(toExile)
-                    .text(" from hand to cast ")
-                    .card(card)
-                    .text(".")
-                    .build());
-        }
     }
 
     /** Pays the optional additional cost that exiles selected matching cards from graveyard. */
@@ -790,117 +765,37 @@ public class SpellCastingService {
         }
     }
 
-    /** Pays a spell's random-discard additional cast cost (e.g. Sonic Burst). */
+    /** Pays a spell's random-discard additional cast cost (e.g. Sonic Burst), every card of it in one discard event. */
     private void payRandomDiscardCost(GameData gameData, Player player, Card card, DiscardRandomCardCost cost) {
         if (cost == null) return;
-        additionalSpellCostService.validateRandomDiscardCost(gameData, player, card);
-        UUID playerId = player.getId();
-        List<Card> hand = gameData.playerHands.get(playerId);
-        List<Card> eligibleCards = hand.stream()
-                .filter(candidate -> !candidate.getId().equals(card.getId()))
-                .toList();
-        Card discarded = eligibleCards.get(ThreadLocalRandom.current().nextInt(eligibleCards.size()));
-        hand.remove(discarded);
-        graveyardService.discardCard(gameData, playerId, discarded, false);
-        gameData.discardCausedByOpponent = false;
-        gameLogService.append(gameData, GameLog.builder()
-                .text(player.getUsername() + " discards ")
-                .card(discarded)
-                .text(" at random to cast ")
-                .card(card)
-                .text(".")
-                .build());
-        gameData.discarded(playerId, discarded);
+        additionalSpellCostService.validateRandomDiscardCost(gameData, player, card, cost);
+        payHandCardCost(gameData, player, card, cost, 0, List.of());
     }
 
     /**
-     * Pays the "discard X cards" additional cast cost (Abandon Hope) for the announced X. Discards
-     * highest post-removal hand indices first so earlier removals do not shift later ones; legality
-     * is re-checked by {@code AdditionalSpellCostService.validateDiscardXCardsCost}, which the cast
-     * path already ran before any cost was consumed.
+     * Pays the "discard X cards" additional cast cost (Abandon Hope) for the announced X, as one discard event, and
+     * returns the discarded cards' total mana value when the cost tracks it, else 0; legality is re-checked by
+     * {@code AdditionalSpellCostService.validateDiscardXCardsCost}, which the cast path already ran before any cost was
+     * consumed.
      */
     private int payDiscardXCardsCost(GameData gameData, Player player, Card card, DiscardXCardsCost cost,
                                      int announcedX, List<Integer> discardHandCardIndices, int spellCardIndex) {
-        if (cost.randomSelection()) {
-            additionalSpellCostService.validateDiscardXCardsCost(
-                    gameData, player, card, cost, announcedX, List.of(), spellCardIndex);
-            UUID playerId = player.getId();
-            List<Card> hand = gameData.playerHands.get(playerId);
-            int discardedManaValue = 0;
-            for (int i = 0; i < announcedX; i++) {
-                List<Card> eligibleCards = hand.stream()
-                        .filter(candidate -> !candidate.getId().equals(card.getId()))
-                        .filter(candidate -> cost.predicate() == null
-                                || predicateEvaluationService.matchesCardPredicate(
-                                candidate, cost.predicate(), candidate.getId(), gameData))
-                        .toList();
-                Card toDiscard = eligibleCards.get(ThreadLocalRandom.current().nextInt(eligibleCards.size()));
-                discardedManaValue += gameData.manaValueOf(toDiscard);
-                hand.remove(toDiscard);
-                graveyardService.discardCard(gameData, playerId, toDiscard, false);
-                gameData.discardCausedByOpponent = false;
-                gameLogService.append(gameData, GameLog.builder()
-                        .text(player.getUsername() + " discards ")
-                        .card(toDiscard)
-                        .text(" at random to cast ")
-                        .card(card)
-                        .text(".")
-                        .build());
-                gameData.discarded(playerId, toDiscard);
-            }
-            return cost.trackManaValue() ? discardedManaValue : 0;
-        }
-        List<Integer> effectiveIndices = new ArrayList<>(
-                additionalSpellCostService.validateDiscardXCardsCost(
-                        gameData, player, card, cost, announcedX, discardHandCardIndices, spellCardIndex));
-        effectiveIndices.sort(java.util.Collections.reverseOrder());
-        UUID playerId = player.getId();
-        List<Card> hand = gameData.playerHands.get(playerId);
-        int discardedManaValue = 0;
-        for (int effectiveIndex : effectiveIndices) {
-            Card toDiscard = hand.get(effectiveIndex);
-            discardedManaValue += gameData.manaValueOf(toDiscard);
-            hand.remove(effectiveIndex);
-            graveyardService.discardCard(gameData, playerId, toDiscard, false);
-            gameLogService.append(gameData, GameLog.builder()
-                    .text(player.getUsername() + " discards ")
-                    .card(toDiscard)
-                    .text(" to cast ")
-                    .card(card)
-                    .text(".")
-                    .build());
-            gameData.discarded(playerId, toDiscard);
-        }
-        return cost.trackManaValue() ? discardedManaValue : 0;
+        List<Integer> effectiveIndices = additionalSpellCostService.validateDiscardXCardsCost(
+                gameData, player, card, cost, announcedX, discardHandCardIndices, spellCardIndex);
+        PaidCost paid = payHandCardCost(gameData, player, card, cost, announcedX, effectiveIndices);
+        return paid.xValue() != null ? paid.xValue() : 0;
     }
 
-    /**
-     * Pays escalate's discard-per-extra-mode cost. Discards highest post-removal hand indices
-     * first so earlier removals do not shift later ones.
-     */
+    /** Pays escalate's discard-per-extra-mode cost, its cards discarded as one discard event. */
     private void payEscalateDiscardCost(GameData gameData, Player player, Card card, EscalateCost cost,
                                         int modesChosen, List<Integer> discardHandCardIndices, int spellCardIndex) {
         if (cost == null || !cost.discards()) return;
-        List<Integer> effectiveIndices = new ArrayList<>(
-                additionalSpellCostService.validateEscalateDiscardCost(
-                        gameData, player, card, cost, modesChosen, discardHandCardIndices, spellCardIndex));
-        effectiveIndices.sort(java.util.Collections.reverseOrder());
-        UUID playerId = player.getId();
-        List<Card> hand = gameData.playerHands.get(playerId);
-        for (int effectiveIndex : effectiveIndices) {
-            Card toDiscard = hand.get(effectiveIndex);
-            hand.remove(effectiveIndex);
-            // A cost isn't an effect: Library of Leng doesn't apply to it.
-            graveyardService.discardCard(gameData, playerId, toDiscard, false);
-            gameLogService.append(gameData, GameLog.builder()
-                    .text(player.getUsername() + " discards ")
-                    .card(toDiscard)
-                    .text(" to " + cost.verb() + " ")
-                    .card(card)
-                    .text(".")
-                    .build());
-            gameData.discarded(playerId, toDiscard);
-        }
+        List<Integer> effectiveIndices = additionalSpellCostService.validateEscalateDiscardCost(
+                gameData, player, card, cost, modesChosen, discardHandCardIndices, spellCardIndex);
+        List<Card> hand = gameData.playerHands.get(player.getId());
+        handCardPaymentSupport.discard(CostContext.spellCast(gameData, player, card),
+                effectiveIndices.stream().map(hand::get).toList(),
+                line -> line.text(" to " + cost.verb() + " ").card(card).text("."));
     }
 
     /**
@@ -2829,18 +2724,9 @@ public class SpellCastingService {
                                     DiscardCardTypeCost cost, Integer discardHandCardIndex) {
         int effectiveIndex = additionalSpellCostService.validateDiscardCost(
                 gameData, player, card, cost, discardHandCardIndex, -1);
-        UUID playerId = player.getId();
-        List<Card> hand = gameData.playerHands.get(playerId);
-        Card toDiscard = hand.remove(effectiveIndex);
-        graveyardService.discardCard(gameData, playerId, toDiscard, false);
-        gameLogService.append(gameData, GameLog.builder()
-                .text(player.getUsername() + " discards ")
-                .card(toDiscard)
-                .text(" to turn ")
-                .card(card)
-                .text(" face up.")
-                .build());
-        gameData.discarded(playerId, toDiscard);
+        handCardPaymentSupport.discard(CostContext.spellCast(gameData, player, card),
+                List.of(gameData.playerHands.get(player.getId()).get(effectiveIndex)),
+                line -> line.text(" to turn ").card(card).text(" face up."));
     }
 
     /**
@@ -7063,12 +6949,6 @@ public class SpellCastingService {
         }
     }
 
-    /** Pays a queued free cast's sacrifice using the same validation and snapshots as a hand cast. */
-    public void paySacrificeCostForFreeCast(GameData gameData, StackEntry entry, UUID sacrificePermanentId) {
-        payAdditionalCostsForFreeCast(gameData, entry, new AdditionalSpellCostService.CostSelection(
-                sacrificePermanentId, null, null, -1));
-    }
-
     /**
      * Records each convoking creature's card on the spell so that effects resolving after a
      * convoker has left the battlefield can still read its creature types (last-known information).
@@ -7083,68 +6963,6 @@ public class SpellCastingService {
                 entry.rememberLastKnownPermanentCard(convokerId, convoker.getCard());
             }
         }
-    }
-
-    /** Pays a prepared free cast's required costs without charging its printed mana cost. */
-    public void payAdditionalCostsForFreeCast(GameData gameData, StackEntry entry,
-                                             AdditionalSpellCostService.CostSelection selection) {
-        Player player = new Player(entry.getControllerId(), gameData.playerIdToName.get(entry.getControllerId()));
-        List<CardEffect> effects = new ArrayList<>(entry.getEffectsToResolve());
-        AdditionalSpellCostService.ExtractedCosts costs = additionalSpellCostService.extractAndRemove(effects);
-        AdditionalSpellCostService.ExtractedCosts chosen =
-                additionalSpellCostService.withChosenAlternative(costs, selection, entry.getCard());
-        if (chosen.additionalManaCost() != null
-                && entry.getEffectsToResolve().stream().filter(CostEffect.class::isInstance).count() == 1) {
-            // The spell's mana cost isn't paid, so only the alternative's own mana is spent (CR 601.2f).
-            ManaPool pool = gameData.playerManaPools.get(entry.getControllerId());
-            ManaCost alternativeMana = new ManaCost(chosen.additionalManaCost().manaCost());
-            if (!alternativeMana.canPay(pool, spellContext(gameData, entry.getControllerId(), entry.getCard()), 0)) {
-                throw new NotEnoughManaException("Not enough mana to pay the additional cost");
-            }
-        } else {
-            additionalSpellCostService.validateAll(gameData, player, entry.getCard(), costs, selection, entry.getXValue());
-        }
-        AdditionalCostPayment payment = payAdditionalCosts(
-                gameData, player, entry.getCard(), costs, selection, entry.getXValue());
-        entry.setXValue(payment.resolvedXValue());
-        entry.replaceEffectsToResolve(effects);
-        stampSacrificedCostSnapshot(entry, payment);
-        if (payment.sacrificedCardSnapshot() != null) entry.setSacrificedCard(payment.sacrificedCardSnapshot());
-    }
-
-    private AdditionalCostPayment payAdditionalCosts(GameData gameData, Player player, Card card,
-                                                     AdditionalSpellCostService.ExtractedCosts costs,
-                                                     AdditionalSpellCostService.CostSelection selection,
-                                                     int resolvedXValue) {
-        return payAdditionalCosts(gameData, player, card, costs, selection, resolvedXValue, null,
-                resolvedXValue);
-    }
-
-    private AdditionalCostPayment payAdditionalCosts(GameData gameData, Player player, Card card,
-                                                     AdditionalSpellCostService.ExtractedCosts costs,
-                                                     AdditionalSpellCostService.CostSelection selection,
-                                                     int resolvedXValue, ManaPool preManaPaymentPool) {
-        return payAdditionalCosts(gameData, player, card, costs, selection, resolvedXValue,
-                preManaPaymentPool, resolvedXValue);
-    }
-
-    private AdditionalCostPayment payAdditionalCosts(GameData gameData, Player player, Card card,
-                                                     AdditionalSpellCostService.ExtractedCosts costs,
-                                                     AdditionalSpellCostService.CostSelection selection,
-                                                     int resolvedXValue, ManaPool preManaPaymentPool,
-                                                     int announcedXValue) {
-        return payAdditionalCosts(gameData, player, card, costs, selection, resolvedXValue,
-                preManaPaymentPool, announcedXValue, null);
-    }
-
-    private AdditionalCostPayment payAdditionalCosts(GameData gameData, Player player, Card card,
-                                                     AdditionalSpellCostService.ExtractedCosts costs,
-                                                     AdditionalSpellCostService.CostSelection selection,
-                                                     int resolvedXValue, ManaPool preManaPaymentPool,
-                                                     int announcedXValue,
-                                                     Integer collectEvidenceMinimumManaValue) {
-        return payAdditionalCosts(gameData, player, card, costs, selection, resolvedXValue,
-                preManaPaymentPool, announcedXValue, collectEvidenceMinimumManaValue, false);
     }
 
     /**
@@ -7383,47 +7201,6 @@ public class SpellCastingService {
                 .text(".")
                 .build());
         return new BeheldCardPayment(beheldCard, ownerId);
-    }
-
-    /** Lists the matching battlefield and hand objects available for a prepared behold cost. */
-    public List<UUID> beholdCostCandidates(GameData gameData, StackEntry entry) {
-        BeholdAndExileCost cost = entry.getEffectsToResolve().stream()
-                .filter(BeholdAndExileCost.class::isInstance).map(BeholdAndExileCost.class::cast)
-                .findFirst().orElseThrow();
-        List<UUID> candidates = new ArrayList<>();
-        gameData.playerBattlefields.getOrDefault(entry.getControllerId(), List.of()).stream()
-                .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(gameData, permanent,
-                        new com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate(cost.subtype())))
-                .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
-                .map(Permanent::getId).forEach(candidates::add);
-        gameData.playerHands.getOrDefault(entry.getControllerId(), List.of()).stream()
-                .filter(card -> predicateEvaluationService.matchesCardPredicate(card,
-                        new com.github.laxika.magicalvibes.model.filter.CardSubtypePredicate(cost.subtype()), card.getId(), gameData))
-                .map(Card::getId).forEach(candidates::add);
-        return candidates;
-    }
-
-    /** Pays a prepared spell's behold cost and preserves the exiled card for its abilities. */
-    public void payBeholdCostForPreparedCast(GameData gameData, StackEntry entry, UUID chosenId) {
-        BeholdAndExileCost cost = entry.getEffectsToResolve().stream()
-                .filter(BeholdAndExileCost.class::isInstance).map(BeholdAndExileCost.class::cast)
-                .findFirst().orElseThrow();
-        Permanent chosenPermanent = gameQueryService.findPermanentById(gameData, chosenId);
-        Integer handIndex = null;
-        if (chosenPermanent == null) {
-            List<Card> hand = gameData.playerHands.getOrDefault(entry.getControllerId(), List.of());
-            for (int i = 0; i < hand.size(); i++) {
-                if (hand.get(i).getId().equals(chosenId)) { handIndex = i; break; }
-            }
-        }
-        var selection = new AdditionalSpellCostService.CostSelection(null, null, null, null,
-                0, -1, List.of(), chosenPermanent != null ? chosenId : null, handIndex);
-        Player controller = new Player(entry.getControllerId(), gameData.playerIdToName.get(entry.getControllerId()));
-        BeheldCardPayment payment = payBeholdCost(gameData, controller, entry.getCard(), cost, selection);
-        entry.setBeheldCard(payment.card());
-        entry.setBeheldCardOwnerId(payment.ownerId());
-        entry.replaceEffectsToResolve(entry.getEffectsToResolve().stream()
-                .filter(effect -> !(effect instanceof BeholdAndExileCost)).toList());
     }
 
     /**
@@ -9323,24 +9100,9 @@ public class SpellCastingService {
     }
 
     private void payDiscardHandCost(GameData gameData, Player player, Card sourceCard) {
-        UUID playerId = player.getId();
-        List<Card> hand = gameData.playerHands.get(playerId);
-        if (hand == null || hand.isEmpty()) {
-            return;
-        }
-        List<Card> discarded = new ArrayList<>(hand);
-        hand.clear();
-        gameData.discardCausedByOpponent = false;
-        gameData.beginDiscardEvent(playerId);
-        for (Card discardedCard : discarded) {
-            graveyardService.discardCard(gameData, playerId, discardedCard, false);
-            gameData.discarded(playerId, discardedCard);
-        }
-        gameData.finishDiscardEvent();
-        gameLogService.append(gameData, GameLog.text(
-                player.getUsername() + " discards their hand (" + discarded.size()
-                        + " card" + (discarded.size() != 1 ? "s" : "") + ") to cast "
-                        + sourceCard.getName() + "."));
+        DiscardHandCost cost = new DiscardHandCost();
+        costHandlerRegistry.handlerFor(cost).pay(CostContext.spellCast(gameData, player, sourceCard), cost, 0,
+                CostObjects.NONE);
     }
 
     /** Pays a forage (CR 701.61a): the Food the selection names, else the three graveyard cards it names. */
@@ -14677,26 +14439,17 @@ public class SpellCastingService {
     }
 
     private void payRandomBuybackDiscardCost(GameData gameData, Player player, Card card, int count) {
-        UUID playerId = player.getId();
-        List<Card> hand = gameData.playerHands.get(playerId);
-        if (hand == null || hand.size() < count) {
+        CostContext context = CostContext.spellCast(gameData, player, card);
+        List<Card> pool = new ArrayList<>(handCardPaymentSupport.handCards(context, null));
+        if (pool.size() < count) {
             throw new IllegalStateException("Must discard a card at random to pay buyback cost");
         }
-        gameData.beginDiscardEvent(playerId);
+        List<Card> chosen = new ArrayList<>();
         for (int i = 0; i < count; i++) {
-            Card discarded = hand.remove(ThreadLocalRandom.current().nextInt(hand.size()));
-            graveyardService.discardCard(gameData, playerId, discarded, false);
-            gameData.discardCausedByOpponent = false;
-            gameData.discarded(playerId, discarded);
-            gameLogService.append(gameData, GameLog.builder()
-                    .text(player.getUsername() + " discards ")
-                    .card(discarded)
-                    .text(" at random as a buyback cost for ")
-                    .card(card)
-                    .text(".")
-                    .build());
+            chosen.add(pool.remove(ThreadLocalRandom.current().nextInt(pool.size())));
         }
-        gameData.finishDiscardEvent();
+        handCardPaymentSupport.discard(context, chosen,
+                line -> line.text(" at random as a buyback cost for ").card(card).text("."));
     }
 
     /**
@@ -15400,19 +15153,9 @@ public class SpellCastingService {
 
     private void payGraveyardDiscardCost(GameData gameData, Player player, Card card,
                                          int discardHandCardIndex, String reason) {
-        UUID playerId = player.getId();
-        List<Card> hand = gameData.playerHands.get(playerId);
-        Card toDiscard = hand.get(discardHandCardIndex);
-        hand.remove((int) discardHandCardIndex);
-        graveyardService.discardCard(gameData, playerId, toDiscard, false);
-        gameLogService.append(gameData, GameLog.builder()
-                .text(player.getUsername() + " discards ")
-                .card(toDiscard)
-                .text(reason)
-                .card(card)
-                .text(".")
-                .build());
-        gameData.discarded(playerId, toDiscard);
+        handCardPaymentSupport.discard(CostContext.spellCast(gameData, player, card),
+                List.of(gameData.playerHands.get(player.getId()).get(discardHandCardIndex)),
+                line -> line.text(reason).card(card).text("."));
     }
 
     private void validateGraveyardCastAdditionalCosts(GameData gameData, UUID playerId, Card card,
@@ -15704,20 +15447,10 @@ public class SpellCastingService {
         if (requiredCount == 0) {
             return;
         }
-        List<Integer> descendingIndices = selectedIndices.stream()
-                .sorted(java.util.Comparator.reverseOrder()).toList();
-        for (int handIndex : descendingIndices) {
-            Card discarded = gameData.playerHands.get(player.getId()).remove(handIndex);
-            graveyardService.discardCard(gameData, player.getId(), discarded, false);
-            gameLogService.append(gameData, GameLog.builder()
-                    .text(player.getUsername() + " discards ")
-                    .card(discarded)
-                    .text(" to cast ")
-                    .card(card)
-                    .text(" from the graveyard.")
-                    .build());
-            gameData.discarded(player.getId(), discarded);
-        }
+        List<Card> hand = gameData.playerHands.get(player.getId());
+        handCardPaymentSupport.discard(CostContext.spellCast(gameData, player, card),
+                selectedIndices.stream().map(hand::get).toList(),
+                line -> line.text(" to cast ").card(card).text(" from the graveyard."));
     }
 
     private boolean targetsCreatureControlledBy(GameData gameData, UUID controllerId,
@@ -16335,17 +16068,8 @@ public class SpellCastingService {
                                                       Integer discardHandCardIndex, int spellCardIndex) {
         int effectiveIndex = castingCostService.validateDiscardAlternativeCost(
                 gameData, player.getId(), card, discardHandCardIndex, spellCardIndex);
-        List<Card> hand = gameData.playerHands.get(player.getId());
-        Card toDiscard = hand.remove(effectiveIndex);
-        graveyardService.discardCard(gameData, player.getId(), toDiscard, false);
-        gameLogService.append(gameData, GameLog.builder()
-                .text(player.getUsername() + " discards ")
-                .card(toDiscard)
-                .text(" to cast ")
-                .card(card)
-                .text(".")
-                .build());
-        gameData.discarded(player.getId(), toDiscard);
+        handCardPaymentSupport.discard(CostContext.spellCast(gameData, player, card),
+                List.of(gameData.playerHands.get(player.getId()).get(effectiveIndex)), false);
     }
 
     /**
@@ -16550,20 +16274,14 @@ public class SpellCastingService {
         discardSelections = new ArrayList<>(discardSelections);
         discardSelections.sort((left, right) -> Integer.compare(right.handIndex(), left.handIndex()));
         List<Card> hand = gameData.playerHands.get(playerId);
+        List<Card> altDiscards = new ArrayList<>();
         for (AlternateDiscardSelection selection : discardSelections) {
             int effectiveIndex = validateDiscardFromHandAlternateCost(gameData, playerId, card,
                     selection.cost(), selection.handIndex(), spellCardIndex);
-            Card toDiscard = hand.remove(effectiveIndex);
-            graveyardService.discardCard(gameData, playerId, toDiscard, false);
-            gameLogService.append(gameData, GameLog.builder()
-                    .text(player.getUsername() + " discards ")
-                    .card(toDiscard)
-                    .text(" from their hand for ")
-                    .card(card)
-                    .text(".")
-                    .build());
-            gameData.discarded(playerId, toDiscard);
+            altDiscards.add(hand.get(effectiveIndex));
         }
+        handCardPaymentSupport.discard(CostContext.spellCast(gameData, player, card), altDiscards,
+                line -> line.text(" from their hand for ").card(card).text("."));
 
         var revealHandCost = altCast.getCost(RevealCardsFromHandCastingCost.class);
         if (revealHandCost.isPresent()) {

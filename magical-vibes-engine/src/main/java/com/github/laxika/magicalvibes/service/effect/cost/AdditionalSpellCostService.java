@@ -1,6 +1,11 @@
 package com.github.laxika.magicalvibes.service.effect.cost;
 
 import com.github.laxika.magicalvibes.service.GameActionException;
+import com.github.laxika.magicalvibes.service.cost.HandCardPaymentSupport;
+import com.github.laxika.magicalvibes.service.cost.CostObjects;
+import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
+import com.github.laxika.magicalvibes.service.cost.CostHandler;
+import com.github.laxika.magicalvibes.service.cost.CostContext;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
@@ -163,6 +168,13 @@ public class AdditionalSpellCostService {
     @Autowired
     @Lazy
     private ManaSpendRules manaSpendRules;
+    /**
+     * The handlers that judge this service's hand-card costs: Spring's registry, or (for an instance built with the
+     * compatibility constructor) handlers made for queries only, which never pay ({@link #costHandlers()}).
+     */
+    @Autowired(required = false)
+    @Lazy
+    private CostHandlerRegistry costHandlerRegistry;
 
     /**
      * Compatibility constructor for isolated additional-cost queries without a casting-cost service. Without an amount
@@ -171,6 +183,28 @@ public class AdditionalSpellCostService {
     public AdditionalSpellCostService(GameQueryService gameQueryService,
                                       PredicateEvaluationService predicateEvaluationService) {
         this(gameQueryService, predicateEvaluationService, null, null);
+    }
+
+    private CostHandlerRegistry costHandlers() {
+        if (costHandlerRegistry == null) {
+            costHandlerRegistry = HandCardPaymentSupport.queryHandlers(predicateEvaluationService, gameQueryService);
+        }
+        return costHandlerRegistry;
+    }
+
+    private static CostContext castContext(GameData gameData, UUID playerId, Card card) {
+        return CostContext.spellCast(gameData, new Player(playerId, gameData.playerIdToName.get(playerId)), card);
+    }
+
+    private static CostContext castContext(GameData gameData, Player player, Card card) {
+        return CostContext.spellCast(gameData, player, card);
+    }
+
+    /** Checks {@code cards} pay {@code cost} of {@code card}'s cast with its {@link CostHandler}. */
+    private <C extends CostEffect> void validateHandCards(GameData gameData, Player player, Card card, C cost,
+                                                          int xValue, List<Card> cards) {
+        costHandlers().handlerFor(cost).validate(castContext(gameData, player, card), cost, xValue,
+                CostObjects.handCards(cards));
     }
 
     /** Returns the spell's optional counter-removal cost reduction, if it has one. */
@@ -1120,7 +1154,9 @@ public class AdditionalSpellCostService {
                         < cost.minimumManaValue()) return false;
             }
             case DiscardCardTypeCost cost -> {
-                if (discardCostIndices(gameData, playerId, card, cost).size() < cost.count()) return false;
+                if (!costHandlers().handlerFor(cost).canPay(castContext(gameData, playerId, card), cost, 0)) {
+                    return false;
+                }
             }
             case RevealCardFromHandCost cost -> {
                 if (!cost.optional() && revealCardIndices(gameData, playerId, card, cost).isEmpty()) return false;
@@ -1133,8 +1169,10 @@ public class AdditionalSpellCostService {
                         .anyMatch(candidate -> candidate.hasType(CardType.CREATURE));
                 if (!hasCreature && !hasCreatureCard) return false;
             }
-            case DiscardRandomCardCost ignored -> {
-                if (hand.stream().noneMatch(candidate -> !candidate.getId().equals(card.getId()))) return false;
+            case DiscardRandomCardCost cost -> {
+                if (!costHandlers().handlerFor(cost).canPay(castContext(gameData, playerId, card), cost, 0)) {
+                    return false;
+                }
             }
             // Choosing X consumes no resource and is always satisfiable within its declared range.
             case ChooseXValueCost ignored -> { }
@@ -1261,13 +1299,13 @@ public class AdditionalSpellCostService {
 
     private List<Integer> discardCostIndices(GameData gameData, UUID playerId, Card card, DiscardCardTypeCost cost) {
         List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
+        List<Card> candidates = costHandlers().handlerFor(cost)
+                .candidates(castContext(gameData, playerId, card), cost, 0).handCards();
         List<Integer> indices = new ArrayList<>();
         for (int i = 0; i < hand.size(); i++) {
-            Card candidate = hand.get(i);
-            if (candidate.getId().equals(card.getId())) continue;
-            if (cost.predicate() != null
-                    && !predicateEvaluationService.matchesCardPredicate(candidate, cost.predicate(), candidate.getId(), gameData)) continue;
-            indices.add(i);
+            if (candidates.contains(hand.get(i))) {
+                indices.add(i);
+            }
         }
         return indices;
     }
@@ -1500,7 +1538,7 @@ public class AdditionalSpellCostService {
             }
         }
         if (costs.discardRandomCost() != null) {
-            validateRandomDiscardCost(gameData, player, card);
+            validateRandomDiscardCost(gameData, player, card, costs.discardRandomCost());
         }
         if (costs.escalateCost() != null) {
             if (costs.escalateCost().manaCost() != null && selection.escalateModeCount() < 1) {
@@ -2682,9 +2720,9 @@ public class AdditionalSpellCostService {
             case CollectEvidenceCost evidence -> graveyard.stream().filter(notCast)
                     .filter(card -> matchesCollectEvidenceCard(gameData, card, evidence)).toList();
             case ForageCost ignored -> graveyard.stream().filter(notCast).toList();
-            case DiscardCardTypeCost discard -> handMatching(gameData, hand, notCast, discard.predicate());
+            case DiscardCardTypeCost discard -> handCostCandidates(gameData, playerId, castCardId, discard);
             case DiscardXCardsCost discard -> handMatching(gameData, hand, notCast, discard.predicate());
-            case ExileCardFromHandCost exile -> handMatching(gameData, hand, notCast, exile.predicate());
+            case ExileCardFromHandCost exile -> handCostCandidates(gameData, playerId, castCardId, exile);
             case BeholdCost behold when !behold.chosenCreatureType() -> hand.stream().filter(notCast)
                     .filter(card -> predicateEvaluationService.matchesCardPredicate(card,
                             new CardSubtypePredicate(behold.subtype()), card.getId(), gameData)).toList();
@@ -2692,6 +2730,15 @@ public class AdditionalSpellCostService {
                     .filter(card -> card.hasType(CardType.CREATURE)).toList();
             default -> List.of();
         };
+    }
+
+    /** The hand cards {@code cost}'s {@link CostHandler} offers for the cast of the card {@code castCardId}. */
+    private <C extends CostEffect> List<Card> handCostCandidates(GameData gameData, UUID playerId, UUID castCardId,
+                                                                 C cost) {
+        Card castCard = gameData.playerHands.getOrDefault(playerId, List.of()).stream()
+                .filter(card -> card.getId().equals(castCardId)).findFirst().orElse(null);
+        return costHandlers().handlerFor(cost).candidates(castContext(gameData, playerId, castCard), cost, 0)
+                .handCards();
     }
 
     private List<Card> handMatching(GameData gameData, List<Card> hand, Predicate<Card> notCast,
@@ -3130,11 +3177,7 @@ public class AdditionalSpellCostService {
         if (effectiveIndex < 0 || effectiveIndex >= hand.size()) {
             throw new IllegalStateException("Must discard " + label + " to cast " + card.getName());
         }
-        Card toDiscard = hand.get(effectiveIndex);
-        if (cost.predicate() != null
-                && !predicateEvaluationService.matchesCardPredicate(toDiscard, cost.predicate(), toDiscard.getId(), gameData)) {
-            throw new IllegalStateException("Discarded card must be " + label);
-        }
+        validateHandCards(gameData, player, card, cost, 0, List.of(hand.get(effectiveIndex)));
         return effectiveIndex;
     }
 
@@ -3233,70 +3276,50 @@ public class AdditionalSpellCostService {
                                                    DiscardCardTypeCost cost,
                                                    List<Integer> discardHandCardIndices,
                                                    int spellCardIndex) {
-        List<Integer> indices = discardHandCardIndices != null ? discardHandCardIndices : List.of();
-        String label = cost.label() != null ? cost.label() + " card" : "card";
-        if (indices.size() != cost.count()) {
-            throw new IllegalStateException("Must discard " + cost.count() + " " + label
-                    + (cost.count() == 1 ? "" : "s") + " to cast " + card.getName());
-        }
+        List<Integer> effectiveIndices = effectiveHandIndices(gameData, player, card, discardHandCardIndices,
+                spellCardIndex, "discard");
+        validateHandCards(gameData, player, card, cost, 0, handCardsAt(gameData, player, effectiveIndices));
+        return effectiveIndices;
+    }
+
+    /**
+     * The indices into the hand without the spell of the cards chosen at {@code handIndices} of the hand the caster
+     * saw, the spell at {@code spellCardIndex} ({@code -1}: not from the hand): each must name a card other than the
+     * spell, once.
+     */
+    private List<Integer> effectiveHandIndices(GameData gameData, Player player, Card card, List<Integer> handIndices,
+                                               int spellCardIndex, String verb) {
+        List<Integer> indices = handIndices != null ? handIndices : List.of();
         if (indices.stream().distinct().count() != indices.size()) {
-            throw new IllegalStateException("Duplicate discard indices for " + card.getName());
+            throw new IllegalStateException("Duplicate " + verb + " indices for " + card.getName());
         }
-        List<Card> hand = gameData.playerHands.get(player.getId());
-        if (hand == null) {
-            throw new IllegalStateException("Must discard " + cost.count() + " " + label
-                    + (cost.count() == 1 ? "" : "s") + " to cast " + card.getName());
-        }
+        List<Card> hand = gameData.playerHands.getOrDefault(player.getId(), List.of());
         List<Integer> effectiveIndices = new ArrayList<>();
-        for (int discardHandCardIndex : indices) {
-            if (discardHandCardIndex == spellCardIndex) {
-                throw new IllegalStateException("Cannot discard the spell itself to pay for " + card.getName());
+        for (int handIndex : indices) {
+            if (handIndex == spellCardIndex) {
+                throw new IllegalStateException("Cannot " + verb + " " + card.getName() + " to pay for itself");
             }
-            int effectiveIndex = spellCardIndex >= 0 && discardHandCardIndex > spellCardIndex
-                    ? discardHandCardIndex - 1 : discardHandCardIndex;
+            int effectiveIndex = spellCardIndex >= 0 && handIndex > spellCardIndex ? handIndex - 1 : handIndex;
             if (effectiveIndex < 0 || effectiveIndex >= hand.size()) {
-                throw new IllegalStateException("Must discard " + cost.count() + " " + label
-                        + (cost.count() == 1 ? "" : "s") + " to cast " + card.getName());
-            }
-            Card toDiscard = hand.get(effectiveIndex);
-            if (cost.predicate() != null
-                    && !predicateEvaluationService.matchesCardPredicate(toDiscard, cost.predicate(), toDiscard.getId(), gameData)) {
-                throw new IllegalStateException("Discarded cards must be " + label);
+                throw new IllegalStateException("Must " + verb + " cards from your hand to cast " + card.getName());
             }
             effectiveIndices.add(effectiveIndex);
         }
         return effectiveIndices;
     }
 
+    private static List<Card> handCardsAt(GameData gameData, Player player, List<Integer> effectiveIndices) {
+        List<Card> hand = gameData.playerHands.getOrDefault(player.getId(), List.of());
+        return effectiveIndices.stream().map(hand::get).toList();
+    }
+
     /** Validates the optional hand-card exile cost without mutating the hand. */
     public List<Integer> validateExileAnyNumberOfCardsFromHandCost(
             GameData gameData, Player player, Card card, ExileCardFromHandCost cost,
             List<Integer> exileHandCardIndices, int spellCardIndex) {
-        List<Integer> indices = exileHandCardIndices != null ? exileHandCardIndices : List.of();
-        if (indices.stream().distinct().count() != indices.size()) {
-            throw new IllegalStateException("Duplicate exile indices for " + card.getName());
-        }
-        List<Card> hand = gameData.playerHands.get(player.getId());
-        if (hand == null && !indices.isEmpty()) {
-            throw new IllegalStateException("Cannot exile cards from hand to cast " + card.getName());
-        }
-        List<Integer> effectiveIndices = new ArrayList<>();
-        for (int exileHandCardIndex : indices) {
-            if (exileHandCardIndex == spellCardIndex) {
-                throw new IllegalStateException("Cannot exile the spell itself to pay for " + card.getName());
-            }
-            int effectiveIndex = spellCardIndex >= 0 && exileHandCardIndex > spellCardIndex
-                    ? exileHandCardIndex - 1 : exileHandCardIndex;
-            if (effectiveIndex < 0 || effectiveIndex >= hand.size()) {
-                throw new IllegalStateException("Cannot exile that card from hand to cast " + card.getName());
-            }
-            Card toExile = hand.get(effectiveIndex);
-            if (cost.predicate() != null
-                    && !predicateEvaluationService.matchesCardPredicate(toExile, cost.predicate(), toExile.getId(), gameData)) {
-                throw new IllegalStateException("Exiled cards must match the additional cost for " + card.getName());
-            }
-            effectiveIndices.add(effectiveIndex);
-        }
+        List<Integer> effectiveIndices = effectiveHandIndices(gameData, player, card, exileHandCardIndices,
+                spellCardIndex, "exile");
+        validateHandCards(gameData, player, card, cost, 0, handCardsAt(gameData, player, effectiveIndices));
         return effectiveIndices;
     }
 
@@ -3335,11 +3358,8 @@ public class AdditionalSpellCostService {
     }
 
     /** Validates a random-discard additional cast cost without mutating the hand. */
-    public void validateRandomDiscardCost(GameData gameData, Player player, Card card) {
-        List<Card> hand = gameData.playerHands.get(player.getId());
-        if (hand == null || hand.stream().noneMatch(candidate -> !candidate.getId().equals(card.getId()))) {
-            throw new IllegalStateException("Must discard a card at random to cast " + card.getName());
-        }
+    public void validateRandomDiscardCost(GameData gameData, Player player, Card card, DiscardRandomCardCost cost) {
+        validateHandCards(gameData, player, card, cost, 0, List.of());
     }
 
     /**
@@ -3362,57 +3382,11 @@ public class AdditionalSpellCostService {
         if (announcedX < 0) {
             throw new IllegalStateException("X cannot be negative for " + card.getName());
         }
-        List<Card> hand = gameData.playerHands.get(player.getId());
-        if (cost != null && cost.randomSelection()) {
-            if (announcedX == 0) {
-                return List.of();
-            }
-            if (hand == null) {
-                throw new IllegalStateException("Must discard cards at random to cast " + card.getName());
-            }
-            long eligibleCount = hand.stream()
-                    .filter(candidate -> !candidate.getId().equals(card.getId()))
-                    .filter(candidate -> cost.predicate() == null
-                            || predicateEvaluationService.matchesCardPredicate(
-                            candidate, cost.predicate(), candidate.getId(), gameData))
-                    .count();
-            if (eligibleCount < announcedX) {
-                throw new IllegalStateException("Must discard " + announcedX + " card"
-                        + (announcedX == 1 ? "" : "s") + " at random to cast " + card.getName());
-            }
-            return List.of();
-        }
-        List<Integer> indices = discardHandCardIndices != null ? discardHandCardIndices : List.of();
-        if (indices.size() != announcedX) {
-            throw new IllegalStateException("Must discard " + announcedX + " card"
-                    + (announcedX == 1 ? "" : "s") + " to cast " + card.getName());
-        }
-        if (announcedX == 0) {
-            return List.of();
-        }
-        if (indices.stream().distinct().count() != indices.size()) {
-            throw new IllegalStateException("Duplicate discard indices for " + card.getName());
-        }
-        if (hand == null) {
-            throw new IllegalStateException("Must discard cards to cast " + card.getName());
-        }
-        List<Integer> effectiveIndices = new ArrayList<>();
-        for (int discardHandCardIndex : indices) {
-            if (discardHandCardIndex == spellCardIndex) {
-                throw new IllegalStateException("Cannot discard " + card.getName() + " to pay for itself");
-            }
-            int effectiveIndex = spellCardIndex >= 0 && discardHandCardIndex > spellCardIndex
-                    ? discardHandCardIndex - 1 : discardHandCardIndex;
-            if (effectiveIndex < 0 || effectiveIndex >= hand.size()) {
-                throw new IllegalStateException("Must discard cards to cast " + card.getName());
-            }
-            Card toDiscard = hand.get(effectiveIndex);
-            if (cost != null && cost.predicate() != null
-                    && !predicateEvaluationService.matchesCardPredicate(toDiscard, cost.predicate(), toDiscard.getId(), gameData)) {
-                throw new IllegalStateException("Discarded cards must be " + cost.label());
-            }
-            effectiveIndices.add(effectiveIndex);
-        }
+        DiscardXCardsCost discardCost = cost != null ? cost : new DiscardXCardsCost();
+        List<Integer> effectiveIndices = discardCost.randomSelection() ? List.of()
+                : effectiveHandIndices(gameData, player, card, discardHandCardIndices, spellCardIndex, "discard");
+        validateHandCards(gameData, player, card, discardCost, announcedX,
+                handCardsAt(gameData, player, effectiveIndices));
         return effectiveIndices;
     }
 

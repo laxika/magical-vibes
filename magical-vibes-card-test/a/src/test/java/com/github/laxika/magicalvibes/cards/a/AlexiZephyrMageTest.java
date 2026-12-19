@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.a;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.cards.s.ScroungingSkyray;
 import com.github.laxika.magicalvibes.cards.c.ChimericIdol;
 import com.github.laxika.magicalvibes.cards.h.HazyHomunculus;
 import com.github.laxika.magicalvibes.cards.p.PygmyRazorback;
@@ -17,7 +20,7 @@ import java.util.stream.IntStream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({AlexiZephyrMage.class, HazyHomunculus.class, PygmyRazorback.class, ChimericIdol.class})
+@CardUsed({AlexiZephyrMage.class, HazyHomunculus.class, PygmyRazorback.class, ChimericIdol.class, ScroungingSkyray.class})
 class AlexiZephyrMageTest extends BaseCardTest {
 
     @Test
@@ -234,6 +237,25 @@ class AlexiZephyrMageTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.activateAbilityWithMultiTargets(player1, 0, 0, 0, List.of()))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("The two cards chosen for the cost are one discard, so a \"one or more cards\" ability triggers once")
+    void twoCardDiscardCostIsOneDiscardEvent() {
+        addReadyMage();
+        Permanent skyray = harness.addToBattlefieldAndReturn(player1, new ScroungingSkyray());
+        Permanent target = addCreatureReady(player2, new PygmyRazorback());
+        harness.setHand(player1, List.of(new PygmyRazorback(), new PygmyRazorback()));
+        harness.addMana(player1, ManaColor.BLUE, 2);
+
+        harness.activateAbility(player1, 0, 1, target.getId());
+        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 0);
+
+        assertThat(gd.stack).filteredOn(entry -> skyray.getId().equals(entry.getSourcePermanentId())).hasSize(1);
+        resolveAllTriggers();
+        assertThat(skyray.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+        harness.assertInHand(player2, "Pygmy Razorback");
     }
 
     private Permanent addReadyMage() {

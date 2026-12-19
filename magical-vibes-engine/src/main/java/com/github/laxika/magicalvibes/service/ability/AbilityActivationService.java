@@ -69,6 +69,11 @@ import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.CraftMaterialCost;
 import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
+import com.github.laxika.magicalvibes.service.cost.CostContext;
+import com.github.laxika.magicalvibes.service.cost.CostHandler;
+import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
+import com.github.laxika.magicalvibes.service.cost.CostObjects;
+import com.github.laxika.magicalvibes.service.cost.PaidCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardHandCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardRandomCardCost;
 import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTargetsEffect;
@@ -264,6 +269,7 @@ public class AbilityActivationService {
     private final CardRevealService cardRevealService;
 
     private final GraveyardService graveyardService;
+    private final CostHandlerRegistry costHandlerRegistry;
 
     private final GameQueryService gameQueryService;
 
@@ -3124,7 +3130,7 @@ public class AbilityActivationService {
 
         gameData.interaction.clearAwaitingInput();
         if (pending.remainingDiscards() > 1) {
-            openDiscardCostBatch(gameData);
+            openDiscardCostBatch(gameData, player.getId());
         }
         PaidHandCard paid = payDiscardCost(gameData, player, discardCost, cardIndex, pending.xValue(),
                 pending.discardCostRequiredName(), source.getCard());
@@ -3255,7 +3261,7 @@ public class AbilityActivationService {
 
         gameData.interaction.clearAwaitingInput();
         if (pending.remainingDiscards() > 1) {
-            openDiscardCostBatch(gameData);
+            openDiscardCostBatch(gameData, player.getId());
         }
         PaidHandCard paid = payDiscardCost(gameData, player, discardCost, cardIndex, pending.xValue(),
                 pending.discardCostRequiredName(), card);
@@ -9094,12 +9100,12 @@ public class AbilityActivationService {
     }
 
     /**
-     * Hand indices that may legally pay {@code cost} right now.
+     * Hand indices that may legally pay {@code cost} right now: the cards its {@link CostHandler} offers.
      *
-     * <p>For a same-name cost (Sphinx of the Chimes) the first pick is narrowed to cards whose name
-     * appears at least {@link HandCardCost#count()} times among the otherwise-legal cards, so a lone
-     * copy can never be chosen and strand the activation; once the first card is chosen,
-     * {@code requiredName} pins every remaining pick to that name.
+     * <p>For a same-name cost (Sphinx of the Chimes) the handler offers for the first pick only cards whose name
+     * enough candidates share, so a lone copy can never be chosen and strand the activation; once the first card is
+     * chosen, {@code requiredName} pins every remaining pick to that name (a card of the same name matches the cost as
+     * the first did).
      */
     private List<Integer> collectDiscardIndices(GameData gameData, UUID playerId, List<Card> hand,
                                                 HandCardCost cost, int xValue, String requiredName) {
@@ -9107,31 +9113,35 @@ public class AbilityActivationService {
         if (hand == null) {
             return validIndices;
         }
+        List<Card> candidates = requiredName != null
+                ? hand.stream().filter(card -> requiredName.equals(card.getName())).toList()
+                : costHandlerRegistry.handlerFor(cost).candidates(activationCostContext(gameData, playerId, null),
+                        cost, xValue).handCards();
         for (int i = 0; i < hand.size(); i++) {
-            Card card = hand.get(i);
-            if (cost.manaValueEqualsX() && gameData.manaValueOf(card) != xValue) {
-                continue;
-            }
-            if (requiredName != null && !requiredName.equals(card.getName())) {
-                continue;
-            }
-            if (!cost.isEligible(gameData, playerId, card)) {
-                continue;
-            }
-            if (cost.predicate() == null || predicateEvaluationService.matchesCardPredicate(
-                    card, cost.predicate(), null, gameData, playerId)) {
+            if (candidates.contains(hand.get(i))) {
                 validIndices.add(i);
             }
-        }
-        int requiredCount = cost.requiredCount(xValue);
-        if (cost.sameName() && requiredName == null && requiredCount > 1) {
-            Map<String, Long> countsByName = validIndices.stream()
-                    .collect(Collectors.groupingBy(i -> hand.get(i).getName(), Collectors.counting()));
-            validIndices.removeIf(i -> countsByName.get(hand.get(i).getName()) < requiredCount);
         }
         return validIndices;
     }
 
+    private static CostContext activationCostContext(GameData gameData, UUID playerId, Card source) {
+        return CostContext.activation(gameData, new Player(playerId, gameData.playerIdToName.get(playerId)), source,
+                null);
+    }
+
+    /**
+     * Pays {@code cost} through its {@link CostHandler}; the abilities the payment triggers wait until the ability is
+     * on the stack (CR 603.3).
+     */
+    private <C extends CostEffect> PaidCost payThroughHandler(GameData gameData, Player player, Card source, C cost,
+                                                              int xValue, CostObjects objects) {
+        int stackBefore = gameData.stack.size();
+        PaidCost paid = costHandlerRegistry.handlerFor(cost).pay(
+                CostContext.activation(gameData, player, source, null), cost, xValue, objects);
+        deferActivatedAbilityCostTriggers(gameData, stackBefore);
+        return paid;
+    }
     private void beginDiscardCostChoice(GameData gameData, UUID playerId, Permanent permanent, int abilityIndex, int xValue,
                                         UUID targetId, Zone targetZone, List<UUID> targetIds,
                                         Map<UUID, Integer> damageAssignments, String costLabel, List<Integer> validDiscardIndices,
@@ -9157,22 +9167,11 @@ public class AbilityActivationService {
                 playerId, validDiscardIndices, prompt));
     }
 
-    private PaidHandCard payDiscardCost(GameData gameData, Player player, HandCardCost cost, Integer discardCardIndex,
-                                        int xValue) {
-        return payDiscardCost(gameData, player, cost, discardCardIndex, xValue, null, null);
-    }
-
-    private PaidHandCard payDiscardCost(GameData gameData, Player player, HandCardCost cost, Integer discardCardIndex,
-                                        int xValue, String requiredName) {
-        return payDiscardCost(gameData, player, cost, discardCardIndex, xValue, requiredName, null);
-    }
-
     /**
-     * Pays one card of a hand-card cost and returns the paid card's name and mana value, so a
-     * same-name cost can pin its remaining picks and a trackManaValue cost can snapshot into xValue.
-     *
-     * <p>An {@code imprintOnSource} discard cost also remembers the paid card on {@code sourceCard},
-     * so the ability's own effects can ask what was discarded (Necromancer's Stockpile).
+     * Pays one card of a hand-card cost through its {@link CostHandler} and returns the paid card's name and mana
+     * value, so a same-name cost can pin its remaining picks and a trackManaValue cost can snapshot into xValue. The
+     * handler remembers the card on {@code sourceCard} for an {@code imprintOnSource} cost (Necromancer's Stockpile).
+     * A card of a multi-card cost is discarded inside the discard event {@link #openDiscardCostBatch} holds open.
      */
     private PaidHandCard payDiscardCost(GameData gameData, Player player, HandCardCost cost, Integer discardCardIndex,
                                         int xValue, String requiredName, Card sourceCard) {
@@ -9183,57 +9182,17 @@ public class AbilityActivationService {
         List<Card> hand = gameData.playerHands.get(player.getId());
         List<Integer> validDiscardIndices = collectDiscardIndices(gameData, player.getId(), hand, cost,
                 xValue, requiredName);
-        Set<Integer> validSet = new HashSet<>(validDiscardIndices);
-        if (!validSet.contains(discardCardIndex)) {
+        if (!validDiscardIndices.contains(discardCardIndex)) {
             String costLabel = cost.label() != null ? cost.label() + " " : "";
             throw new IllegalStateException("Must " + cost.payVerb() + " a " + costLabel + "card");
         }
 
-        Card paid = hand.remove((int) discardCardIndex);
-        int manaValue = gameData.manaValueOf(paid);
-        if (sourceCard != null && cost.imprintOnSource()) {
-            gameData.setImprintedCard(sourceCard, paid);
-        }
-        if (cost.exilesPaidCards()) {
-            exileService.exileCard(gameData, player.getId(), paid);
-            gameLogService.append(gameData, GameLog.textCardText(
-                    player.getUsername() + " exiles ", paid, " from their hand as an activation cost."));
-            log.info("Game {} - {} exiles {} from hand as activation cost", gameData.id, player.getUsername(), paid.getName());
-            return new PaidHandCard(paid.getName(), manaValue);
-        }
-
-        if (cost.putsPaidCardsOnTopOfLibrary()) {
-            gameData.playerDecks.get(player.getId()).addFirst(paid);
-            gameLogService.append(gameData, GameLog.textCardText(
-                    player.getUsername() + " puts ", paid, " on top of their library as an activation cost."));
-            log.info("Game {} - {} puts {} from hand on top of their library as an activation cost",
-                    gameData.id, player.getUsername(), paid.getName());
-            return new PaidHandCard(paid.getName(), manaValue);
-        }
-
-        gameData.discardCausedByOpponent = false;
-        // Madness (the card goes to exile and its trigger is queued) applies to the cost like any other discard;
-        // triggers it creates wait until the ability is on the stack. Library of Leng's "if an effect causes you to
-        // discard" doesn't: a cost isn't an effect.
-        int stackBeforeDiscard = gameData.stack.size();
-        graveyardService.discardCard(gameData, player.getId(), paid, false);
-        if (gameData.stack.size() > stackBeforeDiscard) {
-            gameData.pendingActivatedAbilityCostTriggers.addAll(
-                    new ArrayList<>(gameData.stack.subList(stackBeforeDiscard, gameData.stack.size())));
-            gameData.stack.subList(stackBeforeDiscard, gameData.stack.size()).clear();
-        }
-        collectDiscardTriggersAsAbilityCost(gameData, player.getId(), paid);
-
-        gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " discards " , paid, " as an activation cost."));
-        log.info("Game {} - {} discards {} as activation cost", gameData.id, player.getUsername(), paid.getName());
-        return new PaidHandCard(paid.getName(), manaValue);
+        Card paid = hand.get(discardCardIndex);
+        payThroughHandler(gameData, player, sourceCard, cost, xValue, CostObjects.handCards(List.of(paid)));
+        return new PaidHandCard(paid.getName(), gameData.manaValueOf(paid));
     }
 
     private record PaidHandCard(String name, int manaValue) {
-    }
-
-    private void collectDiscardTriggersAsAbilityCost(GameData gameData, UUID playerId, Card discardedCard) {
-        collectDiscardTriggersAsAbilityCost(gameData, playerId, discardedCard, false);
     }
 
     private void collectDiscardTriggersAsAbilityCost(GameData gameData, UUID playerId, Card discardedCard,
@@ -9284,45 +9243,18 @@ public class AbilityActivationService {
     }
 
     private void payDiscardHandCost(GameData gameData, Player player) {
-        UUID playerId = player.getId();
-        List<Card> hand = gameData.playerHands.get(playerId);
-        if (hand == null || hand.isEmpty()) {
-            return;
-        }
-
-        List<Card> discarded = new ArrayList<>(hand);
-        hand.clear();
-        gameData.discardCausedByOpponent = false;
-        for (Card card : discarded) {
-            graveyardService.discardCard(gameData, playerId, card, false);
-            collectDiscardTriggersAsAbilityCost(gameData, playerId, card);
-        }
-
-        String logEntry = player.getUsername() + " discards their hand (" + discarded.size()
-                + " card" + (discarded.size() != 1 ? "s" : "") + ") as an activation cost.";
-        gameLogService.append(gameData, GameLog.text(logEntry));
-        log.info("Game {} - {} discards hand of {} cards as activation cost", gameData.id, player.getUsername(), discarded.size());
+        payThroughHandler(gameData, player, null, new DiscardHandCost(), 0, CostObjects.NONE);
     }
 
+    /** Discards {@code count} cards at random as one discard event and returns the last one, or null for none. */
     private Card payRandomDiscardCost(GameData gameData, Player player, int count) {
-        UUID playerId = player.getId();
-        List<Card> hand = gameData.playerHands.get(playerId);
-        if (hand == null || hand.isEmpty()) {
+        List<Card> hand = gameData.playerHands.get(player.getId());
+        int discardCount = Math.min(count, hand == null ? 0 : hand.size());
+        if (discardCount == 0) {
             return null;
         }
-
-        Card lastDiscarded = null;
-        for (int i = 0; i < count && !hand.isEmpty(); i++) {
-            Card discarded = hand.remove(ThreadLocalRandom.current().nextInt(hand.size()));
-            lastDiscarded = discarded;
-            graveyardService.discardCard(gameData, playerId, discarded, false);
-            gameData.discardCausedByOpponent = false;
-            collectDiscardTriggersAsAbilityCost(gameData, playerId, discarded);
-
-            gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " discards " , discarded, " at random as an activation cost."));
-            log.info("Game {} - {} discards {} at random as activation cost", gameData.id, player.getUsername(), discarded.getName());
-        }
-        return lastDiscarded;
+        return payThroughHandler(gameData, player, null, new DiscardRandomCardCost(discardCount), 0,
+                CostObjects.NONE).lastCard();
     }
 
     private List<Integer> collectGraveyardIndicesForType(List<Card> graveyard, CardType requiredType, CardSubtype requiredSubtype) {
@@ -9986,6 +9918,7 @@ public class AbilityActivationService {
     }
 
     private void clearPendingAbilityActivation(GameData gameData) {
+        closeDiscardCostBatch(gameData);
         gameData.pendingAbilityActivation = null;
         gameData.interaction.clearAwaitingInput();
     }
@@ -9994,16 +9927,18 @@ public class AbilityActivationService {
      * Opens the rules event batch the cards of a multi-card discard cost, discarded one choice at a time, enter the
      * graveyard in: they are put there together (CR 601.2h), so a "one or more" trigger sees one event.
      */
-    private void openDiscardCostBatch(GameData gameData) {
+    private void openDiscardCostBatch(GameData gameData, UUID playerId) {
         if (!gameData.discardCostBatchOpen) {
             gameData.discardCostBatchOpen = true;
             gameData.rulesEvents.beginBatch();
+            gameData.beginDiscardEvent(playerId);
         }
     }
 
     private void closeDiscardCostBatch(GameData gameData) {
         if (gameData.discardCostBatchOpen) {
             gameData.discardCostBatchOpen = false;
+            gameData.finishDiscardEvent();
             gameData.rulesEvents.endBatch();
         }
     }

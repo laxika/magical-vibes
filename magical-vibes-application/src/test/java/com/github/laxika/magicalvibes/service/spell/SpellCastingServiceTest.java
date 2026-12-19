@@ -431,6 +431,9 @@ class SpellCastingServiceTest {
         // GameActionAvailabilityServiceTest — cast-time cost extraction/validation runs for real.
         AdditionalSpellCostService additionalSpellCostService =
                 new AdditionalSpellCostService(gameQueryService, predicateEvaluationService);
+        com.github.laxika.magicalvibes.service.cost.HandCardPaymentSupport handCardPaymentSupport =
+                new com.github.laxika.magicalvibes.service.cost.HandCardPaymentSupport(graveyardService, exileService,
+                        gameLogService, predicateEvaluationService, gameQueryService, battlefieldEntryService);
         svc = new SpellCastingService(cardRevealService, battlefieldEntryService, cloneService, graveyardTargetingService,
                 gameQueryService, predicateEvaluationService,
                 new ManaSpendRules(gameQueryService, predicateEvaluationService, castingPermissionService),
@@ -439,7 +442,10 @@ class SpellCastingServiceTest {
                 targetLegalityService, new TargetGroupAssignmentService(gameQueryService, predicateEvaluationService),
                 permanentRemovalService, spellEvents, targetTriggers, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService.class),
                 graveyardService, exileService, amountEvaluationService, conditionEvaluationService,
-                additionalSpellCostService, new CastCosts(castingPermissionService, additionalSpellCostService, castingCostService),
+                additionalSpellCostService,
+                com.github.laxika.magicalvibes.service.cost.HandCardPaymentSupport.handlers(handCardPaymentSupport),
+                handCardPaymentSupport,
+                new CastCosts(castingPermissionService, additionalSpellCostService, castingCostService),
                 waterbendPaymentService,
                 mutationCoordinator, stateBasedActionService, lifeSupport,
                 new SpellCastFinalizer(gameQueryService, predicateEvaluationService, conditionEvaluationService,
@@ -1641,15 +1647,15 @@ class SpellCastingServiceTest {
             setHand(player1Id, List.of(xSpell, blueCard));
             addMana(player1Id, ManaColor.BLUE, 1);
             when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
-            when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(), any(), any())).thenReturn(true);
+            when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(), any(), any(), any()))
+                    .thenReturn(true);
 
             svc.playCard(gd, player1, CastRequest.forCard(0).xValue(2)
                     .pay(CostPayment.handCards(CostKey.additional(0), List.of(1))).build());
 
             assertThat(gd.playerManaPools.get(player1Id).getTotal()).isZero();
             assertThat(gd.playerHands.get(player1Id)).isEmpty();
-            assertThat(gd.exiledCards).extracting(exiled -> exiled.card().getName())
-                    .containsExactly("Blue Card");
+            verify(exileService).exileCard(gd, player1Id, blueCard);
             assertThat(gd.stack).hasSize(1);
         }
     }

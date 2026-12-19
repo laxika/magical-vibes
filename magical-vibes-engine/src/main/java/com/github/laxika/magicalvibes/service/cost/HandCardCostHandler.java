@@ -1,0 +1,131 @@
+package com.github.laxika.magicalvibes.service.cost;
+
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.effect.HandCardCost;
+
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/**
+ * Pays a {@link HandCardCost}: the payer chooses cards from their hand that match the cost, and they are discarded,
+ * exiled or put on top of the library ({@link HandCardCost#exilesPaidCards()},
+ * {@link HandCardCost#putsPaidCardsOnTopOfLibrary()}). A same-name cost offers only cards whose name enough candidates
+ * share; a cost that imprints remembers the last paid card on the source; a cost that tracks mana value gives the paid
+ * cards' total mana value as X.
+ *
+ * <p>{@link #pay} pays the cards it is given and doesn't count them, so an activation whose cards are chosen one prompt
+ * at a time pays each as it is chosen (inside one discard event its caller holds open).
+ *
+ * @param <C> the hand-card cost record
+ */
+public abstract class HandCardCostHandler<C extends HandCardCost> implements CostHandler<C> {
+
+    protected final HandCardPaymentSupport support;
+
+    protected HandCardCostHandler(HandCardPaymentSupport support) {
+        this.support = support;
+    }
+
+    /** The hand cards that match {@code cost} on their own, before a same-name cost narrows them. */
+    protected List<Card> eligible(CostContext context, C cost, int xValue) {
+        GameData gameData = context.gameData();
+        return support.handCards(context, cost.predicate()).stream()
+                .filter(card -> !cost.manaValueEqualsX() || gameData.manaValueOf(card) == xValue)
+                .filter(card -> cost.isEligible(gameData, context.payerId(), card))
+                .toList();
+    }
+
+    private boolean discards(C cost) {
+        return !cost.exilesPaidCards() && !cost.putsPaidCardsOnTopOfLibrary();
+    }
+
+    @Override
+    public boolean canPay(CostContext context, C cost, int xValue) {
+        if (discards(cost) && !support.canDiscard(context)) {
+            return false;
+        }
+        return !cost.exactCount()
+                || candidates(context, cost, xValue).handCards().size() >= cost.requiredCount(xValue);
+    }
+
+    @Override
+    public CostObjects candidates(CostContext context, C cost, int xValue) {
+        List<Card> cards = eligible(context, cost, xValue);
+        int required = cost.requiredCount(xValue);
+        if (cost.sameName() && required > 1) {
+            Map<String, Long> countsByName = cards.stream()
+                    .collect(Collectors.groupingBy(Card::getName, Collectors.counting()));
+            cards = cards.stream().filter(card -> countsByName.get(card.getName()) >= required).toList();
+        }
+        return CostObjects.handCards(cards);
+    }
+
+    @Override
+    public void validate(CostContext context, C cost, int xValue, CostObjects objects) {
+        List<Card> cards = objects.handCards();
+        int required = cost.requiredCount(xValue);
+        if (cost.exactCount() && cards.size() != required) {
+            throw new IllegalStateException(mustPayMessage(context, cost, required));
+        }
+        Set<Card> distinct = Collections.newSetFromMap(new IdentityHashMap<>());
+        distinct.addAll(cards);
+        if (distinct.size() != cards.size()) {
+            throw new IllegalStateException("Duplicate cards chosen to " + cost.payVerb()
+                    + suffix(context));
+        }
+        Set<Card> candidates = Collections.newSetFromMap(new IdentityHashMap<>());
+        candidates.addAll(eligible(context, cost, xValue));
+        if (!candidates.containsAll(cards) || (discards(cost) && !cards.isEmpty() && !support.canDiscard(context))) {
+            throw new IllegalStateException(mustPayMessage(context, cost, cost.exactCount() ? required : 1));
+        }
+        if (cost.sameName() && cards.stream().map(Card::getName).distinct().count() > 1) {
+            throw new IllegalStateException("The cards chosen to " + cost.payVerb() + " must share a name"
+                    + suffix(context));
+        }
+    }
+
+    @Override
+    public PaidCost pay(CostContext context, C cost, int xValue, CostObjects objects) {
+        return paid(context, cost, move(context, cost, objects.handCards(), false));
+    }
+
+    /** Moves {@code cards} to where {@code cost} puts them. */
+    protected List<Card> move(CostContext context, C cost, List<Card> cards, boolean atRandom) {
+        if (cost.exilesPaidCards()) {
+            return support.exile(context, cards);
+        }
+        if (cost.putsPaidCardsOnTopOfLibrary()) {
+            return support.putOnTopOfLibrary(context, cards);
+        }
+        return support.discard(context, cards, atRandom);
+    }
+
+    /** The payment of {@code cards}: the last one imprinted on the source when the cost says so, their mana value X. */
+    protected PaidCost paid(CostContext context, C cost, List<Card> cards) {
+        if (cost.imprintOnSource() && context.source() != null && !cards.isEmpty()) {
+            context.gameData().setImprintedCard(context.source(), cards.getLast());
+        }
+        Integer x = cost.trackManaValue()
+                ? cards.stream().mapToInt(card -> context.gameData().manaValueOf(card)).sum()
+                : null;
+        return new PaidCost(cards, List.of(), x);
+    }
+
+    /** "Must discard a land card to cast S." / "Must exile 2 cards." */
+    protected static String mustPayMessage(CostContext context, HandCardCost cost, int count) {
+        String label = cost.label() != null ? cost.label() + " " : "";
+        String what = count == 1 ? "a " + label + "card" : count + " " + label + "cards";
+        return "Must " + cost.payVerb() + " " + what + suffix(context);
+    }
+
+    /** " to cast S" for a spell's cost, nothing otherwise. */
+    protected static String suffix(CostContext context) {
+        return context.purpose() == CostPurpose.SPELL_CAST && context.source() != null
+                ? " to cast " + context.source().getName() : "";
+    }
+}

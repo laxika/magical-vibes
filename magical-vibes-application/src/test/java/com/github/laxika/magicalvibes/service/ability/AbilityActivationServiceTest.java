@@ -184,6 +184,11 @@ class AbilityActivationServiceTest {
         // StateBasedActionService is a lazy field-injected collaborator, which @InjectMocks skips.
         org.springframework.test.util.ReflectionTestUtils.setField(service, "stateBasedActionService",
                 stateBasedActionService);
+        // The real hand-card cost handlers pay hand-card costs through the mocked zone services.
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "costHandlerRegistry",
+                com.github.laxika.magicalvibes.service.cost.HandCardPaymentSupport.handlers(
+                        new com.github.laxika.magicalvibes.service.cost.HandCardPaymentSupport(graveyardService,
+                                exileService, gameLogService, predicateEvaluationService, gameQueryService, null)));
         // The real spend rules judge which restricted mana an activation may spend.
         org.springframework.test.util.ReflectionTestUtils.setField(service, "manaSpendRules",
                 new com.github.laxika.magicalvibes.service.cast.ManaSpendRules(gameQueryService,

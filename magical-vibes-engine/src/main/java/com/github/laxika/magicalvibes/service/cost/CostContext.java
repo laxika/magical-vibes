@@ -1,0 +1,75 @@
+package com.github.laxika.magicalvibes.service.cost;
+
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.GameLog;
+import com.github.laxika.magicalvibes.model.Player;
+
+import java.util.Objects;
+import java.util.UUID;
+
+/**
+ * Who pays a cost and for what: the payer, the card whose spell or ability has the cost, its permanent when the cost
+ * is an activated ability's, and the {@link CostPurpose}.
+ *
+ * @param gameData          the game
+ * @param payer             the player paying the cost
+ * @param source            the spell being cast, or the card of the ability's source; for a spell cast it is never one
+ *                          of the objects that pays its own cost (a spell leaves its zone before costs are paid,
+ *                          CR 601.2a), so a hand-card cost offers the other cards of the hand
+ * @param sourcePermanentId the permanent whose ability has the cost, or {@code null}
+ * @param purpose           what the cost is paid for
+ * @param causeControllerId the controller of the spell or ability asking for the cost: a payer other than this player
+ *                          pays a cost an opponent's effect asks for (a discard it causes is caused by an opponent,
+ *                          CR 701.9); the payer itself for a cast or an activation
+ */
+public record CostContext(GameData gameData, Player payer, Card source, UUID sourcePermanentId,
+                          CostPurpose purpose, UUID causeControllerId) {
+
+    public CostContext {
+        Objects.requireNonNull(gameData, "gameData");
+        Objects.requireNonNull(payer, "payer");
+        Objects.requireNonNull(purpose, "purpose");
+        if (causeControllerId == null) {
+            causeControllerId = payer.getId();
+        }
+    }
+
+    /** The cost of casting {@code spell}, paid by its caster. */
+    public static CostContext spellCast(GameData gameData, Player caster, Card spell) {
+        return new CostContext(gameData, caster, spell, null, CostPurpose.SPELL_CAST, caster.getId());
+    }
+
+    /** The cost of activating an ability of {@code source} (on {@code sourcePermanentId}, or from a zone: null). */
+    public static CostContext activation(GameData gameData, Player activator, Card source, UUID sourcePermanentId) {
+        return new CostContext(gameData, activator, source, sourcePermanentId, CostPurpose.ACTIVATION,
+                activator.getId());
+    }
+
+    /** A cost {@code payer} pays as an effect of {@code source}, controlled by {@code causeControllerId}, resolves. */
+    public static CostContext resolution(GameData gameData, Player payer, Card source, UUID causeControllerId) {
+        return new CostContext(gameData, payer, source, null, CostPurpose.RESOLUTION, causeControllerId);
+    }
+
+    /** The paying player's id. */
+    public UUID payerId() {
+        return payer.getId();
+    }
+
+    /** Whether a player other than the payer's own effect asks for the cost (a discard caused by an opponent). */
+    public boolean causedByOpponent() {
+        return !payer.getId().equals(causeControllerId);
+    }
+
+    /**
+     * Ends a payment's log line with what the cost is paid for: "to cast [spell].", "as an activation cost." or
+     * "for [source]." (a resolution cost), and builds it.
+     */
+    public GameLog.Builder endLogLine(GameLog.Builder line) {
+        return switch (purpose) {
+            case SPELL_CAST -> line.text(" to cast ").card(source).text(".");
+            case ACTIVATION -> line.text(" as an activation cost.");
+            case RESOLUTION -> source != null ? line.text(" for ").card(source).text(".") : line.text(".");
+        };
+    }
+}

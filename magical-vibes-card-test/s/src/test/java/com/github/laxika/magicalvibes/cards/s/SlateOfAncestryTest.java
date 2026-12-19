@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.s;
 
 import com.github.laxika.magicalvibes.cards.e.ElvishWarrior;
 import com.github.laxika.magicalvibes.cards.f.FieryTemper;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -15,7 +16,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({SlateOfAncestry.class, ElvishWarrior.class, FieryTemper.class})
+@CardUsed({SlateOfAncestry.class, ElvishWarrior.class, FieryTemper.class, ScroungingSkyray.class})
 class SlateOfAncestryTest extends BaseCardTest {
 
     @Test
@@ -186,5 +187,21 @@ class SlateOfAncestryTest extends BaseCardTest {
         harness.assertNotInGraveyard(player1, "Fiery Temper");
         harness.assertInGraveyard(player1, "Elvish Warrior");
         assertThat(gd.stack).anyMatch(entry -> entry.getDescription().contains("madness"));
+    }
+
+    @Test
+    @DisplayName("Discarding the hand for the cost is one discard of all its cards, so a \"one or more cards\" ability triggers once")
+    void discardHandCostIsOneDiscardEvent() {
+        addReadySlate(player1);
+        Permanent skyray = harness.addToBattlefieldAndReturn(player1, new ScroungingSkyray());
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.setHand(player1, List.of(new ElvishWarrior(), new ElvishWarrior(), new ElvishWarrior()));
+        harness.setLibrary(player1, List.of(new ElvishWarrior()));
+
+        harness.activateAbility(player1, 0, null, null);
+
+        assertThat(gd.stack).filteredOn(entry -> skyray.getId().equals(entry.getSourcePermanentId())).hasSize(1);
+        resolveAllTriggers();
+        assertThat(skyray.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
     }
 }

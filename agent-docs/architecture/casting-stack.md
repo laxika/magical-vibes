@@ -90,6 +90,11 @@ Every cast path validates all additional costs before the first payment and reje
 Owner: `AdditionalSpellCostService`, `SpellCastingService`.
 Why: payments are not rewound, so a late throw leaks what was paid.
 
+### One handler per cost type (CR 603.2c)
+A migrated cost type is judged and paid only by its `CostHandler` (`canPay`, `candidates`, `validate`, `pay`), looked up in `CostHandlerRegistry` by spell casts, activations and resolution costs; callers keep when to pay, how objects are chosen and trigger deferral. A payment of several cards is one event (a hand-card discard is one discard event, `HandCardPaymentSupport`).
+Owner: `CostHandler`, `CostHandlerRegistry`, `HandCardPaymentSupport`.
+Why: four dispatchers each paid the same cost their own way and drifted ("discard your hand" triggered "one or more" abilities once per card as an activation cost).
+
 ### Cost sacrifices ask first and leave together (CR 616.1, 603.10a)
 Permanents chosen for sacrifice costs stay on the battlefield until every cost choice is made; their death-replacement questions are asked before anything is paid, then they leave as one batch. A hand cast's convoke, improvise and conspire sources are tapped as they are validated but only become tapped as an event, and record their conspire copies, once the cast is past that question (`SpellCastingService.CastAssistanceTaps`); a cast that stops or fails before then untaps them. A creature tapped for convoke pays for the spell instead of mana, so it adds nothing to the mana spent to cast it (`StackEntry.manaSpentToCast`, CR 702.51a; Nix's ruling).
 Owner: `ActivatedAbilityExecutionService.completeActivationAfterCosts`, `AbilityActivationService.sacrificeChosenCostPermanents`, `SpellCastingService.askCastCostSacrificesFirst`.

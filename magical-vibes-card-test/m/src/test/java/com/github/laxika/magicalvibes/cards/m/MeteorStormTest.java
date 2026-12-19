@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.cards.s.ScroungingSkyray;
 import com.github.laxika.magicalvibes.cards.d.DismantlingBlow;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.k.KavuAggressor;
@@ -19,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({MeteorStorm.class, Forest.class, Mountain.class, KavuAggressor.class,
-        DismantlingBlow.class, Repulse.class})
+        DismantlingBlow.class, Repulse.class, ScroungingSkyray.class})
 class MeteorStormTest extends BaseCardTest {
 
     @Test
@@ -265,6 +268,21 @@ class MeteorStormTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
+    }
+
+    @Test
+    @DisplayName("Discarding two cards at random for the cost is one discard, so a \"one or more cards\" ability triggers once")
+    void randomDiscardCostIsOneDiscardEvent() {
+        harness.addToBattlefield(player1, new MeteorStorm());
+        Permanent skyray = harness.addToBattlefieldAndReturn(player1, new ScroungingSkyray());
+        harness.setHand(player1, List.of(new Forest(), new Mountain()));
+        addActivationMana();
+
+        harness.activateAbility(player1, battlefieldIndex(player1, "Meteor Storm"), null, player2.getId());
+
+        assertThat(gd.stack).filteredOn(entry -> skyray.getId().equals(entry.getSourcePermanentId())).hasSize(1);
+        resolveAllTriggers();
+        assertThat(skyray.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
     }
 
     private int battlefieldIndex(Player player, String cardName) {

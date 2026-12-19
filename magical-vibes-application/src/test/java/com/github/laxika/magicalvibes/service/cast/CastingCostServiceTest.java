@@ -2140,7 +2140,7 @@ class CastingCostServiceTest {
             gd.playerHands.get(player1Id).add(spell);
             gd.playerHands.get(player1Id).add(graveyardCard("Bear", CardType.CREATURE));
 
-            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any()))
+            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any()))
                     .thenAnswer(inv -> ((Card) inv.getArgument(0)).hasType(CardType.LAND));
 
             assertThat(svc.canPayAdditionalSpellCosts(gd, player1Id, spell)).isFalse();
@@ -2160,7 +2160,7 @@ class CastingCostServiceTest {
             gd.playerHands.get(player1Id).add(graveyardCard("Bear", CardType.CREATURE));
             gd.playerHands.get(player1Id).add(graveyardCard("Island", CardType.LAND));
 
-            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any()))
+            when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), any(), any()))
                     .thenAnswer(inv -> ((Card) inv.getArgument(0)).hasType(CardType.LAND));
 
             assertThat(svc.validDiscardCostIndices(gd, player1Id, spell)).containsExactly(0, 3);
