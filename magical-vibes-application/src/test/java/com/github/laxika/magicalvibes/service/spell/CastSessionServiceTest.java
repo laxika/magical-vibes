@@ -1734,6 +1734,126 @@ class CastSessionServiceTest extends BaseCardTest {
                 assertThat(entry.getDamageAssignments()).isEqualTo(Map.of(bears.getId(), 4, giant.getId(), 8));
             });
         }
+
+        private static final String TAP_MODE = "Tap target permanent";
+        private static final String DIVIDE_MODE = "This spell deals 3 damage divided as you choose among one or two "
+                + "targets";
+
+        /**
+         * A "choose one or more" instant whose second mode divides 3 damage among one or two targets and whose first
+         * taps a target permanent, each mode its own "target", so one object may be a target of both (CR 601.2c): no
+         * printed card has a dividing mode it may choose with another.
+         */
+        private Card dividingCharm() {
+            Card card = new Card();
+            card.setName("Dividing Charm");
+            card.setType(com.github.laxika.magicalvibes.model.CardType.INSTANT);
+            card.setManaCost("{1}{R}");
+            card.setAllowSharedTargets(true);
+            card.addSpellEffect(ChooseOneEffect.oneOrMore(List.of(
+                    new ChooseOneEffect.ChooseOneOption(TAP_MODE,
+                            List.of(new com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect(
+                                    com.github.laxika.magicalvibes.model.effect.Subjects.target())),
+                            com.github.laxika.magicalvibes.model.filter.TargetFilters.permanent()),
+                    new ChooseOneEffect.ChooseOneOption(DIVIDE_MODE,
+                            List.<com.github.laxika.magicalvibes.model.effect.CardEffect>of(
+                                    com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect
+                                            .chosenAmongAnyTargets(3)),
+                            null, null, 1, 2, false, null))));
+            return card;
+        }
+
+        @Test
+        @DisplayName("A dividing mode chosen with another asks its division and the other mode's target (CR 601.2c, 601.2d)")
+        void dividingModeChosenWithAnother() {
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
+            Card charm = exiled(dividingCharm());
+
+            cast(charm, FOR_MANA_COST.forGeneric(0));
+            harness.handleListChoice(player1, TAP_MODE);
+            harness.handleListChoice(player1, DIVIDE_MODE);
+            PendingInteraction.MultiPermanentChoice targets =
+                    gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
+            assertThat(targets.maxCount()).isEqualTo(2);
+            assertThat(targets.validIds()).contains(bears.getId()).doesNotContain(forest.getId());
+            assertThat(targets.validPlayerIds()).contains(player2.getId());
+            harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId(), player2.getId()));
+            harness.handleListChoice(player1, "2");
+            harness.handleListChoice(player1, "1");
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).validIds())
+                    .contains(forest.getId(), bears.getId());
+            harness.handlePermanentChosen(player1, forest.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getDamageAssignments()).isEqualTo(Map.of(bears.getId(), 2, player2.getId(), 1));
+                assertThat(entry.getTargetIds()).contains(forest.getId());
+            });
+            harness.passBothPriorities();
+            assertThat(forest.isTapped()).isTrue();
+            harness.assertInGraveyard(player2, "Grizzly Bears");
+            harness.assertLife(player2, 19);
+        }
+
+        @Test
+        @DisplayName("A dividing mode chosen alone of a spell that may choose more is asked its division")
+        void dividingModeChosenAlone() {
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            Card charm = exiled(dividingCharm());
+
+            cast(charm, FOR_MANA_COST.forGeneric(0));
+            harness.handleListChoice(player1, DIVIDE_MODE);
+            harness.handleListChoice(player1, ChooseOneEffect.FINISH_MODE_SELECTION);
+            harness.handleMultiplePermanentsChosen(player1, List.of(bears.getId(), player2.getId()));
+            harness.handleListChoice(player1, "1");
+            harness.handleListChoice(player1, "2");
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getDamageAssignments())
+                    .isEqualTo(Map.of(bears.getId(), 1, player2.getId(), 2)));
+            harness.passBothPriorities();
+            assertThat(bears.getMarkedDamage()).isEqualTo(1);
+            harness.assertLife(player2, 18);
+        }
+
+        @Test
+        @DisplayName("Its other mode chosen alone is asked its target and no division")
+        void otherModeChosenAloneAsksNoDivision() {
+            Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
+            Card charm = exiled(dividingCharm());
+
+            cast(charm, FOR_MANA_COST.forGeneric(0));
+            harness.handleListChoice(player1, TAP_MODE);
+            harness.handleListChoice(player1, ChooseOneEffect.FINISH_MODE_SELECTION);
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class)).isNull();
+            harness.handlePermanentChosen(player1, forest.getId());
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getDamageAssignments())
+                    .isNullOrEmpty());
+            harness.passBothPriorities();
+            assertThat(forest.isTapped()).isTrue();
+            harness.assertLife(player2, 20);
+        }
+
+        @Test
+        @DisplayName("Cast from a hand with its division and other target named, both modes are made")
+        void handCastWithBothModesNamed() {
+            Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            Permanent forest = harness.addToBattlefieldAndReturn(player2, new Forest());
+            Card charm = dividingCharm();
+            harness.setHand(player1, List.of(charm));
+            harness.addMana(player1, ManaColor.RED, 2);
+            ChooseOneEffect modal = (ChooseOneEffect) charm.getSpellEffects().getFirst();
+
+            gs.playCard(gd, player1, com.github.laxika.magicalvibes.model.CastRequest.forCard(0)
+                    .xValue(ChooseOneEffect.encodeModeSelection(modal, 0, 1))
+                    .targetIds(List.of(forest.getId()))
+                    .damageAssignments(Map.of(bears.getId(), 2, player2.getId(), 1)).build());
+            harness.passBothPriorities();
+
+            assertThat(forest.isTapped()).isTrue();
+            harness.assertInGraveyard(player2, "Grizzly Bears");
+            harness.assertLife(player2, 19);
+        }
     }
 
     @Nested

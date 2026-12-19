@@ -661,15 +661,29 @@ public class CastAnnouncer {
                 ? SpellCastingService.withAdditionalMode(modal) : modal;
     }
 
-    /** The modal of {@code face} its caster chooses modes from as it is cast, or {@code null}. */
     /**
-     * Whether {@code modal} chooses exactly one mode, however it is cast: no kicker, condition, optional cost, budget
-     * or X lets it choose more.
+     * The mode selection the targets of a division in {@code modal}'s modes are judged by (CR 601.2d): of the modes
+     * {@code encoding} selects, the one that divides, alone, as though it were the only mode chosen, so the other
+     * modes' target groups don't judge them; {@code encoding} itself when it selects one mode, or a selection that
+     * can't name one mode alone (a budget, or modes that may repeat).
      */
-    static boolean choosesOneMode(ChooseOneEffect modal) {
-        return modal.choicesRequired() == 1 && modal.choicesMax() == 1 && modal.choicesMaxCondition() == null
-                && !modal.allModesWhenOptionalCostPaid() && !modal.anyNumberWhenConditionMet()
-                && !modal.choicesEqualModalXValue() && !modal.isBudgeted();
+    private static int dividingModeSelection(ChooseOneEffect modal, int encoding) {
+        if (modal.isBudgeted() || modal.modesMayRepeat() || !modal.variableModeCount() && modal.choicesRequired() == 1) {
+            return encoding;
+        }
+        List<Integer> chosen;
+        try {
+            chosen = modal.decodeModeIndices(encoding);
+        } catch (IllegalStateException ex) {
+            return encoding;
+        }
+        List<Integer> dividing = chosen.stream()
+                .filter(mode -> modal.options().get(mode).effectsForSelection().stream()
+                        .anyMatch(CastAnnouncer::divides))
+                .toList();
+        return chosen.size() > 1 && dividing.size() == 1
+                ? ChooseOneEffect.encodeModeSelection(1, modal.options().size(), new int[] {dividing.getFirst()})
+                : encoding;
     }
 
     /**
@@ -682,6 +696,7 @@ public class CastAnnouncer {
                 && card.getSpellEffects().stream().anyMatch(ChooseOneEffect::isCastersModal);
     }
 
+    /** The modal of {@code face} its caster chooses modes from as it is cast, or {@code null}. */
     static ChooseOneEffect modalOf(Card face) {
         return face.getCastingCostsAndSpellEffects().stream()
                 .filter(ChooseOneEffect::isCastersModal)
@@ -814,16 +829,23 @@ public class CastAnnouncer {
                         request.xValue(), null, request.kicked());
             }
             // A kicked spell may divide instead (Fight with Fire), so the division is read from the effects as cast:
-            // a modal spell's from the one mode it chooses (Fire // Ice's Fire).
+            // a modal spell's from the modes it chooses (Fire // Ice's Fire), however many.
             List<CardEffect> asCast = EffectResolution.resolveEffects(effects, request.kicked(), null);
-            CardEffect division = modal && !choosesOneMode(printedModal) ? null : sessionDivision(prepared, asCast);
+            CardEffect division = sessionDivision(prepared, asCast);
+            if (division == null && EffectResolution.needsDamageDistribution(asCast)) {
+                // One amount map can't carry two divisions, nor a division the steps can't name targets for: the cast
+                // fails as one that can't be made, and the effect's "if you don't" follows.
+                throw new IllegalStateException("The cast session can't announce the division of "
+                        + face.getName() + " (CR 601.2d)");
+            }
             if (division != null) {
                 if (request.damageAssignments() == null) {
-                    // A modal spell's targets are judged by the modes chosen, which its request's X encodes; its own
-                    // X, beside them, is what it divides (Shatterskull Smashing).
+                    // A modal spell's targets are judged by the modes chosen, which its request's X encodes, its
+                    // division's by its dividing mode alone; its own X, beside them, is what it divides (Shatterskull
+                    // Smashing).
                     announceDivision(gameData, playerId, face, prepared, effects, asCast, division, request,
                             modal && request.modalXValue() != null ? request.modalXValue() : xValue,
-                            modal ? request.xValue() : xValue);
+                            modal ? dividingModeSelection(printedModal, request.xValue()) : xValue);
                 }
                 if (divisionBesideOtherTargets(prepared, division)) {
                     // The targets its other target groups take are chosen with the division's, judged with them
@@ -1617,11 +1639,13 @@ public class CastAnnouncer {
      * {@code null}: of {@code effects}, its effects as cast (a kicker's branch chosen), the one that divides damage,
      * prevention or counters, alone or inside a condition (Sundering Stroke's "if seven or more red mana was spent",
      * which the division is announced for all the same) or a condition choosing between two divisions (Shatterskull
-     * Smashing); a modal spell's, from the effects of the one mode it chooses. Its spell's other effects may target
+     * Smashing); a modal spell's, from the effects of the modes it chooses, its dividing mode's target group declared
+     * first (Fire // Ice's Fire, or a dividing mode chosen with others). Its spell's other effects may target
      * what it divides among (the same target group: Biogenic Upgrade's doubling; or its own targets when it and they
      * name no target group: Mythos of Vadrok), and other target groups when it divides among the first of them (Magma
      * Opus) or, naming none, beside one group of a single target (Fiery Justice). A target group whose number X sets
-     * is only the division's own, of exactly X targets (Meteor Swarm). Another division stays with the legacy casts.
+     * is only the division's own, of exactly X targets (Meteor Swarm). Any other division, two divisions among them,
+     * has none, and the target step refuses it.
      */
     public static CardEffect sessionDivision(Card face, List<CardEffect> effects) {
         List<CardEffect> dividing = effects.stream().filter(CastAnnouncer::divides).toList();
@@ -1659,7 +1683,7 @@ public class CastAnnouncer {
     }
 
     /** Whether {@code effect} divides an amount among its spell's targets as the session announces it (CR 601.2d). */
-    private static boolean divides(CardEffect effect) {
+    static boolean divides(CardEffect effect) {
         return switch (effect) {
             case DealDividedDamageEffect damage -> EffectResolution.distributesAmountsAmongTargets(damage);
             case DistributeCountersAmongTargetsEffect counters ->
@@ -1739,17 +1763,23 @@ public class CastAnnouncer {
     }
 
     /**
-     * The most targets {@code division} names: its own limit, else its spell's target group's ("one or two targets"),
-     * else {@code total}, one each.
+     * The most targets {@code division} names: its own limit, else the target group it divides among ("one or two
+     * targets", a dividing mode's, beside the other modes' groups), else its spell's, else {@code total}, one each.
      */
     private static int divisionMaxTargets(Card face, CardEffect division, int total) {
         if (division instanceof DealDividedDamageEffect damage && damage.maxTargets() > 0) {
             return damage.maxTargets();
         }
-        if (!(division instanceof PreventDividedDamageEffect) && face.getMaxTargets() > 0) {
-            return face.getMaxTargets();
+        if (division instanceof PreventDividedDamageEffect) {
+            return total;
         }
-        return total;
+        int index = face.getEffectTargetIndex(division);
+        for (var group : face.getTargetGroups()) {
+            if (group.getIndex() == index && group.getMaxTargets() > 0) {
+                return group.getMaxTargets();
+            }
+        }
+        return face.getMaxTargets() > 0 ? face.getMaxTargets() : total;
     }
 
     /** Whether {@code division} may be cast with no target (CR 115.6), dividing nothing. */

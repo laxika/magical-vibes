@@ -588,6 +588,15 @@ public class ExileFreeCastQueueSupport {
             if (!needsCastTarget(prepared.card(), prepared.effects())) {
                 return true;
             }
+            if (prepared.card().getTargetGroups().size() > 1
+                    && EffectResolution.needsDamageDistribution(prepared.effects())
+                    && castTargetSupport.takesSeveralTargets(gameData, prepared.card(), controllerId,
+                    prepared.effectiveXValue(), kicked)) {
+                // A dividing mode chosen with others: each mode's target group is given its least targets, judged by
+                // its own mode, the division's by what it divides (CR 601.2c, 601.2d).
+                return !castTargetSupport.castableTargets(gameData, prepared.card(), prepared.effects(), controllerId,
+                        prepared.effectiveXValue(), kicked, List.of()).isEmpty();
+            }
             if (prepared.card().getMaxTargets() > 1) {
                 // Each target is judged by the modes chosen, as a cast of them judges it: a split half's targets are
                 // that half's alone (CR 709.3b).

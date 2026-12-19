@@ -5,12 +5,7 @@ import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.model.condition.Kicked;
-import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
-import com.github.laxika.magicalvibes.model.effect.KickerEffect;
-import com.github.laxika.magicalvibes.model.effect.PayManaCost;
-import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -212,50 +207,8 @@ class CastAnnouncerTest {
     }
 
     @Nested
-    @DisplayName("Whether the cast session asks every cost of a face")
-    class SessionAsksEveryCastCost {
-
-        @Test
-        @DisplayName("A face with no additional cost and no kicker has every cost asked")
-        void noCostIsAsked() {
-            assertThat(SpellCastingService.sessionAsksEveryCastCost(new Card())).isTrue();
-        }
-
-        @Test
-        @DisplayName("A kicker that is only mana is asked")
-        void manaKickerIsAsked() {
-            Card card = new Card();
-            card.addStaticEffect(new KickerEffect("{4}"));
-
-            assertThat(SpellCastingService.sessionAsksEveryCastCost(card)).isTrue();
-        }
-
-        @Test
-        @DisplayName("A kicker that taps a permanent is asked")
-        void tapKickerIsAsked() {
-            Card card = new Card();
-            card.addStaticEffect(KickerEffect.tap(new PermanentIsCreaturePredicate(), "an untapped creature"));
-
-            assertThat(SpellCastingService.sessionAsksEveryCastCost(card)).isTrue();
-        }
-
-        @Test
-        @DisplayName("A kicker with {X} is asked")
-        void xKickerIsAsked() {
-            Card card = new Card();
-            card.addStaticEffect(new KickerEffect("{X}"));
-
-            assertThat(SpellCastingService.sessionAsksEveryCastCost(card)).isTrue();
-        }
-
-        @Test
-        @DisplayName("An \"[A] or [B]\" cost whose side exiles several graveyard cards is asked")
-        void graveyardExileSideIsAsked() {
-            Card card = new Card();
-            card.addCastingCost(AnyOfCost.of(new ExileCardsFromGraveyardCost(2, null), new PayManaCost("{1}{W}")));
-
-            assertThat(SpellCastingService.sessionAsksEveryCastCost(card)).isTrue();
-        }
+    @DisplayName("Which costs the costs step asks")
+    class CostsStep {
 
         @Test
         @DisplayName("A cost that discards a card is asked as a side, but leaves a lone single discard to the cast")
@@ -265,79 +218,6 @@ class CastAnnouncerTest {
 
             assertThat(CastAnnouncer.asksCards(discard, true)).isTrue();
             assertThat(CastAnnouncer.asksCards(discard, false)).isFalse();
-        }
-
-        @Test
-        @DisplayName("A cost that taps creatures for teamwork is asked")
-        void teamworkIsAsked() {
-            Card card = new Card();
-            card.addCastingCost(new com.github.laxika.magicalvibes.model.effect.TeamworkCost(2));
-
-            assertThat(SpellCastingService.sessionAsksEveryCastCost(card)).isTrue();
-        }
-
-        @Test
-        @DisplayName("Escalate and entwine are asked, whatever each payment takes")
-        void escalateAndEntwineAreAsked() {
-            Card escalate = new Card();
-            escalate.addCastingCost(com.github.laxika.magicalvibes.model.effect.EscalateCost.escalate(
-                    new com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost(null, null)));
-            Card entwine = new Card();
-            entwine.addCastingCost(com.github.laxika.magicalvibes.model.effect.EscalateCost.entwine("{2}"));
-
-            assertThat(SpellCastingService.sessionAsksEveryCastCost(escalate)).isTrue();
-            assertThat(SpellCastingService.sessionAsksEveryCastCost(entwine)).isTrue();
-        }
-
-        @Test
-        @DisplayName("A spell whose only targets are those it divides an amount among is asked its division")
-        void dividedSpellIsAsked() {
-            Card card = new Card();
-            card.addSpellEffect(new com.github.laxika.magicalvibes.model.effect.PreventDividedDamageEffect(3));
-
-            assertThat(SpellCastingService.sessionAsksEveryCastCost(card)).isTrue();
-        }
-
-        @Test
-        @DisplayName("A spell that divides an amount and also targets one other thing is asked both")
-        void divisionBesideAnotherTargetIsAsked() {
-            Card card = new Card();
-            card.addSpellEffect(com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect
-                    .chosenAmongAnyTargets(5));
-            card.target(new com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter(
-                    new com.github.laxika.magicalvibes.model.filter.PlayerRelationPredicate(
-                            com.github.laxika.magicalvibes.model.filter.PlayerRelation.OPPONENT),
-                    "Target must be an opponent"))
-                    .addSpellEffect(new com.github.laxika.magicalvibes.model.effect.GainLifeEffect(5,
-                            com.github.laxika.magicalvibes.model.effect.Subjects.targetPlayer()));
-
-            assertThat(SpellCastingService.sessionAsksEveryCastCost(card)).isTrue();
-        }
-
-        @Test
-        @DisplayName("A \"choose one\" spell with a mode that divides an amount among its targets has the division asked")
-        void chooseOneModeDividingAnAmountIsAsked() {
-            Card card = new Card();
-            card.addSpellEffect(new ChooseOneEffect(dividingAndDrawingModes()));
-
-            assertThat(SpellCastingService.sessionAsksEveryCastCost(card)).isTrue();
-        }
-
-        @Test
-        @DisplayName("A spell that may choose a dividing mode with another isn't one")
-        void dividingModeChosenWithAnotherIsNotAsked() {
-            Card card = new Card();
-            card.addSpellEffect(new ChooseOneEffect(dividingAndDrawingModes(), false, 1, 2, false));
-
-            assertThat(SpellCastingService.sessionAsksEveryCastCost(card)).isFalse();
-        }
-
-        private static List<ChooseOneEffect.ChooseOneOption> dividingAndDrawingModes() {
-            return List.of(
-                    new ChooseOneEffect.ChooseOneOption("Prevent",
-                            new com.github.laxika.magicalvibes.model.effect.PreventDividedDamageEffect(3)),
-                    new ChooseOneEffect.ChooseOneOption("Draw",
-                            new com.github.laxika.magicalvibes.model.effect.DrawCardEffect(1)));
         }
     }
 }

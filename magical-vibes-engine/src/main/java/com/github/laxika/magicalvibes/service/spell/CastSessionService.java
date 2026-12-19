@@ -164,12 +164,6 @@ public class CastSessionService {
     private void cast(GameData gameData, Player player, CastRequest request, CastSource source, boolean resume) {
         UUID cardId = request.cardId();
         Card castCard = spellCastingService.resolutionCastCard(gameData, player.getId(), source);
-        if (castCard != null && !SpellCastingService.sessionCasts(castCard)) {
-            // A division among its targets the casting steps can't announce (CR 601.2d) leaves it uncast.
-            gameLogService.append(gameData, GameLog.cardThen(castCard, " can't be cast this way."));
-            castFailed(gameData, player, cardId, source.resolution(), resume);
-            return;
-        }
         boolean cast;
         try {
             cast = spellCastingService.castDuringResolution(gameData, player, request, source);

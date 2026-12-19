@@ -1605,7 +1605,7 @@ public class SpellCastingService {
                     if (scopeModeTargets) {
                         card.setAllowSharedTargets(true);
                     }
-                    for (int modeIndex = 0; modeIndex < chosenModes.size(); modeIndex++) {
+                    for (int modeIndex : dividingModesFirst(chosenModeEffects)) {
                         ChooseOneEffect.ChooseOneOption chosen = chosenModes.get(modeIndex);
                         List<CardEffect> modeEffects = chosenModeEffects.get(modeIndex);
                         if (chosen.targetFilters() != null) {
@@ -1637,6 +1637,27 @@ public class SpellCastingService {
             }
         }
         return effectiveXValue;
+    }
+
+    /**
+     * The positions of the chosen modes, whose effects are {@code chosenModeEffects}, in the order their target groups
+     * are declared: a mode that divides an amount among its targets (CR 601.2d) first, the others in the order they are
+     * chosen. A division's targets lead its spell's targets ({@code CastRequest.damageAssignments}), however many modes
+     * are chosen with it; the modes still resolve in their printed order.
+     */
+    private static List<Integer> dividingModesFirst(List<List<CardEffect>> chosenModeEffects) {
+        List<Integer> order = new ArrayList<>();
+        for (int modeIndex = 0; modeIndex < chosenModeEffects.size(); modeIndex++) {
+            if (chosenModeEffects.get(modeIndex).stream().anyMatch(CastAnnouncer::divides)) {
+                order.add(modeIndex);
+            }
+        }
+        for (int modeIndex = 0; modeIndex < chosenModeEffects.size(); modeIndex++) {
+            if (!order.contains(modeIndex)) {
+                order.add(modeIndex);
+            }
+        }
+        return order;
     }
 
     /**
@@ -13202,71 +13223,6 @@ public class SpellCastingService {
             gameData.floatingEffectsOnPlayer(playerId, RevealTopCardGrantFreePlayUntilEndOfTurnEffect.class)
                     .forEach(gameData::endFloatingEffect);
         }
-    }
-
-    /**
-     * Whether the cast session announces everything a cast of {@code face} from outside its caster's hand chooses: its
-     * costs are each asked by the session's steps, and a division of a spell's damage, prevention or counters among its
-     * targets (CR 601.2d) must be one {@link CastAnnouncer#sessionDivision} announces, kicked or not.
-     */
-    public static boolean sessionAsksEveryCastCost(Card face) {
-        return sessionAnnouncesEveryDivision(face);
-    }
-
-    /**
-     * Whether the cast session announces every division of an amount among {@code face}'s targets (CR 601.2d), cast
-     * kicked or not ({@link CastAnnouncer#sessionDivision}). A modal spell's mode that divides is announced only when
-     * the spell chooses exactly one mode ({@link CastAnnouncer#choosesOneMode}: Fire // Ice's Fire), the mode's
-     * division judged as a spell's own; a modal spell that divides outside its modes, or in a mode it may choose with
-     * another, has none.
-     */
-    private static boolean sessionAnnouncesEveryDivision(Card face) {
-        List<CardEffect> effects = face.getCastingCostsAndSpellEffects();
-        if (CastAnnouncer.modalOf(face) != null) {
-            return !EffectResolution.needsDamageDistribution(effects) && effects.stream()
-                    .filter(ChooseOneEffect::isCastersModal)
-                    .map(ChooseOneEffect.class::cast)
-                    .allMatch(modal -> modal.options().stream().allMatch(option -> !EffectResolution
-                            .needsDamageDistribution(option.effectsForSelection())
-                            || CastAnnouncer.choosesOneMode(modal)
-                            && announcesEveryDivision(face, option.effectsForSelection())));
-        }
-        return announcesEveryDivision(face, effects);
-    }
-
-    /** Whether every division {@code effects}, cast kicked or not, make is one the session announces. */
-    private static boolean announcesEveryDivision(Card face, List<CardEffect> effects) {
-        for (boolean kicked : new boolean[] {false, true}) {
-            List<CardEffect> asCast = EffectResolution.resolveEffects(effects, kicked, null);
-            if (EffectResolution.needsDamageDistribution(asCast)
-                    && CastAnnouncer.sessionDivision(face, asCast) == null) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /**
-     * {@link #sessionAsksEveryCastCost} for every face {@code card} may be cast as (CR 712.8c, 716.3a), a split card's
-     * halves included (CR 709.3a).
-     */
-    public static boolean sessionAsksEveryCastCostOfEveryFace(Card card) {
-        for (SpellFace face : SpellFace.CASTABLE) {
-            Card characteristics = CastAnnouncer.characteristics(card, face);
-            if (characteristics != null && !sessionAsksEveryCastCost(characteristics)) {
-                return false;
-            }
-        }
-        return true;
-    }
-
-    /**
-     * Whether the cast session casts {@code card} for an effect that resolves: a split card, which only the session
-     * casts (CR 709.3), or a card it announces every choice of every face of
-     * ({@link #sessionAsksEveryCastCostOfEveryFace}), a modal double-faced card's faces each judged alone (CR 712.8c).
-     */
-    public static boolean sessionCasts(Card card) {
-        return SplitCards.isSplitCard(card) || sessionAsksEveryCastCostOfEveryFace(card);
     }
 
     /** Whether {@code cost} is a single sacrifice, discard or behold, or an X choice ({@link #unnamedSourceCastCost}). */
