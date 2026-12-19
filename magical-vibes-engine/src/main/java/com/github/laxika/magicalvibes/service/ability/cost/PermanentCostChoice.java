@@ -22,11 +22,19 @@ import java.util.function.Function;
  * them. With a {@code pickAction} (a sacrifice) each chosen permanent is handed to it, which only chooses it: every
  * permanent chosen for the activation's sacrifices is sacrificed together once all of them are chosen. Without one,
  * the cost is paid once its last permanent is chosen ({@link #finishPayment}): every permanent chosen for it is
- * tapped or untapped by the handler as one payment.
+ * tapped, untapped, returned, exiled or unattached by the handler as one payment.
  *
  * @param <C> the cost
  */
 public class PermanentCostChoice<C extends CostEffect> implements PermanentChoiceCostHandler {
+
+    /** What is done with a permanent as it is chosen, instead of paying the cost through the handler at the end. */
+    @FunctionalInterface
+    public interface PickAction {
+
+        /** Chooses {@code permanent}, which {@code player} picked for the cost. */
+        void pick(GameData gameData, Player player, Permanent permanent);
+    }
 
     private final ChosenPermanentsCostHandler<C> handler;
     private final C cost;
@@ -37,7 +45,7 @@ public class PermanentCostChoice<C extends CostEffect> implements PermanentChoic
     private final boolean sourceTapsToo;
     private final int xValue;
     private final List<UUID> chosenSoFar;
-    private final PermanentSacrificeAction pickAction;
+    private final PickAction pickAction;
     private final boolean neverForced;
     private final int requiredCount;
     private int lastWeight = 1;
@@ -56,7 +64,7 @@ public class PermanentCostChoice<C extends CostEffect> implements PermanentChoic
     public PermanentCostChoice(ChosenPermanentsCostHandler<C> handler, C cost, CardEffect costEffect,
                                Function<UUID, Player> players, Card source, UUID sourcePermanentId,
                                boolean sourceTapsToo, int xValue, List<UUID> chosenSoFar,
-                               PermanentSacrificeAction pickAction, boolean neverForced, int requiredCount) {
+                               PickAction pickAction, boolean neverForced, int requiredCount) {
         this.handler = handler;
         this.cost = cost;
         this.costEffect = costEffect;
@@ -109,7 +117,7 @@ public class PermanentCostChoice<C extends CostEffect> implements PermanentChoic
         lastWeight = handler.weight(context, cost, chosen);
         chosenSoFar.add(chosen.getId());
         if (pickAction != null) {
-            pickAction.sacrifice(gameData, player, chosen);
+            pickAction.pick(gameData, player, chosen);
         }
     }
 

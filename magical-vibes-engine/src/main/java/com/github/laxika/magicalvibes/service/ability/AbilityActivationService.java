@@ -72,6 +72,7 @@ import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.service.cost.CostContext;
 import com.github.laxika.magicalvibes.service.cost.CostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
+import com.github.laxika.magicalvibes.service.cost.PermanentMovePaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.ChosenPermanentsCostHandler;
 import com.github.laxika.magicalvibes.service.cost.PermanentSacrificePaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.PermanentTapPaymentSupport;
@@ -174,32 +175,24 @@ import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
-import com.github.laxika.magicalvibes.service.ability.cost.MultiplePermanentExileCostHandler;
-import com.github.laxika.magicalvibes.service.ability.cost.MultiplePermanentReturnToHandCostHandler;
-import com.github.laxika.magicalvibes.service.ability.cost.PermanentBounceAction;
 import com.github.laxika.magicalvibes.service.ability.cost.PermanentChoiceCostHandler;
-import com.github.laxika.magicalvibes.service.ability.cost.PermanentExileAction;
-import com.github.laxika.magicalvibes.service.ability.cost.PermanentSacrificeAction;
 import com.github.laxika.magicalvibes.service.ability.cost.PermanentCostChoice;
 import com.github.laxika.magicalvibes.service.ability.cost.PutCounterOnCreatureCostHandler;
 import com.github.laxika.magicalvibes.service.ability.cost.RemoveCounterFromControlledPermanentsCostHandler;
 import com.github.laxika.magicalvibes.service.ability.cost.RemoveCounterFromCreatureCostHandler;
 import com.github.laxika.magicalvibes.service.ability.cost.RemoveCounterFromPermanentCostHandler;
 import com.github.laxika.magicalvibes.service.ability.cost.RemoveTimeCounterFromPermanentOrSuspendedCardCostHandler;
-import com.github.laxika.magicalvibes.service.ability.cost.UnattachEquipmentFromSourceCostHandler;
 import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
-import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.AnyColorManaChoiceSupport;
 import com.github.laxika.magicalvibes.service.effect.ConditionContext;
 import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.ManaProductionSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.RemoveTimeCounterFromExiledCardEffectHandler;
@@ -266,6 +259,10 @@ public class AbilityActivationService {
 
     private final GraveyardService graveyardService;
     private final CostHandlerRegistry costHandlerRegistry;
+    /** Moves the permanents an activation's costs exile together. */
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private PermanentMovePaymentSupport permanentMovePaymentSupport;
     /** The sacrifice costs' payment action, which sacrifices the permanents a card's activation chose. */
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
@@ -321,8 +318,6 @@ public class AbilityActivationService {
 
     private final PermanentCounterSupport permanentCounterSupport;
 
-    private final EquipSupport equipSupport;
-    private final DurationClock durationClock;
 
     private final RemoveTimeCounterFromExiledCardEffectHandler removeTimeCounterFromExiledCardEffectHandler;
 
@@ -5298,7 +5293,7 @@ public class AbilityActivationService {
             targetLegalityService.validateActivatedAbilityTargetingAfterCostSelection(
                     gameData, playerId, ability, activationEffects, targetId, targetZone,
                     permanent.getCard(), costDerivedXValue);
-            payExileArtifactsCost(gameData, player, candidates,
+            payExileArtifactsCost(gameData, player, permanent, candidates,
                     exileArtifactsCost.trackWithSource() ? sourceId : null);
             effectiveXValue = costDerivedXValue;
         }
@@ -5585,7 +5580,7 @@ public class AbilityActivationService {
      */
     private <C extends CostEffect> PermanentChoiceCostHandler sacrificeCostChoice(
             GameData gameData, C cost, CardEffect costEffect, UUID sourcePermanentId, int xValue,
-            List<UUID> chosenSoFar, PermanentSacrificeAction sacrificeAction, boolean neverForced) {
+            List<UUID> chosenSoFar, PermanentCostChoice.PickAction sacrificeAction, boolean neverForced) {
         return permanentCostChoice(gameData, cost, costEffect, sourcePermanentId, xValue, chosenSoFar,
                 sacrificeAction, neverForced);
     }
@@ -5598,7 +5593,7 @@ public class AbilityActivationService {
     @SuppressWarnings("unchecked")
     private <C extends CostEffect> PermanentChoiceCostHandler permanentCostChoice(
             GameData gameData, C cost, CardEffect costEffect, UUID sourcePermanentId, int xValue,
-            List<UUID> chosenSoFar, PermanentSacrificeAction pickAction, boolean neverForced) {
+            List<UUID> chosenSoFar, PermanentCostChoice.PickAction pickAction, boolean neverForced) {
         ChosenPermanentsCostHandler<C> handler = (ChosenPermanentsCostHandler<C>) costHandlerRegistry.handlerFor(cost);
         Permanent source = sourcePermanentId == null ? null
                 : gameQueryService.findPermanentById(gameData, sourcePermanentId);
@@ -5643,13 +5638,7 @@ public class AbilityActivationService {
             return forageFoodCostHandler(gameData, sourcePermanentId);
         }
         // Every activation removes all of its cost sacrifices together once its other cost choices are made.
-        PermanentSacrificeAction sacAction = this::chooseSacrificeAsCost;
-        PermanentExileAction exileAction = this::exilePermanentAsCost;
-        PermanentBounceAction bounceAction = this::returnPermanentToHandAsCost;
-        if (effect instanceof UnattachEquipmentFromSourceCost cost) {
-            return new UnattachEquipmentFromSourceCostHandler(
-                    cost, sourcePermanentId, gameQueryService, equipSupport, durationClock, gameLogService);
-        }
+        PermanentCostChoice.PickAction sacAction = this::chooseSacrificeAsCost;
         if (effect instanceof SacrificePermanentCost c) {
             return switch (c.form()) {
                 case EXACTLY, ALL, X -> sacrificeCostChoice(gameData, c, c, sourcePermanentId, xValue, chosenSoFar,
@@ -5660,12 +5649,14 @@ public class AbilityActivationService {
                         "Sacrificing half the matching permanents is a spell's additional cost only");
             };
         }
-        if (effect instanceof ExilePermanentCost c) return new MultiplePermanentExileCostHandler(c, predicateEvaluationService, gameQueryService, exileAction, sourcePermanentId);
         if (effect instanceof SacrificeDistinctNamePermanentsCost c) return sacrificeCostChoice(gameData, c, c, sourcePermanentId, xValue, chosenSoFar, sacAction, false);
         if (effect instanceof SacrificePermanentsSequenceCost c) return sacrificeCostChoice(gameData, c, c, sourcePermanentId, xValue, chosenSoFar, sacAction, false);
-        if (effect instanceof ReturnPermanentToHandCost c) return new MultiplePermanentReturnToHandCostHandler(c, predicateEvaluationService, gameQueryService, bounceAction);
+        // Paid together by the handler once every permanent is chosen: tapped, untapped, returned, exiled, unattached.
         if (effect instanceof TapMultiplePermanentsCost || effect instanceof UntapMultiplePermanentsCost
-                || effect instanceof TapTwoCreaturesSharingTypeCost || effect instanceof PowerBasedTapCost) {
+                || effect instanceof TapTwoCreaturesSharingTypeCost || effect instanceof PowerBasedTapCost
+                || effect instanceof ExilePermanentCost || effect instanceof UnattachEquipmentFromSourceCost
+                || (effect instanceof ReturnPermanentToHandCost toHand && !toHand.anyController()
+                && !toHand.anyNumber())) {
             CostEffect cost = (CostEffect) effect;
             return permanentCostChoice(gameData, cost, cost, sourcePermanentId, xValue, chosenSoFar, null, false);
         }
@@ -5675,8 +5666,6 @@ public class AbilityActivationService {
         if (effect instanceof RemoveOneOrMoreCountersFromControlledPermanentsCost c) return new RemoveCounterFromControlledPermanentsCostHandler(
                 c, xValue, predicateEvaluationService, gameLogService, gameQueryService);
         if (effect instanceof PutCounterOnControlledCreatureCost c) return new PutCounterOnCreatureCostHandler(c, xValue, gameQueryService, amountEvaluationService, gameLogService, permanentCounterSupport);
-        if (effect instanceof UnattachEquipmentFromSourceCost c) return new UnattachEquipmentFromSourceCostHandler(
-                c, sourcePermanentId, gameQueryService, equipSupport, durationClock, gameLogService);
         return null;
     }
 
@@ -6195,7 +6184,7 @@ public class AbilityActivationService {
         targetLegalityService.validateActivatedAbilityTargetingAfterCostSelection(
                 gameData, player.getId(), ability, abilityEffects, context.targetId(), context.targetZone(),
                 source.getCard(), costDerivedXValue);
-        payExileArtifactsCost(gameData, player, permanentIds,
+        payExileArtifactsCost(gameData, player, source, permanentIds,
                 cost.trackWithSource() ? context.sourcePermanentId() : null);
         boolean nonTargeting = !ability.isNeedsTarget() && !ability.isNeedsSpellTarget()
                 && !EffectResolution.needsTarget(abilityEffects, List.of(), false, false);
@@ -6875,12 +6864,13 @@ public class AbilityActivationService {
                     gameQueryService).validateCanPay(gameData, playerId);
         }
 
-        if (abilityEffects.stream().anyMatch(ExileSourceEquipmentCost.class::isInstance)) {
-            Permanent equipment = ability.getGrantSourcePermanentId() == null
-                    ? null
-                    : gameQueryService.findPermanentById(gameData, ability.getGrantSourcePermanentId());
-            if (equipment == null) {
-                throw new IllegalStateException("The granting Equipment is not on the battlefield");
+        for (CardEffect effect : abilityEffects) {
+            if (effect instanceof ExileSourceEquipmentCost cost) {
+                validateSourceEquipmentCost(gameData, playerId, permanent, cost, ability.getGrantSourcePermanentId());
+            } else if (effect instanceof UnattachSourceEquipmentCost cost) {
+                validateSourceEquipmentCost(gameData, playerId, permanent, cost,
+                        ability.getGrantSourcePermanentId() == null ? permanent.getId()
+                                : ability.getGrantSourcePermanentId());
             }
         }
 
@@ -6912,14 +6902,6 @@ public class AbilityActivationService {
             }
         }
 
-        if (abilityEffects.stream().anyMatch(UnattachSourceEquipmentCost.class::isInstance)) {
-            Permanent equipment = ability.getGrantSourcePermanentId() == null
-                    ? permanent
-                    : gameQueryService.findPermanentById(gameData, ability.getGrantSourcePermanentId());
-            if (equipment == null || !equipment.isAttached()) {
-                throw new IllegalStateException("The granting Equipment is not attached");
-            }
-        }
         String abilityCost = effectiveAbilityManaCost(gameData, permanent, ability);
         if (castingCostService.paysZeroRatherThanAbilityCost(gameData, playerId, ability)) {
             abilityCost = null;
@@ -7735,15 +7717,20 @@ public class AbilityActivationService {
                 activationCostContext(gameData, playerId, source.getCard(), source.getId()), cost, 0).permanentIds();
     }
 
-    private void payExileArtifactsCost(GameData gameData, Player player, List<UUID> permanentIds,
+    /** Exiles the chosen artifacts together, as one event (CR 603.2c), linked to the source when the cost tracks it. */
+    private void payExileArtifactsCost(GameData gameData, Player player, Permanent source, List<UUID> permanentIds,
                                        UUID sourcePermanentId) {
+        List<Permanent> chosen = new ArrayList<>();
         for (UUID permanentId : permanentIds) {
-            Permanent chosen = gameQueryService.findPermanentById(gameData, permanentId);
-            if (chosen == null) {
+            Permanent artifact = gameQueryService.findPermanentById(gameData, permanentId);
+            if (artifact == null) {
                 throw new IllegalStateException("A selected artifact is no longer on the battlefield");
             }
-            exilePermanentAsCost(gameData, player, chosen, sourcePermanentId);
+            chosen.add(artifact);
         }
+        permanentMovePaymentSupport.move(
+                CostContext.activation(gameData, player, source.getCard(), source.getId()), chosen,
+                PermanentMovePaymentSupport.Destination.EXILE, sourcePermanentId);
     }
 
     private void payCraftMaterialCost(GameData gameData, Player player, Permanent source, List<UUID> cardIds,
@@ -8038,30 +8025,15 @@ public class AbilityActivationService {
         gameData.pendingActivationCostSacrificeIds.add(sacTarget.getId());
     }
 
-    private void exilePermanentAsCost(GameData gameData, Player player, Permanent exileTarget) {
-        exilePermanentAsCost(gameData, player, exileTarget, null);
+    /**
+     * Checks {@code cost}, a cost of {@code source}'s ability paid with the Equipment {@code equipmentId} (the one
+     * granting it, or the source itself), through its handler.
+     */
+    private <C extends CostEffect> void validateSourceEquipmentCost(GameData gameData, UUID playerId, Permanent source,
+                                                                    C cost, UUID equipmentId) {
+        costHandlerRegistry.handlerFor(cost).validate(activationCostContext(gameData, playerId, source.getCard(),
+                source.getId()), cost, 0, CostObjects.permanents(equipmentId == null ? List.of() : List.of(equipmentId)));
     }
-
-    private void exilePermanentAsCost(GameData gameData, Player player, Permanent exileTarget,
-                                      UUID sourcePermanentId) {
-        UUID playerId = player.getId();
-        List<Permanent> playerBf = gameData.playerBattlefields.get(playerId);
-        if (playerBf == null || !playerBf.contains(exileTarget)) {
-            throw new IllegalStateException("Must exile a permanent you control");
-        }
-        permanentRemovalService.removePermanentToExile(gameData, exileTarget, sourcePermanentId);
-        gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " exiles " , exileTarget.getCard(), " as an activation cost."));
-    }
-
-    private void returnPermanentToHandAsCost(GameData gameData, Player player, Permanent target) {
-        UUID playerId = player.getId();
-        List<Permanent> playerBf = gameData.playerBattlefields.get(playerId);
-        if (playerBf == null || !playerBf.contains(target)) {
-            throw new IllegalStateException("Must return a permanent you control");
-        }
-        permanentRemovalService.removePermanentToHand(gameData, target);
-        gameLogService.append(gameData, GameLog.textCardText(player.getUsername() + " returns " , target.getCard(), " to hand."));
-        }
 
     /**
      * The kinds of counter a cost may remove from {@code permanent}: not the stun counters an opponent's Fear of Sleep

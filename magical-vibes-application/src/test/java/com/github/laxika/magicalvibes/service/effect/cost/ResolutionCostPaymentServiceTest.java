@@ -694,6 +694,10 @@ class ResolutionCostPaymentServiceTest {
             ReflectionTestUtils.setField(service, "playerInputService", input);
             ReflectionTestUtils.setField(service, "permanentCounterSupport", counters);
             ReflectionTestUtils.setField(service, "graveyardService", graveyards);
+            // The return handler judges what may be returned with the same predicates.
+            ReflectionTestUtils.setField(service, "costHandlerRegistry",
+                    com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(null, null, null, predicates,
+                            gameQueryService));
             gd.playerBattlefields.put(payerId, new ArrayList<>());
         }
 

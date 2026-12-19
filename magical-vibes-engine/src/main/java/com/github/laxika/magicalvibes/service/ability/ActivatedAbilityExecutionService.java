@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.TapGrantingEquipmentCost;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
-import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GrantFlashToNextMatchingSpellEffectHandler;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
@@ -121,7 +120,6 @@ import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
 import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityEffectHandlerRegistry;
 import com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LandManaTypeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
@@ -162,7 +160,6 @@ import com.github.laxika.magicalvibes.model.text.GameText;
 @RequiredArgsConstructor
 public class ActivatedAbilityExecutionService {
     private final com.github.laxika.magicalvibes.service.effect.EffectHandlerRegistry effectHandlerRegistry;
-    private final DurationClock durationClock;
     private final org.springframework.beans.factory.ObjectProvider<com.github.laxika.magicalvibes.service.effect.normalfx.TapUntapSupport> tapUntapSupportProvider;
     private final org.springframework.beans.factory.ObjectProvider<com.github.laxika.magicalvibes.service.effect.EffectResolutionService> effectResolutionServiceProvider;
 
@@ -209,7 +206,6 @@ public class ActivatedAbilityExecutionService {
     private final ManaAbilityEffectHandlerRegistry manaAbilityEffectHandlerRegistry;
     private final ManaAbilityManaSupport manaAbilityManaSupport;
     private final LifeSupport lifeSupport;
-    private final EquipSupport equipSupport;
     private final LandManaTypeSupport landManaTypeSupport;
     private final GameMutationCoordinator mutationCoordinator;
     private final LandManaReplacementService landManaReplacementService;
@@ -792,35 +788,16 @@ public class ActivatedAbilityExecutionService {
                     }
                 });
 
-        ExileSelfCost exileSelfCost = abilityEffects.stream()
-                .filter(ExileSelfCost.class::isInstance)
-                .map(ExileSelfCost.class::cast)
-                .findFirst()
-                .orElse(null);
-        if (exileSelfCost != null) {
-            permanentRemovalService.removePermanentToExile(
-                    gameData, permanent, exileSelfCost.trackWithSource() ? permanent.getId() : null);
-        }
-
-        boolean shouldExileEquipment = abilityEffects.stream().anyMatch(ExileSourceEquipmentCost.class::isInstance);
-        if (shouldExileEquipment && ability.getGrantSourcePermanentId() != null) {
-            Permanent equipment = gameQueryService.findPermanentById(gameData, ability.getGrantSourcePermanentId());
-            if (equipment != null) {
-                permanentRemovalService.removePermanentToExile(gameData, equipment);
+        // "Exile this", "exile the granting Equipment", "return this to its owner's hand" (Cycle of Life), "put this on
+        // the bottom of its owner's library": paid before the ability goes on the stack, which resolves without them.
+        for (CardEffect effect : abilityEffects) {
+            if (effect instanceof ExileSelfCost || effect instanceof ReturnSelfToHandCost
+                    || effect instanceof PutSelfOnBottomOfOwnersLibraryCost) {
+                payActivationCost(gameData, player, permanent, (CostEffect) effect, List.of(), false);
+            } else if (effect instanceof ExileSourceEquipmentCost cost && ability.getGrantSourcePermanentId() != null) {
+                payActivationCost(gameData, player, permanent, cost, List.of(ability.getGrantSourcePermanentId()),
+                        false);
             }
-        }
-
-        // "Return this permanent to its owner's hand: …" (Cycle of Life). Paid before the ability
-        // goes on the stack; the ability resolves normally from the stack afterwards.
-        boolean shouldReturnSelfToHand = abilityEffects.stream().anyMatch(e -> e instanceof ReturnSelfToHandCost);
-        if (shouldReturnSelfToHand) {
-            permanentRemovalService.removePermanentToHand(gameData, permanent);
-        }
-
-        boolean shouldPutSelfOnBottomOfLibrary = abilityEffects.stream()
-                .anyMatch(PutSelfOnBottomOfOwnersLibraryCost.class::isInstance);
-        if (shouldPutSelfOnBottomOfLibrary) {
-            permanentRemovalService.removePermanentToLibraryBottom(gameData, permanent);
         }
 
         Optional<SacrificeSelfCost> sacrificeSelfCost = abilityEffects.stream()
@@ -898,22 +875,17 @@ public class ActivatedAbilityExecutionService {
         }
 
         Card unattachedEquipmentCard = null;
-        boolean shouldUnattachEquipment = abilityEffects.stream().anyMatch(UnattachSourceEquipmentCost.class::isInstance);
-        if (shouldUnattachEquipment) {
-            Permanent equipment = ability.getGrantSourcePermanentId() == null
-                    ? permanent
-                    : gameQueryService.findPermanentById(gameData, ability.getGrantSourcePermanentId());
-            if (equipment == null || !equipment.isAttached()) {
-                throw new IllegalStateException("The granting Equipment is not attached");
-            }
-            boolean equipmentIsDamageSource = abilityEffects.stream()
-                    .filter(UnattachSourceEquipmentCost.class::isInstance)
-                    .map(UnattachSourceEquipmentCost.class::cast)
-                    .noneMatch(UnattachSourceEquipmentCost::equippedCreatureIsDamageSource);
-            unattachedEquipmentCard = equipmentIsDamageSource ? equipment.getCard() : null;
-            equipSupport.applySacrificeOnUnattachIfNeeded(gameData, equipment, equipment.getAttachedTo(), null);
-            equipment.setAttachedTo(null);
-            durationClock.sourceUnattached(gameData, equipment.getId());
+        UnattachSourceEquipmentCost unattachCost = abilityEffects.stream()
+                .filter(UnattachSourceEquipmentCost.class::isInstance)
+                .map(UnattachSourceEquipmentCost.class::cast)
+                .findFirst()
+                .orElse(null);
+        if (unattachCost != null) {
+            UUID equipmentId = ability.getGrantSourcePermanentId() == null
+                    ? permanent.getId() : ability.getGrantSourcePermanentId();
+            PaidCost unattached = payActivationCost(gameData, player, permanent, unattachCost, List.of(equipmentId),
+                    true);
+            unattachedEquipmentCard = unattachCost.equippedCreatureIsDamageSource() ? null : unattached.lastCard();
         }
 
         for (CardEffect effect : abilityEffects) {
@@ -1250,6 +1222,22 @@ public class ActivatedAbilityExecutionService {
             }
         }
         return produced;
+    }
+
+    /**
+     * Pays {@code cost}, one of the ability's costs that moves or unattaches its source or granting Equipment, through
+     * its handler with {@code permanentIds}, checked first when {@code validated}. Activation legality has already
+     * checked that the cost can be paid; a source that left meanwhile moves nothing.
+     */
+    private <C extends CostEffect> PaidCost payActivationCost(GameData gameData, Player player, Permanent source,
+                                                              C cost, List<UUID> permanentIds, boolean validated) {
+        CostHandler<C> handler = costHandlerRegistry.handlerFor(cost);
+        CostContext context = CostContext.activation(gameData, player, source.getCard(), source.getId());
+        CostObjects objects = CostObjects.permanents(permanentIds);
+        if (validated) {
+            handler.validate(context, cost, 0, objects);
+        }
+        return handler.pay(context, cost, 0, objects);
     }
 
     /**

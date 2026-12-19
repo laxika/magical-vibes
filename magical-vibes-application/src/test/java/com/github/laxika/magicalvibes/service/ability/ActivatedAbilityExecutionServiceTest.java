@@ -232,7 +232,9 @@ class ActivatedAbilityExecutionServiceTest {
                 sacrificeSupport);
         org.springframework.test.util.ReflectionTestUtils.setField(service, "costHandlerRegistry",
                 com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(null, null, gameLogService,
-                        predicateEvaluationService, gameQueryService, sacrificeSupport));
+                        predicateEvaluationService, gameQueryService, sacrificeSupport,
+                        new com.github.laxika.magicalvibes.service.cost.PermanentMovePaymentSupport(gameQueryService,
+                                predicateEvaluationService, permanentRemovalService, gameLogService)));
         lenient().when(permanentRemovalService.snapshotEffectivePermanentCard(any(), any()))
                 .thenAnswer(inv -> inv.<Permanent>getArgument(1).getCard());
 
@@ -1221,6 +1223,8 @@ class ActivatedAbilityExecutionServiceTest {
             List<CardEffect> effects = List.of(new ExileSelfCost(), new DrawCardEffect(1));
             ActivatedAbility ability = new ActivatedAbility(false, null, effects, "Exile self: draw a card");
 
+            when(gameQueryService.findPermanentById(gameData, perm.getId())).thenReturn(perm);
+
             service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             verify(permanentRemovalService).removePermanentToExile(gameData, perm, null);
@@ -1266,7 +1270,7 @@ class ActivatedAbilityExecutionServiceTest {
             service.completeActivationAfterCosts(gameData, player1, creature, ability, effects,
                     0, null, null, false);
 
-            verify(permanentRemovalService).removePermanentToExile(gameData, equipment);
+            verify(permanentRemovalService).removePermanentToExile(gameData, equipment, null);
             assertThat(gameData.stack.getFirst().getEffectsToResolve())
                     .noneMatch(e -> e instanceof ExileSourceEquipmentCost);
         }
@@ -1283,6 +1287,8 @@ class ActivatedAbilityExecutionServiceTest {
             Permanent perm = addReadyPermanent(player1Id, card);
             List<CardEffect> effects = List.of(new PutSelfOnBottomOfOwnersLibraryCost(), new DrawCardEffect(1));
             ActivatedAbility ability = new ActivatedAbility(false, null, effects, "Put self on bottom: draw a card");
+
+            when(gameQueryService.findPermanentById(gameData, perm.getId())).thenReturn(perm);
 
             service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 

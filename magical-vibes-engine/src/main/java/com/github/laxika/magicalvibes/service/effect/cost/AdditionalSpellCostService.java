@@ -1043,9 +1043,7 @@ public class AdditionalSpellCostService {
                 }
             }
             case ExilePermanentCost cost -> {
-                if (battlefield.stream().noneMatch(p ->
-                        predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter())
-                                && !gameQueryService.cantBeChosen(gameData, p))) {
+                if (!costHandlers().handlerFor(cost).canPay(castContext(gameData, playerId, card), cost, 0)) {
                     return false;
                 }
             }
@@ -1059,11 +1057,8 @@ public class AdditionalSpellCostService {
                     return false;
                 }
             }
-            case ReturnPermanentToHandCost cost when cost.anyNumber() -> { }
             case ReturnPermanentToHandCost cost -> {
-                if (battlefield.stream().noneMatch(p ->
-                        predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter())
-                                && !gameQueryService.cantBeChosen(gameData, p))) {
+                if (!costHandlers().handlerFor(cost).canPay(castContext(gameData, playerId, card), cost, 0)) {
                     return false;
                 }
             }
@@ -2110,14 +2105,15 @@ public class AdditionalSpellCostService {
 
     /**
      * Validates a spell's "as an additional cost to cast this spell, exile a [permanent] you control" cost (Necrotic
-     * Fumes: "exile a creature you control") without mutating anything. Returns the permanent that would be exiled.
+     * Fumes: "exile a creature you control") through its handler without mutating anything. Returns the permanent that
+     * would be exiled.
      */
     public Permanent validateExilePermanentCost(GameData gameData, Player player, Card card, ExilePermanentCost cost,
                                                 UUID permanentId) {
-        return validateSinglePermanentCost(gameData, player, card, permanentId, cost.description(),
-                p -> predicateEvaluationService.matchesPermanentPredicate(gameData, p, cost.filter())
-                        && !gameQueryService.cantBeChosen(gameData, p));
+        return validatePermanentsThroughHandler(gameData, player, card, cost,
+                permanentId == null ? List.of() : List.of(permanentId)).getFirst();
     }
+
 
     /** Validates a graveyard casting cost that removes counters from controlled creatures. */
     public void validateRemoveCountersFromControlledCreaturesCost(
@@ -2376,12 +2372,8 @@ public class AdditionalSpellCostService {
             case TapMultiplePermanentsCost tap -> handlerCandidates(gameData, playerId, tap);
             case TapAnyNumberOfPermanentsCost tap -> handlerCandidates(gameData, playerId, tap);
             case TapCreaturesForManaCost tap -> handlerCandidates(gameData, playerId, tap);
-            case ReturnPermanentToHandCost returned -> permanent -> predicateEvaluationService
-                    .matchesPermanentPredicate(gameData, permanent, returned.filter())
-                    && !gameQueryService.cantBeChosen(gameData, permanent);
-            case ExilePermanentCost exile -> permanent -> predicateEvaluationService
-                    .matchesPermanentPredicate(gameData, permanent, exile.filter())
-                    && !gameQueryService.cantBeChosen(gameData, permanent);
+            case ReturnPermanentToHandCost returned -> handlerCandidates(gameData, playerId, returned);
+            case ExilePermanentCost exile -> handlerCandidates(gameData, playerId, exile);
             case PutCounterOnControlledCreatureCost counters -> permanent -> isChoosableCreature(gameData, permanent)
                     && canReceiveCounters(gameData, permanent, counters.counterType());
             case CasualtyCost casualty -> permanent -> gameQueryService.canSacrificeCreaturesForCosts(gameData)
@@ -2549,61 +2541,40 @@ public class AdditionalSpellCostService {
     }
 
     /**
-     * Validates the "return any number of permanents you control to their owner's hand" additional
-     * cast cost (Infernal Harvest) without mutating anything. Any count is legal, including zero,
-     * but every chosen permanent must be distinct, controlled by the caster, and match the cost's
-     * filter. Returns them in selection order so payment cannot re-resolve a different set.
+     * Validates the "return any number of permanents you control to their owner's hand" additional cast cost (Infernal
+     * Harvest) through its handler without mutating anything: any number, none included, of distinct matching
+     * permanents the caster controls. Returns them in selection order so payment cannot re-resolve a different set.
      */
     public List<Permanent> validateReturnAnyNumberOfPermanentsToHandCost(GameData gameData, Player player, Card card,
                                                                          ReturnPermanentToHandCost cost,
                                                                          List<UUID> returnPermanentIds) {
-        List<UUID> ids = returnPermanentIds != null ? returnPermanentIds : List.of();
-        if (ids.stream().distinct().count() != ids.size()) {
-            throw new IllegalStateException("Duplicate permanents chosen to return for " + card.getName());
-        }
-        List<Permanent> chosen = new ArrayList<>();
-        for (UUID id : ids) {
-            Permanent permanent = gameQueryService.findPermanentById(gameData, id);
-            if (permanent == null) {
-                throw new IllegalStateException("Permanent to return not found on battlefield");
-            }
-            if (!player.getId().equals(gameQueryService.findPermanentController(gameData, id))) {
-                throw new IllegalStateException("Can only return permanents you control to cast " + card.getName());
-            }
-            if (!predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, cost.filter())) {
-                throw new IllegalStateException("Permanent does not match the return cost of " + card.getName());
-            }
-            rejectUnchoosable(gameData, permanent);
-            chosen.add(permanent);
-        }
-        return chosen;
+        return validatePermanentsThroughHandler(gameData, player, card, cost,
+                returnPermanentIds == null ? List.of() : returnPermanentIds);
     }
 
     /**
-     * Validates the "return a permanent you control to its owner's hand" additional cast cost
-     * without mutating anything.
+     * Validates the "return a permanent you control to its owner's hand" additional cast cost through its handler
+     * without mutating anything. Returns the permanent that would be returned.
      */
     public Permanent validateReturnPermanentToHandCost(GameData gameData, Player player, Card card,
                                                        ReturnPermanentToHandCost cost, UUID returnPermanentId) {
         if (cost.multiple()) {
             throw new IllegalStateException("A spell's return cost returns one permanent: " + card.getName());
         }
-        if (returnPermanentId == null) {
-            throw new IllegalStateException("Must return a permanent you control to cast " + card.getName());
-        }
-        Permanent toReturn = gameQueryService.findPermanentById(gameData, returnPermanentId);
-        if (toReturn == null) {
-            throw new IllegalStateException("Return target not found on battlefield");
-        }
-        UUID controllerId = gameQueryService.findPermanentController(gameData, returnPermanentId);
-        if (!player.getId().equals(controllerId)) {
-            throw new IllegalStateException("Can only return permanents you control");
-        }
-        if (!predicateEvaluationService.matchesPermanentPredicate(gameData, toReturn, cost.filter())) {
-            throw new IllegalStateException("Return target does not match the return cost");
-        }
-        rejectUnchoosable(gameData, toReturn);
-        return toReturn;
+        return validatePermanentsThroughHandler(gameData, player, card, cost,
+                returnPermanentId == null ? List.of() : List.of(returnPermanentId)).getFirst();
+    }
+
+    /**
+     * The permanents {@code ids} name to pay {@code cost}, one of a spell's costs that takes permanents, checked by its
+     * handler before anything is paid (CR 601.2h), in the order named.
+     */
+    private <C extends CostEffect> List<Permanent> validatePermanentsThroughHandler(GameData gameData, Player player,
+                                                                                    Card card, C cost,
+                                                                                    List<UUID> ids) {
+        CostObjects objects = CostObjects.permanents(ids);
+        costHandlers().handlerFor(cost).validate(castContext(gameData, player, card), cost, 0, objects);
+        return objects.permanentIds().stream().map(id -> gameQueryService.findPermanentById(gameData, id)).toList();
     }
 
     /**

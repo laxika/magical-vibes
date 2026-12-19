@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.s;
 
+import com.github.laxika.magicalvibes.cards.l.LivingPlane;
+import com.github.laxika.magicalvibes.cards.d.DourPortMage;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.cards.m.Mountain;
 import com.github.laxika.magicalvibes.cards.w.WanderingOnes;
@@ -16,7 +18,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({SoratamiSeer.class, Island.class, Mountain.class, WanderingOnes.class})
+@CardUsed({SoratamiSeer.class, Island.class, Mountain.class, WanderingOnes.class, DourPortMage.class, LivingPlane.class})
 class SoratamiSeerTest extends BaseCardTest {
 
     @Test
@@ -189,5 +191,29 @@ class SoratamiSeerTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.playerHands.get(player1.getId())).allMatch(card -> card.getName().equals("Island"));
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(1);
+    }
+
+    private long dourPortMageTriggers() {
+        return gd.stack.stream().filter(entry -> entry.getCard().getName().equals("Dour Port-Mage")).count();
+    }
+
+    @Test
+    @DisplayName("The two lands leave together: a one-or-more leave watcher triggers once")
+    void returnsBothLandsAsOneEvent() {
+        harness.setLibrary(player1, List.of(new Island(), new Island(), new Island()));
+        harness.addToBattlefield(player1, new SoratamiSeer());
+        harness.addToBattlefield(player1, new Island());
+        harness.addToBattlefield(player1, new Island());
+        harness.addToBattlefield(player1, new LivingPlane());
+        addCreatureReady(player1, new DourPortMage());
+        harness.setHand(player1, List.of());
+        harness.forceActivePlayer(player1);
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+
+        harness.activateAbility(player1, 0, 0, null, null);
+
+        assertThat(gd.playerHands.get(player1.getId())).extracting(card -> card.getName())
+                .containsExactly("Island", "Island");
+        assertThat(dourPortMageTriggers()).isEqualTo(1);
     }
 }

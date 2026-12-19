@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.cards.c.ChromaticStar;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.d.DourPortMage;
 import com.github.laxika.magicalvibes.cards.m.MindStone;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.p.PropheticPrism;
@@ -23,7 +24,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({FabricationFoundry.class, ChromaticStar.class, GrizzlyBears.class,
-        MindStone.class, Ornithopter.class, PropheticPrism.class})
+        MindStone.class, Ornithopter.class, PropheticPrism.class, DourPortMage.class})
 class FabricationFoundryTest extends BaseCardTest {
 
     @Test
@@ -217,5 +218,26 @@ class FabricationFoundryTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.activateAbility(player1, 0, 1, null, target.getId(), Zone.GRAVEYARD))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInGraveyard(player1, "Grizzly Bears");
+    }
+
+    @Test
+    @DisplayName("The artifacts it exiles leave together: a one-or-more leave watcher triggers once")
+    void exilesTheChosenArtifactsAsOneEvent() {
+        harness.addToBattlefield(player1, new FabricationFoundry());
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new Ornithopter());
+        addCreatureReady(player1, new DourPortMage());
+        Card target = new Ornithopter();
+        harness.setGraveyard(player1, List.of(target));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+        harness.activateAbility(player1, 0, 1, null, target.getId(), Zone.GRAVEYARD);
+        harness.handleMultiplePermanentsChosen(player1, List.of(first.getId(), second.getId()));
+
+        assertThat(gd.stack.stream().filter(entry -> entry.getCard().getName().equals("Dour Port-Mage")))
+                .hasSize(1);
     }
 }

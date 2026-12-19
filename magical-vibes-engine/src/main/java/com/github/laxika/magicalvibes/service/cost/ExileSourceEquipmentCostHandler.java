@@ -1,0 +1,75 @@
+package com.github.laxika.magicalvibes.service.cost;
+
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.effect.ExileSourceEquipmentCost;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import org.springframework.context.annotation.Lazy;
+import org.springframework.stereotype.Component;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * Pays {@link ExileSourceEquipmentCost}: the Equipment that grants the equipped creature's ability is exiled. The
+ * activation names the granting Equipment as the payment's one permanent; the candidates are the permanents attached
+ * to the source. Unlogged, as the granting Equipment's other source costs are.
+ */
+@Component
+public class ExileSourceEquipmentCostHandler implements CostHandler<ExileSourceEquipmentCost> {
+
+    private final PermanentMovePaymentSupport support;
+    private final GameQueryService gameQueryService;
+
+    public ExileSourceEquipmentCostHandler(PermanentMovePaymentSupport support,
+                                           @Lazy GameQueryService gameQueryService) {
+        this.support = support;
+        this.gameQueryService = gameQueryService;
+    }
+
+    @Override
+    public Class<ExileSourceEquipmentCost> costType() {
+        return ExileSourceEquipmentCost.class;
+    }
+
+    @Override
+    public boolean canPay(CostContext context, ExileSourceEquipmentCost cost, int xValue) {
+        return !candidates(context, cost, xValue).permanentIds().isEmpty();
+    }
+
+    @Override
+    public CostObjects candidates(CostContext context, ExileSourceEquipmentCost cost, int xValue) {
+        UUID sourceId = context.sourcePermanentId();
+        if (sourceId == null) {
+            return CostObjects.NONE;
+        }
+        List<UUID> attached = new ArrayList<>();
+        context.gameData().forEachPermanent((controllerId, permanent) -> {
+            if (sourceId.equals(permanent.getAttachedTo())) {
+                attached.add(permanent.getId());
+            }
+        });
+        return CostObjects.permanents(attached);
+    }
+
+    /** Checks that the one permanent named, the granting Equipment, is on the battlefield. */
+    @Override
+    public void validate(CostContext context, ExileSourceEquipmentCost cost, int xValue, CostObjects objects) {
+        if (equipment(context, objects) == null) {
+            throw new IllegalStateException("The granting Equipment is not on the battlefield");
+        }
+    }
+
+    @Override
+    public PaidCost pay(CostContext context, ExileSourceEquipmentCost cost, int xValue, CostObjects objects) {
+        Permanent equipment = equipment(context, objects);
+        return equipment == null ? PaidCost.NOTHING : support.move(context, List.of(equipment),
+                PermanentMovePaymentSupport.Destination.EXILE, null, Set.of(equipment.getId()));
+    }
+
+    private Permanent equipment(CostContext context, CostObjects objects) {
+        return objects.permanentIds().size() != 1 ? null
+                : gameQueryService.findPermanentById(context.gameData(), objects.permanentIds().getFirst());
+    }
+}

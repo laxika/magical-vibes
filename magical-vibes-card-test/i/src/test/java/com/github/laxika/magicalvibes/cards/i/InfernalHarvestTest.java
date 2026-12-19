@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.i;
 
+import com.github.laxika.magicalvibes.cards.l.LivingPlane;
+import com.github.laxika.magicalvibes.cards.d.DourPortMage;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
@@ -16,7 +18,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({InfernalHarvest.class, GrizzlyBears.class, Plains.class, Swamp.class})
+@CardUsed({InfernalHarvest.class, GrizzlyBears.class, Plains.class, Swamp.class, DourPortMage.class, LivingPlane.class})
 class InfernalHarvestTest extends BaseCardTest {
 
     private void prepare() {
@@ -237,5 +239,22 @@ class InfernalHarvestTest extends BaseCardTest {
 
         assertThat(bears.getMarkedDamage()).isEqualTo(1);
         harness.assertInHand(player1, "Swamp");
+    }
+
+    @Test
+    @DisplayName("The Swamps it returns leave together: a one-or-more leave watcher triggers once")
+    void returnsSwampsAsOneEvent() {
+        Permanent swamp1 = harness.addToBattlefieldAndReturn(player1, new Swamp());
+        Permanent swamp2 = harness.addToBattlefieldAndReturn(player1, new Swamp());
+        harness.addToBattlefield(player1, new LivingPlane());
+        addCreatureReady(player1, new DourPortMage());
+        Permanent bears = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+        prepare();
+
+        harness.castSorceryReturningPermanents(player1, 0, Map.of(bears.getId(), 2),
+                List.of(swamp1.getId(), swamp2.getId()));
+
+        assertThat(gd.stack.stream().filter(entry -> entry.getCard().getName().equals("Dour Port-Mage")))
+                .hasSize(1);
     }
 }

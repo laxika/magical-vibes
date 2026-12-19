@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.l.LivingPlane;
+import com.github.laxika.magicalvibes.cards.d.DourPortMage;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GloriousAnthem;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
@@ -19,7 +21,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({MultaniYavimayasAvatar.class, Forest.class, Plains.class, GrizzlyBears.class, GloriousAnthem.class, MerfolkLooter.class})
+@CardUsed({MultaniYavimayasAvatar.class, Forest.class, Plains.class, GrizzlyBears.class, GloriousAnthem.class, MerfolkLooter.class, DourPortMage.class, LivingPlane.class})
 class MultaniYavimayasAvatarTest extends BaseCardTest {
 
     
@@ -363,4 +365,25 @@ class MultaniYavimayasAvatarTest extends BaseCardTest {
         }
     }
 
+    private long dourPortMageTriggers() {
+        return gd.stack.stream().filter(entry -> entry.getCard().getName().equals("Dour Port-Mage")).count();
+    }
+
+    @Test
+    @DisplayName("The two lands its graveyard ability returns leave together: a one-or-more leave watcher triggers once")
+    void graveyardAbilityReturnsBothLandsAsOneEvent() {
+        harness.setGraveyard(player1, List.of(new MultaniYavimayasAvatar()));
+        harness.addToBattlefield(player1, new Forest());
+        harness.addToBattlefield(player1, new Forest());
+        harness.addToBattlefield(player1, new LivingPlane());
+        addCreatureReady(player1, new DourPortMage());
+        harness.setLibrary(player1, List.of(new Forest()));
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        harness.activateGraveyardAbility(player1, 0);
+
+        assertThat(gd.playerBattlefields.get(player1.getId())).extracting(p -> p.getCard().getName())
+                .doesNotContain("Forest");
+        assertThat(dourPortMageTriggers()).isEqualTo(1);
+    }
 }

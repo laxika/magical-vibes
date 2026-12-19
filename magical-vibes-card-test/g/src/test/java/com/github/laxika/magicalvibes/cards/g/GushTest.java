@@ -1,5 +1,8 @@
 package com.github.laxika.magicalvibes.cards.g;
 
+import org.junit.jupiter.api.DisplayName;
+import com.github.laxika.magicalvibes.cards.l.LivingPlane;
+import com.github.laxika.magicalvibes.cards.d.DourPortMage;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.i.Island;
 import com.github.laxika.magicalvibes.model.Card;
@@ -14,7 +17,7 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({Gush.class, Island.class, Forest.class})
+@CardUsed({Gush.class, Island.class, Forest.class, DourPortMage.class, LivingPlane.class})
 class GushTest extends BaseCardTest {
 
     @Test
@@ -142,5 +145,20 @@ class GushTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castWithAlternateCost(
                 player1, 0, List.of(island.getId(), island.getId())))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("The two Islands its alternative cost returns leave together: a one-or-more leave watcher triggers once")
+    void alternateCostReturnsBothIslandsAsOneEvent() {
+        Permanent firstIsland = harness.addToBattlefieldAndReturn(player1, new Island());
+        Permanent secondIsland = harness.addToBattlefieldAndReturn(player1, new Island());
+        harness.addToBattlefield(player1, new LivingPlane());
+        addCreatureReady(player1, new DourPortMage());
+        harness.setHand(player1, List.of(new Gush()));
+
+        harness.castWithAlternateCost(player1, 0, List.of(firstIsland.getId(), secondIsland.getId()));
+
+        assertThat(gd.stack.stream().filter(entry -> entry.getCard().getName().equals("Dour Port-Mage")))
+                .hasSize(1);
     }
 }

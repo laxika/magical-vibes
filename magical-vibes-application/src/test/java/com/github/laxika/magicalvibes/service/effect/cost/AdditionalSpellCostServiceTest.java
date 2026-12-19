@@ -859,8 +859,6 @@ class AdditionalSpellCostServiceTest {
                     ReturnPermanentToHandCost.anyNumberYouControl(new PermanentIsLandPredicate());
             when(gameQueryService.findPermanentById(gd, permanent.getId())).thenReturn(permanent);
             when(gameQueryService.findPermanentController(gd, permanent.getId())).thenReturn(playerId);
-            when(predicateEvaluationService.matchesPermanentPredicate(gd, permanent, anyNumber.filter()))
-                    .thenReturn(true);
             when(gameQueryService.cantBeChosen(gd, permanent)).thenReturn(true);
 
             assertThatThrownBy(() -> svc.validateReturnAnyNumberOfPermanentsToHandCost(gd, player, new Card(),

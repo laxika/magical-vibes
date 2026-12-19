@@ -58,7 +58,6 @@ import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.TapPermanentsEffect;
 import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.StepDepartureSupport;
-import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.service.cost.CostPurpose;
 import com.github.laxika.magicalvibes.service.cost.TapMultiplePermanentsCostHandler;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
@@ -423,8 +422,7 @@ public class ResolutionCostPaymentService {
                     tapContext(gameData, payerId, sourceCard, entry), tap, tapX(entry));
             case ExileCardsCost exile -> !cardsToExile(gameData, entry, exile).isEmpty();
             case SourceControllerDrawsCost draw -> entry == null || canSourceControllerDraw(gameData, entry, draw, 0);
-            case ReturnPermanentToHandCost toHand ->
-                    returnCandidates(gameData, payerId, toHand, entry).size() >= toHand.count();
+            case ReturnPermanentToHandCost toHand -> handlerCanPay(gameData, payerId, toHand, sourceCard, entry);
             case PutCardFromHandOnTopOfLibraryCost ignored -> handSize(gameData, payerId) >= 1;
             case PayEnergyCost energy -> gameData.playerEnergyCounters.getOrDefault(payerId, 0)
                     >= energy.fixedAmount();
@@ -1172,7 +1170,7 @@ public class ResolutionCostPaymentService {
             return;
         }
         if (context.cost() instanceof ReturnPermanentToHandCost toHand) {
-            completeReturnToHand(gameData, payerId, permanentId, toHand);
+            completeReturnToHand(gameData, payerId, permanentId, context.sourceCard(), toHand);
             return;
         }
         if (context.cost() instanceof GainControlOfPermanentsCost control) {
@@ -1268,15 +1266,31 @@ public class ResolutionCostPaymentService {
     }
 
     /** The payer returns the permanent they chose to its owner's hand (a {@link ReturnPermanentToHandCost} ransom). */
-    private void completeReturnToHand(GameData gameData, UUID payerId, UUID permanentId,
+    private void completeReturnToHand(GameData gameData, UUID payerId, UUID permanentId, Card sourceCard,
                                       ReturnPermanentToHandCost toHand) {
-        if (!returnCandidates(gameData, payerId, toHand, gameData.pendingEffectResolutionEntry).contains(permanentId)) {
-            throw new IllegalStateException("That permanent can't be returned for this cost");
-        }
-        Permanent chosen = gameQueryService.findPermanentById(gameData, permanentId);
-        if (permanentRemovalService.removePermanentToHand(gameData, chosen)) {
-            permanentRemovalService.removeOrphanedAuras(gameData);
-            gameLogService.append(gameData, GameLog.cardThen(chosen.getCard(), " is returned to its owner's hand."));
+        returnToHand(gameData, payerId, toHand, sourceCard, gameData.pendingEffectResolutionEntry,
+                List.of(permanentId));
+    }
+
+    /**
+     * The payer returns {@code permanentIds} to their owners' hands to pay {@code toHand}, checked and paid through its
+     * handler: they leave as one event (CR 603.2c, 603.10a).
+     */
+    private void returnToHand(GameData gameData, UUID payerId, ReturnPermanentToHandCost toHand, Card sourceCard,
+                              StackEntry entry, List<UUID> permanentIds) {
+        CostContext context = sacrificeContext(gameData, payerId, sourceCard, entry);
+        CostHandler<ReturnPermanentToHandCost> handler = costHandlers().handlerFor(toHand);
+        CostObjects objects = CostObjects.permanents(permanentIds);
+        validateReturn(context, toHand, objects);
+        handler.pay(context, toHand, 0, objects);
+    }
+
+    /** Checks that {@code objects} pay {@code toHand}: the cost's number of permanents the payer could return. */
+    private void validateReturn(CostContext context, ReturnPermanentToHandCost toHand, CostObjects objects) {
+        try {
+            costHandlers().handlerFor(toHand).validate(context, toHand, 0, objects);
+        } catch (IllegalStateException e) {
+            throw new IllegalStateException("That permanent can't be returned for this cost: " + e.getMessage(), e);
         }
     }
 
@@ -1328,15 +1342,9 @@ public class ResolutionCostPaymentService {
             case SacrificeCreaturesWithTotalPowerCost power -> costHandlers().handlerFor(power).validate(
                     sacrificeContext(gameData, playerId, context.sourceCard(), gameData.pendingEffectResolutionEntry),
                     power, 0, CostObjects.permanents(permanentIds));
-            case ReturnPermanentToHandCost toHand -> {
-                if (permanentIds.size() != toHand.count()) {
-                    throw new IllegalStateException("Must select exactly " + toHand.count() + " permanents");
-                }
-                if (!returnCandidates(gameData, playerId, toHand, gameData.pendingEffectResolutionEntry)
-                        .containsAll(permanentIds)) {
-                    throw new IllegalStateException("A selected permanent can't be returned for this cost");
-                }
-            }
+            case ReturnPermanentToHandCost toHand -> validateReturn(sacrificeContext(gameData, playerId,
+                    context.sourceCard(), gameData.pendingEffectResolutionEntry), toHand,
+                    CostObjects.permanents(permanentIds));
             case WaterbendCost waterbend -> {
                 if (permanentIds.size() < context.minimum() || permanentIds.size() > waterbend.amount()) {
                     throw new IllegalStateException("Must tap at least " + context.minimum()
@@ -1360,43 +1368,14 @@ public class ResolutionCostPaymentService {
                     context.sourceCard(), permanentIds);
             case SacrificeCreaturesWithTotalPowerCost power -> sacrificeChosen(gameData, playerId, power,
                     context.sourceCard(), permanentIds);
-            case ReturnPermanentToHandCost ignored -> returnToHandTogether(gameData, playerId, permanentIds);
+            case ReturnPermanentToHandCost toHand -> returnToHand(gameData, playerId, toHand, context.sourceCard(),
+                    gameData.pendingEffectResolutionEntry, permanentIds);
             case WaterbendCost waterbend -> payWaterbend(gameData, playerId, waterbend, context.sourceCard(),
                     context.sourceControllerId(), permanentIds);
             default -> throw new IllegalStateException("No multi-permanent choice pays " + context.cost());
         }
     }
 
-    /**
-     * The payer returns the permanents they chose, still theirs, to their owners' hands by the one instruction: they
-     * leave as one event (CR 603.2c, 603.10a).
-     */
-    private void returnToHandTogether(GameData gameData, UUID payerId, List<UUID> permanentIds) {
-        List<Permanent> chosen = permanentIds.stream()
-                .map(permanentId -> gameQueryService.findPermanentById(gameData, permanentId))
-                .filter(permanent -> permanent != null
-                        && payerId.equals(gameQueryService.findPermanentController(gameData, permanent.getId())))
-                .toList();
-        List<Card> returned = new ArrayList<>();
-        permanentRemovalService.removeTogether(gameData, chosen, () -> {
-            for (Permanent permanent : chosen) {
-                if (permanentRemovalService.removePermanentToHand(gameData, permanent)) {
-                    returned.add(permanent.getCard());
-                }
-            }
-        });
-        if (!returned.isEmpty()) {
-            permanentRemovalService.removeOrphanedAuras(gameData);
-            GameLog.Builder line = GameLog.builder().text(gameData.playerIdToName.get(payerId) + " returns ");
-            for (int i = 0; i < returned.size(); i++) {
-                if (i > 0) {
-                    line.text(", ");
-                }
-                line.card(returned.get(i));
-            }
-            gameLogService.append(gameData, line.text(" to their owner's hand.").build());
-        }
-    }
 
     /**
      * The resolving entry's source while it is that permanent (CR 400.7) with {@code counters}' counters on it, from
@@ -1580,28 +1559,13 @@ public class ResolutionCostPaymentService {
                 false) != Outcome.ASKING;
     }
 
-    /**
-     * The permanents {@code payerId} could return for {@code toHand}: their own matching ones (any player's when the
-     * cost says so), judged by current characteristics from the entry's source, so "another" leaves the source out;
-     * never one that can't be chosen.
-     */
+    /** The permanents {@code payerId} could return for {@code toHand}, as its handler offers them. */
     private List<UUID> returnCandidates(GameData gameData, UUID payerId, ReturnPermanentToHandCost toHand,
                                         StackEntry entry) {
-        FilterContext context = filterContext(gameData, entry);
-        List<Permanent> permanents = new ArrayList<>();
-        if (toHand.anyController()) {
-            gameData.playerBattlefields.values().forEach(permanents::addAll);
-        } else {
-            permanents.addAll(gameData.playerBattlefields.getOrDefault(payerId, List.of()));
-        }
-        return permanents.stream()
-                .filter(permanent -> toHand.filter() == null || (context == null
-                        ? predicateEvaluationService.matchesPermanentPredicate(gameData, permanent, toHand.filter())
-                        : predicateEvaluationService.matchesPermanentPredicate(permanent, toHand.filter(), context)))
-                .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
-                .map(Permanent::getId)
-                .toList();
+        return costHandlers().handlerFor(toHand).candidates(sacrificeContext(gameData, payerId, null, entry), toHand, 0)
+                .permanentIds();
     }
+
 
     /** The creatures {@code payerId} could sacrifice for a total-power ransom (CR 608.2d, 701.21a). */
     /** Whether {@code playerId} could give up a land drop now ({D}): on their own turn, with one left. */
@@ -2155,25 +2119,6 @@ public class ResolutionCostPaymentService {
         return CostContext.resolutionOf(gameData, payer, sourceCard, entry);
     }
 
-    /**
-     * The filter context of a resolving entry's source, or {@code null} without an entry; it names the card of the
-     * permanent the entry targets, so "another" than that one ({@code PermanentIsTargetCardPredicate}) can be judged,
-     * and carries the source as it last existed, so an Aura that left still names the creature it enchanted
-     * ("another creature" than that one, {@code PermanentIsHostOfSourceAuraPredicate}; CR 608.2h).
-     */
-    private FilterContext filterContext(GameData gameData, StackEntry entry) {
-        if (entry == null) {
-            return null;
-        }
-        Permanent target = entry.getTargetId() == null ? null
-                : gameQueryService.findPermanentById(gameData, entry.getTargetId());
-        return FilterContext.of(gameData)
-                .withSourceCardId(entry.getCard() == null ? null : entry.getCard().getId())
-                .withSourceControllerId(entry.getControllerId())
-                .withSourcePermanentId(entry.getSourcePermanentId())
-                .withSourcePermanentSnapshot(entry.getSourcePermanentSnapshot())
-                .withTargetCardId(target == null ? null : target.getOriginalCard().getId());
-    }
 
     /** Any tap cost, to find the tap cost's handler by. */
     private static final TapMultiplePermanentsCost TAP_COST_KEY = new TapMultiplePermanentsCost(1, null);

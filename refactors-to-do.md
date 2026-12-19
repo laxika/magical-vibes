@@ -115,6 +115,10 @@ prompt, its pay-together `DepartPermanentsEffect` and the `CastingCost` sacrific
 `TapGrantingEquipmentCost`) have handlers over `PermanentTapPaymentSupport`, each payment one batch of taps paid after
 the last pick (`SacrificeCostChoice` became the generic `PermanentCostChoice`); escalate's, waterbend's and the
 `CastingCost` taps tap through the support, and the resolution's pay-together `TapPermanentsEffect` is untouched.
+74e: the costs that return, exile or bottom a permanent or unattach Equipment (`ReturnPermanentToHandCost` in every
+form, `ExilePermanentCost`, the self and source-Equipment moves, both unattach costs) have handlers over
+`PermanentMovePaymentSupport`, each payment's permanents leaving as one event; the activation adapters are gone, and the
+`CastingCost` returns and exiles move through the support; `GainControlOfPermanentsCost` stays in the resolution service.
 
 ---
 

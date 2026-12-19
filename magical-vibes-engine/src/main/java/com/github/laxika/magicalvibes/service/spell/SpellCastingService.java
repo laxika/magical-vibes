@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.service.cost.GraveyardCardPaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.HandCardPaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.PaidCost;
 import com.github.laxika.magicalvibes.service.cost.PermanentSacrificePaymentSupport;
+import com.github.laxika.magicalvibes.service.cost.PermanentMovePaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.PermanentTapPaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.SacrificedPermanent;
 import com.github.laxika.magicalvibes.service.cost.CasualtyCostHandler;
@@ -372,6 +373,10 @@ public class SpellCastingService {
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private PermanentTapPaymentSupport permanentTapPaymentSupport;
+    /** The payment action of the costs that move permanents, which returns or exiles a casting cost's permanents. */
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private PermanentMovePaymentSupport permanentMovePaymentSupport;
 
     @org.springframework.beans.factory.annotation.Autowired
     @Lazy
@@ -2664,22 +2669,12 @@ public class SpellCastingService {
         }
     }
 
-    /** Returns the already-validated permanents for a morph face-up cost and records the payment. */
+    /** Returns the already-validated permanents for a morph face-up cost together. */
     public void payMorphAdditionalCost(GameData gameData, Player player, Card card, ReturnPermanentsCost cost,
                                         List<UUID> permanentIds) {
-        for (UUID permanentId : permanentIds) {
-            Permanent toReturn = gameQueryService.findPermanentById(gameData, permanentId);
-            if (toReturn != null && permanentRemovalService.removePermanentToHand(gameData, toReturn)) {
-                gameLogService.append(gameData, GameLog.builder()
-                        .text(player.getUsername() + " returns ")
-                        .card(toReturn.getCard())
-                        .text(" to hand for ")
-                        .card(card)
-                        .text(".")
-                        .build());
-            }
-        }
+        returnForCastingCost(gameData, player, card, permanentIds);
     }
+
 
     /** Validates the permanent choices for a morph face-up sacrifice cost before any cost is paid. */
     public void validateMorphSacrificeCost(GameData gameData, Player player, UUID sourcePermanentId,
@@ -7125,33 +7120,45 @@ public class SpellCastingService {
     }
 
     /**
-     * Pays a spell's "exile a [permanent] you control" additional cost: the permanent is exiled linked to the spell's
-     * card, so a permanent spell's "until this leaves the battlefield" or "cards exiled with it" finds it (Fear of
-     * Abduction), and its last characteristics are kept for the spell's effects (Soul Exchange's Thrull check).
+     * Pays a spell's "exile a [permanent] you control" additional cost through its handler: the permanent is exiled
+     * linked to the spell's card, so a permanent spell's "until this leaves the battlefield" or "cards exiled with it"
+     * finds it (Fear of Abduction), and its last characteristics are kept for the spell's effects (Soul Exchange's
+     * Thrull check).
      */
     private ExiledCostPayment payExilePermanentCost(GameData gameData, Player player, Card card,
                                                     ExilePermanentCost cost, UUID permanentId) {
         if (cost == null) {
             return new ExiledCostPayment(null, null);
         }
-        Permanent toExile = additionalSpellCostService.validateExilePermanentCost(gameData, player, card, cost,
-                permanentId);
-        Card exiledCard = toExile.getCard();
-        Card exiledCostSnapshot = permanentRemovalService.snapshotEffectivePermanentCard(gameData, toExile);
-        // Linked to the spell's card id so the battlefield entry moves the link onto the new permanent
-        // (see StackResolutionService), letting "until this leaves the battlefield" return it later.
-        if (!permanentRemovalService.removePermanentToExile(gameData, toExile, card.getId())) {
+        PaidCost paid = payPermanentsCost(gameData, player, card, cost,
+                permanentId == null ? List.of() : List.of(permanentId));
+        Card exiled = paid.lastCard();
+        if (exiled == null) {
             throw new IllegalStateException("Permanent is no longer on the battlefield");
         }
-        gameLogService.append(gameData, GameLog.builder()
-                .text(player.getUsername() + " exiles ")
-                .card(exiledCard)
-                .text(" to cast ")
-                .card(card)
-                .text(".")
-                .build());
-        return new ExiledCostPayment(exiledCard.getId(), exiledCostSnapshot);
+        return new ExiledCostPayment(exiled.getId(), exiled);
     }
+
+    /** Checks {@code permanentIds} against {@code cost}, one of the spell's costs, and pays it through its handler. */
+    private <C extends CostEffect> PaidCost payPermanentsCost(GameData gameData, Player player, Card card, C cost,
+                                                              List<UUID> permanentIds) {
+        CostHandler<C> handler = costHandlerRegistry.handlerFor(cost);
+        CostContext context = CostContext.spellCast(gameData, player, card);
+        CostObjects objects = CostObjects.permanents(permanentIds);
+        handler.validate(context, cost, 0, objects);
+        return handler.pay(context, cost, 0, objects);
+    }
+
+    /**
+     * The caster returns {@code permanentIds}, a casting cost's (an alternative cost's, a morph's or a splice's), to
+     * their owners' hands together (CR 603.2c, 603.10a), each logged as returned "for" {@code card}.
+     */
+    private void returnForCastingCost(GameData gameData, Player player, Card card, List<UUID> permanentIds) {
+        permanentMovePaymentSupport.move(CostContext.spellCast(gameData, player, card),
+                permanentMovePaymentSupport.permanents(gameData, permanentIds),
+                PermanentMovePaymentSupport.Destination.HAND, null);
+    }
+
 
     private void payPutOpponentOwnedExiledCardIntoGraveyardCost(
             GameData gameData, Player player, Card card,
@@ -8265,43 +8272,23 @@ public class SpellCastingService {
     }
 
     /**
-     * Pays the "return any number of permanents you control to their owner's hand" additional cast
-     * cost (Infernal Harvest) and returns the number returned, which becomes the spell's X value so
-     * a companion effect can scale with it. Legality is checked by
-     * {@code AdditionalSpellCostService.validateReturnAnyNumberOfPermanentsToHandCost} before any
-     * cost is consumed.
+     * Pays the "return any number of permanents you control to their owner's hand" additional cast cost (Infernal
+     * Harvest) through its handler, the permanents leaving together, and returns the number returned, which becomes
+     * the spell's X value so a companion effect can scale with it.
      */
     private int payReturnAnyNumberOfPermanentsToHandCost(GameData gameData, Player player, Card card,
                                                          ReturnPermanentToHandCost cost,
                                                          List<UUID> returnPermanentIds) {
-        List<Permanent> toReturn = additionalSpellCostService.validateReturnAnyNumberOfPermanentsToHandCost(
-                gameData, player, card, cost, returnPermanentIds);
-        for (Permanent permanent : toReturn) {
-            permanentRemovalService.removePermanentToHand(gameData, permanent);
-            gameLogService.append(gameData, GameLog.builder()
-                    .text(player.getUsername() + " returns ")
-                    .card(permanent.getCard())
-                    .text(" to hand to cast ")
-                    .card(card)
-                    .text(".")
-                    .build());
-        }
-        return toReturn.size();
+        Integer returned = payPermanentsCost(gameData, player, card, cost,
+                returnPermanentIds == null ? List.of() : returnPermanentIds).xValue();
+        return returned == null ? 0 : returned;
     }
 
-    /** Pays the "return a permanent you control to its owner's hand" additional cast cost. */
+    /** Pays the "return a permanent you control to its owner's hand" additional cast cost through its handler. */
     private void payReturnPermanentToHandCost(GameData gameData, Player player, Card card,
                                                ReturnPermanentToHandCost cost, UUID returnPermanentId) {
-        Permanent toReturn = additionalSpellCostService.validateReturnPermanentToHandCost(
-                gameData, player, card, cost, returnPermanentId);
-        permanentRemovalService.removePermanentToHand(gameData, toReturn);
-        gameLogService.append(gameData, GameLog.builder()
-                .text(player.getUsername() + " returns ")
-                .card(toReturn.getCard())
-                .text(" to hand to cast ")
-                .card(card)
-                .text(".")
-                .build());
+        payPermanentsCost(gameData, player, card, cost, returnPermanentId == null ? List.of()
+                : List.of(returnPermanentId));
     }
 
     private record AdditionalCostPayment(int resolvedXValue, UUID sacrificedCardId,
@@ -14279,18 +14266,12 @@ public class SpellCastingService {
                         }
                         tapForCastingCost(gameData, player, hostSpell, toTap, " to splice onto ");
                     } else if (cost instanceof ReturnPermanentsCost returnCost) {
+                        List<UUID> toReturn = new ArrayList<>();
                         for (int i = 0; i < returnCost.count(); i++) {
-                            Permanent permanent = validateSpliceReturnCost(gameData, player, hostSpell,
-                                    returnCost.filter(), permanentIds.get(permanentIndex++));
-                            permanentRemovalService.removePermanentToHand(gameData, permanent);
-                            gameLogService.append(gameData, GameLog.builder()
-                                    .text(player.getUsername() + " returns ")
-                                    .card(permanent.getCard())
-                                    .text(" to hand to splice onto ")
-                                    .card(hostSpell)
-                                    .text(".")
-                                    .build());
+                            toReturn.add(validateSpliceReturnCost(gameData, player, hostSpell,
+                                    returnCost.filter(), permanentIds.get(permanentIndex++)).getId());
                         }
+                        returnForCastingCost(gameData, player, hostSpell, toReturn);
                     }
                 }
             }
@@ -15177,16 +15158,11 @@ public class SpellCastingService {
                         sacrificePermanentIds.subList(selectedIndex, selectedIndex + sacrificeCost.count()));
                 selectedIndex += sacrificeCost.count();
             } else if (cost instanceof ExilePermanentCastingCost) {
-                Permanent permanent = gameQueryService.findPermanentById(
-                        gameData, sacrificePermanentIds.get(selectedIndex++));
-                permanentRemovalService.removePermanentToExile(gameData, permanent);
-                gameLogService.append(gameData, GameLog.builder()
-                        .text(player.getUsername() + " exiles ")
-                        .card(permanent.getCard())
-                        .text(" for ")
-                        .card(card)
-                        .text(".")
-                        .build());
+                permanentMovePaymentSupport.move(CostContext.spellCast(gameData, player, card),
+                        permanentMovePaymentSupport.permanents(gameData,
+                                List.of(sacrificePermanentIds.get(selectedIndex++))),
+                        PermanentMovePaymentSupport.Destination.EXILE,
+                        null);
             }
         }
     }
@@ -15787,18 +15763,7 @@ public class SpellCastingService {
         // Return permanents to their owner's hand
         var returnCost = altCast.getCost(ReturnPermanentsCost.class);
         if (returnCost.isPresent()) {
-            for (UUID returnId : objects.returns()) {
-                Permanent toReturn = gameQueryService.findPermanentById(gameData, returnId);
-                if (toReturn != null && permanentRemovalService.removePermanentToHand(gameData, toReturn)) {
-                    gameLogService.append(gameData, GameLog.builder()
-                            .text(player.getUsername() + " returns ")
-                            .card(toReturn.getCard())
-                            .text(" to hand for ")
-                            .card(card)
-                            .text(".")
-                            .build());
-                }
-            }
+            returnForCastingCost(gameData, player, card, objects.returns());
         }
 
         // Exile card(s) from hand (spell already removed — adjust index like discard additional costs)
