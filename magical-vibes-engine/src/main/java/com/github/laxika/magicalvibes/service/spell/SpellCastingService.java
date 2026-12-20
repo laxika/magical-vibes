@@ -3304,7 +3304,6 @@ public class SpellCastingService {
         if (spliceHandCardIndices == null) spliceHandCardIndices = List.of();
         if (imposedSacrificePermanentIds == null) imposedSacrificePermanentIds = List.of();
         if (discardHandCardIndices == null) discardHandCardIndices = List.of();
-        List<Integer> variableMixedTargetGroupSizes = List.of();
         CastOrigin origin = castOrigin(ctx);
         UUID playerId = player.getId();
         CastStartState castStart = origin.castStart();
@@ -3386,155 +3385,23 @@ public class SpellCastingService {
         Card castFace = choices.castFace();
         effectiveXValue = choices.effectiveXValue();
 
-        // Kicker can add a target to a spell that is otherwise targetless (e.g. Unstable Footing),
-        // so cast-time targeting must use the branch selected by the kicker choice. The raw effect
-        // list remains on the stack entry so resolution can still evaluate other conditions there.
-        List<CardEffect> targetingSpellEffects = EffectResolution.resolveEffects(
-                filteredSpellEffects, kicked, overloaded, null, choices.teamworkCostPaid());
-        if (targetId != null && targetIds.isEmpty() && !wasModal
-                && gameQueryService.findGraveyardOwnerById(gameData, targetId) != null
-                && firstTargetGroupIsBoundGraveyardGroup(card, targetingSpellEffects)) {
-            // A lone graveyard card announced as the single target is the first entry of the target
-            // list, which is how a graveyard target group's choices are validated and carried.
-            targetIds = List.of(targetId);
-            targetId = null;
-        }
-        validateCastTimeCreatureTypeChoice(gameData, playerId, targetId, targetIds,
-                targetingSpellEffects, chosenCreatureType);
-        rejectEnterTheBattlefieldTargets(card, targetId, targetIds);
-        boolean unwrappedNeedsSpellTarget = targetingSpellEffects.stream()
-                .anyMatch(EffectResolution::targetsSpellOnStack);
-        if (unwrappedNeedsSpellTarget) {
-            targetId = StackEntry.resolveTargetableId(gameData.stack, targetId);
-            targetIds = targetIds.stream()
-                    .map(id -> StackEntry.resolveTargetableId(gameData.stack, id)).toList();
-        }
-        if (wasModal && unwrappedNeedsSpellTarget && targetId == null && targetIds.size() == 1
-                && card.getTargetGroups().isEmpty() && card.getMaxTargets() <= 1) {
-            targetId = targetIds.getFirst();
-            targetIds = List.of();
-        }
-        // ETB triggered abilities choose targets after a permanent enters; this helper only sees
-        // the spell's effects and therefore does not make ETB targets cast-time requirements.
-        boolean modalHasBattlefieldOrPlayerTarget = wasModal && card.getSelectedRoomDoor() == null
-                && card.getTargetGroups().stream()
-                .map(TargetGroup::getFilter)
-                .anyMatch(filter -> filter != null
-                        && !(filter instanceof StackEntryPredicateTargetFilter)
-                        && !(filter instanceof GraveyardCardPredicateTargetFilter));
-        TargetFilter castTimeTargetFilter = card.getCastTimeTargetFilter();
-        modalHasBattlefieldOrPlayerTarget |= wasModal && castTimeTargetFilter != null
-                && !(castTimeTargetFilter instanceof StackEntryPredicateTargetFilter)
-                && !(castTimeTargetFilter instanceof GraveyardCardPredicateTargetFilter);
-        // An instant or sorcery whose required target only its target group declares ("Target permanent.", Indicate;
-        // Intuition's "target opponent", read by its steps) still has to be cast with that target (CR 601.2c). An
-        // overloaded spell requires no targets (CR 702.96b), so its "target" group no longer asks for one.
-        boolean targetOnlyThroughTargetGroup = !wasModal && !overloaded
-                && EffectResolution.requiresTargetOnlyThroughTargetGroup(
-                card, targetingSpellEffects, card.getTargetFilter(kicked));
-        boolean unwrappedNeedsTarget = EffectResolution.needsSpellCastTarget(
-                targetingSpellEffects, card.isAuraThatRequiresAttachment(), card.isEnchantPlayer())
-                || modalHasBattlefieldOrPlayerTarget || targetOnlyThroughTargetGroup;
-        boolean allSpellTargetsAlsoAllowPermanents = unwrappedNeedsSpellTarget
-                && targetingSpellEffects.stream()
-                .filter(EffectResolution::targetsSpellOnStack)
-                .allMatch(effect -> effect.targetSpec().admits(TargetPredicate.Kind.PERMANENT));
-        // Targets multiple distinct spells on the stack. Two shapes qualify:
-        //  - a modal mode that declares more than one spell target() slot (Choreographed Sparks' "both":
-        //    one instant/sorcery spell + one creature spell);
-        //  - a non-modal "counter up to N target spells" (Double Negative): a single spell-on-stack
-        //    target group with max > 1 (bound to a CounterSpellEffect) and no permanent/player
-        //    targets. In both cases the chosen targets ride in the flat targetIds list.
-        boolean multipleSpellTargets = unwrappedNeedsSpellTarget && (wasModal
-                ? !unwrappedNeedsTarget && targetId == null && !targetIds.isEmpty()
-                        && !allSpellTargetsAlsoAllowPermanents
-                : !unwrappedNeedsTarget && card.getMaxTargets() > 1);
-
-        // A "spell or permanent" single-target chooser (e.g. Glamerdye) can target either zone. Infer
-        // which one this cast is using from the actual target id so the right validation/entry path runs.
-        boolean mixedSpellOrPermanentTarget = unwrappedNeedsSpellTarget && unwrappedNeedsTarget
-                && !multipleSpellTargets && targetIds.isEmpty();
-        boolean mixedSpellAndPermanentTargets = unwrappedNeedsSpellTarget && unwrappedNeedsTarget
-                && !multipleSpellTargets && !targetIds.isEmpty();
-        boolean firstDeclaredGroupTargetsSpell = card.getTargetGroups().stream()
-                .filter(group -> group.getIndex() == 0)
-                .findFirst()
-                .map(group -> targetingSpellEffects.stream()
-                        .filter(effect -> card.getEffectTargetIndex(effect) == group.getIndex())
-                        .anyMatch(EffectResolution::targetsSpellOnStack))
-                .orElse(false);
-        boolean variableMixedTargetGroups = firstDeclaredGroupTargetsSpell
-                && card.getTargetGroups().size() == 2
-                && card.getTargetGroups().getFirst().getMaxTargets() > 1
-                && card.getTargetGroups().get(1).getMaxTargets() > 1
-                && card.getTargetGroups().getFirst().getFilter() instanceof StackEntryPredicateTargetFilter
-                && card.getTargetGroups().get(1).getFilter() instanceof PermanentPredicateTargetFilter;
-        int variableMixedStackTargetCount = 0;
-        if (variableMixedTargetGroups) {
-            List<UUID> allTargetIds = new ArrayList<>();
-            if (targetId != null) {
-                allTargetIds.add(targetId);
-            }
-            allTargetIds.addAll(targetIds);
-            List<UUID> stackTargetIds = allTargetIds.stream()
-                    .filter(candidateId -> targetLegalityService.isStackEntryOnStack(gameData, candidateId))
-                    .toList();
-            List<UUID> permanentTargetIds = allTargetIds.stream()
-                    .filter(candidateId -> !targetLegalityService.isStackEntryOnStack(gameData, candidateId))
-                    .toList();
-            targetIds = new ArrayList<>(stackTargetIds);
-            targetIds.addAll(permanentTargetIds);
-            variableMixedStackTargetCount = stackTargetIds.size();
-            variableMixedTargetGroupSizes = List.of(stackTargetIds.size(), permanentTargetIds.size());
-            targetId = null;
-        }
-        if (mixedSpellAndPermanentTargets && targetId == null && !variableMixedTargetGroups) {
-            UUID selectedStackTargetId = targetIds.stream()
-                    .filter(candidateId -> targetLegalityService.isStackEntryOnStack(gameData, candidateId))
-                    .findFirst()
-                    .orElse(null);
-            if (selectedStackTargetId != null) {
-                targetId = selectedStackTargetId;
-                targetIds = targetIds.stream()
-                        .filter(candidateId -> !candidateId.equals(selectedStackTargetId))
-                        .toList();
-            } else if (hasRequiredSpellOnStackTargetGroup(card, targetingSpellEffects)) {
-                throw new IllegalStateException("Spell requires a target");
-            }
-        }
-        boolean targetingSpellOnStack = variableMixedTargetGroups
-                ? true
-                : allSpellTargetsAlsoAllowPermanents
-                ? targetLegalityService.isStackEntryOnStack(gameData, targetId)
-                : mixedSpellOrPermanentTarget
-                ? targetLegalityService.isStackEntryOnStack(gameData, targetId)
-                : mixedSpellAndPermanentTargets
-                ? targetLegalityService.isStackEntryOnStack(gameData, targetId)
-                : unwrappedNeedsSpellTarget;
-        if (mixedSpellOrPermanentTarget && targetId == null && !variableMixedTargetGroups) {
-            throw new IllegalStateException("Spell requires a target");
-        }
-
-        filteredSpellEffects.stream()
-                .filter(ReturnTargetCardsFromGraveyardToHandEffect.class::isInstance)
-                .map(ReturnTargetCardsFromGraveyardToHandEffect.class::cast)
-                .findFirst()
-                .ifPresent(effect -> validateGraveyardReturnTargets(
-                        gameData, playerId, card, effect, kicked && findKickerEffect(gameData, card) != null, giftPromised));
-
-        // Compute targeting tax from effects like Kopala, Warden of Waves and Kaervek's Torch. It changes whichever
-        // cost is paid, an alternative cost included (CR 601.2f), so the alternative cost's checks below read it too.
-        // A divided-damage spell announces its targets through the damage assignment.
-        List<UUID> targetingCostTargetIds = targetIds.isEmpty() && targetId == null
-                && damageAssignments != null && !damageAssignments.isEmpty()
-                ? List.copyOf(damageAssignments.keySet()) : targetIds;
-        int targetingTax = castingCostService.getTargetingSpellCostModifier(
-                gameData, playerId, card, targetId, targetingCostTargetIds)
-                + castingCostService.getTargetingStackEntryTax(gameData, targetId, targetingCostTargetIds);
-        // A hand alternative cost pays the chosen targets' cost changes, "for each target beyond the first" included,
-        // with escalate's mana (CR 601.2f, 118.9d).
-        int handAlternativeCostTargetIncrease = targetingTax + perTargetCost;
-        String handAlternativeCostManaSuffix = perTargetManaCost + escalateManaSuffix;
+        CastTargets targets = new CastTargets(targetId, targetIds);
+        shapeTargets(ctx, prepared, choices, targets);
+        targetId = targets.targetId;
+        targetIds = targets.targetIds;
+        List<Integer> variableMixedTargetGroupSizes = targets.variableMixedTargetGroupSizes;
+        List<CardEffect> targetingSpellEffects = targets.targetingSpellEffects;
+        boolean unwrappedNeedsSpellTarget = targets.unwrappedNeedsSpellTarget;
+        boolean unwrappedNeedsTarget = targets.unwrappedNeedsTarget;
+        boolean allSpellTargetsAlsoAllowPermanents = targets.allSpellTargetsAlsoAllowPermanents;
+        boolean multipleSpellTargets = targets.multipleSpellTargets;
+        boolean firstDeclaredGroupTargetsSpell = targets.firstDeclaredGroupTargetsSpell;
+        boolean variableMixedTargetGroups = targets.variableMixedTargetGroups;
+        boolean targetingSpellOnStack = targets.targetingSpellOnStack;
+        List<UUID> targetingCostTargetIds = targets.targetingCostTargetIds;
+        int targetingTax = targets.targetingTax;
+        int handAlternativeCostTargetIncrease = targets.handAlternativeCostTargetIncrease;
+        String handAlternativeCostManaSuffix = targets.handAlternativeCostManaSuffix;
 
         // Validate alternate casting cost if used (e.g. Demon of Death's Gate)
         if (usingAlternateCost) {
@@ -3922,478 +3789,21 @@ public class SpellCastingService {
             }
         }
 
-        // Validate spell target (targeting a spell on the stack)
-        if (unwrappedNeedsSpellTarget && targetingSpellOnStack) {
-            if (variableMixedTargetGroups) {
-                targetLegalityService.validateVariableMixedSpellAndPermanentTargets(
-                        gameData, card,
-                        targetIds.subList(0, variableMixedStackTargetCount),
-                        targetIds.subList(variableMixedStackTargetCount, targetIds.size()),
-                        playerId, effectiveXValue, kicked, giftPromised);
-            } else if (multipleSpellTargets) {
-                targetLegalityService.validateMultiSpellTargetsOnStack(
-                        gameData, card, targetIds, playerId, kicked, giftPromised);
-            } else if (targetId != null || hasRequiredSpellOnStackTargetGroup(card, targetingSpellEffects)) {
-                // An optional spell target ("up to one target creature spell") may be declined.
-                TargetFilter stackTargetFilter = card.getTargetFilter() instanceof StackEntryPredicateTargetFilter
-                        ? card.getTargetFilter()
-                        : card.getTargetGroups().stream().map(TargetGroup::getFilter)
-                        .filter(StackEntryPredicateTargetFilter.class::isInstance).findFirst().orElse(null);
-                targetLegalityService.validateSpellTargetOnStack(
-                        gameData, targetId, stackTargetFilter, playerId, effectiveXValue, kicked,
-                        giftPromised);
-            }
-        }
-
-        // For modal spells, graveyard-targeting is determined by the chosen mode's unwrapped effects
-        // (the raw SPELL slot holds only the ChooseOneEffect, which reports no graveyard targeting).
-        List<CardEffect> graveyardTargetingSource = EffectResolution
-                .expandConditionalTargetingEffects(targetingSpellEffects);
-
-        ReturnCardFromGraveyardEffect graveyardReturnEffect = (ReturnCardFromGraveyardEffect) graveyardTargetingSource.stream()
-                .map(SpellCastingService::unwrapConditional)
-                .filter(e -> e instanceof ReturnCardFromGraveyardEffect returnEffect
-                        && returnEffect.targetGraveyard())
-                .findFirst().orElse(null);
-        boolean hasBoundGraveyardTargetGroup = graveyardTargetingSource.stream()
-                .map(SpellCastingService::unwrapConditional)
-                .filter(e -> e.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD))
-                .anyMatch(e -> card.getEffectTargetIndex(e) >= 0);
-        boolean hasGraveyardTargetGroup = card.getTargetGroups().stream()
-                .anyMatch(group -> group.getFilter() instanceof GraveyardCardPredicateTargetFilter);
-        if (!targetIds.isEmpty() && hasGraveyardTargetGroup) {
-            targetLegalityService.validateGraveyardChoicePowerLimit(
-                    gameData, card, targetIds, targetingSpellEffects);
-        }
-        boolean needsSingleGraveyardTargeting = graveyardReturnEffect != null && !hasBoundGraveyardTargetGroup;
-
-        // Detect any effect that targets a graveyard card
-        boolean needsGraveyardEffectTargeting = !needsSingleGraveyardTargeting && !hasBoundGraveyardTargetGroup
-                && graveyardTargetingSource.stream().anyMatch(e -> e.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD));
-        boolean needsHandTargeting = targetingSpellEffects.stream()
-                .anyMatch(e -> e.targetSpec().admits(TargetPredicate.Kind.HAND_CARD));
-        boolean needsImmediateGraveyardEffectTargeting = graveyardTargetingSource.stream()
-                .filter(e -> !(e instanceof ReturnTargetCardsFromGraveyardToBattlefieldEffect)
-                        && !(e instanceof ReturnUpToOneOfEachFilterFromGraveyardToHandEffect)
-                        && !(e instanceof ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffect)
-                        && !(e instanceof ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect)
-                        && !(e instanceof TargetedGraveyardCardsEffect)
-                        && !(e instanceof ExileCardsEffect exile && exile.allowZeroTargets()))
-                .anyMatch(e -> e.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD));
-        Set<GraveyardSearchScope> graveyardScopes = graveyardTargetingSource.stream()
-                .flatMap(e -> e.targetSpec().graveyardScope().stream())
-                .collect(java.util.stream.Collectors.toSet());
-        boolean canTargetAnyGraveyard = graveyardScopes.contains(GraveyardSearchScope.ALL_GRAVEYARDS);
-        boolean targetsControllersGraveyardOnly =
-                graveyardScopes.contains(GraveyardSearchScope.CONTROLLERS_GRAVEYARD);
-
-        // Detect effects that target cards in exile (e.g. Runic Repetition and Darkpact).
-        CardEffect exileTargetingEffect = targetingSpellEffects.stream()
-                .filter(e -> e.targetSpec().admits(TargetPredicate.Kind.EXILED_CARD))
-                .findFirst().orElse(null);
-        ReturnTargetCardFromExileToHandEffect exileReturnEffect =
-                exileTargetingEffect instanceof ReturnTargetCardFromExileToHandEffect returnEffect
-                        ? returnEffect : null;
-        ReturnTargetCardFromGraveyardOrExileToHandEffect graveyardOrExileReturnEffect =
-                graveyardTargetingSource.stream()
-                        .filter(e -> e instanceof ReturnTargetCardFromGraveyardOrExileToHandEffect)
-                        .map(e -> (ReturnTargetCardFromGraveyardOrExileToHandEffect) e)
-                        .findFirst().orElse(null);
-        boolean needsGraveyardOrExileTargeting = graveyardOrExileReturnEffect != null;
-        Zone graveyardOrExileTargetZone = null;
-        boolean needsExileTargeting = exileTargetingEffect != null;
-        boolean targetIsExiledCard = targetId != null && gameData.findExiledCard(targetId) != null;
-        boolean hasGraveyardTargetInTargetIds = targetIds.stream().anyMatch(candidateId ->
-                gameData.orderedPlayerIds.stream()
-                        .flatMap(ownerId -> gameData.playerGraveyards.getOrDefault(ownerId, List.of()).stream())
-                        .anyMatch(graveyardCard -> graveyardCard.getId().equals(candidateId)));
-        boolean targetIsGraveyardCard = targetId != null
-                && gameQueryService.findGraveyardOwnerById(gameData, targetId) != null;
-        boolean hasExileTargetInTargetIds = targetIds.stream().anyMatch(candidateId ->
-                gameData.orderedPlayerIds.stream()
-                        .flatMap(ownerId -> gameData.getPlayerExiledCards(ownerId).stream())
-                        .anyMatch(exiledCard -> exiledCard.getId().equals(candidateId)));
-
-        if (!castingFaceDown && targetId == null && targetIds.isEmpty()
-                && unwrappedNeedsTarget && !unwrappedNeedsSpellTarget
-                && (card.getMaxTargets() == 0
-                || card.getEffectiveMinTargets(effectiveXValue, kicked, giftPromised) > 0)
-                && !EffectResolution.needsDamageDistribution(targetingSpellEffects)
-                && !(kicked && findKickedDividedDamageEffect(filteredSpellEffects) != null)
-                && !needsExileTargeting && !needsGraveyardOrExileTargeting
-                && !needsSingleGraveyardTargeting && !needsGraveyardEffectTargeting) {
-            throw new IllegalStateException("Spell requires a target");
-        }
-
-        if (!castingFaceDown && !targetingSpellOnStack) {
-            PreventDividedDamageEffect earlyPreventDivided = targetingSpellEffects.stream()
-                    .filter(PreventDividedDamageEffect.class::isInstance)
-                    .map(PreventDividedDamageEffect.class::cast)
-                    .findFirst().orElse(null);
-            if (earlyPreventDivided != null) {
-                validateDividedPreventionAssignments(gameData, card, playerId,
-                        damageAssignments == null ? Map.of() : damageAssignments, earlyPreventDivided);
-            }
-        }
-
-        UUID validatedTargetId = targetId;
-
-        // Validate target if specified (can be a permanent or a player)
-        if (targetId != null && !targetingSpellOnStack && !castingFaceDown) {
-            if (needsGraveyardOrExileTargeting) {
-                graveyardOrExileTargetZone = findOwnedGraveyardOrExileTargetZone(gameData, playerId, targetId);
-                if (graveyardOrExileTargetZone == null) {
-                    throw new IllegalStateException("Target must be an instant or sorcery in your graveyard or an exiled card with flashback you own");
-                }
-                targetLegalityService.validateEffectTargetInZone(
-                        gameData, card, targetId, graveyardOrExileTargetZone);
-            } else if (needsExileTargeting && targetIsExiledCard) {
-                if (exileReturnEffect != null && exileReturnEffect.ownedOnly()) {
-                    boolean inControllersExile = gameData.getPlayerExiledCards(playerId)
-                            .stream()
-                            .anyMatch(c -> c.getId().equals(validatedTargetId));
-                    if (!inControllersExile) {
-                        throw new IllegalStateException("Target must be an exiled card you own");
-                    }
-                }
-                targetLegalityService.validateEffectTargetInZone(gameData, card, targetingSpellEffects,
-                        targetId, Zone.EXILE, effectiveXValue, playerId);
-            } else if (needsSingleGraveyardTargeting) {
-                String filterLabel = CardPredicateUtils.describeFilter(graveyardReturnEffect.filter());
-                if (graveyardReturnEffect.source() == GraveyardSearchScope.CONTROLLERS_GRAVEYARD) {
-                    boolean inControllersGraveyard = gameData.playerGraveyards
-                            .getOrDefault(playerId, List.of())
-                            .stream()
-                            .anyMatch(c -> c.getId().equals(validatedTargetId));
-                    if (!inControllersGraveyard) {
-                        throw new IllegalStateException("Target must be a " + filterLabel + " in your graveyard");
-                    }
-                } else if (graveyardReturnEffect.source() == GraveyardSearchScope.OPPONENT_GRAVEYARD) {
-                    boolean inControllersGraveyard = gameData.playerGraveyards
-                            .getOrDefault(playerId, List.of())
-                            .stream()
-                            .anyMatch(c -> c.getId().equals(validatedTargetId));
-                    if (inControllersGraveyard) {
-                        throw new IllegalStateException("Target must be in an opponent's graveyard");
-                    }
-                }
-                if (card.getMaxTargets() > 0) {
-                    // Mixed graveyard + permanent targeting: validate only graveyard effects
-                    // (use the modal-unwrapped effect list + paid X so MV≤X / MV=X gates fire)
-                    targetLegalityService.validateGraveyardEffectTargetOnly(
-                            gameData, card, graveyardTargetingSource, targetId, effectiveXValue, playerId);
-                } else {
-                    targetLegalityService.validateEffectTargetInZone(gameData, card, graveyardTargetingSource,
-                            targetId, Zone.GRAVEYARD, effectiveXValue, playerId);
-                }
-            } else if (needsGraveyardEffectTargeting && targetIsGraveyardCard) {
-                boolean inControllersGraveyard = gameData.playerGraveyards
-                        .getOrDefault(playerId, List.of())
-                        .stream()
-                        .anyMatch(c -> c.getId().equals(validatedTargetId));
-                if (targetsControllersGraveyardOnly) {
-                    if (!inControllersGraveyard) {
-                        throw new IllegalStateException("Target must be in your graveyard");
-                    }
-                } else if (!canTargetAnyGraveyard && inControllersGraveyard) {
-                    throw new IllegalStateException("Target must be in an opponent's graveyard");
-                }
-                if (card.getMaxTargets() > 0) {
-                    // Mixed graveyard + permanent targeting: validate only graveyard effects
-                    targetLegalityService.validateGraveyardEffectTargetOnly(
-                            gameData, card, graveyardTargetingSource, targetId, effectiveXValue, playerId);
-                } else {
-                    targetLegalityService.validateEffectTargetInZone(gameData, card, graveyardTargetingSource,
-                            targetId, Zone.GRAVEYARD, effectiveXValue, playerId);
-                }
-            } else {
-                validateModalTargetKind(gameData, wasModal, card, filteredSpellEffects, targetId);
-                int primaryTargetPosition = mixedSpellAndPermanentTargets ? 0 : targetIds.size();
-                List<CardEffect> primaryTargetEffects = effectsForTargetPosition(
-                        card, targetingSpellEffects, primaryTargetPosition);
-                targetLegalityService.validateSpellTargeting(gameData, card, primaryTargetEffects,
-                        targetId, null, playerId, unwrappedNeedsTarget, effectiveXValue, kicked,
-                        giftPromised, choices.teamworkCostPaid());
-            }
-        } else if (!castingFaceDown && unwrappedNeedsTarget && needsGraveyardOrExileTargeting) {
-            throw new IllegalStateException("Must target an instant or sorcery in your graveyard or an exiled card with flashback you own");
-        } else if (!castingFaceDown && unwrappedNeedsTarget && needsExileTargeting && !hasExileTargetInTargetIds) {
-            if (exileReturnEffect != null) {
-                String exileFilterLabel = CardPredicateUtils.describeFilter(exileReturnEffect.filter());
-                throw new IllegalStateException(exileReturnEffect.ownedOnly()
-                        ? "Must target an exiled " + exileFilterLabel + " you own"
-                        : "Must target an exiled " + exileFilterLabel);
-            }
-            throw new IllegalStateException("Must target a card in exile");
-        } else if (!castingFaceDown && unwrappedNeedsTarget && needsSingleGraveyardTargeting && !hasGraveyardTargetInTargetIds) {
-            // "Up to one" graveyard targets (Yawgmoth) may be omitted; mandatory ones (Crawl) may not,
-            // even when the spell also has optional permanent target groups.
-            if (!graveyardReturnEffect.upTo()) {
-                String filterLabel = CardPredicateUtils.describeFilter(graveyardReturnEffect.filter());
-                throw new IllegalStateException("Must target a " + filterLabel + " in your graveyard");
-            }
-        } else if (!castingFaceDown && unwrappedNeedsTarget && needsImmediateGraveyardEffectTargeting
-                && !hasGraveyardTargetInTargetIds && !targetingSpellOnStack) {
-            // Non-ReturnCard graveyard targets with no permanent groups still require a target.
-            if (card.getMaxTargets() == 0) {
-                throw new IllegalStateException("Must target a card in a graveyard");
-            }
-        }
-
-        if (card.isAura() && targetIds.size() > 1
-                && card.getCastingCostsAndSpellEffects().stream()
-                .noneMatch(effect -> effect.targetSpec().declaredTarget() != null)) {
-            throw new IllegalStateException("An Aura spell requires only its enchant target");
-        }
-
-        if (wasModal && card.getCastTimeTargetFilter() != null
-                && targetId == null && !targetIds.isEmpty()) {
-            if (targetIds.size() != 1) {
-                throw new IllegalStateException("The chosen mode requires exactly one target");
-            }
-            if (card.getCastTimeTargetFilter() instanceof GraveyardCardPredicateTargetFilter) {
-                targetLegalityService.validateGraveyardEffectTargetOnly(
-                        gameData, card, targetingSpellEffects, targetIds.getFirst(), effectiveXValue, playerId);
-            } else {
-                targetLegalityService.validateSpellTargeting(
-                        gameData, card, targetingSpellEffects, targetIds.getFirst(), null,
-                        playerId, true, effectiveXValue, kicked, giftPromised, choices.teamworkCostPaid());
-            }
-        }
-
-        if (unwrappedNeedsTarget && !card.isAura() && targetId != null && targetIds.isEmpty()
-                && effectiveMinTargetsForEffects(
-                card, targetingSpellEffects, effectiveXValue, kicked, giftPromised) > 1) {
-            throw new IllegalStateException("Spell requires additional targets");
-        }
-        // The graveyard card is carried in targetId here, so a required permanent group (no graveyard
-        // group in the spell target list) must still be supplied in targetIds (CR 601.2c).
-        if (targetIsGraveyardCard && needsSingleGraveyardTargeting && !hasGraveyardTargetGroup
-                && targetIds.isEmpty() && effectiveMinTargetsForEffects(
-                card, targetingSpellEffects, effectiveXValue, kicked, giftPromised) > 0) {
-            throw new IllegalStateException("Spell requires additional targets");
-        }
-
-        // Validate multi-target permanent targeting (skip when the targets are spells on the stack)
-        if (kicked && targetId != null && !card.isAllowSharedTargets() && targetIds.contains(targetId)) {
-            throw new IllegalStateException("All targets must be different");
-        }
-        List<Integer> modalTargetGroupSizes = List.of();
-        List<TargetGroup> modalGroups = card.getTargetGroups();
-        if (!wasModal && targetId == null && modalGroups.size() > 1
-                && modalGroups.stream().allMatch(group -> group.getMinTargets() == 0 && group.getMaxTargets() >= 1
-                && TargetGroupAssignmentService.isPermanentGroupFilter(group.getFilter()))
-                // A full list is positional (one target per group, in group order); only a partial
-                // list of "you control" groups has to be matched to the group it fits.
-                && (targetIds.size() < modalGroups.size() || modalGroups.stream().noneMatch(
-                group -> group.getFilter() instanceof ControlledPermanentPredicateTargetFilter))) {
-            var assignment = targetGroupAssignmentService.assignOptionalPermanentGroups(
-                    gameData, card, playerId, targetIds)
-                    .orElseThrow(() -> new IllegalStateException("Targets cannot fill the declared target groups"));
-            targetIds = assignment.orderedTargetIds();
-            modalTargetGroupSizes = assignment.groupSizes();
-        }
-        if (!wasModal && targetId == null && modalGroups.size() > 1 && !targetIds.isEmpty()
-                && modalGroups.stream().allMatch(group -> group.getMinTargets() == 0 && group.getMaxTargets() == 1
-                && group.getFilter() instanceof GraveyardCardPredicateTargetFilter)) {
-            var graveyardAssignment = targetGroupAssignmentService.assignOptionalGraveyardGroups(
-                    gameData, card, playerId, targetIds, effectiveXValue);
-            if (graveyardAssignment.isPresent()) {
-                targetIds = graveyardAssignment.get().orderedTargetIds();
-                modalTargetGroupSizes = graveyardAssignment.get().groupSizes();
-            }
-        }
-        if (wasModal && targetId == null && modalGroups.size() > 1
-                && modalGroups.stream().filter(group ->
-                        group.getMinTargets() < group.getMaxTargets()).count() == 1) {
-            int fixedTargets = modalGroups.stream()
-                    .filter(group -> group.getMinTargets() == group.getMaxTargets())
-                    .mapToInt(TargetGroup::getMinTargets).sum();
-            List<Integer> sizes = new ArrayList<>();
-            for (TargetGroup group : modalGroups) {
-                sizes.add(group.getMinTargets() == group.getMaxTargets()
-                        ? group.getMinTargets() : targetIds.size() - fixedTargets);
-            }
-            modalTargetGroupSizes = List.copyOf(sizes);
-        }
-        validateBeholdConditionalTargetGroups(card, targetId, targetIds,
-                isBeholdCostPaid(additionalCosts, costSelection));
-        if (!variableMixedTargetGroups && kicked && targetId != null && card.getTargetGroups().size() > 1
-                && !multipleSpellTargets) {
-            targetLegalityService.validateSpellTargetGroupsAfterPrimary(
-                    gameData, card, targetIds, playerId, effectiveXValue, true);
-        } else if (!variableMixedTargetGroups && card.getMaxTargets() > 0 && !multipleSpellTargets
-                && (!targetIds.isEmpty() || (needsSingleGraveyardTargeting && targetId == null) || (targetId == null
-                && (card.getMultiTargetConstraint() == MultiTargetConstraint.ONE_PER_CONTROLLER_IF_ABLE
-                || card.getMultiTargetConstraint() == MultiTargetConstraint.ONE_PER_OPPONENT
-                || card.getMultiTargetConstraint() == MultiTargetConstraint.ONE_PER_OPPONENT_IF_ABLE)
-                && card.getCastingCostsAndSpellEffects().stream().anyMatch(
-                        effect -> effect.targetSpec().declaredTarget() != null)))) {
-            if (!modalTargetGroupSizes.isEmpty()) {
-                targetLegalityService.validateMultiSpellTargets(
-                        gameData, card, targetIds, playerId, effectiveXValue, kicked, giftPromised,
-                        targetingSpellEffects, modalTargetGroupSizes);
-            } else if (!choices.dividedDamageTargetGroupSizes().isEmpty()) {
-                targetLegalityService.validateMultiSpellTargets(
-                        gameData, card, targetIds, playerId, effectiveXValue, kicked,
-                        targetingSpellEffects, choices.dividedDamageTargetGroupSizes());
-            } else if (mixedSpellAndPermanentTargets) {
-                List<UUID> permanentTargetIds = targetIds;
-                if (needsSingleGraveyardTargeting) {
-                    // A chosen mode's graveyard card is not a declared target group, so it is checked
-                    // against that effect and kept out of the permanent group validation.
-                    permanentTargetIds = new ArrayList<>();
-                    for (UUID candidateId : targetIds) {
-                        UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, candidateId);
-                        if (graveyardOwnerId == null) {
-                            permanentTargetIds.add(candidateId);
-                            continue;
-                        }
-                        if (graveyardReturnEffect.source() == GraveyardSearchScope.CONTROLLERS_GRAVEYARD
-                                && !playerId.equals(graveyardOwnerId)) {
-                            throw new IllegalStateException("Target must be a "
-                                    + CardPredicateUtils.describeFilter(graveyardReturnEffect.filter())
-                                    + " in your graveyard");
-                        }
-                        targetLegalityService.validateGraveyardEffectTargetOnly(
-                                gameData, card, graveyardTargetingSource, candidateId, effectiveXValue, playerId);
-                    }
-                }
-                if (!permanentTargetIds.isEmpty()) {
-                    targetLegalityService.validateMixedSpellAndPermanentTargets(
-                            gameData, card, permanentTargetIds, playerId, effectiveXValue, giftPromised,
-                            targetingSpellEffects);
-                }
-            } else {
-                targetLegalityService.validateMultiSpellTargets(
-                        gameData, card, targetIds, playerId, effectiveXValue, kicked, giftPromised,
-                        targetingSpellEffects);
-            }
-        }
-
-        // Validate permanent targets for spells that also target a spell on the stack (e.g. Lost in the Mist)
-        if (unwrappedNeedsSpellTarget && unwrappedNeedsTarget && !targetIds.isEmpty()
-                && !mixedSpellAndPermanentTargets && !variableMixedTargetGroups) {
-            for (UUID permTargetId : targetIds) {
-                targetLegalityService.validateSpellTargeting(
-                        gameData, card, permTargetId, null, playerId, true, 0, false, giftPromised);
-            }
-        }
-
-        targetLegalityService.validateFlagbearerTargetChoiceForSpellCast(
-                gameData, card, targetingSpellEffects, targetId, targetIds, playerId, effectiveXValue, kicked);
-
-        if (!castingPermissionService.isFlashCastTargetPermissionSatisfied(
-                gameData, playerId, card, targetId, targetIds)) {
-            throw new IllegalStateException("Card is not playable");
-        }
-
-        // "Exile X target creature cards from your graveyard": X can't exceed the cards there to target.
-        ExileCardsFromGraveyardEffect exactXGraveyardExile = filteredSpellEffects.stream()
-                .filter(ExileCardsFromGraveyardEffect.class::isInstance)
-                .map(ExileCardsFromGraveyardEffect.class::cast)
-                .filter(effect -> effect.xScaled() && effect.exactSpellGraveyardScope() != null)
-                .findFirst().orElse(null);
-        ReturnTargetCardsFromGraveyardToBattlefieldEffect returnToBattlefieldEffect =
-                filteredSpellEffects.stream()
-                        .filter(ReturnTargetCardsFromGraveyardToBattlefieldEffect.class::isInstance)
-                        .map(ReturnTargetCardsFromGraveyardToBattlefieldEffect.class::cast)
-                        .findFirst().orElse(null);
-        if (exactXGraveyardExile != null && effectiveXValue > 0) {
-            int neededCount = exactXGraveyardExile.maxTargetsForX(effectiveXValue);
-            long matchingCount = exactXGraveyardExile.exactSpellGraveyardScope()
-                    .graveyardOwners(gameData.orderedPlayerIds, playerId).stream()
-                    .mapToLong(ownerId -> gameData.playerGraveyards.getOrDefault(ownerId, List.of()).stream()
-                            .filter(c -> exactXGraveyardExile.filter() == null
-                                    || predicateEvaluationService.matchesCardPredicate(
-                                    c, exactXGraveyardExile.filter(), card.getId(), gameData, ownerId))
-                            .count())
-                    .sum();
-            if (neededCount > matchingCount) {
-                throw new IllegalStateException("Not enough "
-                        + CardPredicateUtils.describeFilter(exactXGraveyardExile.filter())
-                        + "s in graveyard (need " + neededCount + ", have " + matchingCount + ")");
-            }
-        }
-        if (returnToBattlefieldEffect != null && returnToBattlefieldEffect.xScaled() && effectiveXValue > 0) {
-            Set<UUID> trackedIds = returnToBattlefieldEffect.fromBattlefieldThisTurn()
-                    ? com.github.laxika.magicalvibes.model.rules.DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(gameData.turnHistory())
-                    : null;
-            long matchingCount = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
-                    .filter(c -> trackedIds == null || trackedIds.contains(c.getId()))
-                    .filter(c -> predicateEvaluationService.matchesCardPredicate(
-                            c, returnToBattlefieldEffect.filter(), card.getId(), gameData, playerId))
-                    .count();
-            if (effectiveXValue > matchingCount) {
-                throw new IllegalStateException("Not enough matching creature cards in graveyard (need "
-                        + effectiveXValue + ", have " + matchingCount + ")");
-            }
-        }
-        // "Two target creature cards in your graveyard": exactly that many must be there to target (CR 601.2c).
-        CardSubject.TargetGraveyardCards requiredGraveyardTargets =
-                EffectResolution.targetGraveyardCards(filteredSpellEffects);
-        if (requiredGraveyardTargets != null && requiredGraveyardTargets.minTargets() > 0
-                && !targetLegalityService.hasRequiredGraveyardCardTargets(gameData, card, filteredSpellEffects, playerId)) {
-            throw new IllegalStateException("Not enough legal graveyard targets");
-        }
-        ReturnTargetCardsFromGraveyardToHandEffect xScaledToHandEffect =
-                card.getSpellEffects().stream()
-                        .filter(ReturnTargetCardsFromGraveyardToHandEffect.class::isInstance)
-                        .map(ReturnTargetCardsFromGraveyardToHandEffect.class::cast)
-                        .filter(ReturnTargetCardsFromGraveyardToHandEffect::xScaled)
-                        .findFirst().orElse(null);
-        // Targets are chosen from the zone as it existed before paying additional costs.
-        List<UUID> graveyardIdsBeforeCosts = xScaledToHandEffect == null ? List.of()
-                : gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream().map(Card::getId).toList();
-        if (xScaledToHandEffect != null && effectiveXValue > 0) {
-            var matchingCards = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
-                    .filter(c -> predicateEvaluationService.matchesCardPredicate(
-                            c, xScaledToHandEffect.filter(), card.getId(), gameData))
-                    .toList();
-            long matchingCount = card.getMultiTargetConstraint() == MultiTargetConstraint.DIFFERENT_MANA_VALUES
-                    ? matchingCards.stream().map(gameData::manaValueOf).distinct().count()
-                    : matchingCards.size();
-            if (effectiveXValue > matchingCount) {
-                throw new IllegalStateException("Not enough matching cards in graveyard (need "
-                        + effectiveXValue + ", have " + matchingCount + ")");
-            }
-        }
-        ReturnTargetCardsFromGraveyardToHandEffect exactToHandEffect =
-                filteredSpellEffects.stream()
-                        .filter(ReturnTargetCardsFromGraveyardToHandEffect.class::isInstance)
-                        .map(ReturnTargetCardsFromGraveyardToHandEffect.class::cast)
-                        .filter(ReturnTargetCardsFromGraveyardToHandEffect::exactTargets)
-                        .findFirst().orElse(null);
-        if (exactToHandEffect != null) {
-            long matchingCount = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
-                    .filter(c -> predicateEvaluationService.matchesCardPredicate(
-                            c, exactToHandEffect.filter(), card.getId(), gameData))
-                    .count();
-            if (exactToHandEffect.maxTargets() > matchingCount) {
-                throw new IllegalStateException("Not enough matching cards in graveyard (need "
-                        + exactToHandEffect.maxTargets() + ", have " + matchingCount + ")");
-            }
-        }
-
-        // CR 601.2c: an instant or sorcery whose graveyard targets the server's choice asks for asks for them now,
-        // before any cost is paid, and is cast again with them chosen.
-        if (!(card.hasType(CardType.LAND) && !castingFaceDown) && !castingFaceDown
-                && !castFace.hasType(CardType.CREATURE) && !castFace.hasType(CardType.ENCHANTMENT)
-                && !gameQueryService.cardHasType(castFace, CardType.ARTIFACT, gameData, playerId)
-                && !castFace.hasType(CardType.PLANESWALKER) && !castFace.hasType(CardType.BATTLE)
-                && (castFace.hasType(CardType.SORCERY) || castFace.hasType(CardType.INSTANT)
-                || castFace.hasType(CardType.EMBLEM))
-                && askHandCastGraveyardTargetsFirst(gameData, playerId, castStart)) {
-            HandCastGraveyardTargets graveyardTargets = handCastGraveyardTargets(gameData, playerId, card,
-                    cardTypeToStackEntryType(castFace.getType()), filteredSpellEffects, targetId, targetIds,
-                    effectiveXValue, kicked, findKickerEffect(gameData, card), giftPromised, chosenCreatureType,
-                    unwrappedNeedsSpellTarget, targetingSpellOnStack, physicalSourceCard, adventure,
-                    repeatedAdditionalCosts, graveyardIdsBeforeCosts, graveyardCandidatesBeforeCosts,
-                    returnToBattlefieldEffect);
-            if (graveyardTargets != null && graveyardTargets.choiceBegun()) {
-                throw new CastStoppedForGraveyardTargets();
-            }
-        }
+        checkTargetLegality(ctx, origin, face, prepared, choices, targets);
+        targetIds = targets.targetIds;
+        boolean hasBoundGraveyardTargetGroup = targets.hasBoundGraveyardTargetGroup;
+        boolean needsSingleGraveyardTargeting = targets.needsSingleGraveyardTargeting;
+        boolean needsGraveyardEffectTargeting = targets.needsGraveyardEffectTargeting;
+        boolean needsHandTargeting = targets.needsHandTargeting;
+        boolean needsGraveyardOrExileTargeting = targets.needsGraveyardOrExileTargeting;
+        Zone graveyardOrExileTargetZone = targets.graveyardOrExileTargetZone;
+        boolean needsExileTargeting = targets.needsExileTargeting;
+        boolean targetIsExiledCard = targets.targetIsExiledCard;
+        boolean hasGraveyardTargetInTargetIds = targets.hasGraveyardTargetInTargetIds;
+        boolean targetIsGraveyardCard = targets.targetIsGraveyardCard;
+        List<Integer> modalTargetGroupSizes = targets.modalTargetGroupSizes;
+        ReturnTargetCardsFromGraveyardToBattlefieldEffect returnToBattlefieldEffect = targets.returnToBattlefieldEffect;
+        List<UUID> graveyardIdsBeforeCosts = targets.graveyardIdsBeforeCosts;
 
         // Validate and apply convoke or improvise
         List<ManaColor> convokeContributions = List.of();
@@ -6829,6 +6239,733 @@ public class SpellCastingService {
                 collectEvidenceCostPaid, teamworkCostPaid, beholdPowerSnapshot, wasModal, modeEncoding, modalModeCount,
                 preservePrintedModeManaCost, targetIds, dividedDamageTargetGroupSizes, castModalBackFace, castFace,
                 effectiveXValue);
+    }
+
+    /**
+     * The shape of the spell's targets (CR 601.2c): picks the spell's effects for the chosen kicker, overload and
+     * teamwork branches, moves the announced targets into the places the spell's effects and target groups read them
+     * from, resolves the ids of targeted spells on the stack, works out whether the spell targets spells, permanents
+     * or both, and checks a chosen creature type, the targets an enter-the-battlefield ability would choose and the
+     * graveyard cards a return-to-hand spell targets. Then prices the targets: the cost changes they bring and what a
+     * hand alternative cost adds for them (CR 601.2f).
+     *
+     * @param targets the announced targets, rearranged and filled in place
+     */
+    private void shapeTargets(CastContext ctx, PreparedSpell prepared, SpellChoices choices, CastTargets targets) {
+        GameData gameData = ctx.gameData();
+        UUID playerId = ctx.player().getId();
+        Map<UUID, Integer> damageAssignments = ctx.damageAssignments();
+        boolean kicked = ctx.kicked();
+        boolean overloaded = ctx.overloaded();
+        boolean giftPromised = ctx.giftPromised();
+        CardSubtype chosenCreatureType = ctx.chosenCreatureType();
+        final Card card = prepared.card();
+        List<CardEffect> filteredSpellEffects = choices.filteredSpellEffects();
+        boolean wasModal = choices.wasModal();
+        int perTargetCost = choices.perTargetCost();
+        String perTargetManaCost = choices.perTargetManaCost();
+        String escalateManaSuffix = choices.escalateManaSuffix();
+        UUID targetId = targets.targetId;
+        List<UUID> targetIds = targets.targetIds;
+        List<Integer> variableMixedTargetGroupSizes = targets.variableMixedTargetGroupSizes;
+        // Kicker can add a target to a spell that is otherwise targetless (e.g. Unstable Footing),
+        // so cast-time targeting must use the branch selected by the kicker choice. The raw effect
+        // list remains on the stack entry so resolution can still evaluate other conditions there.
+        List<CardEffect> targetingSpellEffects = EffectResolution.resolveEffects(
+                filteredSpellEffects, kicked, overloaded, null, choices.teamworkCostPaid());
+        if (targetId != null && targetIds.isEmpty() && !wasModal
+                && gameQueryService.findGraveyardOwnerById(gameData, targetId) != null
+                && firstTargetGroupIsBoundGraveyardGroup(card, targetingSpellEffects)) {
+            // A lone graveyard card announced as the single target is the first entry of the target
+            // list, which is how a graveyard target group's choices are validated and carried.
+            targetIds = List.of(targetId);
+            targetId = null;
+        }
+        validateCastTimeCreatureTypeChoice(gameData, playerId, targetId, targetIds,
+                targetingSpellEffects, chosenCreatureType);
+        rejectEnterTheBattlefieldTargets(card, targetId, targetIds);
+        boolean unwrappedNeedsSpellTarget = targetingSpellEffects.stream()
+                .anyMatch(EffectResolution::targetsSpellOnStack);
+        if (unwrappedNeedsSpellTarget) {
+            targetId = StackEntry.resolveTargetableId(gameData.stack, targetId);
+            targetIds = targetIds.stream()
+                    .map(id -> StackEntry.resolveTargetableId(gameData.stack, id)).toList();
+        }
+        if (wasModal && unwrappedNeedsSpellTarget && targetId == null && targetIds.size() == 1
+                && card.getTargetGroups().isEmpty() && card.getMaxTargets() <= 1) {
+            targetId = targetIds.getFirst();
+            targetIds = List.of();
+        }
+        // ETB triggered abilities choose targets after a permanent enters; this helper only sees
+        // the spell's effects and therefore does not make ETB targets cast-time requirements.
+        boolean modalHasBattlefieldOrPlayerTarget = wasModal && card.getSelectedRoomDoor() == null
+                && card.getTargetGroups().stream()
+                .map(TargetGroup::getFilter)
+                .anyMatch(filter -> filter != null
+                        && !(filter instanceof StackEntryPredicateTargetFilter)
+                        && !(filter instanceof GraveyardCardPredicateTargetFilter));
+        TargetFilter castTimeTargetFilter = card.getCastTimeTargetFilter();
+        modalHasBattlefieldOrPlayerTarget |= wasModal && castTimeTargetFilter != null
+                && !(castTimeTargetFilter instanceof StackEntryPredicateTargetFilter)
+                && !(castTimeTargetFilter instanceof GraveyardCardPredicateTargetFilter);
+        // An instant or sorcery whose required target only its target group declares ("Target permanent.", Indicate;
+        // Intuition's "target opponent", read by its steps) still has to be cast with that target (CR 601.2c). An
+        // overloaded spell requires no targets (CR 702.96b), so its "target" group no longer asks for one.
+        boolean targetOnlyThroughTargetGroup = !wasModal && !overloaded
+                && EffectResolution.requiresTargetOnlyThroughTargetGroup(
+                card, targetingSpellEffects, card.getTargetFilter(kicked));
+        boolean unwrappedNeedsTarget = EffectResolution.needsSpellCastTarget(
+                targetingSpellEffects, card.isAuraThatRequiresAttachment(), card.isEnchantPlayer())
+                || modalHasBattlefieldOrPlayerTarget || targetOnlyThroughTargetGroup;
+        boolean allSpellTargetsAlsoAllowPermanents = unwrappedNeedsSpellTarget
+                && targetingSpellEffects.stream()
+                .filter(EffectResolution::targetsSpellOnStack)
+                .allMatch(effect -> effect.targetSpec().admits(TargetPredicate.Kind.PERMANENT));
+        // Targets multiple distinct spells on the stack. Two shapes qualify:
+        //  - a modal mode that declares more than one spell target() slot (Choreographed Sparks' "both":
+        //    one instant/sorcery spell + one creature spell);
+        //  - a non-modal "counter up to N target spells" (Double Negative): a single spell-on-stack
+        //    target group with max > 1 (bound to a CounterSpellEffect) and no permanent/player
+        //    targets. In both cases the chosen targets ride in the flat targetIds list.
+        boolean multipleSpellTargets = unwrappedNeedsSpellTarget && (wasModal
+                ? !unwrappedNeedsTarget && targetId == null && !targetIds.isEmpty()
+                        && !allSpellTargetsAlsoAllowPermanents
+                : !unwrappedNeedsTarget && card.getMaxTargets() > 1);
+
+        // A "spell or permanent" single-target chooser (e.g. Glamerdye) can target either zone. Infer
+        // which one this cast is using from the actual target id so the right validation/entry path runs.
+        boolean mixedSpellOrPermanentTarget = unwrappedNeedsSpellTarget && unwrappedNeedsTarget
+                && !multipleSpellTargets && targetIds.isEmpty();
+        boolean mixedSpellAndPermanentTargets = unwrappedNeedsSpellTarget && unwrappedNeedsTarget
+                && !multipleSpellTargets && !targetIds.isEmpty();
+        boolean firstDeclaredGroupTargetsSpell = card.getTargetGroups().stream()
+                .filter(group -> group.getIndex() == 0)
+                .findFirst()
+                .map(group -> targetingSpellEffects.stream()
+                        .filter(effect -> card.getEffectTargetIndex(effect) == group.getIndex())
+                        .anyMatch(EffectResolution::targetsSpellOnStack))
+                .orElse(false);
+        boolean variableMixedTargetGroups = firstDeclaredGroupTargetsSpell
+                && card.getTargetGroups().size() == 2
+                && card.getTargetGroups().getFirst().getMaxTargets() > 1
+                && card.getTargetGroups().get(1).getMaxTargets() > 1
+                && card.getTargetGroups().getFirst().getFilter() instanceof StackEntryPredicateTargetFilter
+                && card.getTargetGroups().get(1).getFilter() instanceof PermanentPredicateTargetFilter;
+        int variableMixedStackTargetCount = 0;
+        if (variableMixedTargetGroups) {
+            List<UUID> allTargetIds = new ArrayList<>();
+            if (targetId != null) {
+                allTargetIds.add(targetId);
+            }
+            allTargetIds.addAll(targetIds);
+            List<UUID> stackTargetIds = allTargetIds.stream()
+                    .filter(candidateId -> targetLegalityService.isStackEntryOnStack(gameData, candidateId))
+                    .toList();
+            List<UUID> permanentTargetIds = allTargetIds.stream()
+                    .filter(candidateId -> !targetLegalityService.isStackEntryOnStack(gameData, candidateId))
+                    .toList();
+            targetIds = new ArrayList<>(stackTargetIds);
+            targetIds.addAll(permanentTargetIds);
+            variableMixedStackTargetCount = stackTargetIds.size();
+            variableMixedTargetGroupSizes = List.of(stackTargetIds.size(), permanentTargetIds.size());
+            targetId = null;
+        }
+        if (mixedSpellAndPermanentTargets && targetId == null && !variableMixedTargetGroups) {
+            UUID selectedStackTargetId = targetIds.stream()
+                    .filter(candidateId -> targetLegalityService.isStackEntryOnStack(gameData, candidateId))
+                    .findFirst()
+                    .orElse(null);
+            if (selectedStackTargetId != null) {
+                targetId = selectedStackTargetId;
+                targetIds = targetIds.stream()
+                        .filter(candidateId -> !candidateId.equals(selectedStackTargetId))
+                        .toList();
+            } else if (hasRequiredSpellOnStackTargetGroup(card, targetingSpellEffects)) {
+                throw new IllegalStateException("Spell requires a target");
+            }
+        }
+        boolean targetingSpellOnStack = variableMixedTargetGroups
+                ? true
+                : allSpellTargetsAlsoAllowPermanents
+                ? targetLegalityService.isStackEntryOnStack(gameData, targetId)
+                : mixedSpellOrPermanentTarget
+                ? targetLegalityService.isStackEntryOnStack(gameData, targetId)
+                : mixedSpellAndPermanentTargets
+                ? targetLegalityService.isStackEntryOnStack(gameData, targetId)
+                : unwrappedNeedsSpellTarget;
+        if (mixedSpellOrPermanentTarget && targetId == null && !variableMixedTargetGroups) {
+            throw new IllegalStateException("Spell requires a target");
+        }
+
+        filteredSpellEffects.stream()
+                .filter(ReturnTargetCardsFromGraveyardToHandEffect.class::isInstance)
+                .map(ReturnTargetCardsFromGraveyardToHandEffect.class::cast)
+                .findFirst()
+                .ifPresent(effect -> validateGraveyardReturnTargets(
+                        gameData, playerId, card, effect, kicked && findKickerEffect(gameData, card) != null, giftPromised));
+
+        // Compute targeting tax from effects like Kopala, Warden of Waves and Kaervek's Torch. It changes whichever
+        // cost is paid, an alternative cost included (CR 601.2f), so the alternative cost's checks below read it too.
+        // A divided-damage spell announces its targets through the damage assignment.
+        List<UUID> targetingCostTargetIds = targetIds.isEmpty() && targetId == null
+                && damageAssignments != null && !damageAssignments.isEmpty()
+                ? List.copyOf(damageAssignments.keySet()) : targetIds;
+        int targetingTax = castingCostService.getTargetingSpellCostModifier(
+                gameData, playerId, card, targetId, targetingCostTargetIds)
+                + castingCostService.getTargetingStackEntryTax(gameData, targetId, targetingCostTargetIds);
+        // A hand alternative cost pays the chosen targets' cost changes, "for each target beyond the first" included,
+        // with escalate's mana (CR 601.2f, 118.9d).
+        int handAlternativeCostTargetIncrease = targetingTax + perTargetCost;
+        String handAlternativeCostManaSuffix = perTargetManaCost + escalateManaSuffix;
+        targets.targetId = targetId;
+        targets.targetIds = targetIds;
+        targets.variableMixedTargetGroupSizes = variableMixedTargetGroupSizes;
+        targets.targetingSpellEffects = targetingSpellEffects;
+        targets.unwrappedNeedsSpellTarget = unwrappedNeedsSpellTarget;
+        targets.unwrappedNeedsTarget = unwrappedNeedsTarget;
+        targets.allSpellTargetsAlsoAllowPermanents = allSpellTargetsAlsoAllowPermanents;
+        targets.multipleSpellTargets = multipleSpellTargets;
+        targets.mixedSpellAndPermanentTargets = mixedSpellAndPermanentTargets;
+        targets.firstDeclaredGroupTargetsSpell = firstDeclaredGroupTargetsSpell;
+        targets.variableMixedTargetGroups = variableMixedTargetGroups;
+        targets.variableMixedStackTargetCount = variableMixedStackTargetCount;
+        targets.targetingSpellOnStack = targetingSpellOnStack;
+        targets.targetingCostTargetIds = targetingCostTargetIds;
+        targets.targetingTax = targetingTax;
+        targets.handAlternativeCostTargetIncrease = handAlternativeCostTargetIncrease;
+        targets.handAlternativeCostManaSuffix = handAlternativeCostManaSuffix;
+    }
+
+    /**
+     * Whether the spell's targets are legal, checked once its total cost is known to be affordable (CR 601.2c,
+     * 601.2e): checks targeted spells on the stack, works out whether the spell targets graveyard, exile or hand
+     * cards and where its single target is, checks the required targets, an early division of prevention (CR
+     * 601.2d), the primary target, an Aura's lone enchant target, a chosen mode's target and the minimum and distinct
+     * targets, sorts the target list into optional target groups, then checks the target groups, a flagbearer's
+     * redirection and a flash permission that depends on the targets, and that the graveyard holds enough cards for
+     * the X or exact-count graveyard targets. An instant or sorcery whose graveyard targets the server picks asks for
+     * them here and stops the cast with {@link CastStoppedForGraveyardTargets}.
+     *
+     * @param targets the shaped targets, whose target list may be reordered into its groups and which records what
+     *                the check learns
+     */
+    private void checkTargetLegality(CastContext ctx, CastOrigin origin, CastFaceChoice face, PreparedSpell prepared,
+                                     SpellChoices choices, CastTargets targets) {
+        GameData gameData = ctx.gameData();
+        UUID playerId = ctx.player().getId();
+        Map<UUID, Integer> damageAssignments = ctx.damageAssignments();
+        boolean kicked = ctx.kicked();
+        boolean giftPromised = ctx.giftPromised();
+        boolean adventure = ctx.adventure();
+        CardSubtype chosenCreatureType = ctx.chosenCreatureType();
+        CastStartState castStart = origin.castStart();
+        Card physicalSourceCard = origin.physicalSourceCard();
+        boolean castingFaceDown = face.castingFaceDown();
+        Map<UUID, Long> graveyardCandidatesBeforeCosts = face.graveyardCandidatesBeforeCosts();
+        final Card card = prepared.card();
+        List<CardEffect> filteredSpellEffects = choices.filteredSpellEffects();
+        AdditionalSpellCostService.ExtractedCosts additionalCosts = choices.additionalCosts();
+        AdditionalSpellCostService.CostSelection costSelection = choices.costSelection();
+        boolean wasModal = choices.wasModal();
+        Card castFace = choices.castFace();
+        List<String> repeatedAdditionalCosts = choices.repeatedAdditionalCosts();
+        int effectiveXValue = choices.effectiveXValue();
+        UUID targetId = targets.targetId;
+        List<UUID> targetIds = targets.targetIds;
+        List<CardEffect> targetingSpellEffects = targets.targetingSpellEffects;
+        boolean unwrappedNeedsSpellTarget = targets.unwrappedNeedsSpellTarget;
+        boolean unwrappedNeedsTarget = targets.unwrappedNeedsTarget;
+        boolean multipleSpellTargets = targets.multipleSpellTargets;
+        boolean mixedSpellAndPermanentTargets = targets.mixedSpellAndPermanentTargets;
+        boolean variableMixedTargetGroups = targets.variableMixedTargetGroups;
+        int variableMixedStackTargetCount = targets.variableMixedStackTargetCount;
+        boolean targetingSpellOnStack = targets.targetingSpellOnStack;
+        // Validate spell target (targeting a spell on the stack)
+        if (unwrappedNeedsSpellTarget && targetingSpellOnStack) {
+            if (variableMixedTargetGroups) {
+                targetLegalityService.validateVariableMixedSpellAndPermanentTargets(
+                        gameData, card,
+                        targetIds.subList(0, variableMixedStackTargetCount),
+                        targetIds.subList(variableMixedStackTargetCount, targetIds.size()),
+                        playerId, effectiveXValue, kicked, giftPromised);
+            } else if (multipleSpellTargets) {
+                targetLegalityService.validateMultiSpellTargetsOnStack(
+                        gameData, card, targetIds, playerId, kicked, giftPromised);
+            } else if (targetId != null || hasRequiredSpellOnStackTargetGroup(card, targetingSpellEffects)) {
+                // An optional spell target ("up to one target creature spell") may be declined.
+                TargetFilter stackTargetFilter = card.getTargetFilter() instanceof StackEntryPredicateTargetFilter
+                        ? card.getTargetFilter()
+                        : card.getTargetGroups().stream().map(TargetGroup::getFilter)
+                        .filter(StackEntryPredicateTargetFilter.class::isInstance).findFirst().orElse(null);
+                targetLegalityService.validateSpellTargetOnStack(
+                        gameData, targetId, stackTargetFilter, playerId, effectiveXValue, kicked,
+                        giftPromised);
+            }
+        }
+
+        // For modal spells, graveyard-targeting is determined by the chosen mode's unwrapped effects
+        // (the raw SPELL slot holds only the ChooseOneEffect, which reports no graveyard targeting).
+        List<CardEffect> graveyardTargetingSource = EffectResolution
+                .expandConditionalTargetingEffects(targetingSpellEffects);
+
+        ReturnCardFromGraveyardEffect graveyardReturnEffect = (ReturnCardFromGraveyardEffect) graveyardTargetingSource.stream()
+                .map(SpellCastingService::unwrapConditional)
+                .filter(e -> e instanceof ReturnCardFromGraveyardEffect returnEffect
+                        && returnEffect.targetGraveyard())
+                .findFirst().orElse(null);
+        boolean hasBoundGraveyardTargetGroup = graveyardTargetingSource.stream()
+                .map(SpellCastingService::unwrapConditional)
+                .filter(e -> e.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD))
+                .anyMatch(e -> card.getEffectTargetIndex(e) >= 0);
+        boolean hasGraveyardTargetGroup = card.getTargetGroups().stream()
+                .anyMatch(group -> group.getFilter() instanceof GraveyardCardPredicateTargetFilter);
+        if (!targetIds.isEmpty() && hasGraveyardTargetGroup) {
+            targetLegalityService.validateGraveyardChoicePowerLimit(
+                    gameData, card, targetIds, targetingSpellEffects);
+        }
+        boolean needsSingleGraveyardTargeting = graveyardReturnEffect != null && !hasBoundGraveyardTargetGroup;
+
+        // Detect any effect that targets a graveyard card
+        boolean needsGraveyardEffectTargeting = !needsSingleGraveyardTargeting && !hasBoundGraveyardTargetGroup
+                && graveyardTargetingSource.stream().anyMatch(e -> e.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD));
+        boolean needsHandTargeting = targetingSpellEffects.stream()
+                .anyMatch(e -> e.targetSpec().admits(TargetPredicate.Kind.HAND_CARD));
+        boolean needsImmediateGraveyardEffectTargeting = graveyardTargetingSource.stream()
+                .filter(e -> !(e instanceof ReturnTargetCardsFromGraveyardToBattlefieldEffect)
+                        && !(e instanceof ReturnUpToOneOfEachFilterFromGraveyardToHandEffect)
+                        && !(e instanceof ReturnUpToOneOfEachFilterFromGraveyardToDestinationsEffect)
+                        && !(e instanceof ReturnTargetCreaturesOfChosenTypeFromGraveyardToHandEffect)
+                        && !(e instanceof TargetedGraveyardCardsEffect)
+                        && !(e instanceof ExileCardsEffect exile && exile.allowZeroTargets()))
+                .anyMatch(e -> e.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD));
+        Set<GraveyardSearchScope> graveyardScopes = graveyardTargetingSource.stream()
+                .flatMap(e -> e.targetSpec().graveyardScope().stream())
+                .collect(java.util.stream.Collectors.toSet());
+        boolean canTargetAnyGraveyard = graveyardScopes.contains(GraveyardSearchScope.ALL_GRAVEYARDS);
+        boolean targetsControllersGraveyardOnly =
+                graveyardScopes.contains(GraveyardSearchScope.CONTROLLERS_GRAVEYARD);
+
+        // Detect effects that target cards in exile (e.g. Runic Repetition and Darkpact).
+        CardEffect exileTargetingEffect = targetingSpellEffects.stream()
+                .filter(e -> e.targetSpec().admits(TargetPredicate.Kind.EXILED_CARD))
+                .findFirst().orElse(null);
+        ReturnTargetCardFromExileToHandEffect exileReturnEffect =
+                exileTargetingEffect instanceof ReturnTargetCardFromExileToHandEffect returnEffect
+                        ? returnEffect : null;
+        ReturnTargetCardFromGraveyardOrExileToHandEffect graveyardOrExileReturnEffect =
+                graveyardTargetingSource.stream()
+                        .filter(e -> e instanceof ReturnTargetCardFromGraveyardOrExileToHandEffect)
+                        .map(e -> (ReturnTargetCardFromGraveyardOrExileToHandEffect) e)
+                        .findFirst().orElse(null);
+        boolean needsGraveyardOrExileTargeting = graveyardOrExileReturnEffect != null;
+        Zone graveyardOrExileTargetZone = null;
+        boolean needsExileTargeting = exileTargetingEffect != null;
+        boolean targetIsExiledCard = targetId != null && gameData.findExiledCard(targetId) != null;
+        boolean hasGraveyardTargetInTargetIds = targetIds.stream().anyMatch(candidateId ->
+                gameData.orderedPlayerIds.stream()
+                        .flatMap(ownerId -> gameData.playerGraveyards.getOrDefault(ownerId, List.of()).stream())
+                        .anyMatch(graveyardCard -> graveyardCard.getId().equals(candidateId)));
+        boolean targetIsGraveyardCard = targetId != null
+                && gameQueryService.findGraveyardOwnerById(gameData, targetId) != null;
+        boolean hasExileTargetInTargetIds = targetIds.stream().anyMatch(candidateId ->
+                gameData.orderedPlayerIds.stream()
+                        .flatMap(ownerId -> gameData.getPlayerExiledCards(ownerId).stream())
+                        .anyMatch(exiledCard -> exiledCard.getId().equals(candidateId)));
+
+        if (!castingFaceDown && targetId == null && targetIds.isEmpty()
+                && unwrappedNeedsTarget && !unwrappedNeedsSpellTarget
+                && (card.getMaxTargets() == 0
+                || card.getEffectiveMinTargets(effectiveXValue, kicked, giftPromised) > 0)
+                && !EffectResolution.needsDamageDistribution(targetingSpellEffects)
+                && !(kicked && findKickedDividedDamageEffect(filteredSpellEffects) != null)
+                && !needsExileTargeting && !needsGraveyardOrExileTargeting
+                && !needsSingleGraveyardTargeting && !needsGraveyardEffectTargeting) {
+            throw new IllegalStateException("Spell requires a target");
+        }
+
+        if (!castingFaceDown && !targetingSpellOnStack) {
+            PreventDividedDamageEffect earlyPreventDivided = targetingSpellEffects.stream()
+                    .filter(PreventDividedDamageEffect.class::isInstance)
+                    .map(PreventDividedDamageEffect.class::cast)
+                    .findFirst().orElse(null);
+            if (earlyPreventDivided != null) {
+                validateDividedPreventionAssignments(gameData, card, playerId,
+                        damageAssignments == null ? Map.of() : damageAssignments, earlyPreventDivided);
+            }
+        }
+
+        UUID validatedTargetId = targetId;
+
+        // Validate target if specified (can be a permanent or a player)
+        if (targetId != null && !targetingSpellOnStack && !castingFaceDown) {
+            if (needsGraveyardOrExileTargeting) {
+                graveyardOrExileTargetZone = findOwnedGraveyardOrExileTargetZone(gameData, playerId, targetId);
+                if (graveyardOrExileTargetZone == null) {
+                    throw new IllegalStateException("Target must be an instant or sorcery in your graveyard or an exiled card with flashback you own");
+                }
+                targetLegalityService.validateEffectTargetInZone(
+                        gameData, card, targetId, graveyardOrExileTargetZone);
+            } else if (needsExileTargeting && targetIsExiledCard) {
+                if (exileReturnEffect != null && exileReturnEffect.ownedOnly()) {
+                    boolean inControllersExile = gameData.getPlayerExiledCards(playerId)
+                            .stream()
+                            .anyMatch(c -> c.getId().equals(validatedTargetId));
+                    if (!inControllersExile) {
+                        throw new IllegalStateException("Target must be an exiled card you own");
+                    }
+                }
+                targetLegalityService.validateEffectTargetInZone(gameData, card, targetingSpellEffects,
+                        targetId, Zone.EXILE, effectiveXValue, playerId);
+            } else if (needsSingleGraveyardTargeting) {
+                String filterLabel = CardPredicateUtils.describeFilter(graveyardReturnEffect.filter());
+                if (graveyardReturnEffect.source() == GraveyardSearchScope.CONTROLLERS_GRAVEYARD) {
+                    boolean inControllersGraveyard = gameData.playerGraveyards
+                            .getOrDefault(playerId, List.of())
+                            .stream()
+                            .anyMatch(c -> c.getId().equals(validatedTargetId));
+                    if (!inControllersGraveyard) {
+                        throw new IllegalStateException("Target must be a " + filterLabel + " in your graveyard");
+                    }
+                } else if (graveyardReturnEffect.source() == GraveyardSearchScope.OPPONENT_GRAVEYARD) {
+                    boolean inControllersGraveyard = gameData.playerGraveyards
+                            .getOrDefault(playerId, List.of())
+                            .stream()
+                            .anyMatch(c -> c.getId().equals(validatedTargetId));
+                    if (inControllersGraveyard) {
+                        throw new IllegalStateException("Target must be in an opponent's graveyard");
+                    }
+                }
+                if (card.getMaxTargets() > 0) {
+                    // Mixed graveyard + permanent targeting: validate only graveyard effects
+                    // (use the modal-unwrapped effect list + paid X so MV≤X / MV=X gates fire)
+                    targetLegalityService.validateGraveyardEffectTargetOnly(
+                            gameData, card, graveyardTargetingSource, targetId, effectiveXValue, playerId);
+                } else {
+                    targetLegalityService.validateEffectTargetInZone(gameData, card, graveyardTargetingSource,
+                            targetId, Zone.GRAVEYARD, effectiveXValue, playerId);
+                }
+            } else if (needsGraveyardEffectTargeting && targetIsGraveyardCard) {
+                boolean inControllersGraveyard = gameData.playerGraveyards
+                        .getOrDefault(playerId, List.of())
+                        .stream()
+                        .anyMatch(c -> c.getId().equals(validatedTargetId));
+                if (targetsControllersGraveyardOnly) {
+                    if (!inControllersGraveyard) {
+                        throw new IllegalStateException("Target must be in your graveyard");
+                    }
+                } else if (!canTargetAnyGraveyard && inControllersGraveyard) {
+                    throw new IllegalStateException("Target must be in an opponent's graveyard");
+                }
+                if (card.getMaxTargets() > 0) {
+                    // Mixed graveyard + permanent targeting: validate only graveyard effects
+                    targetLegalityService.validateGraveyardEffectTargetOnly(
+                            gameData, card, graveyardTargetingSource, targetId, effectiveXValue, playerId);
+                } else {
+                    targetLegalityService.validateEffectTargetInZone(gameData, card, graveyardTargetingSource,
+                            targetId, Zone.GRAVEYARD, effectiveXValue, playerId);
+                }
+            } else {
+                validateModalTargetKind(gameData, wasModal, card, filteredSpellEffects, targetId);
+                int primaryTargetPosition = mixedSpellAndPermanentTargets ? 0 : targetIds.size();
+                List<CardEffect> primaryTargetEffects = effectsForTargetPosition(
+                        card, targetingSpellEffects, primaryTargetPosition);
+                targetLegalityService.validateSpellTargeting(gameData, card, primaryTargetEffects,
+                        targetId, null, playerId, unwrappedNeedsTarget, effectiveXValue, kicked,
+                        giftPromised, choices.teamworkCostPaid());
+            }
+        } else if (!castingFaceDown && unwrappedNeedsTarget && needsGraveyardOrExileTargeting) {
+            throw new IllegalStateException("Must target an instant or sorcery in your graveyard or an exiled card with flashback you own");
+        } else if (!castingFaceDown && unwrappedNeedsTarget && needsExileTargeting && !hasExileTargetInTargetIds) {
+            if (exileReturnEffect != null) {
+                String exileFilterLabel = CardPredicateUtils.describeFilter(exileReturnEffect.filter());
+                throw new IllegalStateException(exileReturnEffect.ownedOnly()
+                        ? "Must target an exiled " + exileFilterLabel + " you own"
+                        : "Must target an exiled " + exileFilterLabel);
+            }
+            throw new IllegalStateException("Must target a card in exile");
+        } else if (!castingFaceDown && unwrappedNeedsTarget && needsSingleGraveyardTargeting && !hasGraveyardTargetInTargetIds) {
+            // "Up to one" graveyard targets (Yawgmoth) may be omitted; mandatory ones (Crawl) may not,
+            // even when the spell also has optional permanent target groups.
+            if (!graveyardReturnEffect.upTo()) {
+                String filterLabel = CardPredicateUtils.describeFilter(graveyardReturnEffect.filter());
+                throw new IllegalStateException("Must target a " + filterLabel + " in your graveyard");
+            }
+        } else if (!castingFaceDown && unwrappedNeedsTarget && needsImmediateGraveyardEffectTargeting
+                && !hasGraveyardTargetInTargetIds && !targetingSpellOnStack) {
+            // Non-ReturnCard graveyard targets with no permanent groups still require a target.
+            if (card.getMaxTargets() == 0) {
+                throw new IllegalStateException("Must target a card in a graveyard");
+            }
+        }
+
+        if (card.isAura() && targetIds.size() > 1
+                && card.getCastingCostsAndSpellEffects().stream()
+                .noneMatch(effect -> effect.targetSpec().declaredTarget() != null)) {
+            throw new IllegalStateException("An Aura spell requires only its enchant target");
+        }
+
+        if (wasModal && card.getCastTimeTargetFilter() != null
+                && targetId == null && !targetIds.isEmpty()) {
+            if (targetIds.size() != 1) {
+                throw new IllegalStateException("The chosen mode requires exactly one target");
+            }
+            if (card.getCastTimeTargetFilter() instanceof GraveyardCardPredicateTargetFilter) {
+                targetLegalityService.validateGraveyardEffectTargetOnly(
+                        gameData, card, targetingSpellEffects, targetIds.getFirst(), effectiveXValue, playerId);
+            } else {
+                targetLegalityService.validateSpellTargeting(
+                        gameData, card, targetingSpellEffects, targetIds.getFirst(), null,
+                        playerId, true, effectiveXValue, kicked, giftPromised, choices.teamworkCostPaid());
+            }
+        }
+
+        if (unwrappedNeedsTarget && !card.isAura() && targetId != null && targetIds.isEmpty()
+                && effectiveMinTargetsForEffects(
+                card, targetingSpellEffects, effectiveXValue, kicked, giftPromised) > 1) {
+            throw new IllegalStateException("Spell requires additional targets");
+        }
+        // The graveyard card is carried in targetId here, so a required permanent group (no graveyard
+        // group in the spell target list) must still be supplied in targetIds (CR 601.2c).
+        if (targetIsGraveyardCard && needsSingleGraveyardTargeting && !hasGraveyardTargetGroup
+                && targetIds.isEmpty() && effectiveMinTargetsForEffects(
+                card, targetingSpellEffects, effectiveXValue, kicked, giftPromised) > 0) {
+            throw new IllegalStateException("Spell requires additional targets");
+        }
+
+        // Validate multi-target permanent targeting (skip when the targets are spells on the stack)
+        if (kicked && targetId != null && !card.isAllowSharedTargets() && targetIds.contains(targetId)) {
+            throw new IllegalStateException("All targets must be different");
+        }
+        List<Integer> modalTargetGroupSizes = List.of();
+        List<TargetGroup> modalGroups = card.getTargetGroups();
+        if (!wasModal && targetId == null && modalGroups.size() > 1
+                && modalGroups.stream().allMatch(group -> group.getMinTargets() == 0 && group.getMaxTargets() >= 1
+                && TargetGroupAssignmentService.isPermanentGroupFilter(group.getFilter()))
+                // A full list is positional (one target per group, in group order); only a partial
+                // list of "you control" groups has to be matched to the group it fits.
+                && (targetIds.size() < modalGroups.size() || modalGroups.stream().noneMatch(
+                group -> group.getFilter() instanceof ControlledPermanentPredicateTargetFilter))) {
+            var assignment = targetGroupAssignmentService.assignOptionalPermanentGroups(
+                    gameData, card, playerId, targetIds)
+                    .orElseThrow(() -> new IllegalStateException("Targets cannot fill the declared target groups"));
+            targetIds = assignment.orderedTargetIds();
+            modalTargetGroupSizes = assignment.groupSizes();
+        }
+        if (!wasModal && targetId == null && modalGroups.size() > 1 && !targetIds.isEmpty()
+                && modalGroups.stream().allMatch(group -> group.getMinTargets() == 0 && group.getMaxTargets() == 1
+                && group.getFilter() instanceof GraveyardCardPredicateTargetFilter)) {
+            var graveyardAssignment = targetGroupAssignmentService.assignOptionalGraveyardGroups(
+                    gameData, card, playerId, targetIds, effectiveXValue);
+            if (graveyardAssignment.isPresent()) {
+                targetIds = graveyardAssignment.get().orderedTargetIds();
+                modalTargetGroupSizes = graveyardAssignment.get().groupSizes();
+            }
+        }
+        if (wasModal && targetId == null && modalGroups.size() > 1
+                && modalGroups.stream().filter(group ->
+                        group.getMinTargets() < group.getMaxTargets()).count() == 1) {
+            int fixedTargets = modalGroups.stream()
+                    .filter(group -> group.getMinTargets() == group.getMaxTargets())
+                    .mapToInt(TargetGroup::getMinTargets).sum();
+            List<Integer> sizes = new ArrayList<>();
+            for (TargetGroup group : modalGroups) {
+                sizes.add(group.getMinTargets() == group.getMaxTargets()
+                        ? group.getMinTargets() : targetIds.size() - fixedTargets);
+            }
+            modalTargetGroupSizes = List.copyOf(sizes);
+        }
+        validateBeholdConditionalTargetGroups(card, targetId, targetIds,
+                isBeholdCostPaid(additionalCosts, costSelection));
+        if (!variableMixedTargetGroups && kicked && targetId != null && card.getTargetGroups().size() > 1
+                && !multipleSpellTargets) {
+            targetLegalityService.validateSpellTargetGroupsAfterPrimary(
+                    gameData, card, targetIds, playerId, effectiveXValue, true);
+        } else if (!variableMixedTargetGroups && card.getMaxTargets() > 0 && !multipleSpellTargets
+                && (!targetIds.isEmpty() || (needsSingleGraveyardTargeting && targetId == null) || (targetId == null
+                && (card.getMultiTargetConstraint() == MultiTargetConstraint.ONE_PER_CONTROLLER_IF_ABLE
+                || card.getMultiTargetConstraint() == MultiTargetConstraint.ONE_PER_OPPONENT
+                || card.getMultiTargetConstraint() == MultiTargetConstraint.ONE_PER_OPPONENT_IF_ABLE)
+                && card.getCastingCostsAndSpellEffects().stream().anyMatch(
+                        effect -> effect.targetSpec().declaredTarget() != null)))) {
+            if (!modalTargetGroupSizes.isEmpty()) {
+                targetLegalityService.validateMultiSpellTargets(
+                        gameData, card, targetIds, playerId, effectiveXValue, kicked, giftPromised,
+                        targetingSpellEffects, modalTargetGroupSizes);
+            } else if (!choices.dividedDamageTargetGroupSizes().isEmpty()) {
+                targetLegalityService.validateMultiSpellTargets(
+                        gameData, card, targetIds, playerId, effectiveXValue, kicked,
+                        targetingSpellEffects, choices.dividedDamageTargetGroupSizes());
+            } else if (mixedSpellAndPermanentTargets) {
+                List<UUID> permanentTargetIds = targetIds;
+                if (needsSingleGraveyardTargeting) {
+                    // A chosen mode's graveyard card is not a declared target group, so it is checked
+                    // against that effect and kept out of the permanent group validation.
+                    permanentTargetIds = new ArrayList<>();
+                    for (UUID candidateId : targetIds) {
+                        UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, candidateId);
+                        if (graveyardOwnerId == null) {
+                            permanentTargetIds.add(candidateId);
+                            continue;
+                        }
+                        if (graveyardReturnEffect.source() == GraveyardSearchScope.CONTROLLERS_GRAVEYARD
+                                && !playerId.equals(graveyardOwnerId)) {
+                            throw new IllegalStateException("Target must be a "
+                                    + CardPredicateUtils.describeFilter(graveyardReturnEffect.filter())
+                                    + " in your graveyard");
+                        }
+                        targetLegalityService.validateGraveyardEffectTargetOnly(
+                                gameData, card, graveyardTargetingSource, candidateId, effectiveXValue, playerId);
+                    }
+                }
+                if (!permanentTargetIds.isEmpty()) {
+                    targetLegalityService.validateMixedSpellAndPermanentTargets(
+                            gameData, card, permanentTargetIds, playerId, effectiveXValue, giftPromised,
+                            targetingSpellEffects);
+                }
+            } else {
+                targetLegalityService.validateMultiSpellTargets(
+                        gameData, card, targetIds, playerId, effectiveXValue, kicked, giftPromised,
+                        targetingSpellEffects);
+            }
+        }
+
+        // Validate permanent targets for spells that also target a spell on the stack (e.g. Lost in the Mist)
+        if (unwrappedNeedsSpellTarget && unwrappedNeedsTarget && !targetIds.isEmpty()
+                && !mixedSpellAndPermanentTargets && !variableMixedTargetGroups) {
+            for (UUID permTargetId : targetIds) {
+                targetLegalityService.validateSpellTargeting(
+                        gameData, card, permTargetId, null, playerId, true, 0, false, giftPromised);
+            }
+        }
+
+        targetLegalityService.validateFlagbearerTargetChoiceForSpellCast(
+                gameData, card, targetingSpellEffects, targetId, targetIds, playerId, effectiveXValue, kicked);
+
+        if (!castingPermissionService.isFlashCastTargetPermissionSatisfied(
+                gameData, playerId, card, targetId, targetIds)) {
+            throw new IllegalStateException("Card is not playable");
+        }
+
+        // "Exile X target creature cards from your graveyard": X can't exceed the cards there to target.
+        ExileCardsFromGraveyardEffect exactXGraveyardExile = filteredSpellEffects.stream()
+                .filter(ExileCardsFromGraveyardEffect.class::isInstance)
+                .map(ExileCardsFromGraveyardEffect.class::cast)
+                .filter(effect -> effect.xScaled() && effect.exactSpellGraveyardScope() != null)
+                .findFirst().orElse(null);
+        ReturnTargetCardsFromGraveyardToBattlefieldEffect returnToBattlefieldEffect =
+                filteredSpellEffects.stream()
+                        .filter(ReturnTargetCardsFromGraveyardToBattlefieldEffect.class::isInstance)
+                        .map(ReturnTargetCardsFromGraveyardToBattlefieldEffect.class::cast)
+                        .findFirst().orElse(null);
+        if (exactXGraveyardExile != null && effectiveXValue > 0) {
+            int neededCount = exactXGraveyardExile.maxTargetsForX(effectiveXValue);
+            long matchingCount = exactXGraveyardExile.exactSpellGraveyardScope()
+                    .graveyardOwners(gameData.orderedPlayerIds, playerId).stream()
+                    .mapToLong(ownerId -> gameData.playerGraveyards.getOrDefault(ownerId, List.of()).stream()
+                            .filter(c -> exactXGraveyardExile.filter() == null
+                                    || predicateEvaluationService.matchesCardPredicate(
+                                    c, exactXGraveyardExile.filter(), card.getId(), gameData, ownerId))
+                            .count())
+                    .sum();
+            if (neededCount > matchingCount) {
+                throw new IllegalStateException("Not enough "
+                        + CardPredicateUtils.describeFilter(exactXGraveyardExile.filter())
+                        + "s in graveyard (need " + neededCount + ", have " + matchingCount + ")");
+            }
+        }
+        if (returnToBattlefieldEffect != null && returnToBattlefieldEffect.xScaled() && effectiveXValue > 0) {
+            Set<UUID> trackedIds = returnToBattlefieldEffect.fromBattlefieldThisTurn()
+                    ? com.github.laxika.magicalvibes.model.rules.DepartureHistory.cardIdsPutIntoGraveyardFromBattlefield(gameData.turnHistory())
+                    : null;
+            long matchingCount = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
+                    .filter(c -> trackedIds == null || trackedIds.contains(c.getId()))
+                    .filter(c -> predicateEvaluationService.matchesCardPredicate(
+                            c, returnToBattlefieldEffect.filter(), card.getId(), gameData, playerId))
+                    .count();
+            if (effectiveXValue > matchingCount) {
+                throw new IllegalStateException("Not enough matching creature cards in graveyard (need "
+                        + effectiveXValue + ", have " + matchingCount + ")");
+            }
+        }
+        // "Two target creature cards in your graveyard": exactly that many must be there to target (CR 601.2c).
+        CardSubject.TargetGraveyardCards requiredGraveyardTargets =
+                EffectResolution.targetGraveyardCards(filteredSpellEffects);
+        if (requiredGraveyardTargets != null && requiredGraveyardTargets.minTargets() > 0
+                && !targetLegalityService.hasRequiredGraveyardCardTargets(gameData, card, filteredSpellEffects, playerId)) {
+            throw new IllegalStateException("Not enough legal graveyard targets");
+        }
+        ReturnTargetCardsFromGraveyardToHandEffect xScaledToHandEffect =
+                card.getSpellEffects().stream()
+                        .filter(ReturnTargetCardsFromGraveyardToHandEffect.class::isInstance)
+                        .map(ReturnTargetCardsFromGraveyardToHandEffect.class::cast)
+                        .filter(ReturnTargetCardsFromGraveyardToHandEffect::xScaled)
+                        .findFirst().orElse(null);
+        // Targets are chosen from the zone as it existed before paying additional costs.
+        List<UUID> graveyardIdsBeforeCosts = xScaledToHandEffect == null ? List.of()
+                : gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream().map(Card::getId).toList();
+        if (xScaledToHandEffect != null && effectiveXValue > 0) {
+            var matchingCards = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
+                    .filter(c -> predicateEvaluationService.matchesCardPredicate(
+                            c, xScaledToHandEffect.filter(), card.getId(), gameData))
+                    .toList();
+            long matchingCount = card.getMultiTargetConstraint() == MultiTargetConstraint.DIFFERENT_MANA_VALUES
+                    ? matchingCards.stream().map(gameData::manaValueOf).distinct().count()
+                    : matchingCards.size();
+            if (effectiveXValue > matchingCount) {
+                throw new IllegalStateException("Not enough matching cards in graveyard (need "
+                        + effectiveXValue + ", have " + matchingCount + ")");
+            }
+        }
+        ReturnTargetCardsFromGraveyardToHandEffect exactToHandEffect =
+                filteredSpellEffects.stream()
+                        .filter(ReturnTargetCardsFromGraveyardToHandEffect.class::isInstance)
+                        .map(ReturnTargetCardsFromGraveyardToHandEffect.class::cast)
+                        .filter(ReturnTargetCardsFromGraveyardToHandEffect::exactTargets)
+                        .findFirst().orElse(null);
+        if (exactToHandEffect != null) {
+            long matchingCount = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
+                    .filter(c -> predicateEvaluationService.matchesCardPredicate(
+                            c, exactToHandEffect.filter(), card.getId(), gameData))
+                    .count();
+            if (exactToHandEffect.maxTargets() > matchingCount) {
+                throw new IllegalStateException("Not enough matching cards in graveyard (need "
+                        + exactToHandEffect.maxTargets() + ", have " + matchingCount + ")");
+            }
+        }
+
+        // CR 601.2c: an instant or sorcery whose graveyard targets the server's choice asks for asks for them now,
+        // before any cost is paid, and is cast again with them chosen.
+        if (!(card.hasType(CardType.LAND) && !castingFaceDown) && !castingFaceDown
+                && !castFace.hasType(CardType.CREATURE) && !castFace.hasType(CardType.ENCHANTMENT)
+                && !gameQueryService.cardHasType(castFace, CardType.ARTIFACT, gameData, playerId)
+                && !castFace.hasType(CardType.PLANESWALKER) && !castFace.hasType(CardType.BATTLE)
+                && (castFace.hasType(CardType.SORCERY) || castFace.hasType(CardType.INSTANT)
+                || castFace.hasType(CardType.EMBLEM))
+                && askHandCastGraveyardTargetsFirst(gameData, playerId, castStart)) {
+            HandCastGraveyardTargets graveyardTargets = handCastGraveyardTargets(gameData, playerId, card,
+                    cardTypeToStackEntryType(castFace.getType()), filteredSpellEffects, targetId, targetIds,
+                    effectiveXValue, kicked, findKickerEffect(gameData, card), giftPromised, chosenCreatureType,
+                    unwrappedNeedsSpellTarget, targetingSpellOnStack, physicalSourceCard, adventure,
+                    repeatedAdditionalCosts, graveyardIdsBeforeCosts, graveyardCandidatesBeforeCosts,
+                    returnToBattlefieldEffect);
+            if (graveyardTargets != null && graveyardTargets.choiceBegun()) {
+                throw new CastStoppedForGraveyardTargets();
+            }
+        }
+        targets.targetIds = targetIds;
+        targets.hasBoundGraveyardTargetGroup = hasBoundGraveyardTargetGroup;
+        targets.needsSingleGraveyardTargeting = needsSingleGraveyardTargeting;
+        targets.needsGraveyardEffectTargeting = needsGraveyardEffectTargeting;
+        targets.needsHandTargeting = needsHandTargeting;
+        targets.needsGraveyardOrExileTargeting = needsGraveyardOrExileTargeting;
+        targets.graveyardOrExileTargetZone = graveyardOrExileTargetZone;
+        targets.needsExileTargeting = needsExileTargeting;
+        targets.targetIsExiledCard = targetIsExiledCard;
+        targets.hasGraveyardTargetInTargetIds = hasGraveyardTargetInTargetIds;
+        targets.targetIsGraveyardCard = targetIsGraveyardCard;
+        targets.modalTargetGroupSizes = modalTargetGroupSizes;
+        targets.returnToBattlefieldEffect = returnToBattlefieldEffect;
+        targets.graveyardIdsBeforeCosts = graveyardIdsBeforeCosts;
     }
 
     /**
