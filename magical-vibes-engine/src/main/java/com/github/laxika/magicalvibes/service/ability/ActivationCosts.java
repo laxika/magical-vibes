@@ -400,7 +400,8 @@ public class ActivationCosts {
      * the abilities a payment triggers wait until the ability is on the stack (CR 603.3).
      *
      * @return the X of the ability once its costs are paid: {@code xValue}, unless a hand-card cost gives the paid
-     *         cards' mana value as X
+     *         cards' mana value as X, or a sacrifice cost the sacrificed permanent's mana value, power or toughness
+     *         ("X is the sacrificed creature's power")
      */
     int pay(CostContext context, List<CostEffect> costs, int xValue, List<CostObjects> objects) {
         int abilityX = xValue;
@@ -418,7 +419,8 @@ public class ActivationCosts {
                 context.gameData().rulesEvents.endBatch();
             }
             AbilityActivationService.deferActivatedAbilityCostTriggers(context.gameData(), stackBefore);
-            if (cost instanceof HandCardCost hand && hand.trackManaValue() && paid.xValue() != null) {
+            if (paid.xValue() != null && (cost instanceof HandCardCost hand && hand.trackManaValue()
+                    || cost instanceof SacrificePermanentCost sacrifice && sacrifice.tracksSacrificedValue())) {
                 abilityX = paid.xValue();
             }
         }

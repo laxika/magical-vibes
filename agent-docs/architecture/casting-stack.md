@@ -98,7 +98,7 @@ Why: four dispatchers each paid the same cost their own way and drifted ("discar
 
 ### Cost sacrifices ask first and leave together (CR 616.1, 603.10a)
 Permanents chosen for sacrifice costs stay on the battlefield until every cost choice is made; their death-replacement questions are asked before anything is paid, then they leave as one batch. A hand cast's convoke, improvise and conspire sources are tapped as they are validated but only become tapped as an event, and record their conspire copies, once the cast is past that question (`SpellCastingService.CastAssistanceTaps`); a cast that stops or fails before then untaps them. A creature tapped for convoke pays for the spell instead of mana, so it adds nothing to the mana spent to cast it (`StackEntry.manaSpentToCast`, CR 702.51a; Nix's ruling).
-Owner: `ActivatedAbilityExecutionService.completeActivationAfterCosts`, `AbilityActivationService.sacrificeChosenCostPermanents`, `SpellCastingService.askCastCostSacrificesFirst`, `PermanentSacrificePaymentSupport.sacrifice`.
+Owner: `ActivatedAbilityExecutionService.costDepartures` (a permanent's ability, asked by `AbilityActivationService` and made again through `GameData.ActivationReplay`), `ActivationCosts.askDeparturesFirst` (every other zone and emblems), `SpellCastingService.askCastCostSacrificesFirst`, `PermanentSacrificePaymentSupport.sacrifice`.
 Why: a mid-payment question cannot be undone; separate sacrifices miss each other's dies triggers.
 
 ### Graveyard targets are chosen before costs (CR 601.2c, 601.2h)

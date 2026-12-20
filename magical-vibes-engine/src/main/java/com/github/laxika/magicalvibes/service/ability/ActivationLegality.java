@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.service.ability;
 
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
+import com.github.laxika.magicalvibes.model.ActivationSource;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -199,7 +200,7 @@ public class ActivationLegality {
      * The prohibitions that stop {@code playerId} from activating {@code ability} of the resolved {@code source},
      * wherever it is (CR 602.5): Sen Triplets, a turn's lock on power-up abilities, a lock on every activated ability
      * or on the abilities of permanents of some types (City of Solitude, Grand Abolisher), Pithing Needle naming the
-     * source, for a permanent the locks on the permanents they match (an Aura's lock, detain, Cursed Totem; they don't
+     * source (an emblem has no name), for a permanent the locks on the permanents they match (an Aura's lock, detain, Cursed Totem; they don't
      * reach a card that isn't a permanent, CR 109.2), and a lock on abilities that aren't mana abilities (Abeyance,
      * split second). {@code null} when none applies.
      */
@@ -214,7 +215,8 @@ public class ActivationLegality {
             return GameText.plain("Power-up abilities can't be activated this turn");
         }
         GameText refusal = abilityLockRefusal(gameData, playerId, permanent);
-        if (refusal == null) {
+        // An emblem has no name (CR 114.3), so no name lock reaches it.
+        if (refusal == null && !(source.source() instanceof ActivationSource.OfEmblem)) {
             refusal = permanent != null
                     ? nameLockRefusal(gameData, permanent.getCard().getName(),
                     chosenName -> gameQueryService.permanentHasName(gameData, permanent, chosenName), manaAbility)

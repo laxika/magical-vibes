@@ -1,5 +1,15 @@
 package com.github.laxika.magicalvibes.service.ability;
 
+import com.github.laxika.magicalvibes.cards.a.AnointedPeacekeeper;
+import com.github.laxika.magicalvibes.cards.c.CityOfSolitude;
+import com.github.laxika.magicalvibes.cards.g.GravebaneZombie;
+import com.github.laxika.magicalvibes.cards.k.KalitasTraitorOfGhet;
+import com.github.laxika.magicalvibes.cards.p.PithingNeedle;
+import com.github.laxika.magicalvibes.model.Emblem;
+import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect;
+import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.cards.g.Gloom;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HauntedDead;
@@ -867,6 +877,155 @@ class ActivationAcrossZonesTest extends BaseCardTest {
 
             assertThat(source.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
             assertThat(gd.playerGraveyards.get(player1.getId())).extracting(Card::getName).containsExactly("Test Two");
+            assertThat(gd.stack).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("A sacrifice's death replacement is asked before anything is paid, and the answer is used")
+        void sacrificeDeathReplacementAskedBeforePayment() {
+            harness.addToBattlefield(player2, new KalitasTraitorOfGhet());
+            Permanent source = harness.addToBattlefieldAndReturn(player1, sacrificeOutlet());
+            Permanent zombie = harness.addToBattlefieldAndReturn(player1, new GravebaneZombie());
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+            gs.activate(gd, player1, ActivationRequest.from(new ActivationSource.OnBattlefield(source.getId()))
+                    .pay(CostPayment.permanent(CostKey.ability(0), zombie.getId()))
+                    .build());
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class).options())
+                    .containsExactly("Put it into its owner's library", "Kalitas, Traitor of Ghet");
+            assertThat(gd.playerBattlefields.get(player1.getId())).contains(zombie);
+            assertThat(manaLeft()).isEqualTo(1);
+            assertThat(gd.stack).isEmpty();
+
+            harness.handleListChoice(player1, "Put it into its owner's library");
+
+            assertThat(gd.playerDecks.get(player1.getId()).getFirst().getId()).isEqualTo(zombie.getCard().getId());
+            assertThat(manaLeft()).isZero();
+            assertThat(gd.stack).singleElement()
+                    .satisfies(entry -> assertThat(entry.getEntryType()).isEqualTo(StackEntryType.ACTIVATED_ABILITY));
+            assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        }
+    }
+
+    @Nested
+    @DisplayName("Emblem")
+    class EmblemAbilities {
+
+        /** The name of the card that makes the test emblems; the emblems themselves have none (CR 114.3). */
+        private static final String MAKER = "Test Emblem Maker";
+
+        /** {@code player}'s emblem with {@code abilities}, made by a sorcery card named {@link #MAKER}. */
+        private void giveEmblem(com.github.laxika.magicalvibes.model.Player player, ActivatedAbility... abilities) {
+            gd.emblems.add(new Emblem(player.getId(), List.of(), sorceryCard(MAKER), List.of(abilities), 1L));
+        }
+
+        /** "{0}: You gain 1 life." */
+        private static ActivatedAbility gainLife() {
+            return new ActivatedAbility(false, null, List.of(new GainLifeEffect(1)), "{0}: You gain 1 life.");
+        }
+
+        @Test
+        @DisplayName("An emblem's mana ability resolves at once, without using the stack")
+        void manaAbilityResolvesAtOnce() {
+            giveEmblem(player1, new ActivatedAbility(false, null, List.of(new AwardManaEffect(ManaColor.GREEN)),
+                    "{0}: Add {G}."));
+
+            harness.activateEmblemAbility(player1, 0, 0, null, null);
+
+            assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
+            assertThat(gd.stack).isEmpty();
+        }
+
+        @Test
+        @DisplayName("An emblem's ability goes on the stack and resolves")
+        void abilityUsesTheStack() {
+            giveEmblem(player1, gainLife());
+
+            harness.activateEmblemAbility(player1, 0, 0, null, null);
+
+            assertThat(gd.stack).singleElement()
+                    .satisfies(entry -> assertThat(entry.getSourceZone()).isEqualTo(Zone.COMMAND));
+            harness.passBothPriorities();
+            assertThat(life()).isEqualTo(21);
+        }
+
+        @Test
+        @DisplayName("An emblem's ability activated only once each turn is refused the second time")
+        void onceEachTurnRefusedSecondTime() {
+            giveEmblem(player1, gainLife().withMaxActivationsPerTurn(1));
+            harness.activateEmblemAbility(player1, 0, 0, null, null);
+            harness.passBothPriorities();
+
+            assertThatThrownBy(() -> harness.activateEmblemAbility(player1, 0, 0, null, null))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("only once each turn");
+            assertThat(life()).isEqualTo(21);
+        }
+
+        @Test
+        @DisplayName("A player locked by Sen Triplets can't activate an emblem's ability")
+        void senTripletsStopsEmblemAbility() {
+            giveEmblem(player1, gainLife());
+            gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Sen Triplets", null, player2.getId(),
+                    new SenTripletsUpkeepEffect(), player1.getId(), Duration.UNTIL_END_OF_TURN));
+
+            assertThatThrownBy(() -> harness.activateEmblemAbility(player1, 0, 0, null, null))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("can't activate abilities");
+            assertThat(gd.stack).isEmpty();
+        }
+
+        @Test
+        @DisplayName("City of Solitude stops an emblem's ability during another player's turn")
+        void cityOfSolitudeStopsEmblemAbility() {
+            harness.addToBattlefield(player1, new CityOfSolitude());
+            giveEmblem(player2, gainLife());
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+            assertThatThrownBy(() -> harness.activateEmblemAbility(player2, 0, 0, null, null))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("own turn");
+            assertThat(gd.stack).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Pithing Needle naming the card that made an emblem doesn't stop the emblem's ability")
+        void nameLockDoesNotReachEmblem() {
+            harness.addToBattlefieldAndReturn(player2, new PithingNeedle()).setChosenName(MAKER);
+            giveEmblem(player1, gainLife());
+
+            harness.activateEmblemAbility(player1, 0, 0, null, null);
+
+            assertThat(gd.stack).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("A tax on sources with a chosen name doesn't reach an emblem's ability")
+        void chosenNameTaxDoesNotReachEmblem() {
+            harness.addToBattlefieldAndReturn(player2, new AnointedPeacekeeper()).setChosenName(MAKER);
+            giveEmblem(player1, gainLife());
+
+            harness.activateEmblemAbility(player1, 0, 0, null, null);
+
+            assertThat(gd.stack).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("A tax on every activated ability reaches an emblem's ability")
+        void suppressionFieldTaxesEmblem() {
+            harness.addToBattlefield(player2, new SuppressionField());
+            giveEmblem(player1, gainLife());
+
+            assertThatThrownBy(() -> harness.activateEmblemAbility(player1, 0, 0, null, null))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThat(gd.stack).isEmpty();
+
+            harness.addMana(player1, ManaColor.COLORLESS, 2);
+            harness.activateEmblemAbility(player1, 0, 0, null, null);
+
+            assertThat(manaLeft()).isZero();
             assertThat(gd.stack).hasSize(1);
         }
     }

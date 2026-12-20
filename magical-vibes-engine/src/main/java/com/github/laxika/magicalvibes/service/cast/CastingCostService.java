@@ -1319,6 +1319,17 @@ public class CastingCostService {
                 (predicate, context, effectSource) -> reachesCardSource(gameData, card, predicate, effectSource));
     }
 
+    /**
+     * Extra generic mana required to activate {@code ability} of an emblem: only a tax on every activated ability
+     * (Suppression Field) reaches it, since an emblem has no characteristics but its abilities, a name included
+     * (CR 114.3), and isn't a permanent (CR 109.2).
+     */
+    public int getEmblemAbilityActivationTax(GameData gameData, UUID activatingPlayerId, ActivatedAbility ability,
+                                             boolean manaAbility) {
+        return activationTax(gameData, activatingPlayerId, ability, manaAbility,
+                (predicate, context, effectSource) -> predicate instanceof PermanentTruePredicate);
+    }
+
     private int activationTax(GameData gameData, UUID activatingPlayerId, ActivatedAbility ability,
                               boolean manaAbility, AbilitySourceMatcher sourceMatcher) {
         int tax = 0;

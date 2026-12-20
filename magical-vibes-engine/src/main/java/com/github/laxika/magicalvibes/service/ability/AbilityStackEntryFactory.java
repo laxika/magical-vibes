@@ -44,8 +44,8 @@ final class AbilityStackEntryFactory {
      * The stack entry of {@code ability} of the resolved {@code source}, activated by {@code controllerId} as
      * {@code request} asks with the X {@code xValue}, resolving {@code effects}. An ability of a spell targets that
      * spell (the spell is the object its effects change). An ability of a card in a graveyard, in exile or in the
-     * command zone has its targets as announced: a group of permanents or players, the cards in graveyards it targets,
-     * a spell, or one permanent or player; a card in a graveyard or in exile is kept in that stay, for its effects to
+     * command zone, or of an emblem (named by the card that made it), has its targets as announced: a group of
+     * permanents or players, the cards in graveyards it targets, a spell, or one permanent or player; a card in a graveyard or in exile is kept in that stay, for its effects to
      * find it (CR 400.7). An ability of a card in a hand has its targets as announced too, except a cycling ability
      * whose targets belong to its "when you cycle" trigger.
      */
@@ -63,6 +63,8 @@ final class AbilityStackEntryFactory {
                 yield exileEntry;
             }
             case ActivationSource.InCommandZone ignored ->
+                    cardEntry(gameData, card, controllerId, ability, effects, request, xValue);
+            case ActivationSource.OfEmblem ignored ->
                     cardEntry(gameData, card, controllerId, ability, effects, request, xValue);
             case ActivationSource.OnStack ignored -> {
                 StackEntry abilityEntry = entry(card, controllerId, card.getName() + "'s ability", effects,

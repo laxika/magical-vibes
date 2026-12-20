@@ -108,9 +108,6 @@ public class PermanentChoiceHandlerService {
     private final org.springframework.beans.factory.ObjectProvider<MayAbilityHandlerService>
             mayAbilityHandlerServiceProvider;
     private final org.springframework.beans.factory.ObjectProvider<
-            com.github.laxika.magicalvibes.service.ability.ActivatedAbilityExecutionService>
-            activatedAbilityExecutionServiceProvider;
-    private final org.springframework.beans.factory.ObjectProvider<
             com.github.laxika.magicalvibes.service.spell.SpellCastingService> spellCastingServiceProvider;
     private final org.springframework.beans.factory.ObjectProvider<com.github.laxika.magicalvibes.service.GameService>
             gameServiceProvider;
@@ -256,12 +253,9 @@ public class PermanentChoiceHandlerService {
             case GameData.ListChoiceReplay listReplay ->
                     choiceHandlerServiceProvider.getObject().completeListChoiceAgainAfterDeathReplacements(
                             gameData, listReplay);
-            case GameData.ActivationCostReplay activationReplay -> payAgainAfterDeathReplacements(gameData,
-                    () -> activatedAbilityExecutionServiceProvider.getObject()
-                            .completeActivationAfterCostSacrificeAnswers(gameData, activationReplay));
             case GameData.ActivationReplay activationReplay -> payAgainAfterDeathReplacements(gameData,
-                    () -> abilityActivationPipelineProvider.getObject().activate(
-                            gameData, activationReplay.player(), activationReplay.request()));
+                    () -> inResumedPromptWindow(gameData, () -> abilityActivationPipelineProvider.getObject()
+                            .activate(gameData, activationReplay.player(), activationReplay.request())));
             case GameData.SpellCastReplay castReplay -> payAgainAfterDeathReplacements(gameData,
                     () -> spellCastingServiceProvider.getObject()
                             .completeCastAfterCostSacrificeAnswers(gameData, castReplay));
@@ -281,6 +275,26 @@ public class PermanentChoiceHandlerService {
             case GameData.BlockDeclarationReplay blockReplay -> payAgainAfterDeathReplacements(gameData,
                     () -> combatBlockServiceProvider.getObject()
                             .completeBlocksAfterLifeCostAnswers(gameData, blockReplay));
+        }
+    }
+
+    /**
+     * Runs {@code activation}, an activation made again once its death replacements are chosen. A mana ability
+     * activated during a payment prompt asked in front of that prompt (CR 605.3a), so the prompt is active again while
+     * it is made, as it was when it was first made.
+     */
+    private void inResumedPromptWindow(GameData gameData, Runnable activation) {
+        boolean nested = gameData.interaction.activeInteraction() == null
+                && interactionHandlerRegistry.resumeSuspended(gameData);
+        if (nested) {
+            gameData.interaction.openNestedPromptWindow();
+        }
+        try {
+            activation.run();
+        } finally {
+            if (nested) {
+                gameData.interaction.closeNestedPromptWindow();
+            }
         }
     }
 

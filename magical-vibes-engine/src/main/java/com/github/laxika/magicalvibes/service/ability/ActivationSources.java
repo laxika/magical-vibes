@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationSource;
 import com.github.laxika.magicalvibes.model.ActivationUseKey;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -31,8 +32,8 @@ import java.util.stream.Collectors;
  * grant it and those it gained until a time, less the abilities it lost), a card in its owner's graveyard (its {@link Zone#GRAVEYARD} abilities and those granted to
  * it), a card in its owner's hand (its {@link Zone#HAND} abilities and those granted to it), a spell on the stack (its
  * {@link Zone#STACK} abilities), a card in exile (its {@link Zone#EXILE} abilities), a card in its owner's command zone
- * (its {@link Zone#COMMAND} abilities) and a card in its owner's library (its library ninjutsu). None of them is a
- * permanent (CR 109.2). Emblems are activated through their own route in {@link AbilityActivationService}.
+ * (its {@link Zone#COMMAND} abilities), a card in its owner's library (its library ninjutsu) and an emblem in the command
+ * zone (its abilities, CR 114.4). None of them is a permanent (CR 109.2).
  */
 @Service
 public class ActivationSources {
@@ -83,8 +84,7 @@ public class ActivationSources {
     /**
      * Finds {@code source} in {@code gameData}.
      *
-     * @throws IllegalStateException when the object is no longer where {@code source} says, or its zone isn't
-     *                               activated through this route yet
+     * @throws IllegalStateException when the object is no longer where {@code source} says
      */
     public ResolvedSource resolve(GameData gameData, ActivationSource source) {
         return find(gameData, source).orElseThrow(() -> new IllegalStateException(switch (source) {
@@ -95,14 +95,13 @@ public class ActivationSources {
             case ActivationSource.InLibrary ignored -> "That card is no longer in the library";
             case ActivationSource.InExile ignored -> "That card is no longer in exile";
             case ActivationSource.InCommandZone ignored -> "That card is no longer in the command zone";
-            default -> "That card is no longer there";
+            case ActivationSource.OfEmblem ignored -> "Invalid emblem index";
         }));
     }
 
     /**
      * Finds {@code source} in {@code gameData}, or nothing when the object is no longer where {@code source} says.
      *
-     * @throws IllegalStateException when the zone of {@code source} isn't activated through this route yet
      */
     public Optional<ResolvedSource> find(GameData gameData, ActivationSource source) {
         return switch (source) {
@@ -115,8 +114,7 @@ public class ActivationSources {
             case ActivationSource.InLibrary inLibrary -> findLibraryCard(gameData, inLibrary);
             case ActivationSource.InExile inExile -> findExiledCard(gameData, inExile);
             case ActivationSource.InCommandZone inCommandZone -> findCommandZoneCard(gameData, inCommandZone);
-            default -> throw new IllegalStateException(
-                    "Abilities activated from " + source.zone() + " take their own route");
+            case ActivationSource.OfEmblem ofEmblem -> findEmblem(gameData, ofEmblem);
         };
     }
 
@@ -267,6 +265,29 @@ public class ActivationSources {
                 .map(card -> new ResolvedSource(source, card, null, null, source.ownerId(), source.ownerId(),
                         ActivationUseKey.ofCard(gameData, card.getId(), Zone.COMMAND),
                         card.getActivatedAbilities(Zone.COMMAND)));
+    }
+
+    /**
+     * The emblem at {@code source}'s index among its controller's emblems, with its activated abilities (CR 114.4). Its
+     * abilities are activated as abilities of the card that made it, which isn't a permanent (CR 109.2); an emblem made
+     * by no card has nothing to activate them from. Its uses are counted under that card and the emblem's timestamp,
+     * which tell its emblems apart.
+     */
+    private static Optional<ResolvedSource> findEmblem(GameData gameData, ActivationSource.OfEmblem source) {
+        List<Emblem> emblems = gameData.emblems.stream()
+                .filter(emblem -> source.controllerId().equals(emblem.controllerId()))
+                .toList();
+        int index = source.emblemIndex();
+        if (index < 0 || index >= emblems.size()) {
+            return Optional.empty();
+        }
+        Emblem emblem = emblems.get(index);
+        if (emblem.sourceCard() == null) {
+            throw new IllegalStateException("Emblem has no source card");
+        }
+        Card card = emblem.sourceCard();
+        return Optional.of(new ResolvedSource(source, card, null, null, emblem.controllerId(), emblem.controllerId(),
+                new ActivationUseKey(card.getId(), Zone.COMMAND, emblem.timestamp()), emblem.activatedAbilities()));
     }
 
     private static Optional<ResolvedSource> findSpell(GameData gameData, ActivationSource.OnStack source) {

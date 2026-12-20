@@ -27,6 +27,7 @@ import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
@@ -172,7 +173,7 @@ class ActivatedAbilityExecutionServiceTest {
         ActivatedAbility ability = new ActivatedAbility(true, null, effects, "Add two mana of one color.");
         stubIsCreature(permanent, true);
 
-        service.completeActivationAfterCosts(gameData, player1, permanent, ability, effects,
+        completeAfterCosts(gameData, player1, permanent, ability, effects,
                 0, null, null, false);
 
         verify(interactionHandlerRegistry).begin(eq(gameData), argThat(interaction ->
@@ -279,7 +280,7 @@ class ActivatedAbilityExecutionServiceTest {
 
             stubIsCreature(perm, false);
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             ManaPool pool = gameData.playerManaPools.get(player1Id);
             assertThat(pool.get(ManaColor.WHITE)).isEqualTo(1);
@@ -299,7 +300,7 @@ class ActivatedAbilityExecutionServiceTest {
 
             stubIsCreature(perm, false);
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             ManaPool pool = gameData.playerManaPools.get(player1Id);
             assertThat(pool.get(ManaColor.COLORLESS)).isEqualTo(1);
@@ -316,7 +317,7 @@ class ActivatedAbilityExecutionServiceTest {
             ActivatedAbility ability = new ActivatedAbility(false, null, effects,
                     "Sacrifice this artifact: Add {C}. Draw a card.");
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             assertThat(gameData.playerManaPools.get(player1Id).get(ManaColor.COLORLESS)).isZero();
             assertThat(gameData.stack).hasSize(1);
@@ -336,7 +337,7 @@ class ActivatedAbilityExecutionServiceTest {
                     new DrawCardEffect());
             ActivatedAbility ability = new ActivatedAbility(false, null, effects, "Choose a player. Draw a card.");
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             assertThat(gameData.stack).hasSize(1);
             verify(choosePlayerEffectHandler).announceChosenWithTargets(gameData, gameData.stack.getFirst());
@@ -353,7 +354,7 @@ class ActivatedAbilityExecutionServiceTest {
             ActivatedAbility ability = new ActivatedAbility(true, null, effects,
                     "{T}, Mill a card: Add {C}.");
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             assertThat(gameData.playerManaPools.get(player1Id).get(ManaColor.COLORLESS)).isZero();
             assertThat(gameData.stack).hasSize(1);
@@ -378,7 +379,7 @@ class ActivatedAbilityExecutionServiceTest {
             when(manaAbilityEffectHandlerRegistry.getHandler(any()))
                     .thenAnswer(inv -> inv.getArgument(0) == reflexive ? riderHandler : null);
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             assertThat(gameData.playerManaPools.get(player1Id).get(ManaColor.RED)).isEqualTo(1);
             assertThat(gameData.stack).isEmpty();
@@ -401,7 +402,7 @@ class ActivatedAbilityExecutionServiceTest {
 
             stubIsCreature(perm, false);
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             ManaPool pool = gameData.playerManaPools.get(player1Id);
             assertThat(pool.get(ManaColor.BLUE)).isEqualTo(1);
@@ -419,7 +420,7 @@ class ActivatedAbilityExecutionServiceTest {
                     new DrawCardEffect());
             ActivatedAbility ability = new ActivatedAbility(true, null, effects, "{T}: Add {U}. Draw a card.");
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             assertThat(gameData.stack).hasSize(1);
             assertThat(gameData.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.ACTIVATED_ABILITY);
@@ -435,7 +436,7 @@ class ActivatedAbilityExecutionServiceTest {
             ActivatedAbility ability = new ActivatedAbility(false, "{X}{B}", effects,
                     "{X}{B}: Pay X life.").withXValue();
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects,
+            completeAfterCosts(gameData, player1, perm, ability, effects,
                     3, null, null, false);
 
             verify(lifeSupport).applyLifePayment(eq(gameData), eq(player1Id), eq(3), named("Krumar Initiate"));
@@ -452,7 +453,7 @@ class ActivatedAbilityExecutionServiceTest {
             ActivatedAbility ability = new ActivatedAbility(false, null, effects,
                     "Equip—Pay one life for each card in hand.");
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects,
+            completeAfterCosts(gameData, player1, perm, ability, effects,
                     0, null, null, false);
 
             verify(lifeSupport).applyLifePayment(eq(gameData), eq(player1Id), eq(3), named("Hand Cost Equipment"));
@@ -473,7 +474,7 @@ class ActivatedAbilityExecutionServiceTest {
 
             stubIsCreature(perm, false);
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             ManaPool pool = gameData.playerManaPools.get(player1Id);
             assertThat(pool.get(ManaColor.COLORLESS)).isEqualTo(4);
@@ -491,7 +492,7 @@ class ActivatedAbilityExecutionServiceTest {
 
             stubIsCreature(perm, false);
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             ManaPool pool = gameData.playerManaPools.get(player1Id);
             assertThat(pool.getRestrictedMana(new ManaRestriction.SubtypeSpellsOrAbilities(CardSubtype.MYR)::equals, ManaColor.COLORLESS)).isEqualTo(2);
@@ -506,7 +507,7 @@ class ActivatedAbilityExecutionServiceTest {
             stubIsCreature(permanent, true);
             when(gameQueryService.isLand(gameData, permanent)).thenReturn(true);
 
-            service.completeActivationAfterCosts(gameData, player1, permanent, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, permanent, ability, effects, 0, null, null, false);
 
             assertThat(rulesEvents(gameData)).anyMatch(event -> event instanceof TapEvent.LandTappedForMana land
                     && land.tappingPlayerId().equals(player1Id) && land.landId().equals(permanent.getId()));
@@ -522,7 +523,7 @@ class ActivatedAbilityExecutionServiceTest {
 
             stubIsCreature(perm, false);
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             assertThat(perm.isTapped()).isTrue();
             assertThat(rulesEvents(gameData)).contains(new TapEvent.BecameTapped(perm, null, true));
@@ -538,7 +539,7 @@ class ActivatedAbilityExecutionServiceTest {
 
             stubIsCreature(perm, false);
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             verify(gameLogService, atLeastOnce()).append(eq(gameData),
                     argThat((GameLogEntry logEntry) -> logEntry.plainText().contains("activates") && logEntry.plainText().contains("Test Mana Land")));
@@ -555,7 +556,7 @@ class ActivatedAbilityExecutionServiceTest {
             stubIsCreature(perm, false);
             when(amountEvaluationService.evaluate(eq(gameData), eq(new Fixed(1)), any())).thenReturn(1);
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             verify(lifeSupport).applyGainLife(eq(gameData), eq(player1Id), eq(1), named(perm.getCard().getName()),
                     eq(perm.getCard()), eq(StackEntryType.ACTIVATED_ABILITY), eq(player1Id));
@@ -575,7 +576,7 @@ class ActivatedAbilityExecutionServiceTest {
             stubIsCreature(perm, false);
             when(amountEvaluationService.evaluate(eq(gameData), eq(new Fixed(1)), any())).thenReturn(1);
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             verify(lifeSupport).applyGainLife(eq(gameData), eq(player2Id), eq(1), named(card.getName()), eq(card),
                     eq(StackEntryType.ACTIVATED_ABILITY), eq(player1Id));
@@ -601,7 +602,7 @@ class ActivatedAbilityExecutionServiceTest {
             when(amountEvaluationService.evaluate(eq(gameData), eq(new Fixed(2)), any())).thenReturn(2);
             when(conditionEvaluationService.isMet(eq(gameData), eq(condition), any())).thenReturn(true);
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             verify(lifeSupport).applyGainLife(eq(gameData), eq(player1Id), eq(2), named(perm.getCard().getName()),
                     eq(perm.getCard()), eq(StackEntryType.ACTIVATED_ABILITY), eq(player1Id));
@@ -625,7 +626,7 @@ class ActivatedAbilityExecutionServiceTest {
             when(amountEvaluationService.evaluate(eq(gameData), eq(new Fixed(1)), any())).thenReturn(1);
             when(conditionEvaluationService.isMet(eq(gameData), eq(condition), any())).thenReturn(false);
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             verify(lifeSupport, never()).applyGainLife(any(), any(), org.mockito.ArgumentMatchers.anyInt());
             assertThat(gameData.playerManaPools.get(player1Id).get(ManaColor.GREEN)).isEqualTo(1);
@@ -643,7 +644,7 @@ class ActivatedAbilityExecutionServiceTest {
             stubIsCreature(perm, true);
             when(amountEvaluationService.evaluate(eq(gameData), eq(new SourcePower()), any())).thenReturn(4);
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             ManaPool pool = gameData.playerManaPools.get(player1Id);
             assertThat(pool.get(ManaColor.GREEN)).isEqualTo(4);
@@ -663,7 +664,7 @@ class ActivatedAbilityExecutionServiceTest {
             stubIsCreature(perm, true);
             when(amountEvaluationService.evaluate(eq(gameData), eq(new SourcePower()), any())).thenReturn(0);
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             ManaPool pool = gameData.playerManaPools.get(player1Id);
             assertThat(pool.get(ManaColor.GREEN)).isEqualTo(0);
@@ -681,7 +682,7 @@ class ActivatedAbilityExecutionServiceTest {
 
             stubIsCreature(perm, false);
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             verify(interactionHandlerRegistry).begin(eq(gameData),
                     any(com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice.class));
@@ -699,7 +700,7 @@ class ActivatedAbilityExecutionServiceTest {
 
             stubIsCreature(perm, true);
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             verify(interactionHandlerRegistry).begin(eq(gameData), argThat(interaction ->
                     interaction instanceof com.github.laxika.magicalvibes.model.PendingInteraction.ColorChoice colorChoice
@@ -721,7 +722,7 @@ class ActivatedAbilityExecutionServiceTest {
 
             stubIsCreature(perm, true);
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             assertThat(gameData.nextUntapStepsSkipped(perm.getId())).isEqualTo(1);
             assertThat(gameData.stack).isEmpty();
@@ -746,7 +747,7 @@ class ActivatedAbilityExecutionServiceTest {
             List<CardEffect> effects = List.of(BoostEffect.self(1, 1));
             ActivatedAbility ability = new ActivatedAbility(false, null, effects, "Boost self");
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             assertThat(gameData.stack).hasSize(1);
             assertThat(gameData.stack.getFirst().getTargetId()).isEqualTo(perm.getId());
@@ -760,7 +761,7 @@ class ActivatedAbilityExecutionServiceTest {
             List<CardEffect> effects = List.of(new RegenerateEffect());
             ActivatedAbility ability = new ActivatedAbility(false, "{1}{G}", effects, "Regenerate");
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             assertThat(gameData.stack).hasSize(1);
             assertThat(gameData.stack.getFirst().getTargetId()).isEqualTo(perm.getId());
@@ -774,7 +775,7 @@ class ActivatedAbilityExecutionServiceTest {
             List<CardEffect> effects = List.of(new AnimatePermanentsEffect(2, 2, List.of(), Set.of()));
             ActivatedAbility ability = new ActivatedAbility(false, "{W}", effects, "Animate");
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             assertThat(gameData.stack).hasSize(1);
             assertThat(gameData.stack.getFirst().getTargetId()).isEqualTo(perm.getId());
@@ -788,7 +789,7 @@ class ActivatedAbilityExecutionServiceTest {
             List<CardEffect> effects = List.of(new AnimatePermanentsEffect(3, 3, List.of(), Set.of(), CardColor.GREEN));
             ActivatedAbility ability = new ActivatedAbility(false, "{1}{G}", effects, "Animate land");
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             assertThat(gameData.stack).hasSize(1);
             assertThat(gameData.stack.getFirst().getTargetId()).isEqualTo(perm.getId());
@@ -802,7 +803,7 @@ class ActivatedAbilityExecutionServiceTest {
             List<CardEffect> effects = List.of(PutCountersEffect.onSelf(CounterType.CHARGE));
             ActivatedAbility ability = new ActivatedAbility(true, null, effects, "{T}: Put a charge counter.");
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             assertThat(gameData.stack).hasSize(1);
             assertThat(gameData.stack.getFirst().getTargetId()).isEqualTo(perm.getId());
@@ -825,7 +826,7 @@ class ActivatedAbilityExecutionServiceTest {
             List<CardEffect> effects = List.of(BoostEffect.self(1, 1));
             ActivatedAbility ability = new ActivatedAbility(false, null, effects, "Boost self");
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             assertThat(gameData.stack).hasSize(1);
             assertThat(gameData.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.ACTIVATED_ABILITY);
@@ -842,7 +843,7 @@ class ActivatedAbilityExecutionServiceTest {
             List<CardEffect> effects = List.of(BoostEffect.self(1, 1));
             ActivatedAbility ability = new ActivatedAbility(false, null, effects, "Boost self");
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             assertThat(gameData.stack.getFirst().getControllerId()).isEqualTo(player1Id);
         }
@@ -856,7 +857,7 @@ class ActivatedAbilityExecutionServiceTest {
             List<CardEffect> effects = List.of(BoostEffect.self(1, 1));
             ActivatedAbility ability = new ActivatedAbility(false, null, effects, "Boost self");
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             assertThat(gameData.stack.getFirst().getActivePlayerId()).isEqualTo(player2Id);
         }
@@ -869,7 +870,7 @@ class ActivatedAbilityExecutionServiceTest {
             List<CardEffect> effects = List.of(BoostEffect.self(1, 1));
             ActivatedAbility ability = new ActivatedAbility(false, null, effects, "Boost self");
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             assertThat(gameData.stack.getFirst().getSourcePermanentId()).isEqualTo(perm.getId());
         }
@@ -882,7 +883,7 @@ class ActivatedAbilityExecutionServiceTest {
             List<CardEffect> effects = List.of(new RegenerateEffect());
             ActivatedAbility ability = new ActivatedAbility(false, "{1}{G}", effects, "Regenerate");
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             assertThat(gameData.stack.getFirst().getDescription()).contains("Blight Mamba");
             assertThat(gameData.stack.getFirst().getDescription()).contains("ability");
@@ -896,7 +897,7 @@ class ActivatedAbilityExecutionServiceTest {
             List<CardEffect> effects = List.of(PutCountersEffect.onSelf(CounterType.CHARGE));
             ActivatedAbility ability = new ActivatedAbility(true, null, effects, "{T}: Put a charge counter.");
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             assertThat(perm.isTapped()).isTrue();
             assertThat(rulesEvents(gameData)).contains(new TapEvent.BecameTapped(perm, null, true));
@@ -910,7 +911,7 @@ class ActivatedAbilityExecutionServiceTest {
             List<CardEffect> effects = List.of(new RegenerateEffect());
             ActivatedAbility ability = new ActivatedAbility(false, "{1}{G}", effects, "Regenerate");
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             assertThat(perm.isTapped()).isFalse();
             assertThat(rulesEvents(gameData)).noneMatch(TapEvent.BecameTapped.class::isInstance);
@@ -924,7 +925,7 @@ class ActivatedAbilityExecutionServiceTest {
             List<CardEffect> effects = List.of(new RegenerateEffect());
             ActivatedAbility ability = new ActivatedAbility(false, "{1}{G}", effects, "Regenerate");
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             verify(gameLogService, atLeastOnce()).append(eq(gameData),
                     argThat((GameLogEntry logEntry) -> logEntry.plainText().contains("activates") && logEntry.plainText().contains("Blight Mamba")));
@@ -942,7 +943,7 @@ class ActivatedAbilityExecutionServiceTest {
             gameData.pendingMayAbilities.add(new PendingMayAbility(
                     card, player1Id, List.of(new DrawCardEffect(1)), GameText.plain("Draw a card")));
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             verify(playerInputService).processNextMayAbility(gameData);
         }
@@ -965,7 +966,7 @@ class ActivatedAbilityExecutionServiceTest {
             List<CardEffect> effects = List.of(new SacrificeSelfCost(), ReturnToHandEffect.target());
             ActivatedAbility ability = new ActivatedAbility(false, "{1}{U}", effects, "Bounce target");
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, target.getId(), null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, target.getId(), null, false);
 
             assertThat(gameData.stack).hasSize(1);
             assertThat(gameData.stack.getFirst().getEffectsToResolve())
@@ -983,7 +984,7 @@ class ActivatedAbilityExecutionServiceTest {
             List<CardEffect> effects = List.of(new CantBlockSourceEffect(null));
             ActivatedAbility ability = new ActivatedAbility(false, "{1}{R}", effects, "Can't block");
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, target.getId(), null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, target.getId(), null, false);
 
             assertThat(gameData.stack).hasSize(1);
             CantBlockSourceEffect snapshot = gameData.stack.getFirst().getEffectsToResolve().stream()
@@ -1002,7 +1003,7 @@ class ActivatedAbilityExecutionServiceTest {
             List<CardEffect> effects = List.of(new MustBlockSourceEffect(null));
             ActivatedAbility ability = new ActivatedAbility(false, "{1}{R}", effects, "Must block");
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, target.getId(), null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, target.getId(), null, false);
 
             assertThat(gameData.stack).hasSize(1);
             MustBlockSourceEffect snapshot = gameData.stack.getFirst().getEffectsToResolve().stream()
@@ -1021,7 +1022,7 @@ class ActivatedAbilityExecutionServiceTest {
             List<CardEffect> effects = List.of(mustBlock);
             ActivatedAbility ability = new ActivatedAbility(false, "{1}{R}", effects, "Must block");
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, target.getId(), null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, target.getId(), null, false);
 
             assertThat(gameData.stack).hasSize(1);
             assertThat(gameData.stack.getFirst().getEffectsToResolve()).containsExactly(mustBlock);
@@ -1041,7 +1042,7 @@ class ActivatedAbilityExecutionServiceTest {
             ActivatedAbility ability = new ActivatedAbility(false, null, effects, "The chosen creature gains indestructible")
                     .withGainLink(gainLink);
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             StackEntry entry = gameData.stack.getFirst();
             assertThat(entry.getGainLink()).isEqualTo(gainLink);
@@ -1060,7 +1061,7 @@ class ActivatedAbilityExecutionServiceTest {
             ActivatedAbility ability = new ActivatedAbility(true, null, effects, "{T}: Deal X")
                     .withGrantSource(aura.getId());
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, target.getId(), null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, target.getId(), null, false);
 
             assertThat(gameData.stack).hasSize(1);
             DealDamageEffect snapshot = gameData.stack.getFirst().getEffectsToResolve().stream()
@@ -1081,7 +1082,7 @@ class ActivatedAbilityExecutionServiceTest {
             ActivatedAbility ability = new ActivatedAbility(true, null, effects, "{T}: Deal X")
                     .withGrantSource(aura.getId());
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, target.getId(), null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, target.getId(), null, false);
 
             assertThat(gameData.stack).hasSize(1);
             DealDamageEffect snapshot = gameData.stack.getFirst().getEffectsToResolve().stream()
@@ -1103,7 +1104,7 @@ class ActivatedAbilityExecutionServiceTest {
             ActivatedAbility ability = new ActivatedAbility(true, null, effects, "{T}: Deal X")
                     .withGrantSource(aura.getId());
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, target.getId(), null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, target.getId(), null, false);
 
             DealDamageEffect snapshot = gameData.stack.getFirst().getEffectsToResolve().stream()
                     .filter(e -> e instanceof DealDamageEffect)
@@ -1131,7 +1132,7 @@ class ActivatedAbilityExecutionServiceTest {
             List<CardEffect> effects = List.of(new SacrificeSelfCost(), ReturnToHandEffect.target());
             ActivatedAbility ability = new ActivatedAbility(false, "{1}{U}", effects, "Bounce target");
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, target.getId(), null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, target.getId(), null, false);
 
             verifySacrificed(perm);
         }
@@ -1149,7 +1150,7 @@ class ActivatedAbilityExecutionServiceTest {
             ActivatedAbility ability = new ActivatedAbility(false, null, effects,
                     "Sacrifice this Aura: Regenerate enchanted creature.");
 
-            service.completeActivationAfterCosts(gameData, player1, auraPerm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, auraPerm, ability, effects, 0, null, null, false);
 
             // Enchanted creature must be captured before the sacrifice cost removes the Aura's link.
             assertThat(gameData.stack).hasSize(1);
@@ -1165,7 +1166,7 @@ class ActivatedAbilityExecutionServiceTest {
             List<CardEffect> effects = List.of(new SacrificeSelfCost(), ReturnToHandEffect.target());
             ActivatedAbility ability = new ActivatedAbility(false, "{1}{U}", effects, "Bounce target");
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, target.getId(), null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, target.getId(), null, false);
 
             verifySacrificed(perm);
         }
@@ -1179,7 +1180,7 @@ class ActivatedAbilityExecutionServiceTest {
             List<CardEffect> effects = List.of(new SacrificeSelfCost(), ReturnToHandEffect.target());
             ActivatedAbility ability = new ActivatedAbility(false, "{1}{U}", effects, "Bounce target");
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, target.getId(), null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, target.getId(), null, false);
 
             assertThat(gameData.stack).hasSize(1);
             assertThat(gameData.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.ACTIVATED_ABILITY);
@@ -1196,7 +1197,7 @@ class ActivatedAbilityExecutionServiceTest {
             List<CardEffect> effects = List.of(new SacrificeSelfCost(true), ReturnToHandEffect.target());
             ActivatedAbility ability = new ActivatedAbility(false, null, effects, "Sac for X");
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, target.getId(), null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, target.getId(), null, false);
 
             assertThat(gameData.stack).hasSize(1);
             assertThat(gameData.stack.getFirst().getXValue()).isEqualTo(3);
@@ -1221,7 +1222,7 @@ class ActivatedAbilityExecutionServiceTest {
 
             when(gameQueryService.findPermanentById(gameData, perm.getId())).thenReturn(perm);
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             verify(permanentRemovalService).removePermanentToExile(gameData, perm, null);
             verify(departureService, never()).departNow(any(), any(), any());
@@ -1235,7 +1236,7 @@ class ActivatedAbilityExecutionServiceTest {
             List<CardEffect> effects = List.of(new ExileSelfCost(), new DrawCardEffect(1));
             ActivatedAbility ability = new ActivatedAbility(false, null, effects, "Exile self: draw a card");
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             assertThat(gameData.stack).hasSize(1);
             assertThat(gameData.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.ACTIVATED_ABILITY);
@@ -1263,7 +1264,7 @@ class ActivatedAbilityExecutionServiceTest {
                     gameData.playerBattlefields.values().stream().flatMap(List::stream)
                             .filter(p -> p.getId().equals(inv.getArgument(1))).findFirst().orElse(null));
 
-            service.completeActivationAfterCosts(gameData, player1, creature, ability, effects,
+            completeAfterCosts(gameData, player1, creature, ability, effects,
                     0, null, null, false);
 
             verify(permanentRemovalService).removePermanentToExile(gameData, equipment, null);
@@ -1286,7 +1287,7 @@ class ActivatedAbilityExecutionServiceTest {
 
             when(gameQueryService.findPermanentById(gameData, perm.getId())).thenReturn(perm);
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             verify(permanentRemovalService).removePermanentToLibraryBottom(gameData, perm);
             assertThat(gameData.stack).hasSize(1);
@@ -1319,7 +1320,7 @@ class ActivatedAbilityExecutionServiceTest {
                 gameData.stack.add(trigger);
             };
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, player2Id, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, player2Id, null, false);
 
             assertThat(gameData.stack).hasSize(2);
             assertThat(gameData.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.ACTIVATED_ABILITY);
@@ -1341,7 +1342,7 @@ class ActivatedAbilityExecutionServiceTest {
                 gameData.stack.add(trigger);
             };
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, player2Id, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, player2Id, null, false);
 
             assertThat(gameData.stack.getFirst().getEffectsToResolve())
                     .anyMatch(e -> e instanceof ExileCardsEffect ge
@@ -1363,7 +1364,7 @@ class ActivatedAbilityExecutionServiceTest {
                 gameData.stack.add(trigger);
             };
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, player2Id, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, player2Id, null, false);
 
             assertThat(gameData.stack.getLast().getEffectsToResolve())
                     .anyMatch(e -> e instanceof DrawCardEffect);
@@ -1385,7 +1386,7 @@ class ActivatedAbilityExecutionServiceTest {
                 gameData.stack.add(trigger);
             };
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             // CR 603.3: Mana ability resolves immediately (no stack entry for mana).
             // Death trigger is deferred to pendingManaAbilityTriggers, NOT placed on the stack.
@@ -1407,7 +1408,7 @@ class ActivatedAbilityExecutionServiceTest {
 
             // No death trigger added during sacrifice (mock does nothing by default)
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, target.getId(), null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, target.getId(), null, false);
 
             assertThat(gameData.stack).hasSize(1);
             assertThat(gameData.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.ACTIVATED_ABILITY);
@@ -1432,7 +1433,7 @@ class ActivatedAbilityExecutionServiceTest {
                     new DrawCardEffect(new CountersOnSource(CounterType.CHARGE)));
             ActivatedAbility ability = new ActivatedAbility(false, "{1}", effects, "{1}, Sacrifice: Draw cards.");
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             assertThat(gameData.stack).hasSize(1);
             Permanent snapshot = gameData.stack.getFirst().getSourcePermanentSnapshot();
@@ -1451,7 +1452,7 @@ class ActivatedAbilityExecutionServiceTest {
                     new GainLifeEffect(new CountersOnSource(CounterType.CHARGE)));
             ActivatedAbility ability = new ActivatedAbility(false, null, effects, "Sacrifice: Gain life.");
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             assertThat(gameData.stack).hasSize(1);
             Permanent snapshot = gameData.stack.getFirst().getSourcePermanentSnapshot();
@@ -1468,7 +1469,7 @@ class ActivatedAbilityExecutionServiceTest {
             List<CardEffect> effects = List.of(new DestroyNonlandPermanentsWithManaValueEqualToChargeCountersEffect());
             ActivatedAbility ability = new ActivatedAbility(true, null, effects, "{T}, Sacrifice: Destroy.");
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             assertThat(gameData.stack).hasSize(1);
             assertThat(gameData.stack.getFirst().getXValue()).isEqualTo(4);
@@ -1483,7 +1484,7 @@ class ActivatedAbilityExecutionServiceTest {
             List<CardEffect> effects = List.of(new DestroyNonlandPermanentsWithManaValueEqualToChargeCountersEffect());
             ActivatedAbility ability = new ActivatedAbility(true, null, effects, "{T}, Sacrifice: Destroy.");
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             assertThat(gameData.stack).hasSize(1);
             assertThat(gameData.stack.getFirst().getXValue()).isEqualTo(0);
@@ -1509,7 +1510,7 @@ class ActivatedAbilityExecutionServiceTest {
 
             stubIsCreature(perm, false);
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             // Mana abilities don't use the stack and don't affect priority (CR 605.3b)
             assertThat(gameData.priorityPassedBy).containsExactly(player1Id);
@@ -1528,7 +1529,7 @@ class ActivatedAbilityExecutionServiceTest {
 
             stubIsCreature(perm, false);
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             // Active player's priority pass should still be recorded
             assertThat(gameData.priorityPassedBy).containsExactly(player2Id);
@@ -1545,7 +1546,7 @@ class ActivatedAbilityExecutionServiceTest {
 
             stubIsCreature(perm, false);
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             assertThat(gameData.priorityPassedBy).containsExactly(player2Id);
         }
@@ -1560,7 +1561,7 @@ class ActivatedAbilityExecutionServiceTest {
 
             stubIsCreature(perm, false);
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             assertThat(gameData.priorityPassedBy).isEmpty();
         }
@@ -1574,7 +1575,7 @@ class ActivatedAbilityExecutionServiceTest {
             ActivatedAbility ability = new ActivatedAbility(false, "{1}{G}", effects, "Regenerate");
             gameData.priorityPassedBy.add(player1Id);
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             assertThat(gameData.priorityPassedBy).isEmpty();
         }
@@ -1589,7 +1590,7 @@ class ActivatedAbilityExecutionServiceTest {
             gameData.priorityPassedBy.add(player1Id);
             gameData.priorityPassedBy.add(player2Id);
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             assertThat(gameData.priorityPassedBy).isEmpty();
         }
@@ -1615,7 +1616,7 @@ class ActivatedAbilityExecutionServiceTest {
 
             // With the permanent-choice handler flow, completeActivationAfterCosts
             // is called with markAsNonTargetingForSacCreatureCost=false
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, target.getId(), null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, target.getId(), null, false);
 
             assertThat(gameData.stack).hasSize(1);
             assertThat(gameData.stack.getFirst().isNonTargeting()).isFalse();
@@ -1646,7 +1647,7 @@ class ActivatedAbilityExecutionServiceTest {
                 gameData.stack.add(TestStackDoor.triggered(new Card(), player2Id, "Viridian Revel trigger", List.of(new DrawCardEffect())));
             };
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             // Trigger should be deferred, NOT on the stack
             assertThat(gameData.stack).isEmpty();
@@ -1666,7 +1667,7 @@ class ActivatedAbilityExecutionServiceTest {
 
             stubIsCreature(perm, false);
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             assertThat(gameData.stack).isEmpty();
             assertThat(gameData.pendingManaAbilityTriggers).isEmpty();
@@ -1690,7 +1691,7 @@ class ActivatedAbilityExecutionServiceTest {
                 gameData.stack.add(TestStackDoor.triggered(new Card(), player2Id, "trigger", List.of()));
             };
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, null, null, false);
 
             // Priority should be preserved (not cleared) — it's deferred
             assertThat(gameData.priorityPassedBy).contains(player2Id);
@@ -1712,7 +1713,7 @@ class ActivatedAbilityExecutionServiceTest {
 
             Permanent target = addReadyPermanent(player2Id, createCreature("Target"));
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, target.getId(), null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, target.getId(), null, false);
 
             // Stack: ability (bottom), then flushed pending trigger (top)
             assertThat(gameData.stack).hasSize(2);
@@ -1732,7 +1733,7 @@ class ActivatedAbilityExecutionServiceTest {
 
             Permanent target = addReadyPermanent(player2Id, createCreature("Target"));
 
-            service.completeActivationAfterCosts(gameData, player1, perm, ability, effects, 0, target.getId(), null, false);
+            completeAfterCosts(gameData, player1, perm, ability, effects, 0, target.getId(), null, false);
 
             // Only the ability itself on the stack
             assertThat(gameData.stack).hasSize(1);
@@ -1757,7 +1758,7 @@ class ActivatedAbilityExecutionServiceTest {
             lenient().when(gameQueryService.getEffectiveColors(gameData, countedPermanent)).thenReturn(colors);
             stubIsCreature(source, creatureSource);
             List<CardEffect> effects = List.of(effect);
-            service.completeActivationAfterCosts(gameData, player1, source,
+            completeAfterCosts(gameData, player1, source,
                     new ActivatedAbility(true, null, effects, "Add mana."), effects, 0, null, null, false);
             return source;
         }
@@ -1877,5 +1878,16 @@ class ActivatedAbilityExecutionServiceTest {
     /** A source text every player reads as {@code name}. */
     private static GameText named(String name) {
         return argThat((GameText source) -> source != null && name.equals(source.renderPublic()));
+    }
+
+    /**
+     * Completes the activation of {@code ability} of {@code permanent} once its costs are paid, with no further
+     * targets, damage division or paid-cost objects.
+     */
+    private void completeAfterCosts(GameData gameData, Player player, Permanent permanent, ActivatedAbility ability,
+                                    List<CardEffect> abilityEffects, int xValue, UUID targetId, Zone targetZone,
+                                    boolean nonTargeting) {
+        service.completeActivationAfterCosts(gameData, player, permanent, ability, abilityEffects, xValue, targetId,
+                targetZone, nonTargeting, null, null, List.of(), List.of(), null, null, List.of());
     }
 }

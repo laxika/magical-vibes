@@ -65,10 +65,10 @@ import java.util.function.UnaryOperator;
  *
  * <p>Abilities of cards in graveyards (Magma Phoenix, embalm, scavenge), of cards in hands (cycling, ninjutsu,
  * forecast, channel, Elvish Spirit Guide's mana ability), of cards in exile (Greater Gargadon, Mister Immortal), of
- * cards in the command zone (Derevi, Empyrial Tactician), of a spell on the stack (Lightning Storm) and library
- * ninjutsu (Panglacial Shinobi) are activated here, none of them as a permanent (CR 109.2); suspending a card and
- * discarding Circling Vultures, special actions listed among a card's hand abilities, are taken by
- * {@link HandAbilitySteps}. A request naming a permanent or an emblem is handed to its route in
+ * cards in the command zone (Derevi, Empyrial Tactician), of emblems (Ob Nixilis of the Black Oath's, CR 114.4), of a
+ * spell on the stack (Lightning Storm) and library ninjutsu (Panglacial Shinobi) are activated here, none of them as a
+ * permanent (CR 109.2); suspending a card and discarding Circling Vultures, special actions listed among a card's hand
+ * abilities, are taken by {@link HandAbilitySteps}. A request naming a permanent is handed to its route in
  * {@link AbilityActivationService}, which asks the same {@link ActivationLegality} and {@link ActivationTargets}
  * and pays the permanent's costs.
  *
@@ -135,7 +135,7 @@ public class AbilityActivationPipeline {
             case ActivationSource.InCommandZone ignored -> activateFromZone(gameData, player, request);
             case ActivationSource.OfEmblem emblem -> {
                 requireOwnObject(player, emblem.controllerId());
-                abilityActivationService.activateEmblemAbility(gameData, player, request);
+                activateFromZone(gameData, player, request);
             }
         }
     }
@@ -228,8 +228,8 @@ public class AbilityActivationPipeline {
     }
 
     /**
-     * Whether the ability is of a card in a graveyard, in exile or in the command zone: zones whose abilities announce
-     * their targets and meet their timing restrictions alike.
+     * Whether the ability is of a card in a graveyard, in exile or in the command zone, or of an emblem: zones whose
+     * abilities announce their targets and meet their timing restrictions alike.
      */
     private static boolean activatedFromCardZone(ActivationSources.ResolvedSource source) {
         return source.zone() == Zone.GRAVEYARD || source.zone() == Zone.EXILE || source.zone() == Zone.COMMAND;
@@ -313,8 +313,9 @@ public class AbilityActivationPipeline {
 
     /**
      * Resolves {@code ability}, a mana ability of a card in a graveyard (Jack-o'-Lantern), a hand (Elvish Spirit
-     * Guide), exile or the command zone, as soon as its costs are paid, without using the stack (CR 605.3b). The abilities its costs and its
-     * activation trigger wait until a player would next receive priority (CR 603.3).
+     * Guide), exile or the command zone, or of an emblem (You Compleat Me's), as soon as its costs are paid, without
+     * using the stack (CR 605.3b). The abilities its costs and its activation trigger wait until a player would next
+     * receive priority (CR 603.3).
      */
     private void resolveManaAbilityNow(GameData gameData, Player player, ActivationSources.ResolvedSource source,
                                        ActivatedAbility ability, int xValue) {
@@ -466,12 +467,16 @@ public class AbilityActivationPipeline {
      * The total cost's change from the activation cost (CR 601.2f): the activation taxes (Suppression Field), less the
      * reductions of an ability of a card in a graveyard (Embalmer's Tools) and its own cost modifiers, and less a
      * ninjutsu reduction; a reduction takes no more than the generic mana {@code manaCost} has. The card isn't a
-     * permanent, so a tax on the abilities of permanents of some kind doesn't reach it (CR 109.2).
+     * permanent, so a tax on the abilities of permanents of some kind doesn't reach it (CR 109.2), and an emblem has
+     * no name for a tax on sources with a chosen name to reach (CR 114.3).
      */
     private int totalCostChange(GameData gameData, UUID playerId, ActivationSources.ResolvedSource source,
                                 ActivatedAbility ability, String manaCost, int xValue) {
-        int tax = castingCostService.getActivatedAbilityActivationTax(gameData, playerId, source.card(), ability,
-                AbilityActivationService.isManaAbility(ability));
+        boolean manaAbility = AbilityActivationService.isManaAbility(ability);
+        int tax = source.source() instanceof ActivationSource.OfEmblem
+                ? castingCostService.getEmblemAbilityActivationTax(gameData, playerId, ability, manaAbility)
+                : castingCostService.getActivatedAbilityActivationTax(gameData, playerId, source.card(), ability,
+                manaAbility);
         if (manaCost == null) {
             return tax;
         }

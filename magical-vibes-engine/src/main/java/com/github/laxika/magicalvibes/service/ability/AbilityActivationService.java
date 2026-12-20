@@ -11,7 +11,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.EffectResolution;
-import com.github.laxika.magicalvibes.model.Emblem;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PlayerCounterType;
@@ -1166,39 +1165,6 @@ public class AbilityActivationService {
     }
 
     /**
-     * Activates the ability {@code request} names of the emblem its {@link ActivationSource.OfEmblem} names, one of the
-     * activating player's emblems.
-     */
-    public void activateEmblemAbility(GameData gameData, Player player, ActivationRequest request) {
-        if (!(request.source() instanceof ActivationSource.OfEmblem ofEmblem)) {
-            throw new IllegalArgumentException("Not an emblem's ability: " + request.source());
-        }
-        List<Emblem> ownedEmblems = gameData.emblems.stream()
-                .filter(emblem -> player.getId().equals(emblem.controllerId()))
-                .toList();
-        int emblemIndex = ofEmblem.emblemIndex();
-        if (emblemIndex < 0 || emblemIndex >= ownedEmblems.size()) {
-            throw new IllegalStateException("Invalid emblem index");
-        }
-        Emblem emblem = ownedEmblems.get(emblemIndex);
-        int effectiveAbilityIndex = request.abilityIndex();
-        if (effectiveAbilityIndex < 0 || effectiveAbilityIndex >= emblem.activatedAbilities().size()) {
-            throw new IllegalStateException("Emblem has no activated ability at that index");
-        }
-        if (emblem.sourceCard() == null) {
-            throw new IllegalStateException("Emblem has no source card");
-        }
-
-        // ActivatedAbilityExecutionService already handles the complete activation sequence for a
-        // Permanent. A mutable runtime copy gives the emblem ability that same path without
-        // mutating the frozen card that originally created the emblem.
-        Card sourceCopy = emblem.sourceCard().createRuntimeCopy();
-        sourceCopy.clearActivatedAbilities();
-        emblem.activatedAbilities().forEach(sourceCopy::addActivatedAbility);
-        activateAbilityInternal(gameData, player, -1, new Permanent(sourceCopy), request);
-    }
-
-    /**
      * The value a sacrifice cost that tracks the sacrificed permanent snapshots into the ability's xValue: its mana value,
      * power, toughness or number of mana symbols of one color (when several are tracked, the last of those wins).
      */
@@ -1604,7 +1570,7 @@ public class AbilityActivationService {
     }
 
     /**
-     * Activates the ability {@code request} names of {@code source}, a permanent (or the stand-in of an emblem);
+     * Activates the ability {@code request} names of {@code source}, a permanent;
      * {@code permanentIndex} is its index on the battlefield the client named it on, or -1 when it was named by id.
      * Whatever cost sacrifices it chose are dropped when the activation fails.
      */
@@ -1633,17 +1599,11 @@ public class AbilityActivationService {
     }
 
     /**
-     * CR 601.2h, CR 602.2b and CR 616.1: before an activation pays its mana cost, when its Phyrexian symbols would be
-     * paid with life ({@link ManaCost#payPhyrexianManaAuto} on a copy of the pool; paying life is losing it, CR 119.4),
-     * asks the death replacement questions of the Lich's Duel Mastery that payment would sacrifice instead. When one is
-     * asked, the activation stops before anything is paid and {@code replay} is stored; it is activated again with the
-     * same request once every answer is in, and the life payment's sacrifice consumes the answers.
-     *
-     * @return {@code true} when the activation stopped to ask
+     * Whether paying {@code cost} would pay a Phyrexian symbol with life ({@link ManaCost#payPhyrexianManaAuto} on a
+     * copy of the pool), a life payment the activation makes before its other costs' (CR 119.4).
      */
-    private boolean askPhyrexianLifeFirst(GameData gameData, UUID playerId, ManaPaidFor paidFor, ManaCost cost,
-                                          int xValue, int additionalGenericCost,
-                                          GameData.ActivationReplay replay) {
+    private boolean paysPhyrexianWithLife(GameData gameData, UUID playerId, ManaPaidFor paidFor, ManaCost cost,
+                                          int xValue, int additionalGenericCost) {
         ManaCost payable = gameQueryService.canPayBlackManaWithLife(gameData, playerId)
                 ? cost.withBlackManaAsPhyrexian() : cost;
         ManaPool pool = gameData.playerManaPools.get(playerId);
@@ -1651,17 +1611,33 @@ public class AbilityActivationService {
             return false;
         }
         int restDemand = Math.max(0, (payable.hasX() ? xValue : 0) + additionalGenericCost);
-        if (payable.payPhyrexianManaAuto(new ManaPool(pool), abilityContext(gameData, playerId, paidFor),
-                restDemand) <= 0) {
+        return payable.payPhyrexianManaAuto(new ManaPool(pool), abilityContext(gameData, playerId, paidFor),
+                restDemand) > 0;
+    }
+
+    /**
+     * CR 616.1 and CR 601.2h via 602.2b: once every cost of the activation of {@code ability} of {@code permanent} is
+     * chosen and before anything is paid, asks the death replacement questions of the permanents it would sacrifice
+     * ({@link ActivatedAbilityExecutionService#costDepartures}): its cost sacrifices, the source a mana ability
+     * sacrifices, and the Lich's Duel Mastery its life payments (its Phyrexian mana paid with life included) would
+     * sacrifice instead. When one is asked, the activation stops with nothing paid and is made again with
+     * {@code request} once every answer is in ({@link GameData.ActivationReplay}); its sacrifices then consume the
+     * answers.
+     *
+     * @return {@code true} when the activation stopped to ask
+     */
+    private boolean askDeparturesFirst(GameData gameData, Player player, Permanent permanent,
+                                       ActivatedAbility ability, List<CardEffect> abilityEffects, int xValue,
+                                       List<UUID> chosenSacrificeIds, int phyrexianLifePayments,
+                                       ActivationRequest request) {
+        List<com.github.laxika.magicalvibes.model.DepartureIntent> departures =
+                activatedAbilityExecutionService.costDepartures(gameData, player, permanent, ability, abilityEffects,
+                        xValue, chosenSacrificeIds, phyrexianLifePayments);
+        if (departures.isEmpty() || !departureService.askBeforePayment(gameData,
+                com.github.laxika.magicalvibes.model.DepartureBatch.of(departures))) {
             return false;
         }
-        List<com.github.laxika.magicalvibes.model.DepartureIntent> sacrifices =
-                lifeSupport.successiveLifeLossSacrifices(gameData, playerId, 1);
-        if (sacrifices.isEmpty() || !departureService.askBeforePayment(gameData,
-                com.github.laxika.magicalvibes.model.DepartureBatch.of(sacrifices))) {
-            return false;
-        }
-        gameData.pendingDeathReplacementChoiceReplay = replay;
+        gameData.pendingDeathReplacementChoiceReplay = new GameData.ActivationReplay(player, request);
         mutationCoordinator.invalidateAllPlayerViews(gameData);
         return true;
     }
@@ -2548,11 +2524,24 @@ public class AbilityActivationService {
         // graveyard choice), the imprint only exists at this point.
         validateImprintedCopyXValue(gameData, permanent, abilityEffects, effectiveXValue);
 
-        if (effectiveManaCost != null && activationStart.equals(ActivationStartState.of(gameData, playerId))
-                && askPhyrexianLifeFirst(gameData, playerId, abilityPaidFor(permanent, ability), effectiveManaCost,
-                effectiveXValue,
-                additionalGenericCost - creatureManaPaymentIds.size(),
-                new GameData.ActivationReplay(player, request))) {
+        // A Phyrexian life payment is asked about only while the activation has changed nothing yet (a target chosen
+        // at random is logged), so that making it again doesn't choose anew.
+        int phyrexianLifePayments = effectiveManaCost != null
+                && activationStart.equals(ActivationStartState.of(gameData, playerId))
+                && paysPhyrexianWithLife(gameData, playerId, abilityPaidFor(permanent, ability), effectiveManaCost,
+                effectiveXValue, additionalGenericCost - creatureManaPaymentIds.size()) ? 1 : 0;
+        List<UUID> chosenSacrificeIds = new ArrayList<>();
+        for (PermanentCost permanentCost : permanentCosts) {
+            if (permanentCost.sacrifices()) {
+                chosenSacrificeIds.addAll(chosenPermanents.get(permanentCost.key()).permanentIds());
+            }
+        }
+        if (anyNumberSacrificeIds != null) {
+            chosenSacrificeIds.addAll(anyNumberSacrificeIds);
+        }
+        if (askDeparturesFirst(gameData, player, permanent, ability, activationEffects,
+                costDerivedXValue != null ? costDerivedXValue : effectiveXValue, chosenSacrificeIds,
+                phyrexianLifePayments, request)) {
             return;
         }
 
@@ -3351,7 +3340,7 @@ public class AbilityActivationService {
             }
         }
         // Who may activate it, its prohibitions, timing and limits, and the checks only a permanent meets.
-        activationLegality.validate(gameData, playerId, battlefieldSource(gameData, playerId, permanent), ability,
+        activationLegality.validate(gameData, playerId, activationSources.ofPermanent(gameData, permanent), ability,
                 abilityIndex, xValue);
 
         if (ability.isSpecialAction()) {
@@ -4265,9 +4254,7 @@ public class AbilityActivationService {
     /**
      * Chooses a permanent to sacrifice for an activated ability. It stays on the battlefield until all costs are
      * chosen; then every chosen permanent (and the source, for a permanent's sacrifice-self cost) is sacrificed
-     * together, so their dies triggers look back across the whole batch: by
-     * {@link ActivatedAbilityExecutionService} for a permanent's ability, by
-     * {@link #sacrificeChosenCostPermanents} for a hand card's ability.
+     * together by {@link ActivatedAbilityExecutionService}, so their dies triggers look back across the whole batch.
      */
     private void chooseSacrificeAsCost(GameData gameData, Player player, Permanent sacTarget) {
         List<Permanent> playerBf = gameData.playerBattlefields.get(player.getId());
@@ -5782,40 +5769,22 @@ public class AbilityActivationService {
     }
 
     /**
-     * {@code permanent} as the object its ability is activated from. The stand-in an emblem's activation builds isn't
-     * a permanent (CR 109.2), so it meets none of the checks only a permanent meets and is counted under its emblem; a
-     * permanent that left the battlefield paying the cost is still counted as itself.
+     * {@code permanent} as the object whose activation is recorded; a permanent that left the battlefield paying the
+     * cost is still counted as itself (CR 602.5b).
      */
-    private ActivationSources.ResolvedSource battlefieldSource(GameData gameData, UUID playerId, Permanent permanent) {
-        if (isOnBattlefield(gameData, permanent)) {
+    private ActivationSources.ResolvedSource activatedSource(GameData gameData, UUID playerId, Permanent permanent) {
+        if (gameQueryService.findPermanentById(gameData, permanent.getId()) == permanent) {
             return activationSources.ofPermanent(gameData, permanent);
         }
         return new ActivationSources.ResolvedSource(new ActivationSource.OnBattlefield(permanent.getId()),
                 permanent.getCard(), null, null, playerId, ActivationSources.ownerOf(gameData, permanent, playerId),
-                standInUseKey(gameData, permanent), getEffectiveActivatedAbilities(gameData, permanent));
-    }
-
-    /**
-     * The object whose activations a restriction on the abilities of {@code permanent}, a stand-in or a permanent that
-     * left the battlefield, counts: an emblem's, keyed by its source card and timestamp, or the permanent. Interim
-     * until emblems are activated without a stand-in.
-     */
-    private static ActivationUseKey standInUseKey(GameData gameData, Permanent permanent) {
-        Card card = permanent.getCard();
-        List<ActivatedAbility> abilities = card.getActivatedAbilities(Zone.BATTLEFIELD);
-        return gameData.emblems.stream()
-                .filter(emblem -> emblem.sourceCard() != null && emblem.sourceCard().getId().equals(card.getId())
-                        && !emblem.activatedAbilities().isEmpty()
-                        && abilities.stream().anyMatch(ability -> ability == emblem.activatedAbilities().getFirst()))
-                .findFirst()
-                .map(emblem -> new ActivationUseKey(card.getId(), Zone.COMMAND, emblem.timestamp()))
-                .orElseGet(() -> ActivationUseKey.ofPermanent(permanent.getId()));
+                ActivationUseKey.ofPermanent(permanent.getId()), getEffectiveActivatedAbilities(gameData, permanent));
     }
 
     private void recordAbilityActivationUse(GameData gameData, Permanent permanent, int abilityIndex,
                                             ActivatedAbility ability, int xValue) {
         UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
-        activationLegality.recordUse(gameData, battlefieldSource(gameData, controllerId, permanent), ability,
+        activationLegality.recordUse(gameData, activatedSource(gameData, controllerId, permanent), ability,
                 abilityIndex);
 
         if (ability.isModalModesMustBeUnused()) {
@@ -5823,12 +5792,6 @@ public class AbilityActivationService {
             int modeIndex = modal.decodeModeIndices(xValue).getFirst();
             permanent.getChosenModeLabels().add(modal.options().get(modeIndex).label());
         }
-    }
-
-    /** Whether {@code permanent} is on a battlefield, rather than the stand-in an emblem's activation builds. */
-    private static boolean isOnBattlefield(GameData gameData, Permanent permanent) {
-        return gameData.playerBattlefields.values().stream()
-                .anyMatch(battlefield -> battlefield.contains(permanent));
     }
 
     /**

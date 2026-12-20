@@ -239,7 +239,7 @@ public class ActivatedAbilityExecutionService {
 
     /**
      * Sacrifices {@code permanent} as a one-permanent departure batch, consuming the death replacement answered for
-     * it before the payment ({@link #askCostSacrificesFirst}).
+     * it before the payment ({@link #costDepartures}).
      *
      * @return whether it left the battlefield
      */
@@ -273,54 +273,32 @@ public class ActivatedAbilityExecutionService {
     }
 
     /**
-     * Completes the activation {@link #askCostSacrificesFirst} stopped, once every death replacement it asked about
-     * is chosen; its sacrifices consume the answers. A mana ability activated during a payment prompt asked in
-     * front of that prompt (CR 605.3a), so the prompt is active again while the activation completes, as it was
-     * when the activation began.
+     * The permanents an activation of {@code ability} of {@code permanent} would sacrifice once its costs are paid,
+     * whose death replacement questions (CR 616.1) it asks before it pays anything (CR 601.2h via 602.2b): its source
+     * for a sacrifice-self cost, {@code chosenSacrificeIds} (the permanents chosen for its other sacrifice costs), its
+     * granting Equipment, the source a mana ability sacrifices as it resolves, and the Lich's Duel Mastery its life
+     * payments or a mana ability's life loss would sacrifice instead ({@link #lifeLossSacrifices}). The completion
+     * ({@link #completeActivationAfterCosts}) sacrifices them, consuming the answers.
+     *
+     * @param xValue            the ability's X once its costs are chosen
+     * @param otherLifePayments the life payments its mana cost makes (Phyrexian mana paid with life), each a separate
+     *                          loss before its own costs'
      */
-    public void completeActivationAfterCostSacrificeAnswers(GameData gameData, GameData.ActivationCostReplay replay) {
-        Permanent source = gameQueryService.findPermanentById(gameData, replay.permanentId());
-        if (source == null) {
-            throw new IllegalStateException("The activated permanent left the battlefield");
+    public List<DepartureIntent> costDepartures(GameData gameData, Player player, Permanent permanent,
+                                                ActivatedAbility ability, List<CardEffect> abilityEffects, int xValue,
+                                                List<UUID> chosenSacrificeIds, int otherLifePayments) {
+        boolean sacrificeSource = abilityEffects.stream().anyMatch(SacrificeSelfCost.class::isInstance);
+        List<UUID> sacrificedIds = new ArrayList<>();
+        if (sacrificeSource) {
+            sacrificedIds.add(permanent.getId());
         }
-        boolean nested = gameData.interaction.activeInteraction() == null
-                && interactionHandlerRegistry.resumeSuspended(gameData);
-        if (nested) {
-            gameData.interaction.openNestedPromptWindow();
-        }
-        try {
-            completeActivationAfterCosts(gameData, replay.player(), source, replay.ability(), replay.abilityEffects(),
-                    replay.xValue(), replay.targetId(), replay.targetZone(), replay.nonTargeting(),
-                    replay.targetIds(), replay.damageAssignments(), replay.chosenCostPermanentIds(),
-                    replay.sacrificedCardIds(), replay.discardedCardSnapshot(), replay.exiledCostCardSnapshot(),
-                    replay.exiledCardIds());
-        } finally {
-            if (nested) {
-                gameData.interaction.closeNestedPromptWindow();
+        List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(player.getId(), List.of());
+        for (UUID chosenId : chosenSacrificeIds) {
+            if (!sacrificedIds.contains(chosenId)
+                    && battlefield.stream().anyMatch(candidate -> candidate.getId().equals(chosenId))) {
+                sacrificedIds.add(chosenId);
             }
         }
-    }
-
-    /**
-     * CR 616.1 and CR 601.2h: before the activation pays its sacrifice costs, asks the death replacement questions
-     * of every permanent it sacrifices: its source for a sacrifice-self cost, the permanents chosen for its other
-     * sacrifice costs, its granting Equipment, the source a mana ability sacrifices as it resolves, and the Lich's
-     * Duel Mastery its life payment or a mana ability's life loss would sacrifice instead
-     * ({@link #lifeLossSacrifices}). When one is asked, the activation stops here, before it taps or pays anything
-     * more, and is completed with the same arguments once every answer is in; its sacrifices then consume the
-     * answers.
-     *
-     * @return {@code true} when the activation stopped to ask
-     */
-    private boolean askCostSacrificesFirst(GameData gameData, Player player, Permanent permanent,
-                                           ActivatedAbility ability, List<CardEffect> abilityEffects,
-                                           GameData.ActivationCostReplay replay) {
-        if (gameQueryService.findPermanentById(gameData, permanent.getId()) != permanent) {
-            return false;
-        }
-        boolean sacrificeSource = abilityEffects.stream().anyMatch(SacrificeSelfCost.class::isInstance);
-        List<UUID> sacrificedIds = new ArrayList<>(costSacrificePermanents(gameData, player, permanent, sacrificeSource)
-                .stream().map(Permanent::getId).toList());
         if (!sacrificeSource && AbilityActivationService.isManaAbility(ability, abilityEffects)
                 && abilityEffects.stream().anyMatch(effect -> effect instanceof SacrificeSelfEffect sacrifice
                         && sacrifice.sacrificesSource())
@@ -334,31 +312,25 @@ public class ActivatedAbilityExecutionService {
             sacrificedIds.add(ability.getGrantSourcePermanentId());
         }
         for (DepartureIntent sacrifice : lifeLossSacrifices(gameData, player.getId(), permanent, ability,
-                abilityEffects, replay.xValue())) {
+                abilityEffects, xValue, otherLifePayments)) {
             if (!sacrificedIds.contains(sacrifice.permanentId())) {
                 sacrificedIds.add(sacrifice.permanentId());
             }
         }
-        if (sacrificedIds.isEmpty() || !departureService.askBeforePayment(gameData,
-                DepartureBatch.of(sacrificedIds.stream().map(DepartureIntent::sacrifice).toList()))) {
-            return false;
-        }
-        gameData.pendingDeathReplacementChoiceReplay = replay;
-        mutationCoordinator.invalidateAllPlayerViews(gameData);
-        return true;
+        return sacrificedIds.stream().map(DepartureIntent::sacrifice).toList();
     }
 
     /**
-     * The Lich's Duel Mastery sacrifices ({@link LifeSupport#successiveLifeLossSacrifices}) that the activation's
-     * completion would make by losing life: each life payment of its costs (paying life is losing it, CR 119.4),
+     * The Lich's Duel Mastery sacrifices ({@link LifeSupport#successiveLifeLossSacrifices}) that the activation would
+     * make by losing life: {@code otherLifePayments}, each life payment of its costs (paying life is losing it, CR 119.4),
      * predicted the way {@link #completeActivationAfterCosts} pays them, and a mana ability's untargeted life loss,
      * which it resolves there too. Each separate loss uses up a shield before the next one sacrifices.
      */
     private List<DepartureIntent> lifeLossSacrifices(GameData gameData, UUID playerId, Permanent permanent,
                                                      ActivatedAbility ability, List<CardEffect> abilityEffects,
-                                                     int xValue) {
+                                                     int xValue, int otherLifePayments) {
         // The completion pays its first "pay life" cost (an X life cost too) as one payment; count it when positive.
-        int payments = 0;
+        int payments = otherLifePayments;
         PayLifeCost payLifeCost = abilityEffects.stream()
                 .filter(PayLifeCost.class::isInstance)
                 .map(PayLifeCost.class::cast)
@@ -392,7 +364,9 @@ public class ActivatedAbilityExecutionService {
 
     /**
      * Completes an activated ability activation after all additional costs (mana, sacrifice creature,
-     * discard, exile from graveyard, etc.) have already been paid by the caller.
+     * discard, exile from graveyard, etc.) have already been paid by the caller. The death replacements of the
+     * permanents it sacrifices were asked before anything was paid ({@link #costDepartures}); its sacrifices consume
+     * the answers.
      *
      * <p>This method performs the remaining activation steps in order:
      * <ol>
@@ -425,155 +399,14 @@ public class ActivatedAbilityExecutionService {
      * @param markAsNonTargetingForSacCreatureCost if {@code true}, marks the resulting stack entry as
      *                                          non-targeting (used when the target selection was for a
      *                                          sacrifice-creature cost, not the ability's actual target)
+     * @param targetIds                         the chosen targets of an ability with several, or {@code null}
+     * @param damageAssignments                 the damage divided among its targets, or {@code null}
+     * @param chosenCostPermanentIds            the permanents its costs chose that its effects refer to
+     * @param sacrificedCardIds                 the cards of the permanents its "any number" sacrifice cost sacrificed
+     * @param discardedCardSnapshot             the card a random discard cost discarded, or {@code null}
+     * @param exiledCostCardSnapshot            the card an exile cost exiled, or {@code null}
+     * @param activatedAbilityExiledCardIds     the cards graveyard exile costs exiled that its effects track
      */
-    public void completeActivationAfterCosts(GameData gameData,
-                                             Player player,
-                                             Permanent permanent,
-                                             ActivatedAbility ability,
-                                             List<CardEffect> abilityEffects,
-                                             int effectiveXValue,
-                                             UUID targetId,
-                                             Zone targetZone,
-                                             boolean markAsNonTargetingForSacCreatureCost) {
-        completeActivationAfterCosts(gameData, player, permanent, ability, abilityEffects, effectiveXValue, targetId, targetZone, markAsNonTargetingForSacCreatureCost, null, null);
-    }
-
-    public void completeActivationAfterCosts(GameData gameData,
-                                             Player player,
-                                             Permanent permanent,
-                                             ActivatedAbility ability,
-                                             List<CardEffect> abilityEffects,
-                                             int effectiveXValue,
-                                             UUID targetId,
-                                             Zone targetZone,
-                                             boolean markAsNonTargetingForSacCreatureCost,
-                                             List<UUID> targetIds) {
-        completeActivationAfterCosts(gameData, player, permanent, ability, abilityEffects, effectiveXValue, targetId, targetZone, markAsNonTargetingForSacCreatureCost, targetIds, null);
-    }
-
-    public void completeActivationAfterCosts(GameData gameData,
-                                             Player player,
-                                             Permanent permanent,
-                                             ActivatedAbility ability,
-                                             List<CardEffect> abilityEffects,
-                                             int effectiveXValue,
-                                             UUID targetId,
-                                             Zone targetZone,
-                                             boolean markAsNonTargetingForSacCreatureCost,
-                                             List<UUID> targetIds,
-                                             Map<UUID, Integer> damageAssignments) {
-        completeActivationAfterCosts(gameData, player, permanent, ability, abilityEffects, effectiveXValue,
-                targetId, targetZone, markAsNonTargetingForSacCreatureCost, targetIds, damageAssignments,
-                List.of(), List.of(), null, null);
-    }
-
-    public void completeActivationAfterCosts(GameData gameData,
-                                             Player player,
-                                             Permanent permanent,
-                                             ActivatedAbility ability,
-                                             List<CardEffect> abilityEffects,
-                                             int effectiveXValue,
-                                             UUID targetId,
-                                             Zone targetZone,
-                                             boolean markAsNonTargetingForSacCreatureCost,
-                                             List<UUID> targetIds,
-                                             Map<UUID, Integer> damageAssignments,
-                                             List<UUID> sacrificedCardIds) {
-        completeActivationAfterCosts(gameData, player, permanent, ability, abilityEffects, effectiveXValue,
-                targetId, targetZone, markAsNonTargetingForSacCreatureCost, targetIds, damageAssignments,
-                List.of(), sacrificedCardIds, null, null);
-    }
-
-    public void completeActivationAfterCostsWithChosenPermanents(
-                                              GameData gameData,
-                                              Player player,
-                                              Permanent permanent,
-                                              ActivatedAbility ability,
-                                              List<CardEffect> abilityEffects,
-                                              int effectiveXValue,
-                                              UUID targetId,
-                                              Zone targetZone,
-                                              boolean markAsNonTargetingForSacCreatureCost,
-                                              List<UUID> targetIds,
-                                              Map<UUID, Integer> damageAssignments,
-                                              List<UUID> chosenCostPermanentIds) {
-        completeActivationAfterCosts(gameData, player, permanent, ability, abilityEffects, effectiveXValue,
-                targetId, targetZone, markAsNonTargetingForSacCreatureCost, targetIds, damageAssignments,
-                chosenCostPermanentIds, List.of(), null, null);
-    }
-
-    public void completeActivationAfterCosts(GameData gameData,
-                                             Player player,
-                                             Permanent permanent,
-                                             ActivatedAbility ability,
-                                             List<CardEffect> abilityEffects,
-                                             int effectiveXValue,
-                                             UUID targetId,
-                                             Zone targetZone,
-                                             boolean markAsNonTargetingForSacCreatureCost,
-                                             List<UUID> targetIds,
-                                             Map<UUID, Integer> damageAssignments,
-                                             Card discardedCardSnapshot) {
-        completeActivationAfterCosts(gameData, player, permanent, ability, abilityEffects, effectiveXValue,
-                targetId, targetZone, markAsNonTargetingForSacCreatureCost, targetIds, damageAssignments,
-                List.of(), List.of(), discardedCardSnapshot, null);
-    }
-
-    public void completeActivationAfterCosts(GameData gameData,
-                                             Player player,
-                                             Permanent permanent,
-                                             ActivatedAbility ability,
-                                             List<CardEffect> abilityEffects,
-                                             int effectiveXValue,
-                                             UUID targetId,
-                                             Zone targetZone,
-                                             boolean markAsNonTargetingForSacCreatureCost,
-                                             List<UUID> targetIds,
-                                             Map<UUID, Integer> damageAssignments,
-                                             List<UUID> sacrificedCardIds,
-                                             Card discardedCardSnapshot) {
-        completeActivationAfterCosts(gameData, player, permanent, ability, abilityEffects, effectiveXValue,
-                targetId, targetZone, markAsNonTargetingForSacCreatureCost, targetIds, damageAssignments,
-                List.of(), sacrificedCardIds, discardedCardSnapshot, null);
-    }
-
-    public void completeActivationAfterCosts(GameData gameData,
-                                             Player player,
-                                             Permanent permanent,
-                                             ActivatedAbility ability,
-                                             List<CardEffect> abilityEffects,
-                                             int effectiveXValue,
-                                             UUID targetId,
-                                             Zone targetZone,
-                                             boolean markAsNonTargetingForSacCreatureCost,
-                                             List<UUID> targetIds,
-                                             Map<UUID, Integer> damageAssignments,
-                                             List<UUID> sacrificedCardIds,
-                                             Card discardedCardSnapshot,
-                                             Card exiledCostCardSnapshot) {
-        completeActivationAfterCosts(gameData, player, permanent, ability, abilityEffects, effectiveXValue,
-                targetId, targetZone, markAsNonTargetingForSacCreatureCost, targetIds, damageAssignments,
-                List.of(), sacrificedCardIds, discardedCardSnapshot, exiledCostCardSnapshot);
-    }
-
-    public void completeActivationAfterCosts(GameData gameData,
-                                             Player player,
-                                             Permanent permanent,
-                                             ActivatedAbility ability,
-                                             List<CardEffect> abilityEffects,
-                                             int effectiveXValue,
-                                             UUID targetId,
-                                             Zone targetZone,
-                                             boolean markAsNonTargetingForSacCreatureCost,
-                                             List<UUID> targetIds,
-                                             Map<UUID, Integer> damageAssignments,
-                                             List<UUID> chosenCostPermanentIds,
-                                             List<UUID> sacrificedCardIds,
-                                             Card discardedCardSnapshot,
-                                             Card exiledCostCardSnapshot) {
-        completeActivationAfterCosts(gameData, player, permanent, ability, abilityEffects, effectiveXValue, targetId, targetZone, markAsNonTargetingForSacCreatureCost, targetIds, damageAssignments, chosenCostPermanentIds, sacrificedCardIds, discardedCardSnapshot, exiledCostCardSnapshot, List.of());
-    }
-
     public void completeActivationAfterCosts(GameData gameData,
                                              Player player,
                                              Permanent permanent,
@@ -589,17 +422,6 @@ public class ActivatedAbilityExecutionService {
                                              List<UUID> sacrificedCardIds,
                                              Card discardedCardSnapshot,
                                              Card exiledCostCardSnapshot, List<UUID> activatedAbilityExiledCardIds) {
-        if (askCostSacrificesFirst(gameData, player, permanent, ability, abilityEffects,
-                new GameData.ActivationCostReplay(player, permanent.getId(), ability, List.copyOf(abilityEffects),
-                        effectiveXValue, targetId, targetZone, markAsNonTargetingForSacCreatureCost,
-                        targetIds == null ? null : List.copyOf(targetIds),
-                        damageAssignments == null ? null : Map.copyOf(damageAssignments),
-                        chosenCostPermanentIds == null ? null : List.copyOf(chosenCostPermanentIds),
-                        sacrificedCardIds == null ? null : List.copyOf(sacrificedCardIds),
-                        discardedCardSnapshot, exiledCostCardSnapshot,
-                        activatedAbilityExiledCardIds == null ? null : List.copyOf(activatedAbilityExiledCardIds)))) {
-            return;
-        }
         // A mana ability's triggers (of its costs, its mana, its tap) are held unchosen until they go on the stack
         // (CR 603.3, 603.3d).
         boolean manaAbility = AbilityActivationService.isManaAbility(ability, abilityEffects);
