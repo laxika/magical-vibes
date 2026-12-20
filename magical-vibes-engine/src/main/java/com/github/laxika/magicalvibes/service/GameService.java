@@ -70,6 +70,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Optional;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -2097,6 +2098,13 @@ public class GameService {
         activateHandAbility(gameData, player, handCardIndex, abilityIndex, targetId, xValue, null);
     }
 
+    /**
+     * Activates the ability at {@code abilityIndex} of the card at {@code handCardIndex} of the player's hand, with its
+     * X {@code xValue} and its one target {@code targetId} or its targets {@code targetIds}. For a ninjutsu ability,
+     * {@code targetId} names the unblocked attacker it returns as its cost (CR 702.49a), not a target. A mana ability
+     * that works from the hand (Elvish Spirit Guide) may be activated while an effect asks this player for a mana
+     * payment, as one on the battlefield may (CR 605.3a).
+     */
     public void activateHandAbility(GameData gameData, Player player, int handCardIndex, Integer abilityIndex,
                                     UUID targetId, Integer xValue, List<UUID> targetIds) {
         Player actionPlayer = player;
@@ -2105,18 +2113,25 @@ public class GameService {
                         xValue, targetIds))) return;
         synchronized (gameData) {
             player = resolveActingPlayer(gameData, player);
-            // A mana ability that works from the hand (Elvish Spirit Guide) may be activated while an effect asks
-            // this player for a mana payment, as one on the battlefield may (CR 605.3a).
+            Optional<ActivatedAbility> ability = activationSources.handAbilityAt(gameData, player.getId(),
+                    handCardIndex, abilityIndex);
             boolean manaPayment = (isCombatCostManaPayment(gameData, player) || isMayCostManaPayment(gameData, player))
-                    && abilityActivationService.isHandManaAbilityAt(gameData, player.getId(), handCardIndex,
-                    abilityIndex);
+                    && ability.map(AbilityActivationService::isManaAbility).orElse(false);
             if (!manaPayment) {
                 requirePriority(gameData, player);
             }
-            requireCanActivateAbilities(gameData, player);
+            ActivationRequest.Builder request = handRequest(gameData, player, handCardIndex, abilityIndex, xValue);
+            if (ability.map(ActivatedAbility::isNinjutsuAbility).orElse(false)) {
+                request.pay(CostPayment.permanent(CostKey.ability(0), targetId));
+            } else {
+                request.targetId(targetId);
+                if (targetIds != null) {
+                    request.targetIds(targetIds);
+                }
+            }
             Player activatingPlayer = player;
-            Runnable activation = () -> abilityActivationService.activateHandAbility(gameData, activatingPlayer,
-                    handCardIndex, abilityIndex, targetId, xValue, targetIds);
+            ActivationRequest built = request.build();
+            Runnable activation = () -> abilityActivationPipeline.activate(gameData, activatingPlayer, built);
             if (manaPayment) {
                 activateDuringManaPayment(gameData, activation);
             } else {
@@ -2130,6 +2145,10 @@ public class GameService {
                 graveyardCardIds);
     }
 
+    /**
+     * Activates the ability at {@code abilityIndex} of the card at {@code handCardIndex} of the player's hand, whose
+     * targets are the cards in graveyards {@code graveyardCardIds} (Faerie Macabre).
+     */
     public void activateHandAbilityWithGraveyardTargets(GameData gameData, Player player, int handCardIndex,
                                                         Integer abilityIndex, Integer xValue,
                                                         List<UUID> graveyardCardIds) {
@@ -2140,10 +2159,23 @@ public class GameService {
         synchronized (gameData) {
             player = resolveActingPlayer(gameData, player);
             requirePriority(gameData, player);
-            requireCanActivateAbilities(gameData, player);
-            abilityActivationService.activateHandAbilityWithGraveyardTargets(gameData, player, handCardIndex,
-                    abilityIndex, xValue, graveyardCardIds);
+            abilityActivationPipeline.activate(gameData, player,
+                    handRequest(gameData, player, handCardIndex, abilityIndex, xValue)
+                            .targetIds(graveyardCardIds == null ? List.of() : graveyardCardIds)
+                            .targetZone(Zone.GRAVEYARD)
+                            .build());
         }
+    }
+
+    /** A request for the ability at {@code abilityIndex} of the card at {@code handCardIndex} of the player's hand. */
+    private static ActivationRequest.Builder handRequest(GameData gameData, Player player, int handCardIndex,
+                                                         Integer abilityIndex, Integer xValue) {
+        List<Card> hand = gameData.playerHands.get(player.getId());
+        if (hand == null || handCardIndex < 0 || handCardIndex >= hand.size()) {
+            throw new IllegalStateException("Invalid hand card index");
+        }
+        return ActivationRequest.from(new ActivationSource.InHand(player.getId(), hand.get(handCardIndex).getId()))
+                .abilityIndex(abilityIndex).xValue(xValue);
     }
 
     /**

@@ -635,11 +635,6 @@ public class PermanentChoiceBattlefieldHandlerService {
         abilityActivationService.completeActivatedAbilityCostChoice(gameData, player, costChoice, permanentId);
     }
 
-    public void handleHandAbilityCostChoice(GameData gameData, Player player, UUID permanentId,
-                                             PermanentChoiceContext.HandAbilityCostChoice handCostChoice) {
-        abilityActivationService.completeHandAbilityCostChoice(gameData, player, handCostChoice, permanentId);
-    }
-
     public void handleRecordChosenPermanents(GameData gameData, UUID permanentId,
             PermanentChoiceContext.RecordChosenPermanents context) {
         if (choosePermanentsEffectHandler.completeSingleChoice(gameData, permanentId, context)) {

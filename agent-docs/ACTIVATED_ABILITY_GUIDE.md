@@ -816,7 +816,7 @@ addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(false, manaCost, eff
 - Frontend sends `ACTIVATE_HAND_ABILITY` with `handCardIndex`, `abilityIndex`, `targetId`, `xValue`; `CardView.handActivatedAbilities` exposes it
 - Harness: `harness.activateHandAbility(player, handCardIndex, targetId)` (or `(..., targetId, xValue)` for an X cost)
 - **Reinforce X** ("Reinforce X—{X}{W}{W}"): use an `{X}...` mana cost and a `new XValue()` amount on the counter effect. The paid X flows through `activateHandAbility(..., xValue)` onto the stack entry's `xValue`, which `XValue` reads at resolution.
-- **`.withExilesSourceFromHand()`** — "Exile this card from your hand: Add {G}" (Elvish Spirit Guide). The intrinsic cost exiles the source instead of discarding it, so no discard triggers fire. The ability is a mana ability (`AwardManaEffect`) and therefore resolves immediately into the controller's pool without using the stack (CR 605.1a); `AbilityActivationService.resolveHandManaAbility` handles it. Card: `e/ElvishSpiritGuide.java`.
+- **`.withExilesSourceFromHand()`** — "Exile this card from your hand: Add {G}" (Elvish Spirit Guide). The intrinsic cost exiles the source instead of discarding it, so no discard triggers fire. The ability is a mana ability (`AwardManaEffect`) and therefore resolves immediately into the controller's pool without using the stack (CR 605.1a, 605.3b); `AbilityActivationPipeline` resolves it as soon as its costs are paid. Card: `e/ElvishSpiritGuide.java`.
 
 ```java
 // Reinforce 2—{2}{W} ({2}{W}, Discard this card: Put two +1/+1 counters on target creature.)
@@ -872,8 +872,9 @@ Cards: `DesertCerodon` (plain), the Sojourners and Resounding cycles (with an ex
 
 Ninjutsu is `addNinjutsu("{2}{U}{U}")` — do not build it by hand. It registers a hand ability
 flagged `ActivatedAbility.isNinjutsuAbility()` carrying a single `NinjutsuEffect`, and that flag is
-what makes `AbilityActivationService.activateNinjutsuAbility` take over: it pays the mana, returns
-the unblocked attacking creature named by `targetId` (a **cost**, not a target — the generic
+what makes `AbilityActivationPipeline` treat it as ninjutsu: it pays the mana (activation taxes
+included), returns the unblocked attacking creature `GameService.activateHandAbility` names by
+`targetId` (a **cost** — `CostKey.ability(0)` in the `ActivationRequest` — not a target; the generic
 targeting validation is skipped) to its owner's hand, and leaves the source card in hand, revealed,
 until the ability resolves (CR 702.49a/b).
 

@@ -5,6 +5,9 @@ import com.github.laxika.magicalvibes.cards.h.HauntedDead;
 import com.github.laxika.magicalvibes.cards.s.SalvationColossus;
 import com.github.laxika.magicalvibes.cards.s.SuppressionField;
 import com.github.laxika.magicalvibes.model.AbilityZones;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -385,6 +388,54 @@ class ActivationAcrossZonesTest extends BaseCardTest {
                     List.of(new GainLifeEffect(2)), "{0}: You gain 2 life. Activate only once each turn.", 1)
                     .withSourceStaysInHand());
             return card;
+        }
+
+        @Test
+        @DisplayName("An ability activated only during your upkeep is refused in your main phase")
+        void upkeepOnlyAbilityRefusedInMainPhase() {
+            Card card = new Card();
+            card.setName("Test Forecaster");
+            card.setType(CardType.SORCERY);
+            card.setManaCost("{1}");
+            card.addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(false, null,
+                    List.of(new GainLifeEffect(2)),
+                    "Reveal this card: You gain 2 life. Activate only during your upkeep.",
+                    ActivationTimingRestriction.ONLY_DURING_YOUR_UPKEEP).withRevealsSourceFromHand());
+            harness.setHand(player1, List.of(card));
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+            assertThatThrownBy(() -> harness.activateHandAbility(player1, 0, null))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("upkeep");
+            assertThat(gd.stack).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Its own cost reduction lowers the generic mana of a hand ability that targets graveyard cards")
+        void ownCostReductionAppliesToGraveyardTargetingHandAbility() {
+            Card card = new Card();
+            card.setName("Test Grave Faerie");
+            card.setType(CardType.CREATURE);
+            card.setManaCost("{1}");
+            card.setColor(CardColor.BLACK);
+            card.setPower(1);
+            card.setToughness(1);
+            card.addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(false, "{3}{B}",
+                    List.of(new ReduceActivationCostEffect(new Fixed(2)), new ExileCardsFromGraveyardEffect(2, 0)),
+                    "{3}{B}, Discard this card: Exile up to two target cards from graveyards. This ability costs {2}"
+                            + " less to activate."));
+            Card target = sorceryCard("Test Buried Ritual");
+            harness.setHand(player1, List.of(card));
+            harness.setGraveyard(player2, List.of(target));
+            harness.addMana(player1, ManaColor.BLACK, 1);
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+            harness.activateHandAbilityWithGraveyardTargets(player1, 0, List.of(target.getId()));
+
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+            harness.assertInGraveyard(player1, "Test Grave Faerie");
+            harness.passBothPriorities();
+            assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
         }
 
         @Test

@@ -98,6 +98,7 @@ import com.github.laxika.magicalvibes.model.effect.MayTapLandsYouDontControlForS
 import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
+import com.github.laxika.magicalvibes.service.ability.ActivationSources;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.GameOutcomeService;
 import com.github.laxika.magicalvibes.service.effect.WaterbendPaymentService;
@@ -340,6 +341,9 @@ public class ResolutionCostPaymentService {
     private AbilityActivationService abilityActivationService;
     @Autowired
     @Lazy
+    private ActivationSources activationSources;
+    @Autowired
+    @Lazy
     private GraveyardReturnSupport graveyardReturnSupport;
     @Autowired
     @Lazy
@@ -555,7 +559,7 @@ public class ResolutionCostPaymentService {
             }
         }
         for (Card card : gameData.playerHands.getOrDefault(playerId, List.of())) {
-            if (hasManaAbility(abilityActivationService.effectiveHandAbilities(gameData, card, playerId))) {
+            if (hasManaAbility(activationSources.handAbilities(gameData, card, playerId))) {
                 return true;
             }
         }

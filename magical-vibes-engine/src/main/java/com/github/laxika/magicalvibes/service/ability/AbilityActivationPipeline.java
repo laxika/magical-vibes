@@ -9,6 +9,8 @@ import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.ManaPayment;
+import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -21,9 +23,11 @@ import com.github.laxika.magicalvibes.model.effect.ActivationCostModifierEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.LibraryNinjutsuEffect;
+import com.github.laxika.magicalvibes.model.effect.NinjutsuEffect;
 import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsUnblockedAttackingPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
@@ -58,16 +62,18 @@ import java.util.UUID;
  * ability" abilities trigger (CR 601.2i via 602.2b). The abilities a cost's payment triggers wait until the ability is
  * on the stack, above it (CR 603.3). The stack object is built by {@link AbilityStackEntryFactory}.
  *
- * <p>Abilities of cards in graveyards (Magma Phoenix, embalm, scavenge), of a spell on the stack (Lightning Storm) and
- * library ninjutsu (Panglacial Shinobi) are activated here. A request naming a card in exile or the command zone or an
- * emblem is handed to its route in {@link AbilityActivationService} after the checks every activation asks of its
- * player (Sen Triplets, City of Solitude); the other zones have their own entry points there.
+ * <p>Abilities of cards in graveyards (Magma Phoenix, embalm, scavenge), of cards in hands (cycling, ninjutsu,
+ * forecast, channel, Elvish Spirit Guide's mana ability), of a spell on the stack (Lightning Storm) and library
+ * ninjutsu (Panglacial Shinobi) are activated here; suspending a card and discarding Circling Vultures, special
+ * actions listed among a card's hand abilities, are taken by {@link HandAbilitySteps}. A request naming a card in exile
+ * or the command zone or an emblem is handed to its route in {@link AbilityActivationService} after the checks every
+ * activation asks of its player (Sen Triplets, City of Solitude); permanents have their own entry points there.
  *
  * <p>Each cost other than mana and energy is paid through its {@link CostHandler} with the objects the request names
  * for it under {@link CostKey#ability(int)} at its position among the ability's costs ({@link ActivationCosts}); a
  * cost whose objects the request doesn't name is chosen first, asking the player when there is a choice, and the
  * answer ({@link #answerHandCardCost}, {@link #answerGraveyardCardCost}, {@link #answerPermanentCost}) makes the
- * activation again with them. Library ninjutsu's attacker is its one cost beyond mana, at position 0.
+ * activation again with them. A ninjutsu ability's attacker is its one cost beyond mana, at position 0.
  */
 @Slf4j
 @Service
@@ -78,6 +84,7 @@ public class AbilityActivationPipeline {
     private final ActivationLegality activationLegality;
     private final AbilityActivationService abilityActivationService;
     private final ActivationCosts activationCosts;
+    private final HandAbilitySteps handAbilitySteps;
     private final CastingCostService castingCostService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final PermanentRemovalService permanentRemovalService;
@@ -115,6 +122,10 @@ public class AbilityActivationPipeline {
     public void activate(GameData gameData, Player player, ActivationRequest request) {
         switch (request.source()) {
             case ActivationSource.InGraveyard ignored -> activateFromZone(gameData, player, request);
+            case ActivationSource.InHand hand -> {
+                requireOwnObject(player, hand.ownerId());
+                activateFromZone(gameData, player, request);
+            }
             case ActivationSource.OnStack ignored -> activateFromZone(gameData, player, request);
             case ActivationSource.InLibrary ignored -> activateFromZone(gameData, player, request);
             case ActivationSource.InExile exile -> {
@@ -157,20 +168,33 @@ public class AbilityActivationPipeline {
         ActivationSources.ResolvedSource source = activationSources.resolve(gameData, request.source());
         int abilityIndex = request.abilityIndex();
         ActivatedAbility listed = source.ability(abilityIndex);
+        boolean fromHand = source.zone() == Zone.HAND;
+        if (fromHand && HandAbilitySteps.isSpecialAction(listed)) {
+            handAbilitySteps.takeSpecialAction(gameData, player, source.card(), listed, request);
+            return;
+        }
         activationLegality.validate(gameData, playerId, source, listed, abilityIndex);
         ActivatedAbility ability = asActivated(gameData, source, listed, request);
         if (source.zone() == Zone.GRAVEYARD) {
             validateGraveyardTargets(gameData, playerId, source.card(), ability, request);
             abilityActivationService.validateGraveyardTimingRestrictions(gameData, playerId, ability, source.card());
+        } else if (fromHand) {
+            handAbilitySteps.validateTiming(gameData, playerId, ability);
+            if (!ability.isNinjutsuAbility()) {
+                validateHandTargets(gameData, playerId, source.card(), ability, request);
+            }
         }
 
-        List<CostEffect> costs = ActivationCosts.costsOf(ability);
+        boolean zeroRatherThanCost = paysZeroRatherThanCost(gameData, playerId, ability, request);
+        List<CostEffect> costs = zeroRatherThanCost ? List.of() : ActivationCosts.costsOf(ability);
         requireListedPayments(request, ability.isNinjutsuAbility() ? 1 : costs.size());
         CostContext costContext = CostContext.activation(gameData, player, source.card(), null);
         activationCosts.requirePayable(costContext, costs, request.x());
         int energy = energyPayment(gameData, playerId, costs, request.x());
-        String manaCost = manaCostOf(gameData, playerId, ability);
-        int costChange = totalCostChange(gameData, playerId, source, ability, manaCost, request.x());
+        String manaCost = zeroRatherThanCost ? null : ability.getManaCost();
+        int costChange = fromHand && !ability.isNinjutsuAbility()
+                ? handCostChange(gameData, playerId, source.card(), ability, manaCost, request.x())
+                : totalCostChange(gameData, playerId, source, ability, manaCost, request.x());
         boolean paysMana = manaCost != null || costChange > 0;
         if (paysMana) {
             abilityActivationService.validateManaCostForSourceCard(gameData, playerId, source.card(),
@@ -182,40 +206,105 @@ public class AbilityActivationPipeline {
         }
         List<CostObjects> costObjects = activationCosts.validate(costContext, costs, request);
         Permanent attacker = ability.isNinjutsuAbility()
-                ? libraryNinjutsuAttacker(gameData, playerId, request.payment(CostKey.ability(0))) : null;
+                ? ninjutsuAttacker(gameData, playerId, source, ability, request.payment(CostKey.ability(0))) : null;
         if (activationCosts.askDeparturesFirst(costContext, costs, costObjects, request)) {
             return;
         }
 
-        if (paysMana) {
-            abilityActivationService.payManaCostForSourceCard(gameData, playerId, source.card(),
-                    manaCost != null ? manaCost : "{0}", request.x(), costChange);
-        }
+        payMana(gameData, playerId, source.card(), paysMana ? (manaCost != null ? manaCost : "{0}") : null,
+                request.x(), costChange);
         if (ability.isUnearthAbility()) {
             gameData.playersWhoUsedMaxSpeedFreeUnearthThisTurn.add(playerId);
         }
         if (energy > 0) {
-            gameData.setPlayerEnergyCounters(playerId, gameData.playerEnergyCounters.getOrDefault(playerId, 0) - energy);
+            gameData.setPlayerEnergyCounters(playerId,
+                    gameData.playerEnergyCounters.getOrDefault(playerId, 0) - energy);
             gameLogService.append(gameData,
                     GameLog.text(player.getUsername() + " pays " + energy + " energy counter(s)."));
         }
         int xValue = activationCosts.pay(costContext, costs, request.x(), costObjects);
-        UUID attackTargetId = null;
-        if (attacker != null) {
-            int stackBefore = gameData.stack.size();
-            attackTargetId = attacker.getAttackTarget();
-            permanentRemovalService.removePermanentToLibraryShuffled(gameData, attacker);
-            AbilityActivationService.deferActivatedAbilityCostTriggers(gameData, stackBefore);
-        }
+        UUID attackTargetId = attacker != null ? returnNinjutsuAttacker(gameData, source, attacker) : null;
+        int stackBeforeSourceCost = gameData.stack.size();
+        boolean discarded = fromHand && handAbilitySteps.paySourceCost(gameData, player, source.card(), ability);
+        AbilityActivationService.deferActivatedAbilityCostTriggers(gameData, stackBeforeSourceCost);
         activationLegality.recordUse(gameData, source, listed, abilityIndex);
 
-        if (AbilityActivationService.isManaAbility(ability) && source.zone() == Zone.GRAVEYARD) {
+        if (AbilityActivationService.isManaAbility(ability) && (source.zone() == Zone.GRAVEYARD || fromHand)) {
             resolveManaAbilityNow(gameData, player, source, ability, xValue);
             return;
         }
         StackEntry entry = AbilityStackEntryFactory.create(gameData, source, playerId, ability,
                 resolutionEffects(ability, attackTargetId), request, xValue);
         putOnStack(gameData, player, source, ability, entry);
+        if (fromHand) {
+            handAbilitySteps.afterActivated(gameData, playerId, source.card(), ability, request, xValue, discarded);
+        }
+    }
+
+    /**
+     * Whether {@code playerId} pays {0} rather than {@code ability}'s whole cost, every part of it but the card itself
+     * (an alternative cost an effect provides, CR 601.2f via 602.2b): Kolaghan's sorcery-speed unearth, or the first cycling each turn under Gavi, Nest Warden
+     * ("Cycling [cost]" means "[cost], Discard this card", CR 702.29a). An X can't be paid then.
+     */
+    private boolean paysZeroRatherThanCost(GameData gameData, UUID playerId, ActivatedAbility ability,
+                                           ActivationRequest request) {
+        if (!(ability.isUnearthAbility() || ability.isCyclingAbility())
+                || !castingCostService.paysZeroRatherThanAbilityCost(gameData, playerId, ability)) {
+            return false;
+        }
+        if (ability.isCyclingAbility() && request.x() > 0) {
+            throw new IllegalStateException("A cycling cost replaced with {0} can't be paid with X");
+        }
+        return true;
+    }
+
+    /**
+     * Pays {@code manaCost} and {@code costChange} more generic mana for an ability of {@code card} ({@code null}
+     * when nothing is paid), recording whether mana from a Treasure was spent on it.
+     */
+    private void payMana(GameData gameData, UUID playerId, Card card, String manaCost, int xValue, int costChange) {
+        boolean treasureMana = false;
+        if (manaCost != null) {
+            ManaPayment spent = gameData.playerManaPools.get(playerId).recordSpending(() ->
+                    abilityActivationService.payManaCostForSourceCard(gameData, playerId, card, manaCost, xValue,
+                            costChange));
+            treasureMana = spent.count(ManaSourceTrait.TREASURE) > 0;
+        }
+        gameData.abilityActivationUsedTreasureMana.put(card.getId(), treasureMana);
+    }
+
+    /**
+     * Checks the targets {@code request} announces for {@code ability} of {@code card}, a card in its owner's hand,
+     * before any cost is paid (CR 601.2c via 602.2b): the cards in graveyards it targets
+     * ({@link ActivationRequest#targetIds()} with {@link Zone#GRAVEYARD}), the group of targets it announces, X
+     * targets, or its one target, a spell on the stack among them. A card discarded for its own cost was a card in a
+     * hand when the targets were chosen, so it is never one of them.
+     */
+    private void validateHandTargets(GameData gameData, UUID playerId, Card card, ActivatedAbility ability,
+                                     ActivationRequest request) {
+        List<CardEffect> effects = ability.getEffects();
+        if (request.targetZone() == Zone.GRAVEYARD) {
+            targetLegalityService.validateMultiTargetGraveyardAbility(gameData, playerId, effects,
+                    request.targetIds(), card.getId(), request.x(), ability.getMultiTargetConstraint(),
+                    ability.getGainLink());
+            return;
+        }
+        if (!request.targetIds().isEmpty()) {
+            targetLegalityService.validateMultiTargetAbility(gameData, playerId, ability, request.targetIds(), card,
+                    request.x(), effects);
+        } else if (ability.isExactXTargets()) {
+            targetLegalityService.validateMultiTargetAbility(gameData, playerId, ability,
+                    request.targetId() != null ? List.of(request.targetId()) : List.of(), card, request.x(), effects);
+        } else {
+            targetLegalityService.validateActivatedAbilityTargeting(gameData, playerId, ability, effects,
+                    request.targetId(), null, card, request.x());
+        }
+        // "Counter target spell or ability" (Nimble Obstructionist's cycling) with no target announced is the legal
+        // choice of none for an ability that may target nothing (CR 601.2c).
+        if (ability.isNeedsSpellTarget() && request.targetId() != null) {
+            targetLegalityService.validateSpellTargetOnStack(gameData, request.targetId(), ability.getTargetFilter(),
+                    playerId);
+        }
     }
 
     /**
@@ -288,21 +377,9 @@ public class AbilityActivationPipeline {
     }
 
     /**
-     * The mana cost {@code ability} is activated for, or {@code null} when it has none: an unearth ability whose cost a
-     * player may pay {0} rather than (Kolaghan's sorcery-speed unearth) has none.
-     */
-    private String manaCostOf(GameData gameData, UUID playerId, ActivatedAbility ability) {
-        if (ability.isUnearthAbility() && castingCostService.paysZeroRatherThanAbilityCost(gameData, playerId,
-                ability)) {
-            return null;
-        }
-        return ability.getManaCost();
-    }
-
-    /**
-     * Resolves {@code ability}, a mana ability of a card in a graveyard (Jack-o'-Lantern), as soon as its costs are
-     * paid, without using the stack (CR 605.3b). The abilities its costs and its activation trigger wait until a
-     * player would next receive priority (CR 603.3).
+     * Resolves {@code ability}, a mana ability of a card in a graveyard (Jack-o'-Lantern) or a hand (Elvish Spirit
+     * Guide), as soon as its costs are paid, without using the stack (CR 605.3b). The abilities its costs and its
+     * activation trigger wait until a player would next receive priority (CR 603.3).
      */
     private void resolveManaAbilityNow(GameData gameData, Player player, ActivationSources.ResolvedSource source,
                                        ActivatedAbility ability, int xValue) {
@@ -310,7 +387,11 @@ public class AbilityActivationPipeline {
         gameData.pendingActivatedAbilityCostTriggers.clear();
         abilityActivationService.emitManaAbilityActivatedOffBattlefield(gameData, player.getId(), source.card(),
                 ability, ability.getEffects(), xValue, source.zone());
-        abilityActivationService.resolveGraveyardManaAbility(gameData, player, source.card(), ability, xValue);
+        abilityActivationService.resolveCardManaAbility(gameData, player, source.card(), ability, xValue);
+        if (source.zone() == Zone.HAND && ability.isExilesSourceFromHand()) {
+            gameLogService.append(gameData, GameLog.textCardText(
+                    player.getUsername() + " exiles ", source.card(), " from their hand for mana."));
+        }
     }
 
     /**
@@ -389,6 +470,12 @@ public class AbilityActivationPipeline {
         if (source.source() instanceof ActivationSource.InLibrary) {
             gameLogService.append(gameData, GameLog.textCardText(
                     player.getUsername() + " activates library ninjutsu on ", card, "."));
+        } else if (ability.isNinjutsuAbility()) {
+            gameLogService.append(gameData, GameLog.textCardText(
+                    player.getUsername() + " activates ninjutsu on ", card, "."));
+        } else if (source.zone() == Zone.HAND) {
+            gameLogService.append(gameData, GameLog.textCardText(
+                    player.getUsername() + " activates ", card, "'s ability from their hand."));
         } else {
             gameLogService.append(gameData, GameLog.textCardText(
                     player.getUsername() + " activates ", card, "'s ability from the " + zoneName(source) + "."));
@@ -436,6 +523,43 @@ public class AbilityActivationPipeline {
         return change;
     }
 
+    /**
+     * The total cost's change from the activation cost of {@code ability} of {@code card}, a card in a hand (CR
+     * 601.2f): less a cycling reduction (no more than the generic mana {@code manaCost} has), plus the activation
+     * taxes, less the reductions of activated abilities' costs (leaving at least one mana where a reduction says so)
+     * and the ability's own cost modifiers. A tax and a reduction are judged against the card as though it were a
+     * permanent, as the routes that build a stand-in judge them.
+     *
+     * @param manaCost the mana cost paid, or {@code null} when {0} is paid rather than the ability's cost
+     */
+    private int handCostChange(GameData gameData, UUID playerId, Card card, ActivatedAbility ability,
+                               String manaCost, int xValue) {
+        ManaCost printed = new ManaCost(ability.getManaCost() == null ? "{0}" : ability.getManaCost());
+        int generic = printed.getGenericCost() + xValue * printed.getXSymbolCount();
+        int change = manaCost != null && ability.isCyclingAbility()
+                ? -Math.min(castingCostService.getCyclingAbilityCostReduction(gameData, playerId),
+                new ManaCost(manaCost).getGenericCost())
+                : 0;
+        Permanent standIn = new Permanent(card);
+        change += castingCostService.getActivatedAbilityActivationTax(gameData, playerId, standIn, ability,
+                AbilityActivationService.isManaAbility(ability));
+        int total = printed.getManaValue() + xValue * printed.getXSymbolCount();
+        int reduction = castingCostService.getActivatedAbilityCostReduction(gameData, playerId, standIn, ability,
+                null, List.of(), Math.max(0, total + change - 1));
+        change -= Math.min(reduction, Math.max(0, generic + change));
+        AmountContext amountContext = new AmountContext(playerId, null, null, xValue, 0, false, null, List.of(),
+                card);
+        for (CardEffect effect : ability.getEffects()) {
+            if (effect instanceof ActivationCostModifierEffect modifier && modifier.modifiesGenericCost()) {
+                int amount = amountEvaluationService.evaluate(gameData, modifier.amount(), amountContext);
+                change += modifier.reducesGenericCost()
+                        ? -Math.min(amount, Math.max(0, printed.getGenericCost() + change))
+                        : amount;
+            }
+        }
+        return change;
+    }
+
     /** Refuses a payment for a cost the ability doesn't have: one under a key other than its first {@code costs}. */
     private static void requireListedPayments(ActivationRequest request, int costs) {
         for (CostPayment payment : request.costPayments()) {
@@ -447,29 +571,55 @@ public class AbilityActivationPipeline {
     }
 
     /**
-     * The unblocked attacking creature {@code playerId} controls that {@code payment} names to pay library ninjutsu's
-     * attacker cost, shuffled into its owner's library as ninjutsu returns it to its owner's hand (CR 702.49a).
+     * The attacking creature {@code playerId} controls that {@code payment} names to pay the attacker cost of
+     * {@code ability}, a ninjutsu ability of the resolved {@code source}: an unblocked attacker (CR 702.49a), or one
+     * matching the ability's own predicate (Zareth San's unblocked attacking Rogue).
      */
-    private Permanent libraryNinjutsuAttacker(GameData gameData, UUID playerId, CostPayment payment) {
+    private Permanent ninjutsuAttacker(GameData gameData, UUID playerId, ActivationSources.ResolvedSource source,
+                                       ActivatedAbility ability, CostPayment payment) {
+        String name = source.zone() == Zone.LIBRARY ? "Library ninjutsu" : "Ninjutsu";
         payment.requireFits(Takes.ONE, Takes.NONE, Takes.NONE, Takes.NONE);
         UUID attackerId = payment.permanentId();
         if (attackerId == null) {
-            throw new IllegalStateException("Library ninjutsu requires an unblocked attacking creature to return");
+            throw new IllegalStateException(name + " requires an unblocked attacking creature to return");
         }
         Permanent attacker = gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
                 .filter(permanent -> permanent.getId().equals(attackerId))
                 .findFirst()
                 .orElse(null);
-        if (attacker == null || !predicateEvaluationService.matchesPermanentPredicate(
-                gameData, attacker, new PermanentIsUnblockedAttackingPredicate())) {
-            throw new IllegalStateException("Library ninjutsu requires an unblocked attacker you control");
+        PermanentPredicate attackerPredicate = ability.getNinjutsuAttackerPredicate() != null
+                ? ability.getNinjutsuAttackerPredicate() : new PermanentIsUnblockedAttackingPredicate();
+        if (attacker == null
+                || !predicateEvaluationService.matchesPermanentPredicate(gameData, attacker, attackerPredicate)) {
+            throw new IllegalStateException(name + " requires an unblocked attacker you control");
         }
         return attacker;
     }
 
     /**
-     * The effects of {@code ability} once its costs are paid; library ninjutsu's records the player, planeswalker or
-     * battle the returned attacker was attacking, which the card enters attacking (CR 702.49c).
+     * Pays a ninjutsu ability's attacker cost: {@code attacker} returns to its owner's hand, or is shuffled into its
+     * owner's library for library ninjutsu; the abilities that triggers wait above the ability (CR 603.3).
+     *
+     * @return the player, planeswalker or battle {@code attacker} was attacking, which the ninja enters attacking
+     *         (CR 702.49c)
+     */
+    private UUID returnNinjutsuAttacker(GameData gameData, ActivationSources.ResolvedSource source,
+                                       Permanent attacker) {
+        int stackBefore = gameData.stack.size();
+        UUID attackTargetId = attacker.getAttackTarget();
+        if (source.zone() == Zone.LIBRARY) {
+            permanentRemovalService.removePermanentToLibraryShuffled(gameData, attacker);
+        } else {
+            permanentRemovalService.removePermanentToHand(gameData, attacker);
+            gameLogService.append(gameData, GameLog.cardThen(attacker.getCard(), " is returned to its owner's hand."));
+        }
+        AbilityActivationService.deferActivatedAbilityCostTriggers(gameData, stackBefore);
+        return attackTargetId;
+    }
+
+    /**
+     * The effects of {@code ability} once its costs are paid; ninjutsu's records the player, planeswalker or battle the
+     * returned attacker was attacking, which the card enters attacking (CR 702.49c).
      */
     private static List<CardEffect> resolutionEffects(ActivatedAbility ability, UUID attackTargetId) {
         List<CardEffect> effects = AbilityStackEntryFactory.resolutionEffects(ability);
@@ -477,9 +627,12 @@ public class AbilityActivationPipeline {
             return effects;
         }
         return effects.stream()
-                .map(effect -> effect instanceof LibraryNinjutsuEffect libraryNinjutsu
-                        ? new LibraryNinjutsuEffect(libraryNinjutsu.manaCost(), attackTargetId)
-                        : effect)
+                .map(effect -> switch (effect) {
+                    case LibraryNinjutsuEffect libraryNinjutsu ->
+                            new LibraryNinjutsuEffect(libraryNinjutsu.manaCost(), attackTargetId);
+                    case NinjutsuEffect ignored -> new NinjutsuEffect(attackTargetId);
+                    default -> effect;
+                })
                 .toList();
     }
 

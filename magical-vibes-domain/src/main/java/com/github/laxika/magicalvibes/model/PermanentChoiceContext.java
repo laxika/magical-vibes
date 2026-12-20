@@ -1600,26 +1600,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
      */
     record PendingActivationCostChoice(UUID activatingPlayerId) implements PermanentChoiceContext {}
 
-    record HandAbilityCostChoice(UUID activatingPlayerId,
-                                 Card handCard,
-                                 ActivatedAbility ability,
-                                 Integer abilityIndex,
-                                 Integer xValue,
-                                 UUID targetId,
-                                 Zone targetZone,
-                                 CardEffect costEffect,
-                                 int remaining,
-                                 List<UUID> chosenSoFar,
-                                 int stackSizeBeforeCosts) implements PermanentChoiceContext {
-
-        public HandAbilityCostChoice(UUID activatingPlayerId, Card handCard, ActivatedAbility ability,
-                                     Integer abilityIndex, Integer xValue, UUID targetId, Zone targetZone,
-                                     CardEffect costEffect, int remaining, int stackSizeBeforeCosts) {
-            this(activatingPlayerId, handCard, ability, abilityIndex, xValue, targetId, targetZone,
-                    costEffect, remaining, List.of(), stackSizeBeforeCosts);
-        }
-    }
-
     /**
      * Spell-cast trigger that needs to target a card in a graveyard (e.g. Teshar, Ancestor's Apostle).
      * {@code graveyardOwnerId} narrows the searched graveyards to a single player — "target creature

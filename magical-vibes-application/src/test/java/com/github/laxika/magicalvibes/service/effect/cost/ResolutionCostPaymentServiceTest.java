@@ -34,6 +34,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.GetPoisonCountersCost;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
+import com.github.laxika.magicalvibes.service.ability.ActivationSources;
 import org.junit.jupiter.api.Nested;
 import com.github.laxika.magicalvibes.model.effect.LandDropCost;
 import com.github.laxika.magicalvibes.model.effect.MillControllerCost;
@@ -90,6 +91,7 @@ class ResolutionCostPaymentServiceTest {
     @Mock private GameQueryService gameQueryService;
     @Mock private LifeSupport lifeSupport;
     @Mock private AbilityActivationService abilityActivationService;
+    @Mock private ActivationSources activationSources;
 
     private ResolutionCostPaymentService service;
     private GameData gd;
@@ -254,6 +256,7 @@ class ResolutionCostPaymentServiceTest {
         @BeforeEach
         void withAbilityLookups() {
             ReflectionTestUtils.setField(service, "abilityActivationService", abilityActivationService);
+            ReflectionTestUtils.setField(service, "activationSources", activationSources);
             gd.playerBattlefields.put(payerId, new ArrayList<>());
             gd.playerHands.put(payerId, new ArrayList<>());
         }
@@ -303,7 +306,7 @@ class ResolutionCostPaymentServiceTest {
         void handManaAbilityIsASource() {
             Card guide = new ElvishSpiritGuide();
             gd.playerHands.get(payerId).add(guide);
-            when(abilityActivationService.effectiveHandAbilities(gd, guide, payerId))
+            when(activationSources.handAbilities(gd, guide, payerId))
                     .thenReturn(guide.getActivatedAbilities(Zone.HAND));
 
             assertThat(service.couldPossiblyPay(gd, payerId, new PayManaCost("{1}"), null)).isTrue();

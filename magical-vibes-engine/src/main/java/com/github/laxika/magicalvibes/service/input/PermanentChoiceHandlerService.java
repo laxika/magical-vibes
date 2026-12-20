@@ -262,8 +262,6 @@ public class PermanentChoiceHandlerService {
             case GameData.ActivationReplay activationReplay -> payAgainAfterDeathReplacements(gameData,
                     () -> abilityActivationPipelineProvider.getObject().activate(
                             gameData, activationReplay.player(), activationReplay.request()));
-            case GameData.HandAbilityCostReplay handReplay -> payAgainAfterDeathReplacements(gameData,
-                    () -> abilityActivationService.completeHandAbilityAfterCostSacrificeAnswers(gameData, handReplay));
             case GameData.SpellCastReplay castReplay -> payAgainAfterDeathReplacements(gameData,
                     () -> spellCastingServiceProvider.getObject()
                             .completeCastAfterCostSacrificeAnswers(gameData, castReplay));
@@ -279,8 +277,6 @@ public class PermanentChoiceHandlerService {
                     () -> abilityActivationService.activateManaAbilityAgainAfterLifeCostAnswers(gameData, manaReplay));
             case GameData.ActivationRequestReplay requestReplay -> payAgainAfterDeathReplacements(gameData,
                     () -> abilityActivationService.activateAgainAfterLifeCostAnswers(gameData, requestReplay));
-            case GameData.HandAbilityActivationReplay handReplay -> payAgainAfterDeathReplacements(gameData,
-                    () -> abilityActivationService.activateHandAbilityAfterLifeCostAnswers(gameData, handReplay));
             case GameData.AttackDeclarationReplay attackReplay -> payAgainAfterDeathReplacements(gameData,
                     () -> combatAttackServiceProvider.getObject()
                             .completeAttackAfterLifeCostAnswers(gameData, attackReplay));
@@ -493,8 +489,6 @@ public class PermanentChoiceHandlerService {
             abilityActivationService.handleSoleOpponentChosenTarget(gameData, player, permanentId, opponentTarget);
         } else if (context instanceof PermanentChoiceContext.PendingActivationCostChoice) {
             abilityActivationPipelineProvider.getObject().answerPermanentCost(gameData, player, permanentId);
-        } else if (context instanceof PermanentChoiceContext.HandAbilityCostChoice handCostChoice) {
-            battlefieldHandler.handleHandAbilityCostChoice(gameData, player, permanentId, handCostChoice);
         } else if (context instanceof PermanentChoiceContext.ConniveOrderChoice conniveOrder) {
             drawDiscardAndConniveEffectHandler.completeOrderChoice(gameData, permanentId, conniveOrder);
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);

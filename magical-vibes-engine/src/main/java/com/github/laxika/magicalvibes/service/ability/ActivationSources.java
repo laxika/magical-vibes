@@ -27,8 +27,9 @@ import java.util.UUID;
  * activated from. A source that is no longer where the request says is refused.
  *
  * <p>Sources resolved here: a card in its owner's graveyard (its {@link Zone#GRAVEYARD} abilities and those granted to
- * it), a spell on the stack (its {@link Zone#STACK} abilities) and a card in its owner's library (its library
- * ninjutsu). The other zones are activated through their own routes in {@link AbilityActivationService}.
+ * it), a card in its owner's hand (its {@link Zone#HAND} abilities and those granted to it), a spell on the stack (its
+ * {@link Zone#STACK} abilities) and a card in its owner's library (its library ninjutsu). The other zones are
+ * activated through their own routes in {@link AbilityActivationService}.
  */
 @Service
 public class ActivationSources {
@@ -66,6 +67,9 @@ public class ActivationSources {
             if (abilities.isEmpty() && zone() == Zone.GRAVEYARD) {
                 throw new IllegalStateException("Card has no graveyard activated ability");
             }
+            if (abilities.isEmpty() && zone() == Zone.HAND) {
+                throw new IllegalStateException("Card has no hand-activated ability");
+            }
             if (abilityIndex < 0 || abilityIndex >= abilities.size()) {
                 throw new IllegalStateException("Invalid ability index");
             }
@@ -82,6 +86,7 @@ public class ActivationSources {
     public ResolvedSource resolve(GameData gameData, ActivationSource source) {
         return find(gameData, source).orElseThrow(() -> new IllegalStateException(switch (source) {
             case ActivationSource.InGraveyard ignored -> "That card is no longer in the graveyard";
+            case ActivationSource.InHand ignored -> "That card is no longer in its owner's hand";
             case ActivationSource.OnStack ignored -> "That spell is no longer on the stack";
             case ActivationSource.InLibrary ignored -> "That card is no longer in the library";
             default -> "That card is no longer there";
@@ -96,6 +101,7 @@ public class ActivationSources {
     public Optional<ResolvedSource> find(GameData gameData, ActivationSource source) {
         return switch (source) {
             case ActivationSource.InGraveyard inGraveyard -> findGraveyardCard(gameData, inGraveyard);
+            case ActivationSource.InHand inHand -> findHandCard(gameData, inHand);
             case ActivationSource.OnStack onStack -> findSpell(gameData, onStack);
             case ActivationSource.InLibrary inLibrary -> findLibraryCard(gameData, inLibrary);
             default -> throw new IllegalStateException(
@@ -126,6 +132,40 @@ public class ActivationSources {
         List<ActivatedAbility> abilities = new ArrayList<>(card.getActivatedAbilities(Zone.GRAVEYARD));
         abilities.addAll(gameQueryService.computeGrantedGraveyardAbilitiesForOwnedCard(gameData, ownerId, card));
         return abilities;
+    }
+
+    private Optional<ResolvedSource> findHandCard(GameData gameData, ActivationSource.InHand source) {
+        return gameData.playerHands.getOrDefault(source.ownerId(), List.of()).stream()
+                .filter(candidate -> candidate.getId().equals(source.cardId()))
+                .findFirst()
+                .map(card -> new ResolvedSource(source, card, null, null, source.ownerId(), source.ownerId(),
+                        ActivationUseKey.ofCard(gameData, card.getId(), Zone.HAND),
+                        handAbilities(gameData, card, source.ownerId())));
+    }
+
+    /**
+     * The activated abilities {@code card} has in {@code ownerId}'s hand, as the client lists them: its own hand
+     * abilities (cycling, ninjutsu, forecast, suspend), then those static effects on the battlefield grant it.
+     */
+    public List<ActivatedAbility> handAbilities(GameData gameData, Card card, UUID ownerId) {
+        List<ActivatedAbility> abilities = new ArrayList<>(card.getActivatedAbilities(Zone.HAND));
+        abilities.addAll(gameQueryService.computeGrantedHandAbilitiesForOwnedCard(gameData, ownerId, card));
+        return abilities;
+    }
+
+    /**
+     * The ability at {@code abilityIndex} ({@code null} for the first) of the card at {@code handCardIndex} of
+     * {@code playerId}'s hand, or nothing when there is no such card or ability.
+     */
+    public Optional<ActivatedAbility> handAbilityAt(GameData gameData, UUID playerId, int handCardIndex,
+                                                    Integer abilityIndex) {
+        List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
+        if (handCardIndex < 0 || handCardIndex >= hand.size()) {
+            return Optional.empty();
+        }
+        List<ActivatedAbility> abilities = handAbilities(gameData, hand.get(handCardIndex), playerId);
+        int index = abilityIndex != null ? abilityIndex : 0;
+        return index >= 0 && index < abilities.size() ? Optional.of(abilities.get(index)) : Optional.empty();
     }
 
     /**

@@ -46,7 +46,7 @@ public class ActivationLegality {
         if (!mayActivate(playerId, source, ability)) {
             throw new IllegalStateException("You cannot activate that ability");
         }
-        throwIfRefused(zoneLockRefusal(gameData, source));
+        throwIfRefused(zoneLockRefusal(gameData, source, ability));
         validateNotProhibited(gameData, playerId, source.card(), ability);
         validateLimits(gameData, playerId, source.useKey(), source.card(), source.zone(), source.abilities(), ability,
                 abilityIndex);
@@ -62,17 +62,23 @@ public class ActivationLegality {
         if (!mayActivate(playerId, source, ability)) {
             return GameText.plain("You cannot activate that ability");
         }
-        GameText refusal = zoneLockRefusal(gameData, source);
+        GameText refusal = zoneLockRefusal(gameData, source, ability);
         return refusal != null ? refusal : prohibitionRefusal(gameData, playerId, source.card(), ability);
     }
 
     /**
-     * Ashes of the Abhorrent: a lock on the abilities of every card in a zone, which a card's abilities there meet
-     * whoever activates them (CR 602.5). {@code null} when none applies to the zone of {@code source}.
+     * A lock on the abilities of every card in a zone, which a card's abilities there meet whoever activates them
+     * (CR 602.5): Ashes of the Abhorrent on graveyard abilities, and "players can't cycle cards" on cycling abilities
+     * of cards in hands. {@code null} when none applies to {@code ability} of {@code source}.
      */
-    private GameText zoneLockRefusal(GameData gameData, ActivationSources.ResolvedSource source) {
+    private GameText zoneLockRefusal(GameData gameData, ActivationSources.ResolvedSource source,
+                                     ActivatedAbility ability) {
         if (source.zone() == Zone.GRAVEYARD && !gameQueryService.canPlayersActivateGraveyardAbilities(gameData)) {
             return GameText.plain("Abilities of cards in graveyards can't be activated");
+        }
+        if (source.zone() == Zone.HAND && ability.isCyclingAbility()
+                && !gameQueryService.canPlayersCycleCards(gameData)) {
+            return GameText.plain("Players can't cycle cards");
         }
         return null;
     }

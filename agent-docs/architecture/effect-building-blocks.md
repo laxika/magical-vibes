@@ -528,7 +528,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   the per-creature untap of Magnetic Mountain); a life payment answering a prompt asks a Lich's Duel Mastery sacrifice's death
   replacements first (`Payment.replay`: the X chosen while paying is completed again through an `InteractionAnswerReplay`); static `canPayLife(GameQueryService, gd, player, amount)` is the one resolution-time life check (CR 119.4, 119.8). A mana
   ability that works from the hand may be activated while a may-pay mana prompt is open (`GameService.activateHandAbility`,
-  `AbilityActivationService.isHandManaAbilityAt`, CR 605.3a).
+  `ActivationSources.handAbilityAt`, CR 605.3a).
 - Ransom cost types (`model/effect`): `AnyOfCost(List<CostEffect>)` / `AnyOfCost.of(a, b[, c])` (at least two alternatives, none nested;
   payable while any is, CR 118.3; run U7a: also an additional cast cost, `addCastingCost(AnyOfCost.of(...))` of standalone cast costs,
   the alternative read from the request field it consumes by `AdditionalSpellCostService.chosenAlternative` (none: mana, else life;

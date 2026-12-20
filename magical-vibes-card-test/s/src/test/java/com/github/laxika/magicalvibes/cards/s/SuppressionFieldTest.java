@@ -8,6 +8,7 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.e.Entomb;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LightningStorm;
+import com.github.laxika.magicalvibes.cards.n.NinjaOfTheDeepHours;
 import com.github.laxika.magicalvibes.cards.p.PanglacialShinobi;
 import com.github.laxika.magicalvibes.cards.t.TorrentElemental;
 import com.github.laxika.magicalvibes.model.Card;
@@ -27,7 +28,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({SuppressionField.class, BorosGuildmage.class, BorosSignet.class, Brainspoil.class,
         FiremaneAngel.class, Forest.class, LightningStorm.class, TorrentElemental.class, Entomb.class,
-        GrizzlyBears.class, PanglacialShinobi.class})
+        GrizzlyBears.class, PanglacialShinobi.class, NinjaOfTheDeepHours.class})
 class SuppressionFieldTest extends BaseCardTest {
 
     @Test
@@ -145,6 +146,48 @@ class SuppressionFieldTest extends BaseCardTest {
                 .hasMessageContaining("Not enough mana");
         harness.assertOnBattlefield(player1, "Grizzly Bears");
         assertThat(gd.stack).noneMatch(entry -> entry.getCard().getName().equals("Panglacial Shinobi"));
+    }
+
+    @Test
+    @DisplayName("Taxes ninjutsu from the hand")
+    void taxesNinjutsu() {
+        Permanent attacker = attackUnblockedUnderSuppressionField();
+        harness.addMana(player1, ManaColor.COLORLESS, 3);
+
+        harness.activateHandAbility(player1, 0, attacker.getId());
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        harness.assertInHand(player1, "Grizzly Bears");
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getName().equals("Ninja of the Deep Hours"));
+    }
+
+    @Test
+    @DisplayName("Ninjutsu without the tax's mana is refused and keeps its attacker")
+    void ninjutsuWithoutTheTaxIsRefused() {
+        Permanent attacker = attackUnblockedUnderSuppressionField();
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> harness.activateHandAbility(player1, 0, attacker.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Not enough mana");
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);
+    }
+
+    /**
+     * Attacks with a Grizzly Bears that isn't blocked, under an opponent's Suppression Field, with Ninja of the Deep
+     * Hours (ninjutsu {1}{U}) in hand and {U} to pay with.
+     */
+    private Permanent attackUnblockedUnderSuppressionField() {
+        Permanent attacker = addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player2, new GrizzlyBears());
+        declareAttackers(List.of(0));
+        harness.addToBattlefield(player2, new SuppressionField());
+        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
+        harness.clearPriorityPassed();
+        harness.setHand(player1, List.of(new NinjaOfTheDeepHours()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        return attacker;
     }
 
     /**

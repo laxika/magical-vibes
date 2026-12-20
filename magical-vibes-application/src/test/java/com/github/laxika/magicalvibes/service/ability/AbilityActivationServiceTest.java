@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.model.rules.RulesEvent;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
-import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.GameLog;
 
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
@@ -47,7 +46,6 @@ import com.github.laxika.magicalvibes.model.effect.MillControllerCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.CardsInHand;
-import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveOneOrMoreCountersFromControlledPermanentsCost;
@@ -1009,73 +1007,6 @@ class AbilityActivationServiceTest {
                     org.mockito.ArgumentMatchers.anyList(), org.mockito.ArgumentMatchers.anyList(),
                     org.mockito.ArgumentMatchers.<Card>isNull(), org.mockito.ArgumentMatchers.<Card>isNull(),
                     org.mockito.ArgumentMatchers.anyList());
-        }
-    }
-
-    @Nested
-    @DisplayName("activateHandAbility — graveyard targets")
-    class ActivateHandAbilityGraveyardTargets {
-
-        @Test
-        @DisplayName("Applies dynamic cost reductions before paying a graveyard-targeted hand ability")
-        void appliesDynamicCostReduction() {
-            Card source = new Card();
-            source.setName("Graveyard Target Hand Ability");
-            source.addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(
-                    false,
-                    "{3}{B}",
-                    List.of(new ReduceActivationCostEffect(new Fixed(2)), new DrawCardEffect()),
-                    "{3}{B}: Draw a card."));
-            gameData.playerHands.get(player1Id).add(source);
-            gameData.playerManaPools.get(player1Id).add(ManaColor.BLACK, 1);
-            gameData.playerManaPools.get(player1Id).add(ManaColor.COLORLESS, 1);
-
-            when(amountEvaluationService.evaluate(eq(gameData), any(), any())).thenReturn(2);
-
-            service.activateHandAbilityWithGraveyardTargets(
-                    gameData, player1, 0, 0, List.of(UUID.randomUUID()));
-
-            assertThat(gameData.playerManaPools.get(player1Id).getTotal()).isZero();
-            assertThat(gameData.stack).hasSize(1);
-        }
-    }
-
-    @Nested
-    @DisplayName("activateHandAbility — timing restrictions")
-    class ActivateHandAbilityTimingRestrictions {
-
-        @Test
-        @DisplayName("ONLY_DURING_YOUR_UPKEEP: wrong step throws")
-        void upkeepOnlyWrongStepThrows() {
-            Card card = createGenericArtifact("Test Hand Artifact");
-            card.addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(
-                    false, null, List.of(PutCountersEffect.onSelf(CounterType.CHARGE)),
-                    "Test hand ability", ActivationTimingRestriction.ONLY_DURING_YOUR_UPKEEP));
-            gameData.playerHands.get(player1Id).add(card);
-
-            gameData.activePlayerId = player1Id;
-            gameData.currentStep = TurnStep.PRECOMBAT_MAIN;
-
-            assertThatThrownBy(() -> service.activateHandAbility(gameData, player1, 0, 0, null))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("upkeep");
-        }
-
-        @Test
-        @DisplayName("ONLY_DURING_YOUR_UPKEEP: opponent's upkeep throws")
-        void upkeepOnlyOpponentTurnThrows() {
-            Card card = createGenericArtifact("Test Hand Artifact");
-            card.addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(
-                    false, null, List.of(PutCountersEffect.onSelf(CounterType.CHARGE)),
-                    "Test hand ability", ActivationTimingRestriction.ONLY_DURING_YOUR_UPKEEP));
-            gameData.playerHands.get(player1Id).add(card);
-
-            gameData.activePlayerId = player2Id;
-            gameData.currentStep = TurnStep.UPKEEP;
-
-            assertThatThrownBy(() -> service.activateHandAbility(gameData, player1, 0, 0, null))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("upkeep");
         }
     }
 

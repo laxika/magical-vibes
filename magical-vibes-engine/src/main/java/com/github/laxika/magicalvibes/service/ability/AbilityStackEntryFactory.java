@@ -45,7 +45,8 @@ final class AbilityStackEntryFactory {
      * {@code request} asks with the X {@code xValue}, resolving {@code effects}. An ability of a spell targets that
      * spell (the spell is the object its effects change). An ability of a card in a graveyard keeps that card's stay
      * there, for its effects to find it (CR 400.7), and its targets as announced: a group of permanents or players, the
-     * cards in graveyards it targets, a spell, or one permanent or player.
+     * cards in graveyards it targets, a spell, or one permanent or player. An ability of a card in a hand has its
+     * targets as announced too, except a cycling ability whose targets belong to its "when you cycle" trigger.
      */
     static StackEntry create(GameData gameData, ActivationSources.ResolvedSource source, UUID controllerId,
                              ActivatedAbility ability, List<CardEffect> effects, ActivationRequest request,
@@ -62,6 +63,8 @@ final class AbilityStackEntryFactory {
                 abilityEntry.setTargetFilter(ability.getTargetFilter());
                 yield abilityEntry;
             }
+            case ActivationSource.InHand ignored -> handEntry(gameData, card, controllerId, ability, effects, request,
+                    xValue);
             case ActivationSource.InLibrary ignored -> entry(card, controllerId,
                     card.getName() + "'s library ninjutsu ability", effects, null, null);
             default -> throw new IllegalStateException(
@@ -109,6 +112,36 @@ final class AbilityStackEntryFactory {
         entry.setTargetFilter(ability.getTargetFilter());
         if (targetGroup) {
             configureTargets(entry, ability, request.targetIds());
+        }
+        return entry;
+    }
+
+    private static StackEntry handEntry(GameData gameData, Card card, UUID controllerId, ActivatedAbility ability,
+                                        List<CardEffect> effects, ActivationRequest request, int xValue) {
+        if (ability.isNinjutsuAbility()) {
+            return entry(card, controllerId, card.getName() + "'s ninjutsu ability", effects, null, null);
+        }
+        String description = card.getName() + "'s ability";
+        StackEntry entry;
+        if (request.targetZone() == Zone.GRAVEYARD) {
+            entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, card, controllerId, description,
+                    new ArrayList<>(effects), xValue, null, null, Map.of(), Zone.GRAVEYARD,
+                    new ArrayList<>(request.targetIds()), List.of());
+        } else {
+            // A cycling ability's announced targets are its "when you cycle" trigger's (LibraryEvent.Cycled).
+            boolean ownTargets = !ability.isCyclingTriggerTargets();
+            List<UUID> targetIds = ownTargets && !request.targetIds().isEmpty() ? request.targetIds() : null;
+            entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, card, controllerId, description,
+                    new ArrayList<>(effects), xValue, ownTargets ? request.targetId() : null, null, Map.of(),
+                    ability.isNeedsSpellTarget() ? Zone.STACK : null, List.of(),
+                    targetIds != null ? new ArrayList<>(targetIds) : List.of());
+            if (ownTargets) {
+                configureTargets(entry, ability, targetIds);
+            }
+        }
+        entry.setCyclingAbility(ability.isCyclingAbility());
+        if (ability.isSourceStaysInHand()) {
+            entry.setSourceHandEntryVersion(gameData.handEntryVersions.getOrDefault(card.getId(), 0L));
         }
         return entry;
     }

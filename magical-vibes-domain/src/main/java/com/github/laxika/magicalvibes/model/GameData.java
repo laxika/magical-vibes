@@ -2201,8 +2201,7 @@ public class GameData {
     public sealed interface DeathReplacementChoiceReplay
             permits PermanentChoiceReplay, MultiPermanentChoiceReplay, MayAnswerReplay, ListChoiceReplay,
                     ActivationCostReplay, SpellCastReplay, TurnFaceUpReplay,
-                    ActivationReplay, HandAbilityCostReplay, InteractionAnswerReplay,
-                    HandAbilityActivationReplay, AttackDeclarationReplay, BlockDeclarationReplay,
+                    ActivationReplay, InteractionAnswerReplay, AttackDeclarationReplay, BlockDeclarationReplay,
                     ActivationRequestReplay, ManaAbilityLifeCostReplay, MayPaymentReplay,
                     PlotReplay {
     }
@@ -2403,16 +2402,6 @@ public class GameData {
     }
 
     /**
-     * A hand card's activated ability stopped once its costs were validated and before any of them was paid, so that
-     * the Lich's Duel Mastery its life payment would sacrifice could have its death replacement chosen first
-     * (CR 602.2b, CR 616.1): the activation request to make again once every answer is in, the card by id.
-     */
-    public record HandAbilityActivationReplay(Player player, UUID cardId, Integer abilityIndex, UUID targetId,
-                                              Integer xValue, java.util.List<UUID> targetIds)
-            implements DeathReplacementChoiceReplay {
-    }
-
-    /**
      * An attack declaration stopped once its costs were validated and before any of them was paid, so that the Lich's
      * Duel Mastery its life payment would sacrifice could have its death replacement chosen first (CR 508.1j, CR 616.1):
      * the declaration prompt and the declared attackers, to declare again once every answer is in.
@@ -2561,19 +2550,6 @@ public class GameData {
      * activate again once every answer is in.
      */
     public record ActivationReplay(Player player, ActivationRequest request)
-            implements DeathReplacementChoiceReplay {
-    }
-
-    /**
-     * A hand card's activated ability stopped right before it sacrifices the permanents chosen for its costs, so that
-     * one of them could have its death replacement chosen first (CR 616.1, CR 601.2h): the arguments to complete the
-     * activation with once every answer is in. {@code paysSourceCost} tells whether the completion still discards or
-     * reveals the card as its cost; otherwise it keeps the card where it is. The chosen permanents stay in
-     * {@link #pendingActivationCostSacrificeIds}.
-     */
-    public record HandAbilityCostReplay(Player player, Card card, ActivatedAbility ability, int abilityIndex,
-                                        int xValue, UUID targetId, int stackSizeBeforeCosts,
-                                        java.util.List<UUID> targetIds, boolean paysSourceCost)
             implements DeathReplacementChoiceReplay {
     }
 

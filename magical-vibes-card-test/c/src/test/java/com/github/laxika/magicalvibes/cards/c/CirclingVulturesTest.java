@@ -14,7 +14,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({BenalishInfantry.class, CirclingVultures.class, Vitalize.class, SuppressionField.class})
+@CardUsed({BenalishInfantry.class, CirclingVultures.class, CityOfSolitude.class, Vitalize.class, SuppressionField.class})
 class CirclingVulturesTest extends BaseCardTest {
 
     private List<String> graveyardNames(Player player) {
@@ -117,6 +117,20 @@ class CirclingVulturesTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Discarding it is a special action, so City of Solitude doesn't stop it on an opponent's turn")
+    void cityOfSolitudeDoesNotStopTheDiscard() {
+        harness.addToBattlefield(player2, new CityOfSolitude());
+        harness.setHand(player1, List.of(new CirclingVultures()));
+        harness.forceActivePlayer(player2);
+
+        harness.activateHandAbility(player1, 0, null);
+
+        assertThat(graveyardNames(player1)).containsExactly("Circling Vultures");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Discarding it is a special action, so activation taxes don't apply")
     void discardSpecialActionIsUnaffectedByActivatedAbilityTaxes() {
         harness.addToBattlefield(player2, new SuppressionField());
         harness.setHand(player1, List.of(new CirclingVultures()));

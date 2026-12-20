@@ -3,6 +3,8 @@ package com.github.laxika.magicalvibes.cards.g;
 import com.github.laxika.magicalvibes.cards.c.Censor;
 import com.github.laxika.magicalvibes.cards.c.CounselOfTheSoratami;
 import com.github.laxika.magicalvibes.cards.d.DarksteelMutation;
+import com.github.laxika.magicalvibes.cards.e.EdgeOfAutumn;
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.r.RemoteIsle;
 import com.github.laxika.magicalvibes.cards.s.SharkTyphoon;
 import com.github.laxika.magicalvibes.cards.s.StreetWraith;
@@ -24,8 +26,26 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({GaviNestWarden.class, Censor.class, GrizzlyBears.class, CounselOfTheSoratami.class,
-        RemoteIsle.class, SharkTyphoon.class, DarksteelMutation.class, StreetWraith.class})
+        RemoteIsle.class, SharkTyphoon.class, DarksteelMutation.class, StreetWraith.class, EdgeOfAutumn.class,
+        Forest.class})
 class GaviNestWardenTest extends BaseCardTest {
+
+    @Test
+    @DisplayName("Paying {0} rather than a cycling cost of \"Sacrifice a land\" sacrifices no land")
+    void zeroReplacesACyclingCostThatIsNotMana() {
+        harness.addToBattlefield(player1, new GaviNestWarden());
+        harness.addToBattlefield(player1, new Forest());
+        harness.setHand(player1, List.of(new EdgeOfAutumn()));
+        harness.setLibrary(player1, List.of(new GrizzlyBears(), new GrizzlyBears()));
+
+        harness.activateHandAbility(player1, 0, null);
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Forest");
+        harness.assertInGraveyard(player1, "Edge of Autumn");
+        assertThat(gd.playerHands.get(player1.getId())).extracting(card -> card.getName())
+                .containsExactly("Grizzly Bears");
+    }
 
     @Test
     @DisplayName("The first card cycled each turn costs no mana, but the second does")
@@ -66,6 +86,7 @@ class GaviNestWardenTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A card cycled before Gavi enters uses up the turn's first cycle")
     void cyclingBeforeGaviEntersUsesUpTheFirstCycle() {
         harness.setHand(player1, List.of(new RemoteIsle(), new RemoteIsle()));
         harness.setLibrary(player1, List.of(new GaviNestWarden(), new GaviNestWarden()));
