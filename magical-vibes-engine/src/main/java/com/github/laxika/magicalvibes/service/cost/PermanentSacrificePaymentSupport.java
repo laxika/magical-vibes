@@ -74,7 +74,8 @@ public class PermanentSacrificePaymentSupport {
      * The payer's permanents matching {@code filter} ({@code null}: any) that they could choose to sacrifice for the
      * cost, in battlefield order, without the cost's source permanent when {@code excludeSource} ("another"). For a
      * spell or an activated ability that is every permanent no cost prohibition or "can't be sacrificed" keeps, nor
-     * one that can't be chosen, nor one already chosen for another of the activation's costs; for a resolving effect's
+     * one that can't be chosen (one chosen for another of the activation's costs is refused as the costs are checked,
+     * {@code ActivationCosts.requireDistinctSacrifices}); for a resolving effect's
      * cost the payer's permanents its controller's effects could make them sacrifice (Sigarda, Host of Herons), the
      * filter judged from the resolving entry (CR 608.2d, 701.21a).
      */

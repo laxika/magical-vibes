@@ -111,17 +111,14 @@ public class PermanentMovePaymentSupport {
 
     /**
      * Whether a permanent could be chosen for a cost, wherever it is: matching {@code filter} ({@code null}: any) as
-     * {@link #matches} reads it, not the cost's source permanent when {@code excludeSource}, allowed to be chosen, and
-     * not already chosen to be sacrificed for another of an activation's costs.
+     * {@link #matches} reads it, not the cost's source permanent when {@code excludeSource}, and allowed to be chosen.
      */
     public Predicate<Permanent> choosable(CostContext context, PermanentPredicate filter, boolean excludeSource) {
         GameData gameData = context.gameData();
         UUID sourceId = excludedSourceId(context);
         return permanent -> (!excludeSource || sourceId == null || !permanent.getId().equals(sourceId))
                 && (filter == null || matches(context, permanent, filter))
-                && !gameQueryService.cantBeChosen(gameData, permanent)
-                && (context.purpose() != CostPurpose.ACTIVATION
-                || !gameData.pendingActivationCostSacrificeIds.contains(permanent.getId()));
+                && !gameQueryService.cantBeChosen(gameData, permanent);
     }
 
     /** The ids of {@link #candidates}. */

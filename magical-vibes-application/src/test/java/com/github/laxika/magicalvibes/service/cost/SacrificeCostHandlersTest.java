@@ -4,6 +4,8 @@ import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -13,6 +15,7 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeCreaturesWithTotalPo
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentsSequenceCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSourceEquipmentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsLandPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
@@ -71,6 +74,51 @@ class SacrificeCostHandlersTest extends BaseCardTest {
     void playerOnesTurn() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+    }
+
+    @Nested
+    @DisplayName("Sacrifice the granting Equipment")
+    class SacrificeSourceEquipment {
+
+        /** An Equipment card under {@code player}'s control, attached to {@code creature}. */
+        private Permanent equipmentOn(com.github.laxika.magicalvibes.model.Player player, Permanent creature) {
+            Card card = new Card();
+            card.setName("Test Equipment");
+            card.setType(CardType.ARTIFACT);
+            card.setSubtypes(List.of(CardSubtype.EQUIPMENT));
+            Permanent equipment = harness.addToBattlefieldAndReturn(player, card);
+            equipment.setAttachedTo(creature.getId());
+            return equipment;
+        }
+
+        @Test
+        @DisplayName("Offers the payer's Equipment attached to the source and sacrifices the one named")
+        void offersAttachedEquipmentAndSacrificesIt() {
+            Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent equipment = equipmentOn(player1, bears);
+            SacrificeSourceEquipmentCost cost = new SacrificeSourceEquipmentCost();
+
+            assertThat(handler(cost).candidates(activation(bears), cost, 0).permanentIds())
+                    .containsExactly(equipment.getId());
+            pay(cost, activation(bears), 0, CostObjects.permanents(List.of(equipment.getId())));
+
+            assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(equipment);
+            assertThat(gd.playerGraveyards.get(player1.getId())).contains(equipment.getCard());
+        }
+
+        @Test
+        @DisplayName("Refuses an Equipment the payer doesn't control")
+        void refusesAnOpponentsEquipment() {
+            Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent equipment = equipmentOn(player2, bears);
+            SacrificeSourceEquipmentCost cost = new SacrificeSourceEquipmentCost();
+
+            assertThat(handler(cost).candidates(activation(bears), cost, 0).permanentIds()).isEmpty();
+            assertThatThrownBy(() -> handler(cost).validate(activation(bears), cost, 0,
+                    CostObjects.permanents(List.of(equipment.getId()))))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("You cannot sacrifice an Equipment you do not control");
+        }
     }
 
     @Nested

@@ -187,7 +187,7 @@ class AbilityActivationServiceTest {
         // The real activation costs ask the same handlers whether a cost can be paid.
         org.springframework.test.util.ReflectionTestUtils.setField(service, "activationCosts",
                 new ActivationCosts(costHandlers, null, null, playerInputService, interactionHandlerRegistry,
-                        mutationCoordinator, gameQueryService));
+                        mutationCoordinator, gameQueryService, null));
         // The real spend rules judge which restricted mana an activation may spend.
         org.springframework.test.util.ReflectionTestUtils.setField(service, "manaSpendRules",
                 new com.github.laxika.magicalvibes.service.cast.ManaSpendRules(gameQueryService,
@@ -573,7 +573,7 @@ class AbilityActivationServiceTest {
                     eq(gameData), eq(player1), eq(perm), any(), any(),
                     org.mockito.ArgumentMatchers.<PaidActivation>argThat(paid -> paid.xValue() == 0
                             && paid.targetId() == null && paid.targetZone() == null && paid.nonTargeting()
-                            && paid.discardedCardSnapshot() == null && paid.exiledCostCardSnapshot() == null));
+                            && paid.exiledCostCardSnapshot() == null));
         }
 
         @Test
@@ -656,7 +656,7 @@ class AbilityActivationServiceTest {
                     eq(gameData), eq(player1), eq(perm), any(), any(),
                     org.mockito.ArgumentMatchers.<PaidActivation>argThat(paid -> paid.xValue() == 0
                             && paid.targetId() == null && paid.targetZone() == null && paid.nonTargeting()
-                            && paid.discardedCardSnapshot() == null && paid.exiledCostCardSnapshot() == null));
+                            && paid.exiledCostCardSnapshot() == null));
         }
 
         @Test
@@ -729,6 +729,12 @@ class AbilityActivationServiceTest {
     @Nested
     @DisplayName("activateAbility — random discard costs")
     class ActivateAbilityRandomDiscardCost {
+
+        /** The completion pays the costs the activation hands it. */
+        @BeforeEach
+        void payCostsAsTheActivationCompletes() {
+            payCostsOnCompletion();
+        }
 
         @Test
         @DisplayName("Pays every card required by a counted random-discard cost")
@@ -858,7 +864,7 @@ class AbilityActivationServiceTest {
                     eq(gameData), eq(player1), eq(perm), any(), any(),
                     org.mockito.ArgumentMatchers.<PaidActivation>argThat(paid -> paid.xValue() == 0
                             && paid.targetId() == null && paid.targetZone() == null && paid.nonTargeting()
-                            && paid.discardedCardSnapshot() == null && paid.exiledCostCardSnapshot() == null));
+                            && paid.exiledCostCardSnapshot() == null));
         }
 
         @Test
@@ -911,7 +917,7 @@ class AbilityActivationServiceTest {
                     eq(gameData), eq(player1), eq(perm), any(), any(),
                     org.mockito.ArgumentMatchers.<PaidActivation>argThat(paid -> paid.xValue() == 0
                             && paid.targetId() == null && paid.targetZone() == null && paid.nonTargeting()
-                            && paid.discardedCardSnapshot() == null && paid.exiledCostCardSnapshot() == null));
+                            && paid.exiledCostCardSnapshot() == null));
         }
 
         @Test
@@ -960,7 +966,7 @@ class AbilityActivationServiceTest {
                     eq(gameData), eq(player1), eq(perm), any(), any(),
                     org.mockito.ArgumentMatchers.<PaidActivation>argThat(paid -> paid.xValue() == 0
                             && paid.targetId() == null && paid.targetZone() == null && paid.nonTargeting()
-                            && paid.discardedCardSnapshot() == null && paid.exiledCostCardSnapshot() == null));
+                            && paid.exiledCostCardSnapshot() == null));
         }
 
         @Test
@@ -992,7 +998,7 @@ class AbilityActivationServiceTest {
                     eq(gameData), eq(player1), eq(perm), any(), any(),
                     org.mockito.ArgumentMatchers.<PaidActivation>argThat(paid -> paid.xValue() == 0
                             && paid.targetId() == null && paid.targetZone() == null && paid.nonTargeting()
-                            && paid.discardedCardSnapshot() == null && paid.exiledCostCardSnapshot() == null));
+                            && paid.exiledCostCardSnapshot() == null));
         }
 
         @Test
@@ -1024,7 +1030,7 @@ class AbilityActivationServiceTest {
                     eq(gameData), eq(player1), eq(perm), any(), any(),
                     org.mockito.ArgumentMatchers.<PaidActivation>argThat(paid -> paid.xValue() == 0
                             && paid.targetId() == null && paid.targetZone() == null && paid.nonTargeting()
-                            && paid.discardedCardSnapshot() == null && paid.exiledCostCardSnapshot() == null));
+                            && paid.exiledCostCardSnapshot() == null));
         }
     }
 
@@ -1248,7 +1254,7 @@ class AbilityActivationServiceTest {
                     eq(gameData), eq(player1), eq(perm), any(), any(),
                     org.mockito.ArgumentMatchers.<PaidActivation>argThat(paid -> paid.xValue() == 0
                             && paid.targetId() == null && paid.targetZone() == null && paid.nonTargeting()
-                            && paid.discardedCardSnapshot() == null && paid.exiledCostCardSnapshot() == null));
+                            && paid.exiledCostCardSnapshot() == null));
         }
 
         @Test
@@ -1280,9 +1286,13 @@ class AbilityActivationServiceTest {
     @DisplayName("activateAbility — counter costs")
     class ActivateAbilityCounterCosts {
 
-        /** The counter cost handlers find the permanents they pay with on the battlefield. */
+        /**
+         * The counter cost handlers find the permanents they pay with on the battlefield, and the completion pays the
+         * costs the activation hands it.
+         */
         @BeforeEach
         void findPermanentsOnTheBattlefield() {
+            payCostsOnCompletion();
             lenient().when(gameQueryService.findPermanentById(eq(gameData), any(UUID.class))).thenAnswer(invocation ->
                     gameData.playerBattlefields.values().stream().flatMap(List::stream)
                             .filter(permanent -> permanent.getId().equals(invocation.getArgument(1)))
@@ -1450,6 +1460,24 @@ class AbilityActivationServiceTest {
         }
     }
 
+    /**
+     * Makes the mocked completion pay the costs the activation hands it through the real activation costs, as
+     * {@link ActivatedAbilityExecutionService#completeActivation} does.
+     */
+    private void payCostsOnCompletion() {
+        ActivationCosts activationCosts = (ActivationCosts) org.springframework.test.util.ReflectionTestUtils
+                .getField(service, "activationCosts");
+        lenient().doAnswer(invocation -> {
+            Player player = invocation.getArgument(1);
+            Permanent source = invocation.getArgument(2);
+            PaidActivation paid = invocation.getArgument(5);
+            activationCosts.pay(com.github.laxika.magicalvibes.service.cost.CostContext.activation(gameData, player,
+                            source.getCard(), source.getId()), invocation.getArgument(3), paid.costs(),
+                    paid.xValue(), paid.costObjects());
+            return null;
+        }).when(activatedAbilityExecutionService).completeActivation(any(), any(), any(), any(), any(), any());
+    }
+
     private Card createCard(String name, CardType type) {
         Card card = new Card();
         card.setName(name);
@@ -1486,7 +1514,10 @@ class AbilityActivationServiceTest {
 
             // The only creature is chosen without a prompt; the activation's completion sacrifices it.
             verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), anyString());
-            assertThat(gameData.pendingActivationCostSacrificeIds).containsExactly(husk.getId());
+            verify(activatedAbilityExecutionService).completeActivation(eq(gameData), eq(player1), eq(husk), any(),
+                    any(), org.mockito.ArgumentMatchers.<PaidActivation>argThat(paid ->
+                            paid.costs().equals(List.of(SacrificePermanentCost.creature()))
+                                    && paid.costObjects().getFirst().permanentIds().equals(List.of(husk.getId()))));
         }
 
         @Test

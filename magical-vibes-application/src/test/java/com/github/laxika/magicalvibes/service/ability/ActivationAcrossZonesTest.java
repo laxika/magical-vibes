@@ -21,6 +21,7 @@ import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
+import com.github.laxika.magicalvibes.model.effect.DiscardRandomCardCost;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.ActivationSource;
@@ -817,6 +818,57 @@ class ActivationAcrossZonesTest extends BaseCardTest {
 
             assertThat(gd.interaction.isAwaitingInput()).isFalse();
             assertThat(gd.playerBattlefields.get(player1.getId())).contains(kept).doesNotContain(sacrificed);
+            assertThat(gd.stack).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("One creature can't pay two sacrifice costs, and nothing is paid")
+        void oneCreatureRefusedForTwoSacrificeCosts() {
+            Card card = new Card();
+            card.setName("Test Double Sacrifice Outlet");
+            card.setType(CardType.ARTIFACT);
+            card.setManaCost("{1}");
+            card.addActivatedAbility(new ActivatedAbility(false, null,
+                    List.of(SacrificePermanentCost.creature(), SacrificePermanentCost.creature(),
+                            new GainLifeEffect(1)),
+                    "Sacrifice a creature, Sacrifice a creature: You gain 1 life."));
+            Permanent source = harness.addToBattlefieldAndReturn(player1, card);
+            Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+
+            assertThatThrownBy(() -> gs.activate(gd, player1,
+                    ActivationRequest.from(new ActivationSource.OnBattlefield(source.getId()))
+                            .pay(CostPayment.permanent(CostKey.ability(0), bears.getId()))
+                            .pay(CostPayment.permanent(CostKey.ability(1), bears.getId()))
+                            .build()))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("already being sacrificed");
+            assertThat(gd.playerBattlefields.get(player1.getId())).contains(bears);
+            assertThat(gd.stack).isEmpty();
+        }
+
+        @Test
+        @DisplayName("A random discard is paid after the discard the request names, so it can't take that card")
+        void randomDiscardPaidAfterNamedDiscard() {
+            Card card = new Card();
+            card.setName("Test Double Discard Artifact");
+            card.setType(CardType.ARTIFACT);
+            card.setManaCost("{1}");
+            card.addActivatedAbility(new ActivatedAbility(false, null,
+                    List.of(new DiscardRandomCardCost(1), new DiscardCardTypeCost(null, null),
+                            new GainLifeEffect(1)),
+                    "Discard a card at random, Discard a card: You gain 1 life."));
+            Permanent source = harness.addToBattlefieldAndReturn(player1, card);
+            Card named = sorceryCard("Test Named");
+            Card other = sorceryCard("Test Other");
+            harness.setHand(player1, List.of(named, other));
+
+            gs.activate(gd, player1, ActivationRequest.from(new ActivationSource.OnBattlefield(source.getId()))
+                    .pay(CostPayment.handCard(CostKey.ability(1), 0))
+                    .build());
+
+            assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+            assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(named, other);
             assertThat(gd.stack).hasSize(1);
         }
 

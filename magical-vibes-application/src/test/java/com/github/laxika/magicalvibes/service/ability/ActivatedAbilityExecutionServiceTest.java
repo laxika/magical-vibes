@@ -37,6 +37,7 @@ import com.github.laxika.magicalvibes.model.effect.AwardRestrictedManaEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.effect.CantBlockSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
+import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.DoubleManaPoolEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfCost;
@@ -130,6 +131,7 @@ class ActivatedAbilityExecutionServiceTest {
     @Mock private DurationClock durationClock;
     @Mock private com.github.laxika.magicalvibes.service.effect.replacement.mana.LandManaReplacementService landManaReplacementService;
     @Mock private DrawService drawService;
+    @Mock private com.github.laxika.magicalvibes.service.graveyard.GraveyardService graveyardService;
     @Mock private PermanentRemovalService permanentRemovalService;
     @Mock private DepartureService departureService;
     @Mock private ManaSourceColorSupport manaSourceColorSupport;
@@ -231,15 +233,30 @@ class ActivatedAbilityExecutionServiceTest {
         com.github.laxika.magicalvibes.service.cost.PermanentSacrificePaymentSupport sacrificeSupport =
                 new com.github.laxika.magicalvibes.service.cost.PermanentSacrificePaymentSupport(gameQueryService,
                         predicateEvaluationService, departureService, permanentRemovalService, gameLogService);
-        org.springframework.test.util.ReflectionTestUtils.setField(service, "permanentSacrificePaymentSupport",
-                sacrificeSupport);
-        org.springframework.test.util.ReflectionTestUtils.setField(service, "costHandlerRegistry",
-                com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(null, null, gameLogService,
+        com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry costHandlers =
+                com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(graveyardService, null, gameLogService,
                         predicateEvaluationService, gameQueryService, sacrificeSupport,
                         new com.github.laxika.magicalvibes.service.cost.PermanentMovePaymentSupport(gameQueryService,
-                                predicateEvaluationService, permanentRemovalService, gameLogService), lifeSupport));
+                                predicateEvaluationService, permanentRemovalService, gameLogService), lifeSupport);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "costHandlerRegistry", costHandlers);
+        // The completion pays the activation's costs through the real activation costs and their handlers.
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "activationCosts",
+                new ActivationCosts(costHandlers, lifeSupport, departureService, playerInputService,
+                        interactionHandlerRegistry, mutationCoordinator, gameQueryService, sacrificeSupport));
         lenient().when(permanentRemovalService.snapshotEffectivePermanentCard(any(), any()))
                 .thenAnswer(inv -> inv.<Permanent>getArgument(1).getCard());
+        // The cost handlers find a cost's permanents on the battlefield, under the control of the player whose
+        // battlefield holds them.
+        lenient().when(gameQueryService.findPermanentById(eq(gameData), any(UUID.class))).thenAnswer(inv ->
+                gameData.playerBattlefields.values().stream().flatMap(List::stream)
+                        .filter(permanent -> permanent.getId().equals(inv.getArgument(1)))
+                        .findFirst().orElse(null));
+        lenient().when(gameQueryService.findPermanentController(eq(gameData), any(UUID.class))).thenAnswer(inv ->
+                gameData.playerBattlefields.entrySet().stream()
+                        .filter(entry -> entry.getValue().stream()
+                                .anyMatch(permanent -> permanent.getId().equals(inv.getArgument(1))))
+                        .map(java.util.Map.Entry::getKey).findFirst().orElse(null));
+        lenient().when(gameQueryService.canSacrificePermanentForCosts(eq(gameData), any())).thenReturn(true);
 
         // Sacrifices are one departure event: the mock removes each departing permanent from its
         // battlefield and reports it to the caller's hooks, as DepartureService does.
@@ -1883,13 +1900,17 @@ class ActivatedAbilityExecutionServiceTest {
     }
 
     /**
-     * Completes the activation of {@code ability} of {@code permanent} once its costs are paid, with no further
-     * targets, damage division or paid-cost objects.
+     * Completes the activation of {@code ability} of {@code permanent} once its mana is paid, paying the costs among
+     * {@code abilityEffects} with what the ability names for each itself, with no further targets or damage division.
      */
     private void completeAfterCosts(GameData gameData, Player player, Permanent permanent, ActivatedAbility ability,
                                     List<CardEffect> abilityEffects, int xValue, UUID targetId, Zone targetZone,
                                     boolean nonTargeting) {
+        List<CostEffect> costs = abilityEffects.stream()
+                .filter(CostEffect.class::isInstance)
+                .map(CostEffect.class::cast)
+                .toList();
         service.completeActivation(gameData, player, permanent, ability, abilityEffects, new PaidActivation(xValue,
-                targetId, targetZone, null, null, nonTargeting, List.of(), List.of(), null, null, List.of()));
+                targetId, targetZone, null, null, nonTargeting, List.of(), costs, null, null));
     }
 }

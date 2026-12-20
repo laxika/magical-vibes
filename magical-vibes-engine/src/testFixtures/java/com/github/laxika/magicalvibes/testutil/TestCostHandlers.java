@@ -62,7 +62,9 @@ import com.github.laxika.magicalvibes.service.cost.ExileTopCardOfLibraryCostHand
 import com.github.laxika.magicalvibes.service.cost.ForageCostHandler;
 import com.github.laxika.magicalvibes.service.cost.LandDropCostHandler;
 import com.github.laxika.magicalvibes.service.cost.MillControllerCostHandler;
+import com.github.laxika.magicalvibes.service.cost.PayEnergyCostHandler;
 import com.github.laxika.magicalvibes.service.cost.PayLifeCostHandler;
+import com.github.laxika.magicalvibes.service.cost.SacrificeSourceEquipmentCostHandler;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -181,6 +183,8 @@ public final class TestCostHandlers {
                 new RemoveOneOrMoreCountersFromSourceCostHandler(counters),
                 new RemoveTimeCounterFromPermanentOrSuspendedCardCostHandler(counters, gameQueryService, null),
                 new PayLifeCostHandler(lifeSupport, gameQueryService, amounts),
+                new PayEnergyCostHandler(gameQueryService, amounts, gameLogService),
+                new SacrificeSourceEquipmentCostHandler(sacrifice, gameQueryService),
                 new LandDropCostHandler(gameQueryService, gameLogService),
                 new MillControllerCostHandler(graveyardService),
                 new ExileTopCardOfLibraryCostHandler(exileService, gameLogService),

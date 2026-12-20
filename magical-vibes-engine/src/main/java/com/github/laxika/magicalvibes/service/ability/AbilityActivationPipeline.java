@@ -24,7 +24,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.LibraryNinjutsuEffect;
 import com.github.laxika.magicalvibes.model.effect.NinjutsuEffect;
-import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsUnblockedAttackingPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
@@ -72,7 +71,7 @@ import java.util.function.UnaryOperator;
  * {@link AbilityActivationService}, which asks the same {@link ActivationLegality} and {@link ActivationTargets}
  * and pays the permanent's costs.
  *
- * <p>Each cost other than mana and energy is paid through its {@link CostHandler} with the objects the request names
+ * <p>Each cost other than mana is paid through its {@link CostHandler} with the objects the request names
  * for it under {@link CostKey#ability(int)} at its position among the ability's costs ({@link ActivationCosts}); a
  * cost whose objects the request doesn't name is chosen first, asking the player when there is a choice, and the
  * answer ({@link #answerHandCardCost}, {@link #answerGraveyardCardCost}, {@link #answerPermanentCost},
@@ -177,7 +176,6 @@ public class AbilityActivationPipeline {
         requireListedPayments(request, ability.isNinjutsuAbility() ? 1 : costs.size());
         CostContext costContext = CostContext.activation(gameData, player, source.card(), null);
         activationCosts.requirePayable(costContext, ability, costs, request.x());
-        int energy = energyPayment(gameData, playerId, costs, request.x());
         String manaCost = zeroRatherThanCost ? null : ability.getManaCost();
         int costChange = fromHand && !ability.isNinjutsuAbility()
                 ? handCostChange(gameData, playerId, source.card(), ability, manaCost, request.x())
@@ -203,13 +201,7 @@ public class AbilityActivationPipeline {
         if (ability.isUnearthAbility()) {
             gameData.playersWhoUsedMaxSpeedFreeUnearthThisTurn.add(playerId);
         }
-        if (energy > 0) {
-            gameData.setPlayerEnergyCounters(playerId,
-                    gameData.playerEnergyCounters.getOrDefault(playerId, 0) - energy);
-            gameLogService.append(gameData,
-                    GameLog.text(player.getUsername() + " pays " + energy + " energy counter(s)."));
-        }
-        int xValue = activationCosts.pay(costContext, costs, request.x(), costObjects);
+        int xValue = activationCosts.pay(costContext, ability, costs, request.x(), costObjects).xValue();
         UUID attackTargetId = attacker != null ? returnNinjutsuAttacker(gameData, source, attacker) : null;
         int stackBeforeSourceCost = gameData.stack.size();
         boolean discarded = fromHand && handAbilitySteps.paySourceCost(gameData, player, source.card(), ability);
@@ -288,28 +280,6 @@ public class AbilityActivationPipeline {
                         ? (CardEffect) new PutCountersEffect(put.counterType(), counters)
                         : effect)
                 .toList());
-    }
-
-    /**
-     * The energy {@code costs} ask of {@code playerId}, checked against the energy they have (CR 107.14, 118.3) before
-     * anything is paid.
-     */
-    private int energyPayment(GameData gameData, UUID playerId, List<CostEffect> costs, int xValue) {
-        int needed = 0;
-        for (CostEffect cost : costs) {
-            if (cost instanceof PayEnergyCost energy) {
-                int amount = amountEvaluationService.evaluateCost(gameData, energy.amount(), playerId, null, xValue);
-                if (amount < 0) {
-                    throw new IllegalStateException("Not enough energy to pay (need " + amount + ")");
-                }
-                needed += amount;
-            }
-        }
-        int have = gameData.playerEnergyCounters.getOrDefault(playerId, 0);
-        if (have < needed) {
-            throw new IllegalStateException("Not enough energy to pay (need " + needed + ", have " + have + ")");
-        }
-        return needed;
     }
 
     /**

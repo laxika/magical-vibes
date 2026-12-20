@@ -19,6 +19,7 @@ import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfLibraryCost;
 import com.github.laxika.magicalvibes.model.effect.ForageCost;
 import com.github.laxika.magicalvibes.model.effect.LandDropCost;
 import com.github.laxika.magicalvibes.model.effect.MillControllerCost;
+import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -81,6 +82,39 @@ class PlayerResourceCostHandlersTest extends BaseCardTest {
     void playerOnesTurn() {
         harness.forceActivePlayer(player1);
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+    }
+
+    @Nested
+    @DisplayName("Pay energy")
+    class PayEnergy {
+
+        @Test
+        @DisplayName("Pays the energy and refuses more energy than the payer has")
+        void paysTheEnergyAndRefusesMoreThanTheyHave() {
+            Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+            gd.playerEnergyCounters.put(player1.getId(), 3);
+
+            assertThat(handler(new PayEnergyCost(4)).canPay(activation(forest), new PayEnergyCost(4), 0)).isFalse();
+            assertThatThrownBy(() -> handler(new PayEnergyCost(4)).validate(activation(forest), new PayEnergyCost(4),
+                    0, CostObjects.NONE))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Not enough energy to pay (need 4, have 3)");
+
+            pay(new PayEnergyCost(2), activation(forest), 0, CostObjects.NONE);
+
+            assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("Paying X energy pays the announced X")
+        void payingXEnergyPaysTheAnnouncedX() {
+            Permanent forest = harness.addToBattlefieldAndReturn(player1, new Forest());
+            gd.playerEnergyCounters.put(player1.getId(), 5);
+
+            pay(PayEnergyCost.x(), activation(forest), 4, CostObjects.NONE);
+
+            assertThat(gd.playerEnergyCounters.get(player1.getId())).isEqualTo(1);
+        }
     }
 
     @Nested

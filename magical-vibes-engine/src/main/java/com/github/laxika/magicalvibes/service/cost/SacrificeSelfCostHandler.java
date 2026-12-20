@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * Pays {@link SacrificeSelfCost}: the cost's source permanent ({@link CostContext#sourcePermanentId}), while it is
@@ -62,7 +63,9 @@ public class SacrificeSelfCostHandler implements CostHandler<SacrificeSelfCost> 
             return PaidCost.NOTHING;
         }
         Integer x = xValueOf(context, cost, source);
-        return support.sacrifice(context, List.of(source)).withXValue(x);
+        // An activated ability's source is named by the activation's own line, not logged as a sacrifice.
+        return support.sacrifice(context, List.of(source),
+                context.purpose() == CostPurpose.ACTIVATION ? Set.of(source.getId()) : Set.of()).withXValue(x);
     }
 
     /** The source's power as the X, as it is now, or {@code null} when the cost tracks none. */

@@ -3,8 +3,6 @@ package com.github.laxika.magicalvibes.service.ability;
 import com.github.laxika.magicalvibes.model.LinkedChoice;
 import com.github.laxika.magicalvibes.model.effect.AwardManaOfTypeLandsCouldProduceEffect;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.TapGrantingEquipmentCost;
-import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GrantFlashToNextMatchingSpellEffectHandler;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
@@ -64,8 +62,6 @@ import com.github.laxika.magicalvibes.model.effect.PreventNextDamageToSourceFrom
 import com.github.laxika.magicalvibes.model.effect.DestroyNonlandPermanentsWithManaValueEqualToChargeCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.DoubleManaPoolEffect;
 import com.github.laxika.magicalvibes.model.effect.EmpowerNextCreatureSpellThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.ExileSelfCost;
-import com.github.laxika.magicalvibes.model.effect.ExileSourceEquipmentCost;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordToChosenCreatureUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.LoseLifeEffect;
@@ -75,16 +71,19 @@ import com.github.laxika.magicalvibes.model.effect.ManaProducingEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaRestriction;
 import com.github.laxika.magicalvibes.model.effect.ManaSpendRestriction;
 import com.github.laxika.magicalvibes.model.effect.MustBlockSourceEffect;
-import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
-import com.github.laxika.magicalvibes.model.effect.PutSelfOnBottomOfOwnersLibraryCost;
 import com.github.laxika.magicalvibes.model.effect.RegenerateEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedControllerSpellCastTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveXCountersFromSourceCost;
+import com.github.laxika.magicalvibes.model.effect.DiscardRandomCardCost;
+import com.github.laxika.magicalvibes.model.effect.PutCardExiledWithSourceIntoGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfLibraryCost;
+import com.github.laxika.magicalvibes.model.effect.MillControllerCost;
+import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersForManaEffect;
-import com.github.laxika.magicalvibes.model.effect.ReturnSelfToHandCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnSourceToHandAtNextUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.PermanentSubject;
 import com.github.laxika.magicalvibes.model.DelayedReferents;
@@ -97,13 +96,11 @@ import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
 import com.github.laxika.magicalvibes.model.effect.RevealSourceChosenSubtypeCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSourceEquipmentCost;
+import com.github.laxika.magicalvibes.model.effect.UntapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.SkipNextUntapEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetCardGroupEffect;
 import com.github.laxika.magicalvibes.model.effect.TargetPermanentControllerGainsControlOfGrantingEquipmentEffect;
 import com.github.laxika.magicalvibes.model.effect.UnattachSourceEquipmentCost;
-import com.github.laxika.magicalvibes.model.filter.GraveyardCardPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
-import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -124,7 +121,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.LandManaTypeSuppor
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
-import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
@@ -133,23 +129,15 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import java.util.ArrayList;
 import java.util.EnumSet;
-import java.util.HashMap;
-import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import java.util.Objects;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import com.github.laxika.magicalvibes.service.cost.CostContext;
-import com.github.laxika.magicalvibes.service.cost.CostHandler;
-import com.github.laxika.magicalvibes.service.cost.CostObjects;
 import com.github.laxika.magicalvibes.service.cost.PayLifeCostHandler;
 import com.github.laxika.magicalvibes.service.cost.PaidCost;
-import com.github.laxika.magicalvibes.service.cost.PermanentSacrificePaymentSupport;
-import com.github.laxika.magicalvibes.service.cost.SacrificeSelfCostHandler;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import com.github.laxika.magicalvibes.model.effect.Duration;
@@ -180,10 +168,10 @@ public class ActivatedAbilityExecutionService {
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport damageSupport;
-    /** The sacrifice costs' payment action, which sacrifices the permanents an activation's costs chose. */
+    /** Pays the costs of an activation through their handlers once its mana is paid. */
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
-    private PermanentSacrificePaymentSupport permanentSacrificePaymentSupport;
+    private ActivationCosts activationCosts;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry costHandlerRegistry;
@@ -216,32 +204,6 @@ public class ActivatedAbilityExecutionService {
     private final LandManaReplacementService landManaReplacementService;
 
     /**
-     * Sacrifices the source (when the ability has a sacrifice-self cost), every permanent chosen for the ability's
-     * other sacrifice costs and the granting Equipment its cost sacrifices ({@code equipment}, or {@code null}) as one
-     * simultaneous event, so each one's dies triggers see the others leave too (CR 603.10a), through the sacrifice
-     * costs' payment action ({@link PermanentSacrificePaymentSupport#sacrifice}). The source is named by the
-     * activation's own line, not logged as a sacrifice.
-     *
-     * @return the card ids of the permanents sacrificed, in sacrifice order
-     */
-    private List<UUID> sacrificeCostPermanents(GameData gameData, Player player, Permanent source,
-                                               boolean sacrificeSource, Permanent equipment) {
-        List<Permanent> sacrificed = new ArrayList<>(costSacrificePermanents(gameData, player, source,
-                sacrificeSource));
-        gameData.pendingActivationCostSacrificeIds.clear();
-        if (equipment != null && !sacrificed.contains(equipment)) {
-            sacrificed.add(equipment);
-        }
-        if (sacrificed.isEmpty()) {
-            return List.of();
-        }
-        PaidCost paid = permanentSacrificePaymentSupport.sacrifice(
-                CostContext.activation(gameData, player, source.getCard(), source.getId()), sacrificed,
-                sacrificeSource ? Set.of(source.getId()) : Set.of());
-        return paid.cards().stream().map(Card::getId).toList();
-    }
-
-    /**
      * Sacrifices {@code permanent} as a one-permanent departure batch, consuming the death replacement answered for
      * it before the payment ({@link #costDepartures}).
      *
@@ -251,29 +213,6 @@ public class ActivatedAbilityExecutionService {
         departureService.departNow(gameData, DepartureBatch.of(List.of(DepartureIntent.sacrifice(permanent.getId()))),
                 com.github.laxika.magicalvibes.service.battlefield.DepartureService.Hooks.NONE);
         return gameQueryService.findPermanentById(gameData, permanent.getId()) == null;
-    }
-
-    /**
-     * The source (when the ability has a sacrifice-self cost) followed by the permanents chosen for the ability's
-     * other sacrifice costs that are still on {@code player}'s battlefield.
-     */
-    private List<Permanent> costSacrificePermanents(GameData gameData, Player player, Permanent source,
-                                                    boolean sacrificeSource) {
-        List<Permanent> sacrificed = new ArrayList<>();
-        if (sacrificeSource) {
-            sacrificed.add(source);
-        }
-        List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(player.getId(), List.of());
-        for (UUID chosenId : List.copyOf(gameData.pendingActivationCostSacrificeIds)) {
-            if (sacrificeSource && chosenId.equals(source.getId())) {
-                continue;
-            }
-            battlefield.stream()
-                    .filter(p -> p.getId().equals(chosenId))
-                    .findFirst()
-                    .ifPresent(sacrificed::add);
-        }
-        return sacrificed;
     }
 
     /**
@@ -367,21 +306,22 @@ public class ActivatedAbilityExecutionService {
     }
 
     /**
-     * Completes an activated ability activation after all additional costs (mana, sacrifice creature,
-     * discard, exile from graveyard, etc.) have already been paid by the caller. The death replacements of the
-     * permanents it sacrifices were asked before anything was paid ({@link #costDepartures}); its sacrifices consume
-     * the answers.
+     * Completes the activation of a permanent's ability once every cost is chosen and checked and its mana is paid.
+     * The death replacements of the permanents it sacrifices were asked before anything was paid
+     * ({@link #costDepartures}); its sacrifices consume the answers.
      *
      * <p>This method performs the remaining activation steps in order:
      * <ol>
      *   <li>Determines the effective target — auto-targets the source permanent for self-targeting
-     *       effects (e.g. {@code BoostEffect.self}, {@code RegenerateEffect}, {@code AnimatePermanentsEffect}).</li>
-     *   <li>Taps the permanent if the ability requires a tap cost.</li>
+     *       effects (e.g. {@code BoostEffect.self}, {@code RegenerateEffect}, {@code AnimatePermanentsEffect}),
+     *       or the permanent an Aura or Equipment is attached to, before a cost removes it.</li>
+     *   <li>Taps (or untaps) the permanent if the ability requires it.</li>
      *   <li>Snapshots charge counters into {@code effectiveXValue} for counter-dependent effects
      *       (e.g. {@code DestroyNonlandPermanentsWithManaValueEqualToChargeCountersEffect}) so the
      *       value survives sacrifice.</li>
-     *   <li>Executes {@link com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost} if present —
-     *       removes the permanent from the battlefield, adds it to the graveyard, and collects death triggers.</li>
+     *   <li>Pays every other cost in {@code paid} through its handler in one pass ({@link ActivationCosts#pay}):
+     *       the sacrifices together, the random and library ones last (CR 601.2h); their triggers wait above the
+     *       ability (CR 603.3).</li>
      *   <li>Logs the activation and records the canonical player-view invalidation.</li>
      *   <li>Snapshots the effect list — filters out cost effects and bakes runtime values into effects
      *       like {@code CantBlockSourceEffect} (source permanent ID) and
@@ -396,8 +336,9 @@ public class ActivatedAbilityExecutionService {
      * @param permanent      the permanent whose ability is being activated
      * @param ability        the activated ability definition
      * @param abilityEffects the full effect list including cost effects
-     * @param paid           its X and targets, and what its costs left for its effects; its X may be overridden by
-     *                       charge counter snapshotting
+     * @param paid           its X and targets, the costs left to pay with their objects, and what the costs its
+     *                       route paid left for its effects; its X may be overridden by charge counter snapshotting or
+     *                       a cost that sets it as it is paid
      */
     public void completeActivation(GameData gameData, Player player, Permanent permanent, ActivatedAbility ability,
                                    List<CardEffect> abilityEffects, PaidActivation paid) {
@@ -425,10 +366,6 @@ public class ActivatedAbilityExecutionService {
         Map<UUID, Integer> damageAssignments = paid.damageAssignments();
         boolean markAsNonTargetingForSacCreatureCost = paid.nonTargeting();
         List<UUID> chosenCostPermanentIds = paid.chosenCostPermanentIds();
-        List<UUID> sacrificedCardIds = paid.sacrificedCardIds();
-        Card discardedCardSnapshot = paid.discardedCardSnapshot();
-        Card exiledCostCardSnapshot = paid.exiledCostCardSnapshot();
-        List<UUID> activatedAbilityExiledCardIds = paid.exiledCardIds();
         int pendingTriggersBeforeActivation = gameData.pendingManaAbilityTriggers.size();
         UUID playerId = player.getId();
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
@@ -471,6 +408,19 @@ public class ActivatedAbilityExecutionService {
         // We fire the check now (before a possible sacrifice cost removes the aura from the
         // battlefield) but defer adding the entries to the stack so they end up ON TOP of the
         // activated ability — per CR rules the trigger resolves first for non-mana abilities.
+        // Costs are paid in any order (CR 601.2h): a tapped source's untap cost is paid before it taps, so it may
+        // untap itself and then tap; an untapped one taps first and may then untap itself (Halo Fountain).
+        CostContext costContext = CostContext.activation(gameData, player, permanent.getCard(), permanent.getId());
+        boolean untapBeforeTap = ability.isRequiresTap() && permanent.isTapped();
+        List<Integer> untapsFirst = new ArrayList<>();
+        for (int part = 0; part < paid.costs().size(); part++) {
+            if (untapBeforeTap && paid.costs().get(part) instanceof UntapMultiplePermanentsCost) {
+                untapsFirst.add(part);
+            }
+        }
+        List<PaidCost> untapPayments = untapsFirst.isEmpty() ? List.of() : activationCosts.pay(costContext, ability,
+                untapsFirst.stream().map(paid.costs()::get).toList(), effectiveXValue,
+                untapsFirst.stream().map(paid.costObjects()::get).toList()).paid();
         List<StackEntry> deferredTapTriggers = List.of();
         if (ability.isRequiresTap()) {
             permanent.tap();
@@ -487,18 +437,11 @@ public class ActivatedAbilityExecutionService {
             tapUntapSupportProvider.getObject().untapPermanent(gameData, permanent);
         }
 
-        // "Remove all {type} counters from this permanent" is an additional cost whose payment sets X to the number
-        // removed; Hankyu keeps its aim counters on the Equipment while the equipped creature activates the ability,
-        // so that cost is paid from the granting Equipment.
-        RemoveXCountersFromSourceCost removeAllCounters = abilityEffects.stream()
-                .filter(RemoveXCountersFromSourceCost.class::isInstance)
-                .map(RemoveXCountersFromSourceCost.class::cast)
-                .filter(RemoveXCountersFromSourceCost::all)
-                .findFirst()
-                .orElse(null);
-
-        // Snapshot charge counters before sacrifice so the value survives in the stack entry's xValue
-        if (removeAllCounters == null && abilityEffects.stream()
+        // "Remove all {type} counters from this permanent" sets X as it is paid; the charge counters of a Ratchet
+        // Bomb are read as the ability is activated, before a sacrifice cost removes it.
+        boolean removesAllCounters = paid.costs().stream().anyMatch(cost ->
+                cost instanceof RemoveXCountersFromSourceCost counters && counters.all());
+        if (!removesAllCounters && abilityEffects.stream()
                 .anyMatch(e -> e instanceof DestroyNonlandPermanentsWithManaValueEqualToChargeCountersEffect)) {
             effectiveXValue = permanent.getCounterCount(CounterType.CHARGE);
         }
@@ -509,96 +452,23 @@ public class ActivatedAbilityExecutionService {
         // We defer any stack entries added by sacrifice/exile so they end up ON TOP of
         // the activated ability — matching the same pattern used for tap triggers above.
         int stackBeforeCosts = gameData.stack.size();
-        // The removal is paid inside the boundary, so the abilities it triggers go on top too.
-        if (removeAllCounters != null) {
-            List<UUID> counterSource = removeAllCounters.fromGrantingEquipment()
-                    && ability.getGrantSourcePermanentId() != null
-                    ? List.of(ability.getGrantSourcePermanentId()) : List.of();
-            CostHandler<RemoveXCountersFromSourceCost> handler = costHandlerRegistry.handlerFor(removeAllCounters);
-            effectiveXValue = handler.pay(CostContext.activation(gameData, player, permanent.getCard(),
-                    permanent.getId()), removeAllCounters, effectiveXValue,
-                    CostObjects.permanents(counterSource)).xValue();
-        }
-
-        // Pay life here, after the activation has established its cost-trigger boundary. The life
-        // loss trigger must be deferred until the activated ability is on the stack, so it resolves
-        // above the ability rather than below it.
-        int costXValue = effectiveXValue;
-        abilityEffects.stream()
-                .filter(PayLifeCost.class::isInstance)
-                .map(PayLifeCost.class::cast)
-                .findFirst()
-                .ifPresent(payLifeCost -> costHandlerRegistry.handlerFor(payLifeCost).pay(
-                        CostContext.activation(gameData, player, permanent.getCard(), permanent.getId()),
-                        payLifeCost, costXValue, CostObjects.NONE));
-
-        abilityEffects.stream()
-                .filter(PayEnergyCost.class::isInstance)
-                .map(PayEnergyCost.class::cast)
-                .findFirst()
-                .ifPresent(cost -> {
-                    int amount = amountEvaluationService.evaluateCost(
-                            gameData, cost.amount(), playerId, permanent, costXValue);
-                    if (amount < 0) {
-                        throw new IllegalStateException("Invalid energy cost");
-                    }
-                    if (amount > 0) {
-                        int current = gameData.playerEnergyCounters.getOrDefault(playerId, 0);
-                        if (current < amount) {
-                            throw new IllegalStateException("Not enough energy to pay");
-                        }
-                        gameData.setPlayerEnergyCounters(playerId, current - amount);
-                        String playerName = gameData.playerIdToName.getOrDefault(playerId, "Player");
-                        gameLogService.append(gameData,
-                                GameLog.text(playerName + " pays " + amount + " energy counter(s)."));
-                    }
-                });
-
-        // "Exile this", "exile the granting Equipment", "return this to its owner's hand" (Cycle of Life), "put this on
-        // the bottom of its owner's library": paid before the ability goes on the stack, which resolves without them.
-        for (CardEffect effect : abilityEffects) {
-            if (effect instanceof ExileSelfCost || effect instanceof ReturnSelfToHandCost
-                    || effect instanceof PutSelfOnBottomOfOwnersLibraryCost) {
-                payActivationCost(gameData, player, permanent, (CostEffect) effect, List.of(), false);
-            } else if (effect instanceof ExileSourceEquipmentCost cost && ability.getGrantSourcePermanentId() != null) {
-                payActivationCost(gameData, player, permanent, cost, List.of(ability.getGrantSourcePermanentId()),
-                        false);
-            }
-        }
-
-        Optional<SacrificeSelfCost> sacrificeSelfCost = abilityEffects.stream()
-                .filter(SacrificeSelfCost.class::isInstance)
-                .map(SacrificeSelfCost.class::cast)
-                .findFirst();
         if (abilityEffects.stream().anyMatch(RevealSourceChosenSubtypeCost.class::isInstance)
                 && permanent.getChosenSubtype() != null) {
             gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(),
                     " reveals the chosen creature type: " + permanent.getChosenSubtype().getDisplayName() + "."));
         }
-        Permanent sacrificedSourceSnapshot = sacrificeSelfCost
-                .filter(SacrificeSelfCost::recordSacrificedPermanentSnapshot)
-                .map(cost -> new Permanent(permanent))
-                .orElse(null);
-        List<UUID> sacrificedAttachedEquipmentIds = sacrificedSourceSnapshot == null
-                ? List.of()
-                : findAttachedEquipmentIds(gameData, permanent.getId());
-        if (sacrificeSelfCost.isPresent()) {
-            // Its power before it leaves the battlefield (CR 608.2h last-known information).
-            Integer sourcePower = ((SacrificeSelfCostHandler) costHandlerRegistry.handlerFor(sacrificeSelfCost.get()))
-                    .xValueOf(CostContext.activation(gameData, player, permanent.getCard(), permanent.getId()),
-                            sacrificeSelfCost.get(), permanent);
-            if (sourcePower != null) {
-                effectiveXValue = sourcePower;
-            }
-        }
+        boolean recordsSourceSnapshot = paid.costs().stream().anyMatch(cost ->
+                cost instanceof SacrificeSelfCost self && self.recordSacrificedPermanentSnapshot());
+        List<UUID> sacrificedAttachedEquipmentIds = recordsSourceSnapshot
+                ? findAttachedEquipmentIds(gameData, permanent.getId()) : List.of();
         // Sacrificing the granting equipment (Blazing Torch's "{T}, Sacrifice Blazing Torch: ..."): its card as it was,
         // keywords included, is the ability's damage source ("The source of the damage is Blazing Torch, not the
         // equipped creature.").
         Card sacrificedEquipmentCard = null;
-        Permanent sacrificedEquipment = null;
-        boolean shouldSacrificeEquipment = abilityEffects.stream().anyMatch(SacrificeSourceEquipmentCost.class::isInstance);
-        if (shouldSacrificeEquipment && ability.getGrantSourcePermanentId() != null) {
-            sacrificedEquipment = gameQueryService.findPermanentById(gameData, ability.getGrantSourcePermanentId());
+        if (paid.costs().stream().anyMatch(SacrificeSourceEquipmentCost.class::isInstance)
+                && ability.getGrantSourcePermanentId() != null) {
+            Permanent sacrificedEquipment = gameQueryService.findPermanentById(gameData,
+                    ability.getGrantSourcePermanentId());
             if (sacrificedEquipment != null) {
                 sacrificedEquipmentCard = sacrificedEquipment.getCard().createRuntimeCopy();
                 EnumSet<Keyword> equipmentKeywords = EnumSet.noneOf(Keyword.class);
@@ -610,49 +480,30 @@ public class ActivatedAbilityExecutionService {
                 sacrificedEquipmentCard.setKeywords(equipmentKeywords);
             }
         }
-        // CR 602.2b, CR 601.2h: every permanent sacrificed to pay the costs (the source, the chosen ones, the granting
-        // Equipment) is recorded on the ability, whose "if one or more permanents were sacrificed to activate it"
-        // triggers (Ashnod the Uncaring) and "the cards sacrificed this way" effects read it.
-        List<UUID> costSacrificedCardIds = new ArrayList<>(sacrificedCardIds == null ? List.of() : sacrificedCardIds);
-        for (UUID sacrificedId : sacrificeCostPermanents(gameData, player, permanent, sacrificeSelfCost.isPresent(),
-                sacrificedEquipment)) {
-            if (!costSacrificedCardIds.contains(sacrificedId)) {
-                costSacrificedCardIds.add(sacrificedId);
+
+        // Every cost but mana in one pass through its handler, the sacrifices together as one event and the random
+        // and library ones last (CR 601.2h).
+        List<Integer> paidNow = new ArrayList<>();
+        for (int part = 0; part < paid.costs().size(); part++) {
+            if (!untapsFirst.contains(part)) {
+                paidNow.add(part);
             }
         }
-
-        Optional<TapGrantingEquipmentCost> tapGrantingEquipment = abilityEffects.stream()
-                .filter(TapGrantingEquipmentCost.class::isInstance)
-                .map(TapGrantingEquipmentCost.class::cast)
-                .findFirst();
-        if (tapGrantingEquipment.isPresent() && ability.getGrantSourcePermanentId() != null) {
-            // The Equipment's tap triggers wait above the ability, as every cost's do (CR 603.3).
-            CostHandler<TapGrantingEquipmentCost> handler = costHandlerRegistry.handlerFor(tapGrantingEquipment.get());
-            CostContext context = CostContext.activation(gameData, player, permanent.getCard(), permanent.getId());
-            CostObjects equipment = CostObjects.permanents(List.of(ability.getGrantSourcePermanentId()));
-            handler.validate(context, tapGrantingEquipment.get(), 0, equipment);
-            int stackBefore = gameData.stack.size();
-            handler.pay(context, tapGrantingEquipment.get(), 0, equipment);
-            if (gameData.stack.size() > stackBefore) {
-                gameData.pendingActivatedAbilityCostTriggers.addAll(
-                        new ArrayList<>(gameData.stack.subList(stackBefore, gameData.stack.size())));
-                gameData.stack.subList(stackBefore, gameData.stack.size()).clear();
-            }
+        ActivationCosts.Payment payment = activationCosts.pay(costContext, ability,
+                paidNow.stream().map(paid.costs()::get).toList(), effectiveXValue,
+                paidNow.stream().map(paid.costObjects()::get).toList());
+        effectiveXValue = payment.xValue();
+        List<PaidCost> payments = new ArrayList<>(java.util.Collections.nCopies(paid.costs().size(), PaidCost.NOTHING));
+        for (int i = 0; i < untapsFirst.size(); i++) {
+            payments.set(untapsFirst.get(i), untapPayments.get(i));
         }
-
-        Card unattachedEquipmentCard = null;
-        UnattachSourceEquipmentCost unattachCost = abilityEffects.stream()
-                .filter(UnattachSourceEquipmentCost.class::isInstance)
-                .map(UnattachSourceEquipmentCost.class::cast)
-                .findFirst()
-                .orElse(null);
-        if (unattachCost != null) {
-            UUID equipmentId = ability.getGrantSourcePermanentId() == null
-                    ? permanent.getId() : ability.getGrantSourcePermanentId();
-            PaidCost unattached = payActivationCost(gameData, player, permanent, unattachCost, List.of(equipmentId),
-                    true);
-            unattachedEquipmentCard = unattachCost.equippedCreatureIsDamageSource() ? null : unattached.lastCard();
+        for (int i = 0; i < paidNow.size(); i++) {
+            payments.set(paidNow.get(i), payment.paid().get(i));
         }
+        PaidCosts costResults = PaidCosts.of(paid.costs(), payments);
+        Permanent sacrificedSourceSnapshot = recordsSourceSnapshot ? costResults.sourceSnapshot() : null;
+        Card exiledCostCardSnapshot = costResults.exiledCard() != null ? costResults.exiledCard()
+                : paid.exiledCostCardSnapshot();
 
         for (CardEffect effect : abilityEffects) {
             if (effect instanceof SkipNextUntapEffect skip
@@ -862,11 +713,14 @@ public class ActivatedAbilityExecutionService {
                 new AbilityStackEntryFactory.PermanentActivation(permanent, playerId, activatedPermanentControllerId,
                         ability, snapshotEffects, effectiveXValue, effectiveTargetId, targetZone, targetIds,
                         damageAssignments, markAsNonTargetingForSacCreatureCost, chosenCostPermanentIds,
-                        sacrificedSourceSnapshot, sacrificedAttachedEquipmentIds, costSacrificedCardIds,
-                        discardedCardSnapshot, exiledCostCardSnapshot, activatedAbilityExiledCardIds,
+                        sacrificedSourceSnapshot, sacrificedAttachedEquipmentIds, costResults.sacrificedCardIds(),
+                        costResults.discardedCard(), exiledCostCardSnapshot, costResults.exiledCardIds(),
                         // The source of the damage of an ability an Equipment grants is that Equipment when a cost
                         // sacrificed or unattached it ("The source of the damage is Blazing Torch").
-                        sacrificedEquipmentCard != null ? sacrificedEquipmentCard : unattachedEquipmentCard));
+                        sacrificedEquipmentCard != null ? sacrificedEquipmentCard : costResults.unattachedEquipment()));
+        if (!costResults.milledCards().isEmpty()) {
+            abilityEntry.setCardsMilledAsActivationCost(costResults.milledCards());
+        }
         try {
             pushAbilityOnStack(gameData, ability, abilityEntry);
         } finally {
@@ -925,22 +779,6 @@ public class ActivatedAbilityExecutionService {
             }
         }
         return produced;
-    }
-
-    /**
-     * Pays {@code cost}, one of the ability's costs that moves or unattaches its source or granting Equipment, through
-     * its handler with {@code permanentIds}, checked first when {@code validated}. Activation legality has already
-     * checked that the cost can be paid; a source that left meanwhile moves nothing.
-     */
-    private <C extends CostEffect> PaidCost payActivationCost(GameData gameData, Player player, Permanent source,
-                                                              C cost, List<UUID> permanentIds, boolean validated) {
-        CostHandler<C> handler = costHandlerRegistry.handlerFor(cost);
-        CostContext context = CostContext.activation(gameData, player, source.getCard(), source.getId());
-        CostObjects objects = CostObjects.permanents(permanentIds);
-        if (validated) {
-            handler.validate(context, cost, 0, objects);
-        }
-        return handler.pay(context, cost, 0, objects);
     }
 
     /**
@@ -1783,5 +1621,76 @@ public class ActivatedAbilityExecutionService {
             }
         });
         return List.copyOf(equipmentIds);
+    }
+
+    /**
+     * What the costs an activation paid through their handlers left for its stack entry to remember (CR 608.2h), read
+     * from each cost's {@link PaidCost} at its position.
+     *
+     * @param sacrificedCardIds   the cards of every permanent its costs sacrificed, its own source first
+     * @param sourceSnapshot      its source as it was just before a sacrifice-self cost sacrificed it, or {@code null}
+     * @param discardedCard       the card a random discard cost discarded, or {@code null}
+     * @param exiledCard          the card an exile cost exiled: one put from exile into a graveyard, the top card of
+     *                            the library, or the one card of a graveyard; {@code null} for none
+     * @param exiledCardIds       the cards graveyard exile costs exiled that its effects track ("the exiled cards")
+     * @param milledCards         the cards a mill cost milled
+     * @param unattachedEquipment the Equipment a cost unattached, when that Equipment is its damage's source, or
+     *                            {@code null}
+     */
+    private record PaidCosts(List<UUID> sacrificedCardIds, Permanent sourceSnapshot, Card discardedCard,
+                             Card exiledCard, List<UUID> exiledCardIds, List<Card> milledCards,
+                             Card unattachedEquipment) {
+
+        static PaidCosts of(List<CostEffect> costs, List<PaidCost> paid) {
+            List<UUID> sacrificedCardIds = new ArrayList<>();
+            Permanent sourceSnapshot = null;
+            Card discarded = null;
+            Card exiledFromExile = null;
+            Card exiledTop = null;
+            Card exiledFromGraveyard = null;
+            List<UUID> exiledCardIds = List.of();
+            List<UUID> trackedOne = null;
+            List<UUID> evidence = null;
+            List<Card> milled = List.of();
+            Card unattached = null;
+            for (int part = 0; part < costs.size(); part++) {
+                CostEffect cost = costs.get(part);
+                PaidCost payment = paid.get(part);
+                if (!payment.sacrificed().isEmpty()) {
+                    List<UUID> ids = payment.cards().stream().map(Card::getId).toList();
+                    if (cost instanceof SacrificeSelfCost) {
+                        sacrificedCardIds.addAll(0, ids);
+                        sourceSnapshot = payment.firstSacrificed().permanentSnapshot();
+                    } else {
+                        sacrificedCardIds.addAll(ids);
+                    }
+                }
+                switch (cost) {
+                    case DiscardRandomCardCost ignored -> discarded = payment.lastCard();
+                    case PutCardExiledWithSourceIntoGraveyardCost ignored -> exiledFromExile = payment.lastCard();
+                    case ExileTopCardOfLibraryCost ignored -> exiledTop = payment.lastCard();
+                    case MillControllerCost ignored -> milled = payment.cards();
+                    case CollectEvidenceCost ignored -> evidence = payment.cards().stream().map(Card::getId).toList();
+                    case ExileCardsFromGraveyardCost exile when exile.oneFromYourGraveyard() -> {
+                        exiledFromGraveyard = payment.lastCard();
+                        if (exile.tracksExiledCards() && exiledFromGraveyard != null) {
+                            trackedOne = List.of(exiledFromGraveyard.getId());
+                        }
+                    }
+                    case ExileCardsFromGraveyardCost exile when exile.severalFromYourGraveyard()
+                            && exile.tracksExiledCards() ->
+                            exiledCardIds = payment.cards().stream().map(Card::getId).toList();
+                    case UnattachSourceEquipmentCost unattach when !unattach.equippedCreatureIsDamageSource() ->
+                            unattached = payment.lastCard();
+                    default -> {
+                    }
+                }
+            }
+            exiledCardIds = evidence != null ? evidence : trackedOne != null ? trackedOne : exiledCardIds;
+            Card exiled = exiledFromExile != null ? exiledFromExile
+                    : exiledTop != null ? exiledTop : exiledFromGraveyard;
+            return new PaidCosts(List.copyOf(new java.util.LinkedHashSet<>(sacrificedCardIds)), sourceSnapshot,
+                    discarded, exiled, exiledCardIds, milled, unattached);
+        }
     }
 }

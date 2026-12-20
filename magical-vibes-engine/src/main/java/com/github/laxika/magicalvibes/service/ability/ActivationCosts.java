@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.ActivationRequest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
@@ -14,11 +13,10 @@ import com.github.laxika.magicalvibes.model.PendingActivation;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
-import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.ActivationCostModifierEffect;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSourceEquipmentCost;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
-import com.github.laxika.magicalvibes.model.effect.DiscardHandCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardRandomCardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileSourceEquipmentCost;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfGraveyardCost;
@@ -42,7 +40,6 @@ import com.github.laxika.magicalvibes.model.effect.UntapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.HandCardCost;
-import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
@@ -53,6 +50,7 @@ import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
 import com.github.laxika.magicalvibes.service.cost.CostObjects;
 import com.github.laxika.magicalvibes.service.cost.PaidCost;
 import com.github.laxika.magicalvibes.service.cost.PayLifeCostHandler;
+import com.github.laxika.magicalvibes.service.cost.PermanentSacrificePaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.SacrificeCostHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
@@ -70,8 +68,8 @@ import java.util.UUID;
  * The costs of an activated ability other than its mana cost, as the {@link AbilityActivationPipeline} pays them: the
  * ability's {@link CostEffect}s in order, the one at position {@code i} paid with the objects an
  * {@link ActivationRequest} names under {@link CostKey#ability(int) CostKey.ability(i)}, through its
- * {@link CostHandler}. Cost modifiers ({@link ActivationCostModifierEffect}) belong to the mana cost and energy
- * ({@link PayEnergyCost}) is paid by the pipeline, so neither takes objects.
+ * {@link CostHandler}. Cost modifiers ({@link ActivationCostModifierEffect}) belong to the mana cost, so they take no
+ * objects and no handler pays them.
  *
  * <p>Every cost is checked before any is paid (CR 601.2h via 602.2b). A cost whose objects the request doesn't name
  * yet is chosen first: unasked when there is no choice, otherwise by asking the player, one prompt at a time. The open
@@ -88,13 +86,16 @@ public class ActivationCosts {
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final GameMutationCoordinator mutationCoordinator;
     private final GameQueryService gameQueryService;
+    private final PermanentSacrificePaymentSupport sacrificeSupport;
 
     public ActivationCosts(CostHandlerRegistry costHandlerRegistry, @Lazy LifeSupport lifeSupport,
                            @Lazy DepartureService departureService, @Lazy PlayerInputService playerInputService,
                            @Lazy InteractionHandlerRegistry interactionHandlerRegistry,
                            @Lazy GameMutationCoordinator mutationCoordinator,
-                           @Lazy GameQueryService gameQueryService) {
+                           @Lazy GameQueryService gameQueryService,
+                           @Lazy PermanentSacrificePaymentSupport sacrificeSupport) {
         this.gameQueryService = gameQueryService;
+        this.sacrificeSupport = sacrificeSupport;
         this.costHandlerRegistry = costHandlerRegistry;
         this.lifeSupport = lifeSupport;
         this.departureService = departureService;
@@ -111,9 +112,9 @@ public class ActivationCosts {
                 .toList();
     }
 
-    /** Whether {@code cost} takes no objects and no handler pays it: a change to the mana cost, or energy. */
+    /** Whether {@code cost} takes no objects and no handler pays it: a change to the mana cost. */
     private static boolean paidOutsideHandlers(CostEffect cost) {
-        return cost instanceof ActivationCostModifierEffect || cost instanceof PayEnergyCost;
+        return cost instanceof ActivationCostModifierEffect;
     }
 
     /**
@@ -213,6 +214,8 @@ public class ActivationCosts {
             case UnattachSourceEquipmentCost ignored ->
                     handler.validate(context, cost, 0, ownObjects(context, cost, ability));
             case TapGrantingEquipmentCost ignored -> handler.validate(context, cost, 0, ownObjects(context, cost, ability));
+            case SacrificeSourceEquipmentCost ignored ->
+                    handler.validate(context, cost, 0, ownObjects(context, cost, ability));
             case TapEnchantedPermanentCost ignored -> handler.validate(context, cost, xValue, CostObjects.NONE);
             case MillControllerCost ignored -> handler.validate(context, cost, xValue, CostObjects.NONE);
             case ExileTopCardOfLibraryCost ignored -> handler.validate(context, cost, xValue, CostObjects.NONE);
@@ -266,6 +269,7 @@ public class ActivationCosts {
             case RemoveXCountersFromSourceCost counters when counters.fromGrantingEquipment() -> permanentsOf(granter);
             case ExileSourceEquipmentCost ignored -> permanentsOf(granter);
             case TapGrantingEquipmentCost ignored -> permanentsOf(granter);
+            case SacrificeSourceEquipmentCost ignored -> permanentsOf(granter);
             case UnattachSourceEquipmentCost ignored ->
                     permanentsOf(granter != null ? granter : context.sourcePermanentId());
             default -> CostObjects.NONE;
@@ -436,7 +440,8 @@ public class ActivationCosts {
     /**
      * The objects that pay each of {@code costs}, as {@code request} names them, each set checked against its cost
      * before any is paid (CR 601.2h via 602.2b). Indices name cards of the payer's hand and graveyard as they are now,
-     * card ids cards in a graveyard or in exile; a cost that sacrifices every matching permanent takes them all.
+     * card ids cards in a graveyard or in exile; a cost that sacrifices every matching permanent takes them all. No
+     * permanent is sacrificed for two costs.
      */
     List<CostObjects> validate(CostContext context, List<CostEffect> costs, ActivationRequest request) {
         List<CostObjects> objects = new ArrayList<>(costs.size());
@@ -448,6 +453,7 @@ public class ActivationCosts {
             }
             objects.add(named);
         }
+        requireDistinctSacrifices(costs, objects);
         return objects;
     }
 
@@ -543,87 +549,153 @@ public class ActivationCosts {
     }
 
     /**
-     * Pays each of {@code costs} with its {@code objects}, which {@link #validate} accepted, in order. The objects of
-     * one cost move together, as one batch of events, so a "one or more" trigger sees them once (The Gitrog Monster);
-     * the abilities a payment triggers wait until the ability is on the stack (CR 603.3).
-     *
-     * @return the X of the ability once its costs are paid: {@code xValue}, unless a hand-card cost gives the paid
-     *         cards' mana value as X, or a sacrifice cost the sacrificed permanent's mana value, power or toughness
-     *         ("X is the sacrificed creature's power")
+     * What paying an activation's costs left: each cost's payment at its position ({@link PaidCost#NOTHING} for one
+     * no handler paid), and the X of the ability once they are paid.
      */
-    int pay(CostContext context, List<CostEffect> costs, int xValue, List<CostObjects> objects) {
+    record Payment(List<PaidCost> paid, int xValue) {
+    }
+
+    /**
+     * Pays each of {@code costs} of {@code ability} with its {@code objects}, which were checked before anything was
+     * paid, through its handler (CR 601.2h via 602.2b): first every cost that has no random element and moves no card
+     * from a library to a public zone, in order, the permanents sacrificed for every cost sacrificed together as one
+     * event at the end of them (CR 603.10a: their dies triggers see one another leave), then the random and library
+     * ones. A cost named with no objects takes those the ability names for it itself ({@link #ownObjects}): its
+     * source, the permanent that granted it, the Equipment attached to it. The objects of one cost move together, as
+     * one batch of events, so a "one or more" trigger sees them once (The Gitrog Monster); the abilities a payment
+     * triggers wait until the ability is on the stack (CR 603.3). A cost no handler pays is paid by its route.
+     *
+     * @param xValue the ability's X as its costs are paid; a cost that gives the ability its X ("X is the discarded
+     *               card's mana value", "the sacrificed creature's power", "the number of counters removed") sets it
+     *               for the costs after it and for the ability
+     */
+    Payment pay(CostContext context, ActivatedAbility ability, List<CostEffect> costs, int xValue,
+                List<CostObjects> objects) {
+        GameData gameData = context.gameData();
+        List<PaidCost> paid = new ArrayList<>(java.util.Collections.nCopies(costs.size(), PaidCost.NOTHING));
+        List<Integer> sacrifices = new ArrayList<>();
+        List<Integer> paidLast = new ArrayList<>();
         int abilityX = xValue;
         for (int part = 0; part < costs.size(); part++) {
             CostEffect cost = costs.get(part);
-            if (paidOutsideHandlers(cost)) {
+            if (paidOutsideHandlers(cost) || costHandlerRegistry.find(cost).isEmpty()) {
                 continue;
             }
-            int stackBefore = context.gameData().stack.size();
-            PaidCost paid;
-            context.gameData().rulesEvents.beginBatch();
-            try {
-                paid = pay(context, cost, xValue, objects.get(part));
-            } finally {
-                context.gameData().rulesEvents.endBatch();
-            }
-            AbilityActivationService.deferActivatedAbilityCostTriggers(context.gameData(), stackBefore);
-            if (paid.xValue() != null && (cost instanceof HandCardCost hand && hand.trackManaValue()
-                    || cost instanceof SacrificePermanentCost sacrifice && sacrifice.tracksSacrificedValue())) {
-                abilityX = paid.xValue();
+            CostObjects named = objectsFor(context, ability, cost, objects.get(part));
+            if (sacrifices(cost, named)) {
+                sacrifices.add(part);
+            } else if (paidAfterOthers(cost)) {
+                paidLast.add(part);
+            } else {
+                abilityX = payOne(context, cost, part, abilityX, named, paid);
             }
         }
-        return abilityX;
+        if (!sacrifices.isEmpty()) {
+            // The source is named first and the Equipment that granted the ability last, as one batch.
+            sacrifices.sort(java.util.Comparator.comparingInt(part -> costs.get(part) instanceof SacrificeSelfCost ? 0
+                    : costs.get(part) instanceof SacrificeSourceEquipmentCost ? 2 : 1));
+            int stackBefore = gameData.stack.size();
+            int[] runningX = {abilityX};
+            sacrificeSupport.together(gameData, () -> {
+                for (int part : sacrifices) {
+                    CostEffect cost = costs.get(part);
+                    PaidCost payment = payWithHandler(context, cost, runningX[0],
+                            objectsFor(context, ability, cost, objects.get(part)));
+                    paid.set(part, payment);
+                    runningX[0] = xAfter(cost, payment, runningX[0]);
+                }
+                return null;
+            });
+            abilityX = runningX[0];
+            AbilityActivationService.deferActivatedAbilityCostTriggers(gameData, stackBefore);
+        }
+        for (int part : paidLast) {
+            CostEffect cost = costs.get(part);
+            abilityX = payOne(context, cost, part, abilityX, objectsFor(context, ability, cost, objects.get(part)),
+                    paid);
+        }
+        return new Payment(List.copyOf(paid), abilityX);
+    }
+
+    /** Pays {@code cost} at {@code part} with {@code objects} as one batch of events; returns the ability's X after. */
+    private int payOne(CostContext context, CostEffect cost, int part, int xValue, CostObjects objects,
+                       List<PaidCost> paid) {
+        GameData gameData = context.gameData();
+        int stackBefore = gameData.stack.size();
+        PaidCost payment;
+        gameData.rulesEvents.beginBatch();
+        try {
+            payment = payWithHandler(context, cost, xValue, objects);
+        } finally {
+            gameData.rulesEvents.endBatch();
+        }
+        AbilityActivationService.deferActivatedAbilityCostTriggers(gameData, stackBefore);
+        paid.set(part, payment);
+        return xAfter(cost, payment, xValue);
     }
 
     /**
-     * Whether a permanent's activation pays {@code cost} with no object chosen for it: from its own source or the
-     * permanent that granted it (counters, the Aura's enchanted permanent), the top of its payer's library or
-     * graveyard, or its payer's whole hand or cards at random.
+     * The objects that pay {@code cost}: those {@code named} for it, or those the ability names for it itself (its
+     * source, the permanent that granted it) when nothing is named or only the kinds of counter to remove from them.
      */
-    static boolean takesNoChosenObject(CostEffect cost) {
-        return cost instanceof ExileTopCardOfGraveyardCost
-                || cost instanceof RemoveCounterFromSourceCost
-                || cost instanceof RemoveCounterFromGrantingPermanentCost
-                || cost instanceof RemoveXCountersFromSourceCost counters && !counters.all()
-                || cost instanceof RemoveOneOrMoreCountersFromSourceCost
-                || cost instanceof PutCounterOnSourceCost
-                || cost instanceof TapEnchantedPermanentCost
-                || cost instanceof MillControllerCost
-                || cost instanceof ExileTopCardOfLibraryCost
-                || cost instanceof DiscardHandCost
-                || cost instanceof DiscardRandomCardCost;
+    private CostObjects objectsFor(CostContext context, ActivatedAbility ability, CostEffect cost,
+                                   CostObjects named) {
+        if (!named.isEmpty()) {
+            return named;
+        }
+        CostObjects own = ownObjects(context, cost, ability);
+        return named.counterKinds().isEmpty() ? own : CostObjects.counters(own.permanentIds(), named.counterKinds());
+    }
+
+    /** Whether paying {@code cost} with {@code objects} sacrifices them. */
+    private boolean sacrifices(CostEffect cost, CostObjects objects) {
+        return cost instanceof SacrificeSelfCost || cost instanceof SacrificeSourceEquipmentCost
+                || cost instanceof ForageCost && !objects.permanentIds().isEmpty()
+                || costHandlerRegistry.handlerFor(cost) instanceof SacrificeCostHandler<?>;
     }
 
     /**
-     * Pays each of {@code costs} a permanent's activation of {@code ability} pays with no object chosen for it
-     * ({@link #takesNoChosenObject}), in the ability's order, through its handler with the objects the ability names
-     * for it itself ({@link #ownObjects}); a cost removing counters of any kind from the source removes
-     * {@code sourceCounterKinds}, chosen as the ability was activated. The abilities a payment triggers wait until the
-     * ability is on the stack (CR 603.3).
-     *
-     * @return what paying each of {@code costs} left, at its position; {@link PaidCost#NOTHING} for one not paid here
+     * Whether {@code cost} has a random element or moves cards from a library to a public zone, so it is paid after
+     * the activation's other costs (CR 601.2h).
      */
-    List<PaidCost> payUnchosen(CostContext context, ActivatedAbility ability, List<CostEffect> costs, int xValue,
-                               List<CounterType> sourceCounterKinds) {
-        List<PaidCost> paid = new ArrayList<>(costs.size());
-        for (CostEffect cost : costs) {
-            if (!takesNoChosenObject(cost)) {
-                paid.add(PaidCost.NOTHING);
-                continue;
-            }
-            CostObjects objects = ownObjects(context, cost, ability);
-            if (cost instanceof RemoveCounterFromSourceCost fromSource && fromSource.counterType() == CounterType.ANY) {
-                objects = CostObjects.counters(objects.permanentIds(), sourceCounterKinds);
-            }
-            int stackBefore = context.gameData().stack.size();
-            validate(context, cost, xValue, objects);
-            paid.add(pay(context, cost, xValue, objects));
-            AbilityActivationService.deferActivatedAbilityCostTriggers(context.gameData(), stackBefore);
-        }
-        return paid;
+    static boolean paidAfterOthers(CostEffect cost) {
+        return cost instanceof DiscardRandomCardCost || cost instanceof MillControllerCost
+                || cost instanceof ExileTopCardOfLibraryCost;
     }
 
-    private <C extends CostEffect> PaidCost pay(CostContext context, C cost, int xValue, CostObjects objects) {
+    /**
+     * The ability's X once {@code cost} is paid as {@code payment}: the value the payment read, for a cost that gives
+     * the ability its X; {@code xValue} otherwise.
+     */
+    private static int xAfter(CostEffect cost, PaidCost payment, int xValue) {
+        boolean givesX = cost instanceof HandCardCost hand && hand.trackManaValue()
+                || cost instanceof SacrificePermanentCost sacrifice && sacrifice.tracksSacrificedValue()
+                || cost instanceof SacrificeSelfCost self && self.trackPower()
+                || cost instanceof RemoveXCountersFromSourceCost counters && counters.all();
+        return givesX && payment.xValue() != null ? payment.xValue() : xValue;
+    }
+
+    /**
+     * Refuses objects that pay two of {@code costs}' sacrifices with one permanent: once sacrificed it is in a
+     * graveyard, so it can't pay the other (CR 701.21a, 118.3).
+     */
+    static void requireDistinctSacrifices(List<CostEffect> costs, List<CostObjects> objects) {
+        java.util.Set<UUID> sacrificed = new HashSet<>();
+        for (int part = 0; part < costs.size(); part++) {
+            CostEffect cost = costs.get(part);
+            if (cost instanceof SacrificePermanentCost || cost instanceof ForageCost
+                    || cost.sacrificesChosenPermanent()) {
+                for (UUID permanentId : objects.get(part).permanentIds()) {
+                    if (!sacrificed.add(permanentId)) {
+                        throw new IllegalStateException("That permanent is already being sacrificed");
+                    }
+                }
+            }
+        }
+    }
+
+    private <C extends CostEffect> PaidCost payWithHandler(CostContext context, C cost, int xValue,
+                                                           CostObjects objects) {
         return costHandlerRegistry.handlerFor(cost).pay(context, cost, xValue, objects);
     }
 
