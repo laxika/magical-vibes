@@ -3325,7 +3325,6 @@ public class SpellCastingService {
         HandAlternativeCost chosenAlternativeCost = alternative.chosenAlternativeCost();
         AlternativeCostObjects alternativeObjects = alternative.alternativeObjects();
         boolean payingUnprintedAlternativeCost = alternative.payingUnprintedAlternativeCost();
-        boolean choosingBattlefieldAlternativeCost = alternative.choosingBattlefieldAlternativeCost();
         boolean usingBestowCost = alternative.usingBestowCost();
         boolean usingGrantedBlitz = alternative.usingGrantedBlitz();
         boolean usingGrantedDiscardAlternativeCost = alternative.usingGrantedDiscardAlternativeCost();
@@ -3334,11 +3333,9 @@ public class SpellCastingService {
         Integer alternativeCostDiscardHandCardIndex = alternative.alternativeCostDiscardHandCardIndex();
         boolean usingAlternateCost = alternative.usingAlternateCost();
         boolean paysOwnResolutionAlternativeCost = alternative.paysOwnResolutionAlternativeCost();
-        boolean usingWarpAlternativeCost = alternative.usingWarpAlternativeCost();
         boolean grantedAlternativeCostPaid = alternative.grantedAlternativeCostPaid();
         String chosenBattlefieldAlternativeManaCost = null;
         Integer webSlingingReturnedCreatureManaValue = null;
-        UUID sneakAttackTargetId = null;
 
         CastFaceChoice face = chooseCastFace(ctx, origin, alternative, effectiveXValue, targetIds);
         Card physicalHandCard = face.physicalHandCard();
@@ -3398,396 +3395,19 @@ public class SpellCastingService {
         boolean firstDeclaredGroupTargetsSpell = targets.firstDeclaredGroupTargetsSpell;
         boolean variableMixedTargetGroups = targets.variableMixedTargetGroups;
         boolean targetingSpellOnStack = targets.targetingSpellOnStack;
-        List<UUID> targetingCostTargetIds = targets.targetingCostTargetIds;
         int targetingTax = targets.targetingTax;
         int handAlternativeCostTargetIncrease = targets.handAlternativeCostTargetIncrease;
         String handAlternativeCostManaSuffix = targets.handAlternativeCostManaSuffix;
 
-        // Validate alternate casting cost if used (e.g. Demon of Death's Gate)
-        if (usingAlternateCost) {
-            if (usingBestowCost) {
-                // Bestow's mana cost and required Aura target are validated below.
-            } else if (usingGrantedDiscardAlternativeCost) {
-                castingCostService.validateDiscardAlternativeCost(gameData, playerId, castFace,
-                        alternativeCostDiscardHandCardIndex, handCostIndex);
-            } else if (usingCollectEvidenceAlternativeCost) {
-                additionalSpellCostService.validateCollectEvidenceCost(gameData, player, card,
-                        collectEvidenceAlternativeCost, alternativeObjects.graveyardExiles());
-            } else {
-            AlternateHandCast altCast = Optional.ofNullable(alternateHandCast)
-                    .orElseThrow(() -> new IllegalStateException("Card does not have an alternate casting cost"));
-
-            // CR 107.3b: an alternative cost without X leaves 0 the only legal X.
-            ManaCost castFaceManaCost = gameData.manaCostOf(castFace);
-            if (!altCast.isPrototype() && !alternativeCostIncludesX(altCast)
-                    && castFaceManaCost != null && castFaceManaCost.hasX()
-                    && castFaceXValue(gameData, castFace, castModalBackFace, effectiveXValue) != 0) {
-                throw new IllegalStateException("X must be 0 when paying an alternative cost without X");
-            }
-
-            if (altCast.getCost(EachOpponentGainsLifeCastingCost.class).isPresent()
-                    && gameData.orderedPlayerIds.stream().anyMatch(opponentId ->
-                    !opponentId.equals(playerId) && !gameQueryService.canPlayerGainLife(gameData, opponentId))) {
-                throw new IllegalStateException("Each opponent must be able to gain life to pay the alternate cost");
-            }
-
-            // Prowl: the alternate cost may only be used if the caster dealt combat damage to a
-            // player this turn with a creature of the required subtype.
-            if (!altCast.prowlDamageSubtypes().isEmpty()
-                    && !castingCostService.prowlConditionMet(gameData, playerId, altCast.prowlDamageSubtypes())) {
-                throw new IllegalStateException("Prowl cost is not available — no combat damage dealt with the required creature type this turn");
-            }
-
-            // General availability gate (e.g. Qasali Ambusher's "if a creature is attacking you and
-            // you control a Forest and a Plains").
-            if (altCast.availabilityCondition() != null
-                    && !conditionEvaluationService.isMet(gameData, altCast.availabilityCondition(),
-                            com.github.laxika.magicalvibes.service.effect.ConditionContext.forCasting(playerId))) {
-                throw new IllegalStateException("Alternate casting cost is not available — its condition is not met");
-            }
-
-            var sacCost = altCast.getCost(SacrificePermanentsCost.class);
-            List<UUID> sacrificeIds = alternativeObjects.sacrifices();
-            if (sacCost.isPresent()) {
-                if (new HashSet<>(sacrificeIds).size() != sacrificeIds.size()) {
-                    throw new IllegalStateException("Cannot sacrifice the same permanent more than once");
-                }
-                if (sacrificeIds.size() != sacCost.get().count()) {
-                    throw new IllegalStateException("Must sacrifice exactly " + sacCost.get().count() + " permanents");
-                }
-                List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-                for (UUID sacId : sacrificeIds) {
-                    Permanent toSacrifice = battlefield.stream()
-                            .filter(p -> p.getId().equals(sacId))
-                            .findFirst()
-                            .orElse(null);
-                    if (toSacrifice == null) {
-                        throw new IllegalStateException("Sacrifice target not found on your battlefield");
-                    }
-                    if (!gameQueryService.canChooseToSacrificeForCosts(gameData, toSacrifice)) {
-                        throw new IllegalStateException("Players can't sacrifice this permanent to cast the alternate cost");
-                    }
-                    if (!predicateEvaluationService.matchesPermanentPredicate(gameData, toSacrifice, sacCost.get().filter())) {
-                        throw new IllegalStateException("Sacrifice target does not match the required filter");
-                    }
-                }
-            }
-
-            var lifeCost = altCast.getCost(LifeCastingCost.class);
-            if (lifeCost.isPresent()) {
-                int currentLife = gameData.getLife(playerId);
-                if (currentLife < lifeCost.get().amount()) {
-                    throw new IllegalStateException("Not enough life to pay alternate cost");
-                }
-            }
-
-            var tapCost = altCast.getCost(TapUntappedPermanentsCost.class);
-            if (tapCost.isPresent()) {
-                int requiredCount = tapCost.get().count();
-                List<UUID> tapIds = alternativeObjects.taps();
-                if (tapIds.size() != requiredCount) {
-                    throw new IllegalStateException("Must tap exactly " + requiredCount + " permanents");
-                }
-                List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-                if (new HashSet<>(tapIds).size() != tapIds.size()) {
-                    throw new IllegalStateException("Cannot tap the same permanent more than once");
-                }
-                for (UUID tapId : tapIds) {
-                    Permanent toTap = battlefield.stream()
-                            .filter(p -> p.getId().equals(tapId))
-                            .findFirst()
-                            .orElse(null);
-                    if (toTap == null) {
-                        throw new IllegalStateException("Tap target not found on your battlefield");
-                    }
-                    if (toTap.isTapped()) {
-                        throw new IllegalStateException("Permanent is already tapped");
-                    }
-                    if (!predicateEvaluationService.matchesPermanentPredicate(toTap, tapCost.get().filter(),
-                            FilterContext.of(gameData).withSourceControllerId(playerId))) {
-                        throw new IllegalStateException("Tap target does not match the required filter");
-                    }
-                }
-            }
-
-            var returnCost = altCast.getCost(ReturnPermanentsCost.class);
-            if (returnCost.isPresent()) {
-                int requiredCount = returnCost.get().count();
-                List<UUID> returnIds = alternativeObjects.returns();
-                if (returnIds.size() != requiredCount) {
-                    throw new IllegalStateException("Must return exactly " + requiredCount + " permanents");
-                }
-                List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-                if (new HashSet<>(returnIds).size() != returnIds.size()) {
-                    throw new IllegalStateException("Cannot return the same permanent more than once");
-                }
-                for (UUID returnId : returnIds) {
-                    Permanent toReturn = battlefield == null ? null : battlefield.stream()
-                            .filter(p -> p.getId().equals(returnId))
-                            .findFirst()
-                            .orElse(null);
-                    if (toReturn == null) {
-                        throw new IllegalStateException("Return target not found on your battlefield");
-                    }
-                    if (!predicateEvaluationService.matchesPermanentPredicate(gameData, toReturn, returnCost.get().filter())) {
-                        throw new IllegalStateException("Return target does not match the required filter");
-                    }
-                }
-            }
-
-            if (altCast.sneak()) {
-                sneakAttackTargetId = validateSneakCast(gameData, playerId, alternativeObjects.returns());
-            }
-
-            var exileHandCost = altCast.getCost(ExileCardsFromHandCastingCost.class);
-            if (exileHandCost.isPresent()) {
-                validateExileFromHandAlternateCost(gameData, playerId, card, exileHandCost.get(),
-                        alternativeObjects.handExiles(), handCostIndex, effectiveXValue);
-            }
-
-            validateAlternateDiscardCosts(gameData, playerId, card, altCast.getCosts(DiscardCardCastingCost.class),
-                    alternativeObjects.discards(), handCostIndex);
-
-            var revealHandCost = altCast.getCost(RevealCardsFromHandCastingCost.class);
-            if (revealHandCost.isPresent()) {
-                validateRevealFromHandAlternateCost(gameData, playerId, card, revealHandCost.get(),
-                        alternativeObjects.revealed(), handCostIndex);
-            }
-
-            var exileGraveyardCost = altCast.getCost(ExileTopCardsFromGraveyardCastingCost.class);
-            if (exileGraveyardCost.isPresent()) {
-                findTopMatchingGraveyardCards(gameData, playerId, card, exileGraveyardCost.get());
-            }
-
-            var chosenGraveyardExileCost = altCast.getCost(ExileCardFromGraveyardCastingCost.class);
-            if (chosenGraveyardExileCost.isPresent()) {
-                validateChosenGraveyardExileCost(gameData, playerId, card,
-                        chosenGraveyardExileCost.get(), alternativeObjects.graveyardExile());
-            }
-
-            // The total cost is the alternative cost with escalate's mana and the cost changes, the chosen targets'
-            // included (CR 601.2f, 118.9d).
-            var manaCost = altCast.getCost(ManaCastingCost.class);
-            if (manaCost.isEmpty()) {
-                payFreeCastManaPortion(gameData, playerId, card, effectiveXValue,
-                        castingCostService.handAlternativeCostWithoutManaIncrease(
-                                gameData, playerId, card, altCast, effectiveXValue, handAlternativeCostTargetIncrease),
-                        handAlternativeCostManaSuffix, false);
-            }
-            if (manaCost.isPresent()) {
-                ManaPool pool = gameData.playerManaPools.get(playerId);
-                ManaCost cost = castingCostService.applyColoredManaCostReductions(
-                        gameData, playerId, card, new ManaCost(manaCost.get().manaCost()
-                                + handAlternativeCostManaSuffix),
-                        castTargetIds);
-                if (cost.hasX() && effectiveXValue < 0) {
-                    throw new IllegalStateException("X value cannot be negative");
-                }
-                ManaCost sacrificedManaCost = computeSacrificedManaCost(
-                        gameData, altCast, alternativeObjects.sacrifices());
-                int faceDownCostReduction = card.getMorphCost() != null
-                        ? castingCostService.getCastCostModifierForFaceDownSpell(gameData, playerId, card) : 0;
-                // A face-down morph cast is priced once, as a face-down spell (faceDownCostReduction); the alternate-cost
-                // modifier would apply the real card's reductions on top of it.
-                int alternateCostModifier = card.getMorphCost() != null ? handAlternativeCostTargetIncrease
-                        : alternativeManaCostModifier(gameData, playerId, card, altCast,
-                                manaCost.get().manaCost() + handAlternativeCostManaSuffix,
-                                cost, effectiveXValue, handAlternativeCostTargetIncrease,
-                                computeEmergeManaReduction(gameData, altCast, alternativeObjects.sacrifices()),
-                                sacrificedManaCost);
-                ManaSpendContext context = spellContext(gameData, playerId, card.getMorphCost() != null
-                        ? ManaSpendRules.faceDownSpell(card)
-                        : ManaPaidFor.Spell.of(card, kicked && !card.hasKeyword(Keyword.BARGAIN), effectiveXValue));
-                boolean canPay = altCast.reduceManaBySacrificedManaCost()
-                        ? manaCost.get().treasureManaOnly()
-                                ? pool.canPayWithTreasureManaAfterReduction(cost, context, sacrificedManaCost)
-                                : cost.canPayAfterReduction(pool, context, sacrificedManaCost, alternateCostModifier)
-                        : manaCost.get().treasureManaOnly()
-                                ? pool.canPayWithTreasureMana(cost, context, alternateCostXArgument(cost,
-                                        effectiveXValue, computeEmergeManaReduction(gameData, altCast,
-                                                alternativeObjects.sacrifices()))
-                                        + faceDownCostReduction + alternateCostModifier)
-                                : cost.canPay(pool, context, alternateCostXArgument(cost, effectiveXValue,
-                                        computeEmergeManaReduction(gameData, altCast, alternativeObjects.sacrifices()))
-                                        + faceDownCostReduction + alternateCostModifier);
-                if (!canPay) {
-                    throw new NotEnoughManaException("Not enough mana to pay alternate casting cost");
-                }
-            }
-            }
-        }
-
-        int targetingLifeTax = castingCostService.getTargetingLifeTax(
-                gameData, playerId, targetId, targetingCostTargetIds);
-        // A non-mana alternative cost a permanent offers still pays the spell's cost increases and escalate's mana
-        // (CR 118.9d).
-        if (usingGrantedDiscardAlternativeCost || usingCollectEvidenceAlternativeCost) {
-            payFreeCastManaPortion(gameData, playerId, castFace, 0,
-                    castingCostService.getTotalCostChange(gameData, playerId, castFace, 0, null, "",
-                            targetingTax + (hasXCost ? 0 : perTargetCost)),
-                    perTargetManaCost + escalateManaSuffix, false);
-        }
-        if (targetingLifeTax > 0 && targetingLifeTax > gameData.getLife(playerId)) {
-            throw new IllegalStateException("Not enough life to pay the targeting life cost");
-        }
-        int selectedDelveReduction = additionalSpellCostService.delveReduction(
-                additionalCosts, costSelection.exileGraveyardCardIndices());
-        int exileFromHandCostReduction = additionalCosts.exileAnyNumberOfCardsFromHandCost() == null
-                ? 0
-                : costSelection.discardHandCardIndices().size()
-                * additionalCosts.exileAnyNumberOfCardsFromHandCost().genericReductionPerCard();
-        int exileFromGraveyardCostReduction = additionalCosts.exileAnyNumberOfCardsFromGraveyardCost() == null
-                ? 0
-                : (costSelection.exileGraveyardCardIndices() == null
-                        ? 0 : costSelection.exileGraveyardCardIndices().size())
-                * additionalCosts.exileAnyNumberOfCardsFromGraveyardCost().genericReductionPerCard();
-        // A creature tapped for harmonize reduces the total cost by its power as a tapped creature for a spell's own
-        // "tap creatures" cost does (CR 702.180a).
-        int tapCreaturesCostReduction = (additionalCosts.tapCreaturesForManaCost() == null
-                ? 0
-                : costSelection.sacrificePermanentIds().size()) + harmonizeTapReduction(gameData, sourceUse);
-
-        if (usingBestowCost) {
-            validateBestowManaCost(gameData, playerId, card, targetingTax, escalateManaSuffix);
-        }
-
-        // The face being cast is the one whose cost is checked (CR 712.8c).
-        int castFaceXValue = castFaceXValue(gameData, castFace, castModalBackFace, effectiveXValue);
-        if (!usingAlternateCost && !sourceFreePlay && (castFaceXValue != 0
-                || !castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, castFace))) {
-            // Check if a non-zero alternative cost from the battlefield is affordable (e.g. Jodah)
-            ManaPool pool = gameData.playerManaPools.get(playerId);
-            List<UUID> affordabilityTargetIds = !targetIds.isEmpty()
-                    ? targetIds : targetId != null ? List.of(targetId) : List.of();
-            int targetBasedCostReduction = castingCostService.computeTargetBasedCostReduction(
-                    gameData, playerId, castFace, affordabilityTargetIds);
-            // The chosen targets' and the additional costs' changes count toward a minimum total cost (CR 601.2f).
-            int changeOutsideModifiers = targetingTax + (hasXCost ? 0 : perTargetCost) - targetBasedCostReduction
-                    - exileFromHandCostReduction - exileFromGraveyardCostReduction - tapCreaturesCostReduction;
-            // A cost change that depends on where the spell is cast from reads the zone it comes from.
-            int additionalCost = castingCostService.getTotalCostChange(gameData, playerId, castFace, castFaceXValue,
-                    castSourceZone, kicked, collectEvidenceCostPaid, null, changeOutsideModifiers);
-            boolean usingBattlefieldAlternativeCost = false;
-            ManaSpendContext spendContext = spellContext(gameData, playerId,
-                    ManaPaidFor.Spell.of(castFace, kicked && !castFace.hasKeyword(Keyword.BARGAIN), castFaceXValue));
-            String ownManaCost = gameData.baseManaCostOf(castFace);
-            String manaCostString = ownManaCost != null
-                    ? ownManaCost + perTargetManaCost + escalateManaSuffix : escalateManaSuffix;
-            // A disturbed back face has no mana cost of its own (CR 702.146a): its disturb cost is still paid.
-            if (!manaCostString.isEmpty() || choosingBattlefieldAlternativeCost
-                    && chosenAlternativeCost.exileManaCost() != null) {
-                // The permanent's or "next spell" permission's cost the cast names, never one it doesn't
-                // (CR 601.2b, 118.9a).
-                if (choosingBattlefieldAlternativeCost) {
-                    // A cast from exile's foretell, flashforward or waterbend cost is its mana, which the spell's
-                    // mana payment pays as it pays a replacement mana cost (CR 118.9d).
-                    CastingCostService.AlternativeCostSelection alternativeCost =
-                            chosenAlternativeCost.exileManaCost() != null
-                            ? new CastingCostService.AlternativeCostSelection(
-                                    exileAlternativeManaCost(chosenAlternativeCost, sourceUse), false)
-                            : castingCostService.namedAlternativeCostSelection(gameData, playerId, castFace, pool,
-                                    paid -> castingCostService.getTotalCostChange(gameData, playerId,
-                                            castFace, castFaceXValue, null, kicked, collectEvidenceCostPaid,
-                                            paid, changeOutsideModifiers), castSourceZone);
-                    if (alternativeCost == null) {
-                        throw new IllegalStateException("Cannot pay the alternative cost");
-                    }
-                    usingBattlefieldAlternativeCost = true;
-                    chosenBattlefieldAlternativeManaCost = alternativeCost.manaCost();
-                    usingWarpAlternativeCost = alternativeCost.castsWithWarp();
-                    // CR 107.3b: a mana alternative cost without {X} forces X to be 0, unless the rest of it
-                    // includes X (a flashback cost's discard X cards).
-                    if (alternativeCost.manaCost() != null
-                            && !(sourceUse instanceof GraveyardCastUse graveyardUse
-                            && graveyardUse.costsIncludeX())
-                            && !new ManaCost(alternativeCost.manaCost()).hasX()
-                            && gameData.manaCostOf(castFace) != null
-                            && gameData.manaCostOf(castFace).hasX()
-                            && castFaceXValue != 0) {
-                        throw new IllegalStateException("X must be 0 when paying the alternative cost");
-                    }
-                    // CR 107.3b: a life-for-mana-value alternative cost doesn't include {X}, so X must be 0.
-                    if (alternativeCost.nonManaCost() instanceof PayLifeEqualToSpellManaValueCost
-                            && gameData.manaCostOf(castFace) != null
-                            && gameData.manaCostOf(castFace).hasX()
-                            && castFaceXValue != 0) {
-                        throw new IllegalStateException("X must be 0 when paying life instead of the mana cost");
-                    }
-                }
-            }
-
-            if (!usingBattlefieldAlternativeCost) {
-            // For X-cost spells, validate that player can pay colored + generic + xValue + any cost increases
-            if (gameData.baseManaCostOf(castFace) != null) {
-                ManaCost cost = castingCostService.applyColoredManaCostReductions(
-                        gameData, playerId, castFace, new ManaCost(gameData.baseManaCostOf(castFace) + escalateManaSuffix), castTargetIds);
-                if (cost.hasX()) {
-                    if (castFaceXValue < 0) {
-                        throw new IllegalStateException("X value cannot be negative");
-                    }
-                    int totalAdditionalCost = additionalCost + perTargetCost;
-                    List<ManaColor> plannedConvoke = planConvokeContributions(gameData, playerId, castFace, convokeCreatureIds);
-                    if (!plannedConvoke.isEmpty()) {
-                        // Convoke on an {X} spell (Chord of Calling): tapped creatures pay part of
-                        // the colored cost and of X, so the plain pool check would reject it.
-                        if (!cost.canPayWithConvoke(pool, spendContext, castFaceXValue + totalAdditionalCost,
-                                plannedConvoke)) {
-                            throw new NotEnoughManaException("Not enough mana to pay for X=" + castFaceXValue);
-                        }
-                    } else if (castFace.hasXColorRestriction()) {
-                        if (!cost.canPay(pool, spendContext, castFaceXValue, castFace.getXColorRestrictions(),
-                                totalAdditionalCost - selectedDelveReduction)) {
-                            throw new NotEnoughManaException("Not enough mana to pay for X=" + castFaceXValue);
-                        }
-                    } else if (!cost.canPay(pool, spendContext, castFaceXValue,
-                            totalAdditionalCost - selectedDelveReduction)) {
-                        throw new NotEnoughManaException("Not enough mana to pay for X=" + castFaceXValue);
-                    }
-                } else if (!escalateManaSuffix.isEmpty()) {
-                    List<ManaColor> plannedConvoke = planConvokeContributions(
-                            gameData, playerId, castFace, convokeCreatureIds);
-                    boolean canPay = plannedConvoke.isEmpty()
-                            ? cost.canPay(pool, spendContext, 0, additionalCost - selectedDelveReduction)
-                            : cost.canPayWithConvoke(pool, spendContext, additionalCost, plannedConvoke);
-                    if (!canPay) {
-                        throw new NotEnoughManaException("Not enough mana to pay additional cost");
-                    }
-                }
-            }
-
-            // Validate creature-only mana restriction (e.g. Myr Superion)
-            if (castFace.isRequiresCreatureMana()) {
-                ManaCost creatureCost = castingCostService.applyColoredManaCostReductions(
-                        gameData, playerId, castFace, new ManaCost(gameData.baseManaCostOf(castFace) + escalateManaSuffix), castTargetIds);
-                int additionalCostForCreature = castingCostService.getCastCostModifier(
-                        gameData, playerId, castFace, castFaceXValue, null, kicked, collectEvidenceCostPaid);
-                if (!creatureCost.canPayCreatureOnly(pool, spendContext, additionalCostForCreature)) {
-                    throw new IllegalStateException("Can only spend mana produced by creatures to cast this spell");
-                }
-            }
-            if (castFace.isRequiresBasicLandMana()) {
-                ManaCost basicLandCost = castingCostService.applyColoredManaCostReductions(
-                        gameData, playerId, castFace, new ManaCost(gameData.baseManaCostOf(castFace) + escalateManaSuffix), castTargetIds);
-                int additionalCostForBasicLand = castingCostService.getCastCostModifier(
-                        gameData, playerId, castFace, castFaceXValue);
-                if (!basicLandCost.canPayBasicLandOnly(pool, spendContext, castFaceXValue,
-                        additionalCostForBasicLand)) {
-                    throw new IllegalStateException("Can only spend mana produced by basic lands to cast this spell");
-                }
-            }
-            }
-        } else if (!usingAlternateCost && !escalateManaSuffix.isEmpty()) {
-            // Free cast from battlefield (e.g. As Foretold): mana cost is waived, but escalate is still paid.
-            ManaPool pool = gameData.playerManaPools.get(playerId);
-            int additionalCost = castingCostService.getTotalCostChange(gameData, playerId, castFace, castFaceXValue,
-                    castSourceZone, kicked, collectEvidenceCostPaid, "", targetingTax);
-            ManaCost escalateOnly = new ManaCost(escalateManaSuffix);
-            if (!escalateOnly.canPay(pool, spellContext(gameData, playerId,
-                    ManaPaidFor.Spell.of(castFace, kicked && !castFace.hasKeyword(Keyword.BARGAIN), castFaceXValue)),
-                    0, additionalCost)) {
-                throw new NotEnoughManaException("Not enough mana to pay escalate cost");
-            }
-        }
+        TotalCost totalCost = checkTotalCost(ctx, origin, alternative, face, prepared, choices, targets, castTargetIds,
+                chosenBattlefieldAlternativeManaCost);
+        int targetingLifeTax = totalCost.targetingLifeTax();
+        int exileFromHandCostReduction = totalCost.exileFromHandCostReduction();
+        int exileFromGraveyardCostReduction = totalCost.exileFromGraveyardCostReduction();
+        int tapCreaturesCostReduction = totalCost.tapCreaturesCostReduction();
+        UUID sneakAttackTargetId = totalCost.sneakAttackTargetId();
+        chosenBattlefieldAlternativeManaCost = totalCost.chosenBattlefieldAlternativeManaCost();
+        boolean usingWarpAlternativeCost = totalCost.usingWarpAlternativeCost();
 
         checkTargetLegality(ctx, origin, face, prepared, choices, targets);
         targetIds = targets.targetIds;
@@ -6966,6 +6586,456 @@ public class SpellCastingService {
         targets.modalTargetGroupSizes = modalTargetGroupSizes;
         targets.returnToBattlefieldEffect = returnToBattlefieldEffect;
         targets.graveyardIdsBeforeCosts = graveyardIdsBeforeCosts;
+    }
+
+    /**
+     * Whether the spell's total cost can be paid, checked once its targets are shaped and before their legality is
+     * checked (CR 601.2f, 601.2g): checks a hand alternative cost's non-mana parts (X, opponents gaining life,
+     * prowl, its availability condition, sacrifices, life, taps, returns, sneak, cards exiled, discarded or revealed
+     * and graveyard exiles) and whether its mana can be paid; works out the targeting life tax and the reductions
+     * delve, exiling cards and tapping creatures give; checks a bestow cost; and checks whether the mana cost, a
+     * battlefield or named alternative cost (which it picks), X, convoke and creature-only or basic-land-only mana
+     * can pay the spell, or the escalate mana of a spell cast without paying its mana cost. Throws
+     * {@link NotEnoughManaException} when the mana falls short and {@link IllegalStateException} for any other cost
+     * that can't be paid; {@code playCardInternal} stops at the payment step only for the first.
+     *
+     * <p>The pricing values the target phase works out ({@code targetingTax}, the targets a cost change reads and
+     * what a hand alternative cost adds for them) stay on {@link CastTargets}: the target phase computes them before
+     * this check runs.
+     *
+     * @param castTargetIds                        the targets as the cast announced them, before they were shaped
+     * @param chosenBattlefieldAlternativeManaCost the replacement mana cost a free-play source already set, or null
+     */
+    private TotalCost checkTotalCost(CastContext ctx, CastOrigin origin, AlternativeCostChoice alternative,
+                                     CastFaceChoice face, PreparedSpell prepared, SpellChoices choices,
+                                     CastTargets targets, List<UUID> castTargetIds,
+                                     String chosenBattlefieldAlternativeManaCost) {
+        GameData gameData = ctx.gameData();
+        Player player = ctx.player();
+        UUID playerId = player.getId();
+        boolean kicked = ctx.kicked();
+        List<UUID> convokeCreatureIds = ctx.convokeCreatureIds() == null ? List.of() : ctx.convokeCreatureIds();
+        Zone castSourceZone = origin.castSourceZone();
+        int handCostIndex = origin.handCostIndex();
+        HandAlternativeCost chosenAlternativeCost = alternative.chosenAlternativeCost();
+        AlternativeCostObjects alternativeObjects = alternative.alternativeObjects();
+        boolean choosingBattlefieldAlternativeCost = alternative.choosingBattlefieldAlternativeCost();
+        boolean usingBestowCost = alternative.usingBestowCost();
+        boolean usingGrantedDiscardAlternativeCost = alternative.usingGrantedDiscardAlternativeCost();
+        CollectEvidenceCost collectEvidenceAlternativeCost = alternative.collectEvidenceAlternativeCost();
+        boolean usingCollectEvidenceAlternativeCost = alternative.usingCollectEvidenceAlternativeCost();
+        Integer alternativeCostDiscardHandCardIndex = alternative.alternativeCostDiscardHandCardIndex();
+        boolean usingAlternateCost = alternative.usingAlternateCost();
+        boolean usingWarpAlternativeCost = alternative.usingWarpAlternativeCost();
+        SourceCastUse sourceUse = face.sourceUse();
+        boolean sourceFreePlay = face.sourceFreePlay();
+        final Card card = prepared.card();
+        AlternateHandCast alternateHandCast = prepared.alternateHandCast();
+        int perTargetCost = choices.perTargetCost();
+        boolean hasXCost = choices.hasXCost();
+        String perTargetManaCost = choices.perTargetManaCost();
+        AdditionalSpellCostService.ExtractedCosts additionalCosts = choices.additionalCosts();
+        String escalateManaSuffix = choices.escalateManaSuffix();
+        AdditionalSpellCostService.CostSelection costSelection = choices.costSelection();
+        boolean collectEvidenceCostPaid = choices.collectEvidenceCostPaid();
+        boolean castModalBackFace = choices.castModalBackFace();
+        Card castFace = choices.castFace();
+        int effectiveXValue = choices.effectiveXValue();
+        UUID targetId = targets.targetId;
+        List<UUID> targetIds = targets.targetIds;
+        List<UUID> targetingCostTargetIds = targets.targetingCostTargetIds;
+        int targetingTax = targets.targetingTax;
+        int handAlternativeCostTargetIncrease = targets.handAlternativeCostTargetIncrease;
+        String handAlternativeCostManaSuffix = targets.handAlternativeCostManaSuffix;
+        UUID sneakAttackTargetId = null;
+        // Validate alternate casting cost if used (e.g. Demon of Death's Gate)
+        if (usingAlternateCost) {
+            if (usingBestowCost) {
+                // Bestow's mana cost and required Aura target are validated below.
+            } else if (usingGrantedDiscardAlternativeCost) {
+                castingCostService.validateDiscardAlternativeCost(gameData, playerId, castFace,
+                        alternativeCostDiscardHandCardIndex, handCostIndex);
+            } else if (usingCollectEvidenceAlternativeCost) {
+                additionalSpellCostService.validateCollectEvidenceCost(gameData, player, card,
+                        collectEvidenceAlternativeCost, alternativeObjects.graveyardExiles());
+            } else {
+            AlternateHandCast altCast = Optional.ofNullable(alternateHandCast)
+                    .orElseThrow(() -> new IllegalStateException("Card does not have an alternate casting cost"));
+
+            // CR 107.3b: an alternative cost without X leaves 0 the only legal X.
+            ManaCost castFaceManaCost = gameData.manaCostOf(castFace);
+            if (!altCast.isPrototype() && !alternativeCostIncludesX(altCast)
+                    && castFaceManaCost != null && castFaceManaCost.hasX()
+                    && castFaceXValue(gameData, castFace, castModalBackFace, effectiveXValue) != 0) {
+                throw new IllegalStateException("X must be 0 when paying an alternative cost without X");
+            }
+
+            if (altCast.getCost(EachOpponentGainsLifeCastingCost.class).isPresent()
+                    && gameData.orderedPlayerIds.stream().anyMatch(opponentId ->
+                    !opponentId.equals(playerId) && !gameQueryService.canPlayerGainLife(gameData, opponentId))) {
+                throw new IllegalStateException("Each opponent must be able to gain life to pay the alternate cost");
+            }
+
+            // Prowl: the alternate cost may only be used if the caster dealt combat damage to a
+            // player this turn with a creature of the required subtype.
+            if (!altCast.prowlDamageSubtypes().isEmpty()
+                    && !castingCostService.prowlConditionMet(gameData, playerId, altCast.prowlDamageSubtypes())) {
+                throw new IllegalStateException("Prowl cost is not available — no combat damage dealt with the required creature type this turn");
+            }
+
+            // General availability gate (e.g. Qasali Ambusher's "if a creature is attacking you and
+            // you control a Forest and a Plains").
+            if (altCast.availabilityCondition() != null
+                    && !conditionEvaluationService.isMet(gameData, altCast.availabilityCondition(),
+                            com.github.laxika.magicalvibes.service.effect.ConditionContext.forCasting(playerId))) {
+                throw new IllegalStateException("Alternate casting cost is not available — its condition is not met");
+            }
+
+            var sacCost = altCast.getCost(SacrificePermanentsCost.class);
+            List<UUID> sacrificeIds = alternativeObjects.sacrifices();
+            if (sacCost.isPresent()) {
+                if (new HashSet<>(sacrificeIds).size() != sacrificeIds.size()) {
+                    throw new IllegalStateException("Cannot sacrifice the same permanent more than once");
+                }
+                if (sacrificeIds.size() != sacCost.get().count()) {
+                    throw new IllegalStateException("Must sacrifice exactly " + sacCost.get().count() + " permanents");
+                }
+                List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
+                for (UUID sacId : sacrificeIds) {
+                    Permanent toSacrifice = battlefield.stream()
+                            .filter(p -> p.getId().equals(sacId))
+                            .findFirst()
+                            .orElse(null);
+                    if (toSacrifice == null) {
+                        throw new IllegalStateException("Sacrifice target not found on your battlefield");
+                    }
+                    if (!gameQueryService.canChooseToSacrificeForCosts(gameData, toSacrifice)) {
+                        throw new IllegalStateException("Players can't sacrifice this permanent to cast the alternate cost");
+                    }
+                    if (!predicateEvaluationService.matchesPermanentPredicate(gameData, toSacrifice, sacCost.get().filter())) {
+                        throw new IllegalStateException("Sacrifice target does not match the required filter");
+                    }
+                }
+            }
+
+            var lifeCost = altCast.getCost(LifeCastingCost.class);
+            if (lifeCost.isPresent()) {
+                int currentLife = gameData.getLife(playerId);
+                if (currentLife < lifeCost.get().amount()) {
+                    throw new IllegalStateException("Not enough life to pay alternate cost");
+                }
+            }
+
+            var tapCost = altCast.getCost(TapUntappedPermanentsCost.class);
+            if (tapCost.isPresent()) {
+                int requiredCount = tapCost.get().count();
+                List<UUID> tapIds = alternativeObjects.taps();
+                if (tapIds.size() != requiredCount) {
+                    throw new IllegalStateException("Must tap exactly " + requiredCount + " permanents");
+                }
+                List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
+                if (new HashSet<>(tapIds).size() != tapIds.size()) {
+                    throw new IllegalStateException("Cannot tap the same permanent more than once");
+                }
+                for (UUID tapId : tapIds) {
+                    Permanent toTap = battlefield.stream()
+                            .filter(p -> p.getId().equals(tapId))
+                            .findFirst()
+                            .orElse(null);
+                    if (toTap == null) {
+                        throw new IllegalStateException("Tap target not found on your battlefield");
+                    }
+                    if (toTap.isTapped()) {
+                        throw new IllegalStateException("Permanent is already tapped");
+                    }
+                    if (!predicateEvaluationService.matchesPermanentPredicate(toTap, tapCost.get().filter(),
+                            FilterContext.of(gameData).withSourceControllerId(playerId))) {
+                        throw new IllegalStateException("Tap target does not match the required filter");
+                    }
+                }
+            }
+
+            var returnCost = altCast.getCost(ReturnPermanentsCost.class);
+            if (returnCost.isPresent()) {
+                int requiredCount = returnCost.get().count();
+                List<UUID> returnIds = alternativeObjects.returns();
+                if (returnIds.size() != requiredCount) {
+                    throw new IllegalStateException("Must return exactly " + requiredCount + " permanents");
+                }
+                List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
+                if (new HashSet<>(returnIds).size() != returnIds.size()) {
+                    throw new IllegalStateException("Cannot return the same permanent more than once");
+                }
+                for (UUID returnId : returnIds) {
+                    Permanent toReturn = battlefield == null ? null : battlefield.stream()
+                            .filter(p -> p.getId().equals(returnId))
+                            .findFirst()
+                            .orElse(null);
+                    if (toReturn == null) {
+                        throw new IllegalStateException("Return target not found on your battlefield");
+                    }
+                    if (!predicateEvaluationService.matchesPermanentPredicate(gameData, toReturn, returnCost.get().filter())) {
+                        throw new IllegalStateException("Return target does not match the required filter");
+                    }
+                }
+            }
+
+            if (altCast.sneak()) {
+                sneakAttackTargetId = validateSneakCast(gameData, playerId, alternativeObjects.returns());
+            }
+
+            var exileHandCost = altCast.getCost(ExileCardsFromHandCastingCost.class);
+            if (exileHandCost.isPresent()) {
+                validateExileFromHandAlternateCost(gameData, playerId, card, exileHandCost.get(),
+                        alternativeObjects.handExiles(), handCostIndex, effectiveXValue);
+            }
+
+            validateAlternateDiscardCosts(gameData, playerId, card, altCast.getCosts(DiscardCardCastingCost.class),
+                    alternativeObjects.discards(), handCostIndex);
+
+            var revealHandCost = altCast.getCost(RevealCardsFromHandCastingCost.class);
+            if (revealHandCost.isPresent()) {
+                validateRevealFromHandAlternateCost(gameData, playerId, card, revealHandCost.get(),
+                        alternativeObjects.revealed(), handCostIndex);
+            }
+
+            var exileGraveyardCost = altCast.getCost(ExileTopCardsFromGraveyardCastingCost.class);
+            if (exileGraveyardCost.isPresent()) {
+                findTopMatchingGraveyardCards(gameData, playerId, card, exileGraveyardCost.get());
+            }
+
+            var chosenGraveyardExileCost = altCast.getCost(ExileCardFromGraveyardCastingCost.class);
+            if (chosenGraveyardExileCost.isPresent()) {
+                validateChosenGraveyardExileCost(gameData, playerId, card,
+                        chosenGraveyardExileCost.get(), alternativeObjects.graveyardExile());
+            }
+
+            // The total cost is the alternative cost with escalate's mana and the cost changes, the chosen targets'
+            // included (CR 601.2f, 118.9d).
+            var manaCost = altCast.getCost(ManaCastingCost.class);
+            if (manaCost.isEmpty()) {
+                payFreeCastManaPortion(gameData, playerId, card, effectiveXValue,
+                        castingCostService.handAlternativeCostWithoutManaIncrease(
+                                gameData, playerId, card, altCast, effectiveXValue, handAlternativeCostTargetIncrease),
+                        handAlternativeCostManaSuffix, false);
+            }
+            if (manaCost.isPresent()) {
+                ManaPool pool = gameData.playerManaPools.get(playerId);
+                ManaCost cost = castingCostService.applyColoredManaCostReductions(
+                        gameData, playerId, card, new ManaCost(manaCost.get().manaCost()
+                                + handAlternativeCostManaSuffix),
+                        castTargetIds);
+                if (cost.hasX() && effectiveXValue < 0) {
+                    throw new IllegalStateException("X value cannot be negative");
+                }
+                ManaCost sacrificedManaCost = computeSacrificedManaCost(
+                        gameData, altCast, alternativeObjects.sacrifices());
+                int faceDownCostReduction = card.getMorphCost() != null
+                        ? castingCostService.getCastCostModifierForFaceDownSpell(gameData, playerId, card) : 0;
+                // A face-down morph cast is priced once, as a face-down spell (faceDownCostReduction); the alternate-cost
+                // modifier would apply the real card's reductions on top of it.
+                int alternateCostModifier = card.getMorphCost() != null ? handAlternativeCostTargetIncrease
+                        : alternativeManaCostModifier(gameData, playerId, card, altCast,
+                                manaCost.get().manaCost() + handAlternativeCostManaSuffix,
+                                cost, effectiveXValue, handAlternativeCostTargetIncrease,
+                                computeEmergeManaReduction(gameData, altCast, alternativeObjects.sacrifices()),
+                                sacrificedManaCost);
+                ManaSpendContext context = spellContext(gameData, playerId, card.getMorphCost() != null
+                        ? ManaSpendRules.faceDownSpell(card)
+                        : ManaPaidFor.Spell.of(card, kicked && !card.hasKeyword(Keyword.BARGAIN), effectiveXValue));
+                boolean canPay = altCast.reduceManaBySacrificedManaCost()
+                        ? manaCost.get().treasureManaOnly()
+                                ? pool.canPayWithTreasureManaAfterReduction(cost, context, sacrificedManaCost)
+                                : cost.canPayAfterReduction(pool, context, sacrificedManaCost, alternateCostModifier)
+                        : manaCost.get().treasureManaOnly()
+                                ? pool.canPayWithTreasureMana(cost, context, alternateCostXArgument(cost,
+                                        effectiveXValue, computeEmergeManaReduction(gameData, altCast,
+                                                alternativeObjects.sacrifices()))
+                                        + faceDownCostReduction + alternateCostModifier)
+                                : cost.canPay(pool, context, alternateCostXArgument(cost, effectiveXValue,
+                                        computeEmergeManaReduction(gameData, altCast, alternativeObjects.sacrifices()))
+                                        + faceDownCostReduction + alternateCostModifier);
+                if (!canPay) {
+                    throw new NotEnoughManaException("Not enough mana to pay alternate casting cost");
+                }
+            }
+            }
+        }
+
+        int targetingLifeTax = castingCostService.getTargetingLifeTax(
+                gameData, playerId, targetId, targetingCostTargetIds);
+        // A non-mana alternative cost a permanent offers still pays the spell's cost increases and escalate's mana
+        // (CR 118.9d).
+        if (usingGrantedDiscardAlternativeCost || usingCollectEvidenceAlternativeCost) {
+            payFreeCastManaPortion(gameData, playerId, castFace, 0,
+                    castingCostService.getTotalCostChange(gameData, playerId, castFace, 0, null, "",
+                            targetingTax + (hasXCost ? 0 : perTargetCost)),
+                    perTargetManaCost + escalateManaSuffix, false);
+        }
+        if (targetingLifeTax > 0 && targetingLifeTax > gameData.getLife(playerId)) {
+            throw new IllegalStateException("Not enough life to pay the targeting life cost");
+        }
+        int selectedDelveReduction = additionalSpellCostService.delveReduction(
+                additionalCosts, costSelection.exileGraveyardCardIndices());
+        int exileFromHandCostReduction = additionalCosts.exileAnyNumberOfCardsFromHandCost() == null
+                ? 0
+                : costSelection.discardHandCardIndices().size()
+                * additionalCosts.exileAnyNumberOfCardsFromHandCost().genericReductionPerCard();
+        int exileFromGraveyardCostReduction = additionalCosts.exileAnyNumberOfCardsFromGraveyardCost() == null
+                ? 0
+                : (costSelection.exileGraveyardCardIndices() == null
+                        ? 0 : costSelection.exileGraveyardCardIndices().size())
+                * additionalCosts.exileAnyNumberOfCardsFromGraveyardCost().genericReductionPerCard();
+        // A creature tapped for harmonize reduces the total cost by its power as a tapped creature for a spell's own
+        // "tap creatures" cost does (CR 702.180a).
+        int tapCreaturesCostReduction = (additionalCosts.tapCreaturesForManaCost() == null
+                ? 0
+                : costSelection.sacrificePermanentIds().size()) + harmonizeTapReduction(gameData, sourceUse);
+
+        if (usingBestowCost) {
+            validateBestowManaCost(gameData, playerId, card, targetingTax, escalateManaSuffix);
+        }
+
+        // The face being cast is the one whose cost is checked (CR 712.8c).
+        int castFaceXValue = castFaceXValue(gameData, castFace, castModalBackFace, effectiveXValue);
+        if (!usingAlternateCost && !sourceFreePlay && (castFaceXValue != 0
+                || !castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, castFace))) {
+            // Check if a non-zero alternative cost from the battlefield is affordable (e.g. Jodah)
+            ManaPool pool = gameData.playerManaPools.get(playerId);
+            List<UUID> affordabilityTargetIds = !targetIds.isEmpty()
+                    ? targetIds : targetId != null ? List.of(targetId) : List.of();
+            int targetBasedCostReduction = castingCostService.computeTargetBasedCostReduction(
+                    gameData, playerId, castFace, affordabilityTargetIds);
+            // The chosen targets' and the additional costs' changes count toward a minimum total cost (CR 601.2f).
+            int changeOutsideModifiers = targetingTax + (hasXCost ? 0 : perTargetCost) - targetBasedCostReduction
+                    - exileFromHandCostReduction - exileFromGraveyardCostReduction - tapCreaturesCostReduction;
+            // A cost change that depends on where the spell is cast from reads the zone it comes from.
+            int additionalCost = castingCostService.getTotalCostChange(gameData, playerId, castFace, castFaceXValue,
+                    castSourceZone, kicked, collectEvidenceCostPaid, null, changeOutsideModifiers);
+            boolean usingBattlefieldAlternativeCost = false;
+            ManaSpendContext spendContext = spellContext(gameData, playerId,
+                    ManaPaidFor.Spell.of(castFace, kicked && !castFace.hasKeyword(Keyword.BARGAIN), castFaceXValue));
+            String ownManaCost = gameData.baseManaCostOf(castFace);
+            String manaCostString = ownManaCost != null
+                    ? ownManaCost + perTargetManaCost + escalateManaSuffix : escalateManaSuffix;
+            // A disturbed back face has no mana cost of its own (CR 702.146a): its disturb cost is still paid.
+            if (!manaCostString.isEmpty() || choosingBattlefieldAlternativeCost
+                    && chosenAlternativeCost.exileManaCost() != null) {
+                // The permanent's or "next spell" permission's cost the cast names, never one it doesn't
+                // (CR 601.2b, 118.9a).
+                if (choosingBattlefieldAlternativeCost) {
+                    // A cast from exile's foretell, flashforward or waterbend cost is its mana, which the spell's
+                    // mana payment pays as it pays a replacement mana cost (CR 118.9d).
+                    CastingCostService.AlternativeCostSelection alternativeCost =
+                            chosenAlternativeCost.exileManaCost() != null
+                            ? new CastingCostService.AlternativeCostSelection(
+                                    exileAlternativeManaCost(chosenAlternativeCost, sourceUse), false)
+                            : castingCostService.namedAlternativeCostSelection(gameData, playerId, castFace, pool,
+                                    paid -> castingCostService.getTotalCostChange(gameData, playerId,
+                                            castFace, castFaceXValue, null, kicked, collectEvidenceCostPaid,
+                                            paid, changeOutsideModifiers), castSourceZone);
+                    if (alternativeCost == null) {
+                        throw new IllegalStateException("Cannot pay the alternative cost");
+                    }
+                    usingBattlefieldAlternativeCost = true;
+                    chosenBattlefieldAlternativeManaCost = alternativeCost.manaCost();
+                    usingWarpAlternativeCost = alternativeCost.castsWithWarp();
+                    // CR 107.3b: a mana alternative cost without {X} forces X to be 0, unless the rest of it
+                    // includes X (a flashback cost's discard X cards).
+                    if (alternativeCost.manaCost() != null
+                            && !(sourceUse instanceof GraveyardCastUse graveyardUse
+                            && graveyardUse.costsIncludeX())
+                            && !new ManaCost(alternativeCost.manaCost()).hasX()
+                            && gameData.manaCostOf(castFace) != null
+                            && gameData.manaCostOf(castFace).hasX()
+                            && castFaceXValue != 0) {
+                        throw new IllegalStateException("X must be 0 when paying the alternative cost");
+                    }
+                    // CR 107.3b: a life-for-mana-value alternative cost doesn't include {X}, so X must be 0.
+                    if (alternativeCost.nonManaCost() instanceof PayLifeEqualToSpellManaValueCost
+                            && gameData.manaCostOf(castFace) != null
+                            && gameData.manaCostOf(castFace).hasX()
+                            && castFaceXValue != 0) {
+                        throw new IllegalStateException("X must be 0 when paying life instead of the mana cost");
+                    }
+                }
+            }
+
+            if (!usingBattlefieldAlternativeCost) {
+            // For X-cost spells, validate that player can pay colored + generic + xValue + any cost increases
+            if (gameData.baseManaCostOf(castFace) != null) {
+                ManaCost cost = castingCostService.applyColoredManaCostReductions(
+                        gameData, playerId, castFace, new ManaCost(gameData.baseManaCostOf(castFace) + escalateManaSuffix), castTargetIds);
+                if (cost.hasX()) {
+                    if (castFaceXValue < 0) {
+                        throw new IllegalStateException("X value cannot be negative");
+                    }
+                    int totalAdditionalCost = additionalCost + perTargetCost;
+                    List<ManaColor> plannedConvoke = planConvokeContributions(gameData, playerId, castFace, convokeCreatureIds);
+                    if (!plannedConvoke.isEmpty()) {
+                        // Convoke on an {X} spell (Chord of Calling): tapped creatures pay part of
+                        // the colored cost and of X, so the plain pool check would reject it.
+                        if (!cost.canPayWithConvoke(pool, spendContext, castFaceXValue + totalAdditionalCost,
+                                plannedConvoke)) {
+                            throw new NotEnoughManaException("Not enough mana to pay for X=" + castFaceXValue);
+                        }
+                    } else if (castFace.hasXColorRestriction()) {
+                        if (!cost.canPay(pool, spendContext, castFaceXValue, castFace.getXColorRestrictions(),
+                                totalAdditionalCost - selectedDelveReduction)) {
+                            throw new NotEnoughManaException("Not enough mana to pay for X=" + castFaceXValue);
+                        }
+                    } else if (!cost.canPay(pool, spendContext, castFaceXValue,
+                            totalAdditionalCost - selectedDelveReduction)) {
+                        throw new NotEnoughManaException("Not enough mana to pay for X=" + castFaceXValue);
+                    }
+                } else if (!escalateManaSuffix.isEmpty()) {
+                    List<ManaColor> plannedConvoke = planConvokeContributions(
+                            gameData, playerId, castFace, convokeCreatureIds);
+                    boolean canPay = plannedConvoke.isEmpty()
+                            ? cost.canPay(pool, spendContext, 0, additionalCost - selectedDelveReduction)
+                            : cost.canPayWithConvoke(pool, spendContext, additionalCost, plannedConvoke);
+                    if (!canPay) {
+                        throw new NotEnoughManaException("Not enough mana to pay additional cost");
+                    }
+                }
+            }
+
+            // Validate creature-only mana restriction (e.g. Myr Superion)
+            if (castFace.isRequiresCreatureMana()) {
+                ManaCost creatureCost = castingCostService.applyColoredManaCostReductions(
+                        gameData, playerId, castFace, new ManaCost(gameData.baseManaCostOf(castFace) + escalateManaSuffix), castTargetIds);
+                int additionalCostForCreature = castingCostService.getCastCostModifier(
+                        gameData, playerId, castFace, castFaceXValue, null, kicked, collectEvidenceCostPaid);
+                if (!creatureCost.canPayCreatureOnly(pool, spendContext, additionalCostForCreature)) {
+                    throw new IllegalStateException("Can only spend mana produced by creatures to cast this spell");
+                }
+            }
+            if (castFace.isRequiresBasicLandMana()) {
+                ManaCost basicLandCost = castingCostService.applyColoredManaCostReductions(
+                        gameData, playerId, castFace, new ManaCost(gameData.baseManaCostOf(castFace) + escalateManaSuffix), castTargetIds);
+                int additionalCostForBasicLand = castingCostService.getCastCostModifier(
+                        gameData, playerId, castFace, castFaceXValue);
+                if (!basicLandCost.canPayBasicLandOnly(pool, spendContext, castFaceXValue,
+                        additionalCostForBasicLand)) {
+                    throw new IllegalStateException("Can only spend mana produced by basic lands to cast this spell");
+                }
+            }
+            }
+        } else if (!usingAlternateCost && !escalateManaSuffix.isEmpty()) {
+            // Free cast from battlefield (e.g. As Foretold): mana cost is waived, but escalate is still paid.
+            ManaPool pool = gameData.playerManaPools.get(playerId);
+            int additionalCost = castingCostService.getTotalCostChange(gameData, playerId, castFace, castFaceXValue,
+                    castSourceZone, kicked, collectEvidenceCostPaid, "", targetingTax);
+            ManaCost escalateOnly = new ManaCost(escalateManaSuffix);
+            if (!escalateOnly.canPay(pool, spellContext(gameData, playerId,
+                    ManaPaidFor.Spell.of(castFace, kicked && !castFace.hasKeyword(Keyword.BARGAIN), castFaceXValue)),
+                    0, additionalCost)) {
+                throw new NotEnoughManaException("Not enough mana to pay escalate cost");
+            }
+        }
+        return new TotalCost(targetingLifeTax, selectedDelveReduction, exileFromHandCostReduction,
+                exileFromGraveyardCostReduction, tapCreaturesCostReduction, sneakAttackTargetId,
+                chosenBattlefieldAlternativeManaCost, usingWarpAlternativeCost);
     }
 
     /**
