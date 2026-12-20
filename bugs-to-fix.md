@@ -81,3 +81,18 @@ take none. Separately, the instant and sorcery branch of `SpellCastingService.pl
 branch validates both. An unpayable repeated discard on an instant would then be refused only after mana was paid,
 which breaks a cast being all or nothing (CR 601.2h). The fix keeps each option's own counts in `combine` and adds the
 missing check.
+
+---
+
+## 6. Library ninjutsu that can't be paid traps its player in the attacker choice
+
+**Found:** 2026-12-20, refactors entry 75 (activation pipeline); reasoned from the code, no failing test yet.
+
+Selecting Panglacial Shinobi during a library search offers library ninjutsu whenever an unblocked attacker exists
+and nothing prohibits the ability (`LibraryChoiceHandlerService`, `AbilityActivationPipeline.isProhibited`); its mana
+isn't asked. When the activation is then refused (its mana or an activation tax can't be paid),
+`completeLibraryNinjutsuChoice` catches the refusal, opens the same attacker choice again and rethrows, and that
+choice has no way to decline, so every answer is refused again. CR 602.2 returns an illegal activation to the moment
+before it began: the search's card choice, where the player may take the card as a plain search result. The fix
+returns to the search choice on a refusal (or offers declining the attacker choice), with a test that a player who
+can't pay library ninjutsu's mana still finds the card.

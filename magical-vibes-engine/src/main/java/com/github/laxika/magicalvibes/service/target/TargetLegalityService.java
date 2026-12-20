@@ -1306,7 +1306,7 @@ public class TargetLegalityService {
                                                    int xValue,
                                                    boolean deferCostDerivedXValueChecks,
                                                    UUID triggeringPlayerId) {
-        // "Up to N" abilities (minTargets=0) allow choosing zero targets (CR 115.1d)
+        // "Up to N" abilities (minTargets=0) allow choosing zero targets (CR 601.2c via 602.2b and 603.3d)
         if (ability.getMinTargets() == 0 && targetId == null) {
             return;
         }

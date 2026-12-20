@@ -1,6 +1,6 @@
 # Casting and the stack
 
-Casting paths, costs, stack object identity and visibility, spell copies, what a stack entry retains.
+Casting paths, activation paths, costs, stack object identity and visibility, spell copies, what a stack entry retains.
 
 ## Casting paths
 
@@ -82,6 +82,43 @@ Why: a card's other face (or both halves' total) must not decide whether the spe
 A legal merge keeps the `Permanent` object and fires mutate, not entry, triggers; an illegal target resolves as a creature spell; one permanent departs, every component moves.
 Owner: `MutationSupport`, `Permanent.mutatedComponentCards`.
 Why: a re-created permanent loses counters, attachments and combat state.
+
+## Activation paths
+
+### One activation request (CR 602.2, 602.2b, 601.2b, 601.2c)
+An activation's object, ability, X or modes, targets, damage division and the objects of each cost travel as one immutable `ActivationRequest`; its `ActivationSource` names the object by id (a permanent; a card in a graveyard, hand, exile, the command zone or a library; a spell on the stack; an emblem), and `GameService` turns a client index into that id. A cost's objects are a `CostPayment` under `CostKey.ability(i)` for the ability's own cost at position i, or `IMPOSED` (0: a permanent's sacrifice tax, 1 on: the costs permanents add); a new activation-time choice is a component, never an overload.
+Owner: `ActivationRequest`, `ActivationSource`, `GameService.activate`.
+Why: a route per zone with a positional parameter per cost shape ran a different subset of the checks in each zone.
+
+### One pipeline owns CR 602.2's order (CR 602.2a, 602.2b, 601.2f, 601.2i, 605.3b)
+`AbilityActivationPipeline.activate` takes every activation: it finds the object and the abilities it has in its zone (`ActivationSources`, CR 113.6), asks legality, checks the targets (`ActivationTargets`), prices the total cost, checks, chooses and pays the costs, records the use and puts the ability on the stack, then "whenever you activate" abilities trigger and the cost triggers wait above it (CR 603.3); a mana ability of a card off the battlefield resolves at once. A permanent's request goes to `AbilityActivationService.activateAbility`, which asks the same legality, targets and costs and hands a `PaidActivation` to `ActivatedAbilityExecutionService.completeActivation`; suspend and Circling Vultures are special actions taken by `HandAbilitySteps` (CR 116.2e, 116.2f).
+Owner: `AbilityActivationPipeline`, `AbilityActivationService`, `HandAbilitySteps`.
+Why: steps a zone's route left out or ran out of order went unnoticed until a card needed them.
+
+### Every zone asks the same legality; permanent checks only for permanents (CR 602.2, 602.5, 109.2, 114.3)
+`ActivationLegality.validate` asks, in one order for every zone: who may activate it, zone locks (Ashes of the Abhorrent, "players can't cycle"), prohibitions (Sen Triplets, ability and name locks), timing and conditions, then the use limits. Locks on permanents' abilities (Cursed Totem, Aura locks, detain), {T}/{Q} and summoning sickness (CR 602.5a) and loyalty run only when the source is a permanent; an emblem has no name for a name lock. `refusal` is the same check as a question (client offers, library ninjutsu's offer); a special action asks only who, timing and limits.
+Owner: `ActivationLegality`.
+Why: each zone ran its own subset, so locks, limits and timing missed graveyard, exile, stack and library abilities.
+
+### Activation limits count the object in its zone (CR 602.5b, 602.5c, 400.7)
+A restriction on an ability's use counts the activations of its object whoever controls it, named by `ActivationUseKey`: a permanent by id, a card elsewhere by card id, zone and its stay there (graveyard, exile and hand keep entry versions; stack, library and command zone are version 0), so a card that left and came back may activate again. Each ability counts under its own use index; an acquired one as acquired from its source. The use is recorded once the activation can no longer be refused.
+Owner: `ActivationUseLedger`, `ActivationLegality.recordUse`.
+Why: graveyard, exile and stack abilities carried "once each turn" but never enforced it.
+
+### A card's ability is taxed as a card (CR 109.2, 114.3, 601.2f)
+Taxes and reductions of an ability of a card that isn't a permanent (hand, graveyard, exile, command zone, library, a spell) are judged against the card: a tax on any ability (Suppression Field) or on a chosen name reaches it, one on abilities of a kind of permanent (Gloom) doesn't; an emblem takes only the taxes on every ability.
+Owner: `CastingCostService.getActivatedAbilityActivationTax(…, Card, …)`, `getActivatedAbilityCostReduction(…, Card, …)`, `getEmblemAbilityActivationTax`.
+Why: a `new Permanent(card)` stand-in was taxed as the permanent the card isn't.
+
+### Every cost is chosen and checked before any is paid (CR 601.2h via 602.2b, 616.1)
+`ActivationCosts` asks each cost's handler whether it can be paid (`requirePayable`), chooses the objects the request doesn't name one cost at a time (`chooseObjects`), asks the death replacements of what it would sacrifice, then pays in one pass (`pay`). A prompt holds the request in `GameData.pendingActivation` (`PendingActivation`: request and the cost key asked); its answer is checked by the cost's handler before the prompt closes and makes the activation again with the object added, and a death-replacement stop replays the request (`GameData.ActivationReplay`). A permanent's activation chooses through the same `chooseObjects`.
+Owner: `ActivationCosts`, `AbilityActivationPipeline.answer*`.
+Why: a mid-payment prompt can't be undone, and each zone's resume records carried their own copies of the activation.
+
+### The stack object is built from the finished activation (CR 602.2a, 608.2h)
+`AbilityStackEntryFactory` builds every activated ability's stack entry: a card's records the zone it was activated from (`StackEntry.sourceZone`; null for a permanent's), a permanent's (`forPermanent`) what its costs left for its effects (sacrificed, discarded, exiled, the source snapshot, mana spent). Every flag is set on the entry before it is pushed.
+Owner: `AbilityStackEntryFactory`.
+Why: flags set on the top of the stack after the push landed on a becomes-target trigger (Blazing Torch's damage source).
 
 ## Costs
 

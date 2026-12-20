@@ -13,7 +13,7 @@ Javadoc of the owner class.
 
 | Changing | Read |
 |---|---|
-| Casting paths, costs, stack object identity, face-down cards in views, logs and prompts, spell copies, what a stack entry retains | [architecture/casting-stack.md](architecture/casting-stack.md) |
+| Casting paths, activating abilities from any zone, costs, stack object identity, face-down cards in views, logs and prompts, spell copies, what a stack entry retains | [architecture/casting-stack.md](architecture/casting-stack.md) |
 | A new effect or handler, prompts, parked resolutions, the resolution scratchpad | [architecture/resolution.md](architecture/resolution.md) |
 | An effect's verb and subject, the rules every handler keeps (face-down reads, batches, APNAP choices), the shared records, costs and steps to reuse | [architecture/effect-building-blocks.md](architecture/effect-building-blocks.md) |
 | Replacement and prevention, damage, death replacements, losing the game, token creation | [architecture/replacement-damage.md](architecture/replacement-damage.md) |
@@ -53,7 +53,8 @@ application → engine, websocket, ai (config @Imports)
 - **`magical-vibes-card-data`**: loads Oracle data. `CardRegistry` scans for printings and
   registers what the one `OracleLoader` returns.
 - **`magical-vibes-engine`**: the game engine and its Spring wiring (`GameEngineConfig`).
-  `GameService` is the protocol-agnostic game-action API. `GameSetupService` seats players. The
+  `GameService` is the protocol-agnostic game-action API; an ability of an object in any zone is activated
+  as an `ActivationRequest` (`GameService.activate`) through the `AbilityActivationPipeline`. `GameSetupService` seats players. The
   shared test harness (`GameTestHarness`, `BaseCardTest`) is in `src/testFixtures`.
 - **`magical-vibes-websocket`**: `WebSocketSessionManager`, `WebSocketHandler`.
   `WebSocketConnection` turns typed outbound messages into JSON as it writes them.

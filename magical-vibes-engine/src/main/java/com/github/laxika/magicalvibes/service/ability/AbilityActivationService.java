@@ -134,16 +134,13 @@ import org.springframework.stereotype.Service;
 import com.github.laxika.magicalvibes.model.text.GameText;
 
 /**
- * Handles activation and cost payment for activated abilities and tap/sacrifice abilities on permanents.
- *
- * <p>This service implements the MTG activated ability activation sequence (CR 602.2): declaring the ability,
- * choosing targets, paying costs (mana, tap, sacrifice, discard, counter removal), and placing the ability
- * on the stack. It also enforces activation restrictions such as Pithing Needle, timing restrictions,
- * per-turn activation limits, summoning sickness, and loyalty ability rules.
- *
- * <p>When a sacrifice cost requires player choice (e.g. multiple valid creatures to sacrifice), the service
- * enters an interactive flow: it stores a {@link PermanentChoiceContext}, prompts the player, and resumes
- * via the corresponding {@code complete*Choice} callback once the player responds.
+ * Activates the abilities of permanents, the battlefield route of the {@link AbilityActivationPipeline}, and the
+ * mana abilities tapped while paying (CR 602.2, 605.3b). A permanent's {@link ActivationRequest} is asked the same
+ * {@link ActivationLegality} and {@link ActivationTargets} as every other zone's; its costs' objects are chosen and
+ * checked through {@link ActivationCosts}, its death replacements are asked before anything is paid, and once its
+ * mana is paid the {@link PaidActivation} goes to {@link ActivatedAbilityExecutionService#completeActivation}, which
+ * pays the other costs through their handlers and puts the ability on the stack. A cost prompt holds the request in
+ * {@link GameData#pendingActivation}; its answer handlers here make the activation again through the pipeline.
  */
 @Slf4j
 @Service

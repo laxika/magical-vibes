@@ -52,44 +52,6 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 75. Activated abilities have a separate activation route per zone
-
-**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (casting)
-
-**Problem.** `AbilityActivationService` (10.4k lines) activates from each zone by its own route: battlefield
-(`activateAbilityInternalImpl`, about 1,490 lines), graveyard (`activateGraveyardAbilityImpl` +
-`completeGraveyardAbilityActivation`), hand, exile, stack, emblem and command zone. The battlefield impl takes 19
-positional parameters, one per cost shape (`discardCardIndex`, `exileGraveyardCardIndex`, `exileXGraveyardCardIndices`,
-`revealedHandCardIds`, …). `activateAbilityInternal` has 8 overloads, `completeActivationAndRecord` 8 and
-`ActivatedAbilityExecutionService.completeActivationAfterCosts` 9. Activations don't use the keyed cost payments
-(`CostKey`/`CostRef`/`CostPayment`) that the spell side adopted: there are 0 references in `AbilityActivationService`,
-`ActivatedAbilityExecutionService` and `ExileFreeCastQueueSupport`. Scavenge is detected by
-`getDescription().startsWith("Scavenge ")`.
-
-**Why it matters.** Each zone runs a different subset of the CR 602.2 validators. `validateActivationLimitPerTurn`,
-`validateActivationLimitPerGame` and `recordAbilityActivationUse` run only on the battlefield route. Graveyard, exile and
-stack abilities carry `maxActivationsPerTurn` but never enforce or record it. Hand abilities have their own copy
-(`validateHandActivationLimitPerTurn`). This is latent today: no card was found relying on it.
-
-**Proposed direction.** A sealed `ActivationSource` (permanent, graveyard card, hand card, exiled card, stack spell,
-emblem, command zone), as `CastSource` is for spells. One `ActivationRequest` with keyed payments goes through one
-pipeline: legality (every validator), targets, costs (through their `CostHandler`s), push. Estimated 2–3k lines removed.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 75: one activation pipeline for every zone. Read AGENTS.md, agent-docs/ARCHITECTURE.md,
-agent-docs/architecture/casting-stack.md and agent-docs/ACTIVATED_ABILITY_GUIDE.md. Map each zone's activation route in
-AbilityActivationService (battlefield, graveyard, hand, exile, stack, emblem, command zone) step by step: which validators
-it runs, how it collects targets and costs, how it records the activation. Propose ActivationSource and ActivationRequest
-(keyed CostRef payments, as CastRequest has) and show me the design. First write failing tests for the gaps (a per-turn
-activation limit on a graveyard ability is enforced). Then move zones onto the pipeline one at a time, battlefield
-last, collapsing the telescoping overloads. Run only the touched test
-classes by FQCN. Don't commit.
-```
-
----
-
 ## 76. `playCardInternalImpl` is one 3,200-line method with 38 parameters
 
 **Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (casting)
@@ -1038,6 +1000,40 @@ agent-docs/ARCHITECTURE.md (view immutability). For each field the entry lists, 
 webservice and frontend main sources (/usr/bin/grep) for readers; delete those with none from CardView, CardViewFactory,
 GameViewProjectionFactory and the frontend's websocket.service.ts, and their tests. Run only the touched test classes by
 FQCN and the touched frontend specs. Don't commit.
+```
+
+---
+
+## 99. Waterbend is the one non-mana cost no `CostHandler` pays
+
+**Status:** open · **Found:** 2026-12-20, closing refactors entry 75 (one activation pipeline)
+
+**Problem.** Every other non-mana cost of a spell, an activated ability or a resolution is judged and paid by its
+`CostHandler`, and an activation pays them in one pass (`ActivationCosts.pay`). `WaterbendCost` ("tap any number of
+untapped artifacts and creatures you control; each pays for {1}") has none: `AbilityActivationService` checks and pays
+it itself (`minimumWaterbendTaps`, `canPayWaterbendMana`, `payWaterbendCost`), choosing the fewest taps that leave a
+generic part the pool can pay after the creature-mana taps, and `ActivationCosts` skips it (`paidByRoute`). Casts pay it
+in `SpellCastingService` (`paysWaterbend`, `applyWaterbendCost`, `validateExileWaterbendTaps`,
+`tapExileWaterbendPermanents`) and resolutions in `ResolutionCostPaymentService.payWaterbend`, each its own way.
+`PayMulticoloredSourceManaCost`'s "total of two mana" check also stays in the ability's mana affordability.
+
+**Why it matters.** Four payers of one cost drift, as the other costs did before their handlers: the ability route
+picks the taps automatically, while a cast names them; a fix to one (summoning-sick creatures, "can't be tapped") has
+to be made four times.
+
+**Proposed direction.** A `WaterbendCostHandler` whose objects are the chosen artifacts and creatures and whose
+`validate` asks whether the mana left over is payable given the mana-spend context; ActivationCosts chooses the taps
+like any other tap cost (or the request names them), and the cast and resolution routes call the same handler.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 99: give WaterbendCost a CostHandler. Read AGENTS.md, agent-docs/ARCHITECTURE.md and
+agent-docs/architecture/casting-stack.md ("One handler per cost type", "Every cost is chosen and checked before any is
+paid"). Map the four payers (AbilityActivationService.payWaterbendCost and its checks, SpellCastingService's waterbend
+methods, ResolutionCostPaymentService.payWaterbend, ActivationCosts.paidByRoute) and the mana-spend context each needs,
+then propose the handler and how an activation chooses or is told the taps. Show me the design first. Run the
+waterbend card tests and the touched service tests by FQCN only. Don't commit.
 ```
 
 ---

@@ -168,7 +168,7 @@ new ActivatedAbility(false, "{2}", List.of(BoostEffect.self(2, 2)),
 
 **Note:** This overload has the same parameter types as the targetFilter variant (`String` for description, then `Integer` vs `TargetFilter`), so the compiler resolves them by type. Use this when you need a per-turn limit but no target filter.
 
-**Counting:** uses are counted per ability, not per position in the effective ability list (`AbilityActivationService.perTurnUseKey`). A printed ability is keyed by its index among the card's printed abilities (what `ActivationCount` names); a granted/temporary ability by its acquisition id, or else its granting permanent + description (CR 602.5c), mapped to a stable game-long key in `GameData.nonPrintedAbilityUseKeys`. Losing an ability or an earlier grant ending therefore never moves a count onto another ability.
+**Counting:** uses are counted per object and, within it, per ability, not per position in the effective ability list (`ActivationUseLedger.useIndex`). The object is the permanent, or a card in another zone in its current stay there (`ActivationUseKey`, CR 602.5b, 400.7), so a limit holds for graveyard, hand, exile, stack and command-zone abilities too and a card that left its zone and came back may activate again. A printed ability is keyed by its index among the card's printed abilities (what `ActivationCount` names); a granted/temporary ability by its acquisition id, or else its granting permanent + description (CR 602.5c), mapped to a stable game-long key in `GameData.nonPrintedAbilityUseKeys`. Losing an ability or an earlier grant ending therefore never moves a count onto another ability.
 
 ---
 
@@ -476,8 +476,8 @@ attached Aura whose host matches the predicate. Nature's Chosen:
 `new EnchantedPermanentMatches(new PermanentColorInPredicate(Set.of(CardColor.WHITE)), "enchanted creature is white")`.
 
 Also used for graveyard activated abilities whose gate needs the source card itself (e.g. Ashen Ghoul's
-`CardsAboveSelfInGraveyard(3, CardTypePredicate(CREATURE))` with `ONLY_DURING_YOUR_UPKEEP`). Evaluated in
-`validateGraveyardTimingRestrictions` via `ConditionContext.forCard`.
+`CardsAboveSelfInGraveyard(3, CardTypePredicate(CREATURE))` with `ONLY_DURING_YOUR_UPKEEP`). Evaluated by
+`ActivationLegality`'s timing check via `ConditionContext.forCard`.
 
 Cards: `AshenGhoul`
 
@@ -681,7 +681,7 @@ addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(requiresTap, ma
 
 - The `AbilityZones.GRAVEYARD` argument makes it function from the graveyard (CR 113.6); a card has one activated ability list, each ability with its zones
 - The ability is exposed via `Card.getActivatedAbilities(Zone.GRAVEYARD)`
-- Activated from graveyard via `AbilityActivationService.activateGraveyardAbility()`
+- Activated as an `ActivationRequest` from `ActivationSource.InGraveyard` through `AbilityActivationPipeline` (`GameService.activateGraveyardAbility` builds it; harness `activateGraveyardAbility`)
 - Blocked by Pithing Needle (checks `ActivatedAbilitiesOfChosenNameCantBeActivatedEffect`)
 - Creates a `StackEntry` with `StackEntryType.ACTIVATED_ABILITY` using the Card reference (no source permanent)
 - Frontend sends `ACTIVATE_GRAVEYARD_ABILITY` message with `graveyardCardIndex` and `abilityIndex`
@@ -738,7 +738,7 @@ battlefield ability with `SourceCardInCommandZone` instead.
 
 **Graveyard abilities targeting graveyard cards** (Soul of Innistrad "{3}{B}{B}, Exile this card from your graveyard: Return up to three target creature cards from your graveyard to your hand") pass a list of card ids: `activateGraveyardAbility(..., xValue, targetId, graveyardTargetIds)` / `ActivateGraveyardAbilityRequest.graveyardCardIds` / harness `activateGraveyardAbilityWithGraveyardTargets(player, graveyardCardIndex, abilityIndex, ids)`. The ids are validated by `TargetLegalityService.validateMultiTargetGraveyardAbility` **before** any cost is paid (CR 601.2c), so a self-exiling ability may legally target its own source card — that target is simply gone by resolution. They ride on the stack entry as `targetCardIds` with `Zone.GRAVEYARD`, the same shape the battlefield path uses (`activateAbility(..., Zone.GRAVEYARD, targetIds)`).
 
-**Multi-target graveyard abilities** (Soul of Shandalar "{3}{R}{R}, Exile this card from your graveyard: It deals 3 damage to target player or planeswalker and 3 damage to up to one target creature that player … controls") declare `multiTargetFilters` + `minTargets`/`maxTargets` on the graveyard ability exactly as a battlefield ability would, `MultiTargetConstraint` included. `AbilityActivationService` detects them (`isMultiTarget() || maxTargets > 1`) and reuses the same id-list parameter for the announced targets: they go through `TargetLegalityService.validateMultiTargetAbility` before any cost is paid and land in the stack entry's flat `targetIds` (no `Zone.GRAVEYARD`), so ordinary multi-target handlers resolve them unchanged. Harness: `activateGraveyardAbilityWithTargets(player, graveyardCardIndex, abilityIndex, targetIds)`. Wire: the ids reuse `ActivateGraveyardAbilityRequest.graveyardCardIds`; the frontend enumerates each position via `ValidTargetsRequest.graveyardCardIndex` + `abilityIndex`.
+**Multi-target graveyard abilities** (Soul of Shandalar "{3}{R}{R}, Exile this card from your graveyard: It deals 3 damage to target player or planeswalker and 3 damage to up to one target creature that player … controls") declare `multiTargetFilters` + `minTargets`/`maxTargets` on the graveyard ability exactly as a battlefield ability would, `MultiTargetConstraint` included. `ActivationTargets.validateCardTargets` detects them (`isMultiTarget() || maxTargets > 1`) and reuses the same id-list parameter for the announced targets: they go through `TargetLegalityService.validateMultiTargetAbility` before any cost is paid and land in the stack entry's flat `targetIds` (no `Zone.GRAVEYARD`), so ordinary multi-target handlers resolve them unchanged. Harness: `activateGraveyardAbilityWithTargets(player, graveyardCardIndex, abilityIndex, targetIds)`. Wire: the ids reuse `ActivateGraveyardAbilityRequest.graveyardCardIds`; the frontend enumerates each position via `ValidTargetsRequest.graveyardCardIndex` + `abilityIndex`.
 
 ```java
 addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(
@@ -751,7 +751,7 @@ addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(
 
 Cards: `GryffsBoon`
 
-**Embalm / Eternalize** ("{cost}, Exile this card from your graveyard: Create a token that's a copy of it, except ... Activate only as a sorcery.") is a graveyard activated ability whose cost exiles the source card. Use `ExileSelfFromGraveyardCost()` (paid at activation, before the ability hits the stack, so it can't be activated twice off the same card) plus `Card.embalmCopy()` / `Card.eternalizeCopy()` (a `CreateTokenCopyOfTargetPermanentEffect` of `source()` with the color, Zombie type and P/T exceptions and `.withoutManaCost()`) for the transformed copy, and `ActivationTimingRestriction.SORCERY_SPEED` (now enforced for graveyard abilities by `validateGraveyardTimingRestrictions`).
+**Embalm / Eternalize** ("{cost}, Exile this card from your graveyard: Create a token that's a copy of it, except ... Activate only as a sorcery.") is a graveyard activated ability whose cost exiles the source card. Use `ExileSelfFromGraveyardCost()` (paid at activation, before the ability hits the stack, so it can't be activated twice off the same card) plus `Card.embalmCopy()` / `Card.eternalizeCopy()` (a `CreateTokenCopyOfTargetPermanentEffect` of `source()` with the color, Zombie type and P/T exceptions and `.withoutManaCost()`) for the transformed copy, and `ActivationTimingRestriction.SORCERY_SPEED` (enforced for abilities in every zone by `ActivationLegality`).
 
 Plain embalm and eternalize are `addEmbalm` / `addEternalize` — pass the cost and the card's own
 creature types, which is the only part of the reminder text that varies between cards (the
@@ -820,7 +820,7 @@ addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(false, manaCost, eff
 **Use when:** The card has an activated ability usable only while it is in the owner's hand. Currently this is the **Reinforce** keyword ("Reinforce N—{cost} ({cost}, Discard this card: Put N +1/+1 counters on target creature.)"). Discarding the source card is an intrinsic part of the cost — the engine handles it; do **not** add a discard cost effect.
 
 - Uses `Card.addActivatedAbility(AbilityZones.HAND, …)` / exposed via `Card.getActivatedAbilities(Zone.HAND)`
-- Activated via `AbilityActivationService.activateHandAbility()` (validates targets, pays mana, discards the source card to the graveyard — firing discard triggers — then pushes the ability onto the stack targeting the chosen permanent)
+- Activated as an `ActivationRequest` from `ActivationSource.InHand` through `AbilityActivationPipeline` (`GameService.activateHandAbility` builds it): targets are checked by `ActivationTargets`, the mana and costs are paid, `HandAbilitySteps` discards the source card (its discard triggers wait above the ability), then the ability goes on the stack targeting the chosen permanent
 - Targeting is a normal `TargetFilter` on the `ActivatedAbility` (e.g. `PermanentPredicateTargetFilter(new PermanentIsCreaturePredicate(), ...)`)
 - Frontend sends `ACTIVATE_HAND_ABILITY` with `handCardIndex`, `abilityIndex`, `targetId`, `xValue`; `CardView.handActivatedAbilities` exposes it
 - Harness: `harness.activateHandAbility(player, handCardIndex, targetId)` (or `(..., targetId, xValue)` for an X cost)
@@ -921,8 +921,9 @@ addActivatedAbility(AbilityZones.HAND, new ActivatedAbility(false, null,
     "Discard this card: Exile up to two target cards from graveyards."));
 ```
 
-- Activated via `AbilityActivationService.activateHandAbilityWithGraveyardTargets()` (validates the
-  graveyard targets via `TargetLegalityService.validateMultiTargetGraveyardAbility`, discards the
+- Activated through `AbilityActivationPipeline` (`GameService.activateHandAbilityWithGraveyardTargets` builds the
+  request; `ActivationTargets.validateHandTargets` checks the graveyard targets via
+  `TargetLegalityService.validateMultiTargetGraveyardAbility`, discards the
   source card, then pushes the ability with `Zone.GRAVEYARD` + `targetCardIds`). The
   `ExileCardsFromGraveyardEffect` handler exiles the chosen cards; because targets are locked before
   the discard, the source card itself is never a legal target.
@@ -946,6 +947,8 @@ An ability that produces mana and has no target/loyalty cost is a **mana ability
 Sacrifice and discard costs go in the `effects` list BEFORE the actual effect. The engine processes them in order.
 
 All cost effects implement the `CostEffect` marker interface (which extends `CardEffect`). When creating a new cost effect, implement `CostEffect` instead of `CardEffect` — this ensures it is automatically filtered out during effect snapshotting and excluded from mana ability detection.
+
+**Naming a cost's objects.** An activation names what each cost takes as a `CostPayment` in its `ActivationRequest`, keyed `CostKey.ability(i)` where `i` is the cost's position among the ability's `CostEffect`s in effects-list order; the sacrifice tax and the additional costs permanents impose are `CostKey.of(CostKey.Group.IMPOSED, 0)` and `IMPOSED, 1…`. A cost the request doesn't name is asked for, one prompt at a time, and nothing is paid until every cost is chosen and checked (CR 601.2h via 602.2b). Tests usually answer the prompts; to name objects up front, build the request and call `harness.getGameService().activate(...)` (e.g. `.pay(CostPayment.handCard(CostKey.ability(0), handIndex))`, as `harness.activateStackAbility` does). A new cost type needs a `CostHandler` (`CostHandlerRegistry`, and `TestCostHandlers` for unit tests); exert is the cost `ExertSelfCost`, not a flag on an effect.
 
 **Cost-vs-effect sacrifice invariant (rules-critical).** A sacrifice written *before the colon* of an **activated ability** is a **cost** — it MUST use a `Sacrifice…Cost` record so it is paid at activation, before priority passes. Never model an activated ability's sacrifice cost as a `Sacrifice…Effect` on the stack: that would hand opponents a response window they should not get and snapshot the sacrificed permanent's characteristics at the wrong time. Conversely, a sacrifice that happens during **resolution** — a spell's effect, a triggered ability, a delayed sacrifice, or anything written *after* the colon ("…: create a token, **then** sacrifice a creature") — is genuinely part of the effect and MUST use a `Sacrifice…Effect`; there is no cost there to pay. For characteristic-dependent sacrifice costs (X = the sacrificed creature's power/toughness/mana value/color symbols), `SacrificePermanentCost` snapshots those at payment time via its `tracking…()` withers — no effect-time workaround is needed.
 

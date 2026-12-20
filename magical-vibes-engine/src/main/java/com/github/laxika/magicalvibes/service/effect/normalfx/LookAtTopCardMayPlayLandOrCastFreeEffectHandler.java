@@ -92,7 +92,7 @@ public class LookAtTopCardMayPlayLandOrCastFreeEffectHandler implements NormalEf
     private void putTopCardIntoHand(GameData gameData, UUID controllerId, List<Card> deck,
                                     Card topCard, String playerName) {
         deck.removeFirst();
-        gameData.playerHands.get(controllerId).add(topCard);
+        gameData.addCardToHand(controllerId, topCard);
         gameLogService.append(gameData,
                 GameLog.text(playerName + " puts the top card of their library into their hand."));
         log.info("Game {} - {} puts the top card into hand ({})",
