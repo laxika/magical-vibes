@@ -385,6 +385,45 @@ class PlanechaseServiceTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A player another player controls cannot roll the planar die themselves")
+    void controlledPlayerCannotRollThePlanarDie() {
+        faceUp(new Panopticon());
+        harness.forceActivePlayer(player2);
+        gd.planechase.controllerId = player2.getId();
+        gd.controlPlayer("Test", null, player1.getId(), player2.getId(),
+                com.github.laxika.magicalvibes.model.effect.Duration.PERMANENT, false);
+
+        assertThatThrownBy(() -> gs.rollPlanarDie(gd, player2))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Another player is making your decisions");
+
+        assertThat(gd.planechase.rollSequence).isZero();
+    }
+
+    @Test
+    @DisplayName("A player another player controls cannot activate a planar ability themselves, and the controller activates it for them")
+    void controlledPlayerCannotActivateAPlanarAbility() {
+        Card plane = fixture("Test plane", CardType.PLANE);
+        plane.addActivatedAbility(new ActivatedAbility(false, "{1}", List.of(new DrawCardEffect(1)), "Draw a card."));
+        var source = faceUp(plane);
+        harness.forceActivePlayer(player2);
+        gd.planechase.controllerId = player2.getId();
+        gd.controlPlayer("Test", null, player1.getId(), player2.getId(),
+                com.github.laxika.magicalvibes.model.effect.Duration.PERMANENT, false);
+        harness.addMana(player2, ManaColor.COLORLESS, 1);
+
+        assertThatThrownBy(() -> gs.activatePlanarAbility(gd, player2, source.getId(), 0, 0, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Another player is making your decisions");
+        assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
+
+        gs.activatePlanarAbility(gd, player1, source.getId(), 0, 0, null, null);
+
+        assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.COLORLESS)).isZero();
+        assertThat(gd.stack.getLast().getControllerId()).isEqualTo(player2.getId());
+    }
+
+    @Test
     void upkeepAndEndStepAbilitiesUseTheCurrentPlanarController() {
         Card plane = fixture("Test plane", CardType.PLANE, Triggers.upkeep(ActivePlayer.YOU), new DrawCardEffect(1));
         plane.addTrigger(Triggers.endStep(ActivePlayer.ANY), new DrawCardEffect(1));

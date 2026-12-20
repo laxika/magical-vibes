@@ -260,6 +260,11 @@ public class GameService {
     private static final Set<Guard> MANA_ACTIVATION_DECISION =
             EnumSet.of(Guard.DECISION, Guard.PRIORITY_OR_MANA_PAYMENT, Guard.CAN_ACTIVATE);
 
+    private static final Set<Guard> MANA_PAYMENT_DECISION = EnumSet.of(Guard.DECISION, Guard.PRIORITY_OR_MANA_PAYMENT);
+
+    private static final Set<Guard> PRIORITY_ACTIVATION_DECISION =
+            EnumSet.of(Guard.DECISION, Guard.PRIORITY, Guard.CAN_ACTIVATE);
+
     /**
      * Runs {@code action} as one game action, joining the current one when already inside it, for the player whose
      * decision {@code sender}'s message is ({@link ActingSeat} when {@code guards} has {@link Guard#DECISION},
@@ -303,18 +308,14 @@ public class GameService {
 
     public void activatePlanarAbility(GameData gameData, Player player, UUID sourceId, int index,
                                       Integer x, UUID targetId, com.github.laxika.magicalvibes.model.Zone zone) {
-        Player actor = player;
-        if (runAsActionIfNeeded(gameData, () -> activatePlanarAbility(gameData, actor, sourceId, index, x, targetId, zone))) return;
-        synchronized (gameData) {
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
+        act(gameData, player, PRIORITY_DECISION, actor -> {
             if (!planarAbilities.isSpecialAction(gameData, sourceId, index)) {
-                requireCanActivateAbilities(gameData, player);
+                requireCanActivateAbilities(gameData, actor);
             }
-            planarAbilities.activate(gameData, player.getId(), sourceId, index, x == null ? 0 : x, targetId, zone);
+            planarAbilities.activate(gameData, actor.getId(), sourceId, index, x == null ? 0 : x, targetId, zone);
             stateBasedActionService.performStateBasedActions(gameData);
             mutationCoordinator.invalidateAllPlayerViews(gameData);
-        }
+        });
     }
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -326,29 +327,21 @@ public class GameService {
      * your end step and turn it face down, which triggers its reward.
      */
     public void revealSecretMission(GameData gameData, Player player, UUID cardId) {
-        Player actor = player;
-        if (runAsActionIfNeeded(gameData, () -> revealSecretMission(gameData, actor, cardId))) return;
-        synchronized (gameData) {
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            secretMissionService.reveal(gameData, player.getId(), cardId);
+        act(gameData, player, PRIORITY_DECISION, actor -> {
+            secretMissionService.reveal(gameData, actor.getId(), cardId);
             mutationCoordinator.invalidateAllPlayerViews(gameData);
-        }
+        });
     }
 
     public void rollPlanarDie(GameData gameData, Player player) {
-        Player actor = player;
-        if (runAsActionIfNeeded(gameData, () -> rollPlanarDie(gameData, actor))) return;
-        synchronized (gameData) {
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            planechaseService.rollSpecialAction(gameData, player.getId());
+        act(gameData, player, PRIORITY_DECISION, actor -> {
+            planechaseService.rollSpecialAction(gameData, actor.getId());
             triggeredAbilityQueueService.processNextSpellTargetTrigger(gameData);
             triggeredAbilityQueueService.beginStackDoorChoices(gameData);
             stepTriggerService.beginNextStepTriggerChoice(gameData);
             stateBasedActionService.performStateBasedActions(gameData);
             mutationCoordinator.invalidateAllPlayerViews(gameData);
-        }
+        });
     }
 
     /**
@@ -595,177 +588,175 @@ public class GameService {
         turnProgressionService.resolveAutoPass(gameData);
     }
 
+    /**
+     * Special action (CR 116.2c): pays {2} for each Leonin Arbiter-style restriction the player hasn't paid for this
+     * turn, so they may search libraries; when the pool can't cover them all, as many as it can.
+     */
     public void paySearchTax(GameData gameData, Player player) {
-        if (runAsActionIfNeeded(gameData, () -> paySearchTax(gameData, player))) return;
-        synchronized (gameData) {
-            requirePriority(gameData, player);
+        act(gameData, player, PRIORITY_DECISION, actor -> paySearchTaxFor(gameData, actor));
+    }
 
-            // Find unpaid CantSearchLibrariesEffect permanents
-            List<UUID> unpaidArbiterIds = new java.util.ArrayList<>();
-            gameData.forEachPermanent((playerId, permanent) -> {
-                for (CardEffect effect : permanent.getCard().getStaticEffects()) {
-                    if (effect instanceof CantSearchLibrariesEffect restriction && restriction.payableToIgnore()) {
-                        Set<UUID> paidSet = gameData.paidSearchTaxPermanentIds.get(player.getId());
-                        if (paidSet == null || !paidSet.contains(permanent.getId())) {
-                            unpaidArbiterIds.add(permanent.getId());
-                        }
-                    }
-                }
-            });
-
-            if (unpaidArbiterIds.isEmpty()) {
-                throw new IllegalStateException("No unpaid search tax to pay");
-            }
-
-            // Each restriction is ignored separately, so a player who can't afford every unpaid one
-            // pays for as many as the pool covers.
-            ManaPool pool = gameData.playerManaPools.get(player.getId());
-            ManaSpendContext context = specialActionContext(gameData, player.getId(), pool,
-                    new ManaPaidFor.SpecialAction());
-            int payableCount = 0;
-            if (pool != null) {
-                for (int count = unpaidArbiterIds.size(); count >= 1; count--) {
-                    if (new ManaCost("{" + (count * 2) + "}").canPayForSpecialAction(pool, context)) {
-                        payableCount = count;
-                        break;
+    private void paySearchTaxFor(GameData gameData, Player player) {
+        // Find unpaid CantSearchLibrariesEffect permanents
+        List<UUID> unpaidArbiterIds = new java.util.ArrayList<>();
+        gameData.forEachPermanent((playerId, permanent) -> {
+            for (CardEffect effect : permanent.getCard().getStaticEffects()) {
+                if (effect instanceof CantSearchLibrariesEffect restriction && restriction.payableToIgnore()) {
+                    Set<UUID> paidSet = gameData.paidSearchTaxPermanentIds.get(player.getId());
+                    if (paidSet == null || !paidSet.contains(permanent.getId())) {
+                        unpaidArbiterIds.add(permanent.getId());
                     }
                 }
             }
-            if (payableCount == 0) {
-                throw new IllegalStateException("Not enough mana to pay search tax");
-            }
+        });
 
-            int totalCost = payableCount * 2;
-            new ManaCost("{" + totalCost + "}").payForSpecialAction(pool, context);
-
-            Set<UUID> paidSet = gameData.paidSearchTaxPermanentIds
-                    .computeIfAbsent(player.getId(), k -> ConcurrentHashMap.newKeySet());
-            paidSet.addAll(unpaidArbiterIds.subList(0, payableCount));
-
-            String logEntry = player.getUsername() + " pays {" + totalCost + "} for Leonin Arbiter search tax.";
-            gameLogService.append(gameData, GameLog.text(logEntry));
-            log.info("Game {} - {} pays {{}} for Leonin Arbiter search tax (special action)",
-                    gameData.id, player.getUsername(), totalCost);
-
-            invalidateForAllPlayers(gameData);
+        if (unpaidArbiterIds.isEmpty()) {
+            throw new IllegalStateException("No unpaid search tax to pay");
         }
+
+        // Each restriction is ignored separately, so a player who can't afford every unpaid one
+        // pays for as many as the pool covers.
+        ManaPool pool = gameData.playerManaPools.get(player.getId());
+        ManaSpendContext context = specialActionContext(gameData, player.getId(), pool,
+                new ManaPaidFor.SpecialAction());
+        int payableCount = 0;
+        if (pool != null) {
+            for (int count = unpaidArbiterIds.size(); count >= 1; count--) {
+                if (new ManaCost("{" + (count * 2) + "}").canPayForSpecialAction(pool, context)) {
+                    payableCount = count;
+                    break;
+                }
+            }
+        }
+        if (payableCount == 0) {
+            throw new IllegalStateException("Not enough mana to pay search tax");
+        }
+
+        int totalCost = payableCount * 2;
+        new ManaCost("{" + totalCost + "}").payForSpecialAction(pool, context);
+
+        Set<UUID> paidSet = gameData.paidSearchTaxPermanentIds
+                .computeIfAbsent(player.getId(), k -> ConcurrentHashMap.newKeySet());
+        paidSet.addAll(unpaidArbiterIds.subList(0, payableCount));
+
+        String logEntry = player.getUsername() + " pays {" + totalCost + "} for Leonin Arbiter search tax.";
+        gameLogService.append(gameData, GameLog.text(logEntry));
+        log.info("Game {} - {} pays {{}} for Leonin Arbiter search tax (special action)",
+                gameData.id, player.getUsername(), totalCost);
+
+        invalidateForAllPlayers(gameData);
     }
 
     /** Exiles a foretell card from the active player's hand as a special action. */
     public void foretellCard(GameData gameData, Player player, int cardIndex) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData, () -> foretellCard(gameData, actionPlayer, cardIndex))) return;
-        synchronized (gameData) {
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            boolean activePlayerTurn = player.getId().equals(gameData.activePlayerId);
-            boolean canForetellDuringAnyTurn = castingCostService != null
-                    && castingCostService.canForetellDuringAnyTurn(gameData, player.getId());
-            if (!activePlayerTurn && !canForetellDuringAnyTurn) {
-                throw new IllegalStateException("Foretell can only be used during your turn");
-            }
+        act(gameData, player, PRIORITY_DECISION, actor -> foretellCardFor(gameData, actor, cardIndex));
+    }
 
-            List<Card> hand = gameData.playerHands.get(player.getId());
-            if (hand == null || cardIndex < 0 || cardIndex >= hand.size()) {
-                throw new IllegalArgumentException("Invalid card index");
-            }
-            Card card = hand.get(cardIndex);
-            ManaCost foretellCost = castingCostService == null
-                    ? card.getCastingOption(ForetellCast.class)
-                    .map(ForetellCast::manaCostString)
-                    .filter(java.util.Objects::nonNull)
-                    .map(ManaCost::new)
-                    .orElse(null)
-                    : castingCostService.getForetellCost(gameData, player.getId(), card);
-            if (foretellCost == null && (castingCostService == null
-                    || !castingCostService.canForetellCard(gameData, player.getId(), card))) {
-                throw new IllegalStateException("Card does not have foretell");
-            }
-
-            ManaPool pool = gameData.playerManaPools.get(player.getId());
-            ManaCost cost = castingCostService == null
-                    ? new ManaCost("{2}")
-                    : castingCostService.getForetellActionCost(gameData, player.getId());
-            ManaSpendContext context = specialActionContext(gameData, player.getId(), pool, ManaPaidFor.foretell());
-            if (pool == null || !cost.canPayForSpecialAction(pool, context)) {
-                throw new IllegalStateException("Not enough mana to foretell");
-            }
-            cost.payForSpecialAction(pool, context);
-            hand.remove(cardIndex);
-            gameData.addForetoldCardToExile(player.getId(), card, foretellCost);
-            ActionEvents.foretold(gameData, player.getId(), card);
-            gameData.priorityPassedBy.clear();
-            // The card is exiled face down, so the log, which every player reads, doesn't name it (CR 702.143a).
-            gameLogService.append(gameData, GameLog.text(player.getUsername() + " foretells a card."));
-            log.info("Game {} - {} foretells {}", gameData.id, player.getUsername(), card.getName());
-            invalidateForAllPlayers(gameData);
+    private void foretellCardFor(GameData gameData, Player player, int cardIndex) {
+        boolean activePlayerTurn = player.getId().equals(gameData.activePlayerId);
+        boolean canForetellDuringAnyTurn = castingCostService != null
+                && castingCostService.canForetellDuringAnyTurn(gameData, player.getId());
+        if (!activePlayerTurn && !canForetellDuringAnyTurn) {
+            throw new IllegalStateException("Foretell can only be used during your turn");
         }
+
+        List<Card> hand = gameData.playerHands.get(player.getId());
+        if (hand == null || cardIndex < 0 || cardIndex >= hand.size()) {
+            throw new IllegalArgumentException("Invalid card index");
+        }
+        Card card = hand.get(cardIndex);
+        ManaCost foretellCost = castingCostService == null
+                ? card.getCastingOption(ForetellCast.class)
+                .map(ForetellCast::manaCostString)
+                .filter(java.util.Objects::nonNull)
+                .map(ManaCost::new)
+                .orElse(null)
+                : castingCostService.getForetellCost(gameData, player.getId(), card);
+        if (foretellCost == null && (castingCostService == null
+                || !castingCostService.canForetellCard(gameData, player.getId(), card))) {
+            throw new IllegalStateException("Card does not have foretell");
+        }
+
+        ManaPool pool = gameData.playerManaPools.get(player.getId());
+        ManaCost cost = castingCostService == null
+                ? new ManaCost("{2}")
+                : castingCostService.getForetellActionCost(gameData, player.getId());
+        ManaSpendContext context = specialActionContext(gameData, player.getId(), pool, ManaPaidFor.foretell());
+        if (pool == null || !cost.canPayForSpecialAction(pool, context)) {
+            throw new IllegalStateException("Not enough mana to foretell");
+        }
+        cost.payForSpecialAction(pool, context);
+        hand.remove(cardIndex);
+        gameData.addForetoldCardToExile(player.getId(), card, foretellCost);
+        ActionEvents.foretold(gameData, player.getId(), card);
+        gameData.priorityPassedBy.clear();
+        // The card is exiled face down, so the log, which every player reads, doesn't name it (CR 702.143a).
+        gameLogService.append(gameData, GameLog.text(player.getUsername() + " foretells a card."));
+        log.info("Game {} - {} foretells {}", gameData.id, player.getUsername(), card.getName());
+        invalidateForAllPlayers(gameData);
     }
 
     /** Unlocks one door of a Room as a special action during the controller's main phase. */
     public void unlockRoomDoor(GameData gameData, Player player, int permanentIndex, int doorIndex) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> unlockRoomDoor(gameData, actionPlayer, permanentIndex, doorIndex))) return;
-        synchronized (gameData) {
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            if (!player.getId().equals(gameData.activePlayerId)
-                    || (gameData.currentStep != TurnStep.PRECOMBAT_MAIN
-                    && gameData.currentStep != TurnStep.POSTCOMBAT_MAIN)) {
-                throw new IllegalStateException("Room doors can only be unlocked during your main phase");
-            }
-            if (!gameData.stack.isEmpty()) {
-                throw new IllegalStateException("Room doors can only be unlocked with an empty stack");
-            }
+        act(gameData, player, PRIORITY_DECISION, actor -> unlockRoomDoorFor(gameData, actor, permanentIndex, doorIndex));
+    }
 
-            List<Permanent> battlefield = gameData.playerBattlefields.get(player.getId());
-            if (battlefield == null || permanentIndex < 0 || permanentIndex >= battlefield.size()) {
-                throw new IllegalArgumentException("Invalid permanent index");
-            }
-            Permanent room = battlefield.get(permanentIndex);
-            if (!room.getCard().hasType(CardType.ENCHANTMENT)
-                    || !room.getCard().getSubtypes().contains(CardSubtype.ROOM)
-                    || room.getCard().getRoomDoorManaCosts().size() != 2) {
-                throw new IllegalStateException("Permanent is not a Room");
-            }
-            if (doorIndex < 0 || doorIndex > 1) {
-                throw new IllegalArgumentException("Invalid Room door index");
-            }
-            if (room.isRoomDoorUnlocked(doorIndex)) {
-                throw new IllegalStateException("Room door is already unlocked");
-            }
-
-            ManaCost cost = castingCostService == null
-                    ? new ManaCost(room.getCard().getRoomDoorManaCosts().get(doorIndex))
-                    : castingCostService.getRoomUnlockCost(
-                    gameData, player.getId(), room.getCard(), doorIndex);
-            ManaPool pool = gameData.playerManaPools.get(player.getId());
-            ManaSpendContext context = specialActionContext(gameData, player.getId(), pool,
-                    ManaPaidFor.unlockDoor(room));
-            if (pool == null || !cost.canPayForSpecialAction(pool, context)) {
-                throw new IllegalStateException("Not enough mana to unlock that Room door");
-            }
-            spellCastingService.payManaCostWithPhyrexianAlternatives(gameData, player.getId(), cost, pool, context, 0);
-
-            boolean wasFullyUnlocked = room.isRoomFullyUnlocked();
-            room.unlockRoomDoor(doorIndex);
-            room.setTimestamp(gameData.nextTimestamp());
-            gameData.rulesEvents.occur(new RoomEvent.DoorUnlocked(room, player.getId(), doorIndex));
-            if (!wasFullyUnlocked && room.isRoomFullyUnlocked()) {
-                gameData.rulesEvents.occur(new RoomEvent.FullyUnlocked(room, player.getId()));
-            }
-            triggeredAbilityQueueService.beginStackDoorChoices(gameData);
-            if (!gameData.interaction.isAwaitingInput()) {
-                etbTokenTargetService.processNextETBTokenMultiTargetTrigger(gameData);
-            }
-            gameData.priorityPassedBy.clear();
-            gameLogService.append(gameData, GameLog.textCardText(
-                    player.getUsername() + " unlocks a door of ", room.getCard(), "."));
-            log.info("Game {} - {} unlocks door {} of {}", gameData.id, player.getUsername(),
-                    doorIndex, room.getCard().getName());
-            invalidateForAllPlayers(gameData);
+    private void unlockRoomDoorFor(GameData gameData, Player player, int permanentIndex, int doorIndex) {
+        if (!player.getId().equals(gameData.activePlayerId)
+                || (gameData.currentStep != TurnStep.PRECOMBAT_MAIN
+                && gameData.currentStep != TurnStep.POSTCOMBAT_MAIN)) {
+            throw new IllegalStateException("Room doors can only be unlocked during your main phase");
         }
+        if (!gameData.stack.isEmpty()) {
+            throw new IllegalStateException("Room doors can only be unlocked with an empty stack");
+        }
+
+        List<Permanent> battlefield = gameData.playerBattlefields.get(player.getId());
+        if (battlefield == null || permanentIndex < 0 || permanentIndex >= battlefield.size()) {
+            throw new IllegalArgumentException("Invalid permanent index");
+        }
+        Permanent room = battlefield.get(permanentIndex);
+        if (!room.getCard().hasType(CardType.ENCHANTMENT)
+                || !room.getCard().getSubtypes().contains(CardSubtype.ROOM)
+                || room.getCard().getRoomDoorManaCosts().size() != 2) {
+            throw new IllegalStateException("Permanent is not a Room");
+        }
+        if (doorIndex < 0 || doorIndex > 1) {
+            throw new IllegalArgumentException("Invalid Room door index");
+        }
+        if (room.isRoomDoorUnlocked(doorIndex)) {
+            throw new IllegalStateException("Room door is already unlocked");
+        }
+
+        ManaCost cost = castingCostService == null
+                ? new ManaCost(room.getCard().getRoomDoorManaCosts().get(doorIndex))
+                : castingCostService.getRoomUnlockCost(
+                gameData, player.getId(), room.getCard(), doorIndex);
+        ManaPool pool = gameData.playerManaPools.get(player.getId());
+        ManaSpendContext context = specialActionContext(gameData, player.getId(), pool,
+                ManaPaidFor.unlockDoor(room));
+        if (pool == null || !cost.canPayForSpecialAction(pool, context)) {
+            throw new IllegalStateException("Not enough mana to unlock that Room door");
+        }
+        spellCastingService.payManaCostWithPhyrexianAlternatives(gameData, player.getId(), cost, pool, context, 0);
+
+        boolean wasFullyUnlocked = room.isRoomFullyUnlocked();
+        room.unlockRoomDoor(doorIndex);
+        room.setTimestamp(gameData.nextTimestamp());
+        gameData.rulesEvents.occur(new RoomEvent.DoorUnlocked(room, player.getId(), doorIndex));
+        if (!wasFullyUnlocked && room.isRoomFullyUnlocked()) {
+            gameData.rulesEvents.occur(new RoomEvent.FullyUnlocked(room, player.getId()));
+        }
+        triggeredAbilityQueueService.beginStackDoorChoices(gameData);
+        if (!gameData.interaction.isAwaitingInput()) {
+            etbTokenTargetService.processNextETBTokenMultiTargetTrigger(gameData);
+        }
+        gameData.priorityPassedBy.clear();
+        gameLogService.append(gameData, GameLog.textCardText(
+                player.getUsername() + " unlocks a door of ", room.getCard(), "."));
+        log.info("Game {} - {} unlocks door {} of {}", gameData.id, player.getUsername(),
+                doorIndex, room.getCard().getName());
+        invalidateForAllPlayers(gameData);
     }
 
     /**
@@ -929,14 +920,8 @@ public class GameService {
      * action of its own (CR 116.2a); see {@link SpellCastingService#playGraveyardLand}.
      */
     public void playGraveyardLand(GameData gameData, Player player, UUID graveyardCardId, Integer xValue) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playGraveyardLand(gameData, actionPlayer, graveyardCardId, xValue))) return;
-        synchronized (gameData) {
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playGraveyardLand(gameData, player, graveyardCardId, xValue);
-        }
+        act(gameData, player, PRIORITY_DECISION,
+                actor -> spellCastingService.playGraveyardLand(gameData, actor, graveyardCardId, xValue));
     }
 
     public void playCardWithEvoke(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
@@ -1092,20 +1077,14 @@ public class GameService {
     /** Casts a face-down spellmorph card from the battlefield. */
     public void playCardWithSpellmorph(GameData gameData, Player player, int permanentIndex,
                                        Integer xValue, UUID targetId, List<UUID> targetIds) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playCardWithSpellmorph(gameData, actionPlayer, permanentIndex, xValue,
-                        targetId, targetIds))) return;
-        synchronized (gameData) {
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            List<Permanent> battlefield = gameData.playerBattlefields.get(player.getId());
+        act(gameData, player, PRIORITY_DECISION, actor -> {
+            List<Permanent> battlefield = gameData.playerBattlefields.get(actor.getId());
             if (battlefield == null || permanentIndex < 0 || permanentIndex >= battlefield.size()) {
                 throw new IllegalArgumentException("Invalid permanent index");
             }
-            spellCastingService.playCardWithSpellmorph(gameData, player, battlefield.get(permanentIndex),
+            spellCastingService.playCardWithSpellmorph(gameData, actor, battlefield.get(permanentIndex),
                     xValue, targetId, targetIds != null ? targetIds : List.of());
-        }
+        });
     }
 
     public void turnFaceUp(GameData gameData, Player player, int permanentIndex) {
@@ -1118,19 +1097,17 @@ public class GameService {
 
     public void turnFaceUp(GameData gameData, Player player, int permanentIndex, Integer revealedHandCardIndex,
                            List<UUID> morphAdditionalCostPermanentIds) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> turnFaceUp(gameData, actionPlayer, permanentIndex, revealedHandCardIndex,
-                        morphAdditionalCostPermanentIds))) return;
-        turnFaceUpInternal(gameData, player, permanentIndex, revealedHandCardIndex,
-                morphAdditionalCostPermanentIds, null, false);
-        // Turning a permanent face up is a special action; state-based actions are checked before
-        // the player next receives priority (CR 704.3), e.g. an aura it no longer may enchant falls off.
-        // While a face-up choice is still pending (Vesuvan Shapeshifter's copy choice), the permanent is not
-        // yet in its final state, so the check waits until the choice completes.
-        if (!gameData.interaction.isAwaitingInput()) {
-            stateBasedActionService.performStateBasedActions(gameData);
-        }
+        act(gameData, player, PRIORITY_DECISION, actor -> {
+            turnFaceUpInternal(gameData, actor, permanentIndex, revealedHandCardIndex,
+                    morphAdditionalCostPermanentIds, null);
+            // Turning a permanent face up is a special action; state-based actions are checked before
+            // the player next receives priority (CR 704.3), e.g. an aura it no longer may enchant falls off.
+            // While a face-up choice is still pending (Vesuvan Shapeshifter's copy choice), the permanent is not
+            // yet in its final state, so the check waits until the choice completes.
+            if (!gameData.interaction.isAwaitingInput()) {
+                stateBasedActionService.performStateBasedActions(gameData);
+            }
+        });
     }
 
     /** Completes a face-up payment after the player has chosen X for a disguise cost. */
@@ -1148,7 +1125,7 @@ public class GameService {
                 throw new IllegalStateException("Permanent is no longer controlled by the player");
             }
             turnFaceUpInternal(gameData, player, battlefield.indexOf(permanent), null,
-                    List.of(), xValue, true);
+                    List.of(), xValue);
             stateBasedActionService.performStateBasedActions(gameData);
         }
     }
@@ -1166,7 +1143,7 @@ public class GameService {
             throw new IllegalStateException("Permanent is no longer controlled by the player");
         }
         turnFaceUpInternal(gameData, replay.player(), battlefield.indexOf(permanent), replay.revealedHandCardIndex(),
-                replay.costPermanentIds(), replay.xValue(), true, replay.payMorphCost());
+                replay.costPermanentIds(), replay.xValue(), replay.payMorphCost());
         if (!gameData.interaction.isAwaitingInput()) {
             stateBasedActionService.performStateBasedActions(gameData);
         }
@@ -1174,10 +1151,9 @@ public class GameService {
 
     private void turnFaceUpInternal(GameData gameData, Player player, int permanentIndex,
                                      Integer revealedHandCardIndex, List<UUID> morphAdditionalCostPermanentIds,
-                                     Integer xValue,
-                                     boolean completingXChoice) {
+                                     Integer xValue) {
         turnFaceUpInternal(gameData, player, permanentIndex, revealedHandCardIndex,
-                morphAdditionalCostPermanentIds, xValue, completingXChoice, null);
+                morphAdditionalCostPermanentIds, xValue, null);
     }
 
     /** Completes the choice of a manifested or cloaked creature's face-up payment method. */
@@ -1193,205 +1169,203 @@ public class GameService {
                 throw new IllegalStateException("Permanent is no longer controlled by the player");
             }
             turnFaceUpInternal(gameData, player, battlefield.indexOf(permanent), null,
-                    List.of(), null, true, payMorphCost);
+                    List.of(), null, payMorphCost);
         }
     }
 
+    /**
+     * Turns the face-down permanent at {@code permanentIndex} of {@code player}'s battlefield face up, paying its
+     * face-up cost. The caller has already picked {@code player} and checked whatever the entry point requires.
+     */
     private void turnFaceUpInternal(GameData gameData, Player player, int permanentIndex,
                                      Integer revealedHandCardIndex, List<UUID> morphAdditionalCostPermanentIds,
-                                     Integer xValue, boolean completingXChoice, Boolean payMorphCost) {
-        synchronized (gameData) {
-            if (!completingXChoice) {
-                player = resolveActingPlayer(gameData, player);
-                requirePriority(gameData, player);
+                                     Integer xValue, Boolean payMorphCost) {
+        List<Permanent> battlefield = gameData.playerBattlefields.get(player.getId());
+        if (battlefield == null || permanentIndex < 0 || permanentIndex >= battlefield.size()) {
+            throw new IllegalArgumentException("Invalid permanent index");
+        }
+        Permanent permanent = battlefield.get(permanentIndex);
+        if (!permanent.isFaceDown()) {
+            throw new IllegalStateException("Permanent is not face down");
+        }
+        if (gameQueryService.isTurnFaceUpPrevented(gameData, permanent)) {
+            throw new IllegalStateException("Permanent can't be turned face up during this turn");
+        }
+        boolean cloaked = permanent.isCloaked();
+        boolean manifestedOrCloaked = permanent.isManifested() || cloaked;
+        String morphCost = permanent.getCard().getMorphCost();
+        if (manifestedOrCloaked && morphCost != null) {
+            boolean normalPayable = permanent.getCard().hasType(CardType.CREATURE)
+                    && canPayTurnFaceUpManaCost(gameData, player.getId(), permanent, false);
+            boolean morphPayable = canPayTurnFaceUpManaCost(gameData, player.getId(), permanent, true);
+            if (payMorphCost == null && normalPayable && morphPayable) {
+                interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
+                        player.getId(), permanent.getId(), null,
+                        new ChoiceContext.TurnFaceUpCostChoice(permanent.getId()),
+                        List.of("Mana cost", "Morph cost"), "Choose how to turn the creature face up."));
+                return;
             }
-            List<Permanent> battlefield = gameData.playerBattlefields.get(player.getId());
-            if (battlefield == null || permanentIndex < 0 || permanentIndex >= battlefield.size()) {
-                throw new IllegalArgumentException("Invalid permanent index");
+            if (Boolean.TRUE.equals(payMorphCost) || (payMorphCost == null && !normalPayable && morphPayable)) {
+                manifestedOrCloaked = false;
             }
-            Permanent permanent = battlefield.get(permanentIndex);
-            if (!permanent.isFaceDown()) {
-                throw new IllegalStateException("Permanent is not face down");
+        }
+        String faceUpCost = manifestedOrCloaked
+                ? gameData.manaCostStringOf(permanent.getCard()) : morphCost;
+        if (manifestedOrCloaked && !permanent.getCard().hasType(CardType.CREATURE)) {
+            throw new IllegalStateException("Face-down permanent is not a creature card");
+        }
+        if (!manifestedOrCloaked && permanent.getCard().isSpellmorph()) {
+            throw new IllegalStateException("Spellmorph cards are cast from the battlefield instead");
+        }
+        if ((!manifestedOrCloaked && morphCost == null) || (manifestedOrCloaked && faceUpCost == null)
+                || (!manifestedOrCloaked && (gameData.losesAllAbilitiesByEffect(permanent)
+                || gameQueryService.computeStaticBonus(gameData, permanent).losesAllAbilities()))) {
+            throw new IllegalStateException("Permanent cannot be turned face up");
+        }
+        List<UUID> additionalCostPermanentIds = morphAdditionalCostPermanentIds != null
+                ? morphAdditionalCostPermanentIds : List.of();
+        ReturnPermanentsCost morphAdditionalCost = permanent.getCard().getMorphAdditionalCost();
+        if (!manifestedOrCloaked && morphAdditionalCost != null) {
+            spellCastingService.validateMorphAdditionalCost(
+                    gameData, player, morphAdditionalCost, additionalCostPermanentIds);
+        }
+        SacrificePermanentsCost morphSacrificeCost = permanent.getCard().getMorphSacrificeCost();
+        if (!manifestedOrCloaked && morphSacrificeCost != null) {
+            spellCastingService.validateMorphSacrificeCost(
+                    gameData, player, permanent.getId(), morphSacrificeCost, additionalCostPermanentIds);
+        }
+        DiscardCardTypeCost morphDiscardCost = permanent.getCard().getMorphDiscardCost();
+        if (!manifestedOrCloaked && morphDiscardCost != null) {
+            spellCastingService.validateMorphDiscardCost(
+                    gameData, player, permanent.getCard(), morphDiscardCost, revealedHandCardIndex);
+        }
+        LifeCastingCost morphLifeCost = permanent.getCard().getMorphLifeCost();
+        if (!manifestedOrCloaked && morphLifeCost != null) {
+            spellCastingService.validateMorphLifeCost(gameData, player, morphLifeCost);
+        }
+        if (spellCastingService.askTurnFaceUpLifeCostsFirst(gameData, player,
+                manifestedOrCloaked ? null : morphLifeCost,
+                !manifestedOrCloaked && permanent.getCard().getMorphDiscardCost() != null ? null : faceUpCost,
+                xValue == null ? 0 : xValue)) {
+            gameData.pendingDeathReplacementChoiceReplay = new GameData.TurnFaceUpReplay(player,
+                    permanent.getId(), revealedHandCardIndex, List.copyOf(additionalCostPermanentIds),
+                    xValue, payMorphCost);
+            mutationCoordinator.invalidateAllPlayerViews(gameData);
+            return;
+        }
+        RevealCardsFromHandCastingCost morphRevealCost = permanent.getCard().getMorphRevealCost();
+        if (!manifestedOrCloaked && morphRevealCost != null) {
+            List<Card> hand = gameData.playerHands.get(player.getId());
+            if (revealedHandCardIndex == null || hand == null
+                    || revealedHandCardIndex < 0 || revealedHandCardIndex >= hand.size()) {
+                throw new IllegalStateException("Must reveal " + morphRevealLabel(morphRevealCost)
+                        + " from your hand to turn the permanent face up");
             }
-            if (gameQueryService.isTurnFaceUpPrevented(gameData, permanent)) {
-                throw new IllegalStateException("Permanent can't be turned face up during this turn");
+            Card toReveal = hand.get(revealedHandCardIndex);
+            if (morphRevealCost.predicate() != null
+                    && !predicateEvaluationService.matchesCardPredicate(toReveal,
+                    morphRevealCost.predicate(), toReveal.getId(), gameData)) {
+                throw new IllegalStateException("Revealed card must be " + morphRevealLabel(morphRevealCost));
             }
-            boolean cloaked = permanent.isCloaked();
-            boolean manifestedOrCloaked = permanent.isManifested() || cloaked;
-            String morphCost = permanent.getCard().getMorphCost();
-            if (manifestedOrCloaked && morphCost != null) {
-                boolean normalPayable = permanent.getCard().hasType(CardType.CREATURE)
-                        && canPayTurnFaceUpManaCost(gameData, player.getId(), permanent, false);
-                boolean morphPayable = canPayTurnFaceUpManaCost(gameData, player.getId(), permanent, true);
-                if (payMorphCost == null && normalPayable && morphPayable) {
-                    interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                            player.getId(), permanent.getId(), null,
-                            new ChoiceContext.TurnFaceUpCostChoice(permanent.getId()),
-                            List.of("Mana cost", "Morph cost"), "Choose how to turn the creature face up."));
+            cardRevealService.revealToAllPlayers(gameData, player.getId(),
+                    GameEventFact.RevealZone.HAND, List.of(toReveal));
+            gameLogService.append(gameData, GameLog.textCardText(
+                    player.getUsername() + " reveals ", toReveal, " to turn the permanent face up."));
+        } else if (manifestedOrCloaked || morphDiscardCost == null
+                || discardMorphCarriesCostIncrease(gameData, player.getId(), permanent)) {
+            // A discard-cost morph has no mana of its own; only a cost increase (Exiled Doomsayer)
+            // is paid here, as generic mana alongside the discard.
+            ManaCost cost = new ManaCost(!manifestedOrCloaked && morphDiscardCost != null ? "{0}" : faceUpCost);
+            int morphCostModifier = 0;
+            DynamicAmount morphCostReduction = permanent.getCard().getMorphCostReduction();
+            if (!manifestedOrCloaked && morphCostReduction != null && amountEvaluationService != null) {
+                int reduction = amountEvaluationService.evaluate(gameData, morphCostReduction,
+                        AmountContext.forCasting(player.getId()));
+                morphCostModifier -= reduction;
+            }
+            if (castingCostService != null) {
+                morphCostModifier += castingCostService.getTurnFaceUpCostModifier(
+                        gameData, player.getId(), permanent.getCard(), permanent.getId());
+                if (!manifestedOrCloaked && !permanent.isFaceDownWard()) {
+                    // Disguise is a separate keyword from morph, so "morph costs" effects leave it alone.
+                    morphCostModifier += castingCostService.getMorphCostModifier(
+                            gameData, player.getId(), permanent.getCard());
+                }
+            }
+            if (morphCostModifier > 0) {
+                cost = cost.increasedBy(new ManaCost("{" + morphCostModifier + "}"));
+            } else if (morphCostModifier < 0) {
+                cost = cost.reducedBy(new ManaCost("{" + -morphCostModifier + "}"));
+            }
+            if (castingCostService != null) {
+                cost = castingCostService.applyManaCostPaymentAlternatives(
+                        gameData, player.getId(), cost);
+            }
+            ManaPool pool = gameData.playerManaPools.get(player.getId());
+            if (pool == null) {
+                pool = new ManaPool();
+            }
+            ManaPaidFor.SpecialAction turnFaceUp = ManaPaidFor.turnFaceUp(permanent,
+                    faceUpCost(permanent, !manifestedOrCloaked));
+            ManaSpendContext context = specialActionContext(gameData, player.getId(), pool, turnFaceUp);
+            if (manifestedOrCloaked && cost.hasX() && xValue == null) {
+                // CR 107.3g: a card off the stack treats the {X} in its mana cost as 0, so a manifested or
+                // cloaked creature turned face up for its mana cost never asks for X.
+                xValue = 0;
+            }
+            if (cost.hasX() && xValue == null) {
+                ManaPool potentialPool = potentialManaService != null
+                        ? potentialManaService.buildManaWindowPool(gameData, player.getId()) : pool;
+                int maxX = cost.calculateMaxX(potentialPool,
+                        specialActionContext(gameData, player.getId(), potentialPool, turnFaceUp), 0);
+                if (maxX <= 0 && !cost.canPay(pool, context, 0)) {
+                    throw new IllegalStateException("Not enough mana to turn the permanent face up");
+                }
+                beginTurnFaceUpXChoice(gameData, player, permanent, faceUpCost, maxX);
+                return;
+            }
+            int effectiveXValue = xValue != null ? xValue : 0;
+            if (effectiveXValue < 0 || !cost.canPay(pool, context, effectiveXValue)) {
+                ManaPool potentialPool = potentialManaService != null
+                        ? potentialManaService.buildManaWindowPool(gameData, player.getId()) : pool;
+                ManaSpendContext potentialContext = specialActionContext(gameData, player.getId(),
+                        potentialPool, turnFaceUp);
+                if (cost.canPay(potentialPool, potentialContext, effectiveXValue)) {
+                    beginTurnFaceUpXChoice(gameData, player, permanent, faceUpCost,
+                            cost.calculateMaxX(potentialPool, potentialContext, 0));
                     return;
                 }
-                if (Boolean.TRUE.equals(payMorphCost) || (payMorphCost == null && !normalPayable && morphPayable)) {
-                    manifestedOrCloaked = false;
-                }
+                throw new IllegalStateException("Not enough mana to turn the permanent face up");
             }
-            String faceUpCost = manifestedOrCloaked
-                    ? gameData.manaCostStringOf(permanent.getCard()) : morphCost;
-            if (manifestedOrCloaked && !permanent.getCard().hasType(CardType.CREATURE)) {
-                throw new IllegalStateException("Face-down permanent is not a creature card");
-            }
-            if (!manifestedOrCloaked && permanent.getCard().isSpellmorph()) {
-                throw new IllegalStateException("Spellmorph cards are cast from the battlefield instead");
-            }
-            if ((!manifestedOrCloaked && morphCost == null) || (manifestedOrCloaked && faceUpCost == null)
-                    || (!manifestedOrCloaked && (gameData.losesAllAbilitiesByEffect(permanent)
-                    || gameQueryService.computeStaticBonus(gameData, permanent).losesAllAbilities()))) {
-                throw new IllegalStateException("Permanent cannot be turned face up");
-            }
-            List<UUID> additionalCostPermanentIds = morphAdditionalCostPermanentIds != null
-                    ? morphAdditionalCostPermanentIds : List.of();
-            ReturnPermanentsCost morphAdditionalCost = permanent.getCard().getMorphAdditionalCost();
-            if (!manifestedOrCloaked && morphAdditionalCost != null) {
-                spellCastingService.validateMorphAdditionalCost(
-                        gameData, player, morphAdditionalCost, additionalCostPermanentIds);
-            }
-            SacrificePermanentsCost morphSacrificeCost = permanent.getCard().getMorphSacrificeCost();
-            if (!manifestedOrCloaked && morphSacrificeCost != null) {
-                spellCastingService.validateMorphSacrificeCost(
-                        gameData, player, permanent.getId(), morphSacrificeCost, additionalCostPermanentIds);
-            }
-            DiscardCardTypeCost morphDiscardCost = permanent.getCard().getMorphDiscardCost();
-            if (!manifestedOrCloaked && morphDiscardCost != null) {
-                spellCastingService.validateMorphDiscardCost(
-                        gameData, player, permanent.getCard(), morphDiscardCost, revealedHandCardIndex);
-            }
-            LifeCastingCost morphLifeCost = permanent.getCard().getMorphLifeCost();
-            if (!manifestedOrCloaked && morphLifeCost != null) {
-                spellCastingService.validateMorphLifeCost(gameData, player, morphLifeCost);
-            }
-            if (spellCastingService.askTurnFaceUpLifeCostsFirst(gameData, player,
-                    manifestedOrCloaked ? null : morphLifeCost,
-                    !manifestedOrCloaked && permanent.getCard().getMorphDiscardCost() != null ? null : faceUpCost,
-                    xValue == null ? 0 : xValue)) {
+            if (!manifestedOrCloaked && morphSacrificeCost != null
+                    && spellCastingService.askMorphSacrificeCostFirst(
+                    gameData, player, additionalCostPermanentIds)) {
                 gameData.pendingDeathReplacementChoiceReplay = new GameData.TurnFaceUpReplay(player,
                         permanent.getId(), revealedHandCardIndex, List.copyOf(additionalCostPermanentIds),
                         xValue, payMorphCost);
                 mutationCoordinator.invalidateAllPlayerViews(gameData);
                 return;
             }
-            RevealCardsFromHandCastingCost morphRevealCost = permanent.getCard().getMorphRevealCost();
-            if (!manifestedOrCloaked && morphRevealCost != null) {
-                List<Card> hand = gameData.playerHands.get(player.getId());
-                if (revealedHandCardIndex == null || hand == null
-                        || revealedHandCardIndex < 0 || revealedHandCardIndex >= hand.size()) {
-                    throw new IllegalStateException("Must reveal " + morphRevealLabel(morphRevealCost)
-                            + " from your hand to turn the permanent face up");
-                }
-                Card toReveal = hand.get(revealedHandCardIndex);
-                if (morphRevealCost.predicate() != null
-                        && !predicateEvaluationService.matchesCardPredicate(toReveal,
-                        morphRevealCost.predicate(), toReveal.getId(), gameData)) {
-                    throw new IllegalStateException("Revealed card must be " + morphRevealLabel(morphRevealCost));
-                }
-                cardRevealService.revealToAllPlayers(gameData, player.getId(),
-                        GameEventFact.RevealZone.HAND, List.of(toReveal));
-                gameLogService.append(gameData, GameLog.textCardText(
-                        player.getUsername() + " reveals ", toReveal, " to turn the permanent face up."));
-            } else if (manifestedOrCloaked || morphDiscardCost == null
-                    || discardMorphCarriesCostIncrease(gameData, player.getId(), permanent)) {
-                // A discard-cost morph has no mana of its own; only a cost increase (Exiled Doomsayer)
-                // is paid here, as generic mana alongside the discard.
-                ManaCost cost = new ManaCost(!manifestedOrCloaked && morphDiscardCost != null ? "{0}" : faceUpCost);
-                int morphCostModifier = 0;
-                DynamicAmount morphCostReduction = permanent.getCard().getMorphCostReduction();
-                if (!manifestedOrCloaked && morphCostReduction != null && amountEvaluationService != null) {
-                    int reduction = amountEvaluationService.evaluate(gameData, morphCostReduction,
-                            AmountContext.forCasting(player.getId()));
-                    morphCostModifier -= reduction;
-                }
-                if (castingCostService != null) {
-                    morphCostModifier += castingCostService.getTurnFaceUpCostModifier(
-                            gameData, player.getId(), permanent.getCard(), permanent.getId());
-                    if (!manifestedOrCloaked && !permanent.isFaceDownWard()) {
-                        // Disguise is a separate keyword from morph, so "morph costs" effects leave it alone.
-                        morphCostModifier += castingCostService.getMorphCostModifier(
-                                gameData, player.getId(), permanent.getCard());
-                    }
-                }
-                if (morphCostModifier > 0) {
-                    cost = cost.increasedBy(new ManaCost("{" + morphCostModifier + "}"));
-                } else if (morphCostModifier < 0) {
-                    cost = cost.reducedBy(new ManaCost("{" + -morphCostModifier + "}"));
-                }
-                if (castingCostService != null) {
-                    cost = castingCostService.applyManaCostPaymentAlternatives(
-                            gameData, player.getId(), cost);
-                }
-                ManaPool pool = gameData.playerManaPools.get(player.getId());
-                if (pool == null) {
-                    pool = new ManaPool();
-                }
-                ManaPaidFor.SpecialAction turnFaceUp = ManaPaidFor.turnFaceUp(permanent,
-                        faceUpCost(permanent, !manifestedOrCloaked));
-                ManaSpendContext context = specialActionContext(gameData, player.getId(), pool, turnFaceUp);
-                if (manifestedOrCloaked && cost.hasX() && xValue == null) {
-                    // CR 107.3g: a card off the stack treats the {X} in its mana cost as 0, so a manifested or
-                    // cloaked creature turned face up for its mana cost never asks for X.
-                    xValue = 0;
-                }
-                if (cost.hasX() && xValue == null) {
-                    ManaPool potentialPool = potentialManaService != null
-                            ? potentialManaService.buildManaWindowPool(gameData, player.getId()) : pool;
-                    int maxX = cost.calculateMaxX(potentialPool,
-                            specialActionContext(gameData, player.getId(), potentialPool, turnFaceUp), 0);
-                    if (maxX <= 0 && !cost.canPay(pool, context, 0)) {
-                        throw new IllegalStateException("Not enough mana to turn the permanent face up");
-                    }
-                    beginTurnFaceUpXChoice(gameData, player, permanent, faceUpCost, maxX);
-                    return;
-                }
-                int effectiveXValue = xValue != null ? xValue : 0;
-                if (effectiveXValue < 0 || !cost.canPay(pool, context, effectiveXValue)) {
-                    ManaPool potentialPool = potentialManaService != null
-                            ? potentialManaService.buildManaWindowPool(gameData, player.getId()) : pool;
-                    ManaSpendContext potentialContext = specialActionContext(gameData, player.getId(),
-                            potentialPool, turnFaceUp);
-                    if (cost.canPay(potentialPool, potentialContext, effectiveXValue)) {
-                        beginTurnFaceUpXChoice(gameData, player, permanent, faceUpCost,
-                                cost.calculateMaxX(potentialPool, potentialContext, 0));
-                        return;
-                    }
-                    throw new IllegalStateException("Not enough mana to turn the permanent face up");
-                }
-                if (!manifestedOrCloaked && morphSacrificeCost != null
-                        && spellCastingService.askMorphSacrificeCostFirst(
-                        gameData, player, additionalCostPermanentIds)) {
-                    gameData.pendingDeathReplacementChoiceReplay = new GameData.TurnFaceUpReplay(player,
-                            permanent.getId(), revealedHandCardIndex, List.copyOf(additionalCostPermanentIds),
-                            xValue, payMorphCost);
-                    mutationCoordinator.invalidateAllPlayerViews(gameData);
-                    return;
-                }
-                spellCastingService.payManaCostWithPhyrexianAlternatives(
-                        gameData, player.getId(), cost, pool, context, effectiveXValue);
-            }
-            if (!manifestedOrCloaked && morphAdditionalCost != null) {
-                spellCastingService.payMorphAdditionalCost(
-                        gameData, player, permanent.getCard(), morphAdditionalCost, additionalCostPermanentIds);
-            }
-            if (!manifestedOrCloaked && morphSacrificeCost != null) {
-                spellCastingService.payMorphSacrificeCost(
-                        gameData, player, permanent.getId(), permanent.getCard(), morphSacrificeCost,
-                        additionalCostPermanentIds);
-            }
-            if (!manifestedOrCloaked && morphDiscardCost != null) {
-                spellCastingService.payMorphDiscardCost(
-                        gameData, player, permanent.getCard(), morphDiscardCost, revealedHandCardIndex);
-            }
-            if (!manifestedOrCloaked && morphLifeCost != null) {
-                spellCastingService.payMorphLifeCost(gameData, player, permanent.getCard(), morphLifeCost);
-            }
-            finishTurningFaceUp(gameData, permanent, player.getId(), xValue, !manifestedOrCloaked, !manifestedOrCloaked);
+            spellCastingService.payManaCostWithPhyrexianAlternatives(
+                    gameData, player.getId(), cost, pool, context, effectiveXValue);
         }
+        if (!manifestedOrCloaked && morphAdditionalCost != null) {
+            spellCastingService.payMorphAdditionalCost(
+                    gameData, player, permanent.getCard(), morphAdditionalCost, additionalCostPermanentIds);
+        }
+        if (!manifestedOrCloaked && morphSacrificeCost != null) {
+            spellCastingService.payMorphSacrificeCost(
+                    gameData, player, permanent.getId(), permanent.getCard(), morphSacrificeCost,
+                    additionalCostPermanentIds);
+        }
+        if (!manifestedOrCloaked && morphDiscardCost != null) {
+            spellCastingService.payMorphDiscardCost(
+                    gameData, player, permanent.getCard(), morphDiscardCost, revealedHandCardIndex);
+        }
+        if (!manifestedOrCloaked && morphLifeCost != null) {
+            spellCastingService.payMorphLifeCost(gameData, player, permanent.getCard(), morphLifeCost);
+        }
+        finishTurningFaceUp(gameData, permanent, player.getId(), xValue, !manifestedOrCloaked, !manifestedOrCloaked);
     }
 
     private boolean discardMorphCarriesCostIncrease(GameData gameData, UUID playerId, Permanent permanent) {
@@ -1766,41 +1740,18 @@ public class GameService {
      * answering a "may pay" prompt.
      */
     public void revertManaActivations(GameData gameData, Player player) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> revertManaActivations(gameData, actionPlayer))) return;
-        synchronized (gameData) {
-            player = resolveActingPlayer(gameData, player);
-            if (!isCombatCostManaPayment(gameData, player) && !isMayCostManaPayment(gameData, player)) {
-                requirePriority(gameData, player);
-            }
-            abilityActivationService.revertManaActivations(gameData, player);
-        }
+        act(gameData, player, MANA_PAYMENT_DECISION,
+                actor -> abilityActivationService.revertManaActivations(gameData, actor));
     }
 
     public void tapForeignLandForMana(GameData gameData, Player player, UUID permanentId) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> tapForeignLandForMana(gameData, actionPlayer, permanentId))) return;
-        synchronized (gameData) {
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            requireCanActivateAbilities(gameData, player);
-            abilityActivationService.tapForeignLandForMana(gameData, player, permanentId);
-        }
+        act(gameData, player, PRIORITY_ACTIVATION_DECISION,
+                actor -> abilityActivationService.tapForeignLandForMana(gameData, actor, permanentId));
     }
 
     public void payLifeForColorlessMana(GameData gameData, Player player) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> payLifeForColorlessMana(gameData, actionPlayer))) return;
-        synchronized (gameData) {
-            player = resolveActingPlayer(gameData, player);
-            if (!isCombatCostManaPayment(gameData, player) && !isMayCostManaPayment(gameData, player)) {
-                requirePriority(gameData, player);
-            }
-            abilityActivationService.payLifeForColorlessMana(gameData, player);
-        }
+        act(gameData, player, MANA_PAYMENT_DECISION,
+                actor -> abilityActivationService.payLifeForColorlessMana(gameData, actor));
     }
 
     /**
@@ -1809,25 +1760,13 @@ public class GameService {
      * trigger.
      */
     public void payDelayedTriggerCost(GameData gameData, Player player, UUID sourceCardId, UUID affectedId) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> payDelayedTriggerCost(gameData, actionPlayer, sourceCardId, affectedId))) return;
-        synchronized (gameData) {
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            abilityActivationService.payDelayedTriggerCost(gameData, player, sourceCardId, affectedId);
-        }
+        act(gameData, player, PRIORITY_DECISION,
+                actor -> abilityActivationService.payDelayedTriggerCost(gameData, actor, sourceCardId, affectedId));
     }
 
     public void payGuardianAngel(GameData gameData, Player player, UUID targetId) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> payGuardianAngel(gameData, actionPlayer, targetId))) return;
-        synchronized (gameData) {
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            abilityActivationService.payGuardianAngel(gameData, player, targetId);
-        }
+        act(gameData, player, PRIORITY_DECISION,
+                actor -> abilityActivationService.payGuardianAngel(gameData, actor, targetId));
     }
 
     /**
@@ -2072,13 +2011,7 @@ public class GameService {
      * come through here.
      */
     public void activate(GameData gameData, Player player, ActivationRequest request) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData, () -> activate(gameData, actionPlayer, request))) return;
-        synchronized (gameData) {
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            abilityActivationPipeline.activate(gameData, player, request);
-        }
+        act(gameData, player, PRIORITY_DECISION, actor -> abilityActivationPipeline.activate(gameData, actor, request));
     }
 
     /**
@@ -2089,25 +2022,19 @@ public class GameService {
      */
     public void activateGraveyardAbility(GameData gameData, Player player, int graveyardCardIndex, Integer abilityIndex,
                                          Integer xValue, UUID targetId, List<UUID> graveyardTargetIds) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> activateGraveyardAbility(gameData, actionPlayer, graveyardCardIndex, abilityIndex,
-                        xValue, targetId, graveyardTargetIds))) return;
-        synchronized (gameData) {
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            List<Card> graveyard = gameData.playerGraveyards.get(player.getId());
+        act(gameData, player, PRIORITY_DECISION, actor -> {
+            List<Card> graveyard = gameData.playerGraveyards.get(actor.getId());
             if (graveyard == null || graveyardCardIndex < 0 || graveyardCardIndex >= graveyard.size()) {
                 throw new IllegalStateException("Invalid graveyard card index");
             }
             ActivationRequest.Builder request = ActivationRequest.from(new ActivationSource.InGraveyard(
-                            player.getId(), graveyard.get(graveyardCardIndex).getId()))
+                            actor.getId(), graveyard.get(graveyardCardIndex).getId()))
                     .abilityIndex(abilityIndex).xValue(xValue).targetId(targetId);
             if (graveyardTargetIds != null) {
                 request.targetIds(graveyardTargetIds).targetZone(Zone.GRAVEYARD);
             }
-            abilityActivationPipeline.activate(gameData, player, request.build());
-        }
+            abilityActivationPipeline.activate(gameData, actor, request.build());
+        });
     }
 
     public void activateHandAbility(GameData gameData, Player player, int handCardIndex, Integer abilityIndex, UUID targetId, Integer xValue) {
@@ -2123,20 +2050,15 @@ public class GameService {
      */
     public void activateHandAbility(GameData gameData, Player player, int handCardIndex, Integer abilityIndex,
                                     UUID targetId, Integer xValue, List<UUID> targetIds) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> activateHandAbility(gameData, actionPlayer, handCardIndex, abilityIndex, targetId,
-                        xValue, targetIds))) return;
-        synchronized (gameData) {
-            player = resolveActingPlayer(gameData, player);
-            Optional<ActivatedAbility> ability = activationSources.handAbilityAt(gameData, player.getId(),
+        act(gameData, player, DECISION_ONLY, actor -> {
+            Optional<ActivatedAbility> ability = activationSources.handAbilityAt(gameData, actor.getId(),
                     handCardIndex, abilityIndex);
-            boolean manaPayment = (isCombatCostManaPayment(gameData, player) || isMayCostManaPayment(gameData, player))
+            boolean manaPayment = (isCombatCostManaPayment(gameData, actor) || isMayCostManaPayment(gameData, actor))
                     && ability.map(AbilityActivationService::isManaAbility).orElse(false);
             if (!manaPayment) {
-                requirePriority(gameData, player);
+                requirePriority(gameData, actor);
             }
-            ActivationRequest.Builder request = handRequest(gameData, player, handCardIndex, abilityIndex, xValue);
+            ActivationRequest.Builder request = handRequest(gameData, actor, handCardIndex, abilityIndex, xValue);
             if (ability.map(ActivatedAbility::isNinjutsuAbility).orElse(false)) {
                 request.pay(CostPayment.permanent(CostKey.ability(0), targetId));
             } else {
@@ -2145,15 +2067,14 @@ public class GameService {
                     request.targetIds(targetIds);
                 }
             }
-            Player activatingPlayer = player;
             ActivationRequest built = request.build();
-            Runnable activation = () -> abilityActivationPipeline.activate(gameData, activatingPlayer, built);
+            Runnable activation = () -> abilityActivationPipeline.activate(gameData, actor, built);
             if (manaPayment) {
                 activateDuringManaPayment(gameData, activation);
             } else {
                 activation.run();
             }
-        }
+        });
     }
 
     /**
@@ -2163,19 +2084,11 @@ public class GameService {
     public void activateHandAbilityWithGraveyardTargets(GameData gameData, Player player, int handCardIndex,
                                                         Integer abilityIndex, Integer xValue,
                                                         List<UUID> graveyardCardIds) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> activateHandAbilityWithGraveyardTargets(gameData, actionPlayer, handCardIndex,
-                        abilityIndex, xValue, graveyardCardIds))) return;
-        synchronized (gameData) {
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            abilityActivationPipeline.activate(gameData, player,
-                    handRequest(gameData, player, handCardIndex, abilityIndex, xValue)
-                            .targetIds(graveyardCardIds == null ? List.of() : graveyardCardIds)
-                            .targetZone(Zone.GRAVEYARD)
-                            .build());
-        }
+        act(gameData, player, PRIORITY_DECISION, actor -> abilityActivationPipeline.activate(gameData, actor,
+                handRequest(gameData, actor, handCardIndex, abilityIndex, xValue)
+                        .targetIds(graveyardCardIds == null ? List.of() : graveyardCardIds)
+                        .targetZone(Zone.GRAVEYARD)
+                        .build()));
     }
 
     /** A request for the ability at {@code abilityIndex} of the card at {@code handCardIndex} of the player's hand. */

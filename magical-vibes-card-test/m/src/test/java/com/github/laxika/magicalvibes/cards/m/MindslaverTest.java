@@ -1,6 +1,13 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.c.CrucibleOfWorlds;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.GreaterGargadon;
+import com.github.laxika.magicalvibes.cards.l.LeoninArbiter;
+import com.github.laxika.magicalvibes.cards.q.QuenchableFire;
+import com.github.laxika.magicalvibes.cards.r.ReassemblingSkeleton;
+import com.github.laxika.magicalvibes.cards.s.SmokyLoungeMistySalon;
+import com.github.laxika.magicalvibes.cards.v.VengefulReaper;
 import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.p.ProdigalSorcerer;
@@ -9,6 +16,7 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -438,5 +446,182 @@ class MindslaverTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Ornithopter");
+    }
+
+    @Test
+    @CardUsed(ReassemblingSkeleton.class)
+    @DisplayName("Controlled player cannot choose to activate an ability of a card in their graveyard themselves")
+    void controlledPlayerCannotActivateGraveyardAbilityIndependently() {
+        controlPlayer2sTurnTargeting(player2);
+        harness.setGraveyard(player2, List.of(new ReassemblingSkeleton()));
+        harness.addMana(player2, ManaColor.BLACK, 2);
+
+        assertThatThrownBy(() -> gs.activateGraveyardAbility(gd, player2, 0, 0, null, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Another player is making your decisions");
+
+        harness.assertInGraveyard(player2, "Reassembling Skeleton");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed(GreaterGargadon.class)
+    @DisplayName("Controlled player cannot choose to activate an ability of a card in their hand themselves")
+    void controlledPlayerCannotActivateHandAbilityIndependently() {
+        controlPlayer2sTurnTargeting(player2);
+        harness.setHand(player2, List.of(new GreaterGargadon()));
+        harness.addMana(player2, ManaColor.RED, 1);
+
+        assertThatThrownBy(() -> gs.activateHandAbility(gd, player2, 0, 0, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Another player is making your decisions");
+
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
+        assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.RED)).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed({GreaterGargadon.class, Forest.class})
+    @DisplayName("Controller suspends a card from the controlled hand, and the controlled player cannot activate its exile ability themselves")
+    void controlledPlayerCannotActivateExiledAbilityIndependently() {
+        controlPlayer2sTurnTargeting(player2);
+        GreaterGargadon gargadon = new GreaterGargadon();
+        harness.setHand(player2, List.of(gargadon));
+        harness.addMana(player2, ManaColor.RED, 1);
+        addUntappable(player2, new Forest());
+
+        gs.activateHandAbility(gd, player1, 0, 0, null, null);
+
+        assertThat(gd.playerHands.get(player2.getId())).isEmpty();
+        assertThatThrownBy(() -> gs.activateExiledAbility(gd, player2, gargadon.getId(), 0, null, null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Another player is making your decisions");
+        harness.assertOnBattlefield(player2, "Forest");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed(VengefulReaper.class)
+    @DisplayName("Controlled player cannot choose to foretell a card themselves")
+    void controlledPlayerCannotForetellIndependently() {
+        controlPlayer2sTurnTargeting(player2);
+        harness.setHand(player2, List.of(new VengefulReaper()));
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+
+        assertThatThrownBy(() -> gs.foretellCard(gd, player2, 0))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Another player is making your decisions");
+
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isEqualTo(2);
+    }
+
+    @Test
+    @CardUsed(SmokyLoungeMistySalon.class)
+    @DisplayName("Controlled player cannot choose to unlock a Room door themselves")
+    void controlledPlayerCannotUnlockRoomDoorIndependently() {
+        controlPlayer2sTurnTargeting(player2);
+        Permanent room = harness.addToBattlefieldAndReturn(player2, new SmokyLoungeMistySalon());
+        int roomIndex = gd.playerBattlefields.get(player2.getId()).indexOf(room);
+        harness.addMana(player2, ManaColor.BLUE, 2);
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+
+        assertThatThrownBy(() -> gs.unlockRoomDoor(gd, player2, roomIndex, 1))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Another player is making your decisions");
+
+        assertThat(room.isRoomDoorUnlocked(1)).isFalse();
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isEqualTo(4);
+    }
+
+    @Test
+    @CardUsed({CrucibleOfWorlds.class, Forest.class})
+    @DisplayName("Controlled player cannot choose to play a land from their graveyard themselves")
+    void controlledPlayerCannotPlayGraveyardLandIndependently() {
+        controlPlayer2sTurnTargeting(player2);
+        harness.addToBattlefield(player2, new CrucibleOfWorlds());
+        Forest forest = new Forest();
+        harness.setGraveyard(player2, List.of(forest));
+
+        assertThatThrownBy(() -> gs.playGraveyardLand(gd, player2, forest.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Another player is making your decisions");
+
+        harness.assertInGraveyard(player2, "Forest");
+        harness.assertNotOnBattlefield(player2, "Forest");
+    }
+
+    @Test
+    @CardUsed(LeoninArbiter.class)
+    @DisplayName("Controlled player cannot pay the Leonin Arbiter search tax themselves")
+    void controlledPlayerCannotPaySearchTaxIndependently() {
+        controlPlayer2sTurnTargeting(player2);
+        harness.addToBattlefield(player1, new LeoninArbiter());
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+
+        assertThatThrownBy(() -> gs.paySearchTax(gd, player2))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Another player is making your decisions");
+
+        assertThat(gd.paidSearchTaxPermanentIds.get(player2.getId())).isNullOrEmpty();
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isEqualTo(2);
+    }
+
+    @Test
+    @CardUsed(LeoninArbiter.class)
+    @DisplayName("Controller pays the Leonin Arbiter search tax for the controlled player with that player's mana")
+    void controllerPaysSearchTaxForControlledPlayer() {
+        controlPlayer2sTurnTargeting(player2);
+        harness.addToBattlefield(player1, new LeoninArbiter());
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+
+        gs.paySearchTax(gd, player1);
+
+        assertThat(gd.paidSearchTaxPermanentIds.get(player2.getId())).hasSize(1);
+        assertThat(gd.paidSearchTaxPermanentIds.get(player1.getId())).isNullOrEmpty();
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);
+    }
+
+    /** Player1 casts Quenchable Fire at player2, then takes control of player2's next turn with Mindslaver. */
+    private QuenchableFire burnPlayer2ThenControlTheirTurn() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        QuenchableFire fire = new QuenchableFire();
+        harness.setHand(player1, List.of(fire));
+        harness.addMana(player1, ManaColor.RED, 4);
+        harness.castSorcery(player1, 0, player2.getId());
+        harness.passBothPriorities();
+        controlPlayer2sTurnTargeting(player2);
+        return fire;
+    }
+
+    @Test
+    @CardUsed(QuenchableFire.class)
+    @DisplayName("Controlled player cannot pay a delayed trigger's cost themselves")
+    void controlledPlayerCannotPayDelayedTriggerCostIndependently() {
+        QuenchableFire fire = burnPlayer2ThenControlTheirTurn();
+        harness.addMana(player2, ManaColor.BLUE, 1);
+
+        assertThatThrownBy(() -> gs.payDelayedTriggerCost(gd, player2, fire.getId(), player2.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Another player is making your decisions");
+
+        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).hasSize(1);
+        assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.BLUE)).isEqualTo(1);
+    }
+
+    @Test
+    @CardUsed(QuenchableFire.class)
+    @DisplayName("Controller pays a delayed trigger's cost for the controlled player with that player's mana")
+    void controllerPaysDelayedTriggerCostForControlledPlayer() {
+        QuenchableFire fire = burnPlayer2ThenControlTheirTurn();
+        harness.addMana(player2, ManaColor.BLUE, 1);
+
+        gs.payDelayedTriggerCost(gd, player1, fire.getId(), player2.getId());
+
+        assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
+        assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.BLUE)).isZero();
     }
 }
