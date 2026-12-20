@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.service.GameActionException;
+import com.github.laxika.magicalvibes.service.OutsideGameCards;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.HandCastCardCharacteristicsService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
@@ -41,9 +42,11 @@ import java.util.function.Supplier;
  * now is a time it may be cast, that some legal set of targets exists ({@link #targetsAvailable}, CR 601.2c) and that
  * some way of paying for it is affordable from a given pool ({@link #affordable}, CR 601.2f-h); a land face is judged by
  * {@link LandPlayLegality}. {@link #legalCasts} lists every way a player could cast a card or play a land from a hand
- * (their own, or another player's under Sen Triplets), from the command zone or from their graveyard, where each
- * permission a card may be cast through is its own route with its own cost, and {@link #cardAvailable} answers the
- * same question for a single card in a hand or the command zone, so the two always agree.
+ * (their own, or another player's under Sen Triplets), from the command zone, from their graveyard, where each
+ * permission a card may be cast through is its own route with its own cost, or from exile and outside the game,
+ * through the permissions that let a card be cast or played from there ({@link #exileCasts}), and
+ * {@link #cardAvailable} answers the same question for a single card in a hand or the command zone, so the two always
+ * agree.
  *
  * <p>Nothing here changes the game, with one exception: a card in the command zone is judged with
  * {@link GameData#commandCastPlayerId} and {@link GameData#commandCastCardId} naming it while it is judged, because the
@@ -94,14 +97,16 @@ public class CastLegality {
 
     /**
      * Every way {@code playerId}, holding priority while no choice is pending, could cast a card or play a land right
-     * now with {@code pool} paying for it: from their own hand, from their command zone, from their graveyard and from
-     * the hand of the player Sen Triplets lets them play from. Empty for a player who can't act now.
+     * now with {@code pool} paying for it: from their own hand, from their command zone, from their graveyard, from
+     * exile and outside the game ({@link #exileCasts}) and from the hand of the player Sen Triplets lets them play
+     * from. Empty for a player who can't act now.
      */
     public List<CastOption> legalCasts(GameData gameData, UUID playerId, ManaPool pool) {
         return gameQueryService.withQueryScope(gameData, () -> {
             List<CastOption> options = new ArrayList<>(legalCasts(gameData, playerId, Zone.HAND, playerId, pool, 0));
             options.addAll(legalCasts(gameData, playerId, Zone.COMMAND, playerId, pool, 0));
             options.addAll(legalCasts(gameData, playerId, Zone.GRAVEYARD, playerId, pool, 0));
+            options.addAll(exileCasts(gameData, playerId, pool));
             UUID handOwnerId = gameData.handPlayableBy(playerId);
             if (gameData.canPlayFromHandOf(playerId, handOwnerId)) {
                 options.addAll(legalCasts(gameData, playerId, Zone.HAND, handOwnerId, pool, 0));
@@ -818,20 +823,8 @@ public class CastLegality {
 
         if (card.getKeywords().contains(Keyword.CONVOKE)
                 || hasSpellCastingAbilityGrant(gameData, playerId, card, Keyword.CONVOKE, Zone.HAND)) {
-            List<Set<ManaColor>> convokeColors = new ArrayList<>();
-            if (ctx.battlefield() != null) {
-                for (Permanent perm : ctx.battlefield()) {
-                    if (gameQueryService.isCreature(gameData, perm) && !perm.isTapped()
-                            && !perm.isTapRestrictedUnlessAttacking()
-                            && !gameQueryService.cantBeChosen(gameData, perm)) {
-                        convokeColors.add(gameQueryService.getEffectiveColors(gameData, perm).stream()
-                                .map(color -> ManaColor.fromCode(color.getCode()))
-                                .filter(Objects::nonNull).collect(java.util.stream.Collectors.toSet()));
-                    }
-                }
-            }
-            if (ConvokePaymentSupport.choose(
-                    cost, paymentPool, spendContext, effectiveAdditionalCost, convokeColors) != null) {
+            if (ConvokePaymentSupport.choose(cost, paymentPool, spendContext, effectiveAdditionalCost,
+                    convokeColors(gameData, ctx.battlefield())) != null) {
                 return true;
             }
         }
@@ -1367,6 +1360,306 @@ public class CastLegality {
             }
         }
         return true;
+    }
+
+    /**
+     * The cards in exile and outside the game {@code playerId} may have some way to cast or play from there, in the
+     * order a client lists them: their own exiled cards, the cards outside the game they may play (CR 400.11a), then
+     * other players' exiled cards that a permission lets them cast or play. Whether any of them may be cast now is
+     * {@link #exileCasts}'s question.
+     */
+    public List<Card> exileCandidates(GameData gameData, UUID playerId) {
+        return exileScan(gameData, playerId).cards();
+    }
+
+    /**
+     * Every way {@code playerId}, holding priority while no choice is pending, could cast a card or play a land from
+     * exile or from outside the game right now with {@code pool} paying for it, each through the permissions that let
+     * it be ({@link CastOption.Route#SOURCE_PERMISSION}), as the cast from exile judges it. A card's faces are itself,
+     * each half of a split card (CR 709.3a), a modal double-faced card's back face (CR 712.8c, 712.9) and, for a card in
+     * exile, its Adventure (CR 716.3a); a foretold card is cast only as itself, for its foretell cost (CR 702.143a). A
+     * land face is listed when {@link LandPlayLegality} lets it be played from there, a spell face when
+     * {@link #exileSpellAvailable} says it may be cast. A suspended card with an ability it can activate in exile isn't
+     * cast from there. Empty for a player who can't act now.
+     */
+    public List<CastOption> exileCasts(GameData gameData, UUID playerId, ManaPool pool) {
+        if (gameData.status != GameStatus.RUNNING || gameData.interaction.isAwaitingInput()
+                || !playerId.equals(gameQueryService.getPriorityPlayerId(gameData))) {
+            return List.of();
+        }
+        return gameQueryService.withQueryScope(gameData, () -> {
+            ExileScan scan = exileScan(gameData, playerId);
+            SpellPlayabilityContext ctx = buildSpellPlayabilityContext(gameData, playerId);
+            Set<CastOption> options = new LinkedHashSet<>();
+            for (Card card : scan.cards()) {
+                UUID cardId = card.getId();
+                ExiledCardEntry entry = gameData.findExiledCard(cardId);
+                if (!card.getActivatedAbilities(Zone.EXILE).isEmpty() && gameData.isSuspended(cardId)) {
+                    continue;
+                }
+                Zone zone = entry == null ? Zone.OUTSIDE_GAME : Zone.EXILE;
+                UUID zoneOwnerId = entry == null ? playerId : entry.ownerId();
+                for (Map.Entry<CastOption.Face, Card> face : exileFaces(gameData, card)) {
+                    Card characteristics = face.getValue();
+                    boolean land = characteristics.hasType(CardType.LAND);
+                    boolean available = land
+                            ? landPlayLegality.refusal(gameData,
+                            new CastCandidate(playerId, characteristics, zone), pool) == null
+                            : exileSpellAvailable(gameData, playerId, cardId, characteristics, entry, false, scan,
+                            pool, ctx);
+                    if (available) {
+                        options.add(new CastOption(zone, zoneOwnerId, cardId, -1, face.getKey(),
+                                CastOption.Route.SOURCE_PERMISSION, land));
+                    }
+                }
+                Card adventure = entry == null ? null : CastingPermissionService.adventureSpellCharacteristics(card);
+                if (adventure != null && exileSpellAvailable(gameData, playerId, cardId, adventure, entry, true, scan,
+                        pool, ctx)) {
+                    options.add(new CastOption(zone, zoneOwnerId, cardId, -1, CastOption.Face.ADVENTURE,
+                            CastOption.Route.SOURCE_PERMISSION, false));
+                }
+            }
+            return List.copyOf(options);
+        });
+    }
+
+    /**
+     * What a scan of exile for {@code playerId}'s casts reads once: the candidate cards ({@link #exileCandidates}), the
+     * exiled cards a permanent's or an effect's permission lets them cast, those they may spend mana of any type on,
+     * and those they may spend snow mana on as though it were mana of any color.
+     */
+    private record ExileScan(List<Card> cards, Set<UUID> castableWithSource, Set<UUID> anyManaType,
+                             Set<UUID> snowManaAsAnyColor) {
+    }
+
+    private ExileScan exileScan(GameData gameData, UUID playerId) {
+        Set<UUID> castableWithSource = castingPermissionService.getCastableExiledCardIds(gameData, playerId);
+        List<Card> cards = new ArrayList<>(gameData.getPlayerExiledCards(playerId));
+        Set<UUID> included = new java.util.HashSet<>();
+        cards.forEach(card -> included.add(card.getId()));
+        for (Card card : OutsideGameCards.view(gameData, playerId)) {
+            if (gameData.mayPlayFromOutsideGame(card.getId()) && included.add(card.getId())) {
+                cards.add(card);
+            }
+        }
+        for (UUID cardId : castableWithSource) {
+            ExiledCardEntry entry = gameData.findExiledCard(cardId);
+            if (entry != null && included.add(cardId)) {
+                cards.add(entry.card());
+            }
+        }
+        for (ExiledCardEntry entry : gameData.exiledCards) {
+            UUID cardId = entry.card().getId();
+            if (!included.contains(cardId)
+                    && castingPermissionService.hasExilePlayPermission(gameData, playerId, cardId)) {
+                included.add(cardId);
+                cards.add(entry.card());
+            }
+        }
+        Set<UUID> snowManaAsAnyColor = new java.util.HashSet<>();
+        for (ExiledCardEntry entry : gameData.exiledCards) {
+            if (castingPermissionService.hasSnowManaAsAnyColorPermission(gameData, playerId, entry.card().getId())) {
+                snowManaAsAnyColor.add(entry.card().getId());
+            }
+        }
+        return new ExileScan(cards, castableWithSource,
+                castingPermissionService.getAnyManaTypeExiledCardIds(gameData, playerId), snowManaAsAnyColor);
+    }
+
+    /**
+     * The characteristics {@code card}, in exile or outside the game, may be cast or played with, each under the face a
+     * cast names: a foretold card only as itself; each half of a split card ({@link SplitCards#castableHalves},
+     * CR 709.3a); else the card itself and a modal double-faced card's back face, a land played with that face up
+     * (CR 712.8c, 712.9).
+     */
+    private static List<Map.Entry<CastOption.Face, Card>> exileFaces(GameData gameData, Card card) {
+        if (gameData.foretoldCardIds.contains(card.getId())) {
+            return List.of(Map.entry(CastOption.Face.FRONT, card));
+        }
+        List<Map.Entry<CastOption.Face, Card>> faces = new ArrayList<>();
+        if (SplitCards.isSplitCard(card)) {
+            SplitCards.castableHalves(card).forEach(half -> faces.add(Map.entry(CastOption.Face.FRONT, half)));
+            return faces;
+        }
+        faces.add(Map.entry(CastOption.Face.FRONT, card));
+        Card backLand = CastingPermissionService.modalBackLandCharacteristics(card);
+        Card backFace = card.getBackFaceCard();
+        if (backLand != null) {
+            faces.add(Map.entry(CastOption.Face.BACK, backLand));
+        } else if (card.isModalDoubleFaced() && backFace != null && !backFace.hasType(CardType.LAND)) {
+            faces.add(Map.entry(CastOption.Face.BACK, card.createRuntimeCopyWithFace(backFace)));
+        }
+        return faces;
+    }
+
+    /**
+     * Whether {@code playerId} could cast {@code face}, characteristics of the card {@code cardId} in exile
+     * ({@code entry}) or outside the game ({@code entry} null), from there now with {@code pool} paying for it, as the
+     * cast from exile would accept it: a permission covers it (CR 601.3) — a play or cast permission that admits this
+     * face, its own exile cast or flashforward, its foretell by the player who foretold it after the turn it was
+     * foretold, a permission to play it from outside the game; for its Adventure ({@code asAdventure}) only a
+     * permission that lets the card be cast as one (CR 716.3a, 716.3d). It has a mana cost, may be cast from exile,
+     * a plotted card only at sorcery speed on a later turn than the one it became plotted in (CR 702.170d), nothing
+     * prohibits it ({@link #refusal}), now is a time it may be cast ({@link #timingAllows}), it doesn't need an
+     * alternative cost to be cast as though it had flash, some way of paying for it is affordable
+     * ({@link #exileRouteAffordable}) and a legal set of targets exists (CR 601.2c).
+     */
+    private boolean exileSpellAvailable(GameData gameData, UUID playerId, UUID cardId, Card face,
+                                        ExiledCardEntry entry, boolean asAdventure, ExileScan scan, ManaPool pool,
+                                        SpellPlayabilityContext ctx) {
+        boolean fromOutsideGame = entry == null;
+        boolean castableWithSource = scan.castableWithSource().contains(cardId);
+        ManaCost foretoldCost = null;
+        boolean foretold = false;
+        FlashforwardCast flashforward = null;
+        if (asAdventure) {
+            if (!castableWithSource && !castingPermissionService.exilePlayPermissionAdmits(
+                    gameData, playerId, cardId, face, true)) {
+                return false;
+            }
+        } else {
+            foretoldCost = gameData.foretoldCardCosts.get(cardId);
+            ForetellCast foretellCast = face.getCastingOption(ForetellCast.class).orElse(null);
+            if (foretoldCost == null && foretellCast != null && foretellCast.manaCostString() != null) {
+                foretoldCost = new ManaCost(foretellCast.manaCostString());
+            }
+            foretold = foretoldCost != null && gameData.foretoldCardIds.contains(cardId) && entry != null
+                    && playerId.equals(entry.exilerId()) && entry.exiledTurnNumber() < gameData.turnNumber;
+            flashforward = fromOutsideGame ? null : face.getCastingOption(FlashforwardCast.class).orElse(null);
+            boolean ownExileCast = face.getCastingOption(ExileCast.class).isPresent() || flashforward != null;
+            boolean permission = fromOutsideGame || castableWithSource || foretold
+                    || castingPermissionService.hasExilePlayPermission(gameData, playerId, cardId);
+            if (!permission && !ownExileCast) {
+                return false;
+            }
+            // A permission that casts only some spells must admit this face, or one half of a split card
+            // (CR 601.3e, 709.3a): Discord's copy named for an Adventure is offered only as that Adventure.
+            if (!fromOutsideGame && !foretold && !ownExileCast && !castableWithSource
+                    && !castingPermissionService.exilePlayPermissionAdmitsSomeSpell(gameData, playerId, cardId, face)) {
+                return false;
+            }
+        }
+        if (gameData.baseManaCostOf(face) == null
+                || !fromOutsideGame && !gameQueryService.canCastSpellFromZone(gameData, face, Zone.EXILE, playerId)) {
+            return false;
+        }
+        // A plotted card is cast during a main phase of a later turn than the one it became plotted in, while the
+        // stack is empty (CR 702.170d).
+        if (entry != null && gameData.plottedCardIds.contains(cardId)
+                && (gameData.turnNumber <= entry.exiledTurnNumber()
+                || !castingPermissionService.sorceryTimingAvailable(gameData, playerId))) {
+            return false;
+        }
+        CastCandidate candidate = new CastCandidate(playerId, face, fromOutsideGame ? Zone.OUTSIDE_GAME : Zone.EXILE,
+                fromOutsideGame ? playerId : entry.ownerId());
+        return refusal(gameData, candidate) == null
+                && timingAllows(gameData, playerId, face, ctx)
+                && !castingPermissionService.flashTimingRequiresAlternateCast(gameData, playerId, face)
+                && exileRouteAffordable(gameData, playerId, cardId, face, foretold ? foretoldCost : null,
+                flashforward, scan, pool, ctx)
+                && targetsAvailable(gameData, candidate, pool, 0, false);
+    }
+
+    /**
+     * Whether some way of paying for {@code face}, cast from exile or outside the game, is affordable from
+     * {@code pool} (CR 601.2f-h), with the card's own "as though it had flash" surcharge when that is what lets it be
+     * cast now: life equal to its mana value, a free cast or a battlefield's alternative cost of nothing a permission
+     * gives; else the foretell cost {@code foretoldCost} it is cast for, its flashforward cost or its mana cost with
+     * every cost change, paid with mana of any type a permission allows, with a battlefield's alternative cost
+     * (Jodah) or with convoke, each creature paying one of its own colors or generic mana (CR 702.51a); or waterbend
+     * {X}, X its mana value, a permission lets it be cast for.
+     */
+    private boolean exileRouteAffordable(GameData gameData, UUID playerId, UUID cardId, Card face,
+                                         ManaCost foretoldCost, FlashforwardCast flashforward, ExileScan scan,
+                                         ManaPool pool, SpellPlayabilityContext ctx) {
+        boolean foretold = foretoldCost != null;
+        int surcharge = face.getId().equals(gameData.flashSurchargeCardId()) ? 0
+                : castingPermissionService.flashSurcharge(gameData, playerId, face);
+        ManaSpendContext context = manaSpendRules.contextFor(gameData, playerId, pool,
+                new ManaPaidFor.Spell(face).withCast(ManaPaidFor.CastFacts.from(
+                        gameData.findExiledCard(cardId) == null ? Zone.OUTSIDE_GAME : Zone.EXILE)),
+                scan.snowManaAsAnyColor().contains(cardId) ? ManaSpendPermissions.snowManaAsAnyColor()
+                        : ManaSpendPermissions.NONE);
+        int manaValue = gameData.manaValueOf(face);
+        boolean lifePayable = gameData.getLife(playerId) >= manaValue
+                && gameQueryService.canPlayerLoseLife(gameData, playerId)
+                && gameQueryService.canPayLifeForCosts(gameData);
+        boolean manaCostUnpaid = !foretold && (lifePayable && castingPermissionService
+                .hasManaValueLifeAlternativeFromExiledWithSource(gameData, playerId, cardId)
+                || castingPermissionService.hasFreeCastFromExiledWithSource(gameData, playerId, cardId)
+                || castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, face)
+                || gameData.exilePlayWithoutPayingManaCost(cardId))
+                || lifePayable && castingPermissionService.hasExilePlayForLifeEqualToManaValuePermission(
+                gameData, playerId, cardId);
+        if (manaCostUnpaid) {
+            return surcharge == 0 || new ManaCost("{0}").canPay(pool, context, surcharge);
+        }
+        ManaCost baseCost = foretold ? foretoldCost
+                : flashforward != null ? new ManaCost(flashforward.getCost(ManaCastingCost.class)
+                .map(ManaCastingCost::manaCost).orElseThrow())
+                : new ManaCost(gameData.baseManaCostOf(face));
+        ManaCost cost = castingCostService.applyColoredManaCostReductions(gameData, playerId, face, baseCost);
+        int additionalCost = castingCostService.getCastCostModifier(gameData, playerId, face, 0, Zone.EXILE)
+                + surcharge;
+        if (scan.anyManaType().contains(cardId)) {
+            if (cost.canPayWithSpending(pool, context, additionalCost,
+                    castingPermissionService.anyManaSpending(gameData, playerId, cardId))) {
+                return true;
+            }
+        } else if (cost.canPay(pool, context, additionalCost)
+                || !foretold && castingCostService.canAffordAlternativeCostFromBattlefield(
+                gameData, playerId, face, pool, additionalCost, Zone.EXILE)
+                || (face.getKeywords().contains(Keyword.CONVOKE)
+                || hasSpellCastingAbilityGrant(gameData, playerId, face, Keyword.CONVOKE, Zone.EXILE))
+                && ConvokePaymentSupport.choose(cost, pool, context, additionalCost,
+                convokeColors(gameData, ctx.battlefield())) != null) {
+            return true;
+        }
+        return castingPermissionService.hasWaterbendCastFromExiledWithSourcePermission(gameData, playerId, cardId)
+                && canPayWaterbendFromExile(gameData, playerId, pool, manaValue, surcharge);
+    }
+
+    /**
+     * Whether {@code pool} pays {@code surcharge} and, with the untapped artifacts and creatures {@code playerId} could
+     * tap, waterbend {X} for X {@code amount}: each tapped permanent pays one generic mana of it (CR 701.67a).
+     */
+    private boolean canPayWaterbendFromExile(GameData gameData, UUID playerId, ManaPool pool, int amount,
+                                             int surcharge) {
+        int availableMana = (pool == null ? 0 : pool.getTotal()) - surcharge;
+        if (availableMana < 0) {
+            return false;
+        }
+        if (availableMana >= amount) {
+            return true;
+        }
+        long untappedEligible = gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
+                .filter(permanent -> !permanent.isTapped())
+                .filter(permanent -> gameQueryService.isArtifact(gameData, permanent)
+                        || gameQueryService.isCreature(gameData, permanent))
+                .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
+                .count();
+        return untappedEligible >= amount - availableMana;
+    }
+
+    /**
+     * The colors each creature on {@code battlefield} that could be tapped for convoke could pay (CR 702.51a): every
+     * untapped creature that may be tapped now and chosen, each with its colors (none pays only generic mana).
+     */
+    private List<Set<ManaColor>> convokeColors(GameData gameData, List<Permanent> battlefield) {
+        List<Set<ManaColor>> convokeColors = new ArrayList<>();
+        if (battlefield == null) {
+            return convokeColors;
+        }
+        for (Permanent perm : battlefield) {
+            if (gameQueryService.isCreature(gameData, perm) && !perm.isTapped()
+                    && !perm.isTapRestrictedUnlessAttacking()
+                    && !gameQueryService.cantBeChosen(gameData, perm)) {
+                convokeColors.add(gameQueryService.getEffectiveColors(gameData, perm).stream()
+                        .map(color -> ManaColor.fromCode(color.getCode()))
+                        .filter(Objects::nonNull).collect(java.util.stream.Collectors.toSet()));
+            }
+        }
+        return convokeColors;
     }
 
     /**

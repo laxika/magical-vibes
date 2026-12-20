@@ -12,13 +12,15 @@ import java.util.UUID;
  * planning.
  *
  * <p>A card a player could cast more than one way is listed once per face and route. The zones listed so far are a hand
- * (the caster's own, or another player's under Sen Triplets), the command zone and the caster's graveyard; casts from
- * exile and the top of a library join them as their availability moves here.
+ * (the caster's own, or another player's under Sen Triplets), the command zone, the caster's graveyard, exile and the
+ * cards outside the game the caster may play; casts from the top of a library join them as their availability moves
+ * here.
  *
  * @param zone        the zone the card is in
  * @param zoneOwnerId the player whose zone that is
  * @param cardId      the card's id
- * @param index       the card's index in that zone, as a play request names it
+ * @param index       the card's index in that zone, as a play request names it; -1 for a card a request names by its
+ *                    id (in exile or outside the game)
  * @param face        the face, Adventure or Omen cast, or the face played as a land
  * @param route       what lets the card be cast from its zone and pays for it
  * @param landPlay    whether the face is played as a land rather than cast
@@ -36,16 +38,29 @@ public record CastOption(Zone zone, UUID zoneOwnerId, UUID cardId, int index, Fa
 
     /**
      * What lets a card be cast from its zone and pays for it, as the cast announces it (CR 601.2b): the zone's own way,
-     * for which the cast chooses among the costs it may pay, or one of the permissions a card in a graveyard is cast
-     * through, each with its own cost (CR 118.9a).
+     * for which the cast chooses among the costs it may pay, one of the permissions a card in a graveyard is cast
+     * through, each with its own cost (CR 118.9a), or the permissions that let a card in exile or outside the game be
+     * cast or played from there, which the cast finds itself.
      */
     public sealed interface Route {
 
         /** The zone's own way: a card cast from a hand or the command zone, or a land played. */
         Route ZONE_CAST = new ZoneCast();
 
+        /** A card cast from exile or outside the game, or a land played from there, through its permissions. */
+        Route SOURCE_PERMISSION = new SourcePermission();
+
         /** A card cast from a hand or the command zone, or a land played: the cast chooses any cost it may pay. */
         record ZoneCast() implements Route {
+        }
+
+        /**
+         * A card cast or a land played from exile or outside the game through the permissions that let it be: a play
+         * or cast permission, its own exile cast, flashforward or foretell, or a permission to play it from outside
+         * the game (CR 601.3). The cast doesn't name the permission; it finds the one that applies and pays the cost
+         * that permission forces, or the spell's own (a free play, life, waterbend, a foretell or flashforward cost).
+         */
+        record SourcePermission() implements Route {
         }
 
         /**
