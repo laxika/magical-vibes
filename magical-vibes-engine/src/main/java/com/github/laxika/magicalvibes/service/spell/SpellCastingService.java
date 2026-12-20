@@ -211,6 +211,7 @@ import com.github.laxika.magicalvibes.service.battlefield.GraveyardTargetingServ
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.cast.CastCandidate;
 import com.github.laxika.magicalvibes.service.cast.CastLegality;
+import com.github.laxika.magicalvibes.service.cast.LandPlayLegality;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
@@ -314,6 +315,8 @@ public class SpellCastingService {
     private final CastingPermissionService castingPermissionService;
 
     private final CastLegality castLegality;
+
+    private final LandPlayLegality landPlayLegality;
 
     private final TurnProgressionService turnProgressionService;
 
@@ -3753,9 +3756,8 @@ public class SpellCastingService {
         // A free play, or life or energy paid rather than the mana cost, pays no mana for the spell's own cost.
         boolean ownManaCostUnpaid = sourceFreePlay || choosingBattlefieldAlternativeCost
                 && chosenAlternativeCost.cast().getCost(ManaCastingCost.class).isEmpty();
-        if (!commandCast && castSource == null && handCardForTiming.hasType(CardType.LAND) && !castingFaceDown
-                && castingPermissionService.isLandPlayFromHandRestricted(gameData, playerId)) {
-            throw new IllegalStateException("Card is not playable");
+        if (!commandCast && castSource == null && handCardForTiming.hasType(CardType.LAND) && !castingFaceDown) {
+            landPlayLegality.check(gameData, new CastCandidate(playerId, handCardForTiming, Zone.HAND));
         }
         // A cast made while an effect resolves ignores only the timing its card type sets (CR 608.2g; Electrodominance's
         // ruling): the card's own "cast this spell only during ..." still applies.
@@ -9986,27 +9988,15 @@ public class SpellCastingService {
         Card landCharacteristics = modeEncoding == 1 && !gameData.foretoldCardIds.contains(cardId)
                 && CastingPermissionService.modalBackLandCharacteristics(physicalCard) != null
                 ? CastingPermissionService.modalBackLandCharacteristics(physicalCard) : physicalCard;
+        landPlayLegality.check(gameData, new CastCandidate(playerId, landCharacteristics,
+                fromOutsideGame ? Zone.OUTSIDE_GAME : Zone.EXILE));
         boolean directPermission = !fromOutsideGame && castingPermissionService.exilePlayPermissionAdmits(
                 gameData, playerId, cardId, landCharacteristics, false);
         boolean collectionCounterPermission = !fromOutsideGame
                 && castingPermissionService.hasCollectionCounterPermission(gameData, playerId, cardId);
         boolean sourceFreeCast = !fromOutsideGame
                 && castingPermissionService.hasFreeCastFromExiledWithSource(gameData, playerId, cardId);
-        boolean permitted = fromOutsideGame ? gameData.mayPlayFromOutsideGame(cardId)
-                : directPermission || collectionCounterPermission
-                || castingPermissionService.findAdditionalCounterCostFromSource(gameData, playerId, cardId).isPresent()
-                || castingPermissionService.hasCastFromExiledWithSourcePermission(gameData, playerId, cardId);
-        if (!permitted) {
-            throw new IllegalStateException(fromOutsideGame
-                    ? "No permission to play this card from outside the game"
-                    : "No permission to play this exiled card");
-        }
-        if (castingPermissionService.isLandPlayForbiddenByChosenName(gameData, landCharacteristics)) {
-            throw new IllegalStateException("Card is not playable");
-        }
-        if (!castingPermissionService.canPlayLandNow(gameData, playerId, landCharacteristics)) {
-            throw new IllegalStateException("Cannot play a land from exile now");
-        }
+        payLandPlayCost(gameData, playerId, landCharacteristics);
         Zone sourceZone = fromOutsideGame ? Zone.OUTSIDE_GAME : gameData.exileCastZone(cardId);
         boolean copy = !fromOutsideGame && gameData.discordCopySourcePermanents.containsKey(cardId);
         boolean entersTapped = !fromOutsideGame && gameData.exilePlayPermission(cardId)
@@ -11159,20 +11149,13 @@ public class SpellCastingService {
                                         Card physicalCard, Card landCharacteristics, int modeEncoding) {
         UUID playerId = player.getId();
         Card landFace = landCharacteristics;
-        if (gameQueryService.isCardBlockedFromEnteringFromZone(gameData, landFace, Zone.LIBRARY)) {
-            throw new IllegalStateException("Card is not playable: it cannot enter the battlefield from a library");
-        }
+        landPlayLegality.check(gameData, new CastCandidate(playerId, landFace, Zone.LIBRARY));
         boolean freeTopPlay = castingPermissionService.hasLibraryTopCardFreePlayPermission(gameData, playerId,
                 landFace);
         Optional<UUID> oncePerTurnTopLibraryPermission = !freeTopPlay
                 ? castingPermissionService.findOncePerTurnTopLibraryPermissionSource(gameData, playerId, landFace)
                 : Optional.empty();
-        if (!castingPermissionService.canPlayLandFromTopOfLibrary(gameData, playerId, landFace)) {
-            throw new IllegalStateException("Card is not playable: no effect allowing play of lands from library top");
-        }
-        if (!castingPermissionService.canPlayLandNow(gameData, playerId, landFace)) {
-            throw new IllegalStateException("Card is not playable");
-        }
+        payLandPlayCost(gameData, playerId, landFace);
 
         library.removeFirst();
         if (oncePerTurnTopLibraryPermission.isPresent()) {

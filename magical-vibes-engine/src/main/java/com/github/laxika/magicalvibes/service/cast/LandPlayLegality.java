@@ -1,0 +1,205 @@
+package com.github.laxika.magicalvibes.service.cast;
+
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.ManaCost;
+import com.github.laxika.magicalvibes.model.ManaPaidFor;
+import com.github.laxika.magicalvibes.model.ManaPool;
+import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.GraveyardCast;
+import com.github.laxika.magicalvibes.model.text.GameText;
+import com.github.laxika.magicalvibes.service.GameActionException;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.spell.NotEnoughManaException;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.util.UUID;
+
+/**
+ * Whether a player may play a land card now, a special action (CR 116.2a, 305.1), asked the same way by what
+ * availability offers and by the play itself, from every zone a land is played from: a hand, a graveyard, exile,
+ * outside the game and the top of a library. Each check exists once, as a refusal ({@link GameText}, or {@code null}
+ * when the land may be played) for a caller that only asks, and as {@link #check} that throws it.
+ *
+ * <p>A land is played only on its player's own turn (CR 305.3) with a land play left (CR 305.2a), during a main phase
+ * with an empty stack (CR 305.1), unless it may be played with flash timing: a creature land that has flash or is
+ * played as though it had flash ignores the main phase and the empty stack, but nothing else (Dryad Arbor's ruling,
+ * CR 702.8a). The zone it is played from has to let it be played from there, no restriction may stop it, and a land
+ * that has a mana cost (Glade of the Pump Spells: "You have to pay {2}{G} to play this land") has to be paid for from
+ * every zone.
+ *
+ * <p>A land played while a spell or ability resolves ("you may play that card") is judged by
+ * {@link CastingPermissionService#canPlayLandDuringResolution}, the restrictions part of this check; the card Word of
+ * Command makes its player play from their hand is judged here, with the timing of a play during a resolution.
+ */
+@Service
+@RequiredArgsConstructor
+public class LandPlayLegality {
+
+    private static final GameText NOT_PLAYABLE = GameText.plain("Card is not playable");
+    private static final GameText NOT_PLAYABLE_FROM_GRAVEYARD = GameText.plain("Card is not playable from graveyard");
+    private static final GameText NO_EXILE_PERMISSION = GameText.plain("No permission to play this exiled card");
+    private static final GameText NO_OUTSIDE_GAME_PERMISSION =
+            GameText.plain("No permission to play this card from outside the game");
+    private static final GameText NOT_NOW_FROM_EXILE = GameText.plain("Cannot play a land from exile now");
+    private static final GameText CANT_ENTER_FROM_LIBRARY =
+            GameText.plain("Card is not playable: it cannot enter the battlefield from a library");
+    private static final GameText NO_LIBRARY_PERMISSION =
+            GameText.plain("Card is not playable: no effect allowing play of lands from library top");
+    private static final String NOT_ENOUGH_MANA = "Not enough mana to play land";
+    private static final GameText CANT_PAY = GameText.plain(NOT_ENOUGH_MANA);
+
+    private final CastingPermissionService castingPermissionService;
+    private final GameQueryService gameQueryService;
+    private final ManaSpendRules manaSpendRules;
+
+    /**
+     * Why {@code candidate}, a land face, can't be played now from {@code candidate.zone()} with its player's own mana
+     * pool paying any mana cost it has, or {@code null} when it may.
+     */
+    public GameText refusal(GameData gameData, CastCandidate candidate) {
+        return refusal(gameData, candidate, gameData.playerManaPools.get(candidate.playerId()));
+    }
+
+    /**
+     * Why {@code candidate}, a land face, can't be played now from {@code candidate.zone()} with {@code pool} paying
+     * any mana cost it has, or {@code null} when it may: the zone doesn't let it be played from there
+     * ({@link #zoneRefusal}), its name is forbidden, a land play isn't available on this turn or at this time, or its
+     * mana cost can't be paid. A hand is the hand the player plays from: their own, or another player's under Sen
+     * Triplets.
+     */
+    public GameText refusal(GameData gameData, CastCandidate candidate, ManaPool pool) {
+        GameText refusal = refusalBeforeCost(gameData, candidate);
+        if (refusal != null) {
+            return refusal;
+        }
+        return canPayCost(gameData, candidate, pool) ? null : CANT_PAY;
+    }
+
+    /**
+     * Throws {@link #refusal} when {@code candidate} can't be played now: a {@link NotEnoughManaException} when only
+     * its mana cost can't be paid, which the play pays afterwards, and a {@link GameActionException} otherwise.
+     */
+    public void check(GameData gameData, CastCandidate candidate) {
+        GameText refusal = refusalBeforeCost(gameData, candidate);
+        if (refusal != null) {
+            throw new GameActionException(refusal);
+        }
+        if (!canPayCost(gameData, candidate, gameData.playerManaPools.get(candidate.playerId()))) {
+            throw new NotEnoughManaException(NOT_ENOUGH_MANA);
+        }
+    }
+
+    private GameText refusalBeforeCost(GameData gameData, CastCandidate candidate) {
+        UUID playerId = candidate.playerId();
+        Card land = candidate.face();
+        Zone zone = candidate.zone();
+        if (!land.hasType(CardType.LAND)) {
+            return notPlayable(zone);
+        }
+        GameText zoneRefusal = zoneRefusal(gameData, playerId, land, zone);
+        if (zoneRefusal != null) {
+            return zoneRefusal;
+        }
+        if (castingPermissionService.isLandPlayForbiddenByChosenName(gameData, land)) {
+            return notPlayable(zone);
+        }
+        if (!castingPermissionService.canPlayLandDuringResolution(gameData, playerId, land)
+                || !landPlayTimingAllows(gameData, playerId, land)) {
+            return zone == Zone.EXILE || zone == Zone.OUTSIDE_GAME ? NOT_NOW_FROM_EXILE : notPlayable(zone);
+        }
+        return null;
+    }
+
+    /**
+     * Why the zone {@code land} is in doesn't let {@code playerId} play it from there, or {@code null} when it does: a
+     * restriction on playing lands from the hand or the graveyard, a card barred in the hand, no permission to play it
+     * from a graveyard, exile, outside the game or the top of a library, or a card that can't enter the battlefield
+     * from a library.
+     */
+    private GameText zoneRefusal(GameData gameData, UUID playerId, Card land, Zone zone) {
+        return switch (zone) {
+            case HAND -> castingPermissionService.isLandPlayFromHandRestricted(gameData, playerId)
+                    || castingPermissionService.isCardPlayRestrictedInHand(gameData, playerId, land)
+                    ? NOT_PLAYABLE : null;
+            case GRAVEYARD -> castingPermissionService.isLandPlayFromGraveyardRestricted(gameData, playerId)
+                    || !hasGraveyardPermission(gameData, playerId, land) ? NOT_PLAYABLE_FROM_GRAVEYARD : null;
+            case EXILE -> castingPermissionService.exileLandPlayPermitted(gameData, playerId, land)
+                    ? null : NO_EXILE_PERMISSION;
+            case OUTSIDE_GAME -> gameData.mayPlayFromOutsideGame(land.getId()) ? null : NO_OUTSIDE_GAME_PERMISSION;
+            case LIBRARY -> gameQueryService.isCardBlockedFromEnteringFromZone(gameData, land, Zone.LIBRARY)
+                    ? CANT_ENTER_FROM_LIBRARY
+                    : castingPermissionService.hasLibraryTopLandPlayPermission(gameData, playerId, land)
+                    ? null : NO_LIBRARY_PERMISSION;
+            default -> NOT_PLAYABLE;
+        };
+    }
+
+    /**
+     * Whether a permission lets {@code playerId} play {@code land} from the graveyard it is in: a permission to play
+     * lands from graveyards (Crucible of Worlds), one to play that card, or the land's own mayhem while its abilities
+     * work. Shaman's Trance only lets a card in another graveyard be played as though it were in the player's own, so
+     * it is no permission by itself.
+     */
+    private boolean hasGraveyardPermission(GameData gameData, UUID playerId, Card land) {
+        return castingPermissionService.canPlayLandFromGraveyard(gameData, playerId, land)
+                || castingPermissionService.hasGraveyardPlayPermissionOtherThanOtherGraveyardGrant(
+                gameData, land, playerId)
+                || land.getCastingOption(GraveyardCast.class)
+                .filter(option -> !gameQueryService.graveyardCardsHaveLostAllAbilities(gameData))
+                .map(option -> castingPermissionService.isGraveyardCastAvailable(gameData, playerId, land, option))
+                .orElse(false);
+    }
+
+    /**
+     * Whether now is a time {@code land} may be played: a main phase with an empty stack (CR 305.1), or any time its
+     * player could cast an instant when it is a creature land that has flash or may be played as though it had flash
+     * (CR 702.8a; Dryad Arbor's ruling: "you can ignore the normal timing rules for when during your turn you can play
+     * a land, but not any other restrictions"). The turn and the land plays left are asked apart.
+     */
+    private boolean landPlayTimingAllows(GameData gameData, UUID playerId, Card land) {
+        if (isPlayedDuringWordOfCommand(gameData, playerId, land)) {
+            return true;
+        }
+        boolean stackEmpty = gameData.stack.isEmpty();
+        boolean mainPhase = gameData.currentStep == TurnStep.PRECOMBAT_MAIN
+                || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN;
+        if (mainPhase && stackEmpty) {
+            return true;
+        }
+        return land.hasType(CardType.CREATURE) && castingPermissionService.canCastWithTiming(gameData, playerId, land,
+                playerId.equals(gameData.activePlayerId), false, stackEmpty);
+    }
+
+    /**
+     * Whether {@code land} is the card Word of Command makes {@code playerId} play as it resolves: played during a
+     * resolution, it needs no main phase or empty stack, only its player's own turn and a land play left (Word of
+     * Command's ruling: "You may Command your opponent to play a land (if they have not already done so this turn)";
+     * CR 305.2a, 305.3).
+     */
+    private static boolean isPlayedDuringWordOfCommand(GameData gameData, UUID playerId, Card land) {
+        return gameData.wordOfCommandCastingCard
+                && playerId.equals(gameData.wordOfCommandControlledPlayerId)
+                && land.getId().equals(gameData.wordOfCommandCardId);
+    }
+
+    /**
+     * Whether {@code pool} pays the mana cost {@code candidate}'s land has, paid as a special action (CR 116.2a); a land
+     * with no mana cost costs nothing to play.
+     */
+    private boolean canPayCost(GameData gameData, CastCandidate candidate, ManaPool pool) {
+        ManaCost cost = gameData.manaCostOf(candidate.face());
+        if (cost == null) {
+            return true;
+        }
+        return pool != null && cost.canPay(pool, ManaSpendRules.contextFor(manaSpendRules, gameData,
+                candidate.playerId(), pool, new ManaPaidFor.SpecialAction()), 0);
+    }
+
+    private static GameText notPlayable(Zone zone) {
+        return zone == Zone.GRAVEYARD ? NOT_PLAYABLE_FROM_GRAVEYARD : NOT_PLAYABLE;
+    }
+}

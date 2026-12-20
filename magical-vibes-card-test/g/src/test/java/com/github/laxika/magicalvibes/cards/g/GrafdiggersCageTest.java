@@ -177,6 +177,26 @@ class GrafdiggersCageTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A creature land on top of the library isn't offered for a play the Cage stops")
+    void doesNotOfferCreatureLandFromLibrary() {
+        harness.addToBattlefield(player2, new GrafdiggersCage());
+        harness.addToBattlefield(player1, new OracleOfMulDaya());
+        harness.setLibrary(player1, List.of(new DryadArbor()));
+
+        assertThat(harness.publishedGameState(player1).playableLibraryTopCards()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Without the Cage, a creature land on top of the library is offered for its play")
+    void offersCreatureLandFromLibraryWithoutCage() {
+        harness.addToBattlefield(player1, new OracleOfMulDaya());
+        harness.setLibrary(player1, List.of(new DryadArbor()));
+
+        assertThat(harness.publishedGameState(player1).playableLibraryTopCards()).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Stops playing a creature land from the top of the library")
     void preventsPlayingCreatureLandFromLibrary() {
         harness.addToBattlefield(player2, new GrafdiggersCage());
         harness.addToBattlefield(player1, new OracleOfMulDaya());

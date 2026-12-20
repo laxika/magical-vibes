@@ -234,4 +234,52 @@ class ScoutsWarningTest extends BaseCardTest {
                 .hasMessageContaining("not playable");
         assertThat(countPermanents(player1, "Dryad Arbor")).isZero();
     }
+
+    @Test
+    @DisplayName("Dryad Arbor is offered during combat on the controller's turn, as its play agrees")
+    void offersCreatureLandOutsideMainPhaseOnOwnTurn() {
+        resolveScoutsWarning();
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.setHand(player1, List.of(new DryadArbor()));
+
+        assertThat(harness.publishedGameState(player1).playableCardIndices()).containsExactly(0);
+    }
+
+    @Test
+    @DisplayName("Dryad Arbor can be played while a spell is on the stack on the controller's turn")
+    void permitsCreatureLandWithSpellOnStack() {
+        resolveScoutsWarning();
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.setLibrary(player1, List.of(new BladeOfTheSixthPride()));
+        harness.setHand(player1, List.of(new ScoutsWarning(), new DryadArbor()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+        harness.castInstant(player1, 0);
+
+        assertThat(harness.publishedGameState(player1).playableCardIndices()).containsExactly(0);
+        harness.playLand(player1, 0);
+
+        assertThat(countPermanents(player1, "Dryad Arbor")).isEqualTo(1);
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Dryad Arbor still cannot be played with no land play left")
+    void doesNotPermitCreatureLandWithoutALandPlayLeft() {
+        resolveScoutsWarning();
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.setHand(player1, List.of(new DryadArbor()));
+        gd.payLandDrop(player1.getId());
+
+        assertThat(harness.publishedGameState(player1).playableCardIndices()).isEmpty();
+        assertThatThrownBy(() -> harness.playLand(player1, 0))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("not playable");
+        assertThat(countPermanents(player1, "Dryad Arbor")).isZero();
+    }
 }

@@ -17,6 +17,7 @@ import com.github.laxika.magicalvibes.cards.m.MutagenicGrowth;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -113,6 +114,46 @@ class WordOfCommandTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player2.getId())).doesNotContain(elves);
         assertThat(gd.playerBattlefields.get(player2.getId()))
                 .anyMatch(permanent -> permanent.getCard().getId().equals(elves.getId()));
+    }
+
+    @Test
+    @DisplayName("A chosen land is played during its player's own turn though Word of Command is on the stack")
+    void playsChosenLandDuringItsPlayersTurn() {
+        Forest forest = new Forest();
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.setHand(player1, List.of(new WordOfCommand()));
+        harness.setHand(player2, List.of(forest));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+        harness.handleCardChosen(player1, 0);
+        harness.handleMayAbilityChosen(player1, true);
+        resolveAllTriggers();
+
+        assertThat(gd.playerBattlefields.get(player2.getId()))
+                .anyMatch(permanent -> permanent.getCard().getId().equals(forest.getId()));
+    }
+
+    @Test
+    @DisplayName("A chosen land isn't played when it isn't its player's turn")
+    void doesNotPlayChosenLandOnAnotherPlayersTurn() {
+        Forest forest = new Forest();
+        harness.setHand(player1, List.of(new WordOfCommand()));
+        harness.setHand(player2, List.of(forest));
+        harness.addMana(player1, ManaColor.BLACK, 2);
+
+        harness.castAndResolveInstant(player1, 0, player2.getId());
+        harness.handleCardChosen(player1, 0);
+        if (gd.interaction.activeInteraction() instanceof PendingInteraction.MayAbilityChoice) {
+            harness.handleMayAbilityChosen(player1, true);
+        }
+        resolveAllTriggers();
+
+        assertThat(gd.playerHands.get(player2.getId())).contains(forest);
+        assertThat(gd.playerBattlefields.get(player2.getId()))
+                .noneMatch(permanent -> permanent.getCard().getId().equals(forest.getId()));
     }
 
     @Test

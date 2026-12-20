@@ -410,6 +410,7 @@ class SpellCastingServiceTest {
                 .thenAnswer(inv -> castingCostService.getCastCostModifier(inv.getArgument(0), inv.getArgument(1),
                         inv.getArgument(2), inv.<Integer>getArgument(3), inv.<Zone>getArgument(4))
                         + inv.<Integer>getArgument(6));
+        lenient().when(castingPermissionService.canPlayLandDuringResolution(any(), any(), any())).thenReturn(true);
         lenient().when(castingPermissionService.canCastWithCastCondition(any(), any(), any())).thenReturn(true);
         lenient().when(castingPermissionService.anyManaSpending(any(), any(), any()))
                 .thenReturn(com.github.laxika.magicalvibes.model.AnyManaSpending.NONE);
@@ -454,6 +455,8 @@ class SpellCastingServiceTest {
                 actionAvailabilityService, gameLogService,
                 castingCostService, castingPermissionService,
                 new com.github.laxika.magicalvibes.service.cast.CastLegality(castingPermissionService),
+                new com.github.laxika.magicalvibes.service.cast.LandPlayLegality(castingPermissionService,
+                        gameQueryService, null),
                 turnProgressionService,
                 targetLegalityService, new TargetGroupAssignmentService(gameQueryService, predicateEvaluationService),
                 permanentRemovalService, spellEvents, targetTriggers, org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService.class),
@@ -2085,7 +2088,7 @@ class SpellCastingServiceTest {
         @BeforeEach
         void allowCastingAndLandPlays() {
             lenient().when(castingPermissionService.isSpellCastingAllowed(any(), any(), any())).thenReturn(true);
-            lenient().when(castingPermissionService.canPlayLandNow(any(), any(), any())).thenReturn(true);
+            lenient().when(castingPermissionService.canPlayLandDuringResolution(any(), any(), any())).thenReturn(true);
         }
 
         @Test
@@ -2140,6 +2143,7 @@ class SpellCastingServiceTest {
             gd.addToExile(player1Id, land);
             gd.grantExilePlayPermission(land.getId(), player1Id, Duration.PERMANENT);
             when(castingPermissionService.exilePlayPermissionAdmits(gd, player1Id, land.getId(), land, false)).thenReturn(true);
+            when(castingPermissionService.exileLandPlayPermitted(gd, player1Id, land)).thenReturn(true);
 
             svc.playCardFromExile(gd, player1, CastRequest.forCard(land.getId()).build());
 

@@ -142,7 +142,6 @@ class CastingPermissionServiceTest {
         CardIsHistoricPredicate filter = new CardIsHistoricPredicate();
         source.addStaticEffect(new PlayLandsFromTopOfLibraryEffect(filter));
         gd.playerBattlefields.get(player1Id).add(new Permanent(source));
-        when(gameQueryService.getMaxLandsThisTurn(gd, player1Id)).thenReturn(1);
 
         Card historicLand = new Card();
         historicLand.setType(CardType.LAND);
@@ -150,7 +149,7 @@ class CastingPermissionServiceTest {
         when(predicateEvaluationService.matchesCardPredicate(
                 eq(historicLand), eq(filter), any(UUID.class), eq(gd), eq(player1Id))).thenReturn(true);
 
-        assertThat(svc.canPlayLandFromTopOfLibrary(gd, player1Id, historicLand)).isTrue();
+        assertThat(svc.hasLibraryTopLandPlayPermission(gd, player1Id, historicLand)).isTrue();
 
         Card ordinaryLand = new Card();
         ordinaryLand.setType(CardType.LAND);
@@ -158,7 +157,7 @@ class CastingPermissionServiceTest {
         when(predicateEvaluationService.matchesCardPredicate(
                 eq(ordinaryLand), eq(filter), any(UUID.class), eq(gd), eq(player1Id))).thenReturn(false);
 
-        assertThat(svc.canPlayLandFromTopOfLibrary(gd, player1Id, ordinaryLand)).isFalse();
+        assertThat(svc.hasLibraryTopLandPlayPermission(gd, player1Id, ordinaryLand)).isFalse();
     }
 
     @Test
@@ -1786,6 +1785,22 @@ class CastingPermissionServiceTest {
         }
 
         @Test
+        @DisplayName("Foretelling a land is no permission to play it from exile, its own play permission is")
+        void foretoldLandIsNotPlayableFromExileByForetelling() {
+            Card land = new Card();
+            land.setType(CardType.LAND);
+            gd.addToExile(player1Id, land);
+            gd.foretoldCardIds.add(land.getId());
+            gd.turnNumber++;
+
+            assertThat(svc.exileLandPlayPermitted(gd, player1Id, land)).isFalse();
+
+            gd.grantExilePlayPermission(land.getId(), player1Id, Duration.PERMANENT);
+
+            assertThat(svc.exileLandPlayPermitted(gd, player1Id, land)).isTrue();
+        }
+
+        @Test
         @DisplayName("A permission's spell filter judges the face cast")
         void spellFilterJudgesTheFaceCast() {
             Card card = adventurerLand();
@@ -1978,13 +1993,12 @@ class CastingPermissionServiceTest {
         void namedLibraryOnly() {
             floatOnPlayer1(AllowCastFromTopOfLibraryEffect.anySpell().fromLibrariesOf(Subjects.player(player2Id)));
             floatOnPlayer1(new PlayLandsFromTopOfLibraryEffect().fromLibrariesOf(Subjects.player(player2Id)));
-            when(gameQueryService.getMaxLandsThisTurn(gd, player1Id)).thenReturn(1);
             Card own = topOf(player1Id, CardType.INSTANT);
             Card theirLand = topOf(player2Id, CardType.LAND);
             when(predicateEvaluationService.matchesCardPredicate(theirLand, null, null, gd, player1Id))
                     .thenReturn(true);
 
-            assertThat(svc.canPlayLandFromTopOfLibrary(gd, player1Id, theirLand)).isTrue();
+            assertThat(svc.hasLibraryTopLandPlayPermission(gd, player1Id, theirLand)).isTrue();
             assertThat(svc.canCastFromTopOfLibrary(gd, player1Id, own)).isFalse();
             assertThat(svc.canPlayLandsFromTopOfLibrary(gd, player1Id)).isFalse();
             assertThat(svc.mayPlayFromLibraryOf(gd, player1Id, player2Id)).isTrue();

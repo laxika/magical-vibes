@@ -9,7 +9,6 @@ import com.github.laxika.magicalvibes.model.effect.RepeatableAdditionalManaCost;
 import com.github.laxika.magicalvibes.model.effect.CantBeBlockedEffect;
 
 import com.github.laxika.magicalvibes.model.effect.RevealTopCardGrantFreePlayUntilEndOfTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.PlayerRestriction;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.CardSupertype;
@@ -70,6 +69,7 @@ import com.github.laxika.magicalvibes.networking.service.PermanentViewFactory;
 import com.github.laxika.magicalvibes.networking.service.StackEntryViewFactory;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
+import com.github.laxika.magicalvibes.service.cast.CastCandidate;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.effect.HandCastCardCharacteristicsService;
@@ -868,7 +868,6 @@ public class GameViewProjectionFactory {
         boolean isMainPhase = gameData.currentStep == TurnStep.PRECOMBAT_MAIN
                 || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN;
         boolean stackEmpty = gameData.stack.isEmpty();
-        int landsPlayed = gameData.landDropsUsedThisTurn(playerId);
 
         // Collect card IDs playable via static exile permissions
         Set<UUID> castableFromExileWithSource = castingPermissionService.getCastableExiledCardIds(gameData, playerId);
@@ -974,16 +973,8 @@ public class GameViewProjectionFactory {
                 }
 
                 if (card.hasType(CardType.LAND)) {
-                    // A "you may cast that card" permission casts a land card's Adventure, never plays the land.
-                    boolean landPlayPermitted = fromOutsideGame || foretellPermission
-                            || castableFromExileWithSource.contains(card.getId())
-                            || castingPermissionService.exilePlayPermissionAdmits(
-                            gameData, playerId, card.getId(), card, false);
-                    if (landPlayPermitted
-                            && isActivePlayer && isMainPhase && landsPlayed < gameQueryService.getMaxLandsThisTurn(gameData, playerId) && stackEmpty
-                            && !gameData.isRestricted(playerId, PlayerRestriction.Kind.PLAY_LANDS)
-                            && !castingPermissionService.isLandPlayRestricted(gameData, playerId)
-                            && !castingPermissionService.isLandPlayForbiddenByChosenName(gameData, card)) {
+                    if (actionAvailabilityService.landPlayLegality().refusal(gameData, new CastCandidate(playerId,
+                            card, fromOutsideGame ? Zone.OUTSIDE_GAME : Zone.EXILE), pool) == null) {
                         playable.add(exileCardView(gameData, playerId, exiledCard));
                     }
                     continue;
@@ -1333,14 +1324,8 @@ public class GameViewProjectionFactory {
      * or {@code null} when they can't.
      */
     private CardView playableLibraryTopLandView(GameData gameData, UUID playerId, Card land, CardView view) {
-        boolean isActivePlayer = playerId.equals(gameData.activePlayerId);
-        boolean isMainPhase = gameData.currentStep == TurnStep.PRECOMBAT_MAIN
-                || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN;
-        return (castingPermissionService.hasLibraryTopCardFreePlayPermission(gameData, playerId, land)
-                || castingPermissionService.canPlayLandFromTopOfLibrary(gameData, playerId, land))
-                && isActivePlayer
-                && isMainPhase
-                && castingPermissionService.canPlayLandNow(gameData, playerId, land) ? view : null;
+        return actionAvailabilityService.landPlayLegality().refusal(gameData,
+                new CastCandidate(playerId, land, Zone.LIBRARY)) == null ? view : null;
     }
 
     /**

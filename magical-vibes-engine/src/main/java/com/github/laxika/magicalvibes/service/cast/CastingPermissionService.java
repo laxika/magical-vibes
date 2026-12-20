@@ -1626,19 +1626,6 @@ public class CastingPermissionService {
         return false;
     }
 
-    public boolean canPlayLandNow(GameData gameData, UUID playerId, Card card) {
-        return card.hasType(CardType.LAND)
-                && playerId.equals(gameData.activePlayerId)
-                && (gameData.currentStep == TurnStep.PRECOMBAT_MAIN
-                || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN)
-                && gameData.landDropsUsedThisTurn(playerId) < gameQueryService.getMaxLandsThisTurn(gameData, playerId)
-                && gameData.stack.isEmpty()
-                && !gameData.isRestricted(playerId, PlayerRestriction.Kind.PLAY_LANDS)
-                && !isLandPlayRestricted(gameData, playerId)
-                && !isLandPlayForbiddenByChosenName(gameData, card)
-                && !isCardPlayRestrictedInHand(gameData, playerId, card);
-    }
-
     /**
      * Returns true when a land discarded with madness may be played. Madness permits the land
      * play outside the normal main-phase/empty-stack timing window, but it still requires the
@@ -1665,7 +1652,14 @@ public class CastingPermissionService {
                 && !isLandPlayForbiddenByChosenName(gameData, card);
     }
 
-    public boolean canPlayLandFromTopOfLibrary(GameData gameData, UUID playerId, Card card) {
+    /**
+     * Whether a permission lets {@code playerId} play the land {@code card}, the top card of a library open to them,
+     * from there: a permission to play lands from the top of that library (Courser of Kruphix, a permission to play
+     * from another player's library), or, from their own library, a once-per-turn permission to play a land or cast a
+     * spell from it or a free play the top card was revealed with. Whether a land may be played now is
+     * {@link LandPlayLegality}'s.
+     */
+    public boolean hasLibraryTopLandPlayPermission(GameData gameData, UUID playerId, Card card) {
         if (!card.hasType(CardType.LAND)) {
             return false;
         }
@@ -1676,11 +1670,10 @@ public class CastingPermissionService {
         if (libraryOwnerId == null) {
             return false;
         }
-        boolean permission = hasMatchingLandTopLibraryPermission(gameData, playerId, card, libraryOwnerId)
+        return hasMatchingLandTopLibraryPermission(gameData, playerId, card, libraryOwnerId)
                 || libraryOwnerId.equals(playerId)
                     && (hasMatchingOncePerTurnTopLibraryPermission(gameData, playerId, card)
                     || hasLibraryTopCardFreePlayPermission(gameData, playerId, card));
-        return permission && canPlayLandNow(gameData, playerId, card);
     }
 
     private boolean hasMatchingLandTopLibraryPermission(GameData gameData, UUID playerId, Card card,
@@ -3270,6 +3263,20 @@ public class CastingPermissionService {
             GameData gameData, UUID playerId, UUID cardId) {
         return gameData.exilePlayPermission(cardId).filter(ExilePlayPermissionEffect::forLifeEqualToManaValue).isPresent()
                 && hasExilePlayPermission(gameData, playerId, cardId);
+    }
+
+    /**
+     * Whether a permission lets {@code playerId} play {@code land}, an exiled land card or the land face of one, from
+     * exile: the player's own permission to play that card ({@link #exilePlayPermissionAdmits}), a collection
+     * counter's, or a permission to play cards exiled with a source, with or without a counter cost. A foretold card
+     * is cast for its foretell cost (CR 702.143a), so foretelling is no permission to play a land.
+     */
+    public boolean exileLandPlayPermitted(GameData gameData, UUID playerId, Card land) {
+        UUID cardId = land.getId();
+        return exilePlayPermissionAdmits(gameData, playerId, cardId, land, false)
+                || hasCollectionCounterPermission(gameData, playerId, cardId)
+                || findAdditionalCounterCostFromSource(gameData, playerId, cardId).isPresent()
+                || hasCastFromExiledWithSourcePermission(gameData, playerId, cardId);
     }
 
     public boolean hasCastFromExiledWithSourcePermission(GameData gameData, UUID playerId, UUID cardId) {

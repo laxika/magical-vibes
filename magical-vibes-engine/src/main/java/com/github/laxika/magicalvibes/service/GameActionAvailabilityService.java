@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
-import com.github.laxika.magicalvibes.model.effect.PlayerRestriction;
 
 import com.github.laxika.magicalvibes.model.*;
 import com.github.laxika.magicalvibes.model.effect.*;
@@ -11,6 +10,7 @@ import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastCandidate;
 import com.github.laxika.magicalvibes.service.cast.CastLegality;
+import com.github.laxika.magicalvibes.service.cast.LandPlayLegality;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
@@ -50,6 +50,7 @@ public class GameActionAvailabilityService {
     private final PredicateEvaluationService predicateEvaluationService;
     private final ManaSpendRules manaSpendRules;
     private final CastLegality castLegality;
+    private final LandPlayLegality landPlayLegality;
 
     /**
      * Who may activate a permanent's ability and the prohibitions on it, as an activation asks them. Injected
@@ -73,7 +74,8 @@ public class GameActionAvailabilityService {
                                          AdditionalSpellCostService additionalSpellCostService,
                                          PredicateEvaluationService predicateEvaluationService,
                                          ManaSpendRules manaSpendRules,
-                                         CastLegality castLegality) {
+                                         CastLegality castLegality,
+                                         LandPlayLegality landPlayLegality) {
         this.gameQueryService = gameQueryService;
         this.validTargetService = validTargetService;
         this.castingCostService = castingCostService;
@@ -83,6 +85,7 @@ public class GameActionAvailabilityService {
         this.predicateEvaluationService = predicateEvaluationService;
         this.manaSpendRules = manaSpendRules;
         this.castLegality = castLegality;
+        this.landPlayLegality = landPlayLegality;
     }
 
     /**
@@ -101,7 +104,9 @@ public class GameActionAvailabilityService {
                         costHandlerRegistry),
                 predicateEvaluationService,
                 new ManaSpendRules(gameQueryService, predicateEvaluationService, castingPermissionService),
-                new CastLegality(castingPermissionService));
+                new CastLegality(castingPermissionService),
+                new LandPlayLegality(castingPermissionService, gameQueryService,
+                        new ManaSpendRules(gameQueryService, predicateEvaluationService, castingPermissionService)));
     }
 
     /** The additional spell cost rules the availability checks use. */
@@ -116,6 +121,11 @@ public class GameActionAvailabilityService {
      */
     public PotentialManaService potentialManaService() {
         return potentialManaService;
+    }
+
+    /** Whether a land may be played now, which the views of lands in other zones ask as this service does. */
+    public LandPlayLegality landPlayLegality() {
+        return landPlayLegality;
     }
 
     /** The rules this service judges what mana a payment may spend by, shared with AI planning like the mana model. */
@@ -556,7 +566,7 @@ public class GameActionAvailabilityService {
 
     /** Per-player values shared by every card's playability check; computed once per hand scan. */
     private record SpellPlayabilityContext(boolean isActivePlayer, boolean isMainPhase, boolean stackEmpty,
-                                           int landsPlayed, Set<String> forbiddenCardNames,
+                                           Set<String> forbiddenCardNames,
                                            CastingCostService.CostModifierSnapshot costSnapshot,
                                            List<Permanent> battlefield) {
     }
@@ -566,7 +576,6 @@ public class GameActionAvailabilityService {
             // The chosen card is played during Word of Command's resolution, ignoring timing (CR 608.2g).
             return new SpellPlayabilityContext(
                     true, true, true,
-                    gameData.landDropsUsedThisTurn(playerId),
                     castingPermissionService.getForbiddenCardNames(gameData, playerId),
                     castingCostService.buildCostModifierSnapshot(gameData, playerId),
                     gameData.playerBattlefields.get(playerId));
@@ -575,7 +584,6 @@ public class GameActionAvailabilityService {
                 playerId.equals(gameData.activePlayerId),
                 gameData.currentStep == TurnStep.PRECOMBAT_MAIN || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN,
                 gameData.stack.isEmpty(),
-                gameData.landDropsUsedThisTurn(playerId),
                 castingPermissionService.getForbiddenCardNames(gameData, playerId),
                 castingCostService.buildCostModifierSnapshot(gameData, playerId),
                 gameData.playerBattlefields.get(playerId));
@@ -641,17 +649,8 @@ public class GameActionAvailabilityService {
         }
         ManaSpendContext spendContext = spellContext(gameData, playerId, pool, card);
         boolean landPlayable = card.hasType(CardType.LAND)
-                && ctx.isActivePlayer()
-                && (ctx.isMainPhase() || card.hasType(CardType.CREATURE)
-                && castingPermissionService.canCastWithTiming(gameData, playerId, card,
-                ctx.isActivePlayer(), false, ctx.stackEmpty()))
-                && ctx.landsPlayed() < gameQueryService.getMaxLandsThisTurn(gameData, playerId) && ctx.stackEmpty()
-                && !gameData.isRestricted(playerId, PlayerRestriction.Kind.PLAY_LANDS)
-                && !castingPermissionService.isLandPlayFromHandRestricted(gameData, playerId)
-                && !castingPermissionService.isLandPlayRestricted(gameData, playerId)
-                && !castingPermissionService.isLandPlayForbiddenByChosenName(gameData, card)
-                && !castingPermissionService.isCardPlayRestrictedInHand(gameData, playerId, card)
-                && canPayLandPlayCost(gameData, card, pool, spendContext);
+                && landPlayLegality.refusal(gameData, new CastCandidate(playerId, card,
+                playerId.equals(gameData.commandCastPlayerId) ? Zone.COMMAND : Zone.HAND), pool) == null;
         boolean spellPlayable = isPlayableAsSpell(gameData, playerId, card, pool, extraConvokeMana, additionalGenericCost, ctx);
 
         // The 601.2c/601.2b/205.4e filters below never apply to land plays
@@ -766,11 +765,6 @@ public class GameActionAvailabilityService {
         }
 
         return true;
-    }
-
-    private boolean canPayLandPlayCost(GameData gameData, Card card, ManaPool pool, ManaSpendContext context) {
-        ManaCost cost = gameData.manaCostOf(card);
-        return cost == null || cost.canPay(pool, context, 0);
     }
 
     /**
@@ -1332,44 +1326,9 @@ public class GameActionAvailabilityService {
             return playable;
         }
 
-        boolean hasAnyGraveyardLandPermission = gameData.hasGraveyardCardPlayGrantFor(playerId);
-        boolean graveyardAbilitiesSuppressed = gameQueryService.graveyardCardsHaveLostAllAbilities(gameData);
-        boolean hasMayhemLandPermission = graveyard.stream()
-                .anyMatch(card -> card.hasType(CardType.LAND)
-                        && !graveyardAbilitiesSuppressed
-                        && card.getCastingOption(GraveyardCast.class)
-                        .map(option -> castingPermissionService.isGraveyardCastAvailable(gameData, playerId, card, option))
-                        .orElse(false));
-        boolean hasStaticGraveyardLandPermission = graveyard.stream()
-                .flatMap(card -> graveyardLandFaces(card).stream())
-                .anyMatch(card -> castingPermissionService.canPlayLandFromGraveyard(gameData, playerId, card));
-        if (!hasStaticGraveyardLandPermission && !hasAnyGraveyardLandPermission && !hasMayhemLandPermission) {
-            return playable;
-        }
-        boolean isActivePlayer = playerId.equals(gameData.activePlayerId);
-        boolean isMainPhase = gameData.currentStep == TurnStep.PRECOMBAT_MAIN
-                || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN;
-        int landsPlayed = gameData.landDropsUsedThisTurn(playerId);
-        boolean stackEmpty = gameData.stack.isEmpty();
-
-        if (!isActivePlayer || !isMainPhase || landsPlayed >= gameQueryService.getMaxLandsThisTurn(gameData, playerId) || !stackEmpty
-                || gameData.isRestricted(playerId, PlayerRestriction.Kind.PLAY_LANDS)
-                || castingPermissionService.isLandPlayRestricted(gameData, playerId)
-                || castingPermissionService.isLandPlayFromGraveyardRestricted(gameData, playerId)) {
-            return playable;
-        }
-
         for (int i = 0; i < graveyard.size(); i++) {
-            Card card = graveyard.get(i);
-            boolean hasMayhemPermission = !graveyardAbilitiesSuppressed
-                    && card.getCastingOption(GraveyardCast.class)
-                    .map(option -> castingPermissionService.isGraveyardCastAvailable(gameData, playerId, card, option))
-                    .orElse(false);
-            if (graveyardLandFaces(card).stream().anyMatch(face ->
-                    !castingPermissionService.isLandPlayForbiddenByChosenName(gameData, face)
-                    && (castingPermissionService.canPlayLandFromGraveyard(gameData, playerId, face)
-                    || castingPermissionService.hasGraveyardPlayPermission(gameData, face, playerId)
-                    || hasMayhemPermission))) {
+            if (graveyardLandFaces(graveyard.get(i)).stream().anyMatch(face ->
+                    landPlayLegality.refusal(gameData, new CastCandidate(playerId, face, Zone.GRAVEYARD)) == null)) {
                 playable.add(i);
             }
         }
@@ -1389,6 +1348,11 @@ public class GameActionAvailabilityService {
         return faces;
     }
 
+    /**
+     * Whether {@code playerId}, holding priority while no choice is pending, may play {@code card}, a land face of a card
+     * in a graveyard, from there now ({@link LandPlayLegality}): the play asks this, and the graveyard lands
+     * availability lists are the ones it accepts.
+     */
     public boolean canPlayGraveyardLand(GameData gameData, UUID playerId, Card card, UUID graveyardOwnerId) {
         if (gameData.status != GameStatus.RUNNING || gameData.interaction.isAwaitingInput()) {
             return false;
@@ -1396,32 +1360,7 @@ public class GameActionAvailabilityService {
         if (!playerId.equals(gameQueryService.getPriorityPlayerId(gameData))) {
             return false;
         }
-        boolean isActivePlayer = playerId.equals(gameData.activePlayerId);
-        boolean isMainPhase = gameData.currentStep == TurnStep.PRECOMBAT_MAIN
-                || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN;
-        int landsPlayed = gameData.landDropsUsedThisTurn(playerId);
-        if (!isActivePlayer || !isMainPhase || landsPlayed >= gameQueryService.getMaxLandsThisTurn(gameData, playerId)
-                || !gameData.stack.isEmpty()
-                || gameData.isRestricted(playerId, PlayerRestriction.Kind.PLAY_LANDS)
-                || castingPermissionService.isLandPlayRestricted(gameData, playerId)
-                || castingPermissionService.isLandPlayFromGraveyardRestricted(gameData, playerId)
-                || !card.hasType(CardType.LAND)
-                || castingPermissionService.isLandPlayForbiddenByChosenName(gameData, card)) {
-            return false;
-        }
-        boolean hasPermission = castingPermissionService.canPlayLandFromGraveyard(gameData, playerId, card);
-        return hasPermission
-                || castingPermissionService.hasGraveyardPlayPermissionOtherThanOtherGraveyardGrant(
-                gameData, card, playerId)
-                || hasOwnMayhemLandPermission(gameData, playerId, card);
-    }
-
-    /** Whether the land's own mayhem casting option (discarded this turn) allows playing it from the graveyard. */
-    private boolean hasOwnMayhemLandPermission(GameData gameData, UUID playerId, Card card) {
-        return card.getCastingOption(GraveyardCast.class)
-                .filter(option -> !gameQueryService.graveyardCardsHaveLostAllAbilities(gameData))
-                .map(option -> castingPermissionService.isGraveyardCastAvailable(gameData, playerId, card, option))
-                .orElse(false);
+        return landPlayLegality.refusal(gameData, new CastCandidate(playerId, card, Zone.GRAVEYARD)) == null;
     }
 
     public List<Integer> getPlayableFlashbackIndices(GameData gameData, UUID playerId) {
