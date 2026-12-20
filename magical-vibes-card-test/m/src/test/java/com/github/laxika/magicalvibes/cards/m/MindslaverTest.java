@@ -22,6 +22,7 @@ import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -623,5 +624,41 @@ class MindslaverTest extends BaseCardTest {
 
         assertThat(gd.delayedStepAbilities(StepTrigger.Moment.UPKEEP)).isEmpty();
         assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.BLUE)).isZero();
+    }
+
+    /** Makes an Ornithopter player2's commander, alone in their command zone, and returns it. */
+    private Card givePlayer2OrnithopterCommander() {
+        Card commander = new Ornithopter();
+        gd.makeCommander(player2.getId(), commander);
+        gd.playerCommandZones.put(player2.getId(), new ArrayList<>(List.of(commander)));
+        return commander;
+    }
+
+    @Test
+    @DisplayName("Controlled player cannot choose to cast their commander from the command zone themselves")
+    void controlledPlayerCannotCastCommanderIndependently() {
+        controlPlayer2sTurnTargeting(player2);
+        Card commander = givePlayer2OrnithopterCommander();
+
+        assertThatThrownBy(() -> gs.castCommander(gd, player2, commander.getId(),
+                () -> gs.playCard(gd, player2, 0, 0, null, null)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Another player is making your decisions");
+
+        assertThat(gd.playerCommandZones.get(player2.getId())).containsExactly(commander);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Controller casts the controlled player's commander from that player's command zone")
+    void controllerCastsControlledPlayersCommander() {
+        controlPlayer2sTurnTargeting(player2);
+        Card commander = givePlayer2OrnithopterCommander();
+
+        gs.castCommander(gd, player1, commander.getId(), () -> gs.playCard(gd, player1, 0, 0, null, null));
+
+        assertThat(gd.playerCommandZones.get(player2.getId())).isEmpty();
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(player2.getId());
     }
 }

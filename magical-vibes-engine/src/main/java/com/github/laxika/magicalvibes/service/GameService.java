@@ -253,6 +253,8 @@ public class GameService {
         CAN_ACTIVATE
     }
 
+    private static final Set<Guard> NO_GUARDS = EnumSet.noneOf(Guard.class);
+
     private static final Set<Guard> DECISION_ONLY = EnumSet.of(Guard.DECISION);
 
     private static final Set<Guard> PRIORITY_DECISION = EnumSet.of(Guard.DECISION, Guard.PRIORITY);
@@ -515,15 +517,6 @@ public class GameService {
      * If the controller is acting as themselves (e.g., passing their own priority as
      * non-active player), the original player is returned.
      */
-    /**
-     * Rejects a decision made directly by a player whose turn another player is controlling (CR 724.5);
-     * the controlling player's own request is translated to the controlled player by
-     * {@link #resolveActingPlayer}.
-     */
-    private void requireNotControlledByAnotherPlayer(GameData gameData, Player player) {
-        ActingSeat.forDecision(gameData, player.getId());
-    }
-
     private Player resolveActingPlayer(GameData gameData, Player player) {
         if (gameData.mindControllerPlayerId() == null) return player;
         if (!player.getId().equals(gameData.mindControllerPlayerId())) return player;
@@ -840,14 +833,7 @@ public class GameService {
      * {@link SpellCastingService#playCard(GameData, Player, CastRequest)}.
      */
     public void playCard(GameData gameData, Player player, CastRequest request) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData, () -> playCard(gameData, actionPlayer, request))) return;
-        synchronized (gameData) {
-            requireNotControlledByAnotherPlayer(gameData, player);
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playCard(gameData, player, request);
-        }
+        act(gameData, player, PRIORITY_DECISION, actor -> spellCastingService.playCard(gameData, actor, request));
     }
 
     /**
@@ -875,18 +861,11 @@ public class GameService {
      */
     public void playModalXCard(GameData gameData, Player player, int cardIndex, int modeIndex, int modalXValue,
                                UUID targetId, List<UUID> targetIds, Map<UUID, Integer> damageAssignments) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playModalXCard(gameData, actionPlayer, cardIndex, modeIndex, modalXValue, targetId,
-                        targetIds, damageAssignments))) return;
-        synchronized (gameData) {
-            requireNotControlledByAnotherPlayer(gameData, player);
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playCard(gameData, player, CastRequest.forCard(cardIndex).xValue(modeIndex)
+        act(gameData, player, PRIORITY_DECISION, actor -> {
+            spellCastingService.playCard(gameData, actor, CastRequest.forCard(cardIndex).xValue(modeIndex)
                     .targetId(targetId).damageAssignments(damageAssignments).targetIds(targetIds)
                     .modalXValue(modalXValue).build());
-        }
+        });
     }
 
     /** Casts the card at {@code graveyardCardIndex} of the player's graveyard with X, one target and nothing else. */
@@ -901,14 +880,8 @@ public class GameService {
      * {@link SpellCastingService#playFlashbackSpell(GameData, Player, CastRequest)}.
      */
     public void playFlashbackSpell(GameData gameData, Player player, CastRequest request) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData, () -> playFlashbackSpell(gameData, actionPlayer, request))) return;
-        synchronized (gameData) {
-            requireNotControlledByAnotherPlayer(gameData, player);
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playFlashbackSpell(gameData, player, request);
-        }
+        act(gameData, player, PRIORITY_DECISION,
+                actor -> spellCastingService.playFlashbackSpell(gameData, actor, request));
     }
 
     public void playGraveyardLand(GameData gameData, Player player, UUID graveyardCardId) {
@@ -926,32 +899,18 @@ public class GameService {
 
     public void playCardWithEvoke(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
                                   Map<UUID, Integer> damageAssignments, List<UUID> targetIds) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playCardWithEvoke(gameData, actionPlayer, cardIndex, xValue, targetId,
-                        damageAssignments, targetIds))) return;
-        synchronized (gameData) {
-            requireNotControlledByAnotherPlayer(gameData, player);
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playCardWithEvoke(gameData, player, cardIndex, xValue, targetId, damageAssignments,
+        act(gameData, player, PRIORITY_DECISION, actor -> {
+            spellCastingService.playCardWithEvoke(gameData, actor, cardIndex, xValue, targetId, damageAssignments,
                     targetIds != null ? targetIds : List.of());
-        }
+        });
     }
 
     public void playCardWithProwl(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
                                   Map<UUID, Integer> damageAssignments, List<UUID> targetIds) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playCardWithProwl(gameData, actionPlayer, cardIndex, xValue, targetId,
-                        damageAssignments, targetIds))) return;
-        synchronized (gameData) {
-            requireNotControlledByAnotherPlayer(gameData, player);
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playCardWithProwl(gameData, player, cardIndex, xValue, targetId, damageAssignments,
+        act(gameData, player, PRIORITY_DECISION, actor -> {
+            spellCastingService.playCardWithProwl(gameData, actor, cardIndex, xValue, targetId, damageAssignments,
                     targetIds != null ? targetIds : List.of());
-        }
+        });
     }
 
     /**
@@ -960,17 +919,10 @@ public class GameService {
      */
     public void playCardWithAlternateCost(GameData gameData, Player player, int cardIndex, Integer xValue,
                                           UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playCardWithAlternateCost(gameData, actionPlayer, cardIndex, xValue, targetId,
-                        damageAssignments, targetIds))) return;
-        synchronized (gameData) {
-            requireNotControlledByAnotherPlayer(gameData, player);
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playCardWithAlternateCost(gameData, player, cardIndex, xValue, targetId,
+        act(gameData, player, PRIORITY_DECISION, actor -> {
+            spellCastingService.playCardWithAlternateCost(gameData, actor, cardIndex, xValue, targetId,
                     damageAssignments, targetIds != null ? targetIds : List.of());
-        }
+        });
     }
 
     /**
@@ -978,21 +930,12 @@ public class GameService {
      * costs or targets.
      */
     public void plotCard(GameData gameData, Player player, int cardIndex) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData, () -> plotCard(gameData, actionPlayer, cardIndex))) return;
-        synchronized (gameData) {
-            requireNotControlledByAnotherPlayer(gameData, player);
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.plotCard(gameData, player, cardIndex);
-        }
+        act(gameData, player, PRIORITY_DECISION, actor -> spellCastingService.plotCard(gameData, actor, cardIndex));
     }
 
     public void playCardWithAdventure(GameData gameData, Player player, int cardIndex, Integer xValue,
                                       UUID targetId, Map<UUID, Integer> damageAssignments,
                                       List<UUID> targetIds) {
-        if (runAsActionIfNeeded(gameData, () -> playCardWithAdventure(gameData, player, cardIndex, xValue, targetId,
-                damageAssignments, targetIds))) return;
         playAdventureCard(gameData, player, cardIndex, xValue, targetId, targetIds, damageAssignments, null);
     }
 
@@ -1009,8 +952,6 @@ public class GameService {
     public void playAdventureCard(GameData gameData, Player player, int cardIndex, Integer xValue,
                                   UUID targetId, List<UUID> targetIds,
                                   Map<UUID, Integer> damageAssignments, List<CostPayment> costPayments) {
-        if (runAsActionIfNeeded(gameData, () -> playAdventureCard(gameData, player, cardIndex, xValue, targetId,
-                targetIds, damageAssignments, costPayments))) return;
         playCard(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue).targetId(targetId)
                 .damageAssignments(damageAssignments).targetIds(targetIds).costPayments(costPayments)
                 .adventure(true).build());
@@ -1044,34 +985,20 @@ public class GameService {
                                                 Integer xValue, UUID targetId, List<UUID> targetIds,
                                                 Map<UUID, Integer> damageAssignments, CastCostChoices costChoices,
                                                 List<CostPayment> costPayments) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playAdventureCardFromGraveyard(gameData, actionPlayer, cardIndex, xValue,
-                        targetId, targetIds, damageAssignments, costChoices, costPayments))) return;
-        synchronized (gameData) {
-            requireNotControlledByAnotherPlayer(gameData, player);
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playFlashbackSpell(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue)
+        act(gameData, player, PRIORITY_DECISION, actor -> {
+            spellCastingService.playFlashbackSpell(gameData, actor, CastRequest.forCard(cardIndex).xValue(xValue)
                     .targetId(targetId).targetIds(targetIds).damageAssignments(damageAssignments)
                     .costPayments(costPayments)
                     .costChoices(costChoices != null ? costChoices : CastCostChoices.NONE).adventure(true).build());
-        }
+        });
     }
 
     public void playCardWithMorph(GameData gameData, Player player, int cardIndex, Integer xValue,
                                   UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playCardWithMorph(gameData, actionPlayer, cardIndex, xValue, targetId,
-                        damageAssignments, targetIds))) return;
-        synchronized (gameData) {
-            requireNotControlledByAnotherPlayer(gameData, player);
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playCardWithMorph(gameData, player, cardIndex, xValue, targetId,
+        act(gameData, player, PRIORITY_DECISION, actor -> {
+            spellCastingService.playCardWithMorph(gameData, actor, cardIndex, xValue, targetId,
                     damageAssignments, targetIds != null ? targetIds : List.of());
-        }
+        });
     }
 
     /** Casts a face-down spellmorph card from the battlefield. */
@@ -1532,30 +1459,16 @@ public class GameService {
 
     /** Casts a card for its overload cost (CR 702.96a). Overloaded spells never take targets (CR 702.96b). */
     public void playCardWithOverload(GameData gameData, Player player, int cardIndex, Integer xValue) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playCardWithOverload(gameData, actionPlayer, cardIndex, xValue))) return;
-        synchronized (gameData) {
-            requireNotControlledByAnotherPlayer(gameData, player);
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playCardWithOverload(gameData, player, cardIndex, xValue);
-        }
+        act(gameData, player, PRIORITY_DECISION,
+                actor -> spellCastingService.playCardWithOverload(gameData, actor, cardIndex, xValue));
     }
 
     public void playCardWithConspire(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
                                      Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> conspireCreatureIds) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playCardWithConspire(gameData, actionPlayer, cardIndex, xValue, targetId,
-                        damageAssignments, targetIds, conspireCreatureIds))) return;
-        synchronized (gameData) {
-            requireNotControlledByAnotherPlayer(gameData, player);
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playCardWithConspire(gameData, player, cardIndex, xValue, targetId, damageAssignments,
+        act(gameData, player, PRIORITY_DECISION, actor -> {
+            spellCastingService.playCardWithConspire(gameData, actor, cardIndex, xValue, targetId, damageAssignments,
                     targetIds != null ? targetIds : List.of(), conspireCreatureIds != null ? conspireCreatureIds : List.of());
-        }
+        });
     }
 
     public void playCardWithSplice(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
@@ -1568,19 +1481,12 @@ public class GameService {
     public void playCardWithSplice(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
                                    Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
                                    List<Integer> spliceHandCardIndices, List<UUID> splicePermanentIds) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> playCardWithSplice(gameData, actionPlayer, cardIndex, xValue, targetId,
-                        damageAssignments, targetIds, spliceHandCardIndices, splicePermanentIds))) return;
-        synchronized (gameData) {
-            requireNotControlledByAnotherPlayer(gameData, player);
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playCardWithSplice(gameData, player, cardIndex, xValue, targetId, damageAssignments,
+        act(gameData, player, PRIORITY_DECISION, actor -> {
+            spellCastingService.playCardWithSplice(gameData, actor, cardIndex, xValue, targetId, damageAssignments,
                     targetIds != null ? targetIds : List.of(),
                     spliceHandCardIndices != null ? spliceHandCardIndices : List.of(),
                     splicePermanentIds != null ? splicePermanentIds : List.of());
-        }
+        });
     }
 
     /**
@@ -1592,15 +1498,14 @@ public class GameService {
      * permanent would offer it is declined (CR 118.9).
      */
     public void castForAlternativeCost(GameData gameData, String alternativeCostId, Runnable cast) {
-        if (runAsActionIfNeeded(gameData, () -> castForAlternativeCost(gameData, alternativeCostId, cast))) return;
-        synchronized (gameData) {
+        act(gameData, null, NO_GUARDS, ignored -> {
             if (gameData.announcedAlternativeCostId != null) {
                 throw new IllegalStateException("Already casting for an alternative cost");
             }
             gameData.announcedAlternativeCostId = Objects.requireNonNull(alternativeCostId, "alternativeCostId");
             try { cast.run(); }
             finally { gameData.announcedAlternativeCostId = null; }
-        }
+        });
     }
 
     /**
@@ -1610,15 +1515,14 @@ public class GameService {
      * (CR 118.9a).
      */
     public void castThroughGraveyardPermission(GameData gameData, String castPermissionId, Runnable cast) {
-        if (runAsActionIfNeeded(gameData, () -> castThroughGraveyardPermission(gameData, castPermissionId, cast))) return;
-        synchronized (gameData) {
+        act(gameData, null, NO_GUARDS, ignored -> {
             if (gameData.announcedCastPermissionId != null) {
                 throw new IllegalStateException("Already casting through a graveyard cast permission");
             }
             gameData.announcedCastPermissionId = Objects.requireNonNull(castPermissionId, "castPermissionId");
             try { cast.run(); }
             finally { gameData.announcedCastPermissionId = null; }
-        }
+        });
     }
 
     /**
@@ -1627,22 +1531,22 @@ public class GameService {
      * chooses (CR 716.3, 601.2b).
      */
     public void castAsGrantedAdventure(GameData gameData, Runnable cast) {
-        if (runAsActionIfNeeded(gameData, () -> castAsGrantedAdventure(gameData, cast))) return;
-        synchronized (gameData) {
+        act(gameData, null, NO_GUARDS, ignored -> {
             if (gameData.announcedGrantedAdventure) {
                 throw new IllegalStateException("Already casting a granted Adventure");
             }
             gameData.announcedGrantedAdventure = true;
             try { cast.run(); }
             finally { gameData.announcedGrantedAdventure = false; }
-        }
+        });
     }
 
+    /**
+     * Runs {@code cast}, any hand cast call, against the acting player's commander {@code cardId} in their command
+     * zone instead of their hand (CR 903.8); the cast inside it is guarded again as any cast is.
+     */
     public void castCommander(GameData gameData, Player player, UUID cardId, Runnable cast) {
-        if (runAsActionIfNeeded(gameData, () -> castCommander(gameData, player, cardId, cast))) return;
-        synchronized (gameData) {
-            Player actor = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, actor);
+        act(gameData, player, PRIORITY_DECISION, actor -> {
             if (gameData.commandCastCardId != null) throw new IllegalStateException("Already casting a commander");
             List<Card> zone = gameData.playerCommandZones.getOrDefault(actor.getId(), List.of());
             if (zone.size() != 1 || !zone.getFirst().getId().equals(cardId) || !gameData.isCommander(cardId))
@@ -1651,7 +1555,7 @@ public class GameService {
             gameData.commandCastCardId = cardId;
             try { cast.run(); }
             finally { gameData.commandCastPlayerId = null; gameData.commandCastCardId = null; }
-        }
+        });
     }
 
     /**
@@ -1659,12 +1563,8 @@ public class GameService {
      * acting player's own, while Sen Triplets lets that player play lands and cast spells from it this turn.
      */
     public void playFromHandOf(GameData gameData, Player player, UUID handOwnerId, Runnable play) {
-        if (runAsActionIfNeeded(gameData, () -> playFromHandOf(gameData, player, handOwnerId, play))) return;
-        synchronized (gameData) {
-            Player actor = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, actor);
-            spellCastingService.playFromHandOf(gameData, actor, handOwnerId, play);
-        }
+        act(gameData, player, PRIORITY_DECISION,
+                actor -> spellCastingService.playFromHandOf(gameData, actor, handOwnerId, play));
     }
 
     /** Casts the exiled card {@code exileCardId} with X {@code xValue}, target {@code targetId} and nothing else. */
@@ -1677,14 +1577,8 @@ public class GameService {
      * {@link SpellCastingService#playCardFromExile(GameData, Player, CastRequest)}.
      */
     public void playCardFromExile(GameData gameData, Player player, CastRequest request) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData, () -> playCardFromExile(gameData, actionPlayer, request))) return;
-        synchronized (gameData) {
-            requireNotControlledByAnotherPlayer(gameData, player);
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playCardFromExile(gameData, player, request);
-        }
+        act(gameData, player, PRIORITY_DECISION,
+                actor -> spellCastingService.playCardFromExile(gameData, actor, request));
     }
 
     /** Casts the top card of the first library open to the player with X and one target and nothing else. */
@@ -1697,14 +1591,8 @@ public class GameService {
      * (CR 601.2b); see {@link SpellCastingService#playCardFromLibraryTop(GameData, Player, CastRequest)}.
      */
     public void playCardFromLibraryTop(GameData gameData, Player player, CastRequest request) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData, () -> playCardFromLibraryTop(gameData, actionPlayer, request))) return;
-        synchronized (gameData) {
-            requireNotControlledByAnotherPlayer(gameData, player);
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            spellCastingService.playCardFromLibraryTop(gameData, player, request);
-        }
+        act(gameData, player, PRIORITY_DECISION,
+                actor -> spellCastingService.playCardFromLibraryTop(gameData, actor, request));
     }
 
     public void tapPermanent(GameData gameData, Player player, int permanentIndex) {
