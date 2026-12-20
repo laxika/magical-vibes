@@ -57,7 +57,7 @@ class BrallinSkysharkRiderTest extends BaseCardTest {
 
         harness.activateAbility(player1, 1, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         resolveAllTriggers();
 
         assertThat(brallin.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
@@ -137,7 +137,7 @@ class BrallinSkysharkRiderTest extends BaseCardTest {
 
         harness.activateAbility(player2, 0, null, null);
         harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player2, 0);
+        harness.handleCardChosen(player2, 1);
         resolveAllTriggers();
 
         assertThat(brallin.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();

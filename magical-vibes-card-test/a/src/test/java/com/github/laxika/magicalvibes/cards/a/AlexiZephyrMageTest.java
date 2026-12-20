@@ -34,7 +34,7 @@ class AlexiZephyrMageTest extends BaseCardTest {
 
         harness.activateAbilityWithMultiTargets(player1, 0, 0, 101, targets);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
@@ -62,7 +62,7 @@ class AlexiZephyrMageTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, target.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Pygmy Razorback");
@@ -81,7 +81,7 @@ class AlexiZephyrMageTest extends BaseCardTest {
 
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardCostChoice.class);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Hazy Homunculus");
@@ -103,7 +103,7 @@ class AlexiZephyrMageTest extends BaseCardTest {
 
         harness.activateAbilityWithMultiTargets(player1, 0, 0, 1, List.of(target.getId()));
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Pygmy Razorback");
@@ -157,7 +157,7 @@ class AlexiZephyrMageTest extends BaseCardTest {
 
         harness.activateAbilityWithMultiTargets(player1, 0, 0, 0, List.of());
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         assertThat(mage.isTapped()).isTrue();
@@ -183,7 +183,7 @@ class AlexiZephyrMageTest extends BaseCardTest {
 
         harness.activateAbilityWithMultiTargets(player1, 0, 0, 1, List.of(mage.getId()));
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
 
         assertThat(mage.isTapped()).isTrue();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -250,7 +250,7 @@ class AlexiZephyrMageTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, target.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
 
         assertThat(gd.stack).filteredOn(entry -> skyray.getId().equals(entry.getSourcePermanentId())).hasSize(1);
         resolveAllTriggers();

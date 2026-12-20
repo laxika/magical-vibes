@@ -632,11 +632,6 @@ public class GameData {
      */
     private List<TemporaryGlobalTriggeredAbility> delayedUsesHeld;
 
-    /**
-     * Set while a multi-card discard cost is being paid one card at a time: the cards are put into the
-     * graveyard simultaneously (CR 601.2h), so a rules event batch stays open until the last card.
-     */
-    public boolean discardCostBatchOpen;
     /** Permanents chosen to be sacrificed for the activated ability whose costs are being paid. They
      *  stay on the battlefield until every cost choice is made, then leave together with any
      *  sacrificed source as one simultaneous event (CR 603.10a look-back for their dies triggers). */
@@ -2202,16 +2197,10 @@ public class GameData {
             permits PermanentChoiceReplay, MultiPermanentChoiceReplay, MayAnswerReplay, ListChoiceReplay,
                     ActivationCostReplay, SpellCastReplay, TurnFaceUpReplay,
                     ActivationReplay, InteractionAnswerReplay, AttackDeclarationReplay, BlockDeclarationReplay,
-                    ActivationRequestReplay, ManaAbilityLifeCostReplay, MayPaymentReplay,
+                    ManaAbilityLifeCostReplay, MayPaymentReplay,
                     PlotReplay {
     }
 
-    /**
-     * A permanent's activated ability stopped before it paid anything, so that the Lich's Duel Mastery its Phyrexian
-     * mana paid with life would sacrifice could have its death replacement chosen first (CR 602.2b, CR 616.1): the
-     * activation request to make again once every answer is in. The permanent is named by id;
-     * {@code preResolvedSource} tells whether the request named it directly rather than by its battlefield index.
-     */
     /**
      * An accepted "you may cast it" (a land played for its madness cost) stopped
      * before it paid any cost, so that the Lich's Duel Mastery its life payment would sacrifice could have its death
@@ -2388,19 +2377,6 @@ public class GameData {
     public record ManaAbilityLifeCostReplay(Player player, UUID permanentId) implements DeathReplacementChoiceReplay {
     }
 
-    public record ActivationRequestReplay(Player player, UUID permanentId, boolean preResolvedSource,
-                                          int permanentIndex, Integer abilityIndex, Integer xValue, UUID targetId,
-                                          Zone targetZone, Integer discardCardIndex, Integer exileGraveyardCardIndex,
-                                          java.util.List<UUID> targetIds, Map<UUID, Integer> damageAssignments,
-                                          java.util.List<Integer> exileXGraveyardCardIndices,
-                                          java.util.List<UUID> exileAnyGraveyardCardIds,
-                                          UUID exileInstantOrSorcerySpellCardId, boolean opponentTargetAlreadyChosen,
-                                          java.util.List<UUID> revealedHandCardIds,
-                                          UUID putExiledCardIntoGraveyardCardId,
-                                          java.util.List<UUID> putBottomLibraryCardIds)
-            implements DeathReplacementChoiceReplay {
-    }
-
     /**
      * An attack declaration stopped once its costs were validated and before any of them was paid, so that the Lich's
      * Duel Mastery its life payment would sacrifice could have its death replacement chosen first (CR 508.1j, CR 616.1):
@@ -2544,10 +2520,10 @@ public class GameData {
     }
 
     /**
-     * An activation made through the activation pipeline stopped before it paid anything, so that the permanents its
-     * costs sacrifice, or the Lich's Duel Mastery its life payment would sacrifice instead, could have their death
-     * replacements chosen first (CR 616.1, CR 601.2h via 602.2b): the request, naming every object its costs take, to
-     * activate again once every answer is in.
+     * An activation stopped before it paid anything, so that the permanents its costs sacrifice, or the Lich's Duel
+     * Mastery its life payment (a permanent's Phyrexian mana paid with life included) would sacrifice instead, could
+     * have their death replacements chosen first (CR 616.1, CR 601.2h via 602.2b): the request, naming every object
+     * its costs take, to activate again once every answer is in.
      */
     public record ActivationReplay(Player player, ActivationRequest request)
             implements DeathReplacementChoiceReplay {
@@ -10890,7 +10866,6 @@ public class GameData {
         copy.exileGroupSharedGraveyardPermissions.putAll(this.exileGroupSharedGraveyardPermissions);
         copy.discordCopySourcePermanents.putAll(this.discordCopySourcePermanents);
         copy.graveyardLeaveNotificationDepth = this.graveyardLeaveNotificationDepth;
-        copy.discardCostBatchOpen = this.discardCostBatchOpen;
         copy.beholdCostWaivedCardId = this.beholdCostWaivedCardId;
         copy.beholdCostRevealedCard = this.beholdCostRevealedCard;
         copy.flashSurchargeCardId = this.flashSurchargeCardId;

@@ -7,6 +7,11 @@ import com.github.laxika.magicalvibes.cards.s.SalvationColossus;
 import com.github.laxika.magicalvibes.cards.s.SuppressionField;
 import com.github.laxika.magicalvibes.cards.z.ZirdaTheDawnwaker;
 import com.github.laxika.magicalvibes.model.AbilityZones;
+import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
+import com.github.laxika.magicalvibes.model.CostPayment;
+import com.github.laxika.magicalvibes.model.CostKey;
+import com.github.laxika.magicalvibes.model.ActivationSource;
+import com.github.laxika.magicalvibes.model.ActivationRequest;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
@@ -662,6 +667,86 @@ class ActivationAcrossZonesTest extends BaseCardTest {
             harness.passBothPriorities();
 
             assertThat(life()).isEqualTo(24);
+        }
+    }
+
+    @Nested
+    @DisplayName("Battlefield")
+    class Battlefield {
+
+        /** A creature card with "Discard a card: You gain 1 life." */
+        private Card discardCreature() {
+            Card card = new Card();
+            card.setName("Test Discard Bear");
+            card.setType(CardType.CREATURE);
+            card.setManaCost("{1}");
+            card.setPower(2);
+            card.setToughness(2);
+            card.addActivatedAbility(new ActivatedAbility(false, null,
+                    List.of(new DiscardCardTypeCost(null, null), new GainLifeEffect(1)),
+                    "Discard a card: You gain 1 life."));
+            return card;
+        }
+
+        @Test
+        @DisplayName("A permanent's discard cost is paid with the hand card the request names, without a prompt")
+        void namedDiscardPaidWithoutPrompt() {
+            Permanent source = harness.addToBattlefieldAndReturn(player1, discardCreature());
+            Card kept = sorceryCard("Test Kept");
+            Card discarded = sorceryCard("Test Discarded");
+            harness.setHand(player1, List.of(kept, discarded));
+
+            gs.activate(gd, player1, ActivationRequest.from(new ActivationSource.OnBattlefield(source.getId()))
+                    .pay(CostPayment.handCard(CostKey.ability(0), 1))
+                    .build());
+
+            assertThat(gd.interaction.isAwaitingInput()).isFalse();
+            assertThat(gd.playerHands.get(player1.getId())).containsExactly(kept);
+            assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(discarded);
+            assertThat(gd.stack).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("A permanent's activation refuses a payment for a cost its ability doesn't have")
+        void paymentForMissingCostRefused() {
+            Permanent source = harness.addToBattlefieldAndReturn(player1, discardCreature());
+            harness.setHand(player1, List.of(sorceryCard("Test Kept")));
+
+            assertThatThrownBy(() -> gs.activate(gd, player1,
+                    ActivationRequest.from(new ActivationSource.OnBattlefield(source.getId()))
+                            .pay(CostPayment.handCard(CostKey.ability(1), 0))
+                            .build()))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("has no cost");
+            assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
+            assertThat(gd.stack).isEmpty();
+        }
+
+        @Test
+        @DisplayName("A loyalty ability's discard is chosen before its loyalty cost is paid")
+        void loyaltyPaidAfterDiscardChosen() {
+            Card walker = new Card();
+            walker.setName("Test Discarding Walker");
+            walker.setType(CardType.PLANESWALKER);
+            walker.setManaCost("{2}");
+            walker.setLoyalty(3);
+            walker.addActivatedAbility(new ActivatedAbility(1,
+                    List.of(new DiscardCardTypeCost(null, null), new GainLifeEffect(1)),
+                    "+1, Discard a card: You gain 1 life."));
+            Permanent source = harness.addToBattlefieldAndReturn(player1, walker);
+            source.setCounterCount(CounterType.LOYALTY, 3);
+            harness.setHand(player1, List.of(sorceryCard("Test One"), sorceryCard("Test Two")));
+
+            harness.activateAbility(player1, 0, null, null);
+
+            assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardCostChoice.class);
+            assertThat(source.getCounterCount(CounterType.LOYALTY)).isEqualTo(3);
+
+            harness.handleCardChosen(player1, 1);
+
+            assertThat(source.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
+            assertThat(gd.playerGraveyards.get(player1.getId())).extracting(Card::getName).containsExactly("Test Two");
+            assertThat(gd.stack).hasSize(1);
         }
     }
 }

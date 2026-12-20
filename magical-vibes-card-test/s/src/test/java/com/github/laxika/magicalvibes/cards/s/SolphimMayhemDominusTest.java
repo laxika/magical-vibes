@@ -48,7 +48,7 @@ class SolphimMayhemDominusTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -116,7 +116,7 @@ class SolphimMayhemDominusTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         harness.assertLife(player1, 16);
@@ -132,7 +132,7 @@ class SolphimMayhemDominusTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
         harness.castAndResolveSorcery(player1, 0, 4, solphim.getId());
 

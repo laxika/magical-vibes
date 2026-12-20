@@ -37,7 +37,7 @@ class MagetaTheLionTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(mageta);
@@ -64,7 +64,7 @@ class MagetaTheLionTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(mageta, forest);
@@ -105,7 +105,7 @@ class MagetaTheLionTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).containsExactly(source);

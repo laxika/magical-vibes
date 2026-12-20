@@ -33,7 +33,7 @@ class ZombieInfestationTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -59,7 +59,7 @@ class ZombieInfestationTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 1);
-        harness.handleCardChosen(player1, 1);
+        harness.handleCardChosen(player1, 2);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(remainingCard);
@@ -95,7 +95,7 @@ class ZombieInfestationTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         harness.assertInGraveyard(player1, "Mountain");
@@ -119,7 +119,7 @@ class ZombieInfestationTest extends BaseCardTest {
         for (int activation = 0; activation < 2; activation++) {
             harness.activateAbility(player1, 0, null, null);
             harness.handleCardChosen(player1, 0);
-            harness.handleCardChosen(player1, 0);
+            harness.handleCardChosen(player1, 1);
         }
 
         assertThat(gd.stack).hasSize(2);
@@ -144,7 +144,7 @@ class ZombieInfestationTest extends BaseCardTest {
 
         harness.activateAbility(player2, 0, null, null);
         harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player2, 0);
+        harness.handleCardChosen(player2, 1);
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         harness.assertInGraveyard(player2, "Mountain");
         harness.assertInGraveyard(player2, "Forest");
@@ -167,7 +167,7 @@ class ZombieInfestationTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.castInstant(player2, 0, infestation.getId());
         harness.passBothPriorities();
 

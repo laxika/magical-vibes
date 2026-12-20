@@ -52,6 +52,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Function;
 
 /**
  * Activates an activated ability from an {@link ActivationRequest}, in the order of CR 602.2: the ability is announced
@@ -73,8 +74,9 @@ import java.util.UUID;
  * <p>Each cost other than mana and energy is paid through its {@link CostHandler} with the objects the request names
  * for it under {@link CostKey#ability(int)} at its position among the ability's costs ({@link ActivationCosts}); a
  * cost whose objects the request doesn't name is chosen first, asking the player when there is a choice, and the
- * answer ({@link #answerHandCardCost}, {@link #answerGraveyardCardCost}, {@link #answerPermanentCost}) makes the
- * activation again with them. A ninjutsu ability's attacker is its one cost beyond mana, at position 0.
+ * answer ({@link #answerHandCardCost}, {@link #answerGraveyardCardCost}, {@link #answerPermanentCost},
+ * {@link #answerCost}) makes the activation again with them. A permanent's activation that stops for the cards its
+ * costs name is held and made again the same way. A ninjutsu ability's attacker is its one cost beyond mana, at position 0.
  */
 @Slf4j
 @Service
@@ -132,9 +134,7 @@ public class AbilityActivationPipeline {
             case ActivationSource.InCommandZone ignored -> activateFromZone(gameData, player, request);
             case ActivationSource.OfEmblem emblem -> {
                 requireOwnObject(player, emblem.controllerId());
-                abilityActivationService.activateEmblemAbility(gameData, player, emblem.emblemIndex(),
-                        request.abilityIndex(), request.xValue(), request.targetId(), request.targetZone(),
-                        request.targetIds().isEmpty() ? null : request.targetIds(), request.damageAssignments());
+                abilityActivationService.activateEmblemAbility(gameData, player, request);
             }
         }
     }
@@ -363,7 +363,22 @@ public class AbilityActivationPipeline {
         continueWith(gameData, player, pending, CostPayment.permanent(pending.costKey(), permanentId));
     }
 
-    private static PendingActivation pendingActivationOf(GameData gameData, Player player) {
+    /**
+     * Completes the activation {@link GameData#pendingActivation} holds with the objects {@code payment} names, given
+     * the key of the cost it waits on, chosen by the answering player, and makes it again.
+     */
+    public void answerCost(GameData gameData, Player player, Function<CostKey, CostPayment> payment) {
+        PendingActivation pending = pendingActivationOf(gameData, player);
+        gameData.interaction.clearAwaitingInput();
+        continueWith(gameData, player, pending, payment.apply(pending.costKey()));
+    }
+
+    /**
+     * The activation {@link GameData#pendingActivation} holds for {@code player}.
+     *
+     * @throws IllegalStateException when it holds none of theirs
+     */
+    public static PendingActivation pendingActivationOf(GameData gameData, Player player) {
         PendingActivation pending = gameData.pendingActivation;
         if (pending == null || !player.getId().equals(pending.playerId())) {
             throw new IllegalStateException("No pending activation");

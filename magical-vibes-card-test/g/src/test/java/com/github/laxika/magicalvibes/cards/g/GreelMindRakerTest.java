@@ -38,7 +38,7 @@ class GreelMindRakerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 2, player2.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         assertThat(greel.isTapped()).isTrue();
@@ -58,7 +58,7 @@ class GreelMindRakerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 0, player2.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -76,7 +76,7 @@ class GreelMindRakerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 1, player1.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -108,7 +108,7 @@ class GreelMindRakerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 3, player2.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
@@ -137,7 +137,7 @@ class GreelMindRakerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 2, player2.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         assertThat(greel.isTapped()).isTrue();
@@ -191,7 +191,7 @@ class GreelMindRakerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 2, player2.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
 
         assertThat(greel.isTapped()).isTrue();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();

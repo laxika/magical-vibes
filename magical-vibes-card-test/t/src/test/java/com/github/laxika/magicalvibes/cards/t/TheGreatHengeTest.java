@@ -72,7 +72,7 @@ class TheGreatHengeTest extends BaseCardTest {
 
         harness.activateAbility(player1, 1, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         resolveAllTriggers();
 
         Permanent token = gd.playerBattlefields.get(player1.getId()).stream()

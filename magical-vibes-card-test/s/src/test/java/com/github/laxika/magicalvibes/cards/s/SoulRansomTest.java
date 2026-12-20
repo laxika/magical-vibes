@@ -61,7 +61,7 @@ class SoulRansomTest extends BaseCardTest {
 
         harness.activateAbility(player2, auraIndex(), 0, null, null);
         harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player2, 0);
+        harness.handleCardChosen(player2, 1);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Soul Ransom");
@@ -85,7 +85,7 @@ class SoulRansomTest extends BaseCardTest {
 
         harness.activateAbility(player2, auraIndex(), 0, null, null);
         harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player2, 0);
+        harness.handleCardChosen(player2, 1);
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Soul Ransom");
@@ -130,7 +130,7 @@ class SoulRansomTest extends BaseCardTest {
 
         harness.activateAbility(player2, auraIndex(), 0, null, null);
         harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player2, 0);
+        harness.handleCardChosen(player2, 1);
 
         assertThat(gd.playerHands.get(player2.getId())).isEmpty();
         harness.assertInGraveyard(player2, "Frilled Oculus");
@@ -157,7 +157,7 @@ class SoulRansomTest extends BaseCardTest {
 
         harness.activateAbility(player2, auraIndex(), 0, null, null);
         harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player2, 0);
+        harness.handleCardChosen(player2, 1);
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castAndResolveInstant(player1, 0, aura.getId());
@@ -183,10 +183,10 @@ class SoulRansomTest extends BaseCardTest {
 
         harness.activateAbility(player2, auraIndex(), 0, null, null);
         harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player2, 0);
+        harness.handleCardChosen(player2, 1);
         harness.activateAbility(player2, auraIndex(), 0, null, null);
         harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player2, 0);
+        harness.handleCardChosen(player2, 1);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Soul Ransom");

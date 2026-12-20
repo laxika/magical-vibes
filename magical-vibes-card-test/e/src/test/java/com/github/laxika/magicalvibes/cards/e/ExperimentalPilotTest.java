@@ -41,7 +41,7 @@ class ExperimentalPilotTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         PendingInteraction.SpellbookDraftChoice choice =

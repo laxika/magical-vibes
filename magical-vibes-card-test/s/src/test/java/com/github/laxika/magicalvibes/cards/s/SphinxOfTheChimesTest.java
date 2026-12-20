@@ -29,7 +29,7 @@ class SphinxOfTheChimesTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(4);
@@ -81,13 +81,14 @@ class SphinxOfTheChimesTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        // Index 0 is now Hill Giant, an illegal pick, so the choice is re-prompted.
-        harness.handleCardChosen(player1, 0);
-
-        assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
-        assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(1);
-
+        // Hill Giant is an illegal second pick, so the choice is re-prompted; nothing is discarded until both are chosen.
         harness.handleCardChosen(player1, 1);
+
+        assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
+        assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();
+
+        harness.handleCardChosen(player1, 2);
+        assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2);
         harness.passBothPriorities();
 
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2);
@@ -111,7 +112,7 @@ class SphinxOfTheChimesTest extends BaseCardTest {
         harness.assertNotInGraveyard(player1, "Hill Giant");
 
         harness.handleCardChosen(player1, 1);
-        harness.handleCardChosen(player1, 1);
+        harness.handleCardChosen(player1, 2);
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2);
@@ -152,7 +153,7 @@ class SphinxOfTheChimesTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(2);

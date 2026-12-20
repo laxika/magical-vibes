@@ -64,7 +64,7 @@ class FaeOfWishesTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(permanent);
@@ -161,7 +161,7 @@ class FaeOfWishesTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(first, second);

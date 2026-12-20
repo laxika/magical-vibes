@@ -56,7 +56,7 @@ class BoneMiserTest extends BaseCardTest {
 
         harness.activateAbility(player1, 1, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
 
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isZero();
         assertThat(countPermanents(player1, "Zombie")).isZero();
@@ -101,7 +101,7 @@ class BoneMiserTest extends BaseCardTest {
 
         harness.activateAbility(player2, 0, null, null);
         harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player2, 0);
+        harness.handleCardChosen(player2, 1);
         while (!gd.stack.isEmpty()) {
             harness.passBothPriorities();
         }
@@ -123,7 +123,7 @@ class BoneMiserTest extends BaseCardTest {
     private void discardTwoCards() {
         harness.activateAbility(player1, 1, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         while (!gd.stack.isEmpty()) {
             harness.passBothPriorities();
         }

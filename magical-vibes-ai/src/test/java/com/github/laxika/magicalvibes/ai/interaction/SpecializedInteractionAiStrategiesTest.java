@@ -1,5 +1,9 @@
 package com.github.laxika.magicalvibes.ai.interaction;
 
+import com.github.laxika.magicalvibes.model.PendingActivation;
+import com.github.laxika.magicalvibes.model.CostKey;
+import com.github.laxika.magicalvibes.model.ActivationSource;
+import com.github.laxika.magicalvibes.model.ActivationRequest;
 import com.github.laxika.magicalvibes.ai.AiGameActions;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -9,7 +13,6 @@ import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaSpendContext;
-import com.github.laxika.magicalvibes.model.PendingAbilityActivation;
 import com.github.laxika.magicalvibes.model.LibrarySearchParams;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.ScrycastCast;
@@ -378,8 +381,8 @@ class SpecializedInteractionAiStrategiesTest {
         ManaPool manaPool = new ManaPool();
         manaPool.add(ManaColor.COLORLESS);
         gameData.playerManaPools.put(aiPlayerId, manaPool);
-        gameData.pendingAbilityActivation = new PendingAbilityActivation(
-                sourceId, 0, 0, null, null, null);
+        gameData.pendingActivation = new PendingActivation(aiPlayerId,
+                ActivationRequest.from(new ActivationSource.OnBattlefield(sourceId)).build(), CostKey.ability(0));
 
         new GraveyardExileCostChoiceAiStrategy().answer(
                 new PendingInteraction.GraveyardExileCostChoice(

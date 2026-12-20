@@ -44,6 +44,9 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.VirtualManaPool;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.ActivationRequest;
+import com.github.laxika.magicalvibes.model.PendingActivation;
+import com.github.laxika.magicalvibes.model.CostPayment;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.ActivationSource;
 import com.github.laxika.magicalvibes.model.ActivationUseKey;
 import com.github.laxika.magicalvibes.model.effect.ActivationCostModifierEffect;
@@ -366,8 +369,8 @@ public class AbilityActivationService {
             if (abilityIndex < 0) {
                 throw new IllegalStateException("Permanent has no tap effects");
             }
-            activateAbilityInternal(gameData, player, permanentIndex, abilityIndex, null, null, null,
-                    null, null, null, null, permanent, null);
+            activateAbilityInternal(gameData, player, permanentIndex, permanent,
+                    requestFor(permanent, abilityIndex, null, null, null, null, null).build());
             return;
         }
         if (gameQueryService.isSummoningSickForTapCost(gameData, permanent, playerId)) {
@@ -802,8 +805,8 @@ public class AbilityActivationService {
                 // color choice adds later is spells-only through its choice below.
                 gameData.playerManaPools.get(playerId).producing(
                         ManaProduction.restrictedTo(new ManaRestriction.Spells()),
-                        () -> activateAbilityInternal(gameData, player, -1, abilityIndex, null, null, null,
-                                null, null, null, null, land, null));
+                        () -> activateAbilityInternal(gameData, player, -1, land,
+                                requestFor(land, abilityIndex, null, null, null, null, null).build()));
                 if (gameData.interaction.activeInteraction() instanceof PendingInteraction.ColorChoice pending
                         && pending.context() instanceof ChoiceContext.ManaColorChoice colorChoice) {
                     gameData.interaction.clearAwaitingInput();
@@ -1081,36 +1084,38 @@ public class AbilityActivationService {
      * @param targetZone        target zone for zone-targeted effects, or {@code null}
      */
     public void activateAbility(GameData gameData, Player player, int permanentIndex, Integer abilityIndex, Integer xValue, UUID targetId, Zone targetZone) {
-        activateAbilityInternal(gameData, player, permanentIndex, abilityIndex, xValue, targetId, targetZone, null, null, null, null, null, null);
+        activateAbility(gameData, player, permanentIndex, abilityIndex, xValue, targetId, targetZone, null, null);
     }
 
     public void activateAbility(GameData gameData, Player player, int permanentIndex, Integer abilityIndex, Integer xValue, UUID targetId, Zone targetZone, List<UUID> targetIds) {
-        activateAbilityInternal(gameData, player, permanentIndex, abilityIndex, xValue, targetId, targetZone, null, null, targetIds, null, null, null);
+        activateAbility(gameData, player, permanentIndex, abilityIndex, xValue, targetId, targetZone, targetIds, null);
     }
 
     public void activateAbility(GameData gameData, Player player, int permanentIndex, Integer abilityIndex, Integer xValue, UUID targetId, Zone targetZone, List<UUID> targetIds, Map<UUID, Integer> damageAssignments) {
-        activateAbilityInternal(gameData, player, permanentIndex, abilityIndex, xValue, targetId, targetZone, null, null, targetIds, damageAssignments, null, null);
+        Permanent source = resolveActivationSource(gameData, player.getId(), permanentIndex, abilityIndex);
+        if (source == null) {
+            throw new IllegalStateException("Invalid permanent index");
+        }
+        activateAbilityInternal(gameData, player, permanentIndex, source,
+                requestFor(source, abilityIndex, xValue, targetId, targetZone, targetIds, damageAssignments).build());
     }
 
     /**
      * Activates the ability {@code request} names of the permanent its {@link ActivationSource.OnBattlefield} names:
-     * one the player controls, or another player's whose ability there any player may activate. A permanent's costs
-     * are chosen as it is activated, so the request names none of them.
+     * one the player controls, or another player's whose ability there any player may activate. The request may name
+     * the cards that pay the ability's costs that name cards ({@link #activateAbilityInternalImpl}); the permanents its
+     * other costs take are chosen as it is activated.
      */
     public void activateAbility(GameData gameData, Player player, ActivationRequest request) {
         if (!(request.source() instanceof ActivationSource.OnBattlefield onBattlefield)) {
             throw new IllegalArgumentException("Not a permanent's ability: " + request.source());
         }
-        if (!request.costPayments().isEmpty()) {
-            throw new IllegalStateException("A permanent's ability chooses its costs as it is activated");
-        }
         Permanent source = gameQueryService.findPermanentById(gameData, onBattlefield.permanentId());
         if (source == null) {
             throw new IllegalStateException("Invalid permanent");
         }
-        activateAbility(gameData, player, source, request.abilityIndex(), request.xValue(), request.targetId(),
-                request.targetZone(), request.targetIds().isEmpty() ? null : request.targetIds(),
-                request.damageAssignments());
+        requireReachableAbility(gameData, player.getId(), source, request.abilityIndex());
+        activateAbilityInternal(gameData, player, -1, source, request);
     }
 
     /**
@@ -1120,7 +1125,21 @@ public class AbilityActivationService {
      */
     public void activateAbility(GameData gameData, Player player, Permanent source, Integer abilityIndex, Integer xValue, UUID targetId, Zone targetZone, List<UUID> targetIds, Map<UUID, Integer> damageAssignments) {
         requireReachableAbility(gameData, player.getId(), source, abilityIndex);
-        activateAbilityInternal(gameData, player, -1, abilityIndex, xValue, targetId, targetZone, null, null, targetIds, damageAssignments, source, null);
+        activateAbilityInternal(gameData, player, -1, source,
+                requestFor(source, abilityIndex, xValue, targetId, targetZone, targetIds, damageAssignments).build());
+    }
+
+    /** A request to activate the ability at {@code abilityIndex} of {@code source}, a permanent, naming no cost payment. */
+    private static ActivationRequest.Builder requestFor(Permanent source, Integer abilityIndex, Integer xValue,
+                                                        UUID targetId, Zone targetZone, List<UUID> targetIds,
+                                                        Map<UUID, Integer> damageAssignments) {
+        return ActivationRequest.from(new ActivationSource.OnBattlefield(source.getId()))
+                .abilityIndex(abilityIndex)
+                .xValue(xValue)
+                .targetId(targetId)
+                .targetZone(targetZone)
+                .targetIds(targetIds)
+                .damageAssignments(damageAssignments);
     }
 
     /**
@@ -1148,18 +1167,23 @@ public class AbilityActivationService {
         }
     }
 
-    /** Activates an activated ability belonging to one of the activating player's emblems. */
-    public void activateEmblemAbility(GameData gameData, Player player, int emblemIndex, Integer abilityIndex,
-                                      Integer xValue, UUID targetId, Zone targetZone, List<UUID> targetIds,
-                                      Map<UUID, Integer> damageAssignments) {
+    /**
+     * Activates the ability {@code request} names of the emblem its {@link ActivationSource.OfEmblem} names, one of the
+     * activating player's emblems.
+     */
+    public void activateEmblemAbility(GameData gameData, Player player, ActivationRequest request) {
+        if (!(request.source() instanceof ActivationSource.OfEmblem ofEmblem)) {
+            throw new IllegalArgumentException("Not an emblem's ability: " + request.source());
+        }
         List<Emblem> ownedEmblems = gameData.emblems.stream()
                 .filter(emblem -> player.getId().equals(emblem.controllerId()))
                 .toList();
+        int emblemIndex = ofEmblem.emblemIndex();
         if (emblemIndex < 0 || emblemIndex >= ownedEmblems.size()) {
             throw new IllegalStateException("Invalid emblem index");
         }
         Emblem emblem = ownedEmblems.get(emblemIndex);
-        int effectiveAbilityIndex = effectiveAbilityIndex(abilityIndex);
+        int effectiveAbilityIndex = request.abilityIndex();
         if (effectiveAbilityIndex < 0 || effectiveAbilityIndex >= emblem.activatedAbilities().size()) {
             throw new IllegalStateException("Emblem has no activated ability at that index");
         }
@@ -1173,8 +1197,7 @@ public class AbilityActivationService {
         Card sourceCopy = emblem.sourceCard().createRuntimeCopy();
         sourceCopy.clearActivatedAbilities();
         emblem.activatedAbilities().forEach(sourceCopy::addActivatedAbility);
-        activateAbilityInternal(gameData, player, -1, effectiveAbilityIndex, xValue, targetId, targetZone,
-                null, null, targetIds, damageAssignments, new Permanent(sourceCopy), null);
+        activateAbilityInternal(gameData, player, -1, new Permanent(sourceCopy), request);
     }
 
     /**
@@ -1249,17 +1272,9 @@ public class AbilityActivationService {
         }
     }
 
-    /** An activation trigger that targets a permanent chooses its target now, as it goes on the stack (CR 603.3d). */
-
     /**
-     * Callback for when a player has chosen which card to discard as an activated ability's discard cost
-     * (e.g. {@link DiscardCardTypeCost}). Resumes the pending ability activation with the chosen card.
-     *
-     * @param gameData  the current game state
-     * @param player    the player who chose the card
-     * @param cardIndex index of the chosen card in the player's hand
-     * @throws IllegalStateException if there is no pending ability activation, the player is not the one
-     *                               who should be choosing, or the card index is invalid
+     * Makes the activation of {@code context}'s ability again once the opponent who chooses its second target has
+     * chosen {@code chosenTargetId}.
      */
     public void handleOpponentChosenTarget(GameData gameData, Player player, UUID chosenTargetId,
                                             PermanentChoiceContext.ActivatedAbilityOpponentTarget context) {
@@ -1273,11 +1288,15 @@ public class AbilityActivationService {
         Player activatingPlayer = new Player(context.activatingPlayerId(),
                 gameData.playerIdToName.get(context.activatingPlayerId()));
         List<UUID> targetIds = List.of(context.firstTargetId(), chosenTargetId);
-        activateAbilityInternal(gameData, activatingPlayer, -1, context.abilityIndex(), context.xValue(),
-                context.firstTargetId(), context.targetZone(), null, null, targetIds, null,
-                sourcePermanent, null, true);
+        activateAbilityInternal(gameData, activatingPlayer, -1, sourcePermanent,
+                requestFor(sourcePermanent, context.abilityIndex(), context.xValue(), context.firstTargetId(),
+                        context.targetZone(), targetIds, null).opponentTargetChosen(true).build());
     }
 
+    /**
+     * Makes the activation of {@code context}'s ability again once the opponent who chooses its only target has
+     * chosen {@code chosenTargetId}.
+     */
     public void handleSoleOpponentChosenTarget(GameData gameData, Player player, UUID chosenTargetId,
                                                 PermanentChoiceContext.ActivatedAbilitySoleOpponentTarget context) {
         if (!player.getId().equals(context.choosingPlayerId())) {
@@ -1289,110 +1308,29 @@ public class AbilityActivationService {
         }
         Player activatingPlayer = new Player(context.activatingPlayerId(),
                 gameData.playerIdToName.get(context.activatingPlayerId()));
-        activateAbilityInternal(gameData, activatingPlayer, -1, context.abilityIndex(), context.xValue(),
-                chosenTargetId, context.targetZone(), null, null, null, null,
-                sourcePermanent, null, true);
+        activateAbilityInternal(gameData, activatingPlayer, -1, sourcePermanent,
+                requestFor(sourcePermanent, context.abilityIndex(), context.xValue(), chosenTargetId,
+                        context.targetZone(), null, null).opponentTargetChosen(true).build());
     }
 
+    /**
+     * Callback for when a player has chosen a card of their hand to pay an activated ability's hand-card cost (e.g.
+     * {@link DiscardCardTypeCost}): the activation {@link GameData#pendingActivation} holds is made again with the card
+     * added, asking for the next one until the cost has all it takes; only then is anything paid.
+     *
+     * @param gameData  the current game state
+     * @param player    the player who chose the card
+     * @param cardIndex index of the chosen card in the player's hand
+     * @throws IllegalStateException if there is no pending ability activation or the player is not the one who
+     *                               should be choosing; an index that isn't an option asks again
+     */
     public void handleActivatedAbilityDiscardCostChosen(GameData gameData, Player player, int cardIndex) {
-        com.github.laxika.magicalvibes.model.PendingInteraction.DiscardCostChoice cardChoice =
-                gameData.interaction.activeInteraction(com.github.laxika.magicalvibes.model.PendingInteraction.DiscardCostChoice.class);
+        PendingInteraction.DiscardCostChoice cardChoice =
+                gameData.interaction.activeInteraction(PendingInteraction.DiscardCostChoice.class);
         if (cardChoice == null || !player.getId().equals(cardChoice.playerId())) {
             throw new IllegalStateException("Not your turn to choose");
         }
-        // An activation from another zone (a graveyard card's Eternalize) asked for its hand card: the pipeline makes
-        // it again with the card chosen, rather than the battlefield re-entry below.
-        if (gameData.pendingActivation != null) {
-            abilityActivationPipeline.answerHandCardCost(gameData, player, cardChoice, cardIndex);
-            return;
-        }
-        if (gameData.pendingAbilityActivation == null) {
-            throw new IllegalStateException("No pending ability activation");
-        }
-        if (cardChoice.validIndices() == null || !cardChoice.validIndices().contains(cardIndex)) {
-            // Invalid index — re-prompt the discard cost choice
-            log.warn("Game {} - {} sent invalid discard cost card index {}, re-prompting", gameData.id, player.getUsername(), cardIndex);
-            interactionHandlerRegistry.requestActiveDecision(gameData);
-            return;
-        }
-
-        PendingAbilityActivation pending = gameData.pendingAbilityActivation;
-        Permanent source = gameQueryService.findPermanentById(gameData, pending.sourcePermanentId());
-        if (source == null) {
-            clearPendingAbilityActivation(gameData);
-            throw new IllegalStateException("Source permanent is no longer on the battlefield");
-        }
-
-        ActivatedAbility ability = resolveAbility(gameData, source, pending.abilityIndex());
-        HandCardCost discardCost = ability.getEffects().stream()
-                .filter(HandCardCost.class::isInstance)
-                .map(HandCardCost.class::cast)
-                .findFirst()
-                .orElseThrow();
-
-        gameData.interaction.clearAwaitingInput();
-        if (pending.remainingDiscards() > 1) {
-            openDiscardCostBatch(gameData, player.getId());
-        }
-        PaidHandCard paid = payDiscardCost(gameData, player, discardCost, cardIndex, pending.xValue(),
-                pending.discardCostRequiredName(), source.getCard());
-        String requiredName = discardCost.sameName()
-                ? (pending.discardCostRequiredName() != null ? pending.discardCostRequiredName() : paid.name())
-                : null;
-        int xForActivation = discardCost.trackManaValue() ? paid.manaValue() : pending.xValue();
-
-        int remaining = pending.remainingDiscards() - 1;
-        if (remaining <= 0) {
-            finishDiscardCostBatch(gameData);
-        }
-        if (remaining > 0) {
-            List<Integer> validDiscardIndices = collectDiscardIndices(
-                    gameData, player.getId(), gameData.playerHands.get(player.getId()), discardCost,
-                    pending.xValue(), requiredName);
-            if (validDiscardIndices.size() < remaining) {
-                closeDiscardCostBatch(gameData);
-                clearPendingAbilityActivation(gameData);
-                throw new IllegalStateException("No valid card to discard for the activation cost");
-            }
-            gameData.pendingAbilityActivation = new PendingAbilityActivation(
-                    pending.sourcePermanentId(),
-                    pending.abilityIndex(),
-                    pending.xValue(),
-                    pending.targetId(),
-                    pending.targetZone(),
-                    pending.discardCostLabel(),
-                    remaining,
-                    requiredName,
-                    pending.targetIds(),
-                    pending.damageAssignments()
-            );
-            String labelText = pending.discardCostLabel() != null ? pending.discardCostLabel() + " " : "";
-            interactionHandlerRegistry.begin(gameData, new PendingInteraction.DiscardCostChoice(
-                    player.getId(), validDiscardIndices,
-                    "Choose a " + labelText + "card to " + discardCost.payVerb() + " as an activation cost ("
-                            + remaining + " remaining)."));
-            return;
-        }
-
-        // The source may be controlled by another player (an "any player may activate" ability such as
-        // Oona's Prowler); re-enter with the already-resolved source rather than an own-battlefield index.
-        // discardCardIndex = -1 signals that all required discards were already paid above.
-        clearPendingAbilityActivation(gameData);
-        activateAbilityInternal(
-                gameData,
-                player,
-                -1,
-                pending.abilityIndex(),
-                xForActivation,
-                pending.targetId(),
-                pending.targetZone(),
-                -1,
-                null,
-                pending.targetIds(),
-                pending.damageAssignments(),
-                source,
-                null
-        );
+        abilityActivationPipeline.answerHandCardCost(gameData, player, cardChoice, cardIndex);
         if (!gameData.interaction.isAwaitingInput()) {
             triggeredAbilityQueueService.beginStackDoorChoices(gameData);
         }
@@ -1422,68 +1360,31 @@ public class AbilityActivationService {
 
         gameData.interaction.clearAwaitingInput();
         gameData.pendingAbilityCounterCostActivation = null;
-        activateAbilityInternal(
-                gameData,
-                player,
-                -1,
-                pending.abilityIndex(),
-                chosenValue,
-                pending.targetId(),
-                pending.targetZone(),
-                null,
-                null,
-                null,
-                null,
-                source,
-                null
-        );
+        activateAbilityInternal(gameData, player, -1, source, requestFor(source, pending.abilityIndex(), chosenValue,
+                pending.targetId(), pending.targetZone(), null, null).build());
     }
 
+    /**
+     * The card at {@code cardIndex} of the player's graveyard, chosen to pay a "exile a card from your graveyard" cost:
+     * the activation {@link GameData#pendingActivation} holds is made again with it.
+     */
     public void handleActivatedAbilityGraveyardExileCostChosen(GameData gameData, Player player, int cardIndex) {
         PendingInteraction.GraveyardExileCostChoice choice =
                 gameData.interaction.activeInteraction(PendingInteraction.GraveyardExileCostChoice.class);
         if (choice == null) {
             throw new IllegalStateException("Not awaiting graveyard exile cost choice");
         }
-
-        if (gameData.pendingAbilityActivation == null) {
-            throw new IllegalStateException("No pending ability activation");
-        }
         if (!choice.validIndices().contains(cardIndex)) {
             throw new IllegalStateException("Invalid graveyard card index");
         }
-
-        UUID playerId = player.getId();
-        List<Card> graveyard = gameData.playerGraveyards.get(playerId);
-        if (graveyard == null || cardIndex < 0 || cardIndex >= graveyard.size()) {
-            throw new IllegalStateException("Invalid graveyard card index");
-        }
-
-        PendingAbilityActivation pending = gameData.pendingAbilityActivation;
-        Permanent source = gameQueryService.findPermanentById(gameData, pending.sourcePermanentId());
-        if (source == null) {
-            clearPendingAbilityActivation(gameData);
-            throw new IllegalStateException("Source permanent is no longer on the battlefield");
-        }
-
-        clearPendingAbilityActivation(gameData);
-        activateAbilityInternal(
-                gameData,
-                player,
-                -1,
-                pending.abilityIndex(),
-                pending.xValue(),
-                pending.targetId(),
-                pending.targetZone(),
-                null,
-                cardIndex,
-                pending.targetIds(),
-                pending.damageAssignments(),
-                source,
-                null
-        );
+        abilityActivationPipeline.answerCost(gameData, player,
+                key -> CostPayment.graveyardCards(key, List.of(cardIndex)));
     }
 
+    /**
+     * The hand cards {@code cardIds}, chosen to be revealed for a hand-reveal cost: checked against the cost, then the
+     * activation {@link GameData#pendingActivation} holds is made again with them, named by their hand indices.
+     */
     public void handleActivatedAbilityRevealCardsChosen(
             GameData gameData, Player player,
             PendingInteraction.RevealAnyNumberOfCardsFromHandChoice choice,
@@ -1506,8 +1407,9 @@ public class AbilityActivationService {
             throw new IllegalStateException("Source permanent is no longer on the battlefield");
         }
         ActivatedAbility ability = resolveAbility(gameData, source, context.abilityIndex());
+        List<Card> hand = gameData.playerHands.getOrDefault(player.getId(), List.of());
         if (ability.getEffects().stream().anyMatch(RevealTwoCardsSharingColorCost.class::isInstance)) {
-            validateColorSharingPairSelection(gameData, gameData.playerHands.get(player.getId()), selectedIds);
+            validateColorSharingPairSelection(gameData, hand, selectedIds);
         } else {
             HandRevealCost handRevealCost = ability.getEffects().stream()
                     .filter(HandRevealCost.class::isInstance)
@@ -1516,14 +1418,17 @@ public class AbilityActivationService {
                     .orElseThrow(() -> new IllegalStateException("Activated ability no longer has the hand reveal cost"));
             validateHandRevealSelection(gameData, player.getId(), handRevealCost, context.xValue(), selectedIds);
         }
-
-        gameData.interaction.clearAwaitingInput();
-        activateAbilityInternal(
-                gameData, player, -1, context.abilityIndex(), context.xValue(), context.targetId(),
-                context.targetZone(), null, null, context.targetIds(), context.damageAssignments(), source,
-                null, null, null, false, selectedIds);
+        List<Integer> indices = selectedIds.stream().map(cardId -> indexOfCard(hand, cardId)).toList();
+        abilityActivationPipeline.answerCost(gameData, player, key -> CostPayment.handCards(key, indices));
     }
 
+    /**
+     * The graveyard cards {@code cardIds}, chosen to pay a graveyard-exile cost: an ability of a card in a graveyard
+     * is made again through the {@link AbilityActivationPipeline}; a permanent's ability has the cards checked against
+     * the cost {@link GameData#pendingActivation} waits on (the prompt stays open when they don't pay it) and is made
+     * again with them, as card ids when they may come from any graveyard, as indices of the player's graveyard
+     * otherwise.
+     */
     public void handleActivatedAbilityGraveyardExileCostChosen(
             GameData gameData, Player player,
             PendingInteraction.ActivatedAbilityGraveyardExileCostChoice choice,
@@ -1557,171 +1462,66 @@ public class AbilityActivationService {
             return;
         }
 
+        PendingActivation pending = AbilityActivationPipeline.pendingActivationOf(gameData, player);
         Permanent source = gameQueryService.findPermanentById(gameData, choice.sourcePermanentId());
         if (source == null) {
-            clearPendingAbilityActivation(gameData);
+            gameData.pendingActivation = null;
+            gameData.interaction.clearAwaitingInput();
             throw new IllegalStateException("Source permanent is no longer on the battlefield");
         }
         ActivatedAbility ability = resolveAbility(gameData, source, choice.abilityIndex());
-        ExileCardsFromGraveyardCost controllerGraveyardCost = ability.getEffects().stream()
-                .filter(ExileCardsFromGraveyardCost.class::isInstance)
-                .map(ExileCardsFromGraveyardCost.class::cast)
-                .filter(ExileCardsFromGraveyardCost::severalFromYourGraveyard)
-                .findFirst()
-                .orElse(null);
-        if (controllerGraveyardCost == null && ability.getEffects().stream()
-                .anyMatch(ForageCost.class::isInstance)) {
-            controllerGraveyardCost = ForageCostHandler.graveyardExile(new ForageCost());
-        }
-        if (controllerGraveyardCost != null) {
-            PendingAbilityActivation pending = gameData.pendingAbilityActivation;
-            if (pending == null
-                    || !source.getId().equals(pending.sourcePermanentId())
-                    || choice.abilityIndex() != pending.abilityIndex()) {
-                throw new IllegalStateException("No pending activated ability");
-            }
-            validateCostObjects(gameData, player.getId(), source.getCard(), source.getId(), controllerGraveyardCost,
-                    pending.xValue(), graveyardCardsById(gameData, player.getId(), selectedIds));
-            clearPendingAbilityActivation(gameData);
-            activateAbilityInternal(
-                    gameData,
-                    player,
-                    -1,
-                    pending.abilityIndex(),
-                    pending.xValue(),
-                    pending.targetId(),
-                    pending.targetZone(),
-                    null,
-                    null,
-                    pending.targetIds(),
-                    pending.damageAssignments(),
-                    source,
-                    null,
-                    selectedIds,
-                    null,
-                    false
-            );
-            return;
-        }
-        ExileCardsFromGraveyardCost exactCost = ability.getEffects().stream()
-                .filter(ExileCardsFromGraveyardCost.class::isInstance)
-                .map(ExileCardsFromGraveyardCost.class::cast)
-                .filter(ExileCardsFromGraveyardCost::fromSingleGraveyard)
-                .findFirst()
-                .orElse(null);
-        if (exactCost != null) {
-            validateCostObjects(gameData, player.getId(), source.getCard(), source.getId(), exactCost, 0,
-                    graveyardCardsById(gameData, null, selectedIds));
-            gameData.interaction.clearAwaitingInput();
-            activateAbilityInternal(
-                    gameData,
-                    player,
-                    -1,
-                    choice.abilityIndex(),
-                    choice.minimumCards(),
-                    choice.targetId(),
-                    choice.targetZone(),
-                    null,
-                    null,
-                    null,
-                    null,
-                    source,
-                    null,
-                    selectedIds,
-                    null,
-                    false
-            );
-            return;
-        }
-
-        ExileCardsFromGraveyardCost cost = ability.getEffects().stream()
-                .filter(ExileCardsFromGraveyardCost.class::isInstance)
-                .map(ExileCardsFromGraveyardCost.class::cast)
-                .filter(ExileCardsFromGraveyardCost::xForm)
-                .findFirst()
-                .orElse(null);
-
-        CollectEvidenceCost collectEvidenceCost = ability.getEffects().stream()
-                .filter(CollectEvidenceCost.class::isInstance)
-                .map(CollectEvidenceCost.class::cast)
-                .findFirst()
-                .orElse(null);
-        if (collectEvidenceCost != null) {
-            UUID playerId = player.getId();
-            List<Card> graveyard = gameData.playerGraveyards.get(playerId);
-            validateCostObjects(gameData, playerId, source.getCard(), source.getId(), collectEvidenceCost,
-                    collectEvidenceCost.minimumManaValue(), graveyardCardsById(gameData, playerId, selectedIds));
-            List<Integer> selectedIndices = selectedIds.stream()
-                    .map(cardId -> indexOfCard(graveyard, cardId))
-                    .toList();
-            gameData.interaction.clearAwaitingInput();
-            activateAbilityInternal(
-                    gameData,
-                    player,
-                    -1,
-                    choice.abilityIndex(),
-                    0,
-                    choice.targetId(),
-                    choice.targetZone(),
-                    null,
-                    null,
-                    null,
-                    null,
-                    source,
-                    selectedIndices,
-                    null
-            );
-            return;
-        }
-
-        if (cost == null) {
-            throw new IllegalStateException("Activated ability no longer has the graveyard exile cost");
-        }
-
         UUID playerId = player.getId();
-        List<Card> graveyard = gameData.playerGraveyards.get(playerId);
-        if (graveyard == null && !selectedIds.isEmpty()) {
-            throw new IllegalStateException("Selected graveyard cards are no longer available");
-        }
-        List<Integer> validIndices = collectGraveyardIndicesForType(graveyard, cost.requiredType(), null, null);
-        Set<Integer> validIndexSet = new HashSet<>(validIndices);
-        List<Card> selectedCards = new ArrayList<>();
-        List<Integer> selectedIndices = new ArrayList<>();
-        for (UUID cardId : selectedIds) {
-            int index = -1;
-            for (int i = 0; i < graveyard.size(); i++) {
-                if (graveyard.get(i).getId().equals(cardId)) {
-                    index = i;
-                    break;
-                }
+        int xValue = pending.request().x();
+        CardEffect cost = costAt(ability.getEffects(), pending.costKey());
+        switch (cost) {
+            case ForageCost forage -> validateCostObjects(gameData, playerId, source.getCard(), source.getId(),
+                    ForageCostHandler.graveyardExile(forage), xValue,
+                    graveyardCardsById(gameData, playerId, selectedIds));
+            case ExileCardsFromGraveyardCost exile when exile.severalFromYourGraveyard() ->
+                    validateCostObjects(gameData, playerId, source.getCard(), source.getId(), exile, xValue,
+                            graveyardCardsById(gameData, playerId, selectedIds));
+            case ExileCardsFromGraveyardCost exile when exile.fromSingleGraveyard() ->
+                    validateCostObjects(gameData, playerId, source.getCard(), source.getId(), exile, xValue,
+                            graveyardCardsById(gameData, null, selectedIds));
+            case CollectEvidenceCost evidence -> {
+                validateCostObjects(gameData, playerId, source.getCard(), source.getId(), evidence,
+                        evidence.minimumManaValue(), graveyardCardsById(gameData, playerId, selectedIds));
+                answerWithGraveyardIndices(gameData, player, selectedIds, null);
+                return;
             }
-            if (index < 0 || !validIndexSet.contains(index)) {
-                throw new IllegalStateException("Selected card is no longer a valid graveyard exile cost");
+            case ExileCardsFromGraveyardCost exile when exile.xForm() -> {
+                answerWithGraveyardIndices(gameData, player, selectedIds, exile);
+                return;
             }
-            selectedIndices.add(index);
-            selectedCards.add(graveyard.get(index));
+            default -> throw new IllegalStateException("Activated ability no longer has the graveyard exile cost");
         }
-
-        gameData.interaction.clearAwaitingInput();
-
-        activateAbilityInternal(
-                gameData,
-                player,
-                -1,
-                choice.abilityIndex(),
-                selectedCards.size(),
-                choice.targetId(),
-                choice.targetZone(),
-                null,
-                null,
-                null,
-                null,
-                source,
-                selectedIndices,
-                null
-        );
+        abilityActivationPipeline.answerCost(gameData, player, key -> CostPayment.cardIds(key, selectedIds));
     }
 
+    /**
+     * Makes the activation {@link GameData#pendingActivation} holds again with the cards {@code cardIds} of the
+     * player's graveyard named by their indices there, each a card {@code xCost} may exile when it is given.
+     */
+    private void answerWithGraveyardIndices(GameData gameData, Player player, List<UUID> cardIds,
+                                            ExileCardsFromGraveyardCost xCost) {
+        List<Card> graveyard = gameData.playerGraveyards.getOrDefault(player.getId(), List.of());
+        Set<Integer> valid = xCost == null ? null
+                : new HashSet<>(collectGraveyardIndicesForType(graveyard, xCost.requiredType(), null, null));
+        List<Integer> indices = new ArrayList<>();
+        for (UUID cardId : cardIds) {
+            int index = indexOfCard(graveyard, cardId);
+            if (index < 0 || (valid != null && !valid.contains(index))) {
+                throw new IllegalStateException("Selected card is no longer a valid graveyard exile cost");
+            }
+            indices.add(index);
+        }
+        abilityActivationPipeline.answerCost(gameData, player, key -> CostPayment.graveyardCards(key, indices));
+    }
+
+    /**
+     * The graveyard cards {@code cardIds}, chosen to be put on the bottom of the library as a cost: checked against
+     * the cost, then the activation {@link GameData#pendingActivation} holds is made again with them.
+     */
     public void handleActivatedAbilityGraveyardLibraryCostChosen(
             GameData gameData, Player player,
             PendingInteraction.ActivatedAbilityGraveyardLibraryCostChoice choice,
@@ -1745,7 +1545,8 @@ public class AbilityActivationService {
 
         Permanent source = gameQueryService.findPermanentById(gameData, choice.sourcePermanentId());
         if (source == null) {
-            clearPendingAbilityActivation(gameData);
+            gameData.pendingActivation = null;
+            gameData.interaction.clearAwaitingInput();
             throw new IllegalStateException("Source permanent is no longer on the battlefield");
         }
         ActivatedAbility ability = resolveAbility(gameData, source, choice.abilityIndex());
@@ -1757,31 +1558,13 @@ public class AbilityActivationService {
                         "Activated ability no longer has the graveyard library cost"));
         validateCostObjects(gameData, player.getId(), source.getCard(), source.getId(), cost, choice.xValue(),
                 graveyardCardsById(gameData, player.getId(), selectedIds));
-
-        gameData.interaction.clearAwaitingInput();
-        activateAbilityInternal(
-                gameData,
-                player,
-                -1,
-                choice.abilityIndex(),
-                choice.xValue(),
-                choice.targetId(),
-                choice.targetZone(),
-                null,
-                null,
-                null,
-                null,
-                source,
-                null,
-                null,
-                null,
-                false,
-                null,
-                null,
-                selectedIds
-        );
+        abilityActivationPipeline.answerCost(gameData, player, key -> CostPayment.cardIds(key, selectedIds));
     }
 
+    /**
+     * The spell {@code cardId}, chosen to be exiled from the stack as a cost: the activation
+     * {@link GameData#pendingActivation} holds is made again with it.
+     */
     public void handleActivatedAbilityExileInstantOrSorcerySpellCostChosen(
             GameData gameData, Player player,
             PendingInteraction.ExileInstantOrSorcerySpellCostChoice choice, UUID cardId) {
@@ -1800,30 +1583,13 @@ public class AbilityActivationService {
                     ? "Invalid spell choice"
                     : "Invalid instant or sorcery spell choice");
         }
-        Permanent source = gameQueryService.findPermanentById(gameData, choice.sourcePermanentId());
-        if (source == null) {
-            gameData.interaction.clearAwaitingInput();
-            throw new IllegalStateException("Source permanent is no longer on the battlefield");
-        }
-
-        gameData.interaction.clearAwaitingInput();
-        activateAbilityInternal(
-                gameData,
-                player,
-                -1,
-                choice.abilityIndex(),
-                choice.xValue(),
-                choice.targetId(),
-                choice.targetZone(),
-                null,
-                null,
-                null,
-                null,
-                source,
-                cardId
-        );
+        abilityActivationPipeline.answerCost(gameData, player, key -> CostPayment.card(key, cardId));
     }
 
+    /**
+     * The card {@code cardId}, exiled with the source and chosen to be put into its owner's graveyard as a cost: the
+     * activation {@link GameData#pendingActivation} holds is made again with it.
+     */
     public void handlePutCardExiledWithSourceIntoGraveyardCostChosen(
             GameData gameData, Player player,
             PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice choice, UUID cardId) {
@@ -1839,35 +1605,13 @@ public class AbilityActivationService {
         if (!choice.validCardIds().contains(cardId)) {
             throw new IllegalStateException("Invalid exiled-card cost choice");
         }
-        Permanent source = gameQueryService.findPermanentById(gameData, choice.sourcePermanentId());
-        if (source == null) {
-            gameData.interaction.clearAwaitingInput();
-            throw new IllegalStateException("Source permanent is no longer on the battlefield");
-        }
-
-        gameData.interaction.clearAwaitingInput();
-        activateAbilityInternal(
-                gameData,
-                player,
-                -1,
-                choice.abilityIndex(),
-                choice.xValue(),
-                choice.targetId(),
-                choice.targetZone(),
-                null,
-                null,
-                choice.targetIds(),
-                choice.damageAssignments(),
-                source,
-                null,
-                null,
-                null,
-                false,
-                null,
-                cardId
-        );
+        abilityActivationPipeline.answerCost(gameData, player, key -> CostPayment.card(key, cardId));
     }
 
+    /**
+     * The card {@code cardId}, an exiled card an opponent owns chosen to be put into its owner's graveyard as a cost:
+     * the activation {@link GameData#pendingActivation} holds is made again with it.
+     */
     public void handlePutOpponentOwnedExiledCardIntoGraveyardCostChosen(
             GameData gameData, Player player,
             PendingInteraction.PutOpponentOwnedExiledCardIntoGraveyardCostChoice choice, UUID cardId) {
@@ -1883,126 +1627,19 @@ public class AbilityActivationService {
         if (!choice.validCardIds().contains(cardId)) {
             throw new IllegalStateException("Invalid exiled-card cost choice");
         }
-        Permanent source = gameQueryService.findPermanentById(gameData, choice.sourcePermanentId());
-        if (source == null) {
-            gameData.interaction.clearAwaitingInput();
-            throw new IllegalStateException("Source permanent is no longer on the battlefield");
-        }
-
-        gameData.interaction.clearAwaitingInput();
-        activateAbilityInternal(
-                gameData,
-                player,
-                -1,
-                choice.abilityIndex(),
-                choice.xValue(),
-                choice.targetId(),
-                choice.targetZone(),
-                null,
-                null,
-                choice.targetIds(),
-                choice.damageAssignments(),
-                source,
-                null,
-                null,
-                null,
-                false,
-                null,
-                cardId
-        );
+        abilityActivationPipeline.answerCost(gameData, player, key -> CostPayment.card(key, cardId));
     }
 
-    private void activateAbilityInternal(GameData gameData, Player player, int permanentIndex, Integer abilityIndex, Integer xValue,
-                                         UUID targetId, Zone targetZone, Integer discardCardIndex, Integer exileGraveyardCardIndex,
-                                         List<UUID> targetIds, Map<UUID, Integer> damageAssignments, Permanent preResolvedSource,
-                                         UUID exileInstantOrSorcerySpellCardId) {
-        activateAbilityInternal(gameData, player, permanentIndex, abilityIndex, xValue, targetId, targetZone,
-                discardCardIndex, exileGraveyardCardIndex, targetIds, damageAssignments, preResolvedSource,
-                null, exileInstantOrSorcerySpellCardId, false);
-    }
-
-    private void activateAbilityInternal(GameData gameData, Player player, int permanentIndex, Integer abilityIndex, Integer xValue,
-                                         UUID targetId, Zone targetZone, Integer discardCardIndex, Integer exileGraveyardCardIndex,
-                                         List<UUID> targetIds, Map<UUID, Integer> damageAssignments, Permanent preResolvedSource,
-                                         UUID exileInstantOrSorcerySpellCardId, boolean opponentTargetAlreadyChosen) {
-        activateAbilityInternal(gameData, player, permanentIndex, abilityIndex, xValue, targetId, targetZone,
-                discardCardIndex, exileGraveyardCardIndex, targetIds, damageAssignments, preResolvedSource,
-                null, null, exileInstantOrSorcerySpellCardId, opponentTargetAlreadyChosen);
-    }
-
-    private void activateAbilityInternal(GameData gameData, Player player, int permanentIndex, Integer abilityIndex, Integer xValue,
-                                         UUID targetId, Zone targetZone, Integer discardCardIndex, Integer exileGraveyardCardIndex,
-                                         List<UUID> targetIds, Map<UUID, Integer> damageAssignments, Permanent preResolvedSource,
-                                         List<Integer> exileXGraveyardCardIndices,
-                                         UUID exileInstantOrSorcerySpellCardId) {
-        activateAbilityInternal(gameData, player, permanentIndex, abilityIndex, xValue, targetId, targetZone,
-                discardCardIndex, exileGraveyardCardIndex, targetIds, damageAssignments, preResolvedSource,
-                exileXGraveyardCardIndices, null, exileInstantOrSorcerySpellCardId, false);
-    }
-
-    private void activateAbilityInternal(GameData gameData, Player player, int permanentIndex, Integer abilityIndex, Integer xValue,
-                                         UUID targetId, Zone targetZone, Integer discardCardIndex, Integer exileGraveyardCardIndex,
-                                         List<UUID> targetIds, Map<UUID, Integer> damageAssignments, Permanent preResolvedSource,
-                                         List<Integer> exileXGraveyardCardIndices,
-                                         UUID exileInstantOrSorcerySpellCardId, boolean opponentTargetAlreadyChosen) {
-        activateAbilityInternal(gameData, player, permanentIndex, abilityIndex, xValue, targetId, targetZone,
-                discardCardIndex, exileGraveyardCardIndex, targetIds, damageAssignments, preResolvedSource,
-                exileXGraveyardCardIndices, null, exileInstantOrSorcerySpellCardId, opponentTargetAlreadyChosen);
-    }
-
-    private void activateAbilityInternal(GameData gameData, Player player, int permanentIndex, Integer abilityIndex, Integer xValue,
-                                         UUID targetId, Zone targetZone, Integer discardCardIndex, Integer exileGraveyardCardIndex,
-                                         List<UUID> targetIds, Map<UUID, Integer> damageAssignments, Permanent preResolvedSource,
-                                         List<Integer> exileXGraveyardCardIndices,
-                                         List<UUID> exileAnyGraveyardCardIds,
-                                         UUID exileInstantOrSorcerySpellCardId, boolean opponentTargetAlreadyChosen) {
-        activateAbilityInternal(gameData, player, permanentIndex, abilityIndex, xValue, targetId, targetZone,
-                discardCardIndex, exileGraveyardCardIndex, targetIds, damageAssignments, preResolvedSource,
-                exileXGraveyardCardIndices, exileAnyGraveyardCardIds, exileInstantOrSorcerySpellCardId,
-                opponentTargetAlreadyChosen, null);
-    }
-
-    private void activateAbilityInternal(GameData gameData, Player player, int permanentIndex, Integer abilityIndex, Integer xValue,
-                                         UUID targetId, Zone targetZone, Integer discardCardIndex, Integer exileGraveyardCardIndex,
-                                         List<UUID> targetIds, Map<UUID, Integer> damageAssignments, Permanent preResolvedSource,
-                                         List<Integer> exileXGraveyardCardIndices,
-                                         List<UUID> exileAnyGraveyardCardIds,
-                                         UUID exileInstantOrSorcerySpellCardId, boolean opponentTargetAlreadyChosen,
-                                         List<UUID> revealedHandCardIds) {
-        activateAbilityInternal(gameData, player, permanentIndex, abilityIndex, xValue, targetId, targetZone,
-                discardCardIndex, exileGraveyardCardIndex, targetIds, damageAssignments, preResolvedSource,
-                exileXGraveyardCardIndices, exileAnyGraveyardCardIds, exileInstantOrSorcerySpellCardId,
-                opponentTargetAlreadyChosen, revealedHandCardIds, null);
-    }
-
-    private void activateAbilityInternal(GameData gameData, Player player, int permanentIndex, Integer abilityIndex, Integer xValue,
-                                         UUID targetId, Zone targetZone, Integer discardCardIndex, Integer exileGraveyardCardIndex,
-                                         List<UUID> targetIds, Map<UUID, Integer> damageAssignments, Permanent preResolvedSource,
-                                         List<Integer> exileXGraveyardCardIndices,
-                                         List<UUID> exileAnyGraveyardCardIds,
-                                         UUID exileInstantOrSorcerySpellCardId, boolean opponentTargetAlreadyChosen,
-                                         List<UUID> revealedHandCardIds, UUID putExiledCardIntoGraveyardCardId) {
-        activateAbilityInternal(gameData, player, permanentIndex, abilityIndex, xValue, targetId, targetZone,
-                discardCardIndex, exileGraveyardCardIndex, targetIds, damageAssignments, preResolvedSource,
-                exileXGraveyardCardIndices, exileAnyGraveyardCardIds, exileInstantOrSorcerySpellCardId,
-                opponentTargetAlreadyChosen, revealedHandCardIds, putExiledCardIntoGraveyardCardId, null);
-    }
-
-    private void activateAbilityInternal(GameData gameData, Player player, int permanentIndex, Integer abilityIndex, Integer xValue,
-                                         UUID targetId, Zone targetZone, Integer discardCardIndex, Integer exileGraveyardCardIndex,
-                                         List<UUID> targetIds, Map<UUID, Integer> damageAssignments, Permanent preResolvedSource,
-                                         List<Integer> exileXGraveyardCardIndices,
-                                         List<UUID> exileAnyGraveyardCardIds,
-                                         UUID exileInstantOrSorcerySpellCardId, boolean opponentTargetAlreadyChosen,
-                                         List<UUID> revealedHandCardIds, UUID putExiledCardIntoGraveyardCardId,
-                                         List<UUID> putBottomLibraryCardIds) {
+    /**
+     * Activates the ability {@code request} names of {@code source}, a permanent (or the stand-in of an emblem);
+     * {@code permanentIndex} is its index on the battlefield the client named it on, or -1 when it was named by id.
+     * Whatever cost sacrifices it chose are dropped when the activation fails.
+     */
+    private void activateAbilityInternal(GameData gameData, Player player, int permanentIndex, Permanent source,
+                                         ActivationRequest request) {
         int pendingCostSacrificesBefore = gameData.pendingActivationCostSacrificeIds.size();
         try {
-            activateAbilityInternalImpl(gameData, player, permanentIndex, abilityIndex, xValue, targetId, targetZone,
-                    discardCardIndex, exileGraveyardCardIndex, targetIds, damageAssignments, preResolvedSource,
-                    exileXGraveyardCardIndices, exileAnyGraveyardCardIds,
-                    exileInstantOrSorcerySpellCardId, opponentTargetAlreadyChosen, revealedHandCardIds,
-                    putExiledCardIntoGraveyardCardId, putBottomLibraryCardIds);
+            activateAbilityInternalImpl(gameData, player, permanentIndex, source, request);
         } catch (RuntimeException e) {
             // A failed activation sacrifices nothing it had chosen.
             List<UUID> pending = gameData.pendingActivationCostSacrificeIds;
@@ -2011,12 +1648,6 @@ public class AbilityActivationService {
             }
             throw e;
         }
-    }
-
-    /** The card at {@code index} in {@code playerId}'s graveyard, or {@code null} when there is none. */
-    private static Card graveyardCard(GameData gameData, UUID playerId, int index) {
-        List<Card> graveyard = gameData.playerGraveyards.get(playerId);
-        return graveyard != null && index >= 0 && index < graveyard.size() ? graveyard.get(index) : null;
     }
 
     /** What an activation that has paid or logged nothing yet leaves unchanged: its log, mana pool, life and stack. */
@@ -2028,23 +1659,18 @@ public class AbilityActivationService {
         }
     }
 
-    private static <T> List<T> copyOrNull(List<T> list) {
-        return list == null ? null : List.copyOf(list);
-    }
-
     /**
      * CR 601.2h, CR 602.2b and CR 616.1: before an activation pays its mana cost, when its Phyrexian symbols would be
      * paid with life ({@link ManaCost#payPhyrexianManaAuto} on a copy of the pool; paying life is losing it, CR 119.4),
      * asks the death replacement questions of the Lich's Duel Mastery that payment would sacrifice instead. When one is
-     * asked, the activation stops before anything is paid and {@code replay} is stored; it is activated again once
-     * every answer is in ({@link #activateAgainAfterLifeCostAnswers}), and the life payment's sacrifice consumes the
-     * answers.
+     * asked, the activation stops before anything is paid and {@code replay} is stored; it is activated again with the
+     * same request once every answer is in, and the life payment's sacrifice consumes the answers.
      *
      * @return {@code true} when the activation stopped to ask
      */
     private boolean askPhyrexianLifeFirst(GameData gameData, UUID playerId, ManaPaidFor paidFor, ManaCost cost,
                                           int xValue, int additionalGenericCost,
-                                          GameData.ActivationRequestReplay replay) {
+                                          GameData.ActivationReplay replay) {
         ManaCost payable = gameQueryService.canPayBlackManaWithLife(gameData, playerId)
                 ? cost.withBlackManaAsPhyrexian() : cost;
         ManaPool pool = gameData.playerManaPools.get(playerId);
@@ -2068,44 +1694,32 @@ public class AbilityActivationService {
     }
 
     /**
-     * Activates again the ability {@link #askPhyrexianLifeFirst} stopped, with the same request, once every death
-     * replacement it asked about is chosen.
+     * Activates the ability {@code request} names of {@code permanent}. The cards its costs that name cards take are
+     * those the request names under {@link CostKey#ability(int)} at the cost's position among the ability's costs: a
+     * hand-card cost's hand indices (chosen one at a time, every card chosen before any is paid), graveyard-exile costs'
+     * graveyard indices (one card, X cards, collected evidence) or card ids (several cards of your graveyard or of a
+     * single graveyard, forage's three cards), the card ids of graveyard cards put on the bottom of the library, of the
+     * spell exiled from the stack and of the exiled card put into a graveyard, and the hand indices of revealed cards.
+     * A cost whose cards the request doesn't name yet is asked for: the request waits in
+     * {@link GameData#pendingActivation} and the answer makes it again with them, through the
+     * {@link AbilityActivationPipeline}. Every such cost is chosen and checked before any cost is paid (CR 601.2h via
+     * 602.2b).
      */
-    public void activateAgainAfterLifeCostAnswers(GameData gameData, GameData.ActivationRequestReplay replay) {
-        Permanent source = gameQueryService.findPermanentById(gameData, replay.permanentId());
-        if (source == null) {
-            throw new IllegalStateException("The activated permanent left the battlefield");
-        }
-        activateAbilityInternal(gameData, replay.player(), replay.permanentIndex(), replay.abilityIndex(),
-                replay.xValue(), replay.targetId(), replay.targetZone(), replay.discardCardIndex(),
-                replay.exileGraveyardCardIndex(), replay.targetIds(), replay.damageAssignments(),
-                replay.preResolvedSource() ? source : null, replay.exileXGraveyardCardIndices(),
-                replay.exileAnyGraveyardCardIds(), replay.exileInstantOrSorcerySpellCardId(),
-                replay.opponentTargetAlreadyChosen(), replay.revealedHandCardIds(),
-                replay.putExiledCardIntoGraveyardCardId(), replay.putBottomLibraryCardIds());
-    }
-
-    private void activateAbilityInternalImpl(GameData gameData, Player player, int permanentIndex, Integer abilityIndex, Integer xValue,
-                                         UUID targetId, Zone targetZone, Integer discardCardIndex, Integer exileGraveyardCardIndex,
-                                         List<UUID> targetIds, Map<UUID, Integer> damageAssignments, Permanent preResolvedSource,
-                                         List<Integer> exileXGraveyardCardIndices,
-                                         List<UUID> exileAnyGraveyardCardIds,
-                                         UUID exileInstantOrSorcerySpellCardId, boolean opponentTargetAlreadyChosen,
-                                         List<UUID> revealedHandCardIds,
-                                         UUID putExiledCardIntoGraveyardCardId,
-                                         List<UUID> putBottomLibraryCardIds) {
+    private void activateAbilityInternalImpl(GameData gameData, Player player, int permanentIndex,
+                                             Permanent permanent, ActivationRequest request) {
+        Integer abilityIndex = request.abilityIndex();
+        Integer xValue = request.xValue();
+        UUID targetId = request.targetId();
+        Zone targetZone = request.targetZone();
+        List<UUID> targetIds = request.targetIds().isEmpty() ? null : request.targetIds();
+        Map<UUID, Integer> damageAssignments = request.damageAssignments();
+        boolean opponentTargetAlreadyChosen = request.opponentTargetChosen();
         int effectiveXValue = xValue != null ? xValue : 0;
         gameData.activationLifePaid = 0;
         gameData.trackingActivationLifePaid = true;
 
         UUID playerId = player.getId();
         ActivationStartState activationStart = ActivationStartState.of(gameData, playerId);
-        Permanent permanent = preResolvedSource != null
-                ? preResolvedSource
-                : resolveActivationSource(gameData, playerId, permanentIndex, abilityIndex);
-        if (permanent == null) {
-            throw new IllegalStateException("Invalid permanent index");
-        }
         List<ActivatedAbility> abilities = getEffectiveActivatedAbilities(gameData, permanent);
         if (abilities.isEmpty()) {
             throw new IllegalStateException("Permanent has no activated ability");
@@ -2118,6 +1732,12 @@ public class AbilityActivationService {
             throw new IllegalStateException("X must equal the number of counters on the source");
         }
         List<CardEffect> abilityEffects = ability.getEffects();
+        requireCardCostPayments(request, abilityEffects);
+        Integer costChosenX = costChosenXValue(gameData, playerId, request, abilityEffects, effectiveXValue);
+        if (costChosenX != null) {
+            xValue = costChosenX;
+            effectiveXValue = costChosenX;
+        }
         if (ability.isActivatableOnlyByGrantingPlayer()
                 && !playerId.equals(ability.getGrantingPlayerId())) {
             throw new IllegalStateException("Only the player who created this effect may end it");
@@ -2201,11 +1821,8 @@ public class AbilityActivationService {
         // All state-based legality checks, shared with the AI's dry-run query. Nothing is mutated
         // until every check (including targeting below) has passed, so an illegal activation
         // rewinds cleanly with no cost paid (CR 602.2b/601.2c).
-        // discardCardIndex < 0 means the interactive path already paid all required discards — skip
-        // the discard-hand check so the re-entry does not fail after the cards left the hand.
         validateActivationLegality(gameData, playerId, permanent, ability, effectiveIndex, effectiveXValue,
                 gameData.playerManaPools.get(playerId), additionalGenericCost,
-                discardCardIndex != null && discardCardIndex < 0,
                 tapCreaturesForManaCost == null ? null : creatureManaPaymentIds);
 
         if (ability.getOpponentChosenTargetIndex() >= 0 && !opponentTargetAlreadyChosen) {
@@ -2232,13 +1849,13 @@ public class AbilityActivationService {
             Boolean sacrificeFood = gameData.pendingAbilityActivation != null
                     && permanent.getId().equals(gameData.pendingAbilityActivation.sourcePermanentId())
                     ? gameData.pendingAbilityActivation.forageSacrificeFood() : null;
-            if (exileAnyGraveyardCardIds != null) {
+            if (!request.payment(costKey(abilityEffects, forageCost)).cardIds().isEmpty()) {
                 sacrificeFood = false;
             }
             if (sacrificeFood == null && hasFood && hasGraveyardCards) {
                 PendingAbilityActivation pending = new PendingAbilityActivation(
                         permanent.getId(), effectiveIndex, effectiveXValue, targetId, targetZone,
-                        null, 0, null, targetIds, damageAssignments);
+                        targetIds, damageAssignments, null);
                 interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
                         playerId, permanent.getId(), null,
                         new ChoiceContext.ActivatedAbilityForageCostChoice(playerId, pending),
@@ -2405,18 +2022,20 @@ public class AbilityActivationService {
                 .filter(ExileCardsFromGraveyardCost::severalFromYourGraveyard)
                 .findFirst()
                 .orElse(null);
+        List<UUID> severalGraveyardCardIds = null;
         if (exileNFromControllerGraveyardCost != null) {
+            CostKey severalKey = costKey(abilityEffects, exileNFromControllerGraveyardCost);
+            severalGraveyardCardIds = namedCardIds(request, severalKey);
             List<Card> validCards = costGraveyardCandidates(gameData, playerId, permanent.getCard(),
                     permanent.getId(), exileNFromControllerGraveyardCost, effectiveXValue);
             if (validCards.size() < exileNFromControllerGraveyardCost.count()) {
                 throw new IllegalStateException("Not enough matching cards in graveyard to exile");
             }
-            if (exileAnyGraveyardCardIds == null
+            if (severalGraveyardCardIds == null
                     && validCards.size() > exileNFromControllerGraveyardCost.count()) {
-                gameData.pendingAbilityActivation = new PendingAbilityActivation(
-                        permanent.getId(), effectiveIndex, effectiveXValue, targetId, targetZone,
-                        null, 0, null, targetIds, damageAssignments);
-                interactionHandlerRegistry.begin(gameData,
+                // A forage choice of its graveyard cards is the cards' payment from here on.
+                gameData.pendingAbilityActivation = null;
+                askForCost(gameData, playerId, request, severalKey,
                         new PendingInteraction.ActivatedAbilityGraveyardExileCostChoice(
                                 playerId,
                                 permanent.getId(),
@@ -2431,10 +2050,10 @@ public class AbilityActivationService {
                                 false));
                 return;
             }
-            if (exileAnyGraveyardCardIds != null) {
+            if (severalGraveyardCardIds != null) {
                 validateCostObjects(gameData, playerId, permanent.getCard(), permanent.getId(),
                         exileNFromControllerGraveyardCost, effectiveXValue,
-                        graveyardCardsById(gameData, playerId, exileAnyGraveyardCardIds));
+                        graveyardCardsById(gameData, playerId, severalGraveyardCardIds));
             }
         }
 
@@ -2444,14 +2063,17 @@ public class AbilityActivationService {
                 .filter(ExileCardsFromGraveyardCost::fromSingleGraveyard)
                 .findFirst()
                 .orElse(null);
+        List<UUID> singleGraveyardCardIds = null;
         if (exileNFromSingleGraveyardCost != null) {
-            if (exileAnyGraveyardCardIds == null) {
+            CostKey singleKey = costKey(abilityEffects, exileNFromSingleGraveyardCost);
+            singleGraveyardCardIds = namedCardIds(request, singleKey);
+            if (singleGraveyardCardIds == null) {
                 List<Card> validCards = costGraveyardCandidates(gameData, playerId, permanent.getCard(),
                         permanent.getId(), exileNFromSingleGraveyardCost, effectiveXValue);
                 if (validCards.isEmpty()) {
                     throw new IllegalStateException("Not enough matching cards in a single graveyard to exile");
                 }
-                interactionHandlerRegistry.begin(gameData,
+                askForCost(gameData, playerId, request, singleKey,
                         new PendingInteraction.ActivatedAbilityGraveyardExileCostChoice(
                                 playerId,
                                 permanent.getId(),
@@ -2471,7 +2093,7 @@ public class AbilityActivationService {
             }
             validateCostObjects(gameData, playerId, permanent.getCard(), permanent.getId(),
                     exileNFromSingleGraveyardCost, effectiveXValue,
-                    graveyardCardsById(gameData, null, exileAnyGraveyardCardIds));
+                    graveyardCardsById(gameData, null, singleGraveyardCardIds));
         }
 
         PutCardsFromGraveyardOnBottomOfLibraryCost putBottomLibraryCost = abilityEffects.stream()
@@ -2479,9 +2101,11 @@ public class AbilityActivationService {
                 .map(PutCardsFromGraveyardOnBottomOfLibraryCost.class::cast)
                 .findFirst()
                 .orElse(null);
+        List<UUID> putBottomLibraryCardIds = putBottomLibraryCost == null ? null
+                : namedCardIds(request, costKey(abilityEffects, putBottomLibraryCost));
         if (putBottomLibraryCost != null && putBottomLibraryCardIds == null) {
             List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, List.of());
-            interactionHandlerRegistry.begin(gameData,
+            askForCost(gameData, playerId, request, costKey(abilityEffects, putBottomLibraryCost),
                     new PendingInteraction.ActivatedAbilityGraveyardLibraryCostChoice(
                             playerId,
                             permanent.getId(),
@@ -2513,14 +2137,18 @@ public class AbilityActivationService {
                 .filter(ExileCardsFromGraveyardCost::xForm)
                 .findFirst()
                 .orElse(null);
+        List<Integer> exileXGraveyardCardIndices = null;
         if (exileXGraveyardCost != null) {
+            CostKey exileXKey = costKey(abilityEffects, exileXGraveyardCost);
+            exileXGraveyardCardIndices = request.names(exileXKey)
+                    ? request.payment(exileXKey).graveyardCardIndices() : null;
             if (exileXGraveyardCardIndices == null) {
                 List<Card> graveyard = gameData.playerGraveyards.get(playerId);
                 List<Integer> validIndices = collectGraveyardIndicesForType(
                         graveyard, exileXGraveyardCost.requiredType(), null, null);
                 if (!validIndices.isEmpty()) {
                     List<Card> validCards = validIndices.stream().map(graveyard::get).toList();
-                    interactionHandlerRegistry.begin(gameData,
+                    askForCost(gameData, playerId, request, exileXKey,
                             new PendingInteraction.ActivatedAbilityGraveyardExileCostChoice(
                                     playerId,
                                     permanent.getId(),
@@ -2547,7 +2175,13 @@ public class AbilityActivationService {
                 .map(CollectEvidenceCost.class::cast)
                 .findFirst()
                 .orElse(null);
-        if (collectEvidenceCost != null && exileXGraveyardCardIndices == null) {
+        List<Integer> evidenceGraveyardCardIndices = null;
+        if (collectEvidenceCost != null) {
+            CostKey evidenceKey = costKey(abilityEffects, collectEvidenceCost);
+            evidenceGraveyardCardIndices = request.names(evidenceKey)
+                    ? request.payment(evidenceKey).graveyardCardIndices() : null;
+        }
+        if (collectEvidenceCost != null && evidenceGraveyardCardIndices == null) {
             List<Card> validCards = costGraveyardCandidates(gameData, playerId, permanent.getCard(),
                     permanent.getId(), collectEvidenceCost, collectEvidenceCost.minimumManaValue());
             if (!costCanBePaid(gameData, playerId, permanent.getCard(), permanent.getId(), collectEvidenceCost,
@@ -2556,7 +2190,7 @@ public class AbilityActivationService {
             }
             String valueLabel = collectEvidenceCost.manaSymbolColor() == null
                     ? "mana value" : collectEvidenceCost.manaSymbolColor().name().toLowerCase() + " mana symbols";
-            interactionHandlerRegistry.begin(gameData,
+            askForCost(gameData, playerId, request, costKey(abilityEffects, collectEvidenceCost),
                     new PendingInteraction.ActivatedAbilityGraveyardExileCostChoice(
                             playerId,
                             permanent.getId(),
@@ -2573,34 +2207,31 @@ public class AbilityActivationService {
             return;
         }
 
-        // Pay the loyalty cost only now that full legality, including targets, is confirmed
-        // (CR 601.2: an illegal activation rewinds with no cost paid)
-        if (ability.getLoyaltyCost() != null) {
-            // The counters it puts or removes trigger abilities that go on the stack above this one (CR 603.3).
-            int stackSizeBeforeLoyaltyCost = gameData.stack.size();
-            if (ability.isSparkAbility()) {
-                paySparkCost(gameData, playerId, ability);
-            } else {
-                payLoyaltyCost(gameData, playerId, permanent, ability, effectiveXValue);
-            }
-            deferActivatedAbilityCostTriggers(gameData, stackSizeBeforeLoyaltyCost);
-        }
-
         ExileCardsFromGraveyardCost exileGraveyardCost = abilityEffects.stream()
                 .filter(ExileCardsFromGraveyardCost.class::isInstance)
                 .map(ExileCardsFromGraveyardCost.class::cast)
                 .filter(ExileCardsFromGraveyardCost::oneFromYourGraveyard)
                 .findFirst()
                 .orElse(null);
+        Integer exileGraveyardCardIndex = null;
         if (exileGraveyardCost != null) {
             List<Card> graveyard = gameData.playerGraveyards.get(playerId);
             List<Integer> validExileIndices = collectGraveyardIndicesForCost(
                     gameData, playerId, permanent, exileGraveyardCost, effectiveXValue);
-            if (exileGraveyardCardIndex == null) {
-                beginGraveyardExileCostChoice(gameData, playerId, permanent, effectiveIndex, effectiveXValue, targetId, targetZone,
-                        targetIds, damageAssignments, exileGraveyardCost, validExileIndices);
+            CostKey exileOneKey = costKey(abilityEffects, exileGraveyardCost);
+            if (!request.names(exileOneKey)) {
+                String typeName = graveyardExileFilterLabel(exileGraveyardCost.requiredType(),
+                        exileGraveyardCost.predicate());
+                askForCost(gameData, playerId, request, exileOneKey, new PendingInteraction.GraveyardExileCostChoice(
+                        playerId, validExileIndices,
+                        "Choose a " + typeName + "card from your graveyard to exile as an activation cost."));
                 return;
             }
+            List<Integer> chosenIndices = request.payment(exileOneKey).graveyardCardIndices();
+            if (chosenIndices.size() != 1 || !validExileIndices.contains(chosenIndices.getFirst())) {
+                throw new IllegalStateException("Invalid graveyard card index");
+            }
+            exileGraveyardCardIndex = chosenIndices.getFirst();
             // Handle "exile and pay its mana cost" abilities (e.g. Back from the Brink)
             if (exileGraveyardCost.payExiledCardManaCost()) {
                 abilityCost = gameData.manaCostStringOf(graveyard.get(exileGraveyardCardIndex));
@@ -2625,11 +2256,14 @@ public class AbilityActivationService {
                 .map(ExileInstantOrSorcerySpellCost.class::cast)
                 .findFirst()
                 .orElse(null);
+        UUID exileInstantOrSorcerySpellCardId = null;
         if (exileInstantOrSorcerySpellCost != null) {
+            CostKey spellKey = costKey(abilityEffects, exileInstantOrSorcerySpellCost);
+            exileInstantOrSorcerySpellCardId = namedCardId(request, spellKey);
             List<UUID> validSpellIds = collectExileInstantOrSorcerySpellIds(
                     gameData, playerId, exileInstantOrSorcerySpellCost.anySpell());
             if (exileInstantOrSorcerySpellCardId == null) {
-                interactionHandlerRegistry.begin(gameData, new PendingInteraction.ExileInstantOrSorcerySpellCostChoice(
+                askForCost(gameData, playerId, request, spellKey, new PendingInteraction.ExileInstantOrSorcerySpellCostChoice(
                         playerId, permanent.getId(), effectiveIndex, effectiveXValue, validSpellIds,
                         exileInstantOrSorcerySpellCost.anySpell(), targetId, targetZone));
                 return;
@@ -2646,10 +2280,20 @@ public class AbilityActivationService {
                 .map(HandCardCost.class::cast)
                 .findFirst()
                 .orElse(null);
+        List<Card> chosenHandCards = List.of();
         if (discardCardTypeCost != null && discardCardTypeCost.requiredCount(effectiveXValue) > 0) {
-            List<Card> hand = gameData.playerHands.get(playerId);
+            List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
+            CostKey handCardKey = costKey(abilityEffects, discardCardTypeCost);
+            List<Integer> chosen = request.payment(handCardKey).handCardIndices();
+            for (int index : chosen) {
+                if (index < 0 || index >= hand.size()) {
+                    throw new IllegalStateException("Invalid hand card index");
+                }
+            }
+            String requiredName = discardCardTypeCost.sameName() && !chosen.isEmpty()
+                    ? hand.get(chosen.getFirst()).getName() : null;
             List<Integer> validDiscardIndices = collectDiscardIndices(gameData, playerId, hand,
-                    discardCardTypeCost, effectiveXValue);
+                    discardCardTypeCost, effectiveXValue, requiredName);
             // "Discard a card with mana value X: Counter target spell with mana value X": the target fixes X, so only a
             // card of the target spell's mana value can pay (Kozilek, the Great Distortion).
             if (discardCardTypeCost.trackManaValue() && targetsSpellWithManaValueX(ability)
@@ -2663,18 +2307,29 @@ public class AbilityActivationService {
                     }
                 }
             }
-            if (discardCardIndex == null) {
-                if (validDiscardIndices.size() < discardCardTypeCost.requiredCount(effectiveXValue)) {
+            int required = discardCardTypeCost.requiredCount(effectiveXValue);
+            int remaining = required - chosen.size();
+            if (remaining > 0) {
+                List<Integer> choosable = validDiscardIndices.stream().filter(i -> !chosen.contains(i)).toList();
+                if (choosable.size() < remaining) {
                     String costLabel = discardCardTypeCost.label() != null ? discardCardTypeCost.label() + " " : "";
-                    throw new IllegalStateException("Must " + discardCardTypeCost.payVerb() + " a " + costLabel
-                            + "card to activate ability");
+                    throw new IllegalStateException(chosen.isEmpty()
+                            ? "Must " + discardCardTypeCost.payVerb() + " a " + costLabel + "card to activate ability"
+                            : "No valid card to discard for the activation cost");
                 }
-                beginDiscardCostChoice(gameData, playerId, permanent, effectiveIndex, effectiveXValue, targetId, targetZone,
-                        targetIds, damageAssignments, discardCardTypeCost.label(), validDiscardIndices,
-                        discardCardTypeCost.requiredCount(effectiveXValue),
-                        discardCardTypeCost.payVerb());
+                String labelText = discardCardTypeCost.label() != null ? discardCardTypeCost.label() + " " : "";
+                askForCost(gameData, playerId, request, handCardKey, new PendingInteraction.DiscardCostChoice(
+                        playerId, choosable, "Choose a " + labelText + "card to " + discardCardTypeCost.payVerb()
+                        + " as an activation cost" + (required > 1 ? " (" + remaining + " remaining)." : ".")));
                 return;
             }
+            if (!validDiscardIndices.containsAll(chosen)) {
+                String costLabel = discardCardTypeCost.label() != null ? discardCardTypeCost.label() + " " : "";
+                throw new IllegalStateException("Must " + discardCardTypeCost.payVerb() + " a " + costLabel + "card");
+            }
+            chosenHandCards = chosen.stream().map(hand::get).toList();
+            validateCostObjects(gameData, playerId, permanent.getCard(), permanent.getId(), discardCardTypeCost,
+                    effectiveXValue, CostObjects.handCards(chosenHandCards));
         }
 
         PutCardExiledWithSourceIntoGraveyardCost putExiledCardIntoGraveyardCost = abilityEffects.stream()
@@ -2682,7 +2337,10 @@ public class AbilityActivationService {
                 .map(PutCardExiledWithSourceIntoGraveyardCost.class::cast)
                 .findFirst()
                 .orElse(null);
+        UUID putExiledCardIntoGraveyardCardId = null;
         if (putExiledCardIntoGraveyardCost != null) {
+            CostKey exiledCardKey = costKey(abilityEffects, putExiledCardIntoGraveyardCost);
+            putExiledCardIntoGraveyardCardId = namedCardId(request, exiledCardKey);
             List<UUID> validExiledCardIds = costExiledCandidateIds(gameData, playerId, permanent.getCard(),
                     permanent.getId(), putExiledCardIntoGraveyardCost);
             if (validExiledCardIds.isEmpty()) {
@@ -2690,7 +2348,7 @@ public class AbilityActivationService {
             }
             if (putExiledCardIntoGraveyardCardId == null) {
                 if (validExiledCardIds.size() > 1) {
-                    interactionHandlerRegistry.begin(gameData,
+                    askForCost(gameData, playerId, request, exiledCardKey,
                             new PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice(
                                     playerId, permanent.getId(), effectiveIndex, effectiveXValue,
                                     targetId, targetZone, targetIds, damageAssignments, validExiledCardIds));
@@ -2702,11 +2360,16 @@ public class AbilityActivationService {
             }
         }
 
-        boolean putOpponentOwnedExiledCardIntoGraveyard = abilityEffects.stream()
+        CostEffect opponentOwnedExiledCardCost = abilityEffects.stream()
                 .filter(CostEffect.class::isInstance)
                 .map(CostEffect.class::cast)
-                .anyMatch(CostEffect::putsOpponentOwnedExiledCardIntoGraveyard);
+                .filter(CostEffect::putsOpponentOwnedExiledCardIntoGraveyard)
+                .findFirst()
+                .orElse(null);
+        boolean putOpponentOwnedExiledCardIntoGraveyard = opponentOwnedExiledCardCost != null;
         if (putOpponentOwnedExiledCardIntoGraveyard) {
+            CostKey opponentExiledKey = costKey(abilityEffects, opponentOwnedExiledCardCost);
+            putExiledCardIntoGraveyardCardId = namedCardId(request, opponentExiledKey);
             List<UUID> validExiledCardIds = costExiledCandidateIds(gameData, playerId, permanent.getCard(),
                     permanent.getId(), new PutOpponentOwnedExiledCardIntoGraveyardCost());
             if (validExiledCardIds.isEmpty()) {
@@ -2714,7 +2377,7 @@ public class AbilityActivationService {
             }
             if (putExiledCardIntoGraveyardCardId == null) {
                 if (validExiledCardIds.size() > 1) {
-                    interactionHandlerRegistry.begin(gameData,
+                    askForCost(gameData, playerId, request, opponentExiledKey,
                             new PendingInteraction.PutOpponentOwnedExiledCardIntoGraveyardCostChoice(
                                     playerId, permanent.getId(), effectiveIndex, effectiveXValue,
                                     targetId, targetZone, targetIds, damageAssignments, validExiledCardIds));
@@ -2731,10 +2394,16 @@ public class AbilityActivationService {
                 .map(HandRevealCost.class::cast)
                 .findFirst()
                 .orElse(null);
+        CardEffect revealCost = handRevealCost != null ? handRevealCost : abilityEffects.stream()
+                .filter(RevealTwoCardsSharingColorCost.class::isInstance)
+                .findFirst()
+                .orElse(null);
+        List<UUID> revealedHandCardIds = revealCost == null ? null
+                : namedHandCardIds(gameData, playerId, request, costKey(abilityEffects, revealCost));
         if (handRevealCost != null) {
             if (revealedHandCardIds == null && effectiveXValue > 0) {
                 List<Card> validCards = matchingHandCards(gameData, playerId, handRevealCost);
-                interactionHandlerRegistry.begin(gameData,
+                askForCost(gameData, playerId, request, costKey(abilityEffects, handRevealCost),
                         new PendingInteraction.RevealAnyNumberOfCardsFromHandChoice(
                                 playerId,
                                 validCards.stream().map(Card::getId).toList(),
@@ -2754,7 +2423,7 @@ public class AbilityActivationService {
             if (revealedHandCardIds == null) {
                 List<List<Card>> pairs = colorSharingPairs(gameData, gameData.playerHands.get(playerId));
                 if (pairs.size() > 1) {
-                    interactionHandlerRegistry.begin(gameData,
+                    askForCost(gameData, playerId, request, costKey(abilityEffects, revealCost),
                             new PendingInteraction.RevealAnyNumberOfCardsFromHandChoice(
                                     playerId,
                                     pairs.stream().flatMap(List::stream).map(Card::getId).distinct().toList(),
@@ -2790,16 +2459,22 @@ public class AbilityActivationService {
                 && askPhyrexianLifeFirst(gameData, playerId, abilityPaidFor(permanent, ability), effectiveManaCost,
                 effectiveXValue,
                 additionalGenericCost - creatureManaPaymentIds.size(),
-                new GameData.ActivationRequestReplay(player, permanent.getId(), preResolvedSource != null,
-                        permanentIndex, abilityIndex, xValue, targetId, targetZone, discardCardIndex,
-                        exileGraveyardCardIndex, copyOrNull(targetIds),
-                        damageAssignments == null ? null : Map.copyOf(damageAssignments),
-                        copyOrNull(exileXGraveyardCardIndices), copyOrNull(exileAnyGraveyardCardIds),
-                        exileInstantOrSorcerySpellCardId, opponentTargetAlreadyChosen,
-                        copyOrNull(revealedHandCardIds), putExiledCardIntoGraveyardCardId,
-                        copyOrNull(putBottomLibraryCardIds)))) {
+                new GameData.ActivationReplay(player, request))) {
             return;
         }
+
+        // Every cost is chosen and checked; the loyalty cost is the first paid (CR 601.2h via 602.2b).
+        if (ability.getLoyaltyCost() != null) {
+            // The counters it puts or removes trigger abilities that go on the stack above this one (CR 603.3).
+            int stackSizeBeforeLoyaltyCost = gameData.stack.size();
+            if (ability.isSparkAbility()) {
+                paySparkCost(gameData, playerId, ability);
+            } else {
+                payLoyaltyCost(gameData, playerId, permanent, ability, effectiveXValue);
+            }
+            deferActivatedAbilityCostTriggers(gameData, stackSizeBeforeLoyaltyCost);
+        }
+
         int creatureManaPaymentCount = creatureManaPaymentIds.size();
         if (creatureManaPaymentCount > 0) {
             int stackBeforeCreatureTaps = gameData.stack.size();
@@ -2874,12 +2549,18 @@ public class AbilityActivationService {
             payHandRevealCost(gameData, playerId, handRevealCost, revealedHandCardIds);
         }
 
-        // discardCardIndex < 0 means the interactive path already paid all required discards.
-        if (discardCardTypeCost != null && discardCardIndex != null && discardCardIndex >= 0) {
-            PaidHandCard paid = payDiscardCost(gameData, player, discardCardTypeCost, discardCardIndex, effectiveXValue,
-                    null, permanent.getCard());
-            if (discardCardTypeCost.trackManaValue()) {
-                effectiveXValue = paid.manaValue();
+        if (!chosenHandCards.isEmpty()) {
+            // The chosen cards move together, as one event (CR 601.2h).
+            PaidCost paid;
+            gameData.rulesEvents.beginBatch();
+            try {
+                paid = payThroughHandler(gameData, player, permanent.getCard(), discardCardTypeCost, effectiveXValue,
+                        CostObjects.handCards(chosenHandCards));
+            } finally {
+                gameData.rulesEvents.endBatch();
+            }
+            if (discardCardTypeCost.trackManaValue() && paid.xValue() != null) {
+                effectiveXValue = paid.xValue();
             }
         }
 
@@ -2909,7 +2590,7 @@ public class AbilityActivationService {
         if (exileNFromSingleGraveyardCostToPay != null) {
             payGraveyardCardCost(gameData, player, permanent.getCard(), permanent.getId(),
                     exileNFromSingleGraveyardCostToPay, effectiveXValue,
-                    graveyardCardsById(gameData, null, exileAnyGraveyardCardIds));
+                    graveyardCardsById(gameData, null, singleGraveyardCardIds));
         }
 
         PutCardsFromGraveyardOnBottomOfLibraryCost putBottomLibraryCostToPay = abilityEffects.stream()
@@ -2933,8 +2614,8 @@ public class AbilityActivationService {
                 .orElse(null);
         List<UUID> activatedAbilityExiledCardIds = List.of();
         if (exileNGraveyardCostToPay != null) {
-            CostObjects exiledCards = exileAnyGraveyardCardIds != null
-                    ? graveyardCardsById(gameData, playerId, exileAnyGraveyardCardIds)
+            CostObjects exiledCards = severalGraveyardCardIds != null
+                    ? graveyardCardsById(gameData, playerId, severalGraveyardCardIds)
                     : firstCandidates(gameData, player, permanent.getCard(), permanent.getId(),
                     exileNGraveyardCostToPay, effectiveXValue, exileNGraveyardCostToPay.count());
             // Forage chosen as its three graveyard cards is paid as forage, which raises the foraged event.
@@ -2972,12 +2653,12 @@ public class AbilityActivationService {
                 .findFirst()
                 .orElse(null);
         if (collectEvidenceCostToPay != null) {
-            if (exileXGraveyardCardIndices == null) {
+            if (evidenceGraveyardCardIndices == null) {
                 throw new IllegalStateException("No cards selected for evidence cost");
             }
             activatedAbilityExiledCardIds = payGraveyardCardCost(gameData, player, permanent.getCard(),
                     permanent.getId(), collectEvidenceCostToPay, collectEvidenceCostToPay.minimumManaValue(),
-                    graveyardCardsAt(gameData, playerId, exileXGraveyardCardIndices))
+                    graveyardCardsAt(gameData, playerId, evidenceGraveyardCardIndices))
                     .cards().stream().map(Card::getId).toList();
         }
 
@@ -3269,10 +2950,10 @@ public class AbilityActivationService {
         }
         gameData.pendingAbilityActivation = new PendingAbilityActivation(original.sourcePermanentId(),
                 original.abilityIndex(), original.xValue(), original.targetId(), original.targetZone(),
-                null, 0, null, original.targetIds(), original.damageAssignments(), sacrificeFood);
-        activateAbilityInternal(gameData, player, -1, original.abilityIndex(), original.xValue(),
-                original.targetId(), original.targetZone(), null, null, original.targetIds(),
-                original.damageAssignments(), source, null);
+                original.targetIds(), original.damageAssignments(), sacrificeFood);
+        activateAbilityInternal(gameData, player, -1, source, requestFor(source, original.abilityIndex(),
+                original.xValue(), original.targetId(), original.targetZone(), original.targetIds(),
+                original.damageAssignments()).build());
     }
 
     /**
@@ -4172,7 +3853,7 @@ public class AbilityActivationService {
                     gameData, playerId, permanent, ability, targetId, abilityTargetIds, dryRunXValue);
             validateActivationLegality(
                     gameData, playerId, permanent, ability, abilityIndex, dryRunXValue, manaPool,
-                    additionalGenericCost, false, usesCreatureManaPayment ? targetIds : null);
+                    additionalGenericCost, usesCreatureManaPayment ? targetIds : null);
             if (ability.isSoleTargetChosenByOpponent()) {
                 int permanentIndex = gameData.playerBattlefields.getOrDefault(playerId, List.of()).indexOf(permanent);
                 activationTargets.validateOpponentChosenSoleTarget(gameData, playerId, permanent, ability,
@@ -4306,25 +3987,12 @@ public class AbilityActivationService {
                                            ActivatedAbility ability, int abilityIndex, int xValue,
                                            ManaPool manaPool, int additionalGenericCost) {
         validateActivationLegality(gameData, playerId, permanent, ability, abilityIndex, xValue,
-                manaPool, additionalGenericCost, false, null);
-    }
-
-    /**
-     * @param discardCostAlreadyPaid when true, skip the discard-hand size check (interactive path
-     *                               already paid the discard(s) before re-entering activation)
-     */
-    public void validateActivationLegality(GameData gameData, UUID playerId, Permanent permanent,
-                                           ActivatedAbility ability, int abilityIndex, int xValue,
-                                           ManaPool manaPool, int additionalGenericCost,
-                                           boolean discardCostAlreadyPaid) {
-        validateActivationLegality(gameData, playerId, permanent, ability, abilityIndex, xValue,
-                manaPool, additionalGenericCost, discardCostAlreadyPaid, null);
+                manaPool, additionalGenericCost, null);
     }
 
     private void validateActivationLegality(GameData gameData, UUID playerId, Permanent permanent,
                                             ActivatedAbility ability, int abilityIndex, int xValue,
                                             ManaPool manaPool, int additionalGenericCost,
-                                            boolean discardCostAlreadyPaid,
                                             List<UUID> selectedCreatureManaPaymentIds) {
         List<CardEffect> abilityEffects = ability.getEffects();
 
@@ -4751,21 +4419,19 @@ public class AbilityActivationService {
             }
         }
 
-        // Discard cost needs enough valid cards in hand (skipped when already paid interactively)
-        if (!discardCostAlreadyPaid) {
-            HandCardCost discardCardTypeCost = abilityEffects.stream()
-                    .filter(HandCardCost.class::isInstance)
-                    .map(HandCardCost.class::cast)
-                    .findFirst()
-                    .orElse(null);
-            if (discardCardTypeCost != null
-                    && collectDiscardIndices(gameData, playerId, gameData.playerHands.get(playerId),
-                    discardCardTypeCost, xValue).size()
-                    < discardCardTypeCost.requiredCount(xValue)) {
-                String costLabel = discardCardTypeCost.label() != null ? discardCardTypeCost.label() + " " : "";
-                throw new IllegalStateException("Must " + discardCardTypeCost.payVerb() + " a " + costLabel
-                        + "card to activate ability");
-            }
+        // Discard cost needs enough valid cards in hand; the cards chosen for it stay there until it is paid.
+        HandCardCost discardCardTypeCost = abilityEffects.stream()
+                .filter(HandCardCost.class::isInstance)
+                .map(HandCardCost.class::cast)
+                .findFirst()
+                .orElse(null);
+        if (discardCardTypeCost != null
+                && collectDiscardIndices(gameData, playerId, gameData.playerHands.get(playerId),
+                discardCardTypeCost, xValue).size()
+                < discardCardTypeCost.requiredCount(xValue)) {
+            String costLabel = discardCardTypeCost.label() != null ? discardCardTypeCost.label() + " " : "";
+            throw new IllegalStateException("Must " + discardCardTypeCost.payVerb() + " a " + costLabel
+                    + "card to activate ability");
         }
 
         // Random-discard cost needs enough cards in hand
@@ -5488,9 +5154,9 @@ public class AbilityActivationService {
         gameData.chosenCostCounterType = choice.required() > 1 ? null : chosen;
         gameData.chosenCostCounterTypes = pickedKinds;
         try {
-            activateAbilityInternal(gameData, player, -1, choice.abilityIndex(), choice.xValue(),
-                    choice.targetId(), choice.targetZone(), null, null, choice.targetIds(),
-                    choice.damageAssignments(), source, null);
+            activateAbilityInternal(gameData, player, -1, source, requestFor(source, choice.abilityIndex(),
+                    choice.xValue(), choice.targetId(), choice.targetZone(), choice.targetIds(),
+                    choice.damageAssignments()).build());
         } finally {
             gameData.chosenCostCounterType = null;
             gameData.chosenCostCounterTypes = null;
@@ -6135,59 +5801,6 @@ public class AbilityActivationService {
         deferActivatedAbilityCostTriggers(gameData, stackBefore);
         return paid;
     }
-    private void beginDiscardCostChoice(GameData gameData, UUID playerId, Permanent permanent, int abilityIndex, int xValue,
-                                        UUID targetId, Zone targetZone, List<UUID> targetIds,
-                                        Map<UUID, Integer> damageAssignments, String costLabel, List<Integer> validDiscardIndices,
-                                        int remainingDiscards, String payVerb) {
-        gameData.pendingAbilityActivation = new PendingAbilityActivation(
-                permanent.getId(),
-                abilityIndex,
-                xValue,
-                targetId,
-                targetZone,
-                costLabel,
-                remainingDiscards,
-                null,
-                targetIds,
-                damageAssignments
-        );
-        String labelText = costLabel != null ? costLabel + " " : "";
-        String prompt = remainingDiscards > 1
-                ? "Choose a " + labelText + "card to " + payVerb + " as an activation cost ("
-                + remainingDiscards + " remaining)."
-                : "Choose a " + labelText + "card to " + payVerb + " as an activation cost.";
-        interactionHandlerRegistry.begin(gameData, new com.github.laxika.magicalvibes.model.PendingInteraction.DiscardCostChoice(
-                playerId, validDiscardIndices, prompt));
-    }
-
-    /**
-     * Pays one card of a hand-card cost through its {@link CostHandler} and returns the paid card's name and mana
-     * value, so a same-name cost can pin its remaining picks and a trackManaValue cost can snapshot into xValue. The
-     * handler remembers the card on {@code sourceCard} for an {@code imprintOnSource} cost (Necromancer's Stockpile).
-     * A card of a multi-card cost is discarded inside the discard event {@link #openDiscardCostBatch} holds open.
-     */
-    private PaidHandCard payDiscardCost(GameData gameData, Player player, HandCardCost cost, Integer discardCardIndex,
-                                        int xValue, String requiredName, Card sourceCard) {
-        if (discardCardIndex == null) {
-            throw new IllegalStateException("Must choose a card to " + cost.payVerb());
-        }
-
-        List<Card> hand = gameData.playerHands.get(player.getId());
-        List<Integer> validDiscardIndices = collectDiscardIndices(gameData, player.getId(), hand, cost,
-                xValue, requiredName);
-        if (!validDiscardIndices.contains(discardCardIndex)) {
-            String costLabel = cost.label() != null ? cost.label() + " " : "";
-            throw new IllegalStateException("Must " + cost.payVerb() + " a " + costLabel + "card");
-        }
-
-        Card paid = hand.get(discardCardIndex);
-        payThroughHandler(gameData, player, sourceCard, cost, xValue, CostObjects.handCards(List.of(paid)));
-        return new PaidHandCard(paid.getName(), gameData.manaValueOf(paid));
-    }
-
-    private record PaidHandCard(String name, int manaValue) {
-    }
-
     /** Puts the abilities the costs of the activation just made triggered on the stack, above it (CR 603.3). */
     static void flushActivatedAbilityCostTriggers(GameData gameData) {
         if (!gameData.pendingActivatedAbilityCostTriggers.isEmpty()) {
@@ -6342,65 +5955,137 @@ public class AbilityActivationService {
         return requiredType == null ? "" : requiredType.name().toLowerCase() + " ";
     }
 
-    private void beginGraveyardExileCostChoice(GameData gameData, UUID playerId, Permanent permanent, int abilityIndex, int xValue,
-                                               UUID targetId, Zone targetZone, List<UUID> targetIds,
-                                               Map<UUID, Integer> damageAssignments, ExileCardsFromGraveyardCost cost,
-                                               List<Integer> validExileIndices) {
-        gameData.pendingAbilityActivation = new PendingAbilityActivation(
-                permanent.getId(),
-                abilityIndex,
-                xValue,
-                targetId,
-                targetZone,
-                null,
-                1,
-                null,
-                targetIds,
-                damageAssignments
-        );
-        String typeName = graveyardExileFilterLabel(cost.requiredType(), cost.predicate());
-        interactionHandlerRegistry.begin(gameData, new com.github.laxika.magicalvibes.model.PendingInteraction.GraveyardExileCostChoice(
-                playerId, validExileIndices,
-                "Choose a " + typeName + "card from your graveyard to exile as an activation cost."));
-    }
-
-    private void clearPendingAbilityActivation(GameData gameData) {
-        closeDiscardCostBatch(gameData);
-        gameData.pendingAbilityActivation = null;
-        gameData.interaction.clearAwaitingInput();
+    /**
+     * Holds {@code request} in {@link GameData#pendingActivation}, waiting on the objects of its cost {@code key}, and
+     * asks {@code playerId} for them with {@code interaction}; the answer makes the activation again with them.
+     */
+    private void askForCost(GameData gameData, UUID playerId, ActivationRequest request, CostKey key,
+                            PendingInteraction interaction) {
+        gameData.pendingActivation = new PendingActivation(playerId, request, key);
+        interactionHandlerRegistry.begin(gameData, interaction);
     }
 
     /**
-     * Opens the rules event batch the cards of a multi-card discard cost, discarded one choice at a time, enter the
-     * graveyard in: they are put there together (CR 601.2h), so a "one or more" trigger sees one event.
+     * The key of {@code cost}, one of {@code effects}, as the ability's costs are keyed ({@link CostKey#ability(int)}):
+     * its position among them.
      */
-    private void openDiscardCostBatch(GameData gameData, UUID playerId) {
-        if (!gameData.discardCostBatchOpen) {
-            gameData.discardCostBatchOpen = true;
-            gameData.rulesEvents.beginBatch();
-            gameData.beginDiscardEvent(playerId);
+    private static CostKey costKey(List<CardEffect> effects, CardEffect cost) {
+        int part = 0;
+        for (CardEffect effect : effects) {
+            if (effect == cost) {
+                return CostKey.ability(part);
+            }
+            if (effect instanceof CostEffect) {
+                part++;
+            }
         }
+        throw new IllegalArgumentException("Not a cost of the ability: " + cost);
     }
 
-    private void closeDiscardCostBatch(GameData gameData) {
-        if (gameData.discardCostBatchOpen) {
-            gameData.discardCostBatchOpen = false;
-            gameData.finishDiscardEvent();
-            gameData.rulesEvents.endBatch();
+    /** The cost of {@code effects} {@code key} names, or {@code null} when it names none of them. */
+    private static CardEffect costAt(List<CardEffect> effects, CostKey key) {
+        if (key.group() != CostKey.Group.ABILITY || key.choosesAlternative()) {
+            return null;
+        }
+        int part = 0;
+        for (CardEffect effect : effects) {
+            if (effect instanceof CostEffect) {
+                if (part == key.part()) {
+                    return effect;
+                }
+                part++;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Whether a permanent's activation takes the objects of {@code cost} from the request: a cost naming cards of a
+     * hand, a graveyard, exile or the stack, which the request names under the cost's key. The permanents other costs
+     * take are chosen as the ability is activated.
+     */
+    private static boolean takesCardsFromRequest(CardEffect cost) {
+        return cost instanceof HandCardCost
+                || cost instanceof ExileCardsFromGraveyardCost
+                || cost instanceof CollectEvidenceCost
+                || cost instanceof ForageCost
+                || cost instanceof PutCardsFromGraveyardOnBottomOfLibraryCost
+                || cost instanceof ExileInstantOrSorcerySpellCost
+                || cost instanceof PutCardExiledWithSourceIntoGraveyardCost
+                || (cost instanceof CostEffect costEffect && costEffect.putsOpponentOwnedExiledCardIntoGraveyard())
+                || cost instanceof HandRevealCost
+                || cost instanceof RevealTwoCardsSharingColorCost;
+    }
+
+    /** Refuses a payment {@code request} names for anything but a cost of {@code effects} that takes cards from it. */
+    private static void requireCardCostPayments(ActivationRequest request, List<CardEffect> effects) {
+        for (CostPayment payment : request.costPayments()) {
+            CardEffect cost = costAt(effects, payment.key());
+            if (cost == null || !takesCardsFromRequest(cost)) {
+                throw new IllegalStateException("That ability has no cost " + payment.key());
+            }
         }
     }
 
     /**
-     * Closes a multi-card discard cost's batch once its last card is discarded; like other cost-time triggers, the
-     * ones it causes wait until the ability is on the stack.
+     * The X the cards {@code request} names for a cost give the ability, or {@code null} when none does yet: the
+     * number of cards an "exile X cards from your graveyard" cost exiles, or the total mana value of the cards a cost
+     * paying "a card with mana value X" takes once they are all chosen (Kozilek, the Great Distortion).
      */
-    private void finishDiscardCostBatch(GameData gameData) {
-        if (!gameData.discardCostBatchOpen) {
-            return;
+    private Integer costChosenXValue(GameData gameData, UUID playerId, ActivationRequest request,
+                                     List<CardEffect> effects, int xValue) {
+        for (CardEffect effect : effects) {
+            if (effect instanceof ExileCardsFromGraveyardCost exile && exile.xForm()
+                    && request.names(costKey(effects, exile))) {
+                return request.payment(costKey(effects, exile)).graveyardCardIndices().size();
+            }
+            if (effect instanceof HandCardCost hand && hand.trackManaValue()) {
+                List<Integer> chosen = request.payment(costKey(effects, hand)).handCardIndices();
+                List<Card> cards = gameData.playerHands.getOrDefault(playerId, List.of());
+                if (!chosen.isEmpty() && chosen.size() >= hand.requiredCount(xValue)
+                        && chosen.stream().allMatch(index -> index >= 0 && index < cards.size())) {
+                    return chosen.stream().mapToInt(index -> gameData.manaValueOf(cards.get(index))).sum();
+                }
+            }
         }
-        int stackBefore = gameData.stack.size();
-        closeDiscardCostBatch(gameData);
-        deferActivatedAbilityCostTriggers(gameData, stackBefore);
+        return null;
+    }
+
+    /** The cards {@code request} names by id for the cost {@code key}, or {@code null} when it names none yet. */
+    private static List<UUID> namedCardIds(ActivationRequest request, CostKey key) {
+        return request.names(key) ? request.payment(key).cardIds() : null;
+    }
+
+    /** The one card {@code request} names by id for the cost {@code key}, or {@code null} when it names none yet. */
+    private static UUID namedCardId(ActivationRequest request, CostKey key) {
+        List<UUID> cardIds = namedCardIds(request, key);
+        if (cardIds == null || cardIds.isEmpty()) {
+            return null;
+        }
+        if (cardIds.size() > 1) {
+            throw new IllegalStateException("The cost " + key + " takes one card");
+        }
+        return cardIds.getFirst();
+    }
+
+    /**
+     * The ids of the cards of {@code playerId}'s hand {@code request} names by hand index for the cost {@code key}, or
+     * {@code null} when it names none yet.
+     */
+    private static List<UUID> namedHandCardIds(GameData gameData, UUID playerId, ActivationRequest request,
+                                               CostKey key) {
+        if (!request.names(key)) {
+            return null;
+        }
+        List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
+        List<UUID> cardIds = new ArrayList<>();
+        for (int index : request.payment(key).handCardIndices()) {
+            if (index < 0 || index >= hand.size()) {
+                throw new IllegalStateException("Invalid hand card index");
+            }
+            cardIds.add(hand.get(index).getId());
+        }
+        return cardIds;
     }
 
     /**

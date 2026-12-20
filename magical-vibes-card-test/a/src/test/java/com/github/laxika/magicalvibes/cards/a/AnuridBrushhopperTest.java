@@ -27,7 +27,7 @@ class AnuridBrushhopperTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Anurid Brushhopper");
@@ -49,10 +49,10 @@ class AnuridBrushhopperTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(4);
         assertThat(gd.stack).hasSize(2);
@@ -80,7 +80,7 @@ class AnuridBrushhopperTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Anurid Brushhopper");
@@ -100,7 +100,7 @@ class AnuridBrushhopperTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         harness.passUntil(player1, TurnStep.END_STEP);
@@ -134,7 +134,7 @@ class AnuridBrushhopperTest extends BaseCardTest {
 
         harness.activateAbility(player2, 0, null, null);
         harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player2, 0);
+        harness.handleCardChosen(player2, 1);
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Anurid Brushhopper");
@@ -156,7 +156,7 @@ class AnuridBrushhopperTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         harness.passUntil(player1, TurnStep.END_STEP);
@@ -174,7 +174,7 @@ class AnuridBrushhopperTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
 
         harness.assertOnBattlefield(player1, "Anurid Brushhopper");
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -194,7 +194,7 @@ class AnuridBrushhopperTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
         harness.passUntil(player1, TurnStep.END_STEP);
 
@@ -215,7 +215,7 @@ class AnuridBrushhopperTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player1, "Anurid Brushhopper");
 

@@ -98,7 +98,7 @@ class SarcomancyTest extends BaseCardTest {
         int infestationIndex = gd.playerBattlefields.get(player1.getId()).indexOf(infestation);
         harness.activateAbility(player1, infestationIndex, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         resolveAllTriggers();
 
         harness.assertLife(player1, 20);

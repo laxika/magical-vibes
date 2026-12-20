@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Handles the "exile a card from your graveyard as an activation cost" choice. The pending
- * activation itself lives in {@code GameData.pendingAbilityActivation}; the answer (cost
+ * activation itself lives in {@code GameData.pendingActivation}; the answer (cost
  * payment and ability activation) is applied by
  * {@link AbilityActivationService#handleActivatedAbilityGraveyardExileCostChosen}. Matching
  * the originating begin site, no log line is emitted on prompt.

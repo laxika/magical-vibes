@@ -275,8 +275,6 @@ public class PermanentChoiceHandlerService {
                             .handle(gameData, mayReplay.player(), true, mayReplay.ability()));
             case GameData.ManaAbilityLifeCostReplay manaReplay -> payAgainAfterDeathReplacements(gameData,
                     () -> abilityActivationService.activateManaAbilityAgainAfterLifeCostAnswers(gameData, manaReplay));
-            case GameData.ActivationRequestReplay requestReplay -> payAgainAfterDeathReplacements(gameData,
-                    () -> abilityActivationService.activateAgainAfterLifeCostAnswers(gameData, requestReplay));
             case GameData.AttackDeclarationReplay attackReplay -> payAgainAfterDeathReplacements(gameData,
                     () -> combatAttackServiceProvider.getObject()
                             .completeAttackAfterLifeCostAnswers(gameData, attackReplay));

@@ -126,7 +126,7 @@ class SurrakAndGoreclawTest extends BaseCardTest {
 
         harness.activateAbility(player1, 1, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
         harness.passBothPriorities();
 

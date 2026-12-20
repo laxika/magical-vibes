@@ -2965,7 +2965,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     /**
      * "Exile a card from your graveyard" paid as an activation cost
      * (ACTIVATED_ABILITY_GRAVEYARD_EXILE_COST_CHOICE). The pending activation itself lives in
-     * {@link GameData#pendingAbilityActivation}; this record carries only the choice surface.
+     * {@link GameData#pendingActivation}; this record carries only the choice surface.
      * {@code validIndices} keeps the begin-time order and {@code prompt} the exact begin-time
      * text (also re-sent on reconnect).
      */
@@ -3881,7 +3881,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
 
     /**
      * Discard a card as an activation cost (ACTIVATED_ABILITY_DISCARD_COST_CHOICE). The
-     * pending activation itself lives in {@link GameData#pendingAbilityActivation}.
+     * pending activation itself lives in {@link GameData#pendingActivation}.
      */
     record DiscardCostChoice(UUID playerId, java.util.List<Integer> validIndices, String prompt)
             implements PendingInteraction, HandChoice {

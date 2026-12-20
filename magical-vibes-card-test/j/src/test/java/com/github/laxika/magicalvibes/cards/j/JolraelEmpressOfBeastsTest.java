@@ -121,7 +121,7 @@ class JolraelEmpressOfBeastsTest extends BaseCardTest {
         readyJolrael();
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         Permanent beforeResolution = harness.addToBattlefieldAndReturn(player2, new Desert());
         assertThat(gqs.isCreature(gd, beforeResolution)).isFalse();
 
@@ -139,7 +139,7 @@ class JolraelEmpressOfBeastsTest extends BaseCardTest {
         Permanent land = harness.addToBattlefieldAndReturn(player2, new Desert());
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         gd.playerBattlefields.get(player1.getId()).clear();
 
         harness.passBothPriorities();
@@ -172,7 +172,7 @@ class JolraelEmpressOfBeastsTest extends BaseCardTest {
     private void activateAgainst(com.github.laxika.magicalvibes.model.Player target) {
         harness.activateAbility(player1, 0, null, target.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
     }
 }

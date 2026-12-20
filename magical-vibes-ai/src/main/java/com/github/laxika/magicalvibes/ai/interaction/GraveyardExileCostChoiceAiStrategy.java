@@ -7,7 +7,9 @@ import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaSpendContext;
-import com.github.laxika.magicalvibes.model.PendingAbilityActivation;
+import com.github.laxika.magicalvibes.model.ActivationRequest;
+import com.github.laxika.magicalvibes.model.ActivationSource;
+import com.github.laxika.magicalvibes.model.PendingActivation;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
@@ -60,12 +62,12 @@ class GraveyardExileCostChoiceAiStrategy implements AiInteractionStrategy<Pendin
             return validIndices;
         }
 
-        PendingAbilityActivation pending = ctx.gameData().pendingAbilityActivation;
-        Permanent source = ctx.gameQueryService().findPermanentById(ctx.gameData(), pending.sourcePermanentId());
+        ActivationRequest request = ctx.gameData().pendingActivation.request();
+        Permanent source = pendingSource(ctx);
         int additionalGenericCost = ctx.gameActions().getActivatedAbilityAdditionalGenericCost(
-                ctx.gameData(), source, pending.abilityIndex(), pending.targetId(), pending.targetIds());
+                ctx.gameData(), source, request.abilityIndex(), request.targetId(), request.targetIds());
         ActivatedAbility ability = ctx.gameActions().getEffectiveActivatedAbilities(ctx.gameData(), source)
-                .get(pending.abilityIndex());
+                .get(request.abilityIndex());
         ManaSpendContext context = ctx.gameActions().manaSpendContext(ctx.gameData(), manaPool,
                 ManaPaidFor.ability(source, ability));
         List<Integer> affordable = validIndices.stream()
@@ -77,25 +79,30 @@ class GraveyardExileCostChoiceAiStrategy implements AiInteractionStrategy<Pendin
     }
 
     private ExileCardsFromGraveyardCost findPayExiledCardManaCost(AiInteractionContext ctx) {
-        PendingAbilityActivation pending = ctx.gameData().pendingAbilityActivation;
-        if (pending == null) {
-            return null;
-        }
-
-        Permanent source = ctx.gameQueryService().findPermanentById(ctx.gameData(), pending.sourcePermanentId());
+        Permanent source = pendingSource(ctx);
         if (source == null) {
             return null;
         }
+        int abilityIndex = ctx.gameData().pendingActivation.request().abilityIndex();
         List<ActivatedAbility> abilities = ctx.gameActions().getEffectiveActivatedAbilities(ctx.gameData(), source);
-        if (pending.abilityIndex() < 0 || pending.abilityIndex() >= abilities.size()) {
+        if (abilityIndex < 0 || abilityIndex >= abilities.size()) {
             return null;
         }
-        return abilities.get(pending.abilityIndex()).getEffects().stream()
+        return abilities.get(abilityIndex).getEffects().stream()
                 .filter(ExileCardsFromGraveyardCost.class::isInstance)
                 .map(ExileCardsFromGraveyardCost.class::cast)
                 .filter(ExileCardsFromGraveyardCost::payExiledCardManaCost)
                 .findFirst()
                 .orElse(null);
+    }
+
+    /** The permanent whose ability's activation waits on this choice, or {@code null} when there is none. */
+    private static Permanent pendingSource(AiInteractionContext ctx) {
+        PendingActivation pending = ctx.gameData().pendingActivation;
+        if (pending == null || !(pending.request().source() instanceof ActivationSource.OnBattlefield onBattlefield)) {
+            return null;
+        }
+        return ctx.gameQueryService().findPermanentById(ctx.gameData(), onBattlefield.permanentId());
     }
 
     private boolean isAffordable(GameData gameData, Card card, ManaPool manaPool, ManaSpendContext context,

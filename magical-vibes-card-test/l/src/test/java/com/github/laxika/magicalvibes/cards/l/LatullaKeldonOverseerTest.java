@@ -27,7 +27,7 @@ class LatullaKeldonOverseerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 3, player2.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(17);
@@ -46,7 +46,7 @@ class LatullaKeldonOverseerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 0, player2.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         harness.assertLife(player2, 20);
@@ -65,7 +65,7 @@ class LatullaKeldonOverseerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 2, target.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");
@@ -151,7 +151,7 @@ class LatullaKeldonOverseerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 3, player1.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         harness.assertLife(player1, 17);
@@ -168,7 +168,7 @@ class LatullaKeldonOverseerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 3, latulla.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Latulla, Keldon Overseer");
@@ -185,7 +185,7 @@ class LatullaKeldonOverseerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 3, player2.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         latulla.setMarkedDamage(3);
         harness.runStateBasedActions();
         harness.assertInGraveyard(player1, "Latulla, Keldon Overseer");
@@ -204,7 +204,7 @@ class LatullaKeldonOverseerTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 2, target.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         target.setMarkedDamage(2);
         harness.runStateBasedActions();
         harness.passBothPriorities();

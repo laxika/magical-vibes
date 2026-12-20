@@ -58,7 +58,7 @@ class GixYawgmothPraetorTest extends BaseCardTest {
         assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardCostChoice.class))
                 .isNotNull();
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -215,7 +215,7 @@ class GixYawgmothPraetorTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, 0, 2, player2.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
         harness.handleMultipleCardsChosen(player1, List.of(bears.getId(), swamp.getId()));
 

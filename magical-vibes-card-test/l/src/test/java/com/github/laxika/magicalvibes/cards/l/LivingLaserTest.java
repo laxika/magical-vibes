@@ -98,7 +98,7 @@ class LivingLaserTest extends BaseCardTest {
         declareAttackers(List.of(gd.playerBattlefields.get(player1.getId()).indexOf(livingLaser)));
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         resolveAllTriggers();
 
         assertThat(findPermanents(player1, "Living Laser")).hasSize(3);
@@ -113,7 +113,7 @@ class LivingLaserTest extends BaseCardTest {
         harness.setHand(player2, List.of(new AvenFisher(), new Mountain()));
         harness.activateAbility(player2, 0, null, null);
         harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player2, 0);
+        harness.handleCardChosen(player2, 1);
         resolveAllTriggers();
         Permanent livingLaser = addCreatureReady(player1, new LivingLaser());
         harness.addToBattlefield(player2, new AvenFisher());
@@ -133,7 +133,7 @@ class LivingLaserTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
     }
 }

@@ -99,8 +99,8 @@ class NezahalPrimalTideTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
+        harness.handleCardChosen(player1, 2);
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Nezahal, Primal Tide");
@@ -144,8 +144,8 @@ class NezahalPrimalTideTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
+        harness.handleCardChosen(player1, 2);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).hasSize(3);
@@ -183,8 +183,8 @@ class NezahalPrimalTideTest extends BaseCardTest {
         harness.forceStep(TurnStep.END_STEP);
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
+        harness.handleCardChosen(player1, 2);
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player1, "Nezahal, Primal Tide");
 
@@ -209,8 +209,8 @@ class NezahalPrimalTideTest extends BaseCardTest {
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
+        harness.handleCardChosen(player1, 2);
         harness.passBothPriorities();
 
         harness.passUntil(TurnStep.END_STEP);
@@ -246,8 +246,8 @@ class NezahalPrimalTideTest extends BaseCardTest {
         harness.forceStep(TurnStep.END_STEP);
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
+        harness.handleCardChosen(player1, 2);
         harness.passBothPriorities();
         harness.assertNotOnBattlefield(player1, "Nezahal, Primal Tide");
         assertThat(gd.playerHands.get(player1.getId())).hasSize(9);

@@ -26,7 +26,7 @@ class PumpkinBombsTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(3);
@@ -47,7 +47,7 @@ class PumpkinBombsTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         assertThat(bombs.getCounterCount(CounterType.FUSE)).isEqualTo(2);
@@ -78,7 +78,7 @@ class PumpkinBombsTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
 
         assertThat(bombs.isTapped()).isTrue();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -115,7 +115,7 @@ class PumpkinBombsTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new PumpkinBombs(), new PumpkinBombs(), new PumpkinBombs()));
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         harness.forceActivePlayer(player2);
@@ -127,7 +127,7 @@ class PumpkinBombsTest extends BaseCardTest {
 
         harness.activateAbility(player2, 0, null, player1.getId());
         harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player2, 0);
+        harness.handleCardChosen(player2, 1);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player2.getId())).hasSize(3);
@@ -149,7 +149,7 @@ class PumpkinBombsTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new PumpkinBombs(), new PumpkinBombs(), new PumpkinBombs()));
         harness.activateAbility(player1, 0, null, player2.getId());
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
 
         harness.inMutationScope(() -> harness.getPermanentRemovalService().removePermanentToGraveyard(gd, bombs));
         harness.passBothPriorities();

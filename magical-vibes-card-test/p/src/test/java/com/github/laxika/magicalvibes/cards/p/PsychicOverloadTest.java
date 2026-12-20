@@ -62,7 +62,7 @@ class PsychicOverloadTest extends BaseCardTest {
 
         harness.activateAbility(player2, 0, null, null);
         harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player2, 0);
+        harness.handleCardChosen(player2, 1);
         harness.passBothPriorities();
 
         assertThat(bears.isTapped()).isFalse();
@@ -135,7 +135,7 @@ class PsychicOverloadTest extends BaseCardTest {
 
         harness.activateAbility(player1, 0, null, null);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
 
         assertThat(bears.isTapped()).isTrue();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();

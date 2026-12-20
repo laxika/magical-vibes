@@ -45,7 +45,7 @@ class MirrorStrikeTest extends BaseCardTest {
         harness.clearPriorityPassed();
         harness.activateAbility(player2, battlefieldIndex(player2, target), 1, player1.getId());
         harness.handleCardChosen(player2, 0);
-        harness.handleCardChosen(player2, 0);
+        harness.handleCardChosen(player2, 1);
         harness.passBothPriorities();
 
         assertThat(gd.getLife(player1.getId())).isEqualTo(19);
