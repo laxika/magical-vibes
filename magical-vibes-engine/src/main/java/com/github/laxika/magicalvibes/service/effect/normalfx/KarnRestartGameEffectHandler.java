@@ -189,6 +189,7 @@ public class KarnRestartGameEffectHandler implements NormalEffectHandlerBean {
         // The restarted game ended (CR 728.1): no delayed triggered ability of it lasts into the new one.
         gameData.temporaryGlobalTriggeredAbilities.clear();
         gameData.activatedAbilityUsesThisGame.clear();
+        gameData.zoneObjectAbilityUsesThisGame.clear();
         gameData.nonPrintedAbilityUseKeys.clear();
         gameData.combatDamageToPlayersThisCombat.clear();
         gameData.permanentsThatHaveDealtDamage.clear();

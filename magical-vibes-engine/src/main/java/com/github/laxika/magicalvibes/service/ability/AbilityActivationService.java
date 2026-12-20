@@ -5,7 +5,6 @@ import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.service.GameActionException;
 import com.github.laxika.magicalvibes.model.effect.GrantExtraLoyaltyActivationToPlaneswalkersEffect;
 import com.github.laxika.magicalvibes.model.effect.GuardianAngelPermissionEffect;
-import com.github.laxika.magicalvibes.model.effect.IgnoreSourceAuraEffectsUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.OpponentsCantActivatePlaneswalkerLoyaltyAbilitiesThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
@@ -52,6 +51,7 @@ import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.VirtualManaPool;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.ActivationUseKey;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.ActivatedAbilitiesOfChosenNameCantBeActivatedEffect;
 import com.github.laxika.magicalvibes.model.effect.ActivatedAbilitiesOfMatchingPermanentsCantBeActivatedEffect;
@@ -215,8 +215,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -321,6 +321,9 @@ public class AbilityActivationService {
     private final LandManaReplacementService landManaReplacementService;
 
     private final ManaSpendRules manaSpendRules;
+
+    /** Counts activations against restrictions on an ability's use, in every zone (CR 602.5b). */
+    private final ActivationUseLedger activationUseLedger;
 
     /** The mana types a land's basic land types make it produce before any replacement applies. */
     private static Set<ManaColor> baseLandManaColors(List<ManaColor> overriddenManaColors,
@@ -1285,6 +1288,8 @@ public class AbilityActivationService {
         }
 
         validateNotProhibited(gameData, player.getId(), sourceEntry.getCard(), ability);
+        validateZoneActivationLimits(gameData, player.getId(), sourceEntry.getCard(), Zone.STACK, abilities, ability,
+                idx);
 
         HandCardCost discardCost = ability.getEffects().stream()
                 .filter(HandCardCost.class::isInstance)
@@ -1304,6 +1309,7 @@ public class AbilityActivationService {
             payDiscardCost(gameData, player, discardCost, discardHandCardIndex, 0, null, sourceEntry.getCard());
         }
 
+        recordZoneActivationUse(gameData, sourceEntry.getCard(), Zone.STACK, abilities, ability, idx);
         activatedAbilityExecutionService.completeStackActivationAfterCosts(gameData, player, sourceEntry, ability);
         flushActivatedAbilityCostTriggers(gameData);
         gameLogService.append(gameData, GameLog.textCardText(
@@ -1400,6 +1406,8 @@ public class AbilityActivationService {
             throw new IllegalStateException("Invalid ability index");
         }
         ActivatedAbility ability = abilities.get(idx);
+        // The ability as listed: a restriction on its use counts it under this identity, before scavenge rebuilds it.
+        ActivatedAbility listedAbility = ability;
 
         if (ability.getDescription() != null && ability.getDescription().startsWith("Scavenge ")) {
             if (xValue != 0) {
@@ -1442,6 +1450,8 @@ public class AbilityActivationService {
         validateNotBlockedByNameLock(gameData, card, isManaAbility(ability));
 
         validateNotBlockedByNonManaAbilityLock(gameData, playerId, ability);
+
+        validateZoneActivationLimits(gameData, playerId, card, Zone.GRAVEYARD, abilities, listedAbility, idx);
 
         // Identify permanent-choice costs (e.g. return lands to hand)
         List<PermanentChoiceCostHandler> permanentChoiceCosts = ability.getEffects().stream()
@@ -1616,6 +1626,8 @@ public class AbilityActivationService {
                         GameLog.text(player.getUsername() + " pays " + needed + " energy counter(s)."));
             }
         }
+        // The mana and energy are paid, and every other cost was checked payable: the activation is made.
+        recordZoneActivationUse(gameData, card, Zone.GRAVEYARD, abilities, listedAbility, idx);
 
         // Pay the mill-controller cost. Milled cards land on top of the graveyard, leaving the
         // source card (and the ability's own self-return) untouched.
@@ -2250,7 +2262,7 @@ public class AbilityActivationService {
         } else {
             validateHandTimingRestriction(gameData, playerId, ability);
         }
-        validateHandActivationLimitPerTurn(gameData, card, ability, idx);
+        validateZoneActivationLimits(gameData, playerId, card, Zone.HAND, abilities, ability, idx);
 
         // Ninjutsu takes its own path: the source card is not discarded (it stays revealed in hand
         // until the ability resolves) and targetId names the attacker returned as a cost, not a
@@ -2374,7 +2386,7 @@ public class AbilityActivationService {
         }
         if (ability.isSuspendsSourceFromHand()) {
             sacrificeChosenCostPermanents(gameData, player, null);
-            recordHandAbilityActivationUse(gameData, card, idx);
+            recordZoneActivationUse(gameData, card, Zone.HAND, abilities, ability, idx);
             hand.remove(handCardIndex);
             exileService.exileCard(gameData, playerId, card);
             int suspendTimeCounters = ability.isSuspendTimeCountersFromX()
@@ -2390,7 +2402,7 @@ public class AbilityActivationService {
             return;
         }
         if (ability.isExilesSourceFromHand()) {
-            recordHandAbilityActivationUse(gameData, card, idx);
+            recordZoneActivationUse(gameData, card, Zone.HAND, abilities, ability, idx);
             hand.remove(handCardIndex);
             exileService.exileCard(gameData, playerId, card);
             gameData.exiledCards.replaceAll(exiled -> exiled.card().getId().equals(card.getId())
@@ -2508,7 +2520,8 @@ public class AbilityActivationService {
             stackEntry.setSourceHandEntryVersion(gameData.handEntryVersions.getOrDefault(card.getId(), 0L));
         }
         flushActivatedAbilityCostTriggers(gameData);
-        recordHandAbilityActivationUse(gameData, card, abilityIndex);
+        recordZoneActivationUse(gameData, card, Zone.HAND, effectiveHandAbilities(gameData, card, playerId), ability,
+                abilityIndex);
         int insertionIndex = Math.min(Math.max(stackSizeBeforeCosts, 0), gameData.stack.size());
         if (!ability.isDiscardSourceAsSpecialAction()) {
             gameData.stack.add(insertionIndex, stackEntry);
@@ -2613,7 +2626,8 @@ public class AbilityActivationService {
         }
         stackEntry.setCyclingAbility(ability.isCyclingAbility());
         flushActivatedAbilityCostTriggers(gameData);
-        recordHandAbilityActivationUse(gameData, card, abilityIndex);
+        recordZoneActivationUse(gameData, card, Zone.HAND, effectiveHandAbilities(gameData, card, playerId), ability,
+                abilityIndex);
         int insertionIndex = Math.min(Math.max(stackSizeBeforeCosts, 0), gameData.stack.size());
         if (!ability.isDiscardSourceAsSpecialAction()) {
             gameData.stack.add(insertionIndex, stackEntry);
@@ -2753,12 +2767,16 @@ public class AbilityActivationService {
         LibraryNinjutsuEffect resolutionEffect = new LibraryNinjutsuEffect(manaCost, attacker.getAttackTarget());
         ActivatedAbility libraryNinjutsuAbility = libraryNinjutsuAbility(card, resolutionEffect);
         validateNotProhibited(gameData, playerId, card, libraryNinjutsuAbility);
+        validateZoneActivationLimits(gameData, playerId, card, Zone.LIBRARY, List.of(libraryNinjutsuAbility),
+                libraryNinjutsuAbility, 0);
 
         int genericCost = new ManaCost(manaCost).getGenericCost();
         int ninjutsuReduction = Math.min(
                 castingCostService.getNinjutsuAbilityCostReduction(gameData, playerId), genericCost);
         payManaCostForSourceCard(gameData, playerId, card, manaCost, 0,
                 -ninjutsuReduction);
+        recordZoneActivationUse(gameData, card, Zone.LIBRARY, List.of(libraryNinjutsuAbility), libraryNinjutsuAbility,
+                0);
         permanentRemovalService.removePermanentToLibraryShuffled(gameData, attacker);
 
         StackEntry stackEntry = new StackEntry(
@@ -2872,7 +2890,7 @@ public class AbilityActivationService {
         List<CardEffect> abilityEffects = ability.getEffects();
 
         validateHandTimingRestriction(gameData, playerId, ability);
-        validateHandActivationLimitPerTurn(gameData, card, ability, idx);
+        validateZoneActivationLimits(gameData, playerId, card, Zone.HAND, abilities, ability, idx);
 
         // Validate targeting before any cost is paid — an illegal activation rewinds cleanly (CR 601.2c)
         int effectiveXValue = xValue != null ? xValue : 0;
@@ -2930,7 +2948,7 @@ public class AbilityActivationService {
         );
         stackEntry.setCyclingAbility(ability.isCyclingAbility());
         gameData.stack.add(stackEntry);
-        recordHandAbilityActivationUse(gameData, card, idx);
+        recordZoneActivationUse(gameData, card, Zone.HAND, abilities, ability, idx);
         ActionEvents.crimeCommitted(gameData, stackEntry);
         flushActivatedAbilityCostTriggers(gameData);
         collectHandActivationTriggers(gameData, playerId, stackEntry, ability);
@@ -6092,7 +6110,7 @@ public class AbilityActivationService {
      * used by {@code activateAbility}. Printed abilities that function only while the card is in
      * exile (CR 113.6b) are left out unless the card is in exile, so this list matches the ability
      * list the client shows for a permanent. Because abilities drop out of this list, activation
-     * limits are counted by {@link #perTurnUseKey}, not by the position here.
+     * limits are counted by {@link ActivationUseLedger#useIndex}, not by the position here.
      */
     public List<ActivatedAbility> getEffectiveActivatedAbilities(GameData gameData, Permanent permanent) {
         GameQueryService.StaticBonus staticBonus = gameQueryService.computeStaticBonus(gameData, permanent);
@@ -9163,180 +9181,102 @@ public class AbilityActivationService {
         }
     }
 
-    private void validateHandActivationLimitPerTurn(GameData gameData, Card card,
-                                                     ActivatedAbility ability, int abilityIndex) {
-        Integer maxActivationsPerTurn = ability.getMaxActivationsPerTurn();
-        if (maxActivationsPerTurn == null) {
-            return;
-        }
-
-        Map<Integer, Integer> perAbilityCounts = gameData.activatedAbilityUsesThisTurn.get(card.getId());
-        int currentCount = perAbilityCounts != null ? perAbilityCounts.getOrDefault(abilityIndex, 0) : 0;
-        if (currentCount >= maxActivationsPerTurn) {
-            if (maxActivationsPerTurn == 1) {
-                throw new IllegalStateException("This ability can be activated only once each turn");
-            }
-            throw new IllegalStateException("This ability can be activated no more than "
-                    + maxActivationsPerTurn + " times each turn");
-        }
-    }
-
-    private void recordHandAbilityActivationUse(GameData gameData, Card card, int abilityIndex) {
-        gameData.activatedAbilityUsesThisTurn
-                .computeIfAbsent(card.getId(), ignored -> new ConcurrentHashMap<>())
-                .merge(abilityIndex, 1, Integer::sum);
-    }
-
+    /**
+     * Refuses activating {@code ability} of a permanent, or of the stand-in for a card in exile or the command zone or
+     * for an emblem, once a restriction on its use is reached (CR 602.5b), and refuses an ability the permanent lost.
+     */
     private void validateActivationLimitPerTurn(GameData gameData, UUID playerId, Permanent permanent, ActivatedAbility ability, int abilityIndex) {
         if (gameData.hasLostActivatedAbility(permanent.getId(), ability)) {
             throw new IllegalStateException("This permanent has lost that ability");
         }
-        validateActivationLimitPerGame(gameData, playerId, permanent, ability, abilityIndex);
-
-        Integer maxActivationsPerTurn = ability.getMaxActivationsPerTurn();
-        if (ability.isBoast() && maxActivationsPerTurn != null
-                && gameQueryService.hasExtraBoastActivation(gameData, playerId)) {
-            maxActivationsPerTurn++;
-        }
-        if (maxActivationsPerTurn == null && ability.getMaxActivationsPerTurnAmount() == null) {
-            return;
-        }
-
-        Map<Integer, Integer> perAbilityCounts = gameData.activatedAbilityUsesThisTurn.get(permanent.getId());
-        int currentCount = perAbilityCounts != null
-                ? perAbilityCounts.getOrDefault(perTurnUseKey(gameData, permanent, ability, abilityIndex), 0) : 0;
-        if (ability.getEffects().stream().anyMatch(
-                IgnoreSourceAuraEffectsUntilEndOfTurnEffect.class::isInstance)) {
-            // "Ignore this effect" is granted per player (Volrath's Curse), so a new controller of the
-            // enchanted creature isn't limited by what the previous controller already did this turn.
-            currentCount = gameData.ignoresEffectOf(permanent.getId(), IgnoreSourceAuraEffectsUntilEndOfTurnEffect.class, playerId) ? currentCount : 0;
-        }
-
-        if (ability.getMaxActivationsPerTurnAmount() != null) {
-            // Cap recomputed from the current board at every activation (Withering Wisps).
-            int dynamicCap = amountEvaluationService.evaluate(gameData, ability.getMaxActivationsPerTurnAmount(),
-                    new AmountContext(playerId, permanent, null, 0, 0));
-            if (currentCount >= dynamicCap) {
-                throw new IllegalStateException("This ability can be activated no more times each turn than "
-                        + (ability.getMaxActivationsPerTurnDescription() != null
-                                ? ability.getMaxActivationsPerTurnDescription()
-                                : "the current limit") + " (" + dynamicCap + ")");
-            }
-        }
-
-        if (maxActivationsPerTurn != null && currentCount >= maxActivationsPerTurn) {
-            if (maxActivationsPerTurn == 1) {
-                throw new IllegalStateException("This ability can be activated only once each turn");
-            }
-            throw new IllegalStateException("This ability can be activated no more than " + maxActivationsPerTurn + " times each turn");
-        }
+        activationUseLedger.validate(gameData, playerId, useKeyOf(gameData, permanent), ability,
+                () -> useIndexOf(gameData, permanent, ability, abilityIndex),
+                new AmountContext(playerId, permanent, null, 0, 0));
     }
 
     /**
-     * "Activate only once" (Goblin Ski Patrol): counted for the whole game against this permanent
-     * object, so a permanent that leaves and re-enters the battlefield may activate again (CR 400.7).
+     * The object whose activations a restriction on {@code permanent}'s abilities counts: the permanent, or for a
+     * stand-in (an activation from exile, the command zone or an emblem builds one) the card in its zone. An emblem is
+     * keyed by its source card and timestamp. A permanent that left the battlefield paying the cost is still itself.
+     * Interim until those zones are activated without a stand-in.
      */
-    private void validateActivationLimitPerGame(GameData gameData, UUID playerId, Permanent permanent,
-                                                ActivatedAbility ability, int abilityIndex) {
-        Integer maxActivationsPerGame = ability.getMaxActivationsPerGame();
-        if (maxActivationsPerGame == null) {
-            return;
+    private ActivationUseKey useKeyOf(GameData gameData, Permanent permanent) {
+        if (isOnBattlefield(gameData, permanent)) {
+            return ActivationUseKey.ofPermanent(permanent.getId());
         }
-
-        if (ability.isPowerUpAbility()) {
-            UUID sourceControllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
-            if (sourceControllerId != null) {
-                maxActivationsPerGame += gameQueryService.countExtraPowerUpActivations(gameData, sourceControllerId);
-            }
+        Card card = permanent.getCard();
+        ExiledCardEntry exiled = gameData.findExiledCard(card.getId());
+        if (exiled != null && exiled.card() == card) {
+            return ActivationUseKey.ofCard(gameData, card.getId(), Zone.EXILE);
         }
-
-        if (ability.isExhaustAbility()
-                && gameQueryService.canActivateExhaustAbilityAsThoughNotActivated(gameData, playerId)) {
-            return;
+        if (gameData.playerCommandZones.values().stream().anyMatch(commandZone -> commandZone.contains(card))) {
+            return ActivationUseKey.ofCard(gameData, card.getId(), Zone.COMMAND);
         }
-
-        Map<Integer, Integer> perAbilityCounts = gameData.activatedAbilityUsesThisGame
-                .get(wholeGameUsesKey(permanent, ability));
-        int currentCount = perAbilityCounts != null
-                ? perAbilityCounts.getOrDefault(wholeGameUsesIndex(gameData, permanent, ability, abilityIndex), 0) : 0;
-        if (currentCount >= maxActivationsPerGame) {
-            throw new IllegalStateException(maxActivationsPerGame == 1
-                    ? "This ability can be activated only once"
-                    : "This ability can be activated no more than " + maxActivationsPerGame + " times");
-        }
+        List<ActivatedAbility> abilities = card.getActivatedAbilities(Zone.BATTLEFIELD);
+        return gameData.emblems.stream()
+                .filter(emblem -> emblem.sourceCard() != null && emblem.sourceCard().getId().equals(card.getId())
+                        && !emblem.activatedAbilities().isEmpty()
+                        && abilities.stream().anyMatch(ability -> ability == emblem.activatedAbilities().getFirst()))
+                .findFirst()
+                .map(emblem -> new ActivationUseKey(card.getId(), Zone.COMMAND, emblem.timestamp()))
+                .orElseGet(() -> ActivationUseKey.ofPermanent(permanent.getId()));
     }
-
-    /** An acquired ability is counted under its own acquisition id (CR 602.5c), others under the permanent. */
-    private static UUID wholeGameUsesKey(Permanent permanent, ActivatedAbility ability) {
-        return ability.getAcquisitionId() != null ? ability.getAcquisitionId() : permanent.getId();
-    }
-
-    private int wholeGameUsesIndex(GameData gameData, Permanent permanent, ActivatedAbility ability,
-                                   int abilityIndex) {
-        return ability.getAcquisitionId() != null ? 0 : perTurnUseKey(gameData, permanent, ability, abilityIndex);
-    }
-
-    /** Offsets the use key of a transformed permanent's printed abilities so each face counts apart. */
-    private static final int TRANSFORMED_FACE_USE_KEY_OFFSET = 1000;
-
-    /** Offsets the use key of abilities the permanent's card doesn't print (granted, temporary, ...). */
-    private static final int NON_PRINTED_USE_KEY_OFFSET = 2000;
 
     /**
-     * The key an ability's activations are counted under for "activate only once each turn" and
-     * similar limits. Each activated ability is its own ability (CR 113.2c), so the key follows the
-     * ability rather than its position in {@link #getEffectiveActivatedAbilities}, which shifts when
-     * an earlier ability is lost ("loses this ability", losing all abilities) or an earlier granted
-     * ability goes away. A printed ability is keyed by its position among the card's printed abilities
-     * (the index {@code ActivationCount} names). Any other ability is keyed by its identity: a restriction
-     * on an acquired ability applies only to that ability as acquired from that object (CR 602.5c), so
-     * the identity is the acquisition, or else the granting object and the ability's wording, with
-     * identically worded abilities from the same grantor told apart by their order. Static grants are
-     * rebuilt as copies on every layer pass, so object identity can't key them; the identity is mapped
-     * to a game-long key in {@code GameData.nonPrintedAbilityUseKeys}.
+     * The index {@code ability} of {@code permanent} is counted under ({@link ActivationUseLedger#useIndex}): a printed
+     * ability by its position among the card's printed battlefield abilities (the index {@code ActivationCount}
+     * names), a stand-in's exile ability by its position among the card's exile abilities.
      */
-    private int perTurnUseKey(GameData gameData, Permanent permanent, ActivatedAbility ability, int abilityIndex) {
-        List<ActivatedAbility> printed = permanent.getCard().getActivatedAbilities(Zone.BATTLEFIELD);
-        int printedIndex = indexOfIdentity(printed, ability);
-        if (printedIndex >= 0) {
-            return permanent.isTransformed() ? printedIndex + TRANSFORMED_FACE_USE_KEY_OFFSET : printedIndex;
+    private int useIndexOf(GameData gameData, Permanent permanent, ActivatedAbility ability, int abilityIndex) {
+        Supplier<List<ActivatedAbility>> listed = () -> getEffectiveActivatedAbilities(gameData, permanent);
+        ActivationUseKey key = useKeyOf(gameData, permanent);
+        if (key.isPermanent()) {
+            return activationUseLedger.useIndex(gameData, permanent.getId(),
+                    permanent.getCard().getActivatedAbilities(Zone.BATTLEFIELD), permanent.isTransformed(), listed,
+                    ability, abilityIndex);
         }
-        List<ActivatedAbility> effective = getEffectiveActivatedAbilities(gameData, permanent);
-        int effectiveIndex = indexOfIdentity(effective, ability);
-        int position = effectiveIndex >= 0 ? effectiveIndex : Math.min(abilityIndex, effective.size());
-        String identity = nonPrintedAbilityIdentity(ability);
-        int earlierWithSameIdentity = 0;
-        for (int i = 0; i < position; i++) {
-            ActivatedAbility earlier = effective.get(i);
-            if (indexOfIdentity(printed, earlier) < 0 && identity.equals(nonPrintedAbilityIdentity(earlier))) {
-                earlierWithSameIdentity++;
-            }
-        }
-        String useKeyName = identity + "#" + earlierWithSameIdentity;
-        Map<String, Integer> useKeys = gameData.nonPrintedAbilityUseKeys
-                .computeIfAbsent(permanent.getId(), ignored -> new ConcurrentHashMap<>());
-        Integer useKey = useKeys.get(useKeyName);
-        if (useKey == null) {
-            useKey = NON_PRINTED_USE_KEY_OFFSET + useKeys.size();
-            useKeys.put(useKeyName, useKey);
-        }
-        return useKey;
+        Zone printedZone = key.zone() == Zone.EXILE ? Zone.EXILE : Zone.BATTLEFIELD;
+        return activationUseLedger.useIndex(gameData, key.objectId(),
+                permanent.getCard().getActivatedAbilities(printedZone), false, listed, ability, abilityIndex);
     }
 
-    private static String nonPrintedAbilityIdentity(ActivatedAbility ability) {
-        if (ability.getAcquisitionId() != null) {
-            return "acquisition:" + ability.getAcquisitionId();
+    /**
+     * Refuses activating {@code ability} of {@code card}, a card in {@code zone} that isn't a permanent, once a
+     * restriction on its use is reached (CR 602.5b). The card in that zone is the object counted, in its current stay
+     * there (CR 400.7).
+     *
+     * @param listed      the card's abilities in {@code zone} as offered
+     * @param listedIndex the ability's position in {@code listed}
+     */
+    private void validateZoneActivationLimits(GameData gameData, UUID playerId, Card card, Zone zone,
+                                              List<ActivatedAbility> listed, ActivatedAbility ability,
+                                              int listedIndex) {
+        if (!ActivationUseLedger.isLimited(ability)) {
+            return;
         }
-        return "grantor:" + ability.getGrantSourcePermanentId() + ":" + ability.getDescription();
+        activationUseLedger.validate(gameData, playerId, ActivationUseKey.ofCard(gameData, card.getId(), zone),
+                ability, () -> zoneUseIndex(gameData, card, zone, listed, ability, listedIndex),
+                new AmountContext(playerId, null, null, 0, 0, false, null, List.of(), card));
     }
 
-    private static int indexOfIdentity(List<ActivatedAbility> abilities, ActivatedAbility ability) {
-        for (int i = 0; i < abilities.size(); i++) {
-            if (abilities.get(i) == ability) {
-                return i;
-            }
+    /**
+     * Counts an activation of {@code ability} of {@code card} in {@code zone}, as
+     * {@link #validateZoneActivationLimits} reads it. Called once the activation can no longer be refused; the card
+     * may have left the zone paying a cost, and is still counted under the stay it was activated from.
+     */
+    private void recordZoneActivationUse(GameData gameData, Card card, Zone zone, List<ActivatedAbility> listed,
+                                         ActivatedAbility ability, int listedIndex) {
+        if (!ActivationUseLedger.isLimited(ability)) {
+            return;
         }
-        return -1;
+        activationUseLedger.record(gameData, ActivationUseKey.ofCard(gameData, card.getId(), zone), ability,
+                zoneUseIndex(gameData, card, zone, listed, ability, listedIndex));
+    }
+
+    private int zoneUseIndex(GameData gameData, Card card, Zone zone, List<ActivatedAbility> listed,
+                             ActivatedAbility ability, int listedIndex) {
+        return activationUseLedger.useIndex(gameData, card.getId(), card.getActivatedAbilities(zone), false,
+                () -> listed, ability, listedIndex);
     }
 
     private void recordAbilityActivationUse(GameData gameData, Permanent permanent, int abilityIndex,
@@ -9347,13 +9287,8 @@ public class AbilityActivationService {
             gameData.pendingAbilityActivation = null;
         }
 
-        Map<Integer, Integer> perAbilityCounts = gameData.activatedAbilityUsesThisTurn
-                .computeIfAbsent(permanent.getId(), ignored -> new ConcurrentHashMap<>());
-        perAbilityCounts.merge(perTurnUseKey(gameData, permanent, ability, abilityIndex), 1, Integer::sum);
-
-        gameData.activatedAbilityUsesThisGame
-                .computeIfAbsent(wholeGameUsesKey(permanent, ability), ignored -> new ConcurrentHashMap<>())
-                .merge(wholeGameUsesIndex(gameData, permanent, ability, abilityIndex), 1, Integer::sum);
+        activationUseLedger.record(gameData, useKeyOf(gameData, permanent), ability,
+                useIndexOf(gameData, permanent, ability, abilityIndex));
 
         if (ability.isModalModesMustBeUnused()) {
             ChooseOneEffect modal = ability.modalEffectAtActivation();

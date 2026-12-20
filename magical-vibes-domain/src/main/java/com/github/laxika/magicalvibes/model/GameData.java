@@ -1154,6 +1154,14 @@ public class GameData {
      *  {@link #activatedAbilityUsesThisGame}. Kept for the whole game so a key never moves to another
      *  ability when an earlier granted ability goes away. */
     public final Map<UUID, Map<String, Integer>> nonPrintedAbilityUseKeys = new ConcurrentHashMap<>();
+    /** Per card in a zone other than the battlefield (a graveyard, exile, a hand, the stack, a library, the command
+     *  zone), per ability key, the activations this turn, backing "Activate only once each turn" for abilities that
+     *  work from that zone (CR 602.5b). Keyed by the card's {@link ActivationUseKey}, so a card that moved to
+     *  another zone and back is a new object (CR 400.7). Cleared at turn cleanup. */
+    public final Map<ActivationUseKey, Map<Integer, Integer>> zoneObjectAbilityUsesThisTurn = new ConcurrentHashMap<>();
+    /** As {@link #zoneObjectAbilityUsesThisTurn}, for the whole game: "Activate only once". Cleared only by Karn's
+     *  game restart. */
+    public final Map<ActivationUseKey, Map<Integer, Integer>> zoneObjectAbilityUsesThisGame = new ConcurrentHashMap<>();
     /** Maps a permanent that is not controlled by its owner to that owner (recorded on the first
      *  control change away from the owner, removed when control reverts to the owner or the
      *  permanent leaves the battlefield). This is the OWNERSHIP record used to route cards to the
@@ -7562,6 +7570,7 @@ public class GameData {
         oncePerTurnGraveyardLandPermissionsUsedThisTurn.clear();
         oncePerTurnGraveyardSpellPermissionsUsedThisTurn.clear();
         activatedAbilityUsesThisTurn.clear();
+        zoneObjectAbilityUsesThisTurn.clear();
         playersWhoUsedMaxSpeedFreeUnearthThisTurn.clear();
         unreplacedDrawnCards.clear();
         playersAttackedThisCombat.clear();
@@ -10799,6 +10808,10 @@ public class GameData {
                 copy.activatedAbilityUsesThisGame.put(k, new HashMap<>(v)));
         this.nonPrintedAbilityUseKeys.forEach((k, v) ->
                 copy.nonPrintedAbilityUseKeys.put(k, new ConcurrentHashMap<>(v)));
+        this.zoneObjectAbilityUsesThisTurn.forEach((k, v) ->
+                copy.zoneObjectAbilityUsesThisTurn.put(k, new ConcurrentHashMap<>(v)));
+        this.zoneObjectAbilityUsesThisGame.forEach((k, v) ->
+                copy.zoneObjectAbilityUsesThisGame.put(k, new ConcurrentHashMap<>(v)));
 
         // --- Deques ---
         IdentityHashMap<PendingInteraction, PendingInteraction> copiedInteractions = new IdentityHashMap<>();

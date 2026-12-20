@@ -193,6 +193,9 @@ class AbilityActivationServiceTest {
                 new com.github.laxika.magicalvibes.service.cast.ManaSpendRules(gameQueryService,
                         predicateEvaluationService,
                         org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.cast.CastingPermissionService.class)));
+        // The real ledger counts activations against use restrictions.
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "activationUseLedger",
+                new ActivationUseLedger(gameQueryService, amountEvaluationService));
         // No land-mana replacements unless a test says otherwise.
         lenient().when(landManaReplacementService.produce(eq(gameData), any(), any(), any(), anyInt(), any()))
                 .thenReturn(new LandManaReplacementService.Resolution.Unchanged());

@@ -220,6 +220,24 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps the activations counted for cards in zones other than the battlefield, independently")
+    void deepCopyKeepsZoneObjectAbilityUses() {
+        var key = new com.github.laxika.magicalvibes.model.ActivationUseKey(
+                UUID.randomUUID(), com.github.laxika.magicalvibes.model.Zone.GRAVEYARD, 3L);
+        gd.zoneObjectAbilityUsesThisTurn.put(key, new java.util.concurrent.ConcurrentHashMap<>(Map.of(1, 1)));
+        gd.zoneObjectAbilityUsesThisGame.put(key, new java.util.concurrent.ConcurrentHashMap<>(Map.of(0, 2)));
+
+        GameData copy = gd.simulationCopy();
+        copy.zoneObjectAbilityUsesThisTurn.get(key).merge(1, 1, Integer::sum);
+        copy.zoneObjectAbilityUsesThisGame.get(key).merge(0, 1, Integer::sum);
+
+        assertThat(copy.zoneObjectAbilityUsesThisTurn.get(key)).containsEntry(1, 2);
+        assertThat(copy.zoneObjectAbilityUsesThisGame.get(key)).containsEntry(0, 3);
+        assertThat(gd.zoneObjectAbilityUsesThisTurn.get(key)).containsEntry(1, 1);
+        assertThat(gd.zoneObjectAbilityUsesThisGame.get(key)).containsEntry(0, 2);
+    }
+
+    @Test
     @DisplayName("Deep copy keeps the cards waiting to be arranged in a graveyard, independently")
     void deepCopyKeepsSimultaneousGraveyardArrivals() {
         var arrival = new com.github.laxika.magicalvibes.model.SimultaneousGraveyardArrival(
