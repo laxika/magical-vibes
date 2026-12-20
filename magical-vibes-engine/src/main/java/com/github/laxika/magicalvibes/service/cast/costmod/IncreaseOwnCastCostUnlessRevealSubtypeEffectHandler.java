@@ -40,7 +40,7 @@ public class IncreaseOwnCastCostUnlessRevealSubtypeEffectHandler implements Cost
     public int modifyCost(CostModificationContext context, CardEffect effect, CostModificationSource source) {
         var reveal = (IncreaseOwnCastCostUnlessRevealSubtypeEffect) effect;
         if (reveal.explicitSelection()) {
-            return context.spell().getId().equals(context.gameData().beholdCostWaivedCardId) ? 0 : reveal.amount();
+            return context.spell().getId().equals(context.gameData().beholdCostWaivedCardId()) ? 0 : reveal.amount();
         }
         UUID playerId = context.castingPlayerId();
         List<Card> hand = context.gameData().playerHands.get(playerId);

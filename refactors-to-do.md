@@ -52,38 +52,6 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 76. `playCardInternalImpl` is one 3,200-line method with 38 parameters
-
-**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (casting)
-
-**Problem.** `SpellCastingService.playCardInternalImpl` spans about lines 3498–6711. It takes 38 positional parameters,
-which `playCardInternalOnce` unpacks from `CastRequest`, and contains about 406 `if` / `else if` and inline keyword branches
-(adventure 23, buyback 18, convoke 12, casualty 12, evoke 9, blitz 7, …). Several cast-scoped values travel as `GameData`
-fields that `finally` blocks reset: `announcedAlternativeCostId`, `castCostMinimumManaOffset`, `beholdCostWaivedCardId`,
-`flashSurchargeCardId`, `currentCastSacrificedPermanentIds`.
-
-**Why it matters.** Every cast mechanic touches this method, and keyword branches that belong to one cost are spread
-through all phases. Cast-scoped `GameData` fields violate the "lasting state is not a field with a reset" invariant, and a
-missed reset leaks into the next cast.
-
-**Proposed direction.** Build a `CastContext` from `CastRequest` and pass it through ordered phase objects: announce and
-face, modes, targets, total cost, payment, becomes cast (entry 72's finalizer). Keyword-specific steps move into the
-alternative- and additional-cost hooks; the cast-scoped `GameData` fields move onto the context. Modest net deletion
-(500–1k lines), large drop in complexity.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 76: split SpellCastingService.playCardInternalImpl into CR 601.2 phases over a CastContext.
-Read AGENTS.md, agent-docs/ARCHITECTURE.md and agent-docs/architecture/casting-stack.md. Outline the method's current
-sections and which parameters and GameData cast-scoped fields each reads or writes, and propose the CastContext and the
-phase boundaries; show me before moving code. Move one phase per run, keeping behaviour identical, and move each
-cast-scoped GameData field onto the context once nothing outside the cast reads it. Run the casting-related engine tests
-and the touched card tests by FQCN after each phase. Don't commit.
-```
-
----
-
 ## 77. Whether a spell can be cast is decided by three separate implementations
 
 **Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (availability)
@@ -1078,6 +1046,10 @@ Also known from entry 76's survey:
 - A random buyback discard is paid before the non-random costs (CR 601.2h).
 - A permanent spell calls `finishSpellCast` without `castModalBackFace`, so a modal double-faced card's back-face
   permanent's cast triggers see its front face.
+- An instant or sorcery that stops to ask for its graveyard targets becomes cast later, in
+  `completeHandCastAfterGraveyardTargets`, and on that path never logs or reveals the hand card its cast chose for an
+  explicit "costs {N} more unless you reveal a [subtype] card" cost (`CastContext.beholdCostRevealedCard`): it passes
+  `null`, as the old `GameData` field had been cleared by then. The immediate path reveals it.
 
 `SpellCastingService.stampCast` (refactors entry 76i) stamps both kinds of spell, with `cast.permanentSpell()` guards
 that cite this entry:

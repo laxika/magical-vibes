@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.spell;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CastCostScope;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaSpendPermissions;
@@ -27,6 +28,9 @@ import java.util.UUID;
  * waterbend cost, both worked out by {@link SpellCastingService}. Lists are passed on as the request holds them, null
  * where it may be null; the cast normalises them itself.
  *
+ * @param beholdCostRevealedCard    the hand card the request reveals to waive the spell's explicit "behold a
+ *                                  [subtype] or pay {N}" cost, or null (none, or a permanent was beheld); it is
+ *                                  revealed as the spell becomes cast
  * @param scope                     what the attempt changed before its context was made, put back by {@link #close()}
  * @param assistanceTaps            the creatures and artifacts the cast taps for convoke, improvise or conspire
  * @param announcedAlternativeCostId the alternative cost the cast was announced with as the attempt began, which
@@ -41,7 +45,7 @@ record CastContext(GameData gameData, Player player, CastRequest request, int ca
                    CardSubtype beholdChosenSubtype, CardSubtype chosenCreatureType, boolean waterbendPaid,
                    boolean adventure, boolean giftPromised, UUID chosenAdditionalCostObjectId,
                    CastCosts.AdditionalCostObjects additional, SpellCastingService.CastAssistanceTaps assistanceTaps,
-                   String announcedAlternativeCostId, Scope scope) {
+                   String announcedAlternativeCostId, Card beholdCostRevealedCard, Scope scope) {
 
     /**
      * The context of the attempt {@code scope} began, made once the objects the request names for the spell's
@@ -49,7 +53,8 @@ record CastContext(GameData gameData, Player player, CastRequest request, int ca
      * last, as the attempt's final step before the cast itself.
      */
     static CastContext of(GameData gameData, Player player, CastRequest request, Scope scope,
-                          CastCosts.AdditionalCostObjects additional, boolean waterbendPaid) {
+                          CastCosts.AdditionalCostObjects additional, boolean waterbendPaid,
+                          Card beholdCostRevealedCard) {
         boolean kicked = kicked(gameData, player.getId(), request);
         List<UUID> conspireCreatureIds =
                 CastCosts.conspirePayments(request.costPayments()).stream().flatMap(List::stream).toList();
@@ -64,7 +69,7 @@ record CastContext(GameData gameData, Player player, CastRequest request, int ca
                 request.repeatedAdditionalCosts(), request.buyback(), request.overloaded(),
                 request.beholdChosenSubtype(), request.chosenCreatureType(), waterbendPaid,
                 request.adventure(), request.giftPromised(), request.chosenAdditionalCostObjectId(),
-                additional, assistanceTaps, announcedAlternativeCostId, scope);
+                additional, assistanceTaps, announcedAlternativeCostId, beholdCostRevealedCard, scope);
     }
 
     /**
@@ -96,27 +101,25 @@ record CastContext(GameData gameData, Player player, CastRequest request, int ca
 
     /**
      * Ends the attempt, whether the spell was cast, stopped to ask a question or failed: puts back the announced
-     * alternative cost, ends the announced X, clears what the cast kept on {@link GameData} for its cost modifiers
-     * (the minimum mana offset, the permanents it sacrificed, the behold waiver and revealed card, the flash surcharge)
-     * and puts back the caster's spending permissions as they were before the attempt.
+     * alternative cost, ends the announced X, drops what the cast kept on {@link GameData} for its cost modifiers
+     * ({@link GameData#castInProgress}: the behold waiver, the flash surcharge, the minimum mana offset and the
+     * permanents it sacrificed), the one place it is dropped, and puts back the caster's spending permissions as they
+     * were before the attempt.
      */
     void close() {
         gameData.announcedAlternativeCostId = announcedAlternativeCostId;
         if (scope.announcedX()) {
             GameQueryService.endSpellCastX();
         }
-        gameData.castCostMinimumManaOffset = 0;
-        gameData.currentCastSacrificedPermanentIds.clear();
-        gameData.beholdCostWaivedCardId = null;
-        gameData.beholdCostRevealedCard = null;
-        gameData.flashSurchargeCardId = null;
+        gameData.castInProgress = null;
         ManaSpendRules.restoreCastPermissions(gameData, player.getId(), scope.castPermissionsBefore());
     }
 
     /**
      * What an attempt changes as it begins, before the objects its request names for the spell's additional costs
-     * are worked out: the caster's spending permissions it snapshots, to put back once the cast ends, and whether it
-     * announced X for the spell's mana cost (CR 601.2b), which cost checks read until the cast ends.
+     * are worked out: the caster's spending permissions it snapshots, to put back once the cast ends, whether it
+     * announced X for the spell's mana cost (CR 601.2b), which cost checks read until the cast ends, and the
+     * {@link GameData#castInProgress} scope it opens for the cast's cost modifiers.
      *
      * @param castPermissionsBefore the caster's spending permissions as the attempt began
      * @param announcedX            whether {@link #open} began the spell's X, which {@link CastContext#close()} ends
@@ -124,12 +127,18 @@ record CastContext(GameData gameData, Player player, CastRequest request, int ca
     record Scope(ManaSpendPermissions castPermissionsBefore, boolean announcedX) {
 
         /**
-         * Begins an attempt: snapshots the caster's spending permissions, then announces X when the request names a
-         * positive X for a card in the casting zone that is not modal double-faced and whose mana cost has {X}.
+         * Begins an attempt: opens the cast's cost-modifier scope, snapshots the caster's spending permissions, then
+         * announces X when the request names a positive X for a card in the casting zone that is not modal
+         * double-faced and whose mana cost has {X}. A cast begun while another is still in progress (a spell cast
+         * while the first one's auto-pass resolves the stack) shares the open scope, and the first cast to end drops
+         * it.
          */
         static Scope open(GameData gameData, UUID playerId, CastRequest request) {
             int cardIndex = request.cardIndex();
             Integer xValue = request.xValue();
+            if (gameData.castInProgress == null) {
+                gameData.castInProgress = new CastCostScope();
+            }
             ManaSpendPermissions castPermissionsBefore = gameData.castSpendPermissions.get(playerId);
             boolean announcedX = false;
             if (xValue != null && xValue > 0) {

@@ -972,9 +972,9 @@ public class GameActionAvailabilityService {
         boolean collectEvidenceCostPaid = castingCostService.canPayCollectEvidenceCost(gameData, playerId, card);
         // The chosen targets' changes count toward a minimum total cost, as the cast prices them (CR 601.2f), and so
         // does the card's own "as though it had flash if you pay {N} more" when it is what lets it be cast now; a cast
-        // in progress through it already prices it ({@code GameData#flashSurchargeCardId}).
+        // in progress through it already prices it ({@code GameData#flashSurchargeCardId()}).
         int changeOutsideModifiers = additionalGenericCost
-                + (card.getId().equals(gameData.flashSurchargeCardId) ? 0
+                + (card.getId().equals(gameData.flashSurchargeCardId()) ? 0
                 : castingPermissionService.flashSurcharge(gameData, playerId, card));
         if (castingCostService.hasTargetBasedCostIncrease(card)) {
             ValidTargetsResponse validTargets = validTargetService.computeValidTargetsForSpell(

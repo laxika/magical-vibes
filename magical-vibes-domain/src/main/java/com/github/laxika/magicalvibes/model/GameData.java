@@ -296,17 +296,13 @@ public class GameData {
      * for, until the resolution step that paused it is over ({@link #endSimultaneousTokenEntryPausedIn}).
      */
     public SimultaneousTokenEntry simultaneousTokenEntry;
-    /** Permanent card ids currently being sacrificed as an additional cost of a spell cast. */
-    public final Set<UUID> currentCastSacrificedPermanentIds = ConcurrentHashMap.newKeySet();
-    /** Spell whose explicit "behold or pay" cost was waived by the cast request being processed, if any. */
-    public UUID beholdCostWaivedCardId;
-    /** Hand card revealed to waive {@link #beholdCostWaivedCardId}'s cost, or null when a permanent was beheld. */
-    public Card beholdCostRevealedCard;
     /**
-     * The card whose cast in progress is made through its own "as though it had flash if you pay {N} more"
-     * ({@link FlashSurchargeCast}), so its total cost includes that {N} (CR 601.2f); null otherwise.
+     * What the spell being cast keeps for the cost modifiers that price it (CR 601.2f), or null when no cast is in
+     * progress. The cast opens it as it begins and drops it as it ends ({@code CastContext}); read it through
+     * {@link #beholdCostWaivedCardId()}, {@link #flashSurchargeCardId()}, {@link #castCostMinimumManaOffset()} and
+     * {@link #currentCastSacrificedPermanentIds()}, which read as empty with none open.
      */
-    public UUID flashSurchargeCardId;
+    public CastCostScope castInProgress;
     /** Snapshot of permanents that entered under each player's control during the immediately preceding turn. */
     public final Map<UUID, List<Card>> permanentsEnteredBattlefieldLastTurn = new ConcurrentHashMap<>();
     /**
@@ -997,12 +993,32 @@ public class GameData {
      */
     public int unusedSpellCostReduction;
 
+    /** The spell whose explicit "behold or pay" cost the cast in progress waived, or null. */
+    public UUID beholdCostWaivedCardId() {
+        return castInProgress == null ? null : castInProgress.beholdCostWaivedCardId;
+    }
+
+    /**
+     * The card whose cast in progress is made through its own "as though it had flash if you pay {N} more"
+     * ({@link FlashSurchargeCast}), so its total cost includes that {N} (CR 601.2f); null otherwise.
+     */
+    public UUID flashSurchargeCardId() {
+        return castInProgress == null ? null : castInProgress.flashSurchargeCardId;
+    }
+
     /**
      * Mana of the spell's other cost components that count toward a minimum-total-cost effect (Trinisphere):
-     * a paid buyback or kicker cost adds to the total cost, while a Phyrexian symbol paid with life subtracts
-     * from it. Set only while a cast is being paid for; always 0 otherwise.
+     * a paid buyback cost adds to the total cost, while a Phyrexian symbol paid with life subtracts from it.
+     * 0 when no cast is in progress.
      */
-    public transient int castCostMinimumManaOffset;
+    public int castCostMinimumManaOffset() {
+        return castInProgress == null ? 0 : castInProgress.minimumManaOffset;
+    }
+
+    /** The cards of the permanents the cast in progress sacrifices to reduce its cost; empty with no cast. */
+    public Set<UUID> currentCastSacrificedPermanentIds() {
+        return castInProgress == null ? Set.of() : castInProgress.sacrificedPermanentIds;
+    }
     /**
      * Resolution-time "choose a creature type" answer for a spell/ability that has no permanent
      * to hang the choice on (e.g. Coordinated Barrage). Set by the choice handler, read and
@@ -10246,7 +10262,6 @@ public class GameData {
         copy.landDropsPaidThisTurn.putAll(this.landDropsPaidThisTurn);
         copy.turnsTakenByPlayer.putAll(this.turnsTakenByPlayer);
         copy.additionalLandsThisTurn.putAll(this.additionalLandsThisTurn);
-        copy.currentCastSacrificedPermanentIds.addAll(this.currentCastSacrificedPermanentIds);
         this.permanentsEnteredBattlefieldLastTurn.forEach((k, v) ->
                 copy.permanentsEnteredBattlefieldLastTurn.put(k, new ArrayList<>(v)));
         this.permanentsEnteredSincePlayerLastTurnEnded.forEach((k, v) ->
@@ -10830,12 +10845,9 @@ public class GameData {
         copy.exileGroupSharedGraveyardPermissions.putAll(this.exileGroupSharedGraveyardPermissions);
         copy.discordCopySourcePermanents.putAll(this.discordCopySourcePermanents);
         copy.graveyardLeaveNotificationDepth = this.graveyardLeaveNotificationDepth;
-        copy.beholdCostWaivedCardId = this.beholdCostWaivedCardId;
-        copy.beholdCostRevealedCard = this.beholdCostRevealedCard;
-        copy.flashSurchargeCardId = this.flashSurchargeCardId;
+        copy.castInProgress = this.castInProgress == null ? null : this.castInProgress.copy();
         copy.timeVaultsDeclinedThisTurnStart.addAll(this.timeVaultsDeclinedThisTurnStart);
         copy.permanentsEnteringSimultaneously.addAll(this.permanentsEnteringSimultaneously);
-        copy.castCostMinimumManaOffset = this.castCostMinimumManaOffset;
         copy.simultaneousSacrificeDepth = this.simultaneousSacrificeDepth;
         copy.sacrificeBoonBatchPlayerIds.addAll(this.sacrificeBoonBatchPlayerIds);
         copy.trackingActivationLifePaid = this.trackingActivationLifePaid;

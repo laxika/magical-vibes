@@ -82,23 +82,27 @@ public class SpellCastFinalizer {
      *                          library, exile, the battlefield or outside the game when it was cast from there
      * @param exiledFrom        its exile entry as it left exile, naming the permanent and copy effect it was exiled
      *                          with, or {@code null} for the one the cast recorded as it began, if any
+     * @param beholdRevealedCard the hand card the cast chose to reveal for the spell's explicit "costs {N} more unless
+     *                          you reveal a [subtype] card" cost, revealed now, or {@code null} when it chose none
      */
     public record BecomesCast(UUID casterId, Card card, StackEntry entry, Zone castZone, boolean castModalBackFace,
-                              GameLogEntry log, ExiledCardEntry exiledFrom) {
+                              GameLogEntry log, ExiledCardEntry exiledFrom, Card beholdRevealedCard) {
 
         /** {@code entry}, cast by its controller from {@code castZone}, becomes cast. */
         public static BecomesCast of(StackEntry entry, Zone castZone) {
-            return new BecomesCast(entry.getControllerId(), entry.getCard(), entry, castZone, false, null, null);
+            return new BecomesCast(entry.getControllerId(), entry.getCard(), entry, castZone, false, null, null, null);
         }
 
         /** This cast, writing {@code castLog} instead of the default log line. */
         public BecomesCast logged(GameLogEntry castLog) {
-            return new BecomesCast(casterId, card, entry, castZone, castModalBackFace, castLog, exiledFrom);
+            return new BecomesCast(casterId, card, entry, castZone, castModalBackFace, castLog, exiledFrom,
+                    beholdRevealedCard);
         }
 
         /** This cast, of a card that left exile as {@code exiledEntry}. */
         public BecomesCast exiledFrom(ExiledCardEntry exiledEntry) {
-            return new BecomesCast(casterId, card, entry, castZone, castModalBackFace, log, exiledEntry);
+            return new BecomesCast(casterId, card, entry, castZone, castModalBackFace, log, exiledEntry,
+                    beholdRevealedCard);
         }
     }
 
@@ -179,7 +183,8 @@ public class SpellCastFinalizer {
         }
 
         String playerName = gameData.playerIdToName.get(playerId);
-        revealForRevealOrPayCosts(gameData, playerId, playerName, card, castCharacteristics);
+        revealForRevealOrPayCosts(gameData, playerId, playerName, card, castCharacteristics,
+                cast.beholdRevealedCard());
 
         gameLogService.append(gameData, cast.log() != null ? cast.log() : GameLog.builder()
                 .text(playerName + " casts ")
@@ -267,11 +272,10 @@ public class SpellCastFinalizer {
 
     /**
      * Logs and reveals the card each "costs {N} more unless you reveal a [subtype] card" cost of the spell revealed: the
-     * card chosen for it, else the first matching card in its caster's hand. The chosen card is used up here, so a
-     * later cast doesn't reveal it again.
+     * card chosen for it ({@code chosenRevealed}), else the first matching card in its caster's hand.
      */
     private void revealForRevealOrPayCosts(GameData gameData, UUID playerId, String playerName, Card card,
-                                           Card castCharacteristics) {
+                                           Card castCharacteristics, Card chosenRevealed) {
         for (CardEffect staticEffect : castCharacteristics.getStaticEffects()) {
             CardEffect unwrappedStatic = staticEffect instanceof ConditionalEffect conditional
                     && conditionEvaluationService.isMet(gameData, conditional.condition(),
@@ -279,7 +283,7 @@ public class SpellCastFinalizer {
                     ? conditional.wrapped() : staticEffect;
             if (unwrappedStatic instanceof IncreaseOwnCastCostUnlessRevealSubtypeEffect revealCost) {
                 Card revealed = revealCost.explicitSelection()
-                        ? gameData.beholdCostRevealedCard
+                        ? chosenRevealed
                         : gameData.playerHands.getOrDefault(playerId, List.of()).stream()
                         .filter(candidate -> !candidate.getId().equals(card.getId()))
                         .filter(candidate -> gameQueryService.cardHasSubtype(
@@ -297,7 +301,6 @@ public class SpellCastFinalizer {
                 }
             }
         }
-        gameData.beholdCostRevealedCard = null;
     }
 
     /**

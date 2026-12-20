@@ -615,7 +615,7 @@ public class CastingCostService {
         CostModificationContext context = new CostModificationContext(gameData, playerId, spell,
                 flashbackCost, xValue, plottingFromHand,
                 playerId.equals(gameData.commandCastPlayerId) ? Zone.COMMAND : sourceZone, castFaceDown,
-                collectEvidenceCostPaid, kicked, null, false, List.of(), gameData.castCostMinimumManaOffset,
+                collectEvidenceCostPaid, kicked, null, false, List.of(), gameData.castCostMinimumManaOffset(),
                 paidManaCost);
         UUID commanderId = playerId.equals(gameData.commandCastPlayerId) ? gameData.commandCastCardId : card.getId();
         int delta = (sourceZone == Zone.COMMAND || playerId.equals(gameData.commandCastPlayerId))
@@ -634,7 +634,7 @@ public class CastingCostService {
                 && !playerId.equals(exilePlayCostModifier.sourceControllerId())) {
             delta += exilePlayCostModifier.amount();
         }
-        if (!plottingFromHand && !castFaceDown && card.getId().equals(gameData.flashSurchargeCardId)) {
+        if (!plottingFromHand && !castFaceDown && card.getId().equals(gameData.flashSurchargeCardId())) {
             delta += card.getCastingOption(FlashSurchargeCast.class).map(FlashSurchargeCast::genericAmount).orElse(0);
         }
         for (CardEffect effect : card.getStaticEffects()) {

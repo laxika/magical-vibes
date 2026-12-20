@@ -4413,8 +4413,8 @@ public class AmountEvaluationService {
             if (!isPlayerInScope(gameData, playerId, count.scope(), ctx)) continue;
             total += (int) SacrificeHistory.sacrificesBy(history, playerId)
                     .filter(departure -> !count.excludeCurrentCastSacrifices()
-                            || !gameData.currentCastSacrificedPermanentIds.contains(departure.card().getId())
-                            && !gameData.currentCastSacrificedPermanentIds.contains(
+                            || !gameData.currentCastSacrificedPermanentIds().contains(departure.card().getId())
+                            && !gameData.currentCastSacrificedPermanentIds().contains(
                                     SacrificeHistory.lastKnownCard(departure).getId()))
                     .map(SacrificeHistory::lastKnownCard)
                     .filter(card -> count.filter() == null
