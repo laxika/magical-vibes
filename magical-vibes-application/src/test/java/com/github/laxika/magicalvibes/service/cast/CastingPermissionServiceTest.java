@@ -1511,8 +1511,8 @@ class CastingPermissionServiceTest {
                 gd.restrictionsOnPlayer(invocation.getArgument(1)).stream()
                         .anyMatch(invocation.<java.util.function.Predicate<PlayerRestriction>>getArgument(2)));
 
-        assertThat(svc.isLandPlayFromHandRestricted(gd, player1Id)).isTrue();
-        assertThat(svc.isSpellCastingFromHandRestricted(gd, player2Id)).isTrue();
+        assertThat(svc.isLandPlayFromHandRestricted(gd, player1Id, true)).isTrue();
+        assertThat(svc.isSpellCastingFromHandRestricted(gd, player2Id, true)).isTrue();
     }
 
     @Nested

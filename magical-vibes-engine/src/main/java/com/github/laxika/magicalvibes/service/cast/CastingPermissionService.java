@@ -478,17 +478,9 @@ public class CastingPermissionService {
     }
 
     /**
-     * Whether a zone-bound restriction stops {@code playerId} playing a land from the hand they play from now: their
-     * own (Experimental Frenzy's "your hand"), or another player's while they play from it (Sen Triplets), which a
-     * restriction on their own hand doesn't cover.
-     */
-    public boolean isLandPlayFromHandRestricted(GameData gameData, UUID playerId) {
-        return isLandPlayFromHandRestricted(gameData, playerId, !gameData.isForeignHandPlay(playerId));
-    }
-
-    /**
      * Whether a zone-bound restriction stops {@code playerId} playing a land from a hand: their own when
-     * {@code ownHand}, otherwise another player's they play from (Sen Triplets).
+     * {@code ownHand} (Experimental Frenzy's "your hand"), otherwise another player's they play from (Sen Triplets),
+     * which a restriction on their own hand doesn't cover.
      */
     public boolean isLandPlayFromHandRestricted(GameData gameData, UUID playerId, boolean ownHand) {
         return gameQueryService.isPlayerRestricted(gameData, playerId,
@@ -496,17 +488,9 @@ public class CastingPermissionService {
     }
 
     /**
-     * Whether a zone-bound restriction stops {@code playerId} casting spells from the hand they cast from now: their
-     * own (Experimental Frenzy's "your hand"), or another player's while they cast from it (Sen Triplets), which
-     * "anywhere other than their hands" covers (Avatar's Wrath, Drannith Magistrate) and "your hand" doesn't.
-     */
-    public boolean isSpellCastingFromHandRestricted(GameData gameData, UUID playerId) {
-        return isSpellCastingFromHandRestricted(gameData, playerId, !gameData.isForeignHandPlay(playerId));
-    }
-
-    /**
-     * Whether a restriction stops {@code playerId} casting spells from a hand: their own when {@code ownHand},
-     * otherwise another player's they cast from (Sen Triplets).
+     * Whether a restriction stops {@code playerId} casting spells from a hand: their own when {@code ownHand}
+     * (Experimental Frenzy's "your hand"), otherwise another player's they cast from (Sen Triplets), which "anywhere
+     * other than their hands" covers (Avatar's Wrath, Drannith Magistrate) and "your hand" doesn't.
      */
     public boolean isSpellCastingFromHandRestricted(GameData gameData, UUID playerId, boolean ownHand) {
         return gameQueryService.isPlayerRestricted(gameData, playerId,
@@ -1821,18 +1805,6 @@ public class CastingPermissionService {
     }
 
     /**
-     * Returns the permanent or plane granting this player permission to cast {@code card} from their graveyard
-     * via a {@link CastSpellsFromGraveyardPermission}, or empty if none applies; a permission from an effect or an
-     * emblem has no source id. A once-per-your-turn
-     * permission (Gisa and Geralf) only applies during its controller's own turn and only while that
-     * permanent's use for the turn is unspent; the returned id keys that per-instance tracking.
-     */
-    public Optional<UUID> findFilteredGraveyardPermissionSource(GameData gameData, UUID playerId, Card card) {
-        return findFilteredGraveyardPermission(gameData, playerId, card)
-                .map(FilteredGraveyardPermission::sourcePermanentId);
-    }
-
-    /**
      * Returns the matching graveyard-cast permission, including its additional cast costs: a permanent's, then an
      * effect's, a plane's and an emblem's. The source id is the permanent's or plane's ({@code null} for an effect or
      * an emblem); it keys the once-per-turn tracking, which no emblem permission has.
@@ -2133,15 +2105,6 @@ public class CastingPermissionService {
         }
     }
 
-    public boolean graveyardCastFilterPermissionExiles(GameData gameData, Card card, UUID playerId) {
-        UUID graveyardOwnerId = gameQueryService.findGraveyardOwnerById(gameData, card.getId());
-        return gameData.graveyardCastFilterPermissions().stream()
-                .anyMatch(permission -> permission.playerId().equals(playerId)
-                        && graveyardCastFilterPermissionAppliesToCard(permission, graveyardOwnerId)
-                        && permission.exileInsteadOfGraveyard()
-                        && predicateEvaluationService.matchesCardPredicate(card, permission.filter(), null, gameData));
-    }
-
     private boolean graveyardCastFilterPermissionAppliesToCard(
             GameData.GraveyardCastFilterPermission permission, UUID graveyardOwnerId) {
         if (permission.anyGraveyard()) {
@@ -2399,10 +2362,6 @@ public class CastingPermissionService {
                                                     GrantAbilityToGraveyardCardsEffect grant) {
         String flashbackCost = grant.cost() != null ? grant.cost() : gameData.baseManaCostOf(card);
         return flashbackCost == null ? Optional.empty() : Optional.of(new FlashbackCast(flashbackCost));
-    }
-
-    public boolean hasGrantedFlashback(GameData gameData, UUID playerId, Card card) {
-        return findGrantedFlashback(gameData, playerId, card).isPresent();
     }
 
     /**
@@ -2822,16 +2781,6 @@ public class CastingPermissionService {
     public Optional<UUID> findTopLibraryCastPermissionSource(GameData gameData, UUID playerId, Card card) {
         TopLibraryCastPermission source = findTopLibraryCastPermissionInternal(gameData, playerId, card, null);
         return source == null ? Optional.empty() : Optional.ofNullable(source.permanentId());
-    }
-
-    /**
-     * Returns the keywords the selected top-library permission gives the spell until end of turn
-     * ("If you cast a creature spell this way, it gains haste"). Empty when the spell is cast
-     * through a permission that grants none.
-     */
-    public Set<Keyword> findTopLibraryCastGrantedKeywords(GameData gameData, UUID playerId, Card card) {
-        TopLibraryCastPermission source = findTopLibraryCastPermissionInternal(gameData, playerId, card, null);
-        return source == null ? Set.of() : source.grantedKeywords();
     }
 
     /** Marks the selected once-each-turn top-library permission as used by a successful cast. */

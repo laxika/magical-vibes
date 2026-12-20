@@ -92,10 +92,18 @@ export class CastChoiceService {
     this.offer(card, origin, false);
   }
 
-  /** Casts the card at `index` of the player's graveyard through a permission, asking which when it has several. */
+  /**
+   * Casts the card at `index` of the player's graveyard through a permission, asking which when several are listed.
+   * A single listed permission is named too: it is listed when other permissions apply to the card but can't be used
+   * now, so the cast must say which one it uses.
+   */
   castFromGraveyard(index: number, card: Card | undefined): void {
     this.origin = { cardIndex: index, flashback: true };
     const permissions = card?.castPermissions ?? [];
+    if (permissions.length === 1) {
+      this.begin({ castPermissionId: permissions[0].id });
+      return;
+    }
     if (permissions.length > 1 && card) {
       this.wayChoice.set({
         cardName: card.name,

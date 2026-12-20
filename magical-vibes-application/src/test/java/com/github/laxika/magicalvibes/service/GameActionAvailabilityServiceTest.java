@@ -139,11 +139,10 @@ class GameActionAvailabilityServiceTest {
                         gameQueryService, predicateEvaluationService, costHandlerRegistry);
         CastingCostService castingCostService = new CastingCostService(
                 CostModificationTestRegistry.build(gameQueryService, predicateEvaluationService, support),
-                support, gameQueryService, predicateEvaluationService, conditionEvaluationService,
+                gameQueryService, predicateEvaluationService, conditionEvaluationService,
                 additionalSpellCostService,
                 new com.github.laxika.magicalvibes.service.effect.AmountEvaluationService(
                         predicateEvaluationService, gameQueryService),
-                targetLegalityService,
                 new com.github.laxika.magicalvibes.service.target.TargetPredicateEvaluationService(
                         predicateEvaluationService, targetLegalityService),
                 new com.github.laxika.magicalvibes.service.cast.ManaSpendRules(

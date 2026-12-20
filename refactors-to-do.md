@@ -52,55 +52,6 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 77. Whether a spell can be cast is decided by three separate implementations
-
-**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (availability)
-
-**Problem.**
-- Battlefield abilities answer "can this be activated" by dry-running the real validator:
-  `AbilityActivationService.canActivateAbility` runs `validateActivationLegality` with a hypothetical pool and catches
-  the exception.
-- Spells do the opposite. `GameActionAvailabilityService` (1,876 lines) is a second rules engine:
-  `isCardPlayableForFace`/`isPlayableAsSpell`, flashback and graveyard casting (`getPlayableFlashbackIndices`, about 380
-  lines) and graveyard lands. `SpellCastingService` (about lines 3816–3956) uses that UI query as a gate. It then needs
-  about 17 escape branches for what the query can't model: gift, declared targets, split halves, MDFC back faces,
-  adventures, collect evidence, convoke, kicker, and "cost reduction will be validated during casting".
-- A third copy lives in the view. `GameViewProjectionFactory.getPlayableExileCards` (336 lines) and
-  `getPlayableLibraryTopCards` (190) compute castability inline.
-- Land-play legality is written at least four times (`CastingPermissionService.canPlayLandNow`, the hand path,
-  `canPlayGraveyardLand`, the exile view).
-
-**Why it matters.**
-- The exile view never checks targets (CR 601.2c) or the legendary sorcery restriction (CR 205.4e). Its convoke check
-  is `pool total + untapped creatures >= mana value`, ignoring colours. So it shows uncastable spells as playable, and
-  the cast then fails.
-- `canActivateExileAbilityNow` ignores ability locks, cost modifiers and targets.
-- The exile land view accepts a different set of permissions than `playLandFromExile`.
-- Each new cost mechanic needs another escape branch, or a legal cast is refused.
-- Exile, library-top and flashback playability exist only as view output, so the AI never casts from those zones; the AI
-  module has no reference to them.
-
-**Proposed direction.** One pure `CastLegality.check(gameData, playerId, CastRequest, pool)` that throws with a reason,
-used by `SpellCastingService` for real. Availability becomes `List<CastOption> legalCasts(gameData, playerId)`: it lists
-(zone, card, face, cost route) candidates and dry-runs each through the same check. The view and the AI consume the same
-`CastOption`s. Land-play legality and the spell prohibitions become one predicate each. Estimated 1,200–1,600 lines
-removed.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 77: make spell legality one check that availability dry-runs, as canActivateAbility already
-does for abilities. Read AGENTS.md, agent-docs/ARCHITECTURE.md and agent-docs/architecture/casting-stack.md. Compare the
-playability logic in GameActionAvailabilityService, GameViewProjectionFactory.getPlayableExileCards /
-getPlayableLibraryTopCards / canActivateExileAbilityNow, and the gate plus escape branches in SpellCastingService, and list
-every rule one checks and another doesn't. Write failing tests first (a targeted spell castable from exile with no legal
-target isn't offered; a legendary sorcery in exile without a legendary creature or planeswalker isn't offered). Propose
-CastLegality and CastOption and show me the design. Then migrate hand, graveyard, exile and library-top in that order,
-deleting the old logic and the escape branches. Run only the touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 78. Every `GameService` action repeats its guards by hand; a controlled player can still act
 
 **Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (availability)
@@ -161,8 +112,9 @@ playCard(CastRequest), keeping test-fixture adapters. Run only the touched test 
 
 **Proposed direction.** The engine exposes the candidates for each cost part on `CastCosts.PayableCost`. One
 `AiCostPlanner` used by both the live AI and `GameSimulator` (in place of `CastStepPolicy`'s cost answers) picks from
-them, and Easy/Medium become a scoring strategy over one cast flow. With entry 77, the AI picks from
-`legalCasts()` instead of sending a request and checking afterwards. Estimated 900–1,200 lines removed.
+them, and Easy/Medium become a scoring strategy over one cast flow. The AI picks from
+`CastLegality.legalCasts` (entry 77, landed) instead of sending a request and checking afterwards; entry 101 adds the
+non-hand zones. Estimated 900–1,200 lines removed.
 
 **Prompt to start it:**
 
@@ -1020,8 +972,6 @@ this entry. Some are rules bugs:
 - **X set by an additional cost**: a permanent spell ignores `AdditionalCostPayment.resolvedXValue()`.
 - **Repeatable hand-discard cost** (CR 601.2h, 734.1): an instant or sorcery is never pre-checked for it, so the
   cost can be paid only in part.
-- **Counter-removal cost reduction**: only a permanent spell puts the removed counters back when its mana payment
-  fails.
 - **Converge and colors-spent snapshot**: an instant or sorcery takes it before its checks, assistance taps and
   cost-reduction sacrifices. A permanent spell takes it right before paying mana. CR 702.44a counts the mana spent to
   cast the spell.
@@ -1081,6 +1031,75 @@ agent-docs/ARCHITECTURE.md and agent-docs/architecture/casting-stack.md. List ea
 100" in SpellCastingService) with the rules-correct behaviour (verify every CR number with get_rule) and a card that
 shows the difference; show me the list first. Then fix one branch per run with a failing test first, running the
 touched card categories in full by FQCN. Don't commit.
+```
+
+---
+
+## 101. The AI never casts from a graveyard, exile or the top of a library
+
+**Status:** open · **Found:** 2026-12-20, refactors entry 77 (one cast legality); filed instead of a stage
+
+**Problem.** `CastLegality.legalCasts` now lists every legal cast and land play from the hand, the command zone, a
+hand Sen Triplets opens, the graveyard (one `CastOption` per permission route), exile, outside the game and the top
+of a library. `CastOption` is immutable and holds no live `Card`, so the AI can keep it across deep copies. But the
+AI reads only the hand and commander façades on `GameActionAvailabilityService`. `AiDecisionEngine`, its Easy,
+Medium and Hard subclasses and `GameSimulator` have no move that calls `playFlashbackSpell`, `playCardFromExile`,
+`playCardFromLibraryTop`, `playGraveyardLand`, `playLandFromExile` or `playLandFromLibraryTop`.
+
+**Why it matters.** An AI with flashback cards, a foretold card, an adventurer on an Adventure, Bolas's Citadel,
+Future Sight, Crucible of Worlds or a "you may cast that card" exile permission never uses them. That weakens AI decks
+built around those mechanics and leaves the simulator's move list incomplete for MCTS.
+
+**Proposed direction.** The AI iterates `legalCasts` and turns each non-hand `CastOption` into its `CastRequest` and
+the matching `GameService` call. The route names the graveyard permission; the zone owner and card id name the
+exile or library card. `GameSimulator` generates the same moves. Evaluation scores them like hand casts, plus the
+card advantage of casting from a zone other than the hand. Keep the MCTS iteration counts CI-safe.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 101: let the AI cast and play lands from the graveyard, exile and the library top through
+CastLegality.legalCasts. Read AGENTS.md, agent-docs/ARCHITECTURE.md (AI section, deep copies) and
+agent-docs/architecture/casting-stack.md (availability listing entries). Map each CastOption route to the GameService
+call and CastRequest it needs, then add the moves to AiDecisionEngine and GameSimulator with tests per zone
+(flashback, foretell, Adventure from exile, Bolas's Citadel, Crucible of Worlds). Run the AI module tests and the
+touched card tests by FQCN. Don't commit.
+```
+
+---
+
+## 102. Availability still writes `GameData` while it only asks
+
+**Status:** open · **Found:** 2026-12-20, refactors entry 77 (stages 77b, 77c, 77f, 77g)
+
+**Problem.** `CastLegality` is meant to be side-effect free, but three paths it reaches still write game state:
+- `CastingPermissionService.hasLibraryTopCardFreePlayPermission` ends a Temporal Aperture-style free-play permission
+  ("for as long as that card remains on top") lazily, when it is next asked, so `libraryTopCasts` and the view's
+  decoration can write it.
+- `getCastableExiledCardIds` → `materializeWildcardExileCastPermissions` turns wildcard exile permissions into
+  per-card ones whenever availability asks.
+- `CastLegality` sets `commandCastPlayerId` / `commandCastCardId` while it judges a command-zone card, inside
+  `synchronized(gameData)` with try/finally. `CastingCostService`'s alternative-cost and kicker helpers and
+  `ManaSpendRules.castFacts` read the commander tax and the cast zone from those fields.
+
+**Why it matters.** The view projection and the AI ask availability for every recipient and every simulated state. A
+write there makes the answer depend on who asked first, can race with the game thread if a caller ever leaves the
+lock, and makes AI deep copies diverge from the real game in ways no test sees.
+
+**Proposed direction.**
+- End the library-top free-play permission eagerly, at every change of a library's top card.
+- Materialize wildcard exile permissions when they are granted or when a card is exiled, not when asked.
+- Thread the cast zone through the commander-tax and kicker cost helpers, which takes a zone parameter on about 10
+  public `CastingCostService` methods, and delete the scoped write.
+- Then add an architecture or unit test that availability leaves a `GameData` snapshot unchanged.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 102: make CastLegality's availability side-effect free. Read AGENTS.md,
+agent-docs/ARCHITECTURE.md and agent-docs/architecture/casting-stack.md. Handle the three writes one at a time, each
+with a test that legalCasts leaves GameData unchanged (compare a deep copy before and after) and the card tests of
+Temporal Aperture-style, wildcard-exile-permission and commander cards in full by FQCN. Don't commit.
 ```
 
 ---

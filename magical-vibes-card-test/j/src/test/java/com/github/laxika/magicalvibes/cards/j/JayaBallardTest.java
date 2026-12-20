@@ -418,6 +418,8 @@ class JayaBallardTest extends BaseCardTest {
     void graveyardViewOffersFlashbackAndEmblem() {
         createEmblem();
         harness.setGraveyard(player1, List.of(new ThinkTwice(), new WarlordsFury()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         var graveyard = harness.publishedGameState(player1).graveyards()
                 .get(gd.orderedPlayerIds.indexOf(player1.getId()));
@@ -426,6 +428,34 @@ class JayaBallardTest extends BaseCardTest {
                 .extracting(CastPermissionView::id, CastPermissionView::manaCost)
                 .containsExactly(tuple("flashback", "{2}{U}"), tuple("filtered-permission", "{1}{U}"));
         assertThat(graveyard.get(1).castPermissions()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("The graveyard view offers only the permission its mana can pay for, for the cast to name")
+    void graveyardViewOffersOnlyTheAffordablePermission() {
+        createEmblem();
+        harness.setGraveyard(player1, List.of(new ThinkTwice()));
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+        var graveyard = harness.publishedGameState(player1).graveyards()
+                .get(gd.orderedPlayerIds.indexOf(player1.getId()));
+
+        assertThat(graveyard.getFirst().castPermissions())
+                .extracting(CastPermissionView::id)
+                .containsExactly("filtered-permission");
+    }
+
+    @Test
+    @DisplayName("The graveyard view offers no permission when none can be paid for")
+    void graveyardViewOffersNoUnaffordablePermission() {
+        createEmblem();
+        harness.setGraveyard(player1, List.of(new ThinkTwice()));
+
+        var graveyard = harness.publishedGameState(player1).graveyards()
+                .get(gd.orderedPlayerIds.indexOf(player1.getId()));
+
+        assertThat(graveyard.getFirst().castPermissions()).isEmpty();
     }
 
     @Test

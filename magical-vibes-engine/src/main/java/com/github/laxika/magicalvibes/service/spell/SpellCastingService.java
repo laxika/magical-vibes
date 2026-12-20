@@ -88,7 +88,6 @@ import com.github.laxika.magicalvibes.model.RevealCardsFromHandCastingCost;
 import com.github.laxika.magicalvibes.model.SacrificePermanentsCost;
 import com.github.laxika.magicalvibes.model.SacrificeXPermanentsCastingCost;
 import com.github.laxika.magicalvibes.model.SpellTarget;
-import com.github.laxika.magicalvibes.model.SpellFace;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TapUntappedPermanentsCost;
@@ -192,7 +191,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilte
 import com.github.laxika.magicalvibes.model.filter.PlayerPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
-import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.model.trigger.ObjectRelation;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -225,7 +223,6 @@ import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
 import com.github.laxika.magicalvibes.service.target.TargetGroupAssignmentService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
@@ -328,7 +325,6 @@ public class SpellCastingService {
 
     private final PermanentRemovalService permanentRemovalService;
 
-    private final SpellEvents spellEvents;
     private final TargetTriggers targetTriggers;
     private final TriggeredAbilityQueueService triggeredAbilityQueueService;
 
@@ -2232,7 +2228,7 @@ public class SpellCastingService {
                                 List<UUID> targetIds, List<Card> hand, Card attempted) {
         try {
             if (attempted.getCastingOption(OmenCast.class).isPresent()) {
-                playOmenCard(gameData, player, cardIndex, xValue, targetId, targetIds, false);
+                playOmenCard(gameData, player, cardIndex, xValue, targetId, targetIds);
                 return;
             }
             if (player.getId().equals(gameData.commandCastPlayerId) || gameData.isForeignHandPlay(player.getId())) {
@@ -2349,8 +2345,14 @@ public class SpellCastingService {
         }
     }
 
+    /**
+     * Casts the Omen of the card at {@code cardIndex} of the hand or command zone the player casts from. Whether it may
+     * be cast at all is {@link CastLegality#check}'s, as for every other cast (prohibitions, the hand's restrictions,
+     * timing); its targets are judged as declared and its cost by paying it, so an unaffordable Omen fails with the
+     * payment's own message and leaves the card where it was.
+     */
     private void playOmenCard(GameData gameData, Player player, int cardIndex, Integer xValue,
-                              UUID targetId, List<UUID> targetIds, boolean adventure) {
+                              UUID targetId, List<UUID> targetIds) {
         if (gameData.status != GameStatus.RUNNING) {
             throw new IllegalStateException("Game is not running");
         }
@@ -2365,19 +2367,11 @@ public class SpellCastingService {
         if (omenCard == null || (!omenCard.hasType(CardType.SORCERY) && !omenCard.hasType(CardType.INSTANT))) {
             throw new IllegalStateException("Card does not have a castable alternate face");
         }
-        if ((!playerId.equals(gameData.commandCastPlayerId) && castingPermissionService.isSpellCastingFromHandRestricted(gameData, playerId))
-                || !castingPermissionService.canCastWithSpellTimingRestriction(gameData, playerId, omenCard)) {
-            throw new IllegalStateException("Card is not playable");
-        }
-        boolean isActivePlayer = playerId.equals(gameData.activePlayerId);
-        boolean isMainPhase = gameData.currentStep == TurnStep.PRECOMBAT_MAIN
-                || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN;
-        if (!castingPermissionService.canCastWithTiming(
-                gameData, playerId, omenCard, isActivePlayer, isMainPhase, gameData.stack.isEmpty())) {
-            throw new IllegalStateException("Card is not playable");
-        }
         int effectiveXValue = xValue != null ? xValue : 0;
         effectiveXValue = resolveCastTimeXValue(gameData, omenCard, playerId, effectiveXValue);
+        boolean commandCast = playerId.equals(gameData.commandCastPlayerId);
+        castLegality.check(gameData, new CastCandidate(playerId, omenCard, commandCast ? Zone.COMMAND : Zone.HAND,
+                commandCast ? playerId : handOwnerOf(gameData, playerId)), effectiveXValue);
         validateXValueCap(gameData, omenCard, playerId, effectiveXValue);
         if (gameData.manaCostOf(omenCard) != null && gameData.manaCostOf(omenCard).hasX()
                 && effectiveXValue < 0) {
@@ -2408,10 +2402,6 @@ public class SpellCastingService {
                 }
             }
         }
-        if (!actionAvailabilityService.isCardPlayable(
-                gameData, playerId, omenCard, gameData.playerManaPools.get(playerId), 0)) {
-            throw new IllegalStateException("Card is not playable");
-        }
         List<CardEffect> effects = omenCard.getCastingCostsAndSpellEffects();
         if (targetId == null && declaredTargetIds.isEmpty()
                 && omenCard.getMinTargets() > 0) {
@@ -2437,8 +2427,7 @@ public class SpellCastingService {
         } else {
             entry = new StackEntry(entryType, physicalCard, playerId, omenCard.getName(), effects, effectiveXValue);
         }
-        entry.setCastWithOmen(!adventure);
-        entry.setCastWithAdventure(adventure);
+        entry.setCastWithOmen(true);
         entry.setSourceZone(gameData.castingSourceZone(playerId));
         gameData.stack.add(entry);
         finishSpellCast(gameData, playerId, physicalCard);
@@ -8832,19 +8821,6 @@ public class SpellCastingService {
     }
 
     /**
-     * How many life payments paying {@code card}'s mana cost from a zone other than the hand makes
-     * ({@link #paySpellManaCostFromNonHandZone}): its Phyrexian symbols paid with life
-     * ({@link #phyrexianLifePayment}), of {@code replacementManaCost} when one replaces the mana cost.
-     */
-    public int nonHandManaCostLifePayments(GameData gameData, UUID playerId, Card card, int xValue,
-                                           String replacementManaCost) {
-        String manaCost = replacementManaCost != null ? replacementManaCost : gameData.baseManaCostOf(card);
-        return manaCost != null && phyrexianLifePayment(gameData, playerId, new ManaPaidFor.Spell(card), manaCost,
-                null, xValue,
-                castingCostService.getCastCostModifier(gameData, playerId, card)) > 0 ? 1 : 0;
-    }
-
-    /**
      * Whether the mana payment of a cast from hand pays a permanent's or a "next spell" permission's "pay life equal
      * to its mana value rather than pay its mana cost" ({@link #computeSpellManaPaymentInternal}): the cast names it
      * and the pool can pay {@code additionalGenericCost} with it. Leaving out cost reductions the payment applies later
@@ -9359,7 +9335,7 @@ public class SpellCastingService {
     }
 
     private void validateFlashbackPermanentSacrificeCosts(
-            GameData gameData, Player player, Card card, Optional<FlashbackCast> flashbackOpt,
+            GameData gameData, Player player, Optional<FlashbackCast> flashbackOpt,
             int xValue, UUID sacrificePermanentId, List<UUID> additionalCostSacrificePermanentIds) {
         if (flashbackOpt.isEmpty()) {
             return;
@@ -10086,7 +10062,7 @@ public class SpellCastingService {
         if (face != card) {
             source = source.asBackFace();
         }
-        refuseUnpayableGraveyardCast(gameData, playerId, card, permission, request);
+        refuseUnpayableGraveyardCast(gameData, playerId, card, permission);
         if ((request.kicked() || request.costChoices().kicked()) && findKickerEffect(gameData, face) == null) {
             // A kicker can be announced only for a spell that has one (CR 601.2b); an Adventure has only its own
             // characteristics (CR 716.3b).
@@ -10128,14 +10104,14 @@ public class SpellCastingService {
     }
 
     /**
-     * Refuses, before anything moves, a cast of {@code card} from a graveyard through {@code permission} that
-     * {@code request} can't make: a flashback an effect grants, or a harmonize, whose cost is the mana cost of a card
+     * Refuses, before anything moves, a cast of {@code card} from a graveyard through {@code permission} that can't be
+     * made: a flashback an effect grants, or a harmonize, whose cost is the mana cost of a card
      * that has none (CR 118.6), a flashback cost with a part the cast can't pay, and a disturb with no back face to
      * cast or no mana in its cost (CR 702.146a). A payment for a cost the permission doesn't have is refused with the
      * cast's other keyed payments ({@link CastCosts#validate}).
      */
     private void refuseUnpayableGraveyardCast(GameData gameData, UUID playerId, Card card,
-                                              GraveyardCastPermission permission, CastRequest request) {
+                                              GraveyardCastPermission permission) {
         GraveyardCastPermission.Kind kind = permission.kind();
         Optional<FlashbackCast> flashback = switch (kind) {
             case FLASHBACK -> card.effectiveFlashbackCast();
@@ -10586,36 +10562,6 @@ public class SpellCastingService {
         int before = pool.getTotalAllMana();
         freeCost.pay(pool, spendContext, 0, additionalCost);
         gameData.addSpellCastManaSpent(card.getId(), before - pool.getTotalAllMana());
-    }
-
-    /**
-     * Pays the cost of {@code spell}, cast from exile during resolution, the way a resolution cast
-     * from exile pays it: mana that can be spent only on spells cast from exile, or only on this
-     * card, is available, and {@code anyManaType} lets mana of any type pay for any color. When
-     * {@code payLifeEqualToManaValue}, life equal to the spell's mana value is paid instead. Throws
-     * {@link IllegalStateException}, paying nothing, when the cost can't be paid.
-     */
-    public void payResolutionExileCastCost(GameData gameData, UUID playerId, Card spell, int xValue,
-                                           boolean anyManaType, boolean payLifeEqualToManaValue) {
-        if (payLifeEqualToManaValue) {
-            int amount = gameData.manaValueOf(spell);
-            if (gameData.getLife(playerId) < amount || !gameQueryService.canPlayerLoseLife(gameData, playerId)
-                    || !gameQueryService.canPayLifeForCosts(gameData)) {
-                throw new IllegalStateException("Not enough life to cast the exiled card");
-            }
-            if (amount > 0) {
-                lifeSupport.applyLifePayment(gameData, playerId, amount, spell.getName() + " from exile");
-            }
-            return;
-        }
-        ManaSpendPermissions previous = anyManaType ? manaSpendRules.allowForCast(gameData, playerId,
-                ManaSpendPermissions.of(AnyManaSpending.AS_THOUGH_ANY_COLOR))
-                : gameData.castSpendPermissions.get(playerId);
-        try {
-            paySpellManaCostFromNonHandZone(gameData, playerId, spell, xValue, Zone.EXILE);
-        } finally {
-            ManaSpendRules.restoreCastPermissions(gameData, playerId, previous);
-        }
     }
 
     /** Commits a successful cast by moving the card out of exile and consuming its permissions. */
@@ -11556,7 +11502,7 @@ public class SpellCastingService {
                 && !castingCostService.canPayFlashbackLifeCost(gameData, playerId, flashback)) {
             throw new IllegalStateException("Cannot pay flashback life cost");
         }
-        validateFlashbackPermanentSacrificeCosts(gameData, player, card, Optional.of(flashback), xValue, null,
+        validateFlashbackPermanentSacrificeCosts(gameData, player, Optional.of(flashback), xValue, null,
                 sacrificeIds);
         List<UUID> tapIds = CastCosts.objectsFor(parts, payments, TapUntappedPermanentsCost.class).permanents();
         UnnamedCastCost unnamedTap = tapIds.isEmpty() ? unnamedFlashbackTap(gameData, playerId, face, parts) : null;
@@ -12909,26 +12855,6 @@ public class SpellCastingService {
     }
 
     /**
-     * Pays escalate's mana-per-extra-mode cost of a spell cast without paying its mana cost, with
-     * {@code additionalCost} more generic mana (negative: less).
-     */
-    private void payEscalateManaOnly(GameData gameData, UUID playerId, Card card, String escalateManaSuffix,
-                                     int additionalCost) {
-        if (escalateManaSuffix == null || escalateManaSuffix.isEmpty()) {
-            return;
-        }
-        ManaPool pool = gameData.playerManaPools.get(playerId);
-        ManaCost escalateOnly = new ManaCost(escalateManaSuffix);
-        ManaSpendContext context = spellContext(gameData, playerId, card);
-        if (!escalateOnly.canPay(pool, context, 0, additionalCost)) {
-            throw new NotEnoughManaException("Not enough mana to pay escalate cost");
-        }
-        int before = pool.getTotalAllMana();
-        escalateOnly.pay(pool, context, 0, additionalCost);
-        gameData.addSpellCastManaSpent(card.getId(), before - pool.getTotalAllMana());
-    }
-
-    /**
      * Whether the caster's mana pool can pay escalate's mana for {@code modesChosen} modes of a spell
      * cast without paying its mana cost (CR 702.120a: escalate is an additional cost, so it is still paid).
      */
@@ -12950,18 +12876,6 @@ public class SpellCastingService {
         int additionalCost = castingCostService.getCastCostModifier(gameData, playerId, card);
         return pool != null && new ManaCost(manaCost).canPay(pool, spellContext(gameData, playerId, card), 0,
                 additionalCost);
-    }
-
-    /**
-     * Pays escalate's mana for {@code modesChosen} modes of a prepared spell cast without paying its mana cost. The
-     * cast paid its cost increases already, so escalate's mana takes only the reduction they left over: one total
-     * cost (CR 601.2f, 118.9d).
-     */
-    public void payFreeCastEscalateMana(GameData gameData, StackEntry entry, EscalateCost cost, int modesChosen) {
-        int unusedReduction = Math.min(0, castingCostService.getCastCostModifier(
-                gameData, entry.getControllerId(), entry.getCard(), 0, entry.getSourceZone()));
-        payEscalateManaOnly(gameData, entry.getControllerId(), entry.getCard(),
-                additionalSpellCostService.escalateManaSuffix(entry.getCard(), cost, modesChosen), unusedReduction);
     }
 
     private void payLandPlayCost(GameData gameData, UUID playerId, Card card) {

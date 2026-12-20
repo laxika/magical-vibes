@@ -4,22 +4,29 @@ import com.github.laxika.magicalvibes.cards.c.Conspiracy;
 import com.github.laxika.magicalvibes.cards.d.DescendantOfStorms;
 import com.github.laxika.magicalvibes.cards.d.DirgurIslandDragon;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.p.Plains;
+import com.github.laxika.magicalvibes.cards.r.RuleOfLaw;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BloomvineRegent.class, DirgurIslandDragon.class, Forest.class, DescendantOfStorms.class, Plains.class})
+@CardUsed({BloomvineRegent.class, DirgurIslandDragon.class, Forest.class, DescendantOfStorms.class, Plains.class,
+        GrizzlyBears.class, RuleOfLaw.class})
 class BloomvineRegentTest extends BaseCardTest {
 
     @Test
@@ -195,5 +202,67 @@ class BloomvineRegentTest extends BaseCardTest {
         assertThat(gd.playerBattlefields.get(player1.getId())).isEmpty();
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerDecks.get(player1.getId())).containsExactlyInAnyOrder(card, forest);
+    }
+
+    @Nested
+    @DisplayName("Whether its Omen can be cast")
+    class OmenCastLegality {
+
+        @BeforeEach
+        void setUpMainPhase() {
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.clearPriorityPassed();
+        }
+
+        @Test
+        @DisplayName("An Omen its mana can't pay for is refused by the payment, with the card in hand and the mana unspent")
+        void unaffordableOmenIsRefusedByThePayment() {
+            BloomvineRegent card = new BloomvineRegent();
+            harness.setHand(player1, List.of(card));
+            harness.addMana(player1, ManaColor.GREEN, 2);
+
+            assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, List.of()))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Not enough mana");
+
+            assertThat(gd.playerHands.get(player1.getId())).containsExactly(card);
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(2);
+        }
+
+        @Test
+        @DisplayName("A sorcery Omen can't be cast while a spell is on the stack")
+        void sorceryOmenRefusedAtInstantSpeed() {
+            BloomvineRegent card = new BloomvineRegent();
+            harness.setHand(player1, List.of(new GrizzlyBears(), card));
+            harness.addMana(player1, ManaColor.GREEN, 5);
+            harness.castCreature(player1, 0);
+
+            assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, List.of()))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("not playable");
+
+            assertThat(gd.playerHands.get(player1.getId())).containsExactly(card);
+            assertThat(gd.stack).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("Rule of Law stops the Omen as a second spell in a turn")
+        void ruleOfLawStopsTheOmenAsASecondSpell() {
+            harness.addToBattlefield(player1, new RuleOfLaw());
+            BloomvineRegent card = new BloomvineRegent();
+            harness.setHand(player1, List.of(new GrizzlyBears(), card));
+            harness.addMana(player1, ManaColor.GREEN, 5);
+            harness.castCreature(player1, 0);
+            harness.passBothPriorities();
+
+            assertThatThrownBy(() -> harness.castWithAlternateCost(player1, 0, List.of()))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("not playable");
+
+            assertThat(gd.playerHands.get(player1.getId())).containsExactly(card);
+            assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(3);
+        }
     }
 }

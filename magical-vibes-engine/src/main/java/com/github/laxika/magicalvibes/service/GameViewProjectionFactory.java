@@ -549,31 +549,53 @@ public class GameViewProjectionFactory {
     }
 
     /**
-     * {@code view} of {@code card} in its viewer's graveyard with the ways the viewer may cast it, for them to name the
-     * one they use (CR 601.2b, 118.9a), when there is more than one to choose among, each with the costs of it the
-     * cast names objects for ({@link CastPermissionView#parts}); when only one applies, a cast that names none uses it,
-     * and its costs are the view's {@link CardView#costParts}, followed by those of the card's own additional and
-     * optional costs ({@link #withOptionalCostParts}).
+     * {@code view} of {@code card} in its viewer's graveyard with the ways the viewer may cast it now, for them to name
+     * the one they use (CR 601.2b, 118.9a). A way is listed only when {@link CastLegality#legalCasts} offers its route
+     * ({@code availableRoutes}, the permission ids of the card's graveyard options). When more than one permission
+     * applies to the card the cast must name one, so the available ones are listed even if only one of them is, each
+     * with the costs of it the cast names objects for ({@link CastPermissionView#parts}); when only one applies and it
+     * is available, a cast that names none uses it, and its costs are the view's {@link CardView#costParts}. Either
+     * way the costs of the card's own additional and optional costs follow ({@link #withOptionalCostParts}).
      */
-    private CardView withGraveyardCastPermissions(GameData data, UUID viewerId, Card card, CardView view) {
+    private CardView withGraveyardCastPermissions(GameData data, UUID viewerId, Card card, CardView view,
+                                                  Set<String> availableRoutes) {
         List<GraveyardCastPermission> permissions =
                 castingPermissionService.graveyardCastPermissions(data, viewerId, card);
+        List<GraveyardCastPermission> available = permissions.stream()
+                .filter(permission -> availableRoutes.contains(permission.id()))
+                .toList();
         // An aftermath card is cast from a graveyard as its aftermath half, with that half's costs (CR 702.127a)
         Card face = card.graveyardCastHalf();
+        if (available.isEmpty()) {
+            return withOptionalCostParts(data, viewerId, face, Zone.GRAVEYARD, view);
+        }
         if (permissions.size() == 1) {
             return withOptionalCostParts(data, viewerId, face, Zone.GRAVEYARD, view.toBuilder()
                     .costParts(permissionParts(data, viewerId, card, permissions.getFirst()))
                     .build());
         }
-        if (permissions.size() < 2) {
-            return withOptionalCostParts(data, viewerId, face, Zone.GRAVEYARD, view);
-        }
         return withOptionalCostParts(data, viewerId, face, Zone.GRAVEYARD, view).toBuilder()
-                .castPermissions(permissions.stream()
+                .castPermissions(available.stream()
                         .map(permission -> new CastPermissionView(permission.id(), permission.label(),
                                 permission.manaCost(), permissionParts(data, viewerId, card, permission)))
                         .toList())
                 .build();
+    }
+
+    /**
+     * The ids of the graveyard cast permissions through which {@code viewerId} could cast each card of their own
+     * graveyard now, by card id: the routes of their graveyard {@link CastOption}s, judged with their mana pool as it
+     * is, as {@link GameActionAvailabilityService#getPlayableFlashbackIndices} judges them.
+     */
+    private Map<UUID, Set<String>> availableGraveyardRoutes(GameData data, UUID viewerId) {
+        Map<UUID, Set<String>> routes = new HashMap<>();
+        for (CastOption option : actionAvailabilityService.castLegality().legalCasts(data, viewerId, Zone.GRAVEYARD,
+                viewerId, data.playerManaPools.get(viewerId), 0)) {
+            if (option.route() instanceof CastOption.Route.GraveyardPermission permission) {
+                routes.computeIfAbsent(option.cardId(), id -> new HashSet<>()).add(permission.permissionId());
+            }
+        }
+        return routes;
     }
 
     /**
@@ -593,6 +615,8 @@ public class GameViewProjectionFactory {
 
     List<List<CardView>> getGraveyardViews(GameData data, UUID viewerId) {
         List<List<CardView>> graveyards = new ArrayList<>();
+        Map<UUID, Set<String>> availableRoutes = viewerId != null
+                ? availableGraveyardRoutes(data, viewerId) : Map.of();
         boolean graveyardAbilitiesLost = gameQueryService.graveyardCardsHaveLostAllAbilities(data);
         for (UUID pid : data.orderedPlayerIds) {
             List<Card> gy = data.playerGraveyards.get(pid);
@@ -621,7 +645,8 @@ public class GameViewProjectionFactory {
                                 graveyardAbilitiesLost,
                                 graveyardCastExileCount, graveyardCastExileLabel));
                         return viewerId != null && viewerId.equals(pid)
-                                ? withGraveyardCastPermissions(data, pid, c, view) : view;
+                                ? withGraveyardCastPermissions(data, pid, c, view,
+                                        availableRoutes.getOrDefault(c.getId(), Set.of())) : view;
                     }).toList()
                     : new ArrayList<>());
         }

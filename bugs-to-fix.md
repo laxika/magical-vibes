@@ -96,3 +96,86 @@ choice has no way to decline, so every answer is refused again. CR 602.2 returns
 before it began: the search's card choice, where the player may take the card as a plain search result. The fix
 returns to the search choice on a refusal (or offers declining the attacker choice), with a test that a player who
 can't pay library ninjutsu's mana still finds the card.
+
+---
+
+## 7. An exile permission that only lets a card be cast still lets a land card be played
+
+**Found:** 2026-12-20, refactors entry 77 (stage 77b); reasoned from the code, no failing test yet.
+
+`CastingPermissionService.exileLandPlayPermitted` (used by `LandPlayLegality` for `playLandFromExile` and the exile
+view) accepts the same exile permissions the old `playLandFromExile` did. Some of them say only "you may cast that
+card" (e.g. Hostage Taker exiling Dryad Arbor), and a land is never cast (CR 305.1), so those must not allow a land
+play; only "play" permissions may. The fix audits each exile permission source's Oracle text, records whether it says
+"play" or "cast", and lets only "play" permissions admit a land, with a Hostage Taker / Dryad Arbor test.
+
+---
+
+## 8. "Cast spells as though they had flash" lets a creature land be played at instant speed
+
+**Found:** 2026-12-20, refactors entry 77 (stage 77b).
+
+`LandPlayLegality` lets a creature land be played outside a main phase when it may be played with flash timing, per
+Dryad Arbor's ruling (FUT 174: a Dryad Arbor that gains flash, or that you may *play* as though it had flash, ignores
+the land-timing rules on your turn). It asks `CastingPermissionService.canCastWithTiming`, which also counts grants
+that only let *spells* be cast as though they had flash (Vedalken Orrery). Playing a land isn't casting a spell
+(CR 305.1), so those grants must not apply. The fix separates "play as though it had flash" (Scout's Warning, Teferi,
+Mage of Zhalfir granting flash) from "cast spells as though they had flash" for land plays, with an Orrery test.
+
+---
+
+## 9. A land played while an effect resolves doesn't pay that land's own play cost
+
+**Found:** 2026-12-20, refactors entry 77 (stage 77b).
+
+Glade of the Pump Spells reads "You have to pay {2}{G} to play this land", and `LandPlayLegality` now charges it for
+plays from the hand, the graveyard, exile and the library top. Land plays made while an effect resolves (madness-style
+plays, `CastCardEffect`'s "you may play that card", Djinn-style plays) still go through
+`canPlayLandDuringResolution` and never ask for or pay that cost. The fix routes those plays through
+`LandPlayLegality`'s cost check (or charges the cost there), with a test.
+
+---
+
+## 10. A hand-play bar on a modal double-faced card misses its back face
+
+**Found:** 2026-12-20, refactors entry 77 (stage 77a); reasoned from the code, no failing test yet.
+
+`CastingPermissionService.isCardPlayRestrictedInHand` asks `gameData.isCardPlayBarredInHand(card.getId(), …)`. When the
+availability or the cast judges a modal double-faced card's back face through `getBackFaceCard()`, that face has its
+own id, so a bar placed on the card (e.g. by an effect that says the card can't be played this turn) doesn't stop the
+back face being cast or played. The fix asks the bar by the physical card's id, with a test.
+
+---
+
+## 11. Availability ignores cost increases on free and life-paid casts from exile and the library top
+
+**Found:** 2026-12-20, refactors entry 77 (stages 77f, 77g).
+
+`CastLegality`'s exile and library-top routes that pay no mana for the spell's own cost (a "without paying its mana
+cost" permission, Bolas's Citadel's life payment) treat the cast as affordable without adding cost increases. The real
+cast charges them (CR 601.2f): under Thalia, Guardian of Thraben a free noncreature spell costs {1}. So the view offers
+a cast the player can't pay, and the cast then fails. The fix prices those routes with the cost modifiers, as the mana
+route already does, with tests from exile and from the library top.
+
+---
+
+## 12. An additional land-drop or life cost is paid before the mana half of a "[mana] or [life]" cost
+
+**Found:** 2026-12-20, refactors entry 77 (stage 77h fix); reasoned from the code, no failing test yet.
+
+`SpellCastingService.payAdditionalCosts` pays a land-drop cost and a "pay N life" additional cost before the mana half
+of a "[mana] or [life]" additional cost. If that mana then can't be paid, only the mana pool is restored, so the player
+keeps the earlier payments for a cast that never happened (CR 601.2h, 734.1). Only a card that combines those costs
+shows it. The fix checks and prices the mana half before paying anything, as entry 77h did for waterbend and the
+sacrifice and counter cost reductions.
+
+---
+
+## 13. A sacrifice that reduces a spell's cost may count a permanent that can't be sacrificed
+
+**Found:** 2026-12-20, refactors entry 77 (stage 77h fix); not yet checked.
+
+`SpellCastingService.validateSacrificeCreaturesForCostReduction` prices a `SacrificeCreaturesForCostReductionEffect`
+reduction from every chosen permanent that passes its validation. It hasn't been checked whether a permanent that
+"can't be sacrificed" is rejected there. If it isn't, the reduction counts a creature the sacrifice then skips. The fix
+adds that check with a test.

@@ -95,7 +95,6 @@ import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostSer
 import com.github.laxika.magicalvibes.service.effect.cost.CastCostAlternative;
 import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.target.TargetPredicateEvaluationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -108,7 +107,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.ToIntFunction;
-import com.github.laxika.magicalvibes.model.effect.GrantedCardAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantFreeCastForNextMatchingSpellEffect;
 import com.github.laxika.magicalvibes.model.effect.NextMatchingSpellCostEffect;
 
@@ -126,13 +124,11 @@ import com.github.laxika.magicalvibes.model.effect.NextMatchingSpellCostEffect;
 public class CastingCostService {
 
     private final CostModificationHandlerRegistry costModificationHandlerRegistry;
-    private final CostModificationSupport support;
     private final GameQueryService gameQueryService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final ConditionEvaluationService conditionEvaluationService;
     private final AdditionalSpellCostService additionalSpellCostService;
     private final AmountEvaluationService amountEvaluationService;
-    private final TargetLegalityService targetLegalityService;
     private final TargetPredicateEvaluationService targetPredicateEvaluationService;
     private final ManaSpendRules manaSpendRules;
 
@@ -3212,27 +3208,6 @@ public class CastingCostService {
         return payments;
     }
 
-    /**
-     * Returns true if the flashback option's {@link TapUntappedPermanentsCost} (e.g. Group Project's
-     * "tap three untapped creatures you control") is currently payable. Used for the playable-card
-     * previews of flashback options that have no mana cost.
-     */
-    public boolean canPayFlashbackTapCost(GameData gameData, UUID playerId, FlashbackCast flashback) {
-        var tapCost = flashback.getCost(TapUntappedPermanentsCost.class);
-        if (tapCost.isEmpty()) {
-            return false;
-        }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) {
-            return false;
-        }
-        long matchingCount = battlefield.stream()
-                .filter(p -> !p.isTapped() && predicateEvaluationService.matchesPermanentPredicate(p,
-                        tapCost.get().filter(), FilterContext.of(gameData).withSourceControllerId(playerId)))
-                .count();
-        return matchingCount >= tapCost.get().count();
-    }
-
     public boolean canPayFlashbackCounterCosts(GameData gameData, UUID playerId, FlashbackCast flashback) {
         return flashback.costs().stream()
                 .filter(RemoveXCountersFromControlledPermanentsCastingCost.class::isInstance)
@@ -3450,16 +3425,6 @@ public class CastingCostService {
                 .sum();
     }
 
-    /** Checks non-mana costs on a card's own graveyard-casting option. */
-    public boolean canPayGraveyardCastCosts(GameData gameData, UUID playerId, GraveyardCast graveyardCast) {
-        var lifeCost = graveyardCast.getCost(LifeCastingCost.class);
-        if (lifeCost.isPresent() && gameData.getLife(playerId) < lifeCost.get().amount()) {
-            return false;
-        }
-        return canPayDiscardCosts(gameData, playerId, null,
-                graveyardCast.getCosts(DiscardCardCastingCost.class));
-    }
-
     private boolean canPayGraveyardCastAdditionalCosts(GameData gameData, UUID playerId, Card card) {
         var graveyardCast = card.getCastingOption(GraveyardCast.class);
         if (graveyardCast.isEmpty()) {
@@ -3573,15 +3538,5 @@ public class CastingCostService {
     /** @see AdditionalSpellCostService#validDiscardCostIndices */
     public List<Integer> validDiscardCostIndices(GameData gameData, UUID playerId, Card card) {
         return additionalSpellCostService.validDiscardCostIndices(gameData, playerId, card);
-    }
-
-    /** True when the card carries any non-mana additional cast cost. */
-    public boolean hasAdditionalSpellCosts(Card card) {
-        return additionalSpellCostService.peek(card).any();
-    }
-
-    /** True when the card carries printed or battlefield-granted non-mana additional cast costs. */
-    public boolean hasAdditionalSpellCosts(GameData gameData, UUID playerId, Card card) {
-        return additionalSpellCostService.peek(gameData, playerId, card).any();
     }
 }

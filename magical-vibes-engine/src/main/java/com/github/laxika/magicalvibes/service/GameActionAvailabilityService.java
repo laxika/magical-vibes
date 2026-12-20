@@ -14,7 +14,6 @@ import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
-import com.github.laxika.magicalvibes.service.effect.HandCastCardCharacteristicsService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import com.github.laxika.magicalvibes.service.ability.ActivationLegality;
@@ -36,10 +35,8 @@ public class GameActionAvailabilityService {
 
     private final GameQueryService gameQueryService;
     private final CastingCostService castingCostService;
-    private final CastingPermissionService castingPermissionService;
     private final PotentialManaService potentialManaService;
     private final AdditionalSpellCostService additionalSpellCostService;
-    private final PredicateEvaluationService predicateEvaluationService;
     private final ManaSpendRules manaSpendRules;
     private final CastLegality castLegality;
     private final LandPlayLegality landPlayLegality;
@@ -60,19 +57,15 @@ public class GameActionAvailabilityService {
     @Autowired
     public GameActionAvailabilityService(GameQueryService gameQueryService,
                                          CastingCostService castingCostService,
-                                         CastingPermissionService castingPermissionService,
                                          PotentialManaService potentialManaService,
                                          AdditionalSpellCostService additionalSpellCostService,
-                                         PredicateEvaluationService predicateEvaluationService,
                                          ManaSpendRules manaSpendRules,
                                          CastLegality castLegality,
                                          LandPlayLegality landPlayLegality) {
         this.gameQueryService = gameQueryService;
         this.castingCostService = castingCostService;
-        this.castingPermissionService = castingPermissionService;
         this.potentialManaService = potentialManaService;
         this.additionalSpellCostService = additionalSpellCostService;
-        this.predicateEvaluationService = predicateEvaluationService;
         this.manaSpendRules = manaSpendRules;
         this.castLegality = castLegality;
         this.landPlayLegality = landPlayLegality;
@@ -89,10 +82,9 @@ public class GameActionAvailabilityService {
                                          PotentialManaService potentialManaService,
                                          PredicateEvaluationService predicateEvaluationService,
                                          CostHandlerRegistry costHandlerRegistry) {
-        this(gameQueryService, castingCostService, castingPermissionService,
+        this(gameQueryService, castingCostService,
                 potentialManaService, new AdditionalSpellCostService(gameQueryService, predicateEvaluationService,
                         costHandlerRegistry),
-                predicateEvaluationService,
                 new ManaSpendRules(gameQueryService, predicateEvaluationService, castingPermissionService),
                 compatibilityCastLegality(gameQueryService, validTargetService, castingCostService,
                         castingPermissionService, predicateEvaluationService, costHandlerRegistry),

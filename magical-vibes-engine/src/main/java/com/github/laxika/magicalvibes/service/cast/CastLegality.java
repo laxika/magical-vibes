@@ -34,14 +34,14 @@ import java.util.function.Supplier;
  * Whether a player may cast a spell (CR 601.3) or play a land, asked the same way by what availability offers and by
  * the cast itself.
  *
- * <p>{@link #refusal} and {@link #check} are what the cast asks before it announces anything: the zone the spell is
- * cast from must let it be cast from there, and no rule or effect may prohibit it
- * ({@link CastingPermissionService#spellProhibition}). A spell's timing, its targets and its costs are judged by the
- * cast with what it announces.
+ * <p>{@link #check} is what every cast asks before it announces anything: the zone the spell is cast from must let it
+ * be cast from there, no rule or effect may prohibit it ({@link #refusal},
+ * {@link CastingPermissionService#spellProhibition}) and now must be a time it may be cast ({@link #timingRefusal}).
+ * Its targets and its costs are judged by the cast with what it announces.
  *
- * <p>Availability asks more, as it has no announced choices: whether {@link #available} a face is now, which adds that
- * now is a time it may be cast, that some legal set of targets exists ({@link #targetsAvailable}, CR 601.2c) and that
- * some way of paying for it is affordable from a given pool ({@link #affordable}, CR 601.2f-h); a land face is judged by
+ * <p>Availability asks more, as it has no announced choices: that some legal set of targets exists
+ * ({@link #targetsAvailable}, CR 601.2c) and that some way of paying for the spell is affordable from a given pool
+ * ({@link #affordable}, CR 601.2f-h); a land face is judged by
  * {@link LandPlayLegality}. {@link #legalCasts} lists every way a player could cast a card or play a land from a hand
  * (their own, or another player's under Sen Triplets), from the command zone, from their graveyard, where each
  * permission a card may be cast through is its own route with its own cost, or from exile and outside the game,
@@ -276,37 +276,6 @@ public class CastLegality {
                                       int additionalGenericCost) {
         return judgedFromItsZone(gameData, candidate, () -> !waysOfCard(gameData, candidate, pool, 0,
                 additionalGenericCost, buildSpellPlayabilityContext(gameData, candidate.playerId())).isEmpty());
-    }
-
-    /**
-     * Whether {@code candidate}, one face exactly as given, could be cast now with {@code pool} paying for it (or, for a
-     * land face, played): nothing refuses it ({@link #refusal}), now is a time it may be cast, some legal set of
-     * targets exists ({@link #targetsAvailable}), the additional costs that need cards in a graveyard can be paid
-     * (CR 601.2b) and some way of paying for it is affordable ({@link #affordable}).
-     */
-    public boolean available(GameData gameData, CastCandidate candidate, ManaPool pool) {
-        return judgedFromItsZone(gameData, candidate, () -> faceWay(gameData, candidate, pool, 0, 0,
-                buildSpellPlayabilityContext(gameData, candidate.playerId())) != Way.NONE);
-    }
-
-    /**
-     * Whether a legal set of targets could be chosen for {@code candidate}, a spell face, with {@code pool} paying for
-     * it (CR 601.2c): one whose declared targets are all optional needs none; X is judged at the largest X the pool
-     * pays, as X is announced before targets are chosen (CR 601.2b); a kicked spell's targets count when the kicker
-     * is affordable; a spell cast with flash only when it targets a certain permanent needs such a target; and a spell
-     * that targets cards in a graveyard needs as many there as it must target.
-     */
-    public boolean targetsAvailable(GameData gameData, CastCandidate candidate, ManaPool pool) {
-        return judgedFromItsZone(gameData, candidate, () -> targetsAvailable(gameData, candidate, pool, 0));
-    }
-
-    /**
-     * Whether some way of paying for {@code candidate}, a spell face cast from its zone, is affordable from
-     * {@code pool}.
-     */
-    public boolean affordable(GameData gameData, CastCandidate candidate, ManaPool pool) {
-        return judgedFromItsZone(gameData, candidate, () -> affordable(gameData, candidate, pool, 0, 0,
-                buildSpellPlayabilityContext(gameData, candidate.playerId())));
     }
 
     /** How a face may be used now: not at all, cast as a spell, or played as a land. */

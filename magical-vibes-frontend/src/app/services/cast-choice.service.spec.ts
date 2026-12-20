@@ -147,6 +147,14 @@ describe('CastChoiceService beginning a cast from another zone', () => {
     expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 1, flashback: true, castPermissionId: 'escape' }]);
   });
 
+  it('names the one graveyard permission listed without asking', () => {
+    const { service, sent } = makeService();
+    const permissions: CastPermissionView[] = [{ id: 'escape', label: 'Escape', manaCost: null }];
+    service.castFromGraveyard(2, card({ castPermissions: permissions }));
+    expect(service.wayChoice()).toBeNull();
+    expect(sent).toEqual([{ type: MessageType.BEGIN_CAST, cardIndex: 2, flashback: true, castPermissionId: 'escape' }]);
+  });
+
   it('casts an exiled card by its id, as its Adventure when the entry says so', () => {
     const { service, sent } = makeService();
     service.castFromExile(card({ id: 'exiled', castAsAdventure: true }));
