@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.model.effect.ActivatedAbilitiesOfChosenNam
 import com.github.laxika.magicalvibes.model.effect.ActivatedAbilitiesOfMatchingPermanentsCantBeActivatedEffect;
 import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentAbilityLockEffect;
 import com.github.laxika.magicalvibes.model.effect.GrantExtraLoyaltyActivationToPlaneswalkersEffect;
+import com.github.laxika.magicalvibes.model.effect.MayTapLandsYouDontControlForSpellsUntilEndOfTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.OpponentsCantActivatePlaneswalkerLoyaltyAbilitiesThisTurnEffect;
 import com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect;
 import com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect;
@@ -128,12 +129,24 @@ public class ActivationLegality {
      */
     private GameText activatorRefusal(GameData gameData, UUID playerId, ActivationSources.ResolvedSource source,
                                       ActivatedAbility ability) {
-        if (!playerId.equals(source.controllerId()) && !ability.isActivatableByAnyPlayer()) {
+        if (!playerId.equals(source.controllerId()) && !ability.isActivatableByAnyPlayer()
+                && !mayTapForeignLandForMana(gameData, playerId, source, ability)) {
             return GameText.plain("You cannot activate that ability");
         }
         String violation = ability.activatorRestrictionViolation(playerId, source.controllerId(), source.ownerId(),
                 enchantedPermanentControllerOf(gameData, source.permanent()));
         return violation != null ? GameText.plain(violation) : null;
+    }
+
+    /**
+     * Whether {@code playerId} may activate {@code ability}, a mana ability of a land they don't control, because an
+     * effect lets them tap lands they don't control for mana (Piracy).
+     */
+    private boolean mayTapForeignLandForMana(GameData gameData, UUID playerId, ActivationSources.ResolvedSource source,
+                                             ActivatedAbility ability) {
+        return source.permanent() != null && ability.isManaAbility() && ability.isRequiresTap()
+                && gameQueryService.isLand(gameData, source.permanent())
+                && gameData.hasFloatingEffectOnPlayer(playerId, MayTapLandsYouDontControlForSpellsUntilEndOfTurnEffect.class);
     }
 
     /**
