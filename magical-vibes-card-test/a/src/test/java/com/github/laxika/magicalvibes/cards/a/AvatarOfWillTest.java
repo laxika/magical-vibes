@@ -21,7 +21,7 @@ class AvatarOfWillTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new AvatarOfWill(), "{U}{U}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -52,7 +52,7 @@ class AvatarOfWillTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new AvatarOfWill(), "{1}{U}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
         assertThat(gd.stack).isEmpty();
     }
 

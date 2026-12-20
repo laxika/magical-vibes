@@ -52,7 +52,7 @@ class LupinflowerVillageTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, rabbit.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
 
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.castAndResolveInstant(player1, 0, rabbit.getId());

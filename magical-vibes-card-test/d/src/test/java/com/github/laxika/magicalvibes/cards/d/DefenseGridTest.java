@@ -39,7 +39,7 @@ class DefenseGridTest extends BaseCardTest {
         // {W} is not enough during player1's turn - needs {3}{W}
         assertThatThrownBy(() -> harness.castFromHand(player2, new HolyDay(), "{W}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -61,7 +61,7 @@ class DefenseGridTest extends BaseCardTest {
         // Even Defense Grid's controller pays {3} more when it's not their turn
         assertThatThrownBy(() -> harness.castFromHand(player1, new HolyDay(), "{W}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -150,7 +150,7 @@ class DefenseGridTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player2, new HolyDay(), "{3}{W}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test

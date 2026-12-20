@@ -153,7 +153,7 @@ class SemblanceAnvilTest extends BaseCardTest {
         // 1 mana is not enough (needs full 2)
         assertThatThrownBy(() -> harness.castArtifact(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -188,7 +188,7 @@ class SemblanceAnvilTest extends BaseCardTest {
         // 1 green is not enough (needs {1}{G} = 2 total)
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -237,7 +237,7 @@ class SemblanceAnvilTest extends BaseCardTest {
         // 1 green is not enough for player2 (no reduction from player1's Anvil)
         assertThatThrownBy(() -> harness.castCreature(player2, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -278,7 +278,7 @@ class SemblanceAnvilTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -333,7 +333,7 @@ class SemblanceAnvilTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castCreature(player1, 0);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
@@ -351,7 +351,7 @@ class SemblanceAnvilTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Shatter()));
         assertThatThrownBy(() -> harness.castInstant(player1, 0, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castAndResolveInstant(player1, 0, target.getId());
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();

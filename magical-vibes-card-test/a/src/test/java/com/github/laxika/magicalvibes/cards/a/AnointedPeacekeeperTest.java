@@ -55,7 +55,7 @@ class AnointedPeacekeeperTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player2, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
 
         harness.addMana(player2, ManaColor.COLORLESS, 2);
         harness.castCreature(player2, 0);
@@ -141,7 +141,7 @@ class AnointedPeacekeeperTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 4);
 
         assertThatThrownBy(() -> harness.castCreature(player2, 0))
-                .isInstanceOf(IllegalStateException.class).hasMessageContaining("not playable");
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("Not enough mana");
 
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.castCreature(player2, 0);

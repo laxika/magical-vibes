@@ -101,7 +101,7 @@ class PowerstoneEngineerTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
         harness.assertInHand(player1, "Powerstone Engineer");
         harness.assertNotOnBattlefield(player1, "Powerstone Engineer");
     }

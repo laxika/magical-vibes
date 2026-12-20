@@ -62,6 +62,11 @@ public class CastLegality {
 
     private static final GameText CAST_ONLY_FROM_GRAVEYARD = GameText.plain("Card cannot be cast from hand");
     private static final GameText HAND_CASTS_RESTRICTED = GameText.plain("Card is not playable");
+    private static final GameText CANT_CAST_DURING_RESOLUTION =
+            GameText.plain("Card is not playable: you can't cast spells now");
+    private static final GameText GRAVEYARD_TIMING =
+            GameText.plain("Cannot cast sorcery-speed spell from a graveyard now");
+    private static final GameText EXILE_TIMING = GameText.plain("Cannot cast sorcery-speed spell from exile now");
 
     private final CastingPermissionService castingPermissionService;
     private final GameQueryService gameQueryService;
@@ -75,8 +80,10 @@ public class CastLegality {
     /**
      * Why {@code candidate} can't begin to be cast now, or {@code null} when it may: a card cast only from a graveyard
      * cast from elsewhere, a restriction on casting spells from the hand cast from
-     * ({@link CastingPermissionService#isSpellCastingFromHandRestricted(GameData, UUID, boolean)}), or a prohibition on
-     * the spell ({@link CastingPermissionService#spellProhibition}).
+     * ({@link CastingPermissionService#isSpellCastingFromHandRestricted(GameData, UUID, boolean)}), a prohibition on
+     * the spell ({@link CastingPermissionService#spellProhibition}), or, for a cast an effect makes while it resolves,
+     * a lock on its caster casting spells then ({@link CastingPermissionService#canCastDuringResolution(GameData,
+     * UUID)}).
      */
     public GameText refusal(GameData gameData, CastCandidate candidate) {
         if (candidate.face().isCastOnlyFromGraveyard() && candidate.zone() != Zone.GRAVEYARD) {
@@ -86,15 +93,95 @@ public class CastLegality {
                 gameData, candidate.playerId(), !candidate.fromAnotherPlayersHand())) {
             return HAND_CASTS_RESTRICTED;
         }
-        return castingPermissionService.spellProhibition(gameData, candidate.playerId(), candidate.face());
+        GameText prohibition = castingPermissionService.spellProhibition(gameData, candidate.playerId(),
+                candidate.face());
+        if (prohibition != null) {
+            return prohibition;
+        }
+        if (candidate.duringResolution()
+                && !castingPermissionService.canCastDuringResolution(gameData, candidate.playerId())) {
+            return CANT_CAST_DURING_RESOLUTION;
+        }
+        return null;
     }
 
-    /** Throws {@link #refusal} as a {@link GameActionException} when {@code candidate} can't begin to be cast now. */
-    public void check(GameData gameData, CastCandidate candidate) {
+    /**
+     * Why now isn't a time {@code candidate}, with {@code xValue} chosen, may be cast, or {@code null} when it is: its
+     * own "cast this spell only ..." restriction, which holds whatever lets it be cast (CR 601.3), the timing its card
+     * type sets (CR 117.1a, 307.1) or a permission to cast it as though it had flash, and its own cast condition. A cast
+     * an effect makes while it resolves, the card Word of Command has its player cast, and a cast through a graveyard
+     * permission's sneak meet no timing of their card type (CR 608.2g, 702.190a); a cast from the top of a library
+     * may be cast as though it had flash when the permission that lets it says so.
+     */
+    public GameText timingRefusal(GameData gameData, CastCandidate candidate, int xValue) {
+        UUID playerId = candidate.playerId();
+        Card face = candidate.face();
+        if (!castingPermissionService.canCastWithSpellTimingRestriction(gameData, playerId, face)) {
+            return HAND_CASTS_RESTRICTED;
+        }
+        if (!typeTimingAllows(gameData, candidate, xValue)) {
+            return switch (candidate.zone()) {
+                case GRAVEYARD -> GRAVEYARD_TIMING;
+                case EXILE -> EXILE_TIMING;
+                default -> HAND_CASTS_RESTRICTED;
+            };
+        }
+        if (!castingPermissionService.canCastWithCastCondition(gameData, playerId, face)) {
+            return HAND_CASTS_RESTRICTED;
+        }
+        return null;
+    }
+
+    /**
+     * Whether the timing {@code candidate}'s card type sets, or a permission to cast it as though it had flash, lets it
+     * be cast now with {@code xValue} chosen, unless what casts it ignores that timing ({@link #timingRefusal}).
+     */
+    private boolean typeTimingAllows(GameData gameData, CastCandidate candidate, int xValue) {
+        UUID playerId = candidate.playerId();
+        Card face = candidate.face();
+        if (candidate.duringResolution() || castByWordOfCommand(gameData, playerId, face)
+                || candidate.source() instanceof CastSource.Graveyard graveyard
+                && GraveyardCastPermission.Kind.FILTERED_PERMISSION.id().equals(graveyard.permissionId())
+                && graveyard.grant() instanceof CastSpellsFromGraveyardPermission permission && permission.sneak()) {
+            return true;
+        }
+        boolean activePlayer = playerId.equals(gameData.activePlayerId);
+        boolean mainPhase = gameData.currentStep == TurnStep.PRECOMBAT_MAIN
+                || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN;
+        return candidate.source() instanceof CastSource.LibraryTop
+                ? castingPermissionService.canCastWithTimingFromLibraryTop(gameData, playerId, face, activePlayer,
+                mainPhase, gameData.stack.isEmpty(), xValue)
+                : castingPermissionService.canCastWithTiming(gameData, playerId, face, activePlayer, mainPhase,
+                gameData.stack.isEmpty(), xValue);
+    }
+
+    /**
+     * Whether {@code card} is the card Word of Command has {@code playerId} cast while it resolves, ignoring its timing
+     * (CR 608.2g).
+     */
+    private static boolean castByWordOfCommand(GameData gameData, UUID playerId, Card card) {
+        return gameData.wordOfCommandCastingCard && playerId.equals(gameData.wordOfCommandControlledPlayerId)
+                && card.getId().equals(gameData.wordOfCommandCardId);
+    }
+
+    /**
+     * Refuses {@code candidate} with a {@link GameActionException} when it can't begin to be cast now: what
+     * {@link #refusal} refuses, then what {@link #timingRefusal} refuses with {@code xValue} chosen. The cast asks it
+     * before it announces anything; its targets and costs are judged by the cast with what it announces.
+     */
+    public void check(GameData gameData, CastCandidate candidate, int xValue) {
         GameText refusal = refusal(gameData, candidate);
+        if (refusal == null) {
+            refusal = timingRefusal(gameData, candidate, xValue);
+        }
         if (refusal != null) {
             throw new GameActionException(refusal);
         }
+    }
+
+    /** {@link #check(GameData, CastCandidate, int)} with X 0. */
+    public void check(GameData gameData, CastCandidate candidate) {
+        check(gameData, candidate, 0);
     }
 
     /**
@@ -192,27 +279,6 @@ public class CastLegality {
     }
 
     /**
-     * {@link #available}, without asking whether a legal set of targets exists: the cast has declared them, and judges
-     * them itself. Its Adventure or Omen is still judged with its targets.
-     */
-    public boolean availableWithDeclaredTargets(GameData gameData, CastCandidate candidate, ManaPool pool,
-                                                int additionalGenericCost) {
-        return judgedFromItsZone(gameData, candidate, () -> {
-            SpellPlayabilityContext ctx = buildSpellPlayabilityContext(gameData, candidate.playerId());
-            Card card = candidate.face();
-            if (isPlanar(card)) {
-                return false;
-            }
-            Card spellFace = adventureOrOmenFace(card);
-            if (spellFace != null && !waysOfCard(gameData, candidate.withFace(spellFace), pool, 0,
-                    additionalGenericCost, ctx).isEmpty()) {
-                return true;
-            }
-            return faceWay(gameData, candidate, pool, 0, additionalGenericCost, ctx, true) != Way.NONE;
-        });
-    }
-
-    /**
      * Whether {@code candidate}, one face exactly as given, could be cast now with {@code pool} paying for it (or, for a
      * land face, played): nothing refuses it ({@link #refusal}), now is a time it may be cast, some legal set of
      * targets exists ({@link #targetsAvailable}), the additional costs that need cards in a graveyard can be paid
@@ -220,7 +286,7 @@ public class CastLegality {
      */
     public boolean available(GameData gameData, CastCandidate candidate, ManaPool pool) {
         return judgedFromItsZone(gameData, candidate, () -> faceWay(gameData, candidate, pool, 0, 0,
-                buildSpellPlayabilityContext(gameData, candidate.playerId()), false) != Way.NONE);
+                buildSpellPlayabilityContext(gameData, candidate.playerId())) != Way.NONE);
     }
 
     /**
@@ -231,7 +297,7 @@ public class CastLegality {
      * that targets cards in a graveyard needs as many there as it must target.
      */
     public boolean targetsAvailable(GameData gameData, CastCandidate candidate, ManaPool pool) {
-        return judgedFromItsZone(gameData, candidate, () -> targetsAvailable(gameData, candidate, pool, 0, false));
+        return judgedFromItsZone(gameData, candidate, () -> targetsAvailable(gameData, candidate, pool, 0));
     }
 
     /**
@@ -379,7 +445,7 @@ public class CastLegality {
             ways.putIfAbsent(card.getCastingOption(OmenCast.class).isPresent()
                     ? CastOption.Face.OMEN : CastOption.Face.ADVENTURE, Way.CAST);
         }
-        Way way = faceWay(gameData, candidate, pool, extraConvokeMana, additionalGenericCost, ctx, false);
+        Way way = faceWay(gameData, candidate, pool, extraConvokeMana, additionalGenericCost, ctx);
         if (way != Way.NONE) {
             ways.putIfAbsent(face, way);
         }
@@ -398,11 +464,11 @@ public class CastLegality {
     /**
      * How {@code candidate}, one face exactly as given, may be used now: a land face played as a land
      * ({@link LandPlayLegality}) or cast as a spell, a spell face cast when it may be cast now, some legal set of
-     * targets exists unless {@code targetsAlreadyDeclared}, and its additional costs that need graveyard cards can be
+     * targets exists, and its additional costs that need graveyard cards can be
      * paid.
      */
     private Way faceWay(GameData gameData, CastCandidate candidate, ManaPool pool, int extraConvokeMana,
-                        int additionalGenericCost, SpellPlayabilityContext ctx, boolean targetsAlreadyDeclared) {
+                        int additionalGenericCost, SpellPlayabilityContext ctx) {
         Card card = candidate.face();
         if (isPlanar(card)) {
             return Way.NONE;
@@ -416,13 +482,13 @@ public class CastLegality {
                     ? Way.CAST : Way.NONE;
         }
         return castableAsSpell(gameData, candidate, pool, extraConvokeMana, additionalGenericCost, ctx)
-                && targetsAvailable(gameData, candidate, pool, additionalGenericCost, targetsAlreadyDeclared)
+                && targetsAvailable(gameData, candidate, pool, additionalGenericCost)
                 && additionalCostsPayable(gameData, candidate, pool)
                 ? Way.CAST : Way.NONE;
     }
 
     private boolean targetsAvailable(GameData gameData, CastCandidate candidate, ManaPool pool,
-                                     int additionalGenericCost, boolean targetsAlreadyDeclared) {
+                                     int additionalGenericCost) {
         UUID playerId = candidate.playerId();
         Card card = candidate.face();
         ManaSpendContext spendContext = spellContext(gameData, playerId, pool, card);
@@ -434,8 +500,7 @@ public class CastLegality {
         boolean needsSpellCastTarget = EffectResolution.needsSpellCastTarget(
                 targetingSpellEffects, card.isAuraThatRequiresAttachment(), card.isEnchantPlayer());
         Integer maxXValue = maxAnnounceableX(gameData, card, pool, spendContext);
-        if (!targetsAlreadyDeclared
-                && card.getFlashCastTargetPredicate() != null
+        if (card.getFlashCastTargetPredicate() != null
                 && !castingPermissionService.sorceryTimingAvailable(gameData, playerId)
                 && !hasValidFlashCastTarget(gameData, card, playerId, maxXValue)) {
             return false;
@@ -464,7 +529,7 @@ public class CastLegality {
                 && (card.getMinTargets() == 0
                 || maxXValue != null && card.getEffectiveMinTargets(maxXValue) == 0
                 || externalXCanBeZero);
-        if (!targetsAlreadyDeclared && !allTargetsOptional && needsSpellCastTarget) {
+        if (!allTargetsOptional && needsSpellCastTarget) {
             boolean hasValidTarget = validTargetService.hasValidTargetsForSpell(
                     gameData, card, playerId, maxXValue);
             if (!hasValidTarget && canAffordKickerCost(gameData, playerId, card, pool, additionalGenericCost)) {
@@ -1154,7 +1219,7 @@ public class CastLegality {
         return graveyardTimingAllows(gameData, playerId, spell, filtered != null && filtered.permission().sneak())
                 && graveyardRouteAffordable(gameData, playerId, graveyard, graveyardCard, card, castHalf, permission,
                 filtered, pool)
-                && targetsAvailable(gameData, candidate, pool, 0, false);
+                && targetsAvailable(gameData, candidate, pool, 0);
     }
 
     /**
@@ -1580,7 +1645,7 @@ public class CastLegality {
                 && !castingPermissionService.flashTimingRequiresAlternateCast(gameData, playerId, face)
                 && exileRouteAffordable(gameData, playerId, cardId, face, foretold ? foretoldCost : null,
                 flashforward, scan, pool, ctx)
-                && targetsAvailable(gameData, candidate, pool, 0, false);
+                && targetsAvailable(gameData, candidate, pool, 0);
     }
 
     /**
@@ -1770,7 +1835,7 @@ public class CastLegality {
                 || !castingPermissionService.flashTimingRequiresAlternateCast(gameData, playerId, face))
                 && libraryTopRouteAffordable(gameData, playerId, topCard, face, faceDown, freePlay, lifePermission,
                 costPermission, flashGrant, pool, ctx)
-                && targetsAvailable(gameData, candidate, pool, 0, false)
+                && targetsAvailable(gameData, candidate, pool, 0)
                 && (faceDown || additionalCostsPayable(gameData, candidate, pool));
     }
 

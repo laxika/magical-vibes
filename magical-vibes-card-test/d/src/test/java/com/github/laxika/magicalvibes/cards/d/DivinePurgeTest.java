@@ -161,7 +161,7 @@ class DivinePurgeTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         assertThatThrownBy(() -> harness.castCreature(player2, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Card is not playable");
+                .hasMessageContaining("Not enough mana");
         harness.addMana(player2, ManaColor.COLORLESS, 2);
         harness.castCreature(player2, 0);
         harness.passBothPriorities();

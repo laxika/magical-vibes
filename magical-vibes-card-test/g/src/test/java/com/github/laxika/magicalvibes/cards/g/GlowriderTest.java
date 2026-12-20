@@ -24,7 +24,7 @@ class GlowriderTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         assertThatThrownBy(() -> harness.castInstant(player1, 0, player2.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
 
         harness.forceActivePlayer(player2);
         harness.forceStep(gd.currentStep);
@@ -33,7 +33,7 @@ class GlowriderTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.RED, 1);
         assertThatThrownBy(() -> harness.castInstant(player2, 0, player1.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -72,7 +72,7 @@ class GlowriderTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, player2.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castInstant(player1, 0, player2.getId());

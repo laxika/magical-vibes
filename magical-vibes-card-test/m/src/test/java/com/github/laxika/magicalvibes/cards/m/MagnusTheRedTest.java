@@ -44,7 +44,7 @@ class MagnusTheRedTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorcery(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -97,7 +97,7 @@ class MagnusTheRedTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorcery(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
         assertThat(gd.stack).isEmpty();
     }
 
@@ -114,7 +114,7 @@ class MagnusTheRedTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorcery(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -127,7 +127,7 @@ class MagnusTheRedTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -141,7 +141,7 @@ class MagnusTheRedTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorcery(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test

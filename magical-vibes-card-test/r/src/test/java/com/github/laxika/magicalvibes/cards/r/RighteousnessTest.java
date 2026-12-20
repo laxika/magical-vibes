@@ -107,7 +107,7 @@ class RighteousnessTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, blockerPerm.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
 

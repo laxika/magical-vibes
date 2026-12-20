@@ -79,7 +79,7 @@ class AbundantCountrysideTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castArtifact(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
 
         assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedManaTotal(ManaRestriction.CreatureSpells.class::isInstance)).isEqualTo(1);
         assertThat(gd.stack).isEmpty();

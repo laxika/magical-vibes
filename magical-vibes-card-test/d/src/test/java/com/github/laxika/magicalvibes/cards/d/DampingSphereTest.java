@@ -122,7 +122,7 @@ class DampingSphereTest extends BaseCardTest {
         // Only 2 green left, but second spell needs 3 (2 + 1 tax)
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -167,7 +167,7 @@ class DampingSphereTest extends BaseCardTest {
         // Second spell needs 3, only have 2
         assertThatThrownBy(() -> harness.castCreature(player2, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test

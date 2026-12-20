@@ -54,7 +54,7 @@ class MudflatVillageTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castInstant(player1, 0,
                 gd.playerBattlefields.get(player2.getId()).getFirst().getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test

@@ -69,7 +69,7 @@ class HourOfRevelationTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castSorcery(player1, 0, 0))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -82,7 +82,7 @@ class HourOfRevelationTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castSorcery(player1, 0, 0))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -111,7 +111,7 @@ class HourOfRevelationTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castSorcery(player1, 0, 0))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
     }
 

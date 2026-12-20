@@ -32,7 +32,7 @@ class DovinHandOfControlTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castArtifact(player2, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
 
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.castArtifact(player2, 0);
@@ -49,7 +49,7 @@ class DovinHandOfControlTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player2, 0, player1.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
 
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.castInstant(player2, 0, player1.getId());
@@ -67,7 +67,7 @@ class DovinHandOfControlTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorcery(player2, 0, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
 
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.castSorcery(player2, 0, 0);
@@ -137,7 +137,7 @@ class DovinHandOfControlTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player2, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
 
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.castCreature(player2, 0);

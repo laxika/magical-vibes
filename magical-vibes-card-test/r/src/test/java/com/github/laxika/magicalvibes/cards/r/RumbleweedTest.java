@@ -87,7 +87,7 @@ class RumbleweedTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Card is not playable");
+                .hasMessageContaining("Not enough mana");
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castCreature(player1, 0);
@@ -104,7 +104,7 @@ class RumbleweedTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Card is not playable");
+                .hasMessageContaining("Not enough mana");
 
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.castCreature(player1, 0);

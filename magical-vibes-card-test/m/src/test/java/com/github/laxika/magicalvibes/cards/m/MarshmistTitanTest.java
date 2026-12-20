@@ -43,7 +43,7 @@ class MarshmistTitanTest extends BaseCardTest {
         harness.addToBattlefield(player2, new FelhideBrawler());
         assertThatThrownBy(() -> harness.castFromHand(player1, new MarshmistTitan(), "{5}{B}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -79,7 +79,7 @@ class MarshmistTitanTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new MarshmistTitan(), "{1}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -92,6 +92,6 @@ class MarshmistTitanTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 }

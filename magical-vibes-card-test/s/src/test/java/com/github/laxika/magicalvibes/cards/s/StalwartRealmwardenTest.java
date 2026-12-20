@@ -34,7 +34,7 @@ class StalwartRealmwardenTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player2, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
 
         harness.addMana(player2, ManaColor.COLORLESS, 2);
         harness.castInstant(player2, 0);
@@ -94,7 +94,7 @@ class StalwartRealmwardenTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player2, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
 
         harness.addMana(player2, ManaColor.COLORLESS, 2);
         harness.castInstant(player2, 0);

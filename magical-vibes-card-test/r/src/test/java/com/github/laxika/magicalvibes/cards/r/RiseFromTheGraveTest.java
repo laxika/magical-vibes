@@ -46,7 +46,7 @@ class RiseFromTheGraveTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, gd.playerGraveyards.get(player1.getId()).getFirst().getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test

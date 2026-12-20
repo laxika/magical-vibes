@@ -132,7 +132,7 @@ class LookoutsDispersalTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castInstant(player2, 0, spell.getId()))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -184,7 +184,7 @@ class LookoutsDispersalTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castInstant(player2, 0, warrior.getId()))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -225,7 +225,7 @@ class LookoutsDispersalTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castInstant(player2, 0, warrior.getId()))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
     }
 

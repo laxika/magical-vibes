@@ -42,7 +42,7 @@ class WallOffTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -93,7 +93,7 @@ class WallOffTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
         harness.assertInHand(player1, "Wall Off");
         assertThat(findPermanents(player1, "Wall")).isEmpty();
         harness.assertLife(player1, 20);

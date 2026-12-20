@@ -85,7 +85,7 @@ class HoardingBroodlordTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castInstantWithConvoke(
                 player1, 0, List.of(), List.of(convoker.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Grizzly Bears doesn't have convoke");
         assertThat(convoker.isTapped()).isFalse();
     }
 

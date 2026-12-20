@@ -109,7 +109,7 @@ class MonstrousGrowthTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, bear.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test

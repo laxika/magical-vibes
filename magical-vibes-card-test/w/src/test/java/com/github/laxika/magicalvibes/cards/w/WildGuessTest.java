@@ -37,7 +37,7 @@ class WildGuessTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorceryWithDiscard(player1, 0, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Must discard a card to cast Wild Guess");
     }
 
     @Test

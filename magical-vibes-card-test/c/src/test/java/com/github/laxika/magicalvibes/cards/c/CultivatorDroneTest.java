@@ -74,7 +74,7 @@ class CultivatorDroneTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -109,7 +109,7 @@ class CultivatorDroneTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
         assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ColorlessSpellsOrPermanentAbilities.class::isInstance, ManaColor.COLORLESS)).isEqualTo(3);
     }
 

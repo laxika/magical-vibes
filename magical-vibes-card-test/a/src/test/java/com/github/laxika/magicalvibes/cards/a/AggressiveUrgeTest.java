@@ -99,7 +99,7 @@ class AggressiveUrgeTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, bear.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test

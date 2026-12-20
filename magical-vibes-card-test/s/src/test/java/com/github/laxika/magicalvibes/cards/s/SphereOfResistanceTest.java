@@ -21,7 +21,7 @@ class SphereOfResistanceTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new FightingChance(), "{R}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -43,7 +43,7 @@ class SphereOfResistanceTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new RagingGoblin(), "{R}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -79,7 +79,7 @@ class SphereOfResistanceTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player2, new FightingChance(), "{R}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -90,7 +90,7 @@ class SphereOfResistanceTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new FightingChance(), "{R}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test

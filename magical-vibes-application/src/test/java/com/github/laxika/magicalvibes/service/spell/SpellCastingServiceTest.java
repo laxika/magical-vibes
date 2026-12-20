@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.spell;
 
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.DestroyTargetPermanentEffect;
@@ -572,7 +573,6 @@ class SpellCastingServiceTest {
         setHand(player1Id, List.of(spell));
         addMana(player1Id, ManaColor.RED, 1);
         addMana(player1Id, ManaColor.COLORLESS, 4);
-        when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
         when(gameQueryService.findPermanentById(gd, artifact.getId())).thenReturn(artifact);
         when(gameQueryService.findPermanentController(gd, artifact.getId())).thenReturn(player1Id);
         when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(artifact), any()))
@@ -603,7 +603,6 @@ class SpellCastingServiceTest {
         addMana(player1Id, ManaColor.WHITE, 1);
         addMana(player1Id, ManaColor.BLACK, 1);
         permitGraveyardCast(GraveyardCastPermission.Kind.FLASHBACK);
-        when(castingPermissionService.isSpellCastingAllowed(gd, player1Id, spell)).thenReturn(true);
         when(gameQueryService.findPermanentById(gd, artifact.getId())).thenReturn(artifact);
         when(gameQueryService.findPermanentController(gd, artifact.getId())).thenReturn(player1Id);
         when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(artifact), any()))
@@ -649,7 +648,6 @@ class SpellCastingServiceTest {
         addMana(player1Id, ManaColor.BLUE, 1);
         addMana(player1Id, ManaColor.COLORLESS, 3);
         permitGraveyardCast(GraveyardCastPermission.Kind.FLASHBACK);
-        when(castingPermissionService.isSpellCastingAllowed(gd, player1Id, spell)).thenReturn(true);
 
         svc.playFlashbackSpell(gd, player1, CastRequest.forCard(0).targetId(player2Id).build());
 
@@ -670,7 +668,6 @@ class SpellCastingServiceTest {
         gd.playerGraveyards.get(player1Id).add(spell);
         addMana(player1Id, ManaColor.RED, 1);
         permitGraveyardCast(GraveyardCastPermission.Kind.FLASHBACK);
-        when(castingPermissionService.isSpellCastingAllowed(gd, player1Id, spell)).thenReturn(true);
 
         svc.playFlashbackSpell(gd, player1, CastRequest.forCard(spell.getId()).build());
 
@@ -713,7 +710,6 @@ class SpellCastingServiceTest {
         addMana(player1Id, ManaColor.BLUE, 1);
         addMana(player1Id, ManaColor.COLORLESS, 1);
         permitGraveyardCast(GraveyardCastPermission.Kind.FLASHBACK);
-        when(castingPermissionService.isSpellCastingAllowed(gd, player1Id, spell)).thenReturn(true);
         Card discarded = createCreature("Discarded Creature", "{1}{G}");
         setHand(player1Id, List.of(discarded));
 
@@ -738,7 +734,6 @@ class SpellCastingServiceTest {
         addMana(player1Id, ManaColor.BLUE, 1);
         addMana(player1Id, ManaColor.COLORLESS, 1);
         permitGraveyardCast(GraveyardCastPermission.Kind.FLASHBACK);
-        when(castingPermissionService.isSpellCastingAllowed(gd, player1Id, spell)).thenReturn(true);
         setHand(player1Id, List.of(createCreature("Kept Creature", "{1}{G}")));
 
         svc.playFlashbackSpell(gd, player1, CastRequest.forCard(0).build());
@@ -764,7 +759,6 @@ class SpellCastingServiceTest {
         addMana(player1Id, ManaColor.RED, 1);
         addMana(player1Id, ManaColor.COLORLESS, 3);
         permitGraveyardCast(GraveyardCastPermission.Kind.FLASHBACK);
-        when(castingPermissionService.isSpellCastingAllowed(gd, player1Id, spell)).thenReturn(true);
         return spell;
     }
 
@@ -774,7 +768,6 @@ class SpellCastingServiceTest {
         setHand(player1Id, List.of(creature));
         addMana(player1Id, ManaColor.GREEN, 2);
         gd.spellAdditionalEnterCounters.put(creature.getId(), 2);
-        when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
         svc.playCard(gd, player1, CastRequest.forCard(0).build());
 
@@ -796,7 +789,6 @@ class SpellCastingServiceTest {
         setHand(player1Id, List.of(spell));
         addMana(player1Id, ManaColor.WHITE, 2);
         addMana(player1Id, ManaColor.COLORLESS, 2);
-        when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
         svc.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(firstTarget.getId(), secondTarget.getId()))
                 .build());
@@ -821,7 +813,6 @@ class SpellCastingServiceTest {
         List<UUID> targetIds = List.of(firstTarget, secondTarget);
         setHand(player1Id, List.of(host, spliced));
         addMana(player1Id, ManaColor.COLORLESS, 3);
-        when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
         svc.playCardWithSplice(gd, player1, 0, null, null, null, targetIds, List.of(1));
 
@@ -840,7 +831,6 @@ class SpellCastingServiceTest {
                         CounterType.PLUS_ONE_PLUS_ONE, new Fixed(4), null));
         setHand(player1Id, List.of(spell));
         addMana(player1Id, ManaColor.GREEN, 4);
-        when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
         when(amountEvaluationService.evaluate(eq(gd), any(), any())).thenReturn(4);
 
         svc.playCard(gd, player1, CastRequest.forCard(0).damageAssignments(Map.of()).build());
@@ -861,8 +851,6 @@ class SpellCastingServiceTest {
         setHand(player1Id, List.of(front));
         addMana(player1Id, ManaColor.RED, 2);
         addMana(player1Id, ManaColor.COLORLESS, 1);
-        when(actionAvailabilityService.isCardPlayableWithDeclaredTargets(
-                eq(gd), eq(player1Id), eq(adventure), any(ManaPool.class), eq(0))).thenReturn(true);
 
         svc.playCard(gd, player1, CastRequest.forCard(0).adventure(true).build());
 
@@ -906,8 +894,6 @@ class SpellCastingServiceTest {
         setHand(player1Id, List.of(front));
         addMana(player1Id, ManaColor.RED, 2);
         addMana(player1Id, ManaColor.COLORLESS, 1);
-        when(actionAvailabilityService.isCardPlayableWithDeclaredTargets(
-                eq(gd), eq(player1Id), eq(adventure), any(ManaPool.class), eq(0))).thenReturn(true);
         return front;
     }
 
@@ -1053,15 +1039,15 @@ class SpellCastingServiceTest {
         }
 
         @Test
-        @DisplayName("Throws when card is not playable (insufficient mana)")
+        @DisplayName("Throws when the hand card's cost can't be paid (insufficient mana), as the cast's payment judges it")
         void throwsWhenCardNotPlayable() {
             Card creature = createCreature("Expensive Creature", "{4}{G}{G}");
             setHand(player1Id, List.of(creature));
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of());
 
             assertThatThrownBy(() -> svc.playCard(gd, player1, CastRequest.forCard(0).build()))
-                    .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Card is not playable");
+                    .isInstanceOf(NotEnoughManaException.class)
+                    .hasMessage("Not enough mana to pay spell");
+            assertThat(gd.playerHands.get(player1Id)).containsExactly(creature);
 
             verifyNoInteractions(battlefieldEntryService, turnProgressionService, spellEvents);
         }
@@ -1073,7 +1059,6 @@ class SpellCastingServiceTest {
             spell.addCastingOption(new AlternateHandCast(List.of(
                     new ExileCardsFromHandCastingCost(new CardColorPredicate(CardColor.RED), "red"))));
             setHand(player1Id, List.of(spell));
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             assertThatThrownBy(() -> svc.playCard(gd, player1, CastRequest.forCard(0).build()))
                     .isInstanceOf(IllegalStateException.class)
@@ -1099,7 +1084,6 @@ class SpellCastingServiceTest {
             secondWhiteCard.setColor(CardColor.WHITE);
             secondWhiteCard.setColors(List.of(CardColor.WHITE));
             setHand(player1Id, List.of(spell, firstWhiteCard, secondWhiteCard));
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             svc.playCard(gd, player1, CastRequest.forCard(0).forceAlternateCost(true)
                     .pay(CostPayment.handCards(CostKey.alternativeCost(0), List.of(1, 2))).build());
@@ -1129,12 +1113,13 @@ class SpellCastingServiceTest {
             when(castingPermissionService.findFilteredGraveyardPermission(gd, player1Id, instant))
                     .thenReturn(Optional.of(new CastingPermissionService.FilteredGraveyardPermission(
                             UUID.randomUUID(), permission)));
-            when(castingPermissionService.isSpellCastingAllowed(gd, player1Id, instant)).thenReturn(false);
+            when(castingPermissionService.spellProhibition(gd, player1Id, instant))
+                    .thenReturn(GameText.plain("Card is not playable: you can't cast spells now"));
             permitGraveyardCast(GraveyardCastPermission.Kind.FILTERED_PERMISSION);
 
             assertThatThrownBy(() -> svc.playFlashbackSpell(gd, player1, CastRequest.forCard(0).build()))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessage("Card is not playable");
+                    .hasMessage("Card is not playable: you can't cast spells now");
         }
     }
 
@@ -1147,7 +1132,6 @@ class SpellCastingServiceTest {
         void landBypassesStack() {
             Card land = createLand("Test Plains");
             setHand(player1Id, List.of(land));
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             svc.playCard(gd, player1, CastRequest.forCard(0).build());
 
@@ -1165,7 +1149,6 @@ class SpellCastingServiceTest {
         void landIncrementsCounter() {
             Card land = createLand("Test Plains");
             setHand(player1Id, List.of(land));
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
             int beforeCount = gd.landsPlayedThisTurn(player1Id);
 
             svc.playCard(gd, player1, CastRequest.forCard(0).build());
@@ -1205,7 +1188,6 @@ class SpellCastingServiceTest {
             Card creature = createCreature("Test Bear", "{1}{G}");
             setHand(player1Id, List.of(creature));
             addMana(player1Id, ManaColor.GREEN, 2);
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             svc.playCard(gd, player1, CastRequest.forCard(0).build());
 
@@ -1225,7 +1207,6 @@ class SpellCastingServiceTest {
             Card creature = createCreature("Test Bear", "{1}{G}");
             setHand(player1Id, List.of(creature));
             addMana(player1Id, ManaColor.GREEN, 2);
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             svc.playCard(gd, player1, CastRequest.forCard(0).build());
 
@@ -1238,7 +1219,6 @@ class SpellCastingServiceTest {
             Card creature = createCreature("Test Bear", "{1}{G}");
             setHand(player1Id, List.of(creature));
             addMana(player1Id, ManaColor.GREEN, 2);
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             svc.playCard(gd, player1, CastRequest.forCard(0).build());
 
@@ -1252,7 +1232,6 @@ class SpellCastingServiceTest {
             Card creature = createCreature("Test Bear", "{1}{G}");
             setHand(player1Id, List.of(creature));
             addMana(player1Id, ManaColor.GREEN, 2);
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             svc.playCard(gd, player1, CastRequest.forCard(0).build());
 
@@ -1271,7 +1250,6 @@ class SpellCastingServiceTest {
             creature.addTrigger(Triggers.enters(ObjectRelation.THIS), DealDamageEffect.toAnyTarget(1));
             setHand(player1Id, List.of(creature));
             addMana(player1Id, ManaColor.RED, 2);
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             svc.playCard(gd, player1, CastRequest.forCard(0).build());
 
@@ -1287,7 +1265,6 @@ class SpellCastingServiceTest {
             creature.addTrigger(Triggers.enters(ObjectRelation.THIS), DealDamageEffect.toAnyTarget(1));
             setHand(player1Id, List.of(creature));
             addMana(player1Id, ManaColor.RED, 2);
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             // The ETB ability chooses its target as it is put on the stack (CR 603.3d).
             assertThatThrownBy(() -> svc.playCard(gd, player1, CastRequest.forCard(0).targetId(player2Id).build()))
@@ -1303,7 +1280,6 @@ class SpellCastingServiceTest {
             sorcery.addSpellEffect(DealDamageEffect.toAnyTarget(3));
             setHand(player1Id, List.of(sorcery));
             addMana(player1Id, ManaColor.RED, 1);
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             svc.playCard(gd, player1, CastRequest.forCard(0).targetId(player2Id).build());
 
@@ -1322,7 +1298,6 @@ class SpellCastingServiceTest {
                     TargetPredicates.permanents(predicate), 2));
             setHand(player1Id, List.of(sorcery));
             addMana(player1Id, ManaColor.GREEN, 1);
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             Permanent dinosaur = new Permanent(createCreature("Dinosaur", "{1}{G}"));
             Permanent opponentCreature = new Permanent(createCreature("Bear", "{1}{G}"));
@@ -1348,7 +1323,6 @@ class SpellCastingServiceTest {
             Permanent creature = new Permanent(createCreature("Bear", "{1}{G}"));
             gd.playerBattlefields.get(player2Id).add(creature);
             List<UUID> targets = List.of(creature.getId());
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
             when(castingCostService.applyColoredManaCostReductions(
                     eq(gd), eq(player1Id), eq(instant), any(ManaCost.class), eq(targets)))
                     .thenReturn(new ManaCost("{1}"));
@@ -1369,7 +1343,6 @@ class SpellCastingServiceTest {
                     TargetPredicates.permanents(predicate), 3));
             setHand(player1Id, List.of(instant));
             addMana(player1Id, ManaColor.WHITE, 2);
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             Permanent tappedCreature = new Permanent(createCreature("Bear", "{1}{G}"));
             tappedCreature.tap();
@@ -1395,7 +1368,6 @@ class SpellCastingServiceTest {
                     TargetPredicates.spells(predicate), 2));
             setHand(player1Id, List.of(instant));
             addMana(player1Id, ManaColor.BLUE, 2);
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             Card targetInstant = createInstant("Target Bolt", "{R}");
             StackEntry targetEntry = new StackEntry(
@@ -1418,7 +1390,6 @@ class SpellCastingServiceTest {
             instant.addSpellEffect(DealDamageEffect.toAnyTarget(3));
             setHand(player1Id, List.of(instant));
             addMana(player1Id, ManaColor.RED, 1);
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             svc.playCard(gd, player1, CastRequest.forCard(0).targetId(player2Id).build());
 
@@ -1439,7 +1410,6 @@ class SpellCastingServiceTest {
             instant.addSpellEffect(DealDamageEffect.toAnyTarget(3));
             setHand(player1Id, List.of(instant));
             addMana(player1Id, ManaColor.RED, 1);
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             svc.playCard(gd, player1, CastRequest.forCard(0).targetId(player2Id).build());
 
@@ -1458,7 +1428,6 @@ class SpellCastingServiceTest {
             instant.addSpellEffect(DealDamageEffect.toAnyTarget(3));
             setHand(player1Id, List.of(instant));
             addMana(player1Id, ManaColor.RED, 1);
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             svc.playCard(gd, player1, CastRequest.forCard(0).targetId(player2Id).build());
 
@@ -1479,7 +1448,6 @@ class SpellCastingServiceTest {
             // comparison `0 > 0` is already false — and it is reachable in play, since
             // Phyrexian Unlife and Platinum Angel both stop the CR 704.5a loss.
             gd.playerLifeTotals.put(player1Id, -8);
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             svc.playCard(gd, player1, CastRequest.forCard(0).targetId(player2Id).build());
 
@@ -1497,7 +1465,6 @@ class SpellCastingServiceTest {
             setHand(player1Id, List.of(instant));
             addMana(player1Id, ManaColor.RED, 1);
             gd.playerLifeTotals.put(player1Id, 5);
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             Permanent first = new Permanent(createCreature("Bear", "{1}{G}"));
             Permanent second = new Permanent(createCreature("Elk", "{1}{G}"));
@@ -1528,7 +1495,6 @@ class SpellCastingServiceTest {
             // CR 119.4 allows the payment when the life total is greater than or equal to it,
             // so paying the last 6 life is legal; losing at 0 is a separate state-based action.
             gd.playerLifeTotals.put(player1Id, 6);
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
             when(gameQueryService.canPlayerLoseLife(gd, player1Id)).thenReturn(true);
 
             Permanent first = new Permanent(createCreature("Bear", "{1}{G}"));
@@ -1554,7 +1520,6 @@ class SpellCastingServiceTest {
             instant.target(TargetFilters.creatureYouControl());
             setHand(player1Id, List.of(instant));
             addMana(player1Id, ManaColor.RED, 3);
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             svc.playCardWithOverload(gd, player1, 0, null);
 
@@ -1575,7 +1540,6 @@ class SpellCastingServiceTest {
             sorcery.addSpellEffect(new DrawCardEffect(2));
             setHand(player1Id, List.of(sorcery));
             addMana(player1Id, ManaColor.BLUE, 1);
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             svc.playCard(gd, player1, CastRequest.forCard(0).build());
 
@@ -1596,7 +1560,6 @@ class SpellCastingServiceTest {
             Card enchantment = createEnchantment("Test Enchantment", "{1}{W}");
             setHand(player1Id, List.of(enchantment));
             addMana(player1Id, ManaColor.WHITE, 2);
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             svc.playCard(gd, player1, CastRequest.forCard(0).build());
 
@@ -1617,7 +1580,6 @@ class SpellCastingServiceTest {
             Card artifact = createArtifact("Test Artifact", "{2}");
             setHand(player1Id, List.of(artifact));
             addMana(player1Id, ManaColor.COLORLESS, 2);
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             svc.playCard(gd, player1, CastRequest.forCard(0).build());
 
@@ -1639,7 +1601,6 @@ class SpellCastingServiceTest {
             xSpell.addSpellEffect(DealDamageEffect.toAnyTarget(0));
             setHand(player1Id, List.of(xSpell));
             addMana(player1Id, ManaColor.RED, 5);
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             assertThatThrownBy(() -> svc.playCard(gd, player1, CastRequest.forCard(0).xValue(-1).targetId(player2Id)
                     .build()))
@@ -1654,7 +1615,6 @@ class SpellCastingServiceTest {
             xSpell.addSpellEffect(DealDamageEffect.toAnyTarget(0));
             setHand(player1Id, List.of(xSpell));
             addMana(player1Id, ManaColor.RED, 3);
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             // Have 3 red mana: 1R for base cost, leaves 2 for X. Asking for X=3 should fail
             assertThatThrownBy(() -> svc.playCard(gd, player1, CastRequest.forCard(0).xValue(3).targetId(player2Id)
@@ -1673,7 +1633,6 @@ class SpellCastingServiceTest {
             blueCard.setColor(CardColor.BLUE);
             setHand(player1Id, List.of(xSpell, blueCard));
             addMana(player1Id, ManaColor.BLUE, 1);
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
             when(predicateEvaluationService.matchesCardPredicate(any(Card.class), any(), any(), any(), any()))
                     .thenReturn(true);
 
@@ -1701,7 +1660,6 @@ class SpellCastingServiceTest {
             )));
             setHand(player1Id, List.of(modal));
             addMana(player1Id, ManaColor.BLUE, 1);
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             // Mode index 5 is out of bounds (0 and 1 are valid)
             assertThatThrownBy(() -> svc.playCard(gd, player1, CastRequest.forCard(0).xValue(5).build()))
@@ -1742,7 +1700,6 @@ class SpellCastingServiceTest {
                     new ChooseOneEffect.ChooseOneOption("Front Face", List.of()).withManaCost("{1}{W}"),
                     new ChooseOneEffect.ChooseOneOption("Back Face", List.of()).withManaCost("{6}{B}{R}"))));
             setHand(player1Id, List.of(front));
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
             ArgumentMatcher<Card> backFaceAsTheCard = card -> card.getName().equals("Back Face")
                     && card.getId().equals(front.getId());
             lenient().when(castingCostService.hasAlternativeZeroCostFromBattlefield(
@@ -1770,7 +1727,6 @@ class SpellCastingServiceTest {
             )));
             setHand(player1Id, List.of(modal));
             addMana(player1Id, ManaColor.BLUE, 1);
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             // Choose mode 1 (second option)
             svc.playCard(gd, player1, CastRequest.forCard(0).xValue(1).build());
@@ -1796,7 +1752,6 @@ class SpellCastingServiceTest {
             setHand(player1Id, List.of(modal));
             addMana(player1Id, ManaColor.RED, 1);
             addMana(player1Id, ManaColor.COLORLESS, 2);
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
             when(gameQueryService.findPermanentById(gd, creature.getId())).thenReturn(creature);
             when(gameQueryService.findPermanentController(gd, creature.getId())).thenReturn(player1Id);
             when(predicateEvaluationService.matchesPermanentPredicate(eq(gd), eq(creature), any())).thenReturn(true);
@@ -1828,7 +1783,6 @@ class SpellCastingServiceTest {
             setHand(player1Id, List.of(modal));
             addMana(player1Id, ManaColor.RED, 1);
             addMana(player1Id, ManaColor.COLORLESS, 1);
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             svc.playCard(gd, player1, CastRequest.forCard(0).targetIds(List.of(player2Id))
                     .damageAssignments(Map.of(player2Id, 2)).build());
@@ -1851,7 +1805,6 @@ class SpellCastingServiceTest {
             creature.setKeywords(EnumSet.of(Keyword.CONVOKE));
             setHand(player1Id, List.of(creature));
             addMana(player1Id, ManaColor.GREEN, 4);
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             UUID fakeCreatureId = UUID.randomUUID();
 
@@ -1873,7 +1826,6 @@ class SpellCastingServiceTest {
 
             setHand(player1Id, List.of(convokeCard));
             addMana(player1Id, ManaColor.GREEN, 4);
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
             when(gameQueryService.isCreature(eq(gd), any(Permanent.class))).thenReturn(true);
 
             assertThatThrownBy(() -> svc.playCard(gd, player1, CastRequest.forCard(0)
@@ -1898,9 +1850,6 @@ class SpellCastingServiceTest {
             setHand(player1Id, List.of(convokeCard));
             // {3}{G} cost, 1 creature convokes for G, so we need 3 mana total (instead of 4)
             addMana(player1Id, ManaColor.GREEN, 3);
-            // Card not playable without convoke, but playable with 1 convoke creature
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of());
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id, 1)).thenReturn(List.of(0));
             when(castingCostService.getCastCostModifier(
                     gd, player1Id, convokeCard, 0, Zone.HAND, false, false)).thenReturn(0);
             when(gameQueryService.isCreature(eq(gd), any(Permanent.class))).thenReturn(true);
@@ -1939,8 +1888,6 @@ class SpellCastingServiceTest {
 
             setHand(player1Id, List.of(improviseCard));
             addMana(player1Id, ManaColor.BLUE, 5);
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of());
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id, 1)).thenReturn(List.of(0));
             when(castingCostService.getCastCostModifier(
                     gd, player1Id, improviseCard, 0, Zone.HAND, false, false)).thenReturn(0);
             when(gameQueryService.isArtifact(eq(gd), any(Permanent.class))).thenReturn(true);
@@ -2012,7 +1959,6 @@ class SpellCastingServiceTest {
             card.addStaticEffect(new KickerEffect("{X}"));
             setHand(player1Id, List.of(card));
             addMana(player1Id, ManaColor.GREEN, 9);
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
 
             svc.playCard(gd, player1, CastRequest.forCard(0).xValue(3).kicked(true).build());
 
@@ -2263,8 +2209,7 @@ class SpellCastingServiceTest {
             creature.setBackFaceCard(createArtifact("Exiled Sword", "{1}{W}"));
             creature.setModalDoubleFaced(true);
             gd.addToExile(player1Id, creature);
-            when(castingPermissionService.canCastDuringResolution(eq(gd), eq(player1Id),
-                    argThat(face -> "Exiled Sword".equals(face.getName())))).thenReturn(true);
+            when(castingPermissionService.canCastDuringResolution(gd, player1Id)).thenReturn(true);
             addMana(player1Id, ManaColor.WHITE, 2);
 
             // A modal double-faced card's back face is selected with X = 1.
@@ -2500,7 +2445,6 @@ class SpellCastingServiceTest {
             whiteCard.setColors(List.of(CardColor.WHITE));
             setHand(player1Id, List.of(spell, whiteCard));
             addMana(player1Id, ManaColor.COLORLESS, 1);
-            when(actionAvailabilityService.getPlayableCardIndices(gd, player1Id)).thenReturn(List.of(0));
             when(castingCostService.handAlternativeCostWithoutManaIncrease(
                     eq(gd), eq(player1Id), eq(spell), any(), anyInt(), anyInt())).thenReturn(1);
             when(castingCostService.getOpponentSpellTaxByController(

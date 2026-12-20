@@ -74,7 +74,7 @@ class MarduOutriderTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorceryWithDiscard(player1, 0, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Must discard a card to cast Mardu Outrider");
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(3);

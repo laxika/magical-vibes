@@ -168,7 +168,7 @@ class GrandArchitectTest extends BaseCardTest {
         harness.setHand(player1, List.of(new Cystbearer()));
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
         assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.ArtifactSpells.class::isInstance, ManaColor.COLORLESS)).isEqualTo(2);
         assertThat(gd.stack).isEmpty();
     }

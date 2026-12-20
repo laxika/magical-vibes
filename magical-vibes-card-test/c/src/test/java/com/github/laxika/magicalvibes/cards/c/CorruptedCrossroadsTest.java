@@ -82,7 +82,7 @@ class CorruptedCrossroadsTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
         assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.DevoidSpells.class::isInstance, ManaColor.GREEN)).isEqualTo(1);
     }
 
@@ -113,7 +113,7 @@ class CorruptedCrossroadsTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
         assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.DevoidSpells.class::isInstance, ManaColor.BLUE)).isEqualTo(1);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.COLORLESS)).isEqualTo(1);
     }

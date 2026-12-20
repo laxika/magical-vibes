@@ -95,7 +95,7 @@ class AssertAuthorityTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player2, 0, transfixer.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -116,7 +116,7 @@ class AssertAuthorityTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player2, 0, transfixer.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -159,7 +159,7 @@ class AssertAuthorityTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player2, 0, transfixer.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
         assertThat(gd.stack).hasSize(1);
         harness.assertInHand(player2, "Assert Authority");
     }

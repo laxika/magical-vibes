@@ -69,7 +69,7 @@ class MyrReservoirTest extends BaseCardTest {
         harness.setHand(player1, List.of(new VulshokReplica()));
         assertThatThrownBy(() -> harness.castArtifact(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test

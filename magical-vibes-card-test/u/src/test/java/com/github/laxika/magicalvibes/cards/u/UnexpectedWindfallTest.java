@@ -39,7 +39,7 @@ class UnexpectedWindfallTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstantWithDiscard(player1, 0, null, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Must discard a card to cast Unexpected Windfall");
     }
 
     @Test

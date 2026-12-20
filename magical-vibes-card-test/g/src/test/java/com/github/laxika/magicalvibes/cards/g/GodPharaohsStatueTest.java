@@ -28,7 +28,7 @@ class GodPharaohsStatueTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player2, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -87,7 +87,7 @@ class GodPharaohsStatueTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castArtifact(player2, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
 
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.castArtifact(player2, 0);

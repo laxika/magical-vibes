@@ -46,7 +46,7 @@ class GeistchannelerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         assertThatThrownBy(() -> harness.castSorcery(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Card is not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -98,7 +98,7 @@ class GeistchannelerTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorcery(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Card is not playable");
+                .hasMessageContaining("Not enough mana");
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.castAndResolveSorcery(player1, 0, 0);
         harness.assertInGraveyard(player1, "Divination");

@@ -68,7 +68,7 @@ class ScalesOfShaleTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castInstant(player1, 0,
                 findPermanent(player2, "Frog Lizard").getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -109,7 +109,7 @@ class ScalesOfShaleTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test

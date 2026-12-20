@@ -85,7 +85,7 @@ class DJVuTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Must target a sorcery card in your graveyard");
     }
 
     @Test

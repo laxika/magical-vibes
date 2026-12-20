@@ -58,7 +58,7 @@ class GolemArtisanTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castArtifact(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     // ===== +1/+1 ability =====

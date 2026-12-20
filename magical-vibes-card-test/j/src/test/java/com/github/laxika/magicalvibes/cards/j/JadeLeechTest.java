@@ -27,7 +27,7 @@ class JadeLeechTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castFromHand(player1, new ThornscapeApprentice(), "{G}"))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -48,7 +48,7 @@ class JadeLeechTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castFromHand(player1, new HornedCheetah(), "{2}{G}{W}"))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -57,7 +57,7 @@ class JadeLeechTest extends BaseCardTest {
             harness.addToBattlefield(player1, new JadeLeech());
             assertThatThrownBy(() -> harness.castFromHand(player1, new ThornscapeApprentice(), "{1}{G}"))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -67,7 +67,7 @@ class JadeLeechTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castFromHand(player1, new ThornscapeApprentice(), "{G}{G}"))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -95,7 +95,7 @@ class JadeLeechTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castFromHand(player1, new JadeLeech(), "{2}{G}{G}"))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
     }
 

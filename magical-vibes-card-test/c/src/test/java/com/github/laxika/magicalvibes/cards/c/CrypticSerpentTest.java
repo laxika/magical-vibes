@@ -66,7 +66,7 @@ class CrypticSerpentTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castCreature(player1, 0))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
             assertThat(gd.stack).isEmpty();
             assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);
         }
@@ -80,7 +80,7 @@ class CrypticSerpentTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castCreature(player1, 0))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
             assertThat(gd.stack).isEmpty();
         }
 
@@ -107,7 +107,7 @@ class CrypticSerpentTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castCreature(player1, 0))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -135,7 +135,7 @@ class CrypticSerpentTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castCreature(player1, 0))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -181,7 +181,7 @@ class CrypticSerpentTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castCreature(player1, 0))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
     }
 }

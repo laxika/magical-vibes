@@ -31,7 +31,7 @@ class IriniSengirTest extends BaseCardTest {
             harness.addToBattlefield(player1, new IriniSengir());
             assertThatThrownBy(() -> harness.castFromHand(player1, new PrimalOrder(), "{2}{G}{G}"))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -51,7 +51,7 @@ class IriniSengirTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castFromHand(player1, new SerraAviary(), "{3}{W}"))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -62,7 +62,7 @@ class IriniSengirTest extends BaseCardTest {
             harness.forceActivePlayer(player2);
             assertThatThrownBy(() -> harness.castFromHand(player2, new SerraAviary(), "{3}{W}"))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -96,7 +96,7 @@ class IriniSengirTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castFromHand(player1, new PrimalOrder(), "{4}{G}{G}"))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
     }
 

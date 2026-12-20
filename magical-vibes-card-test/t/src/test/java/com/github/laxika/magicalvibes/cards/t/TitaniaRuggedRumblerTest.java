@@ -69,7 +69,7 @@ class TitaniaRuggedRumblerTest extends BaseCardTest {
 
         assertThatThrownBy(() -> castTitania(null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Must discard a card or pay {2} to cast Titania, Rugged Rumbler");
     }
 
     @Test

@@ -38,7 +38,7 @@ class TaxCollectorTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player2, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
 
         gd.rulesEvents.occur(new TurnEvent.Began(player1.getId()));
         harness.castCreature(player2, 0);

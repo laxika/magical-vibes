@@ -46,7 +46,7 @@ class DuskFeasterTest extends BaseCardTest {
     void reducedCostRequiresDelirium() {
         assertThatThrownBy(() -> harness.castFromHand(player1, new DuskFeaster(), "{3}{B}{B}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -68,7 +68,7 @@ class DuskFeasterTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new DuskFeaster(), "{3}{B}{B}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -79,7 +79,7 @@ class DuskFeasterTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new DuskFeaster(), "{3}{B}{B}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -89,7 +89,7 @@ class DuskFeasterTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new DuskFeaster(), "{4}{B}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test

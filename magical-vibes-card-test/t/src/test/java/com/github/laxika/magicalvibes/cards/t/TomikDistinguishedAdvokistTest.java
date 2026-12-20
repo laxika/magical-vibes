@@ -30,6 +30,7 @@ class TomikDistinguishedAdvokistTest extends BaseCardTest {
         harness.addToBattlefield(player2, new Forest());
         harness.setHand(player2, List.of(new Craterize()));
         harness.addMana(player2, ManaColor.RED, 4);
+        harness.forceActivePlayer(player2);
 
         UUID targetId = harness.getPermanentId(player2, "Forest");
 
@@ -124,6 +125,7 @@ class TomikDistinguishedAdvokistTest extends BaseCardTest {
         harness.addToBattlefield(player1, new Forest());
         harness.setHand(player2, List.of(new Craterize()));
         harness.addMana(player2, ManaColor.RED, 4);
+        harness.forceActivePlayer(player2);
 
         UUID targetId = harness.getPermanentId(player1, "Forest");
         assertThatThrownBy(() -> harness.castSorcery(player2, 0, targetId))

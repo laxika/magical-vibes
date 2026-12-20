@@ -28,7 +28,7 @@ class RubyLeechTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castFromHand(player1, new GoblinSpy(), "{R}"))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -49,7 +49,7 @@ class RubyLeechTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castFromHand(player1, new GoblinSpy(), "{1}{R}"))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
     }
 
@@ -103,7 +103,7 @@ class RubyLeechTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new GoblinSpy(), "{R}{R}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -113,7 +113,7 @@ class RubyLeechTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new ShivanZombie(), "{B}{R}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test

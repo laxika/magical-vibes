@@ -33,7 +33,7 @@ class ChillTest extends BaseCardTest {
             // {R} plus {2} = {2}{R}; a single red is not enough
             assertThatThrownBy(() -> harness.castInstant(player1, 0, player2.getId()))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -56,7 +56,7 @@ class ChillTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castFromHand(player1, new RagingGoblin(), "{R}"))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -82,7 +82,7 @@ class ChillTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castInstant(player1, 0, player2.getId()))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -123,7 +123,7 @@ class ChillTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castInstant(player1, 0, player2.getId()))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -139,7 +139,7 @@ class ChillTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castInstant(player2, 0, player1.getId()))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
     }
 

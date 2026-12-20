@@ -556,14 +556,6 @@ public class GameActionAvailabilityService {
                 additionalGenericCost);
     }
 
-    public boolean isCardPlayableWithDeclaredTargets(GameData gameData, UUID playerId, Card card,
-                                                     ManaPool pool, int additionalGenericCost) {
-        card = HandCastCardCharacteristicsService.effectiveCardIfInHand(
-                gameData, playerId, card, gameQueryService);
-        return castLegality.availableWithDeclaredTargets(gameData, currentCandidate(gameData, playerId, card), pool,
-                additionalGenericCost);
-    }
-
     /** {@code playerId}'s payment from {@code pool} for casting {@code card}: the restricted mana units it meets. */
     public ManaSpendContext spellContext(GameData gameData, UUID playerId, ManaPool pool, Card card) {
         return spellContext(gameData, playerId, pool, new ManaPaidFor.Spell(card));

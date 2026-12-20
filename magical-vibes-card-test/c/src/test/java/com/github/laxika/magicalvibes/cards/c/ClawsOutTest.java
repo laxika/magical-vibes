@@ -28,7 +28,7 @@ class ClawsOutTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, (UUID) null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -54,7 +54,7 @@ class ClawsOutTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, (UUID) null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -121,7 +121,7 @@ class ClawsOutTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, (UUID) null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -132,7 +132,7 @@ class ClawsOutTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, (UUID) null))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test

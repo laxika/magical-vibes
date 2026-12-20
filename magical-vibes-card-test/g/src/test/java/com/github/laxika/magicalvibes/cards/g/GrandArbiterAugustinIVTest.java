@@ -52,7 +52,7 @@ class GrandArbiterAugustinIVTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new AzoriusSignet(), "{1}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -65,7 +65,7 @@ class GrandArbiterAugustinIVTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player2, new VisionSkeins(), "{1}{U}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -87,7 +87,7 @@ class GrandArbiterAugustinIVTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player2, new AzoriusSignet(), "{2}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -97,7 +97,7 @@ class GrandArbiterAugustinIVTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new PrideOfTheClouds(), "{W}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -124,7 +124,7 @@ class GrandArbiterAugustinIVTest extends BaseCardTest {
     void arbiterDoesNotReduceItsOwnCost() {
         assertThatThrownBy(() -> harness.castFromHand(player1, new GrandArbiterAugustinIV(), "{W}{U}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test

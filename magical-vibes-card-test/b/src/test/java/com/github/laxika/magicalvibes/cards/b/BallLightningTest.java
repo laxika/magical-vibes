@@ -123,7 +123,7 @@ class BallLightningTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessage("Card is not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test

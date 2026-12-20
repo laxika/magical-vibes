@@ -87,7 +87,7 @@ class DreadedBatCloudTest extends BaseCardTest {
 
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Card is not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -101,7 +101,7 @@ class DreadedBatCloudTest extends BaseCardTest {
 
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Card is not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -115,7 +115,7 @@ class DreadedBatCloudTest extends BaseCardTest {
 
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Card is not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -129,7 +129,7 @@ class DreadedBatCloudTest extends BaseCardTest {
 
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Card is not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test

@@ -73,7 +73,7 @@ class QuinjetTechnicianTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Card is not playable");
+                .hasMessageContaining("Not enough mana");
         assertThat(gd.playerManaPools.get(player1.getId()).getRestrictedMana(ManaRestriction.PowerUpAbilities.class::isInstance, ManaColor.RED))
                 .isEqualTo(2);
     }

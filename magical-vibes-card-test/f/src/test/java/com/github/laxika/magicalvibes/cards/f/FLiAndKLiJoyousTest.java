@@ -82,7 +82,7 @@ class FLiAndKLiJoyousTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     private Permanent addReadySource() {
@@ -126,7 +126,7 @@ class FLiAndKLiJoyousTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castArtifact(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
 
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.castArtifact(player1, 0);
@@ -158,7 +158,7 @@ class FLiAndKLiJoyousTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
         assertThat(gd.playerManaPools.get(player1.getId())
                 .getRestrictedMana(r -> r instanceof ManaRestriction.SubtypeSpellOnly m && m.subtypes().stream().anyMatch(ALLOWED_SUBTYPES::contains), ManaColor.RED)).isEqualTo(2);
     }

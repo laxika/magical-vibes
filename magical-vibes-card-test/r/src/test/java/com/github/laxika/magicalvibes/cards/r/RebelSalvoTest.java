@@ -51,7 +51,7 @@ class RebelSalvoTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castInstant(
                 player1, 0, harness.getPermanentId(player2, "Grizzly Bears")))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -94,7 +94,7 @@ class RebelSalvoTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test

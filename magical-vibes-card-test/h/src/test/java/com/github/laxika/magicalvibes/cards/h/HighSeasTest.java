@@ -27,7 +27,7 @@ class HighSeasTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new RockBadger(), "{4}{R}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -49,7 +49,7 @@ class HighSeasTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new RushwoodDryad(), "{1}{G}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -94,7 +94,7 @@ class HighSeasTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player2, new RockBadger(), "{4}{R}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -119,7 +119,7 @@ class HighSeasTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new RushwoodDryad(), "{1}{G}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
         assertThat(gd.stack).isEmpty();
     }
 

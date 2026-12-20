@@ -32,7 +32,7 @@ class AlabasterLeechTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castFromHand(player1, new ArdentSoldier(), "{1}{W}"))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -53,7 +53,7 @@ class AlabasterLeechTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castFromHand(player1, new ArdentSoldier(), "{2}{W}"))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test

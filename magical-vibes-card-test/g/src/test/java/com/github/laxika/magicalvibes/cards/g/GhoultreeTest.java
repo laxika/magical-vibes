@@ -38,7 +38,7 @@ class GhoultreeTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castCreature(player1, 0))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
             assertThat(gd.stack).isEmpty();
             assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(8);
         }
@@ -53,7 +53,7 @@ class GhoultreeTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castCreature(player1, 0))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
 
             harness.addMana(player1, ManaColor.GREEN, 1);
             harness.castCreature(player1, 0);
@@ -86,7 +86,7 @@ class GhoultreeTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castCreature(player1, 0))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -115,7 +115,7 @@ class GhoultreeTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castCreature(player1, 0))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -161,7 +161,7 @@ class GhoultreeTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castCreature(player1, 0))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
     }
 }

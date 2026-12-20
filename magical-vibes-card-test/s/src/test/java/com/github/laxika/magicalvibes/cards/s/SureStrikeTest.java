@@ -89,7 +89,7 @@ class SureStrikeTest extends BaseCardTest {
         UUID bearId = harness.getPermanentId(player1, "Queen's Bay Soldier");
         assertThatThrownBy(() -> harness.castInstant(player1, 0, bearId))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test

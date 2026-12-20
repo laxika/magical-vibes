@@ -45,7 +45,7 @@ class FearsomeWhelpTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Card is not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test

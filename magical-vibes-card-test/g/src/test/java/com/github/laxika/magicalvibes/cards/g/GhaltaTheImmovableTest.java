@@ -43,7 +43,7 @@ class GhaltaTheImmovableTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new GhaltaTheImmovable(), "{4}{W}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test

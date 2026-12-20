@@ -56,7 +56,7 @@ class MachineOverMatterTest extends BaseCardTest {
         UUID targetId = harness.getPermanentId(player2, "Phalanx Vanguard");
         assertThatThrownBy(() -> harness.castInstant(player1, 0, targetId))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -80,7 +80,7 @@ class MachineOverMatterTest extends BaseCardTest {
         UUID targetId = harness.getPermanentId(player2, "Spotter Thopter");
         assertThatThrownBy(() -> harness.castInstant(player1, 0, targetId))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -107,7 +107,7 @@ class MachineOverMatterTest extends BaseCardTest {
         UUID targetId = harness.getPermanentId(player1, "Spotter Thopter");
         assertThatThrownBy(() -> harness.castInstant(player1, 0, targetId))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -120,7 +120,7 @@ class MachineOverMatterTest extends BaseCardTest {
         UUID targetId = harness.getPermanentId(player1, "Phalanx Vanguard");
         assertThatThrownBy(() -> harness.castInstant(player1, 0, targetId))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test

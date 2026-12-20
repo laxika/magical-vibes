@@ -22,7 +22,7 @@ class AvatarOfFuryTest extends BaseCardTest {
     void cannotCastWithoutReduction() {
         assertThatThrownBy(() -> harness.castFromHand(player1, new AvatarOfFury(), "{R}{R}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -47,7 +47,7 @@ class AvatarOfFuryTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new AvatarOfFury(), "{R}{R}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -59,7 +59,7 @@ class AvatarOfFuryTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new AvatarOfFury(), "{R}{R}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -114,7 +114,7 @@ class AvatarOfFuryTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new AvatarOfFury(), "{R}{R}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test

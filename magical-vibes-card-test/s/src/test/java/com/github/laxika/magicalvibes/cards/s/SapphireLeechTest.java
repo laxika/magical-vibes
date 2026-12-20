@@ -67,7 +67,7 @@ class SapphireLeechTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castFromHand(player1, new DreamThrush(), "{U}{U}"))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -87,7 +87,7 @@ class SapphireLeechTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castFromHand(player1, new DreamThrush(), "{2}{U}"))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
     }
 

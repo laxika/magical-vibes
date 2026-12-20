@@ -89,7 +89,7 @@ class AbsorbEnergyTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castSorcery(player2, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -110,7 +110,7 @@ class AbsorbEnergyTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
 
         harness.forceActivePlayer(player2);
         harness.clearPriorityPassed();
@@ -143,7 +143,7 @@ class AbsorbEnergyTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         assertThatThrownBy(() -> harness.castCreature(player2, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.castCreature(player2, 0);
     }
@@ -166,7 +166,7 @@ class AbsorbEnergyTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.COLORLESS, 3);
         assertThatThrownBy(() -> harness.castCreature(player2, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
         harness.addMana(player2, ManaColor.BLUE, 1);
         harness.castCreature(player2, 0);
     }

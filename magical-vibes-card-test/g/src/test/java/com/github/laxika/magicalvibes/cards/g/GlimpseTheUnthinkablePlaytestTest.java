@@ -118,6 +118,7 @@ class GlimpseTheUnthinkablePlaytestTest extends BaseCardTest {
 
         harness.setHand(player2, List.of(new PathOfPeace()));
         harness.addMana(player2, ManaColor.WHITE, 4);
+        harness.forceActivePlayer(player2);
 
         assertThatThrownBy(() -> harness.castSorcery(player2, 0, glimpse.getId()))
                 .isInstanceOf(IllegalStateException.class)
@@ -1172,6 +1173,7 @@ class GlimpseTheUnthinkablePlaytestTest extends BaseCardTest {
                 Duration.UNTIL_END_OF_TURN));
         harness.setHand(player2, List.of(new PathOfPeace()));
         harness.addMana(player2, ManaColor.WHITE, 4);
+        harness.forceActivePlayer(player2);
 
         assertThatThrownBy(() -> harness.castSorcery(player2, 0, glimpse.getId()))
                 .isInstanceOf(IllegalStateException.class)

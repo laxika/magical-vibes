@@ -80,7 +80,7 @@ class ImperiosaurTest extends BaseCardTest {
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(4);
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Can only spend mana produced by basic lands to cast this spell");
         harness.assertInHand(player1, "Imperiosaur");
         assertThat(gd.stack).isEmpty();
     }

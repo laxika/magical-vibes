@@ -37,7 +37,7 @@ class ThaliaGuardianOfThrabenTest extends BaseCardTest {
             // {R} is not enough — needs {1}{R} with Thalia
             assertThatThrownBy(() -> harness.castInstant(player2, 0, player1.getId()))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -67,7 +67,7 @@ class ThaliaGuardianOfThrabenTest extends BaseCardTest {
             // {R} is not enough — Thalia's effect is symmetric
             assertThatThrownBy(() -> harness.castInstant(player1, 0, player2.getId()))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -95,7 +95,7 @@ class ThaliaGuardianOfThrabenTest extends BaseCardTest {
             // {1}{R} is not enough — needs {2}{R} with two Thalias
             assertThatThrownBy(() -> harness.castInstant(player1, 0, player2.getId()))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
     }
 

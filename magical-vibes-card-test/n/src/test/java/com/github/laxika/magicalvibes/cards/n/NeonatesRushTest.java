@@ -122,7 +122,7 @@ class NeonatesRushTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castInstant(player1, 0, target.getId()))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -163,7 +163,7 @@ class NeonatesRushTest extends BaseCardTest {
             UUID targetId = harness.getPermanentId(player2, "Grizzly Bears");
             assertThatThrownBy(() -> harness.castInstant(player1, 0, targetId))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test

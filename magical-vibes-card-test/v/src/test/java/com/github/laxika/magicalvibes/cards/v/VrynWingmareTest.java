@@ -37,7 +37,7 @@ class VrynWingmareTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castInstant(player2, 0, player1.getId()))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -66,7 +66,7 @@ class VrynWingmareTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castInstant(player1, 0, player2.getId()))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -80,7 +80,7 @@ class VrynWingmareTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castInstant(player1, 0, player2.getId()))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
     }
 
@@ -110,7 +110,7 @@ class VrynWingmareTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new AlchemistsVial(), "{2}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castArtifact(player1, 0);

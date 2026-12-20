@@ -73,7 +73,7 @@ class EldraziTempleTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
         assertThat(gd.playerManaPools.get(player1.getId())
                 .getRestrictedMana(new ManaRestriction.ColorlessSubtypeSpellsOrAbilities(CardSubtype.ELDRAZI)::equals, ManaColor.COLORLESS)).isEqualTo(2);
     }

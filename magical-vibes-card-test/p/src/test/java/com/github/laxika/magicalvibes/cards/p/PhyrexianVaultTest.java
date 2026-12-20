@@ -59,7 +59,7 @@ class PhyrexianVaultTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castArtifact(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     // ===== Activation: sacrificing a creature and drawing =====

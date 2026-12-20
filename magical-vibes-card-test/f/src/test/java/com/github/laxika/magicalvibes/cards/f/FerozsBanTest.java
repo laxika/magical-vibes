@@ -31,7 +31,7 @@ class FerozsBanTest extends BaseCardTest {
             // {4} plus {2} = {6}; five colorless is not enough
             assertThatThrownBy(() -> harness.castFromHand(player2, new DancingScimitar(), "{5}"))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -54,7 +54,7 @@ class FerozsBanTest extends BaseCardTest {
             // The controller is taxed too: {6} is needed, five colorless is not enough
             assertThatThrownBy(() -> harness.castFromHand(player1, new DancingScimitar(), "{5}"))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -78,7 +78,7 @@ class FerozsBanTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castFromHand(player1, new DancingScimitar(), "{5}"))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -99,7 +99,7 @@ class FerozsBanTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castFromHand(player1, new GrizzlyBears(), "{2}{G}"))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test

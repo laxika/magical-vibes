@@ -26,7 +26,7 @@ class AvatarOfHopeTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new AvatarOfHope(), "{W}{W}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -37,7 +37,7 @@ class AvatarOfHopeTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new AvatarOfHope(), "{W}{W}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -129,7 +129,7 @@ class AvatarOfHopeTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new AvatarOfHope(), "{W}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test

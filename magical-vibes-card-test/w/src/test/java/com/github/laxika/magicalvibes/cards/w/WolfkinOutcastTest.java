@@ -35,7 +35,7 @@ class WolfkinOutcastTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -115,7 +115,7 @@ class WolfkinOutcastTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new WolfkinOutcast(), "{3}{G}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -125,7 +125,7 @@ class WolfkinOutcastTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new WolfkinOutcast(), "{1}{G}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test

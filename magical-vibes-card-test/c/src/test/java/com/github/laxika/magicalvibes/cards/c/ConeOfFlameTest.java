@@ -64,7 +64,7 @@ class ConeOfFlameTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castSorcery(player1, 0,
                 List.of(bf.get(0).getId(), bf.get(1).getId(), bf.get(2).getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test

@@ -72,7 +72,7 @@ class GoblinInfluxArrayTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Card is not playable");
+                .hasMessageContaining("Not enough mana");
         assertThat(gd.stack).isEmpty();
         harness.assertInHand(player1, "Greenwood Sentinel");
     }
@@ -88,7 +88,7 @@ class GoblinInfluxArrayTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castCreature(player2, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Card is not playable");
+                .hasMessageContaining("Not enough mana");
         assertThat(gd.stack).isEmpty();
     }
 

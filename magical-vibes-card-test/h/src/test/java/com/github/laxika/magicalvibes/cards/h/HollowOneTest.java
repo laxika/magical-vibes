@@ -56,7 +56,7 @@ class HollowOneTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castArtifact(player1, 0))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -120,7 +120,7 @@ class HollowOneTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castArtifact(player1, 0))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -177,7 +177,7 @@ class HollowOneTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castArtifact(player1, 0))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
 
             harness.addMana(player1, ManaColor.COLORLESS, 1);
             harness.castArtifact(player1, 0);

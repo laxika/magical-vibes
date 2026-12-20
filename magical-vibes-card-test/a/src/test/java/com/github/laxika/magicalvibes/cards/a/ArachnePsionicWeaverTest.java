@@ -86,7 +86,7 @@ class ArachnePsionicWeaverTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
 
         harness.addMana(player1, ManaColor.RED, 1);
         harness.castInstant(player1, 0, target.getId());
@@ -99,7 +99,7 @@ class ArachnePsionicWeaverTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player2, 0, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
 
     }
 
@@ -184,7 +184,7 @@ class ArachnePsionicWeaverTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.RED, 1);
         assertThatThrownBy(() -> harness.castInstant(player2, 0, player1.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.castInstant(player2, 0, player1.getId());
         assertThat(gd.stack).hasSize(1);
@@ -214,7 +214,7 @@ class ArachnePsionicWeaverTest extends BaseCardTest {
         harness.addMana(player2, ManaColor.RED, 1);
         assertThatThrownBy(() -> harness.castInstant(player2, 0, player1.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     private void addReadyArachne(Player player, CardType chosenType) {

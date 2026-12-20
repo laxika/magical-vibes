@@ -74,7 +74,7 @@ class TerrificTeamUpTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castInstant(player1, 0,
                 List.of(harness.getPermanentId(player2, "Llanowar Elves"), bear.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Card is not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -134,7 +134,7 @@ class TerrificTeamUpTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, List.of(victim.getId(), bear.getId())))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Card is not playable");
+                .hasMessageContaining("Not enough mana");
     }
     @Test
     @DisplayName("The power boost expires at end of turn")

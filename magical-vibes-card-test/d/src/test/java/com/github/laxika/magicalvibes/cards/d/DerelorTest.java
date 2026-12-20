@@ -28,7 +28,7 @@ class DerelorTest extends BaseCardTest {
             // Blood Pet is {B}; Derelor adds another black mana to the total cost.
             assertThatThrownBy(() -> harness.castFromHand(player1, new BloodPet(), "{B}"))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -58,7 +58,7 @@ class DerelorTest extends BaseCardTest {
             harness.addToBattlefield(player1, new Derelor());
             assertThatThrownBy(() -> harness.castFromHand(player1, new BloodPet(), "{B}{1}"))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
     }
 

@@ -58,7 +58,7 @@ class CullingTheWeakTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstantWithSacrifice(player1, 0, null, sacrifice.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(sacrifice);
         assertThat(gd.playerGraveyards.get(player1.getId())).doesNotContain(sacrifice.getOriginalCard());

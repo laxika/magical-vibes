@@ -63,7 +63,7 @@ class DemandAnswersTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Must discard a card or sacrifice an artifact to cast Demand Answers");
     }
 
     @Test

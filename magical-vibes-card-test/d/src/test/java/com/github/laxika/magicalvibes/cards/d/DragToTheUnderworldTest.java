@@ -56,7 +56,7 @@ class DragToTheUnderworldTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castInstant(
                 player1, 0, harness.getPermanentId(player2, "Grizzly Bears")))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -98,7 +98,7 @@ class DragToTheUnderworldTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castInstant(
                 player1, 0, harness.getPermanentId(player1, "Nyxborn Marauder")))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -112,7 +112,7 @@ class DragToTheUnderworldTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castInstant(
                 player1, 0, harness.getPermanentId(player2, "Nyxborn Marauder")))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     private void addFullMana() {

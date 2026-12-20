@@ -93,7 +93,7 @@ class WizardsRetortTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castInstant(player2, 0, bears.getId()))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -134,7 +134,7 @@ class WizardsRetortTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castInstant(player2, 0, bears.getId()))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
     }
 
@@ -173,7 +173,7 @@ class WizardsRetortTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player2, 0, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -189,7 +189,7 @@ class WizardsRetortTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player2, 0, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -207,7 +207,7 @@ class WizardsRetortTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player2, 0, target.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
 
         harness.addMana(player2, ManaColor.BLUE, 1);
         harness.castAndResolveInstant(player2, 0, target.getId());

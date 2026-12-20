@@ -67,7 +67,7 @@ class AuraOfSilenceTest extends BaseCardTest {
         // 5 mana is not enough (needs 5 + 2 = 7)
         assertThatThrownBy(() -> harness.castFromHand(player2, new AngelicChorus(), "{3}{W}{W}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -131,7 +131,7 @@ class AuraOfSilenceTest extends BaseCardTest {
         // 6 mana is not enough (needs 3 + 4 = 7)
         assertThatThrownBy(() -> harness.castFromHand(player2, new AuraOfSilence(), "{1}{W}{W}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     // ===== Sacrifice ability =====
@@ -305,7 +305,7 @@ class AuraOfSilenceTest extends BaseCardTest {
         // 2 mana is not enough (needs 2 + 2 = 4)
         assertThatThrownBy(() -> harness.castFromHand(player2, new AngelsFeather(), "{2}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -319,7 +319,7 @@ class AuraOfSilenceTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new AngelsFeather(), "{2}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -353,7 +353,7 @@ class AuraOfSilenceTest extends BaseCardTest {
         // Juggernaut is {4}; with the tax it needs {6}, so 5 mana is not enough.
         assertThatThrownBy(() -> harness.castCreature(player2, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
 
         harness.addMana(player2, ManaColor.COLORLESS, 1);
         harness.castCreature(player2, 0);

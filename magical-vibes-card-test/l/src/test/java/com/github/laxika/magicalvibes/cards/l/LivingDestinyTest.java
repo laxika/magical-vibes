@@ -43,7 +43,7 @@ class LivingDestinyTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstantWithDiscard(player1, 0, null, 1))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Revealed card must be creature card");
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotalAllMana()).isEqualTo(4);

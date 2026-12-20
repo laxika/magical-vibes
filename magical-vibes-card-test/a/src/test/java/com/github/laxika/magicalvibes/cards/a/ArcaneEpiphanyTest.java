@@ -46,7 +46,7 @@ class ArcaneEpiphanyTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -55,7 +55,7 @@ class ArcaneEpiphanyTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new ArcaneEpiphany(), "{2}{U}{U}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -64,7 +64,7 @@ class ArcaneEpiphanyTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new ArcaneEpiphany(), "{2}{U}{U}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test
@@ -84,6 +84,6 @@ class ArcaneEpiphanyTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new ArcaneEpiphany(), "{3}{U}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 }

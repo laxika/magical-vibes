@@ -85,7 +85,7 @@ class TrinisphereTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castFromHand(player1, new FelhideBrawler(), "{2}"))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Card is not playable");
+                .hasMessageContaining("Not enough mana");
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castCreature(player1, 0);
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();

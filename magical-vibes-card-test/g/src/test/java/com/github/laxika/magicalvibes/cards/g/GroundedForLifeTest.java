@@ -53,7 +53,7 @@ class GroundedForLifeTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, untappedCreature.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
     }
 
     @Test

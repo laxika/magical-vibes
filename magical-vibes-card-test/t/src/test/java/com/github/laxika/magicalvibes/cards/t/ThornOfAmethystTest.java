@@ -32,7 +32,7 @@ class ThornOfAmethystTest extends BaseCardTest {
             // {R} is not enough — needs {1}{R} with Thorn of Amethyst
             assertThatThrownBy(() -> harness.castInstant(player1, 0, player2.getId()))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
 
         @Test
@@ -61,7 +61,7 @@ class ThornOfAmethystTest extends BaseCardTest {
 
             assertThatThrownBy(() -> harness.castInstant(player2, 0, player1.getId()))
                     .isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("not playable");
+                    .hasMessageContaining("Not enough mana");
         }
     }
 
@@ -105,7 +105,7 @@ class ThornOfAmethystTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castArtifact(player1, 0))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
 
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.castArtifact(player1, 0);
@@ -124,7 +124,7 @@ class ThornOfAmethystTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, player2.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
 
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.castInstant(player1, 0, player2.getId());
@@ -142,7 +142,7 @@ class ThornOfAmethystTest extends BaseCardTest {
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, player2.getId()))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("not playable");
+                .hasMessageContaining("Not enough mana");
 
         var thorn = gd.playerBattlefields.get(player1.getId()).removeFirst();
         harness.setGraveyard(player1, List.of(thorn.getCard()));
