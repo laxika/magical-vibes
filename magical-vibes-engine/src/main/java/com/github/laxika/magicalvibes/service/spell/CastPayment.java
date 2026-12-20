@@ -7,9 +7,9 @@ import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostSer
 import java.util.List;
 
 /**
- * What paying a spell's total cost (CR 601.2h) leaves for its stack entry and its stamps. Both
- * {@code SpellCastingService.payPermanentSpellCost} and {@code SpellCastingService.payInstantOrSorceryCost} fill it;
- * the components only the permanent branch produces are {@code null} or 0 for an instant or sorcery.
+ * What paying a spell's total cost (CR 601.2h) leaves for its stack entry and its stamps.
+ * {@code SpellCastingService.payTotalCost} fills it for both kinds of spell; the components only a permanent spell's
+ * payment produces are {@code null} or 0 for an instant or sorcery.
  *
  * @param additionalCostPayment               what the additional costs paid: the sacrificed, exiled, tapped and
  *                                            delved objects, casualty, and the X an additional cost may set

@@ -1038,6 +1038,69 @@ waterbend card tests and the touched service tests by FQCN only. Don't commit.
 
 ---
 
+## 100. A permanent spell and an instant or sorcery still pay their costs differently
+
+**Status:** open · **Found:** 2026-12-20, refactors entry 76h (merging the two payment branches)
+
+**Problem.** `SpellCastingService.payTotalCost` pays every spell's total cost, but it still branches on
+`permanentSpell` in 17 places, kept so the merge changed no behaviour. Each branch is marked with a comment that cites
+this entry. Some are rules bugs:
+- **Splice** (CR 702.47a): an instant creature (MB1 Lightning Colt, Visitor from Planet Q) with a card spliced onto it
+  gains the text, but its splice cost is never checked or paid.
+- **Per-target generic mana** (CR 601.2f, 118.9d): a permanent spell with {X} drops it. An instant or sorcery adds it
+  to X.
+- **X set by an additional cost**: a permanent spell ignores `AdditionalCostPayment.resolvedXValue()`.
+- **Repeatable hand-discard cost** (CR 601.2h, 734.1): an instant or sorcery is never pre-checked for it, so the
+  cost can be paid only in part.
+- **Counter-removal cost reduction**: only a permanent spell puts the removed counters back when its mana payment
+  fails.
+- **Converge and colors-spent snapshot**: an instant or sorcery takes it before its checks, assistance taps and
+  cost-reduction sacrifices. A permanent spell takes it right before paying mana. CR 702.44a counts the mana spent to
+  cast the spell.
+- **Target-based reduction check**: a permanent spell asks the cost modifier without kicker or collect evidence.
+- **Delve maximum** (CR 601.2f, 702.66a): an instant or sorcery takes it before the sacrifice and counter cost
+  reductions. A permanent spell takes it after them but leaves out the per-target generic mana. Neither is fully
+  right.
+
+The rest only change which error wins or the order of deferred cost triggers (CR 601.2h lets non-random costs be paid
+in any order):
+- the imposed-tax check position
+- casualty before or after the repeatable costs
+- the X life counted in `castLifePayments` and `payAdditionalCosts`
+- the kicker and buyback mana folded into a convoke cost in `castLifePayments`
+- `clearSpellEntryGrants`
+- the cost selection waterbend taps from
+- the toughness an alternative cost sacrificed
+- creature-spell counters and behold-and-exile, which only creatures have today
+
+Also known from entry 76's survey:
+- An instant or sorcery validates its divided-damage and counter assignments only after paying (CR 601.2d, 601.2h).
+- A random buyback discard is paid before the non-random costs (CR 601.2h).
+- A permanent spell calls `finishSpellCast` without `castModalBackFace`, so a modal double-faced card's back-face
+  permanent's cast triggers see its front face.
+
+**Why it matters.** Every one of these lets the same cost behave differently depending on the spell's type, and the
+two rules bugs in splice and X are reachable by implemented cards.
+
+**Proposed direction.** One branch at a time:
+1. Decide the rules-correct behaviour, with rulings and the CR.
+2. Write a failing card test for the kind that is wrong.
+3. Drop the `permanentSpell` condition.
+4. Move the divided and counter assignment checks before `payTotalCost`.
+5. Pay random discards last.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 100: remove payTotalCost's permanentSpell branches. Read AGENTS.md,
+agent-docs/ARCHITECTURE.md and agent-docs/architecture/casting-stack.md. List each branch (grep "refactors entry
+100" in SpellCastingService) with the rules-correct behaviour (verify every CR number with get_rule) and a card that
+shows the difference; show me the list first. Then fix one branch per run with a failing test first, running the
+touched card categories in full by FQCN. Don't commit.
+```
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 
