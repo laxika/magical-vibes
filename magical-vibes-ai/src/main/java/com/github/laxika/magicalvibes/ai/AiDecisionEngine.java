@@ -917,7 +917,7 @@ public abstract class AiDecisionEngine {
      * The AI passes: playing the controlled player's cards would need every cast, target and mana
      * choice made from that player's zones, which the decision code here does not model. The
      * engine translates the controller's pass into the controlled player's
-     * ({@code GameService.resolveActingPlayer}).
+     * ({@code ActingSeat}, in {@code GameService.act}).
      *
      * @return true when the controlled player held priority and this AI passed it
      */

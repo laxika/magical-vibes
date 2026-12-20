@@ -2,23 +2,31 @@ package com.github.laxika.magicalvibes.cards.m;
 
 import com.github.laxika.magicalvibes.cards.c.CrucibleOfWorlds;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.g.GreaterGargadon;
 import com.github.laxika.magicalvibes.cards.l.LeoninArbiter;
 import com.github.laxika.magicalvibes.cards.q.QuenchableFire;
 import com.github.laxika.magicalvibes.cards.r.ReassemblingSkeleton;
+import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.SmokyLoungeMistySalon;
 import com.github.laxika.magicalvibes.cards.v.VengefulReaper;
 import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
+import com.github.laxika.magicalvibes.cards.o.Opt;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.p.ProdigalSorcerer;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.trigger.StepTrigger;
+import com.github.laxika.magicalvibes.networking.message.BeginCastRequest;
+import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
+import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -660,5 +668,73 @@ class MindslaverTest extends BaseCardTest {
         assertThat(gd.playerCommandZones.get(player2.getId())).isEmpty();
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(player2.getId());
+    }
+
+    @Test
+    @CardUsed(Opt.class)
+    @DisplayName("Controlled player cannot answer their own scry themselves, and the controller answers it for them")
+    void controlledPlayerCannotAnswerTheirOwnPromptThemselves() {
+        controlPlayer2sTurnTargeting(player2);
+        harness.setHand(player2, List.of(new Opt()));
+        harness.addMana(player2, ManaColor.BLUE, 1);
+        gs.playCard(gd, player1, 0, 0, null, null);
+        harness.passBothPriorities();
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.Scry.class);
+        InteractionAnswer keepOnTop = new InteractionAnswer.ScryOrder(List.of(0), List.of());
+
+        assertThatThrownBy(() -> gs.handleInteractionAnswer(gd, player2, keepOnTop))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Another player is making your decisions");
+        assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.Scry.class);
+
+        gs.handleInteractionAnswer(gd, player1, keepOnTop);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerHands.get(player2.getId())).hasSize(1);
+    }
+
+    @Test
+    @CardUsed(GrizzlyBears.class)
+    @DisplayName("Controlled player cannot declare their own attackers themselves, and the controller declares them")
+    void controlledPlayerCannotDeclareAttackersThemselves() {
+        controlPlayer2sTurnTargeting(player2);
+        int bears = addUntappable(player2, new GrizzlyBears());
+        harness.forceStep(TurnStep.DECLARE_ATTACKERS);
+        harness.clearPriorityPassed();
+        harness.beginAttackerDeclarationInput();
+        int lifeBefore = gd.playerLifeTotals.get(player1.getId());
+
+        assertThatThrownBy(() -> gs.declareAttackers(gd, player2, List.of(bears)))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Another player is making your decisions");
+        assertThat(gd.playerBattlefields.get(player2.getId()).get(bears).isAttacking()).isFalse();
+
+        gs.declareAttackers(gd, player1, List.of(bears));
+
+        assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(lifeBefore - 2);
+    }
+
+    @Test
+    @CardUsed(Shock.class)
+    @DisplayName("Controlled player cannot give up a cast the controller is making for them; the controller can")
+    void controlledPlayerCannotCancelTheCastThemselves() {
+        controlPlayer2sTurnTargeting(player2);
+        Card shock = new Shock();
+        harness.setHand(player2, List.of(shock));
+        harness.addMana(player2, ManaColor.RED, 1);
+        GameTestEngineContext.get().getBean(PlayCardRequestDispatchService.class)
+                .beginCast(gd, player1, BeginCastRequest.fromHand(0));
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+
+        assertThatThrownBy(() -> gs.cancelCast(gd, player2))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Another player is making your decisions");
+        assertThat(gd.interaction.isAwaitingInput()).isTrue();
+
+        gs.cancelCast(gd, player1);
+
+        assertThat(gd.interaction.isAwaitingInput()).isFalse();
+        assertThat(gd.playerHands.get(player2.getId())).containsExactly(shock);
+        assertThat(gd.stack).isEmpty();
     }
 }

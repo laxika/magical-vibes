@@ -217,26 +217,6 @@ public class GameService {
     }
 
     /**
-     * Combat declaration/assignment validation failures preserve their public exception while
-     * re-opening the same logical decision in a fresh successful action. Facts recorded by the
-     * failed action are deliberately discarded by the coordinator, so retry delivery cannot be
-     * emitted from inside the failing mutation.
-     */
-    private boolean runAsCombatActionIfNeeded(GameData gameData, Runnable action) {
-        if (mutationCoordinator.isInAction(gameData)) {
-            return false;
-        }
-        try {
-            mutationCoordinator.mutate(gameData, action);
-        } catch (IllegalStateException | IllegalArgumentException failure) {
-            mutationCoordinator.mutate(
-                    gameData, () -> interactionHandlerRegistry.requestActiveDecision(gameData));
-            throw failure;
-        }
-        return true;
-    }
-
-    /**
      * What {@link #act} checks before it runs a command, in declaration order. PRIORITY anchors priority on the
      * actor (CR 117.3c), so it runs after DECISION has picked the actor and before the checks that can still fail.
      */
@@ -244,6 +224,8 @@ public class GameService {
         /** The command is a decision: run it for the seat the sender decides for, refusing a controlled sender
          *  ({@link ActingSeat#forDecision}, CR 724.5). */
         DECISION,
+        /** The game must be running. */
+        RUNNING,
         /** The actor must hold priority ({@link #requirePriority}). */
         PRIORITY,
         /** As PRIORITY, except while the actor pays a combat cost (CR 508.1i, 509.1e) or a cost mid-resolution
@@ -256,6 +238,8 @@ public class GameService {
     private static final Set<Guard> NO_GUARDS = EnumSet.noneOf(Guard.class);
 
     private static final Set<Guard> DECISION_ONLY = EnumSet.of(Guard.DECISION);
+
+    private static final Set<Guard> RUNNING_DECISION = EnumSet.of(Guard.DECISION, Guard.RUNNING);
 
     private static final Set<Guard> PRIORITY_DECISION = EnumSet.of(Guard.DECISION, Guard.PRIORITY);
 
@@ -286,6 +270,9 @@ public class GameService {
                     actor = seat.seat(gameData);
                 }
             }
+            if (guards.contains(Guard.RUNNING) && gameData.status != GameStatus.RUNNING) {
+                throw new IllegalStateException("Game is not running");
+            }
             if (guards.contains(Guard.PRIORITY)) {
                 requirePriority(gameData, actor);
             }
@@ -297,6 +284,26 @@ public class GameService {
                 requireCanActivateAbilities(gameData, actor);
             }
             action.accept(actor);
+        }
+    }
+
+    /**
+     * {@link #act} for a combat declaration or damage assignment. When the outermost action fails, its exception still
+     * reaches the caller, but the same combat decision is first re-opened in a fresh action: the coordinator discards
+     * the facts the failed action recorded, so the re-sent prompt can't be emitted from inside it. Inside an action
+     * already, it is plain {@link #act} and the outer action owns any failure.
+     */
+    private void actInCombat(GameData gameData, Player sender, Set<Guard> guards, Consumer<Player> action) {
+        if (mutationCoordinator.isInAction(gameData)) {
+            act(gameData, sender, guards, action);
+            return;
+        }
+        try {
+            mutationCoordinator.mutate(gameData, () -> act(gameData, sender, guards, action));
+        } catch (IllegalStateException | IllegalArgumentException failure) {
+            mutationCoordinator.mutate(
+                    gameData, () -> interactionHandlerRegistry.requestActiveDecision(gameData));
+            throw failure;
         }
     }
 
@@ -348,8 +355,8 @@ public class GameService {
 
     /**
      * Validates that the game is running, no interaction is awaiting input, and the given player
-     * currently holds priority. Must be called inside the {@code synchronized(gameData)} block
-     * after {@link #resolveActingPlayer(GameData, Player)}.
+     * currently holds priority. {@link #act} calls it, inside the game's monitor, once
+     * {@link Guard#DECISION} has picked the acting player.
      *
      * @throws IllegalStateException if the game is not running, input is awaited, or the player
      *                               does not have priority
@@ -509,36 +516,6 @@ public class GameService {
                         "Mana can only be produced to be spent on " + chosen.getName());
             }
         }
-    }
-
-    /**
-     * the controlled player when the controlled player should be acting (has priority
-     * or is the expected respondent for an interaction).
-     * If the controller is acting as themselves (e.g., passing their own priority as
-     * non-active player), the original player is returned.
-     */
-    private Player resolveActingPlayer(GameData gameData, Player player) {
-        if (gameData.mindControllerPlayerId() == null) return player;
-        if (!player.getId().equals(gameData.mindControllerPlayerId())) return player;
-        UUID controlledId = gameData.mindControlledPlayerId();
-        if (controlledId == null) return player;
-
-        // Check if the controlled player is the expected respondent for an interaction
-        if (gameData.interaction.isAwaitingInput()) {
-            UUID activeDecider = interactionHandlerRegistry.activeDecidingPlayerId(gameData);
-            if (controlledId.equals(activeDecider)) {
-                return new Player(controlledId, gameData.playerIdToName.get(controlledId));
-            }
-            return player;
-        }
-
-        // Check if the controlled player currently holds priority
-        UUID priorityHolder = gameQueryService.getPriorityPlayerId(gameData);
-        if (controlledId.equals(priorityHolder)) {
-            return new Player(controlledId, gameData.playerIdToName.get(controlledId));
-        }
-
-        return player; // Controller acts as themselves
     }
 
     public void passPriority(GameData gameData, Player player) {
@@ -759,17 +736,13 @@ public class GameService {
      * {@link com.github.laxika.magicalvibes.service.spell.CastSessionService#cancel}.
      */
     public void cancelCast(GameData gameData, Player player) {
-        if (runAsActionIfNeeded(gameData, () -> cancelCast(gameData, player))) return;
-        synchronized (gameData) {
-            if (gameData.status != GameStatus.RUNNING) {
-                throw new IllegalStateException("Game is not running");
-            }
-            castSessionService.cancel(gameData, resolveActingPlayer(gameData, player));
+        act(gameData, player, RUNNING_DECISION, actor -> {
+            castSessionService.cancel(gameData, actor);
             if (!gameData.interaction.isAwaitingInput()) {
                 interactionHandlerRegistry.resumeSuspended(gameData);
             }
             mutationCoordinator.invalidateAllPlayerViews(gameData);
-        }
+        });
     }
 
     public void surrender(GameData gameData, Player player) {
@@ -2076,40 +2049,39 @@ public class GameService {
      * registry routes it to the active interaction's handler.
      */
     public void handleInteractionAnswer(GameData gameData, Player player, InteractionAnswer answer) {
-        Player actionPlayer = player;
-        Runnable action = () -> handleInteractionAnswer(gameData, actionPlayer, answer);
-        boolean delegated = isCombatAnswer(answer)
-                ? runAsCombatActionIfNeeded(gameData, action)
-                : runAsActionIfNeeded(gameData, action);
-        if (delegated) return;
-        synchronized (gameData) {
-            UUID senderId = player.getId();
-            player = resolveActingPlayer(gameData, player);
-            int deferredManaTriggersBefore = gameData.pendingManaAbilityTriggers.size();
-            int revertableBefore = gameData.revertableManaActivations.size();
-            PendingManaActivation parkedBefore = gameData.pendingRevertableManaActivation;
-            InteractionAnswer resolved = withListLabelResolved(gameData, senderId,
-                    withHiddenExileIdsResolved(gameData, answer));
-            if (!interactionHandlerRegistry.dispatchAnswer(gameData, player, resolved)) {
-                PendingInteraction awaited = gameData.interaction.activeInteraction();
-                throw new IllegalStateException("Not awaiting " + answer.getClass().getSimpleName() + " input"
-                        + (awaited == null ? " (awaiting none)" : " (awaiting " + awaited.getClass().getSimpleName()
-                        + ")"));
-            }
-            // A nested prompt's handler normally returns to its outer prompt through the
-            // input-completion epilogue; one that ends without it must not strand the outer one.
-            if (gameData.status != GameStatus.FINISHED && !gameData.interaction.isAwaitingInput()) {
-                interactionHandlerRegistry.resumeSuspended(gameData);
-            }
-            // A standalone activation that stopped for its colour has now resolved, and its
-            // controller receives priority (CR 117.3c), so its triggers go on the stack (CR 603.3).
-            if (parkedBefore != null && parkedBefore.standalone()
-                    && gameData.pendingRevertableManaActivation != parkedBefore) {
-                flushStandaloneManaActivationTriggers(gameData, revertableBefore);
-            } else if (gameData.pendingManaAbilityTriggers.size() > deferredManaTriggersBefore) {
-                // A cost choice (sacrifice, graveyard exile, ...) can complete a mana ability.
-                flushManaAbilityTriggersAfterActivation(gameData);
-            }
+        if (isCombatAnswer(answer)) {
+            actInCombat(gameData, player, DECISION_ONLY, actor -> answerFor(gameData, player.getId(), actor, answer));
+        } else {
+            act(gameData, player, DECISION_ONLY, actor -> answerFor(gameData, player.getId(), actor, answer));
+        }
+    }
+
+    /** Applies {@code answer}, sent by {@code senderId}, as {@code player}'s answer to the active interaction. */
+    private void answerFor(GameData gameData, UUID senderId, Player player, InteractionAnswer answer) {
+        int deferredManaTriggersBefore = gameData.pendingManaAbilityTriggers.size();
+        int revertableBefore = gameData.revertableManaActivations.size();
+        PendingManaActivation parkedBefore = gameData.pendingRevertableManaActivation;
+        InteractionAnswer resolved = withListLabelResolved(gameData, senderId,
+                withHiddenExileIdsResolved(gameData, answer));
+        if (!interactionHandlerRegistry.dispatchAnswer(gameData, player, resolved)) {
+            PendingInteraction awaited = gameData.interaction.activeInteraction();
+            throw new IllegalStateException("Not awaiting " + answer.getClass().getSimpleName() + " input"
+                    + (awaited == null ? " (awaiting none)" : " (awaiting " + awaited.getClass().getSimpleName()
+                    + ")"));
+        }
+        // A nested prompt's handler normally returns to its outer prompt through the
+        // input-completion epilogue; one that ends without it must not strand the outer one.
+        if (gameData.status != GameStatus.FINISHED && !gameData.interaction.isAwaitingInput()) {
+            interactionHandlerRegistry.resumeSuspended(gameData);
+        }
+        // A standalone activation that stopped for its colour has now resolved, and its
+        // controller receives priority (CR 117.3c), so its triggers go on the stack (CR 603.3).
+        if (parkedBefore != null && parkedBefore.standalone()
+                && gameData.pendingRevertableManaActivation != parkedBefore) {
+            flushStandaloneManaActivationTriggers(gameData, revertableBefore);
+        } else if (gameData.pendingManaAbilityTriggers.size() > deferredManaTriggersBefore) {
+            // A cost choice (sacrifice, graveyard exile, ...) can complete a mana ability.
+            flushManaAbilityTriggersAfterActivation(gameData);
         }
     }
 
@@ -2161,12 +2133,8 @@ public class GameService {
 
     public void declareAttackers(GameData gameData, Player player, List<Integer> attackerIndices,
                                  Map<Integer, UUID> attackTargets, List<List<Integer>> bands) {
-        Player actionPlayer = player;
-        if (runAsCombatActionIfNeeded(gameData,
-                () -> declareAttackers(gameData, actionPlayer, attackerIndices, attackTargets, bands))) return;
-        synchronized (gameData) {
-            player = resolveActingPlayer(gameData, player);
-            if (interactionHandlerRegistry.dispatchAnswer(gameData, player,
+        actInCombat(gameData, player, DECISION_ONLY, actor -> {
+            if (interactionHandlerRegistry.dispatchAnswer(gameData, actor,
                     new InteractionAnswer.AttackersDeclared(attackerIndices, attackTargets, bands))) {
                 return;
             }
@@ -2175,29 +2143,25 @@ public class GameService {
             try {
                 turnProgressionService.handleCombatResult(
                         combatService.declareAttackers(
-                                gameData, player, attackerIndices, attackTargets, bands),
+                                gameData, actor, attackerIndices, attackTargets, bands),
                         gameData);
             } catch (IllegalStateException failure) {
                 combatService.handleDeclareAttackersStep(gameData);
                 throw failure;
             }
-        }
+        });
     }
 
     public void declareBlockers(GameData gameData, Player player, List<BlockerAssignment> blockerAssignments) {
-        Player actionPlayer = player;
-        if (runAsCombatActionIfNeeded(gameData,
-                () -> declareBlockers(gameData, actionPlayer, blockerAssignments))) return;
-        synchronized (gameData) {
-            player = resolveActingPlayer(gameData, player);
-            if (interactionHandlerRegistry.dispatchAnswer(gameData, player,
+        actInCombat(gameData, player, DECISION_ONLY, actor -> {
+            if (interactionHandlerRegistry.dispatchAnswer(gameData, actor,
                     new InteractionAnswer.BlockersDeclared(blockerAssignments))) {
                 return;
             }
             // No declaration is active — preserve the legacy stray-message path (the combat
             // flow rejects with "Not awaiting blocker declaration").
-            turnProgressionService.handleCombatResult(combatService.declareBlockers(gameData, player, blockerAssignments), gameData);
-        }
+            turnProgressionService.handleCombatResult(combatService.declareBlockers(gameData, actor, blockerAssignments), gameData);
+        });
     }
 
     /**
@@ -2212,19 +2176,15 @@ public class GameService {
     }
 
     public void handleCombatDamageAssigned(GameData gameData, Player player, int attackerIndex, Map<UUID, Integer> assignments) {
-        Player actionPlayer = player;
-        if (runAsCombatActionIfNeeded(gameData,
-                () -> handleCombatDamageAssigned(gameData, actionPlayer, attackerIndex, assignments))) return;
-        synchronized (gameData) {
-            player = resolveActingPlayer(gameData, player);
-            if (!interactionHandlerRegistry.dispatchAnswer(gameData, player,
+        actInCombat(gameData, player, DECISION_ONLY, actor -> {
+            if (!interactionHandlerRegistry.dispatchAnswer(gameData, actor,
                     new InteractionAnswer.CombatDamageAssigned(attackerIndex, assignments))) {
                 // No assignment prompt is active — preserve the legacy stray-message path
                 // (the combat flow itself rejects with "Not in combat damage assignment
                 // phase" and re-sends; the legacy entry never consulted the interaction).
                 try {
                     combatService.handleCombatDamageAssigned(
-                            gameData, player, attackerIndex, assignments);
+                            gameData, actor, attackerIndex, assignments);
                 } catch (IllegalStateException failure) {
                     combatService.resolveCombatDamage(gameData);
                     throw failure;
@@ -2232,7 +2192,7 @@ public class GameService {
                 turnProgressionService.handleCombatResult(
                         combatService.resolveCombatDamage(gameData), gameData);
             }
-        }
+        });
     }
 
     private void invalidateForAllPlayers(GameData gameData) {

@@ -97,7 +97,7 @@ class AiChoiceHandler {
 
         // Mindslaver: prompts for the controlled player's interactions are routed to
         // the controlling player's connection, and the engine substitutes the acting
-        // player when the controller answers (GameService.resolveActingPlayer). So
+        // player when the controller answers (ActingSeat, in GameService.act). So
         // when this AI controls another player, also dispatch as that player — each
         // strategy self-guards on the interaction's player id, so at most one of the
         // two dispatches answers. The identity check skips this when the first

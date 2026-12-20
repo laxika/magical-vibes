@@ -210,7 +210,7 @@ public final class AiUtils {
      * {@code choicePlayerId}. Normally only its own choices — but during a
      * Mindslaver-controlled turn the engine routes the controlled player's prompts
      * to the controlling player's connection and substitutes the acting player when
-     * the answer arrives ({@code GameService.resolveActingPlayer}), so the
+     * the answer arrives ({@code ActingSeat}, in {@code GameService.act}), so the
      * controller must answer those too.
      */
     static boolean isRespondingFor(GameData gameData, UUID aiPlayerId, UUID choicePlayerId) {
