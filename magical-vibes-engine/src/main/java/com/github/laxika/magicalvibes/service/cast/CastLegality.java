@@ -19,6 +19,7 @@ import org.springframework.stereotype.Service;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -44,7 +45,8 @@ import java.util.function.Supplier;
  * {@link LandPlayLegality}. {@link #legalCasts} lists every way a player could cast a card or play a land from a hand
  * (their own, or another player's under Sen Triplets), from the command zone, from their graveyard, where each
  * permission a card may be cast through is its own route with its own cost, or from exile and outside the game,
- * through the permissions that let a card be cast or played from there ({@link #exileCasts}), and
+ * through the permissions that let a card be cast or played from there ({@link #exileCasts}), or from the top of a
+ * library a permission opens ({@link #libraryTopCasts}), and
  * {@link #cardAvailable} answers the same question for a single card in a hand or the command zone, so the two always
  * agree.
  *
@@ -98,8 +100,9 @@ public class CastLegality {
     /**
      * Every way {@code playerId}, holding priority while no choice is pending, could cast a card or play a land right
      * now with {@code pool} paying for it: from their own hand, from their command zone, from their graveyard, from
-     * exile and outside the game ({@link #exileCasts}) and from the hand of the player Sen Triplets lets them play
-     * from. Empty for a player who can't act now.
+     * exile and outside the game ({@link #exileCasts}), from the top of each library open to them
+     * ({@link #libraryTopCasts}) and from the hand of the player Sen Triplets lets them play from. Empty for a player
+     * who can't act now.
      */
     public List<CastOption> legalCasts(GameData gameData, UUID playerId, ManaPool pool) {
         return gameQueryService.withQueryScope(gameData, () -> {
@@ -107,6 +110,7 @@ public class CastLegality {
             options.addAll(legalCasts(gameData, playerId, Zone.COMMAND, playerId, pool, 0));
             options.addAll(legalCasts(gameData, playerId, Zone.GRAVEYARD, playerId, pool, 0));
             options.addAll(exileCasts(gameData, playerId, pool));
+            options.addAll(libraryTopCasts(gameData, playerId, pool));
             UUID handOwnerId = gameData.handPlayableBy(playerId);
             if (gameData.canPlayFromHandOf(playerId, handOwnerId)) {
                 options.addAll(legalCasts(gameData, playerId, Zone.HAND, handOwnerId, pool, 0));
@@ -689,8 +693,20 @@ public class CastLegality {
      * with a mana cost, its own "cast this spell only ..." restriction and cast condition.
      */
     private boolean timingAllows(GameData gameData, UUID playerId, Card card, SpellPlayabilityContext ctx) {
-        if (!castingPermissionService.canCastWithTiming(gameData, playerId, card,
-                ctx.isActivePlayer(), ctx.isMainPhase(), ctx.stackEmpty())) {
+        return timingAllows(gameData, playerId, card, ctx, false);
+    }
+
+    /**
+     * {@link #timingAllows(GameData, UUID, Card, SpellPlayabilityContext)}, for a card cast from the top of a library
+     * when {@code fromLibraryTop}: a permission to cast it from there may let it be cast as though it had flash.
+     */
+    private boolean timingAllows(GameData gameData, UUID playerId, Card card, SpellPlayabilityContext ctx,
+                                 boolean fromLibraryTop) {
+        if (!(fromLibraryTop
+                ? castingPermissionService.canCastWithTimingFromLibraryTop(gameData, playerId, card,
+                ctx.isActivePlayer(), ctx.isMainPhase(), ctx.stackEmpty())
+                : castingPermissionService.canCastWithTiming(gameData, playerId, card,
+                ctx.isActivePlayer(), ctx.isMainPhase(), ctx.stackEmpty()))) {
             return false;
         }
         if (gameData.baseManaCostOf(card) == null) {
@@ -1468,14 +1484,21 @@ public class CastLegality {
 
     /**
      * The characteristics {@code card}, in exile or outside the game, may be cast or played with, each under the face a
-     * cast names: a foretold card only as itself; each half of a split card ({@link SplitCards#castableHalves},
-     * CR 709.3a); else the card itself and a modal double-faced card's back face, a land played with that face up
-     * (CR 712.8c, 712.9).
+     * cast names: a foretold card only as itself, any other card with its {@link #playableFaces}.
      */
     private static List<Map.Entry<CastOption.Face, Card>> exileFaces(GameData gameData, Card card) {
         if (gameData.foretoldCardIds.contains(card.getId())) {
             return List.of(Map.entry(CastOption.Face.FRONT, card));
         }
+        return playableFaces(card);
+    }
+
+    /**
+     * The characteristics {@code card} may be cast or played with from exile or the top of a library, each under the
+     * face a cast names: each half of a split card ({@link SplitCards#castableHalves}, CR 709.3a); else the card itself
+     * and a modal double-faced card's back face, a land played with that face up (CR 712.8c, 712.9).
+     */
+    private static List<Map.Entry<CastOption.Face, Card>> playableFaces(Card card) {
         List<Map.Entry<CastOption.Face, Card>> faces = new ArrayList<>();
         if (SplitCards.isSplitCard(card)) {
             SplitCards.castableHalves(card).forEach(half -> faces.add(Map.entry(CastOption.Face.FRONT, half)));
@@ -1639,6 +1662,173 @@ public class CastLegality {
                 .filter(permanent -> !gameQueryService.cantBeChosen(gameData, permanent))
                 .count();
         return untappedEligible >= amount - availableMana;
+    }
+
+    /**
+     * Every way {@code playerId}, holding priority while no choice is pending, could cast or play the top card of a
+     * library open to them ({@link CastingPermissionService#findLibraryTopOwners}) right now with {@code pool} paying
+     * for it, through the permissions that let it be ({@link CastOption.Route#SOURCE_PERMISSION}), as the cast from
+     * the top of a library judges it: the libraries in that order, each top card face down when it has morph or
+     * disguise (CR 702.37c), with each of its {@link #playableFaces} and its Adventure (CR 716.3a). Empty for a player
+     * who can't act now.
+     */
+    public List<CastOption> libraryTopCasts(GameData gameData, UUID playerId, ManaPool pool) {
+        return List.copyOf(libraryTopCastFaces(gameData, playerId, pool).keySet());
+    }
+
+    /**
+     * {@link #libraryTopCasts}, each with the characteristics it was found castable or playable with: the first of a
+     * split card's halves that may be cast, a modal double-faced card's back face, the face-down characteristics, the
+     * Adventure's. In the same order.
+     */
+    public Map<CastOption, Card> libraryTopCastFaces(GameData gameData, UUID playerId, ManaPool pool) {
+        if (gameData.status != GameStatus.RUNNING || gameData.interaction.isAwaitingInput()
+                || !playerId.equals(gameQueryService.getPriorityPlayerId(gameData))) {
+            return Map.of();
+        }
+        return gameQueryService.withQueryScope(gameData, () -> {
+            SpellPlayabilityContext ctx = buildSpellPlayabilityContext(gameData, playerId);
+            Map<CastOption, Card> options = new LinkedHashMap<>();
+            for (UUID libraryOwnerId : castingPermissionService.findLibraryTopOwners(gameData, playerId)) {
+                List<Card> library = gameData.playerDecks.get(libraryOwnerId);
+                if (library == null || library.isEmpty()) {
+                    continue;
+                }
+                Card topCard = library.getFirst();
+                if (topCard.getMorphCost() != null) {
+                    Card faceDown = CastingPermissionService.faceDownSpellCharacteristics(topCard);
+                    if (libraryTopSpellAvailable(gameData, playerId, libraryOwnerId, topCard, faceDown, true, pool,
+                            ctx)) {
+                        options.putIfAbsent(libraryTopOption(libraryOwnerId, topCard, CastOption.Face.FACE_DOWN,
+                                false), faceDown);
+                    }
+                }
+                for (Map.Entry<CastOption.Face, Card> face : playableFaces(topCard)) {
+                    Card characteristics = face.getValue();
+                    boolean land = characteristics.hasType(CardType.LAND);
+                    boolean available = land
+                            ? landPlayLegality.refusal(gameData, new CastCandidate(playerId, characteristics,
+                            Zone.LIBRARY, libraryOwnerId), pool) == null
+                            : libraryTopSpellAvailable(gameData, playerId, libraryOwnerId, topCard, characteristics,
+                            false, pool, ctx);
+                    if (available) {
+                        options.putIfAbsent(libraryTopOption(libraryOwnerId, topCard, face.getKey(), land),
+                                characteristics);
+                    }
+                }
+                Card adventure = topCard.hasType(CardType.LAND) ? null
+                        : CastingPermissionService.adventureSpellCharacteristics(topCard);
+                if (adventure != null && libraryTopSpellAvailable(gameData, playerId, libraryOwnerId, topCard,
+                        adventure, false, pool, ctx)) {
+                    options.putIfAbsent(libraryTopOption(libraryOwnerId, topCard, CastOption.Face.ADVENTURE, false),
+                            adventure);
+                }
+            }
+            return Collections.unmodifiableMap(options);
+        });
+    }
+
+    private static CastOption libraryTopOption(UUID libraryOwnerId, Card topCard, CastOption.Face face,
+                                               boolean landPlay) {
+        return new CastOption(Zone.LIBRARY, libraryOwnerId, topCard.getId(), 0, face,
+                CastOption.Route.SOURCE_PERMISSION, landPlay);
+    }
+
+    /**
+     * Whether {@code playerId} could cast {@code face}, characteristics of {@code topCard} on top of
+     * {@code libraryOwnerId}'s library (its face-down ones when {@code faceDown}), from there now with {@code pool}
+     * paying for it, as the cast from the top of a library would accept it: a permission covers it — one to cast it
+     * without paying its mana cost, one to pay life equal to its mana value rather than its mana cost, or one to pay its
+     * costs, the only one a face-down cast may use (CR 601.3, 118.9a); a spell cast for its mana cost has one;
+     * spells may be cast from libraries; nothing prohibits it ({@link #refusal}); now is a time it may be cast from
+     * there, by its card type, a permission's flash, its own timing restriction and its cast condition; it doesn't
+     * need an alternative cost to be cast as though it had flash; some way of paying for it is affordable
+     * ({@link #libraryTopRouteAffordable}); a legal set of targets exists (CR 601.2c) and its additional costs that
+     * need graveyard cards can be paid (CR 601.2b).
+     */
+    private boolean libraryTopSpellAvailable(GameData gameData, UUID playerId, UUID libraryOwnerId, Card topCard,
+                                             Card face, boolean faceDown, ManaPool pool,
+                                             SpellPlayabilityContext ctx) {
+        boolean freePlay = !faceDown
+                && castingPermissionService.hasLibraryTopCardFreePlayPermission(gameData, playerId, face);
+        boolean lifePermission = !faceDown && castingPermissionService
+                .canCastFromTopOfLibraryByPayingLifeEqualToManaValue(gameData, playerId, face);
+        boolean costPermission = castingPermissionService.canCastFromTopOfLibraryNormally(gameData, playerId, face);
+        if (!freePlay && !lifePermission && !costPermission
+                || !faceDown && !freePlay && !lifePermission && gameData.baseManaCostOf(face) == null) {
+            return false;
+        }
+        if (!gameQueryService.canPlayerCastSpellsFromZone(gameData, playerId, Zone.LIBRARY)
+                || !gameQueryService.canCastSpellFromZone(gameData, face, Zone.LIBRARY, playerId)) {
+            return false;
+        }
+        CastCandidate candidate = new CastCandidate(playerId, face, Zone.LIBRARY, libraryOwnerId);
+        boolean flashGrant = castingPermissionService.hasTopLibraryFlashGrant(gameData, playerId, face);
+        return refusal(gameData, candidate) == null
+                && timingAllows(gameData, playerId, face, ctx, true)
+                && (faceDown || flashGrant
+                || !castingPermissionService.flashTimingRequiresAlternateCast(gameData, playerId, face))
+                && libraryTopRouteAffordable(gameData, playerId, topCard, face, faceDown, freePlay, lifePermission,
+                costPermission, flashGrant, pool, ctx)
+                && targetsAvailable(gameData, candidate, pool, 0, false)
+                && (faceDown || additionalCostsPayable(gameData, candidate, pool));
+    }
+
+    /**
+     * Whether some way of paying for {@code face}, cast from the top of a library, is affordable from {@code pool}
+     * (CR 601.2f-h): face down, {3} with every change to a face-down spell's cost (CR 702.37c); else a free play, life
+     * equal to its mana value its caster can pay, or, through a permission to pay its costs, a battlefield's
+     * alternative cost of nothing, its mana cost with every cost change and the card's own "as though it had flash"
+     * surcharge unless the permission gives it flash, paid with mana of any type a permission allows, with a
+     * battlefield's alternative cost (Jodah), with convoke, each creature paying one of its own colors or generic mana
+     * (CR 702.51a), with the reduction a legal target choice gives, or one of its alternative costs that reach the
+     * library other than a morph or disguise card's own {3}, which casts it face down.
+     */
+    private boolean libraryTopRouteAffordable(GameData gameData, UUID playerId, Card topCard, Card face,
+                                              boolean faceDown, boolean freePlay, boolean lifePermission,
+                                              boolean costPermission, boolean flashGrant, ManaPool pool,
+                                              SpellPlayabilityContext ctx) {
+        if (faceDown) {
+            ManaCost cost = castingCostService.applyColoredManaCostReductions(gameData, playerId, face,
+                    new ManaCost("{3}"));
+            return cost.canPay(pool, spellContext(gameData, playerId, pool, ManaSpendRules.faceDownSpell(topCard)),
+                    castingCostService.getCastCostModifierForFaceDownSpell(gameData, playerId, face, Zone.LIBRARY));
+        }
+        if (freePlay || lifePermission && gameData.getLife(playerId) >= gameData.manaValueOf(face)
+                && gameQueryService.canPlayerLoseLife(gameData, playerId)
+                && gameQueryService.canPayLifeForCosts(gameData)) {
+            return true;
+        }
+        if (!costPermission) {
+            return false;
+        }
+        if (castingCostService.hasAlternativeZeroCostFromBattlefield(gameData, playerId, face, Zone.LIBRARY)) {
+            return true;
+        }
+        int surcharge = flashGrant || face.getId().equals(gameData.flashSurchargeCardId()) ? 0
+                : castingPermissionService.flashSurcharge(gameData, playerId, face);
+        ManaSpendContext context = spellContext(gameData, playerId, pool,
+                new ManaPaidFor.Spell(face).withCast(ManaPaidFor.CastFacts.from(Zone.LIBRARY)));
+        ManaCost cost = castingCostService.applyColoredManaCostReductions(gameData, playerId, face,
+                new ManaCost(gameData.baseManaCostOf(face)));
+        int additionalCost = castingCostService.getCastCostModifier(gameData, playerId, face, 0, Zone.LIBRARY)
+                + surcharge;
+        return cost.canPay(pool, context, additionalCost)
+                || castingPermissionService.canSpendAnyManaTypeToCast(gameData, playerId, face)
+                && cost.canPayAsGeneric(pool, 0, additionalCost)
+                || castingCostService.canAffordAlternativeCostFromBattlefield(
+                gameData, playerId, face, pool, additionalCost, Zone.LIBRARY)
+                || (face.getKeywords().contains(Keyword.CONVOKE)
+                || hasSpellCastingAbilityGrant(gameData, playerId, face, Keyword.CONVOKE, Zone.LIBRARY))
+                && ConvokePaymentSupport.choose(cost, pool, context, additionalCost,
+                convokeColors(gameData, ctx.battlefield())) != null
+                || (castingCostService.hasTargetBasedCastCostReduction(face)
+                || castingCostService.hasTargetingSpellCostReduction(gameData, playerId))
+                && canAffordWithTargetingReduction(gameData, playerId, face, cost, pool, context, additionalCost)
+                || gameQueryService.handAlternativeCosts(gameData, playerId, face, null, Zone.LIBRARY).stream()
+                .filter(alternative -> !alternative.isPrinted() || face.getMorphCost() == null)
+                .anyMatch(alternative -> castingCostService.canPayHandAlternativeCost(
+                        gameData, playerId, face, alternative, 0, pool));
     }
 
     /**

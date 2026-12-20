@@ -162,7 +162,7 @@ class GameActionAvailabilityServiceTest {
         org.springframework.test.util.ReflectionTestUtils.setField(svc, "activationSources", activationSources);
         projectionFactory = new GameViewProjectionFactory(
                 cardViewFactory, gameLogViewFactory, permanentViewFactory,
-                stackEntryViewFactory, gameQueryService, validTargetService,
+                stackEntryViewFactory, gameQueryService,
                 castingCostService, castingPermissionService,
                 new GrantedAbilityViewFactory(), svc, secretMissionService,
                 new com.github.laxika.magicalvibes.service.spell.CastCosts(castingPermissionService,

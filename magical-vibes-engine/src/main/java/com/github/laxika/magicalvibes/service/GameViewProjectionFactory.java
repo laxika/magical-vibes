@@ -17,7 +17,6 @@ import com.github.laxika.magicalvibes.model.ActivationSource;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLogEntry;
@@ -27,9 +26,7 @@ import com.github.laxika.magicalvibes.model.effect.PayLifeEqualToSpellManaValueC
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaCost;
-import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.model.ManaPool;
-import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -65,17 +62,14 @@ import com.github.laxika.magicalvibes.networking.service.StackEntryViewFactory;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationPipeline;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
-import com.github.laxika.magicalvibes.service.cast.CastCandidate;
 import com.github.laxika.magicalvibes.service.cast.CastLegality;
 import com.github.laxika.magicalvibes.service.cast.CastOption;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
-import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.effect.HandCastCardCharacteristicsService;
 import com.github.laxika.magicalvibes.service.effect.GrantedAbilityViewFactory;
 import com.github.laxika.magicalvibes.service.effect.GrantedAbilityViewFactory.GrantedAbilityText;
 import com.github.laxika.magicalvibes.service.effect.GrantedEffectAttribution;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
-import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import java.util.*;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -84,7 +78,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
-import com.github.laxika.magicalvibes.service.spell.SplitCards;
 
 /**
  * Pure player-specific projection of authoritative game state into immutable networking views.
@@ -104,7 +97,6 @@ public class GameViewProjectionFactory {
     private final PermanentViewFactory permanentViewFactory;
     private final StackEntryViewFactory stackEntryViewFactory;
     private final GameQueryService gameQueryService;
-    private final ValidTargetService validTargetService;
     private final CastingCostService castingCostService;
     private final CastingPermissionService castingPermissionService;
     private final GrantedAbilityViewFactory grantedAbilityViewFactory;
@@ -995,185 +987,86 @@ public class GameViewProjectionFactory {
     }
 
     /**
-     * Returns the top card of each library open to the player (see
-     * {@link CastingPermissionService#findLibraryTopOwners}) as a playable CardView, tagged with that library's
-     * owner, if:
-     * - the player has a permanent or temporary permission to cast from the top of that library
-     * - the top card matches one of the castable types
-     * - the player can afford and is allowed to cast it
+     * The top cards of the libraries open to {@code playerId} ({@link CastingPermissionService#findLibraryTopOwners})
+     * they, holding priority while no choice is pending, may cast or play now, each tagged with its library's owner:
+     * the card itself when it may be cast or played some way, then its Adventure when that may be cast (CR 716.3).
+     * Which casts and land plays are possible is {@link CastLegality#libraryTopCastFaces}'s answer; this only dresses
+     * each card in what its view shows: a land play the card's own view, a spell the cost choices of the face it may be
+     * cast with, its face-down characteristics first.
      */
     List<CardView> getPlayableLibraryTopCards(GameData gameData, UUID playerId) {
+        Map<UUID, Map<CastOption.Face, Map.Entry<CastOption, Card>>> castsByLibrary = new LinkedHashMap<>();
+        actionAvailabilityService.castLegality().libraryTopCastFaces(gameData, playerId,
+                gameData.playerManaPools.get(playerId)).forEach((option, face) -> castsByLibrary
+                .computeIfAbsent(option.zoneOwnerId(), id -> new LinkedHashMap<>())
+                .putIfAbsent(option.face(), Map.entry(option, face)));
         List<CardView> playable = new ArrayList<>();
-        if (gameData.status != GameStatus.RUNNING || gameData.interaction.isAwaitingInput()) {
-            return playable;
-        }
-
-        UUID priorityHolder = gameQueryService.getPriorityPlayerId(gameData);
-        if (!playerId.equals(priorityHolder)) {
-            return playable;
-        }
-
-        for (UUID libraryOwnerId : castingPermissionService.findLibraryTopOwners(gameData, playerId)) {
-            for (CardView view : getPlayableLibraryTopCards(gameData, playerId, libraryOwnerId)) {
+        castsByLibrary.forEach((libraryOwnerId, casts) -> {
+            Card topCard = gameData.playerDecks.get(libraryOwnerId).getFirst();
+            Map.Entry<CastOption, Card> cardCast = casts.containsKey(CastOption.Face.FACE_DOWN)
+                    ? casts.get(CastOption.Face.FACE_DOWN)
+                    : casts.values().stream().filter(cast -> cast.getKey().face() != CastOption.Face.ADVENTURE)
+                    .findFirst().orElse(null);
+            if (cardCast != null) {
+                CardView view = inGameCardView(gameData, topCard);
+                if (!cardCast.getKey().landPlay()) {
+                    boolean faceDown = cardCast.getKey().face() == CastOption.Face.FACE_DOWN;
+                    view = libraryTopSpellView(gameData, playerId, libraryOwnerId, cardCast.getValue(),
+                            faceDown ? cardCast.getValue() : topCard, view, faceDown);
+                }
                 playable.add(view.toBuilder().libraryOwnerId(libraryOwnerId).build());
             }
-        }
-        return playable;
-    }
-
-    private List<CardView> getPlayableLibraryTopCards(GameData gameData, UUID playerId, UUID libraryOwnerId) {
-        List<CardView> playable = new ArrayList<>();
-        List<Card> deck = gameData.playerDecks.get(libraryOwnerId);
-        if (deck == null || deck.isEmpty()) {
-            return playable;
-        }
-
-        Card topCard = deck.getFirst();
-        Card physicalTopCard = topCard;
-        boolean castFaceDown = false;
-        if (topCard.getMorphCost() != null) {
-            Card faceDown = CastingPermissionService.faceDownSpellCharacteristics(topCard);
-            int faceDownCost = castingCostService.getCastCostModifierForFaceDownSpell(
-                    gameData, playerId, faceDown, Zone.LIBRARY);
-            ManaPool faceDownPool = gameData.playerManaPools.get(playerId);
-            if (castingPermissionService.canCastFromTopOfLibraryNormally(gameData, playerId, faceDown)
-                    && new ManaCost("{3}").canPay(faceDownPool, actionAvailabilityService.spellContext(gameData,
-                    playerId, faceDownPool, ManaSpendRules.faceDownSpell(topCard)), faceDownCost)) {
-                topCard = faceDown;
-                castFaceDown = true;
+            Map.Entry<CastOption, Card> adventureCast = casts.get(CastOption.Face.ADVENTURE);
+            if (adventureCast != null) {
+                Card adventure = adventureCast.getValue();
+                playable.add(libraryTopSpellView(gameData, playerId, libraryOwnerId, adventure, adventure,
+                        cardViewFactory.create(adventure).toBuilder().castAsAdventure(true).build(), false)
+                        .toBuilder().libraryOwnerId(libraryOwnerId).build());
             }
-        }
-
-        // A modal double-faced card is playable when either face may be cast or played, and a split card when either
-        // half may be cast, each judged by its own characteristics (CR 709.3a, 712.8c, 712.9); a face-down spell has
-        // only the characteristics it is cast with.
-        CardView physicalView = inGameCardView(gameData, physicalTopCard);
-        for (Card face : castFaceDown ? List.of(topCard) : playableFacesOrHalves(topCard)) {
-            CardView faceView = face.hasType(CardType.LAND)
-                    ? playableLibraryTopLandView(gameData, playerId, face, physicalView)
-                    : playableLibraryTopSpellView(gameData, playerId, libraryOwnerId, face, topCard, physicalView,
-                    castFaceDown);
-            if (faceView != null) {
-                playable.add(faceView);
-                break;
-            }
-        }
-        if (topCard.hasType(CardType.LAND)) {
-            return playable;
-        }
-        // CR 716.3a: cast as an Adventure, only the Adventure's characteristics decide castability.
-        Card adventure = CastingPermissionService.adventureSpellCharacteristics(physicalTopCard);
-        if (adventure != null) {
-            CardView adventureView = playableLibraryTopSpellView(gameData, playerId, libraryOwnerId, adventure,
-                    adventure,
-                    cardViewFactory.create(adventure).toBuilder().castAsAdventure(true).build(), false);
-            if (adventureView != null) {
-                playable.add(adventureView);
-            }
-        }
-
+        });
         return playable;
     }
 
     /**
-     * Returns {@code view} when the {@code land} characteristics can be played from the top of the library right now,
-     * or {@code null} when they can't.
+     * {@code view} with the cost choices of {@code viewCard} it offers for a cast of {@code face} from the top of
+     * {@code libraryOwnerId}'s library (face down when {@code castFaceDown}): its "[A] or [B]" additional costs, its
+     * free cast, the alternative costs a permission to pay its mana cost leaves it (CR 118.9a), the counters and the
+     * other costs the permission it is cast through takes when it is cast for mana, and its optional costs.
+     * {@code viewCard} is the card the view shows: the top card itself, whose view offers each face's cost choices, or
+     * its face-down characteristics or Adventure.
      */
-    private CardView playableLibraryTopLandView(GameData gameData, UUID playerId, Card land, CardView view) {
-        return actionAvailabilityService.landPlayLegality().refusal(gameData,
-                new CastCandidate(playerId, land, Zone.LIBRARY)) == null ? view : null;
-    }
-
-    /**
-     * Returns {@code view}, with the cost choices of {@code viewCard} it offers, when the nonland {@code topCard}
-     * characteristics can be cast from the top of the library right now, or {@code null} when they can't.
-     * {@code viewCard} is the card the view shows: {@code topCard} itself, or the modal double-faced card whose back
-     * face {@code topCard} is, whose view offers each face's cost choices.
-     */
-    private CardView playableLibraryTopSpellView(GameData gameData, UUID playerId, UUID libraryOwnerId, Card topCard,
-                                                 Card viewCard, CardView view, boolean castFaceDown) {
-        boolean freeTopPlay = castingPermissionService.hasLibraryTopCardFreePlayPermission(gameData, playerId, topCard);
-        boolean lifeTopPlay = castingPermissionService
-                .canCastFromTopOfLibraryByPayingLifeEqualToManaValue(gameData, playerId, topCard);
-        if (!castingPermissionService.canCastFromTopOfLibrary(gameData, playerId, topCard)
-                || (!castFaceDown && !freeTopPlay && !lifeTopPlay && gameData.baseManaCostOf(topCard) == null)) {
-            return null;
-        }
-
-        if (!gameQueryService.canPlayerCastSpellsFromZone(gameData, playerId, Zone.LIBRARY)) {
-            return null;
-        }
-        if (!gameQueryService.canCastSpellFromZone(gameData, topCard, Zone.LIBRARY, playerId)) {
-            return null;
-        }
-
-        boolean isActivePlayer = playerId.equals(gameData.activePlayerId);
-        boolean isMainPhase = gameData.currentStep == TurnStep.PRECOMBAT_MAIN
-                || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN;
-        boolean stackEmpty = gameData.stack.isEmpty();
-        if (castingPermissionService.spellProhibition(gameData, playerId, topCard) != null) return null;
-
-        if (!castingPermissionService.canCastWithTimingFromLibraryTop(
-                gameData, playerId, topCard, isActivePlayer, isMainPhase, stackEmpty)) return null;
-
-        // Check if spell requires a legal target (MTG rule 601.2c)
-        if (EffectResolution.needsSpellCastTarget(topCard) && !validTargetService.hasValidTargetsForSpell(gameData, topCard, playerId)) {
-            return null;
-        }
-
+    private CardView libraryTopSpellView(GameData gameData, UUID playerId, UUID libraryOwnerId, Card face,
+                                         Card viewCard, CardView view, boolean castFaceDown) {
+        boolean freeTopPlay = castingPermissionService.hasLibraryTopCardFreePlayPermission(gameData, playerId, face);
         boolean canPayLifeAlternative = !castFaceDown && castingPermissionService
-                .canCastFromTopOfLibraryByPayingLifeEqualToManaValue(gameData, playerId, topCard)
-                && gameData.getLife(playerId) >= gameData.manaValueOf(topCard)
+                .canCastFromTopOfLibraryByPayingLifeEqualToManaValue(gameData, playerId, face)
+                && gameData.getLife(playerId) >= gameData.manaValueOf(face)
                 && gameQueryService.canPlayerLoseLife(gameData, playerId)
                 && gameQueryService.canPayLifeForCosts(gameData);
         boolean alternativeZeroCost = !castFaceDown && castingCostService.hasAlternativeZeroCostFromBattlefield(
-                gameData, playerId, topCard, Zone.LIBRARY);
+                gameData, playerId, face, Zone.LIBRARY);
         CardView topCardView = withAdditionalCostAlternatives(gameData, playerId, viewCard, view);
         if (!castFaceDown) {
             topCardView = withFreeCastOffer(gameData, playerId, viewCard, Zone.LIBRARY, topCardView);
         }
-        if (!castFaceDown && castingPermissionService.canCastFromTopOfLibraryNormally(gameData, playerId, topCard)) {
+        if (!castFaceDown && castingPermissionService.canCastFromTopOfLibraryNormally(gameData, playerId, face)) {
             // Only a permission to pay the mana cost leaves the cast another cost to name (CR 118.9a).
             topCardView = withAlternativeCosts(gameData, playerId, castableFaces(viewCard), topCardView,
-                    face -> libraryTopAlternativeCosts(gameData, playerId, face));
+                    alternativeFace -> libraryTopAlternativeCosts(gameData, playerId, alternativeFace));
         }
         if (!freeTopPlay && !canPayLifeAlternative && !alternativeZeroCost) {
             int counterCost = castingPermissionService.findAdditionalCounterCostFromTopOfLibrary(
-                    gameData, playerId, topCard).orElse(0);
+                    gameData, playerId, face).orElse(0);
             if (counterCost > 0) {
                 topCardView = topCardView.toBuilder().exileCastCounterCost(counterCost).build();
             }
-            topCardView = withSourcePermissionParts(gameData, playerId, topCard,
+            topCardView = withSourcePermissionParts(gameData, playerId, face,
                     new CastSource.LibraryTop(libraryOwnerId), topCardView);
         }
         if (!castFaceDown) {
-            topCardView = withOptionalCostParts(gameData, playerId, topCard, Zone.LIBRARY, topCardView);
+            topCardView = withOptionalCostParts(gameData, playerId, face, Zone.LIBRARY, topCardView);
         }
-        if (freeTopPlay || canPayLifeAlternative || alternativeZeroCost) {
-            return topCardView;
-        } else {
-            ManaCost cost = castingCostService.applyColoredManaCostReductions(
-                    gameData, playerId, topCard, castFaceDown ? new ManaCost("{3}") : new ManaCost(gameData.baseManaCostOf(topCard)));
-            ManaPool pool = gameData.playerManaPools.get(playerId);
-            ManaPool cardPool = pool;
-            ManaSpendContext cardContext = actionAvailabilityService.spellContext(gameData, playerId, cardPool,
-                    castFaceDown ? ManaSpendRules.faceDownSpell(topCard) : new ManaPaidFor.Spell(topCard));
-            int additionalCost = castFaceDown
-                    ? castingCostService.getCastCostModifierForFaceDownSpell(gameData, playerId, topCard, Zone.LIBRARY)
-                    : castingCostService.getCastCostModifier(gameData, playerId, topCard, 0, Zone.LIBRARY);
-            boolean canAfford = cost.canPay(cardPool, cardContext, additionalCost);
-            if (!canAfford && castingPermissionService.canSpendAnyManaTypeToCast(gameData, playerId, topCard)) {
-                canAfford = cost.canPayAsGeneric(cardPool, 0, additionalCost);
-            }
-            if (!canAfford && !castFaceDown) {
-                canAfford = castingCostService.canAffordAlternativeCostFromBattlefield(
-                        gameData, playerId, topCard, pool, additionalCost, Zone.LIBRARY);
-            }
-            if (canAfford) {
-                return topCardView;
-            }
-        }
-        return null;
+        return topCardView;
     }
 
     /** The view of {@code card}, a card in a game, with what it perpetually has. */
@@ -1314,24 +1207,6 @@ public class GameViewProjectionFactory {
         Card backFace = card.getBackFaceCard();
         return card.isModalDoubleFaced() && backFace != null && !backFace.hasType(CardType.LAND)
                 ? List.of(card, card.createRuntimeCopyWithFace(backFace)) : List.of(card);
-    }
-
-    /**
-     * The faces {@code card} can be cast or played as: those it can be cast as ({@link #castableFaces}) and a modal
-     * double-faced card's land back face, played with that face up (CR 712.9). A face's index is the one the request
-     * names it by.
-     */
-    private static List<Card> playableFaces(Card card) {
-        Card backLand = CastingPermissionService.modalBackLandCharacteristics(card);
-        return backLand == null ? castableFaces(card) : List.of(card, backLand);
-    }
-
-    /**
-     * The faces {@code card} can be cast or played as from exile or the top of a library ({@link #playableFaces}); a
-     * split card's are the halves it may be cast as there ({@link SplitCards#castableHalves}).
-     */
-    private static List<Card> playableFacesOrHalves(Card card) {
-        return SplitCards.isSplitCard(card) ? SplitCards.castableHalves(card) : playableFaces(card);
     }
 
     /**
