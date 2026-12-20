@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.event;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.io.IOException;
@@ -28,6 +29,7 @@ class GameMutationBoundaryRatchetTest {
             Pattern.DOTALL);
 
     @Test
+    @DisplayName("Every game command, setup, join and timeout callback mutates game state through the coordinator")
     void canonicalMutationEntryPointsCannotBypassTheCoordinator() throws IOException {
         Path root = locateRepoRoot();
         String gameService = source(root,
@@ -46,9 +48,16 @@ class GameMutationBoundaryRatchetTest {
                 "magical-vibes-webservice/src/main/java/com/github/laxika/magicalvibes/webservice/DraftService.java");
 
         List<String> bypasses = new ArrayList<>();
-        for (MethodSource method : publicMethods(gameService)) {
-            if (method.returnType().trim().equals("void") && method.parameters().contains("GameData")
-                    && !joinsCoordinatorOrDelegates(method)) {
+        List<MethodSource> commands = publicMethods(gameService).stream()
+                .filter(method -> method.returnType().trim().equals("void")
+                        && method.parameters().contains("GameData"))
+                .toList();
+        List<String> coordinatedCommands = commands.stream()
+                .filter(GameMutationBoundaryRatchetTest::joinsCoordinatorOrDelegates)
+                .map(MethodSource::name)
+                .toList();
+        for (MethodSource method : commands) {
+            if (!joinsCoordinatorOrDelegates(method) && !callsAnyOf(method, coordinatedCommands)) {
                 bypasses.add("GameService." + method.name());
             }
         }
@@ -91,6 +100,15 @@ class GameMutationBoundaryRatchetTest {
                 || method.body().contains("mutationCoordinator.mutate")
                 || Pattern.compile("\\b" + Pattern.quote(method.name()) + "\\s*\\(")
                         .matcher(method.body()).find();
+    }
+
+    /**
+     * Whether {@code method} hands the whole command to one of {@code commandNames}, other {@code GameService} commands
+     * that join the coordinator themselves.
+     */
+    private static boolean callsAnyOf(MethodSource method, List<String> commandNames) {
+        return commandNames.stream().anyMatch(name -> !name.equals(method.name())
+                && Pattern.compile("\\b" + Pattern.quote(name) + "\\s*\\(").matcher(method.body()).find());
     }
 
     private static List<MethodSource> publicMethods(String source) {
