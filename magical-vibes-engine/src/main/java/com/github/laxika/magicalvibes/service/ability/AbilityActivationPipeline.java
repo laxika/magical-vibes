@@ -41,7 +41,6 @@ import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
-import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
@@ -57,7 +56,7 @@ import java.util.UUID;
 /**
  * Activates an activated ability from an {@link ActivationRequest}, in the order of CR 602.2: the ability is announced
  * from its object ({@link ActivationSources}), may be activated ({@link ActivationLegality}), its targets are chosen
- * (CR 601.2c via 602.2b), its total cost is determined (CR 601.2f), every cost is checked before any is paid and then
+ * (CR 601.2c via 602.2b, {@link ActivationTargets}), its total cost is determined (CR 601.2f), every cost is checked before any is paid and then
  * paid (CR 601.2h), and once it is on the stack it becomes activated, which is when "whenever a player activates an
  * ability" abilities trigger (CR 601.2i via 602.2b). The abilities a cost's payment triggers wait until the ability is
  * on the stack, above it (CR 603.3). The stack object is built by {@link AbilityStackEntryFactory}.
@@ -67,8 +66,9 @@ import java.util.UUID;
  * cards in the command zone (Derevi, Empyrial Tactician), of a spell on the stack (Lightning Storm) and library
  * ninjutsu (Panglacial Shinobi) are activated here, none of them as a permanent (CR 109.2); suspending a card and
  * discarding Circling Vultures, special actions listed among a card's hand abilities, are taken by
- * {@link HandAbilitySteps}. A request naming an emblem is handed to its route in {@link AbilityActivationService};
- * permanents have their own entry points there.
+ * {@link HandAbilitySteps}. A request naming a permanent or an emblem is handed to its route in
+ * {@link AbilityActivationService}, which asks the same {@link ActivationLegality} and {@link ActivationTargets}
+ * and pays the permanent's costs.
  *
  * <p>Each cost other than mana and energy is paid through its {@link CostHandler} with the objects the request names
  * for it under {@link CostKey#ability(int)} at its position among the ability's costs ({@link ActivationCosts}); a
@@ -83,6 +83,7 @@ public class AbilityActivationPipeline {
 
     private final ActivationSources activationSources;
     private final ActivationLegality activationLegality;
+    private final ActivationTargets activationTargets;
     private final AbilityActivationService abilityActivationService;
     private final ActivationCosts activationCosts;
     private final HandAbilitySteps handAbilitySteps;
@@ -108,10 +109,6 @@ public class AbilityActivationPipeline {
 
     @Autowired
     @Lazy
-    private TargetLegalityService targetLegalityService;
-
-    @Autowired
-    @Lazy
     private InteractionHandlerRegistry interactionHandlerRegistry;
 
     /**
@@ -122,6 +119,8 @@ public class AbilityActivationPipeline {
      */
     public void activate(GameData gameData, Player player, ActivationRequest request) {
         switch (request.source()) {
+            case ActivationSource.OnBattlefield ignored ->
+                    abilityActivationService.activateAbility(gameData, player, request);
             case ActivationSource.InGraveyard ignored -> activateFromZone(gameData, player, request);
             case ActivationSource.InHand hand -> {
                 requireOwnObject(player, hand.ownerId());
@@ -137,8 +136,6 @@ public class AbilityActivationPipeline {
                         request.abilityIndex(), request.xValue(), request.targetId(), request.targetZone(),
                         request.targetIds().isEmpty() ? null : request.targetIds(), request.damageAssignments());
             }
-            default -> throw new IllegalStateException(
-                    "Abilities activated from " + request.source().zone() + " take their own route");
         }
     }
 
@@ -165,16 +162,12 @@ public class AbilityActivationPipeline {
             handAbilitySteps.takeSpecialAction(gameData, player, source.card(), listed, request);
             return;
         }
-        activationLegality.validate(gameData, playerId, source, listed, abilityIndex);
+        activationLegality.validate(gameData, playerId, source, listed, abilityIndex, request.x());
         ActivatedAbility ability = asActivated(gameData, source, listed, request);
         if (activatedFromCardZone(source)) {
-            validateCardTargets(gameData, playerId, source.card(), ability, request);
-            abilityActivationService.validateCardTimingRestrictions(gameData, playerId, ability, source.card());
-        } else if (fromHand) {
-            handAbilitySteps.validateTiming(gameData, playerId, ability);
-            if (!ability.isNinjutsuAbility()) {
-                validateHandTargets(gameData, playerId, source.card(), ability, request);
-            }
+            activationTargets.validateCardTargets(gameData, playerId, source.card(), ability, request);
+        } else if (fromHand && !ability.isNinjutsuAbility()) {
+            activationTargets.validateHandTargets(gameData, playerId, source.card(), ability, request);
         }
 
         boolean zeroRatherThanCost = paysZeroRatherThanCost(gameData, playerId, ability, request);
@@ -274,40 +267,6 @@ public class AbilityActivationPipeline {
     }
 
     /**
-     * Checks the targets {@code request} announces for {@code ability} of {@code card}, a card in its owner's hand,
-     * before any cost is paid (CR 601.2c via 602.2b): the cards in graveyards it targets
-     * ({@link ActivationRequest#targetIds()} with {@link Zone#GRAVEYARD}), the group of targets it announces, X
-     * targets, or its one target, a spell on the stack among them. A card discarded for its own cost was a card in a
-     * hand when the targets were chosen, so it is never one of them.
-     */
-    private void validateHandTargets(GameData gameData, UUID playerId, Card card, ActivatedAbility ability,
-                                     ActivationRequest request) {
-        List<CardEffect> effects = ability.getEffects();
-        if (request.targetZone() == Zone.GRAVEYARD) {
-            targetLegalityService.validateMultiTargetGraveyardAbility(gameData, playerId, effects,
-                    request.targetIds(), card.getId(), request.x(), ability.getMultiTargetConstraint(),
-                    ability.getGainLink());
-            return;
-        }
-        if (!request.targetIds().isEmpty()) {
-            targetLegalityService.validateMultiTargetAbility(gameData, playerId, ability, request.targetIds(), card,
-                    request.x(), effects);
-        } else if (ability.isExactXTargets()) {
-            targetLegalityService.validateMultiTargetAbility(gameData, playerId, ability,
-                    request.targetId() != null ? List.of(request.targetId()) : List.of(), card, request.x(), effects);
-        } else {
-            targetLegalityService.validateActivatedAbilityTargeting(gameData, playerId, ability, effects,
-                    request.targetId(), null, card, request.x());
-        }
-        // "Counter target spell or ability" (Nimble Obstructionist's cycling) with no target announced is the legal
-        // choice of none for an ability that may target nothing (CR 601.2c).
-        if (ability.isNeedsSpellTarget() && request.targetId() != null) {
-            targetLegalityService.validateSpellTargetOnStack(gameData, request.targetId(), ability.getTargetFilter(),
-                    playerId);
-        }
-    }
-
-    /**
      * {@code listed} as it is activated: a scavenge ability's counters are as many as the power of the card it exiles
      * (CR 702.97a), read now, before its cost exiles it, so the ability keeps every other property it has (its zones,
      * the permanent granting it, its restrictions).
@@ -327,32 +286,6 @@ public class AbilityActivationPipeline {
                         ? (CardEffect) new PutCountersEffect(put.counterType(), counters)
                         : effect)
                 .toList());
-    }
-
-    /**
-     * Checks the targets {@code request} announces for {@code ability} of {@code card}, a card in a graveyard, in exile
-     * or in the command zone, before any cost is paid (CR 601.2c via 602.2b): a group of permanents or players, the
-     * cards in graveyards it targets ({@link ActivationRequest#targetIds()} with {@link Zone#GRAVEYARD}), or its one
-     * target (a spell on the stack, a permanent, a player). A self-exiling graveyard ability may target its own card,
-     * which is gone once its cost is paid.
-     */
-    private void validateCardTargets(GameData gameData, UUID playerId, Card card, ActivatedAbility ability,
-                                          ActivationRequest request) {
-        List<CardEffect> effects = ability.getEffects();
-        if (AbilityStackEntryFactory.announcesTargetGroup(ability)) {
-            targetLegalityService.validateMultiTargetAbility(gameData, playerId, ability, request.targetIds(), card,
-                    request.x(), effects);
-        } else if (request.targetZone() == Zone.GRAVEYARD) {
-            targetLegalityService.validateMultiTargetGraveyardAbility(gameData, playerId, effects,
-                    request.targetIds(), card.getId(), null, ability.getGainLink());
-        } else {
-            if (ability.targetsSpellOnStack(null)) {
-                targetLegalityService.validateSpellTargetOnStack(gameData, request.targetId(),
-                        ability.getTargetFilter(), playerId);
-            }
-            targetLegalityService.validateActivatedAbilityTargeting(gameData, playerId, ability, effects,
-                    request.targetId(), null, card, request.x());
-        }
     }
 
     /**

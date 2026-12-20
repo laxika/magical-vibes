@@ -20,18 +20,19 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /**
  * Finds the object an {@link ActivationSource} names in the game and lists the activated abilities it has in its zone
  * (CR 113.6), so an activation reads the card, its controller and its abilities the same way whatever zone it is
  * activated from. A source that is no longer where the request says is refused.
  *
- * <p>Sources resolved here: a card in its owner's graveyard (its {@link Zone#GRAVEYARD} abilities and those granted to
+ * <p>Sources resolved here: a permanent on the battlefield (its {@link Zone#BATTLEFIELD} abilities, those static effects
+ * grant it and those it gained until a time, less the abilities it lost), a card in its owner's graveyard (its {@link Zone#GRAVEYARD} abilities and those granted to
  * it), a card in its owner's hand (its {@link Zone#HAND} abilities and those granted to it), a spell on the stack (its
  * {@link Zone#STACK} abilities), a card in exile (its {@link Zone#EXILE} abilities), a card in its owner's command zone
  * (its {@link Zone#COMMAND} abilities) and a card in its owner's library (its library ninjutsu). None of them is a
- * permanent (CR 109.2). Permanents and emblems are activated through their own routes in
- * {@link AbilityActivationService}.
+ * permanent (CR 109.2). Emblems are activated through their own route in {@link AbilityActivationService}.
  */
 @Service
 public class ActivationSources {
@@ -87,6 +88,7 @@ public class ActivationSources {
      */
     public ResolvedSource resolve(GameData gameData, ActivationSource source) {
         return find(gameData, source).orElseThrow(() -> new IllegalStateException(switch (source) {
+            case ActivationSource.OnBattlefield ignored -> "Invalid permanent";
             case ActivationSource.InGraveyard ignored -> "That card is no longer in the graveyard";
             case ActivationSource.InHand ignored -> "That card is no longer in its owner's hand";
             case ActivationSource.OnStack ignored -> "That spell is no longer on the stack";
@@ -104,6 +106,9 @@ public class ActivationSources {
      */
     public Optional<ResolvedSource> find(GameData gameData, ActivationSource source) {
         return switch (source) {
+            case ActivationSource.OnBattlefield onBattlefield ->
+                    Optional.ofNullable(gameQueryService.findPermanentById(gameData, onBattlefield.permanentId()))
+                            .map(permanent -> ofPermanent(gameData, permanent));
             case ActivationSource.InGraveyard inGraveyard -> findGraveyardCard(gameData, inGraveyard);
             case ActivationSource.InHand inHand -> findHandCard(gameData, inHand);
             case ActivationSource.OnStack onStack -> findSpell(gameData, onStack);
@@ -113,6 +118,64 @@ public class ActivationSources {
             default -> throw new IllegalStateException(
                     "Abilities activated from " + source.zone() + " take their own route");
         };
+    }
+
+    /**
+     * {@code permanent} as the object its abilities are activated from: controlled by its controller, owned by its
+     * card's owner (else the player it was stolen from, else its controller), its uses counted under the permanent.
+     */
+    public ResolvedSource ofPermanent(GameData gameData, Permanent permanent) {
+        UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
+        return new ResolvedSource(new ActivationSource.OnBattlefield(permanent.getId()), permanent.getCard(),
+                permanent, null, controllerId, ownerOf(gameData, permanent, controllerId),
+                ActivationUseKey.ofPermanent(permanent.getId()), battlefieldAbilities(gameData, permanent));
+    }
+
+    /**
+     * The owner of {@code permanent} for who may activate its abilities: its card's recorded owner, else the player it
+     * was stolen from ({@link GameData#stolenCreatures}), else {@code controllerId}.
+     */
+    public static UUID ownerOf(GameData gameData, Permanent permanent, UUID controllerId) {
+        UUID ownerId = permanent.getCard().getOwnerId();
+        if (ownerId == null) {
+            ownerId = gameData.stolenCreatures.get(permanent.getId());
+        }
+        return ownerId != null ? ownerId : controllerId;
+    }
+
+    /**
+     * Returns the complete list of activated abilities currently available on a permanent: its own
+     * printed abilities (unless it has lost all abilities, and minus any it has lost individually
+     * via "loses this ability"), abilities granted by static effects,
+     * and temporary/until-next-turn abilities. The list order defines the {@code abilityIndex}
+     * used by {@code activateAbility}. Printed abilities that function only in another zone (CR 113.6b:
+     * exile, the command zone) are left out, so this list matches the ability list the client shows
+     * for a permanent. Because abilities drop out of this list, activation limits are counted by
+     * {@link ActivationUseLedger#useIndex}, not by the position here.
+     */
+    public List<ActivatedAbility> battlefieldAbilities(GameData gameData, Permanent permanent) {
+        GameQueryService.StaticBonus staticBonus = gameQueryService.computeStaticBonus(gameData, permanent);
+        List<ActivatedAbility> printed = permanent.getCard().getActivatedAbilities(Zone.BATTLEFIELD);
+        List<ActivatedAbility> abilities;
+        if (staticBonus.losesAllAbilities()
+                || gameQueryService.hasLostAllAbilities(gameData, permanent)
+                || gameQueryService.hasLostPrintedAbilities(gameData, permanent)
+                && !staticBonus.losesAllNonManaAbilities()
+                || permanent.isFaceDown()) {
+            // The permanent has lost its own abilities: only the special actions and the granted abilities remain.
+            abilities = printed.stream().filter(ActivatedAbility::isSpecialAction)
+                    .collect(Collectors.toCollection(ArrayList::new));
+        } else if (staticBonus.losesAllNonManaAbilities()) {
+            abilities = printed.stream()
+                    .filter(ability -> ability.isSpecialAction() || AbilityActivationService.isManaAbility(ability))
+                    .collect(Collectors.toCollection(ArrayList::new));
+        } else {
+            abilities = new ArrayList<>(printed);
+        }
+        abilities.addAll(staticBonus.grantedActivatedAbilities());
+        abilities.removeIf(ability -> gameData.hasLostActivatedAbility(permanent.getId(), ability));
+        abilities.addAll(gameQueryService.missingIntrinsicManaAbilities(gameData, permanent, abilities));
+        return abilities;
     }
 
     private Optional<ResolvedSource> findGraveyardCard(GameData gameData, ActivationSource.InGraveyard source) {

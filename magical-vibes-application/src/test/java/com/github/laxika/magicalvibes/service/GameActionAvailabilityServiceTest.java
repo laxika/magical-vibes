@@ -105,6 +105,8 @@ class GameActionAvailabilityServiceTest {
     @Mock private ValidTargetService validTargetService;
     @Mock private TargetLegalityService targetLegalityService;
     @Mock private com.github.laxika.magicalvibes.service.ability.AbilityActivationService abilityActivationService;
+    @Mock private com.github.laxika.magicalvibes.service.ability.ActivationLegality activationLegality;
+    @Mock private com.github.laxika.magicalvibes.service.ability.ActivationSources activationSources;
     @Mock private com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService conditionEvaluationService;
     @Mock private SecretMissionService secretMissionService;
 
@@ -154,9 +156,10 @@ class GameActionAvailabilityServiceTest {
                 castingPermissionService,
                 new com.github.laxika.magicalvibes.service.cast.PotentialManaService(
                         gameQueryService, abilityActivationService),
-                predicateEvaluationService, abilityActivationService, costHandlerRegistry);
-        // Every player may activate every ability unless a test says otherwise.
-        lenient().when(abilityActivationService.permitsActivator(any(), any(), any(), any())).thenReturn(true);
+                predicateEvaluationService, costHandlerRegistry);
+        // Every player may activate every ability unless a test says otherwise (the mocked legality refuses none).
+        org.springframework.test.util.ReflectionTestUtils.setField(svc, "activationLegality", activationLegality);
+        org.springframework.test.util.ReflectionTestUtils.setField(svc, "activationSources", activationSources);
         projectionFactory = new GameViewProjectionFactory(
                 cardViewFactory, gameLogViewFactory, permanentViewFactory,
                 stackEntryViewFactory, gameQueryService, validTargetService,
@@ -216,7 +219,7 @@ class GameActionAvailabilityServiceTest {
         @DisplayName("Each recipient's game state carries the abilities they may not activate")
         void gameStateCarriesRecipientsBarredAbilities() {
             UUID ransomId = UUID.randomUUID();
-            when(abilityActivationService.getBarredAbilityIndices(gd, player1Id))
+            when(activationLegality.getBarredAbilityIndices(gd, player1Id))
                     .thenReturn(java.util.Map.of(ransomId, List.of(0)));
 
             var messages = projectionFactory.createGameStateMessages(gd, List.of(), List.of(player1Id));
@@ -1118,8 +1121,9 @@ class GameActionAvailabilityServiceTest {
                             .withActivatableByAnyPlayer().withActivatableOnlyByOpponents());
             gd.playerBattlefields.get(player1Id).add(ransom);
             gd.playerManaPools.get(player1Id).add(com.github.laxika.magicalvibes.model.ManaColor.COLORLESS, 1);
-            when(abilityActivationService.permitsActivator(same(gd), eq(player1Id), same(ransom), any()))
-                    .thenReturn(false);
+            when(activationLegality.refusal(same(gd), eq(player1Id), any(), any()))
+                    .thenReturn(com.github.laxika.magicalvibes.model.text.GameText.plain(
+                            "Only your opponents may activate this ability"));
 
             assertThat(svc.getPotentialPayableAbilityIndices(gd, player1Id)).isEmpty();
         }

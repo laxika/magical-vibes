@@ -1362,7 +1362,7 @@ a code change. Branching on one of these interfaces is fine anywhere — it is t
 - `PermanentLockEffect` — per-permanent, duration-scoped lock facts read off a `FloatingContinuousEffect`
   whose `affectedPermanentId` is the locked permanent: `locksAttacking()` (`CombatAttackService`),
   `locksBlocking()` (`GameQueryService.findBlockDenial`), `locksActivatedAbilities()`
-  (`AbilityActivationService.validateNotBlockedByStaticAbilityLock`; mana abilities included, triggered
+  (`ActivationLegality.permanentLockRefusal`; mana abilities included, triggered
   abilities unaffected). Queried via `GameQueryService.isLockedFrom{Attacking,Blocking,ActivatingAbilities}`.
   Impl `LockTargetPermanentEffect(locksAttacking, locksBlocking, locksActivatedAbilities, duration)` —
   the resolved effect that stamps the floating lock on its target creature (Detain / "can't attack this

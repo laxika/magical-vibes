@@ -1,14 +1,8 @@
 package com.github.laxika.magicalvibes.service.ability;
 
-import com.github.laxika.magicalvibes.model.rules.ActivationHistory;
-import com.github.laxika.magicalvibes.model.rules.AttackHistory;
 import com.github.laxika.magicalvibes.service.GameActionException;
-import com.github.laxika.magicalvibes.model.effect.GrantExtraLoyaltyActivationToPlaneswalkersEffect;
 import com.github.laxika.magicalvibes.model.effect.GuardianAngelPermissionEffect;
-import com.github.laxika.magicalvibes.model.effect.OpponentsCantActivatePlaneswalkerLoyaltyAbilitiesThisTurnEffect;
-import com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
-import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.BendingType;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
@@ -47,11 +41,11 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.model.VirtualManaPool;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.ActivationRequest;
+import com.github.laxika.magicalvibes.model.ActivationSource;
 import com.github.laxika.magicalvibes.model.ActivationUseKey;
-import com.github.laxika.magicalvibes.model.effect.ActivatedAbilitiesOfMatchingPermanentsCantBeActivatedEffect;
 import com.github.laxika.magicalvibes.model.effect.ActivationCostModifierEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
@@ -64,7 +58,6 @@ import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.CraftMaterialCost;
-import com.github.laxika.magicalvibes.model.effect.DealDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.service.cost.CostContext;
 import com.github.laxika.magicalvibes.service.cost.CostHandler;
@@ -80,11 +73,7 @@ import com.github.laxika.magicalvibes.service.cost.PaidCost;
 import com.github.laxika.magicalvibes.service.cost.PayLifeCostHandler;
 import com.github.laxika.magicalvibes.model.effect.DiscardHandCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardRandomCardCost;
-import com.github.laxika.magicalvibes.model.effect.DistributeCountersAmongTargetsEffect;
-import com.github.laxika.magicalvibes.model.effect.DivisionMode;
 import com.github.laxika.magicalvibes.model.effect.DrawCardsCost;
-import com.github.laxika.magicalvibes.model.effect.EnchantedPermanentAbilityLockEffect;
-import com.github.laxika.magicalvibes.model.effect.EquipEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileArtifactsWithTotalManaValueCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.effect.ExileInstantOrSorcerySpellCost;
@@ -110,7 +99,6 @@ import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.effect.PayMulticoloredSourceManaCost;
 import com.github.laxika.magicalvibes.model.effect.PowerBasedTapCost;
-import com.github.laxika.magicalvibes.model.effect.PreventDividedDamageEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardExiledWithSourceIntoGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.PutCardsFromGraveyardOnBottomOfLibraryCost;
 import com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardIntoGraveyardCost;
@@ -125,7 +113,6 @@ import com.github.laxika.magicalvibes.model.effect.RemoveOneOrMoreCountersFromSo
 import com.github.laxika.magicalvibes.model.effect.RemoveTimeCounterFromPermanentOrSuspendedCardCost;
 import com.github.laxika.magicalvibes.model.effect.RemoveXCountersFromSourceCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
-import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.RevealChosenPlayerCost;
 import com.github.laxika.magicalvibes.model.effect.RevealHandCost;
 import com.github.laxika.magicalvibes.model.effect.RevealTwoCardsSharingColorCost;
@@ -139,9 +126,6 @@ import com.github.laxika.magicalvibes.model.effect.TapCreaturesForManaCost;
 import com.github.laxika.magicalvibes.model.effect.TapEnchantedPermanentCost;
 import com.github.laxika.magicalvibes.model.effect.TapMultiplePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.TapTwoCreaturesSharingTypeCost;
-import com.github.laxika.magicalvibes.model.effect.TargetCardGroupEffect;
-import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
-import com.github.laxika.magicalvibes.model.effect.TargetedGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.UnattachEquipmentEffect;
 import com.github.laxika.magicalvibes.model.effect.UnattachEquipmentFromSourceCost;
 import com.github.laxika.magicalvibes.model.effect.UnattachSourceEquipmentCost;
@@ -158,7 +142,6 @@ import com.github.laxika.magicalvibes.model.replacement.LandManaEvent;
 import com.github.laxika.magicalvibes.model.rules.EntryHistory;
 import com.github.laxika.magicalvibes.model.rules.SpellEvent;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
-import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.service.CardRevealService;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
@@ -174,8 +157,6 @@ import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.AnyColorManaChoiceSupport;
-import com.github.laxika.magicalvibes.service.effect.ConditionContext;
-import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.ManaProductionSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
@@ -187,14 +168,12 @@ import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.graveyard.GraveyardService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
-import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -202,8 +181,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.ThreadLocalRandom;
-import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -264,8 +241,6 @@ public class AbilityActivationService {
 
     private final PredicateEvaluationService predicateEvaluationService;
 
-    private final ConditionEvaluationService conditionEvaluationService;
-
     private final AmountEvaluationService amountEvaluationService;
 
     private final GameLogService gameLogService;
@@ -273,8 +248,6 @@ public class AbilityActivationService {
     private final CastingCostService castingCostService;
 
     private final TargetLegalityService targetLegalityService;
-
-    private final ValidTargetService validTargetService;
 
     private final ActivatedAbilityExecutionService activatedAbilityExecutionService;
 
@@ -309,10 +282,13 @@ public class AbilityActivationService {
 
     private final ManaSpendRules manaSpendRules;
 
-    /** Counts activations against restrictions on an ability's use, in every zone (CR 602.5b). */
-    private final ActivationUseLedger activationUseLedger;
-
     private final ActivationLegality activationLegality;
+
+    /** Finds a permanent's abilities and the object an activation counts its uses under. */
+    private final ActivationSources activationSources;
+
+    /** Chooses and checks the targets of a permanent's ability (CR 601.2c, 601.2d via 602.2b). */
+    private final ActivationTargets activationTargets;
 
     /** The mana types a land's basic land types make it produce before any replacement applies. */
     private static Set<ManaColor> baseLandManaColors(List<ManaColor> overriddenManaColors,
@@ -402,7 +378,7 @@ public class AbilityActivationService {
             throw new GameActionException(GameText.builder().text("Tap abilities of ")
                     .ref(FaceDownVisibility.ref(gameData, permanent)).text(" can't be activated").build());
         }
-        validateNotBlockedByStaticAbilityLock(gameData, permanent, true);
+        activationLegality.validateNotBlockedByPermanentLock(gameData, permanent, true);
         activationLegality.validateNotBlockedByAbilityLock(gameData, playerId, permanent);
 
         // The printed mana ability is still an activated ability, so activation taxes (Oppressive Rays) apply.
@@ -1117,6 +1093,27 @@ public class AbilityActivationService {
     }
 
     /**
+     * Activates the ability {@code request} names of the permanent its {@link ActivationSource.OnBattlefield} names:
+     * one the player controls, or another player's whose ability there any player may activate. A permanent's costs
+     * are chosen as it is activated, so the request names none of them.
+     */
+    public void activateAbility(GameData gameData, Player player, ActivationRequest request) {
+        if (!(request.source() instanceof ActivationSource.OnBattlefield onBattlefield)) {
+            throw new IllegalArgumentException("Not a permanent's ability: " + request.source());
+        }
+        if (!request.costPayments().isEmpty()) {
+            throw new IllegalStateException("A permanent's ability chooses its costs as it is activated");
+        }
+        Permanent source = gameQueryService.findPermanentById(gameData, onBattlefield.permanentId());
+        if (source == null) {
+            throw new IllegalStateException("Invalid permanent");
+        }
+        activateAbility(gameData, player, source, request.abilityIndex(), request.xValue(), request.targetId(),
+                request.targetZone(), request.targetIds().isEmpty() ? null : request.targetIds(),
+                request.damageAssignments());
+    }
+
+    /**
      * Activates an ability on an explicitly identified source permanent, bypassing the index lookup. Used when
      * the client names the source by ID so an "any player may activate" permanent controlled by another
      * player cannot be shadowed by the activator's own permanent at the same battlefield index.
@@ -1127,74 +1124,11 @@ public class AbilityActivationService {
     }
 
     /**
-     * Whether {@code playerId} is a player {@code ability} of {@code source} lets activate it, judged only by who may
-     * activate it ({@link ActivatedAbility#permitsActivator}); costs, timing and locks are not considered.
-     */
-    public boolean permitsActivator(GameData gameData, UUID playerId, Permanent source, ActivatedAbility ability) {
-        UUID controllerId = gameQueryService.findPermanentController(gameData, source.getId());
-        return ability.permitsActivator(playerId, controllerId, activationOwnerOf(gameData, source, controllerId),
-                enchantedPermanentControllerOf(gameData, source));
-    }
-
-    /**
-     * For each battlefield permanent, the indices of the abilities the client offers {@code playerId} (every ability
-     * of a permanent they control, and those any player may activate on the others) that they may not activate
-     * because of who may activate them: Soul Ransom to its controller, an owner-only ability to a non-owner. Permanents
-     * with none are left out.
-     */
-    public Map<UUID, List<Integer>> getBarredAbilityIndices(GameData gameData, UUID playerId) {
-        Map<UUID, List<Integer>> barred = new HashMap<>();
-        for (Map.Entry<UUID, List<Permanent>> battlefield : gameData.playerBattlefields.entrySet()) {
-            boolean own = battlefield.getKey().equals(playerId);
-            for (Permanent permanent : battlefield.getValue()) {
-                List<ActivatedAbility> abilities = getEffectiveActivatedAbilities(gameData, permanent);
-                List<Integer> indices = new ArrayList<>();
-                for (int i = 0; i < abilities.size(); i++) {
-                    ActivatedAbility ability = abilities.get(i);
-                    // Every ability of a permanent the player controls is theirs unless it narrows who may activate it.
-                    boolean offeredAndRestricted = own ? ability.hasActivatorRestriction()
-                            : ability.isActivatableByAnyPlayer();
-                    if (offeredAndRestricted && !permitsActivator(gameData, playerId, permanent, ability)) {
-                        indices.add(i);
-                    }
-                }
-                if (!indices.isEmpty()) {
-                    barred.put(permanent.getId(), List.copyOf(indices));
-                }
-            }
-        }
-        return barred;
-    }
-
-    private String activatorRestrictionViolation(GameData gameData, UUID playerId, Permanent source,
-                                                 ActivatedAbility ability) {
-        UUID controllerId = gameQueryService.findPermanentController(gameData, source.getId());
-        return ability.activatorRestrictionViolation(playerId, controllerId,
-                activationOwnerOf(gameData, source, controllerId), enchantedPermanentControllerOf(gameData, source));
-    }
-
-    /**
-     * The source's owner: its card's recorded owner, else the player it was stolen from
-     * ({@code GameData.stolenCreatures}), else its controller.
-     */
-    private static UUID activationOwnerOf(GameData gameData, Permanent source, UUID controllerId) {
-        UUID ownerId = source.getCard().getOwnerId();
-        if (ownerId == null) {
-            ownerId = gameData.stolenCreatures.get(source.getId());
-        }
-        return ownerId != null ? ownerId : controllerId;
-    }
-
-    /**
      * A prompt that begins with {@code source}, named only to a reader who may look at it, so a face-down source is
      * masked to an opponent who chooses for it and named to its controller (CR 708.5, 708.6).
      */
     private static GameText namedPrompt(GameData gameData, Permanent source, String rest) {
         return GameText.builder().ref(FaceDownVisibility.ref(gameData, source)).text(rest).build();
-    }
-
-    private UUID enchantedPermanentControllerOf(GameData gameData, Permanent source) {
-        return source.isAttached() ? gameQueryService.findPermanentController(gameData, source.getAttachedTo()) : null;
     }
 
     /**
@@ -1241,15 +1175,6 @@ public class AbilityActivationService {
         emblem.activatedAbilities().forEach(sourceCopy::addActivatedAbility);
         activateAbilityInternal(gameData, player, -1, effectiveAbilityIndex, xValue, targetId, targetZone,
                 null, null, targetIds, damageAssignments, new Permanent(sourceCopy), null);
-    }
-
-    private boolean targetsGraveyardCards(ActivatedAbility ability) {
-        return EffectResolution.targetGraveyardCards(ability.getEffects()) != null
-                || ability.getEffects().stream().anyMatch(effect ->
-                effect instanceof TargetedGraveyardCardsEffect targetCards && !targetCards.targetPlayer()
-                        || effect instanceof ReturnTargetCardsFromGraveyardToHandEffect
-                        || effect instanceof ExileCardsFromGraveyardEffect
-                        || effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD));
     }
 
     /**
@@ -2246,26 +2171,16 @@ public class AbilityActivationService {
         }
 
         if (EffectResolution.needsSpellTarget(activationEffects)) {
-            targetId = StackEntry.resolveTargetableId(gameData.stack, targetId);
-            if (targetIds != null) {
-                targetIds = targetIds.stream()
-                        .map(id -> StackEntry.resolveTargetableId(gameData.stack, id)).toList();
-            }
+            targetId = ActivationTargets.spellTargetId(gameData, targetId);
+            targetIds = ActivationTargets.spellTargetIds(gameData, targetIds);
         }
 
-        // "any target chosen at random" (Goblin Test Pilot): the target is picked uniformly among the
-        // legal targets as part of activating the ability, so players can respond knowing it (CR 601.2c);
-        // no player chooses it, so a target the activating player names is not used.
+        // A target chosen at random (Goblin Test Pilot) is no player's choice, so one the activating player names
+        // is not used.
         if ((targetIds == null || targetIds.isEmpty())
                 && activationEffects.stream().anyMatch(CardEffect::targetChosenAtRandom)) {
-            var validTargets = validTargetService.computeValidTargetsForAbility(
-                    gameData, permanent.getCard(), ability, playerId, permanentIndex, List.of(), effectiveXValue);
-            List<UUID> randomTargetPool = new ArrayList<>(validTargets.validPermanentIds());
-            randomTargetPool.addAll(validTargets.validPlayerIds());
-            if (randomTargetPool.isEmpty()) {
-                throw new IllegalStateException("No legal target");
-            }
-            targetId = randomTargetPool.get(ThreadLocalRandom.current().nextInt(randomTargetPool.size()));
+            targetId = activationTargets.randomTarget(gameData, playerId, permanent.getCard(), ability,
+                    permanentIndex, effectiveXValue);
         }
 
         TapCreaturesForManaCost tapCreaturesForManaCost = abilityEffects.stream()
@@ -2294,111 +2209,13 @@ public class AbilityActivationService {
                 tapCreaturesForManaCost == null ? null : creatureManaPaymentIds);
 
         if (ability.getOpponentChosenTargetIndex() >= 0 && !opponentTargetAlreadyChosen) {
-            if (ability.getOpponentChosenTargetIndex() == 0) {
-                if (!ability.isControllerChoosesOpponentForTarget()) {
-                    throw new IllegalStateException("The target chooser must be selected by the ability's controller");
-                }
-                var validTargetIds = validateOpponentChosenSoleTargetAnnouncement(
-                        gameData, playerId, permanent, ability, permanentIndex, effectiveXValue, targetId, targetIds);
-                List<UUID> validOpponentTargetIds = new ArrayList<>(validTargetIds.validPermanentIds());
-                validOpponentTargetIds.addAll(validTargetIds.validPlayerIds());
-
-                UUID choosingPlayerId = gameData.orderedPlayerIds.stream()
-                        .filter(opponentId -> !opponentId.equals(playerId))
-                        .findFirst()
-                        .orElse(null);
-                if (choosingPlayerId == null) {
-                    throw new IllegalStateException("No opponent can choose the target");
-                }
-
-                gameData.interaction.setPermanentChoiceContext(
-                        new PermanentChoiceContext.ActivatedAbilitySoleOpponentTarget(
-                                playerId, choosingPlayerId, permanent.getId(), effectiveIndex,
-                                effectiveXValue, targetZone));
-                if (!validTargetIds.validPlayerIds().isEmpty()) {
-                    playerInputService.beginAnyTargetChoice(gameData, choosingPlayerId,
-                            validTargetIds.validPermanentIds(), validTargetIds.validPlayerIds(),
-                            namedPrompt(gameData, permanent, " — choose the target."));
-                } else {
-                    playerInputService.beginPermanentChoice(gameData, choosingPlayerId, validOpponentTargetIds,
-                            namedPrompt(gameData, permanent, " — choose the target."));
-                }
-                mutationCoordinator.invalidateAllPlayerViews(gameData);
-                return;
-            }
-            if (targetIds != null && !targetIds.isEmpty()) {
-                throw new IllegalStateException("Choose the first target separately");
-            }
-            if (targetId == null || ability.getOpponentChosenTargetIndex() != 1
-                    || ability.getMultiTargetFilters().isEmpty()) {
-                throw new IllegalStateException("Invalid first target");
-            }
-
-            var validFirstTargets = validTargetService.computeValidTargetsForAbility(
-                    gameData, permanent.getCard(), ability, playerId, permanentIndex, List.of(), effectiveXValue);
-            if (!validFirstTargets.validPermanentIds().contains(targetId)
-                    && !validFirstTargets.validPlayerIds().contains(targetId)) {
-                throw new IllegalStateException("Invalid first target");
-            }
-
-            UUID choosingPlayerId;
-            if (ability.isControllerChoosesOpponentForTarget()) {
-                choosingPlayerId = gameData.orderedPlayerIds.stream()
-                        .filter(opponentId -> !opponentId.equals(playerId))
-                        .findFirst()
-                        .orElse(null);
-                if (choosingPlayerId == null) {
-                    throw new IllegalStateException("No opponent can choose the second target");
-                }
-            } else {
-                choosingPlayerId = gameQueryService.findPermanentController(gameData, targetId);
-                if (choosingPlayerId == null || choosingPlayerId.equals(playerId)) {
-                    throw new IllegalStateException("The first target must be controlled by an opponent");
-                }
-            }
-
-            var validSecondTargets = validTargetService.computeValidTargetsForAbility(
-                    gameData, permanent.getCard(), ability, playerId, permanentIndex,
-                    List.of(targetId), effectiveXValue);
-            List<UUID> validOpponentTargetIds = new ArrayList<>(validSecondTargets.validPermanentIds());
-            validOpponentTargetIds.addAll(validSecondTargets.validPlayerIds());
-            if (validOpponentTargetIds.isEmpty()) {
-                throw new IllegalStateException("No legal second target");
-            }
-
-            gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ActivatedAbilityOpponentTarget(
-                    playerId, choosingPlayerId, permanent.getId(), effectiveIndex, effectiveXValue, targetId, targetZone));
-            if (!validSecondTargets.validPlayerIds().isEmpty()) {
-                playerInputService.beginAnyTargetChoice(gameData, choosingPlayerId,
-                        validSecondTargets.validPermanentIds(), validSecondTargets.validPlayerIds(),
-                        namedPrompt(gameData, permanent, " — choose the second target."));
-            } else {
-                playerInputService.beginPermanentChoice(gameData, choosingPlayerId, validOpponentTargetIds,
-                        namedPrompt(gameData, permanent, " — choose the second target."));
-            }
-            mutationCoordinator.invalidateAllPlayerViews(gameData);
+            activationTargets.askOpponentForTarget(gameData, playerId, permanent, ability, permanentIndex,
+                    effectiveIndex, effectiveXValue, targetId, targetIds, targetZone);
             return;
         }
 
-        // Validate spell target for abilities that counter spells. An X set by the discarded card's mana value is not
-        // known until the discard is paid, so a "with mana value X" target is checked permissively here and again on
-        // the re-entry after the discard (Kozilek, the Great Distortion).
-        if (ability.targetsSpellOnStack(targetZone)) {
-            boolean xFromDiscard = xValue == null && abilityEffects.stream()
-                    .anyMatch(e -> e instanceof HandCardCost cost && cost.trackManaValue());
-            targetLegalityService.checkSpellTargetOnStack(
-                    gameData, targetId, ability.getTargetFilter(), playerId, permanent,
-                    xFromDiscard ? null : Integer.valueOf(effectiveXValue), null, ability.getGainLink())
-                    .ifPresent(reason -> { throw new IllegalStateException(reason); });
-        }
-
-        if (targetId != null && targetId.equals(permanent.getId())
-                && abilityEffects.stream().anyMatch(EquipEffect.class::isInstance)) {
-            if (!gameQueryService.isCreature(gameData, permanent)) {
-                throw new IllegalStateException("Target must be a creature you control");
-            }
-            throw new IllegalStateException("An Equipment can't equip itself");
-        }
+        activationTargets.validateSpellTarget(gameData, playerId, permanent, ability, targetId, targetZone, xValue,
+                effectiveXValue);
 
         ForageCost forageCost = abilityEffects.stream()
                 .filter(ForageCost.class::isInstance)
@@ -2543,7 +2360,7 @@ public class AbilityActivationService {
             }
         }
 
-        validatePreventDividedDamageAssignments(gameData, playerId, permanent, ability, activationEffects,
+        activationTargets.validatePreventionDivision(gameData, playerId, permanent, ability, activationEffects,
                 effectiveXValue, damageAssignments);
         boolean hasPaymentDerivedXValue = abilityEffects.stream()
                 .filter(CostEffect.class::isInstance)
@@ -2551,9 +2368,8 @@ public class AbilityActivationService {
                 .anyMatch(CostEffect::derivesXValueFromPayment);
         boolean derivesDamageFromEquipment = abilityEffects.stream()
                 .anyMatch(UnattachEquipmentFromSourceCost.class::isInstance);
-        validateDividedDamageAssignments(gameData, playerId, permanent, ability, activationEffects,
-                effectiveXValue, damageAssignments,
-                derivesDamageFromEquipment || hasPaymentDerivedXValue);
+        activationTargets.validateDivision(gameData, playerId, permanent, ability, activationEffects,
+                effectiveXValue, damageAssignments, derivesDamageFromEquipment || hasPaymentDerivedXValue);
 
         if (permanentChoiceCosts.isEmpty()
                 && ability.getTargetFilter() != null && ability.getEffectiveMinTargets(effectiveXValue) > 0
@@ -2567,8 +2383,7 @@ public class AbilityActivationService {
             throw new IllegalStateException("Ability requires a target");
         }
 
-        // For regular targeting abilities, validate legality before costs are paid (CR 602.2b/601.2c).
-        boolean targetsGraveyard = targetZone == Zone.GRAVEYARD && targetsGraveyardCards(ability);
+        // Targets are checked before any cost is paid (CR 601.2c via 602.2b).
         ExileArtifactsWithTotalManaValueCost exileArtifactsCost = abilityEffects.stream()
                 .filter(ExileArtifactsWithTotalManaValueCost.class::isInstance)
                 .map(ExileArtifactsWithTotalManaValueCost.class::cast)
@@ -2581,49 +2396,8 @@ public class AbilityActivationService {
                             collectExileArtifactsCostCandidates(gameData, playerId, permanent,
                                     exileArtifactsCost), exileArtifactsCost));
         }
-        boolean usesTargetCardGroups = activationEffects.stream()
-                .anyMatch(effect -> effect instanceof TargetCardGroupEffect groupedEffect
-                        && !groupedEffect.targetGroups().isEmpty());
-        boolean separateTypeSlots = activationEffects.stream()
-                .anyMatch(effect -> effect instanceof ReturnTargetCardsFromGraveyardToHandEffect returnEffect
-                        && !returnEffect.maxOnePerCardType().isEmpty());
-        if (targetsGraveyard && !usesTargetCardGroups && !separateTypeSlots && targetIds != null
-                && new java.util.HashSet<>(targetIds).size() != targetIds.size()) {
-            throw new IllegalStateException("Cannot target the same graveyard card twice");
-        }
-        if (targetsGraveyard && ability.isExactXTargets()
-                && (targetIds == null ? 0 : targetIds.size()) != targetValidationXValue) {
-            throw new IllegalStateException("Ability requires exactly X graveyard targets");
-        }
-        if (targetsGraveyard && !usesTargetCardGroups
-                && (ability.isMultiTarget() || (targetIds != null && !targetIds.isEmpty()))) {
-            targetLegalityService.validateMultiTargetGraveyardAbility(
-                    gameData, playerId, activationEffects,
-                    targetIds != null ? targetIds : List.of(), permanent.getCard().getId(), targetValidationXValue,
-                    ability.getMultiTargetConstraint(), ability.getGainLink());
-        } else if (ability.isExactXTargets()) {
-            List<UUID> exactTargets = targetIds != null && !targetIds.isEmpty() ? targetIds
-                    : targetId != null ? List.of(targetId) : List.of();
-            targetLegalityService.validateMultiTargetAbility(gameData, playerId, ability,
-                    exactTargets, permanent.getCard(), targetValidationXValue, activationEffects);
-        } else if (ability.isMultiTarget() && ability.getMaxTargets() == 1
-                && (targetIds == null || targetIds.isEmpty())) {
-            targetLegalityService.validateActivatedAbilityTargeting(
-                    gameData, playerId, ability, activationEffects, targetId, targetZone,
-                    permanent.getCard(), targetValidationXValue);
-        } else if (ability.isMultiTarget() || (ability.getMaxTargets() > 1 && targetIds != null)) {
-                targetLegalityService.validateMultiTargetAbility(gameData, playerId, ability,
-                    targetIds != null ? targetIds : List.of(), permanent.getCard(), targetValidationXValue, activationEffects);
-        } else if (targetZone == Zone.GRAVEYARD && targetIds != null && !targetIds.isEmpty()) {
-            targetLegalityService.validateMultiTargetGraveyardAbility(gameData, playerId, activationEffects,
-                    targetIds, permanent.getCard().getId(), targetValidationXValue, ability.getGainLink());
-        } else if (targetsGraveyard && targetId == null && (targetIds == null || targetIds.isEmpty())) {
-            targetLegalityService.validateMultiTargetGraveyardAbility(gameData, playerId, activationEffects,
-                    List.of(), permanent.getCard().getId(), targetValidationXValue, ability.getGainLink());
-        } else {
-            targetLegalityService.validateActivatedAbilityTargeting(
-                    gameData, playerId, ability, activationEffects, targetId, targetZone, permanent.getCard(), targetValidationXValue);
-        }
+        activationTargets.validatePermanentAbilityTargets(gameData, playerId, permanent, ability, activationEffects,
+                targetId, targetZone, targetIds, targetValidationXValue);
 
         ExileCardsFromGraveyardCost exileNFromControllerGraveyardCost = abilityEffects.stream()
                 .filter(ExileCardsFromGraveyardCost.class::isInstance)
@@ -3429,7 +3203,7 @@ public class AbilityActivationService {
         }
 
         if (hasPaymentDerivedXValue) {
-            validateDividedDamageAssignments(gameData, playerId, permanent, ability, activationEffects,
+            activationTargets.validateDivision(gameData, playerId, permanent, ability, activationEffects,
                     effectiveXValue, damageAssignments, false);
         }
 
@@ -3481,103 +3255,6 @@ public class AbilityActivationService {
                     activated.setCardsMilledAsActivationCost(List.copyOf(cardsMilledAsCost));
                 }
             }
-        }
-    }
-
-    private void validatePreventDividedDamageAssignments(GameData gameData, UUID playerId,
-                                                         Permanent sourcePermanent, ActivatedAbility ability,
-                                                         List<CardEffect> abilityEffects, int xValue,
-                                                         Map<UUID, Integer> damageAssignments) {
-        PreventDividedDamageEffect prevention = abilityEffects.stream()
-                .filter(PreventDividedDamageEffect.class::isInstance)
-                .map(PreventDividedDamageEffect.class::cast)
-                .findFirst()
-                .orElse(null);
-        if (prevention == null) {
-            return;
-        }
-
-        Map<UUID, Integer> assignments = damageAssignments == null ? Map.of() : damageAssignments;
-        int expectedAmount = amountEvaluationService.evaluate(gameData, prevention.amount(),
-                new AmountContext(playerId, sourcePermanent, null, xValue, 0));
-        int assignedAmount = assignments.values().stream().mapToInt(Integer::intValue).sum();
-        if (assignedAmount != expectedAmount) {
-            throw new IllegalStateException("Prevention assignments must sum to " + expectedAmount);
-        }
-        if (assignments.size() > expectedAmount) {
-            throw new IllegalStateException("Too many targets");
-        }
-        for (Map.Entry<UUID, Integer> assignment : assignments.entrySet()) {
-            if (assignment.getValue() == null || assignment.getValue() <= 0) {
-                throw new IllegalStateException("Each prevention assignment must be positive");
-            }
-            targetLegalityService.validateActivatedAbilityTargeting(gameData, playerId, ability, abilityEffects,
-                    assignment.getKey(), null, sourcePermanent.getCard(), xValue);
-        }
-    }
-
-    private void validateDividedDamageAssignments(GameData gameData, UUID playerId,
-                                                   Permanent sourcePermanent, ActivatedAbility ability,
-                                                   List<CardEffect> abilityEffects, int xValue,
-                                                   Map<UUID, Integer> damageAssignments,
-                                                   boolean deferAmountValidation) {
-        for (CardEffect effect : abilityEffects) {
-            if (!(effect instanceof DistributeCountersAmongTargetsEffect distribution)
-                    || distribution.mode() != DivisionMode.CHOSEN || distribution.etbAssignments()) {
-                continue;
-            }
-            Map<UUID, Integer> assignments = damageAssignments == null ? Map.of() : damageAssignments;
-            int expectedAmount = amountEvaluationService.evaluate(gameData, distribution.total(),
-                    new AmountContext(playerId, sourcePermanent, null, xValue, 0));
-            int assignedAmount = 0;
-            for (Map.Entry<UUID, Integer> assignment : assignments.entrySet()) {
-                if (assignment.getValue() == null || assignment.getValue() <= 0) {
-                    throw new IllegalStateException("Each counter assignment must be positive");
-                }
-                assignedAmount += assignment.getValue();
-                targetLegalityService.validateActivatedAbilityTargeting(gameData, playerId, ability,
-                        List.of(distribution), assignment.getKey(), null, sourcePermanent.getCard(), xValue);
-            }
-            if (!deferAmountValidation && !(assignments.isEmpty() && distribution.allowsNoTargets())
-                    && (distribution.allowsPartialDistribution()
-                    ? assignedAmount > expectedAmount : assignedAmount != expectedAmount)) {
-                throw new IllegalStateException("Counter assignments must sum to " + expectedAmount);
-            }
-        }
-        DealDividedDamageEffect dividedDamage = abilityEffects.stream()
-                .filter(DealDividedDamageEffect.class::isInstance)
-                .map(DealDividedDamageEffect.class::cast)
-                .filter(effect -> effect.mode() == DivisionMode.CHOSEN && !effect.etbAssignments())
-                .findFirst()
-                .orElse(null);
-        if (dividedDamage == null) {
-            return;
-        }
-
-        Map<UUID, Integer> assignments = damageAssignments == null ? Map.of() : damageAssignments;
-        int expectedAmount = amountEvaluationService.evaluate(gameData, dividedDamage.totalDamage(),
-                new AmountContext(playerId, sourcePermanent, null, xValue, 0));
-        int assignedAmount = assignments.values().stream().mapToInt(Integer::intValue).sum();
-        if (!deferAmountValidation && assignments.isEmpty()
-                && abilityEffects.stream().anyMatch(UnattachEquipmentFromSourceCost.class::isInstance)) {
-            throw new IllegalStateException("At least one target must be chosen");
-        }
-        if (!deferAmountValidation && assignedAmount != expectedAmount
-                && !(assignments.isEmpty()
-                && (dividedDamage.maxTargets() == 0 || (ability != null && ability.getMinTargets() == 0))
-                && !abilityEffects.stream().anyMatch(UnattachEquipmentFromSourceCost.class::isInstance))) {
-            throw new IllegalStateException("Damage assignments must sum to " + expectedAmount);
-        }
-        if (dividedDamage.maxTargets() > 0 && assignments.size() > dividedDamage.maxTargets()) {
-            throw new IllegalStateException("Too many targets");
-        }
-        for (Map.Entry<UUID, Integer> assignment : assignments.entrySet()) {
-            if (assignment.getValue() == null || assignment.getValue() <= 0) {
-                throw new IllegalStateException("Each damage assignment must be positive");
-            }
-            targetLegalityService.validateActivatedAbilityTargeting(
-                    gameData, playerId, ability, List.of(dividedDamage), assignment.getKey(), null,
-                    sourcePermanent.getCard(), xValue);
         }
     }
 
@@ -3794,19 +3471,6 @@ public class AbilityActivationService {
                 .anyMatch(candidate -> candidate.isRequiresTap() && candidate.getEffects().contains(cost));
     }
 
-    /**
-     * Whether a tapped source can still pay its own {T} cost: another cost of the same ability untaps it
-     * first (CR 601.2h lets the costs be paid in any order).
-     */
-    private boolean canUntapSourceToPayTapCost(GameData gameData, Permanent source, ActivatedAbility ability) {
-        return ability.getEffects().stream()
-                .filter(UntapMultiplePermanentsCost.class::isInstance)
-                .map(UntapMultiplePermanentsCost.class::cast)
-                .anyMatch(untap -> !untap.excludeSource() && !untap.opponentControlled()
-                        && !gameQueryService.cantBecomeUntapped(gameData, source)
-                        && predicateEvaluationService.matchesPermanentPredicate(gameData, source, untap.filter()));
-    }
-
     private void recordTappedCostPermanent(CardEffect costEffect, Permanent source, UUID chosenPermanentId) {
         if (costEffect instanceof TapMultiplePermanentsCost) {
             source.recordTappedPermanentForAbility(chosenPermanentId);
@@ -3903,7 +3567,7 @@ public class AbilityActivationService {
                         targetLegalityService.validateActivatedAbilityTargetingAfterCostSelection(
                                 gameData, player.getId(), ability, abilityEffects, targetId, targetZone,
                                 source.getCard(), costDerivedXValue);
-                        validateDividedDamageAssignments(gameData, player.getId(), source, ability,
+                        activationTargets.validateDivision(gameData, player.getId(), source, ability,
                                 abilityEffects, costDerivedXValue, damageAssignments, false);
                     }
                     recordSacrificedLandCard(gameData, handler.costEffect(), source, abilityIndex, chosen);
@@ -4108,7 +3772,7 @@ public class AbilityActivationService {
             targetLegalityService.validateActivatedAbilityTargetingAfterCostSelection(
                     gameData, playerId, ability, activationEffects, context.targetId(), context.targetZone(),
                     sourcePermanent.getCard(), costDerivedXValue);
-            validateDividedDamageAssignments(gameData, playerId, sourcePermanent, ability, activationEffects,
+            activationTargets.validateDivision(gameData, playerId, sourcePermanent, ability, activationEffects,
                     costDerivedXValue, context.damageAssignments(), false);
         }
         recordSacrificedLandCard(gameData, context.costEffect(), sourcePermanent, effectiveIndex, chosen);
@@ -4199,7 +3863,7 @@ public class AbilityActivationService {
                 .map(CostEffect.class::cast)
                 .anyMatch(CostEffect::derivesXValueFromPayment);
         if (hasPaymentDerivedXValue) {
-            validateDividedDamageAssignments(gameData, playerId, sourcePermanent, ability, abilityEffects,
+            activationTargets.validateDivision(gameData, playerId, sourcePermanent, ability, abilityEffects,
                     finalXValue, context.damageAssignments(), true);
         }
         boolean nonTargeting = !ability.isNeedsTarget() && !ability.isNeedsSpellTarget();
@@ -4380,40 +4044,11 @@ public class AbilityActivationService {
     }
 
     /**
-     * Returns the complete list of activated abilities currently available on a permanent: its own
-     * printed abilities (unless it has lost all abilities, and minus any it has lost individually
-     * via "loses this ability"), abilities granted by static effects,
-     * and temporary/until-next-turn abilities. The list order defines the {@code abilityIndex}
-     * used by {@code activateAbility}. Printed abilities that function only in another zone (CR 113.6b:
-     * exile, the command zone) are left out, so this list matches the ability list the client shows
-     * for a permanent. Because abilities drop out of this list, activation limits are counted by
-     * {@link ActivationUseLedger#useIndex}, not by the position here.
+     * The activated abilities a permanent has now, in {@code abilityIndex} order
+     * ({@link ActivationSources#battlefieldAbilities}).
      */
     public List<ActivatedAbility> getEffectiveActivatedAbilities(GameData gameData, Permanent permanent) {
-        GameQueryService.StaticBonus staticBonus = gameQueryService.computeStaticBonus(gameData, permanent);
-        List<ActivatedAbility> abilities;
-        if (staticBonus.losesAllAbilities()
-                || gameQueryService.hasLostAllAbilities(gameData, permanent)
-                || gameQueryService.hasLostPrintedAbilities(gameData, permanent)
-                && !staticBonus.losesAllNonManaAbilities()
-                || permanent.isFaceDown()) {
-            // Permanent has lost all its own abilities; only static-granted abilities remain
-            abilities = permanent.getCard().getActivatedAbilities(Zone.BATTLEFIELD).stream()
-                    .filter(ActivatedAbility::isSpecialAction)
-                    .collect(Collectors.toCollection(ArrayList::new));
-            abilities.addAll(staticBonus.grantedActivatedAbilities());
-        } else if (staticBonus.losesAllNonManaAbilities()) {
-            abilities = permanent.getCard().getActivatedAbilities(Zone.BATTLEFIELD).stream()
-                    .filter(ability -> ability.isSpecialAction() || isManaAbility(ability))
-                    .collect(Collectors.toCollection(ArrayList::new));
-            abilities.addAll(staticBonus.grantedActivatedAbilities());
-        } else {
-            abilities = new ArrayList<>(permanent.getCard().getActivatedAbilities(Zone.BATTLEFIELD));
-            abilities.addAll(staticBonus.grantedActivatedAbilities());
-        }
-        abilities.removeIf(ability -> gameData.hasLostActivatedAbility(permanent.getId(), ability));
-        abilities.addAll(gameQueryService.missingIntrinsicManaAbilities(gameData, permanent, abilities));
-        return abilities;
+        return activationSources.battlefieldAbilities(gameData, permanent);
     }
 
     private String effectiveAbilityManaCost(GameData gameData, Permanent permanent, ActivatedAbility ability) {
@@ -4540,33 +4175,13 @@ public class AbilityActivationService {
                     additionalGenericCost, false, usesCreatureManaPayment ? targetIds : null);
             if (ability.isSoleTargetChosenByOpponent()) {
                 int permanentIndex = gameData.playerBattlefields.getOrDefault(playerId, List.of()).indexOf(permanent);
-                validateOpponentChosenSoleTargetAnnouncement(gameData, playerId, permanent, ability,
+                activationTargets.validateOpponentChosenSoleTarget(gameData, playerId, permanent, ability,
                         permanentIndex, dryRunXValue, targetId, abilityTargetIds);
             }
             return true;
         } catch (IllegalStateException | IllegalArgumentException e) {
             return false;
         }
-    }
-
-    /**
-     * Checks the announcement of an ability whose only target is chosen by an opponent (Nova
-     * Pentacle, Echo Chamber): the activating player names no target of their own, and the ability
-     * can't be activated unless a legal target exists for the opponent to choose (CR 601.2c,
-     * applied to abilities by CR 602.2b). Returns the legal targets; throws when the announcement is illegal.
-     */
-    private ValidTargetsResponse validateOpponentChosenSoleTargetAnnouncement(
-            GameData gameData, UUID playerId, Permanent permanent, ActivatedAbility ability,
-            int permanentIndex, Integer xValue, UUID targetId, List<UUID> targetIds) {
-        if (targetId != null || (targetIds != null && !targetIds.isEmpty())) {
-            throw new IllegalStateException("The target is chosen by an opponent");
-        }
-        ValidTargetsResponse validTargets = validTargetService.computeValidTargetsForAbility(
-                gameData, permanent.getCard(), ability, playerId, permanentIndex, List.of(), xValue);
-        if (validTargets.validPermanentIds().isEmpty() && validTargets.validPlayerIds().isEmpty()) {
-            throw new IllegalStateException("No legal target");
-        }
-        return validTargets;
     }
 
     /**
@@ -4677,16 +4292,6 @@ public class AbilityActivationService {
         return effectiveCost;
     }
 
-    /** Printed activated abilities a permanent's card has that function only from other zones than the battlefield. */
-    private int otherZoneActivatedAbilityCount(GameData gameData, Permanent permanent) {
-        if (permanent.isFaceDown() || gameQueryService.hasLostAllAbilities(gameData, permanent)) {
-            return 0;
-        }
-        return (int) permanent.getCard().getActivatedAbilities().stream()
-                .filter(ability -> !ability.functionsIn(Zone.BATTLEFIELD))
-                .count();
-    }
-
     /**
      * Runs every state-based (target-independent) legality check for activating {@code ability},
      * throwing {@link IllegalStateException} on the first violated rule and mutating nothing.
@@ -4761,10 +4366,9 @@ public class AbilityActivationService {
                 throw new IllegalStateException("That mode has already been chosen");
             }
         }
-        String activatorViolation = activatorRestrictionViolation(gameData, playerId, permanent, ability);
-        if (activatorViolation != null) {
-            throw new IllegalStateException(activatorViolation);
-        }
+        // Who may activate it, its prohibitions, timing and limits, and the checks only a permanent meets.
+        activationLegality.validate(gameData, playerId, battlefieldSource(gameData, playerId, permanent), ability,
+                abilityIndex, xValue);
 
         if (ability.isSpecialAction()) {
             ManaCost specialActionCost = ability.getManaCost() == null
@@ -4778,8 +4382,6 @@ public class AbilityActivationService {
                             new ManaPaidFor.SpecialAction()))) {
                 throw new IllegalStateException("Not enough mana to pay for this special action");
             }
-            validateTimingRestrictions(gameData, playerId, permanent, ability);
-            validateActivationLimitPerTurn(gameData, playerId, permanent, ability, abilityIndex);
             for (CardEffect effect : abilityEffects) {
                 PermanentChoiceCostHandler handler = toPermanentChoiceCostHandler(
                         gameData, effect, permanent.getId(), xValue);
@@ -4794,91 +4396,10 @@ public class AbilityActivationService {
             return;
         }
 
-        // Sen Triplets: a player locked out this turn can't activate any ability.
-        if (gameData.hasFloatingEffectOnPlayer(playerId, SenTripletsUpkeepEffect.class)) {
-            throw new IllegalStateException("You can't activate abilities this turn");
-        }
-        if (gameData.powerUpAbilitiesCantBeActivatedThisTurn() && ability.isPowerUpAbility()) {
-            throw new IllegalStateException("Power-up abilities can't be activated this turn");
-        }
-
-        // The stand-in for an emblem isn't a permanent, so a lock on abilities of permanents (Cursed Totem, Grand
-        // Abolisher, detain) doesn't reach it (CR 109.2).
-        Permanent lockedPermanent = isOnBattlefield(gameData, permanent) ? permanent : null;
-
-        // City of Solitude, Grand Abolisher: a lock on every ability, or on abilities of this permanent's types.
-        activationLegality.validateNotBlockedByAbilityLock(gameData, playerId, lockedPermanent);
-
-        // Pithing Needle check: block non-mana activated abilities of the chosen name
-        activationLegality.validateNotBlockedByNameLock(gameData, permanent, isManaAbility(ability));
-
-        if (lockedPermanent != null) {
-            validateNotBlockedByStaticAbilityLock(gameData, permanent, isManaAbility(ability));
-        }
-
-        activationLegality.validateNotBlockedByNonManaAbilityLock(gameData, playerId, ability);
-
-        // Activation timing restrictions (e.g. "Activate only during your upkeep")
-        validateTimingRestrictions(gameData, playerId, permanent, ability);
-        validateActivationLimitPerTurn(gameData, playerId, permanent, ability, abilityIndex);
-
-        // Loyalty ability restrictions (the cost itself is paid after target legality is confirmed)
-        if (ability.getLoyaltyCost() != null) {
-            if (!ability.isSparkAbility()
-                    && gameQueryService.isPlaneswalkerLoyaltyAbilityLocked(gameData, permanent)) {
-                throw new IllegalStateException("Loyalty abilities of planeswalkers can't be activated");
-            }
-            if (ability.isSparkAbility()) {
-                validateSparkCost(gameData, playerId, ability);
-            } else {
-                validateLoyaltyCost(gameData, playerId, permanent, ability, xValue);
-            }
-        }
-
-        // Tap requirement
-        if (ability.isRequiresTap()) {
-            // Serra Bestiary / Katabatic Winds: only activated abilities with {T} in their costs are locked.
-            if (gameQueryService.isLockedFromActivatingTapAbilities(gameData, permanent)) {
-                throw new GameActionException(GameText.builder().text("Tap abilities of ")
-                        .ref(FaceDownVisibility.ref(gameData, permanent)).text(" can't be activated").build());
-            }
-            if (permanent.isTapped() && !canUntapSourceToPayTapCost(gameData, permanent, ability)) {
-                throw new IllegalStateException("Permanent is already tapped");
-            }
-            if (permanent.isTapRestrictedUnlessAttacking()) {
-                throw new IllegalStateException("Permanent can't become tapped unless it is attacking");
-            }
-            if (gameQueryService.isSummoningSickForTapCost(gameData, permanent, playerId)) {
-                throw new IllegalStateException("Creature has summoning sickness");
-            }
-        }
-
-        // Abilities that only function from another zone (cycling, channel, ...) are still activated
-        // abilities the permanent has while it is on the battlefield.
-        if (ability.isRequiresAnotherActivatedAbility()
-                && getEffectiveActivatedAbilities(gameData, permanent).size()
-                + otherZoneActivatedAbilityCount(gameData, permanent) < 2) {
-            throw new IllegalStateException("Activate only if this creature has another activated ability");
-        }
-
         for (CardEffect effect : abilityEffects) {
             if (effect instanceof PutCounterOnSourceCost cost) {
                 costHandlerRegistry.handlerFor(cost).validate(activationCostContext(gameData, playerId,
                         permanent.getCard(), permanent.getId()), cost, 0, CostObjects.NONE);
-            }
-        }
-
-        // Untap requirement ({Q}): the permanent must be tapped, and creatures obey the same
-        // summoning-sickness restriction as {T} (CR 302.6).
-        if (ability.isRequiresUntap()) {
-            if (!permanent.isTapped()) {
-                throw new IllegalStateException("Permanent is not tapped");
-            }
-            if (gameQueryService.cantBecomeUntapped(gameData, permanent)) {
-                throw new IllegalStateException("Permanent can't become untapped");
-            }
-            if (gameQueryService.isSummoningSickForTapCost(gameData, permanent, playerId)) {
-                throw new IllegalStateException("Creature has summoning sickness");
             }
         }
 
@@ -6056,442 +5577,6 @@ public class AbilityActivationService {
                 .orElseThrow(() -> new IllegalArgumentException("Invalid counter kind: " + label));
     }
 
-    private void validateTimingRestrictions(GameData gameData, UUID playerId, Permanent permanent, ActivatedAbility ability) {
-        if (ability.getTimingRestriction() != null) {
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.INSTANT_SPEED
-                    && (gameData.interaction.isAwaitingInput()
-                    || !playerId.equals(gameQueryService.getPriorityPlayerId(gameData)))) {
-                throw new IllegalStateException("This ability can only be activated as an instant with priority");
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.COVEN) {
-                if (!gameQueryService.isCovenMet(gameData, playerId)) {
-                    throw new IllegalStateException("Coven — activate only if you control three or more creatures with different powers");
-                }
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.METALCRAFT) {
-                if (!gameQueryService.isMetalcraftMet(gameData, playerId)) {
-                    throw new IllegalStateException("Metalcraft — activate only if you control three or more artifacts");
-                }
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.MORBID) {
-                if (!gameQueryService.isMorbidMet(gameData)) {
-                    throw new IllegalStateException("Morbid — activate only if a creature died this turn");
-                }
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.CAST_NONCREATURE_SPELL_THIS_TURN) {
-                if (!gameQueryService.playerCastNoncreatureSpellThisTurn(gameData, playerId)) {
-                    throw new IllegalStateException("Activate only if you've cast a noncreature spell this turn");
-                }
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.OPPONENT_CONTROLS_FLYING_CREATURE) {
-                if (!gameQueryService.anyOpponentControlsFlyingCreature(gameData, playerId)) {
-                    throw new IllegalStateException("Activate only if an opponent controls a creature with flying");
-                }
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.OPPONENT_CONTROLS_MORE_LANDS) {
-                if (!gameQueryService.anyOpponentControlsMoreLands(gameData, playerId)) {
-                    throw new IllegalStateException("Activate only if an opponent controls more lands than you");
-                }
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.OPPONENT_CONTROLS_AT_LEAST_TWO_MORE_LANDS) {
-                if (!gameQueryService.anyOpponentControlsAtLeastTwoMoreLands(gameData, playerId)) {
-                    throw new IllegalStateException(
-                            "Activate only if an opponent controls at least two more lands than you");
-                }
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.ONLY_WHILE_ATTACKING) {
-                if (!permanent.isAttacking()) {
-                    throw new IllegalStateException("Activate only if this creature is attacking");
-                }
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.ONLY_WHILE_ATTACKING_OR_BLOCKING) {
-                if (!permanent.isAttacking() && !permanent.isBlocking()) {
-                    throw new IllegalStateException("Activate only if this creature is attacking or blocking");
-                }
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.ONLY_DURING_OPPONENTS_TURN) {
-                if (playerId.equals(gameData.activePlayerId)) {
-                    throw new IllegalStateException("This ability can only be activated during an opponent's turn");
-                }
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.ONLY_DURING_OPPONENTS_TURN_BEFORE_COMBAT) {
-                if (playerId.equals(gameData.activePlayerId)) {
-                    throw new IllegalStateException("This ability can only be activated during an opponent's turn");
-                }
-                if (!gameData.currentStep.isBeforeCombat()) {
-                    throw new IllegalStateException("This ability can only be activated before combat");
-                }
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.ONLY_BEFORE_ATTACKERS_DECLARED) {
-                if (!playerId.equals(gameData.activePlayerId)) {
-                    throw new IllegalStateException("This ability can only be activated during your turn, before attackers are declared");
-                }
-                if (!gameData.currentStep.isBeforeAttackersDeclared()
-                        || gameData.combatPhasesThisTurn > 1) {
-                    throw new IllegalStateException("This ability can only be activated before attackers are declared");
-                }
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.BEFORE_ATTACKERS_DECLARED) {
-                if (!gameData.currentStep.isBeforeAttackersDeclared()
-                        || gameData.combatPhasesThisTurn > 1) {
-                    throw new IllegalStateException("This ability can only be activated before attackers are declared");
-                }
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.BEFORE_BLOCKERS_DECLARED) {
-                if (!gameData.currentStep.isBeforeBlockersDeclared()
-                        || gameData.combatPhasesThisTurn > 1) {
-                    throw new IllegalStateException("This ability can only be activated before blockers are declared");
-                }
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.BEFORE_COMBAT_DAMAGE
-                    && (!gameData.currentStep.isBeforeCombatDamage() || gameData.combatPhasesThisTurn > 1)) {
-                throw new IllegalStateException("This ability can only be activated before the combat damage step");
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.ONLY_DURING_COMBAT) {
-                if (!gameData.currentStep.isCombatPhase()) {
-                    throw new IllegalStateException("This ability can only be activated during combat");
-                }
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.ONLY_DURING_END_OF_COMBAT) {
-                if (gameData.currentStep != TurnStep.END_OF_COMBAT) {
-                    throw new IllegalStateException("This ability can only be activated during the end of combat step");
-                }
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.ONLY_BEFORE_END_OF_COMBAT) {
-                if (!gameData.currentStep.isBeforeEndOfCombat()) {
-                    throw new IllegalStateException("This ability can only be activated before the end of combat step");
-                }
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.ONLY_DURING_DECLARE_ATTACKERS_IF_ATTACKED) {
-                if (gameData.currentStep != TurnStep.DECLARE_ATTACKERS) {
-                    throw new IllegalStateException("This ability can only be activated during the declare attackers step");
-                }
-                if (!gameQueryService.isPlayerBeingAttackedByDeclaredAttacker(gameData, playerId)
-                        && !gameData.playersAttackedThisCombat.contains(playerId)) {
-                    throw new IllegalStateException("This ability can only be activated if you've been attacked this step");
-                }
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.ONLY_DURING_COMBAT_AFTER_BLOCKERS_DECLARED
-                    && gameData.currentStep != TurnStep.DECLARE_BLOCKERS
-                    && gameData.currentStep != TurnStep.COMBAT_DAMAGE
-                    && gameData.currentStep != TurnStep.END_OF_COMBAT) {
-                throw new IllegalStateException("This ability can only be activated during combat after declare blockers");
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.ONLY_DURING_DECLARE_BLOCKERS) {
-                if (gameData.currentStep != TurnStep.DECLARE_BLOCKERS) {
-                    throw new IllegalStateException("This ability can only be activated during the declare blockers step");
-                }
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.ONLY_DURING_DECLARE_BLOCKERS_IF_BLOCKED) {
-                if (gameData.currentStep != TurnStep.DECLARE_BLOCKERS) {
-                    throw new IllegalStateException("This ability can only be activated during the declare blockers step");
-                }
-                if (!gameQueryService.isBlockedByAnyCreature(gameData, permanent)) {
-                    throw new IllegalStateException("This ability can only be activated if a creature is blocking this creature");
-                }
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.ONLY_WHILE_CREATURE) {
-                if (!gameQueryService.isCreature(gameData, permanent)) {
-                    throw new IllegalStateException("This ability can only be activated while this permanent is a creature");
-                }
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.ONLY_WHILE_ANIMATED_BY_ITS_OWN_ABILITY) {
-                if (!gameQueryService.isCreature(gameData, permanent)) {
-                    throw new IllegalStateException("This ability can only be activated while this permanent is a creature");
-                }
-                boolean animatedByOwnAbility;
-                synchronized (gameData.floatingEffects) {
-                    animatedByOwnAbility = gameData.floatingEffects.stream().anyMatch(fe ->
-                            fe.effect() instanceof com.github.laxika.magicalvibes.model.effect.SetBasePowerToughnessEffect
-                                    && permanent.getId().equals(fe.sourcePermanentId())
-                                    && permanent.getId().equals(fe.affectedPermanentId()));
-                }
-                if (!animatedByOwnAbility) {
-                    throw new IllegalStateException(
-                            "This ability can only be activated while this permanent is a creature because of its own ability");
-                }
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.ONLY_DURING_YOUR_TURN) {
-                if (!playerId.equals(gameData.activePlayerId)) {
-                    throw new IllegalStateException("This ability can only be activated during your turn");
-                }
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.ONLY_DURING_YOUR_TURN_BEFORE_END_STEP) {
-                if (!playerId.equals(gameData.activePlayerId)
-                        || !gameData.currentStep.isBeforeEndStep()) {
-                    throw new IllegalStateException("This ability can only be activated during your turn before the end step");
-                }
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.ONLY_DURING_YOUR_UPKEEP) {
-                if (!playerId.equals(gameData.activePlayerId)) {
-                    throw new IllegalStateException("This ability can only be activated during your upkeep");
-                }
-                if (gameData.currentStep != TurnStep.UPKEEP) {
-                    throw new IllegalStateException("This ability can only be activated during your upkeep");
-                }
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.ONLY_DURING_ANY_UPKEEP) {
-                if (gameData.currentStep != TurnStep.UPKEEP) {
-                    throw new IllegalStateException("This ability can only be activated during an upkeep step");
-                }
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.ONLY_DURING_YOUR_DRAW_STEP) {
-                if (!playerId.equals(gameData.activePlayerId) || gameData.currentStep != TurnStep.DRAW) {
-                    throw new IllegalStateException("This ability can only be activated during your draw step");
-                }
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.ONLY_DURING_OPPONENTS_UPKEEP) {
-                if (gameData.currentStep != TurnStep.UPKEEP || playerId.equals(gameData.activePlayerId)) {
-                    throw new IllegalStateException("This ability can only be activated during an opponent's upkeep");
-                }
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.POWER_4_OR_GREATER) {
-                int effectivePower = gameQueryService.getEffectivePower(gameData, permanent);
-                if (effectivePower < 4) {
-                    throw new IllegalStateException("Activate only if this creature's power is 4 or greater");
-                }
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.RAID) {
-                if (!AttackHistory.attacked(gameData.turnHistory(), playerId)) {
-                    throw new IllegalStateException("Raid — activate only if you attacked this turn");
-                }
-            }
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.SORCERY_SPEED
-                    && !gameQueryService.canActivateAbilityAtInstantSpeed(gameData, playerId, ability)) {
-                if (!playerId.equals(gameData.activePlayerId)) {
-                    throw new IllegalStateException("This ability can only be activated at sorcery speed");
-                }
-                if (gameData.currentStep != TurnStep.PRECOMBAT_MAIN && gameData.currentStep != TurnStep.POSTCOMBAT_MAIN) {
-                    throw new IllegalStateException("This ability can only be activated at sorcery speed during your main phase");
-                }
-                if (!gameData.stack.isEmpty()) {
-                    throw new IllegalStateException("This ability can only be activated at sorcery speed when the stack is empty");
-                }
-            }
-        }
-
-        // Subtype count restriction (e.g. "Activate only if you control five or more Vampires")
-        if (ability.getRequiredControlledSubtype() != null) {
-            int count = gameQueryService.countControlledSubtypePermanents(gameData, playerId, ability.getRequiredControlledSubtype());
-            if (count < ability.getRequiredControlledSubtypeCount()) {
-                throw new IllegalStateException("Activate only if you control " + ability.getRequiredControlledSubtypeCount()
-                        + " or more " + ability.getRequiredControlledSubtype().name() + "s");
-            }
-        }
-
-        // Source-counter restriction (e.g. Edifice of Authority's "Activate only if there are three
-        // or more brick counters on this artifact").
-        if (ability.getRequiredSourceCounterType() != null
-                && permanent.getCounterCount(ability.getRequiredSourceCounterType()) < ability.getRequiredSourceCounterCount()) {
-            throw new GameActionException(GameText.builder()
-                    .text("Activate only if there are " + ability.getRequiredSourceCounterCount()
-                            + " or more " + ability.getRequiredSourceCounterType().name().toLowerCase() + " counters on ")
-                    .ref(FaceDownVisibility.ref(gameData, permanent)).build());
-        }
-
-        // Predicate-count restriction (e.g. Leechridden Swamp's "Activate only if you control two or more black permanents")
-        validateRequiredControlledPermanents(gameData, playerId, ability);
-
-        // Graveyard-card-count restriction (e.g. Gate to the Afterlife's "Activate only if there are
-        // six or more creature cards in your graveyard"). Counts non-token cards in the controller's graveyard.
-        if (ability.getRequiredGraveyardCardPredicate() != null) {
-            List<Card> graveyard = gameData.playerGraveyards.get(playerId);
-            int count = 0;
-            if (graveyard != null) {
-                for (Card card : graveyard) {
-                    if (!card.isToken()
-                            && predicateEvaluationService.matchesCardPredicate(
-                            card, ability.getRequiredGraveyardCardPredicate(), null, gameData, playerId)) {
-                        count++;
-                    }
-                }
-            }
-            if (count < ability.getRequiredGraveyardCardCount()) {
-                throw new IllegalStateException("Activate only if there are " + ability.getRequiredGraveyardCardCount()
-                        + " or more " + ability.getRequiredGraveyardCardDescription());
-            }
-        }
-
-        // Compound activation condition (e.g. "Activate only if you control a Desert or there is a
-        // Desert card in your graveyard"). Prefer typed helpers above when they alone express the gate.
-        if (ability.getActivationCondition() != null) {
-            if (!conditionEvaluationService.isMet(gameData, ability.getActivationCondition(),
-                    ConditionContext.forPermanent(permanent, playerId))) {
-                String message = ability.getActivationConditionDescription();
-                throw new IllegalStateException(message != null ? message : "Activation condition not met");
-            }
-        }
-
-        validateHandSizeRestrictions(gameData, playerId, ability);
-    }
-
-    /**
-     * Enforces hand-size activation gates common to battlefield and graveyard abilities: a minimum
-     * (e.g. Resonating Lute's "seven or more cards in your hand") and/or a maximum (e.g. Dread
-     * Wanderer's "one or fewer cards in hand").
-     */
-    private void validateHandSizeRestrictions(GameData gameData, UUID playerId, ActivatedAbility ability) {
-        if (ability.getMinCardsInHandToActivate() <= 0 && ability.getMaxCardsInHandToActivate() == null) {
-            return;
-        }
-        List<Card> hand = gameData.playerHands.get(playerId);
-        int handSize = hand != null ? hand.size() : 0;
-        if (ability.getMinCardsInHandToActivate() > 0 && handSize < ability.getMinCardsInHandToActivate()) {
-            throw new IllegalStateException("Activate only if you have " + ability.getMinCardsInHandToActivate()
-                    + " or more cards in your hand");
-        }
-        if (ability.getMaxCardsInHandToActivate() != null && handSize > ability.getMaxCardsInHandToActivate()) {
-            throw new IllegalStateException("Activate only if you have " + ability.getMaxCardsInHandToActivate()
-                    + " or fewer cards in your hand");
-        }
-    }
-
-    private void validateRequiredControlledPermanents(GameData gameData, UUID playerId, ActivatedAbility ability) {
-        if (ability.getRequiredControlledPermanentPredicate() != null) {
-            int count = gameQueryService.countControlledPermanentsMatching(
-                    gameData, playerId, ability.getRequiredControlledPermanentPredicate());
-            if (count < ability.getRequiredControlledPermanentCount()) {
-                throw new IllegalStateException("Activate only if you control " + ability.getRequiredControlledPermanentCount()
-                        + " or more " + ability.getRequiredControlledPermanentDescription());
-            }
-        }
-    }
-
-    /**
-     * Refuses activating {@code ability} of {@code card}, a card in a graveyard, in exile or in the command zone, at a
-     * time or in a game state its restrictions don't allow (CR 602.5d): its timing, the cards in hand and permanents it
-     * asks for, raid, and its activation condition, judged for the card.
-     */
-    void validateCardTimingRestrictions(GameData gameData, UUID playerId, ActivatedAbility ability, Card card) {
-        validateHandSizeRestrictions(gameData, playerId, ability);
-        validateRequiredControlledPermanents(gameData, playerId, ability);
-        if (ability.getTimingRestriction() == ActivationTimingRestriction.ONLY_DURING_YOUR_TURN
-                && !playerId.equals(gameData.activePlayerId)) {
-            throw new IllegalStateException("This ability can only be activated during your turn");
-        }
-        if (ability.getTimingRestriction() == ActivationTimingRestriction.SORCERY_SPEED
-                && !gameQueryService.canActivateAbilityAtInstantSpeed(gameData, playerId, ability)) {
-            if (!playerId.equals(gameData.activePlayerId)) {
-                throw new IllegalStateException("This ability can only be activated at sorcery speed");
-            }
-            if (gameData.currentStep != TurnStep.PRECOMBAT_MAIN && gameData.currentStep != TurnStep.POSTCOMBAT_MAIN) {
-                throw new IllegalStateException("This ability can only be activated at sorcery speed during your main phase");
-            }
-            if (!gameData.stack.isEmpty()) {
-                throw new IllegalStateException("This ability can only be activated when the stack is empty");
-            }
-        }
-        if (ability.getTimingRestriction() == ActivationTimingRestriction.RAID) {
-            if (!AttackHistory.attacked(gameData.turnHistory(), playerId)) {
-                throw new IllegalStateException("Raid — activate only if you attacked this turn");
-            }
-        }
-        if (ability.getTimingRestriction() == ActivationTimingRestriction.ONLY_DURING_YOUR_UPKEEP) {
-            if (!playerId.equals(gameData.activePlayerId) || gameData.currentStep != TurnStep.UPKEEP) {
-                throw new IllegalStateException("This ability can only be activated during your upkeep");
-            }
-        }
-        if (ability.getTimingRestriction() == ActivationTimingRestriction.ONLY_DURING_ANY_UPKEEP) {
-            if (gameData.currentStep != TurnStep.UPKEEP) {
-                throw new IllegalStateException("This ability can only be activated during an upkeep step");
-            }
-        }
-        if (ability.getTimingRestriction() == ActivationTimingRestriction.ONLY_DURING_OPPONENTS_UPKEEP) {
-            if (gameData.currentStep != TurnStep.UPKEEP || playerId.equals(gameData.activePlayerId)) {
-                throw new IllegalStateException("This ability can only be activated during an opponent's upkeep");
-            }
-        }
-        // Gates that need the source card (Ashen Ghoul's CardsAboveSelfInGraveyard, Greater Gargadon's
-        // SourceCardSuspended). Battlefield gates use ConditionContext.forPermanent.
-        if (ability.getActivationCondition() != null
-                && !conditionEvaluationService.isMet(gameData, ability.getActivationCondition(),
-                        ConditionContext.forCard(card, playerId))) {
-            String message = ability.getActivationConditionDescription();
-            throw new IllegalStateException(message != null ? message : "Activation condition not met");
-        }
-    }
-
-    /**
-     * Validates all loyalty-ability activation rules without paying anything, returning the
-     * (possibly negative) loyalty delta the activation will apply.
-     */
-    private int validateLoyaltyCost(GameData gameData, UUID playerId, Permanent permanent, ActivatedAbility ability, int effectiveXValue) {
-        if (gameData.hasFloatingEffectOnPlayer(playerId,
-                OpponentsCantActivatePlaneswalkerLoyaltyAbilitiesThisTurnEffect.class)) {
-            throw new IllegalStateException(
-                    "You can't activate planeswalkers' loyalty abilities this turn");
-        }
-        if (!gameQueryService.allowsInstantSpeedLoyaltyActivation(gameData, permanent)) {
-            if (!playerId.equals(gameData.activePlayerId)) {
-                throw new IllegalStateException("Loyalty abilities can only be activated on your turn");
-            }
-            if (gameData.currentStep != TurnStep.PRECOMBAT_MAIN && gameData.currentStep != TurnStep.POSTCOMBAT_MAIN) {
-                throw new IllegalStateException("Loyalty abilities can only be activated during a main phase");
-            }
-            if (!gameData.stack.isEmpty()) {
-                throw new IllegalStateException("Loyalty abilities can only be activated when the stack is empty");
-            }
-        }
-        // Once per turn (twice with AllowExtraLoyaltyActivationEffect, e.g. Oath of Teferi, or floated on the player
-        // for this turn, e.g. Urza Assembles the Titans), plus any one-shot extra activations granted to this
-        // planeswalker this turn (The Chain Veil).
-        boolean twiceThisTurn = gameQueryService.hasExtraLoyaltyActivation(gameData, playerId);
-        int maxActivations = (twiceThisTurn ? 2 : 1)
-                + gameData.extraLoyaltyActivationsThisTurn(permanent.getId())
-                + gameData.floatingEffectsOnPlayer(playerId,
-                GrantExtraLoyaltyActivationToPlaneswalkersEffect.class).size();
-        if (permanent.getLoyaltyActivationsThisTurn() >= maxActivations) {
-            throw new IllegalStateException("Only one loyalty ability per planeswalker per turn");
-        }
-
-        int loyaltyCost;
-        if (ability.isVariableLoyaltyCost()) {
-            // Variable loyalty cost (-X): player chooses X via xValue, cost is -X
-            if (effectiveXValue < 0) {
-                throw new IllegalStateException("X value cannot be negative");
-            }
-            loyaltyCost = -effectiveXValue;
-        } else {
-            loyaltyCost = ability.getLoyaltyCost();
-        }
-        loyaltyCost += castingCostService.getLoyaltyAbilityCostIncrease(
-                gameData, playerId, permanent, ability);
-        // For negative costs, check the resource used by this ability after all cost modifications.
-        if (loyaltyCost < 0) {
-            int available = ability.isToughnessAsLoyalty()
-                    ? gameQueryService.getEffectiveToughness(gameData, permanent)
-                    : permanent.getCounterCount(CounterType.LOYALTY);
-            if (available < Math.abs(loyaltyCost)) {
-                throw new IllegalStateException(ability.isToughnessAsLoyalty()
-                        ? "Not enough toughness"
-                        : "Not enough loyalty counters");
-            }
-        }
-        return loyaltyCost;
-    }
-
-    private void validateSparkCost(GameData gameData, UUID playerId, ActivatedAbility ability) {
-        if (ActivationHistory.activatedBy(gameData.turnHistory(), playerId,
-                ActivationHistory.ability(ActivatedAbility::isSparkAbility))) {
-            throw new IllegalStateException("Only one spark ability may be activated per turn");
-        }
-        if (!playerId.equals(gameData.activePlayerId)
-                || (gameData.currentStep != TurnStep.PRECOMBAT_MAIN
-                && gameData.currentStep != TurnStep.POSTCOMBAT_MAIN)
-                || !gameData.stack.isEmpty()) {
-            throw new IllegalStateException("Spark abilities can only be activated as a sorcery");
-        }
-        int sparkCost = ability.getLoyaltyCost();
-        int sparkCounters = gameData.playerSparkCounters.getOrDefault(playerId, 0);
-        if (sparkCost < 0 && sparkCounters < Math.abs(sparkCost)) {
-            throw new IllegalStateException("Not enough spark counters");
-        }
-        // A cost that puts counters on a player who can't get counters can't be paid (Suncleanser's ruling).
-        if (sparkCost > 0 && gameQueryService.playerCantGetCounters(gameData, playerId)) {
-            throw new IllegalStateException("You can't get counters");
-        }
-    }
-
     /**
      * The life a {@link PayLifeCost} asks of the activating player: read against that player, the source permanent
      * ("pay 3 life for each velocity counter on this enchantment"; null for a card in a graveyard or hand) and the
@@ -6517,7 +5602,7 @@ public class AbilityActivationService {
     }
 
     private void payLoyaltyCost(GameData gameData, UUID playerId, Permanent permanent, ActivatedAbility ability, int effectiveXValue) {
-        int loyaltyCost = validateLoyaltyCost(gameData, playerId, permanent, ability, effectiveXValue);
+        int loyaltyCost = activationLegality.loyaltyCostChange(gameData, playerId, permanent, ability, effectiveXValue);
         gameData.activationLoyaltyCountersRemoved =
                 !ability.isToughnessAsLoyalty() && loyaltyCost < 0 ? -loyaltyCost : 0;
         if (ability.isToughnessAsLoyalty()) {
@@ -6542,7 +5627,7 @@ public class AbilityActivationService {
     }
 
     private void paySparkCost(GameData gameData, UUID playerId, ActivatedAbility ability) {
-        validateSparkCost(gameData, playerId, ability);
+        activationLegality.validateSparkCost(gameData, playerId, ability);
         int sparkCost = ability.getLoyaltyCost();
         // A positive cost puts spark counters, so counter-placement replacements apply, as to a loyalty cost.
         int change = sparkCost > 0
@@ -7331,27 +6416,25 @@ public class AbilityActivationService {
     }
 
     /**
-     * Refuses activating {@code ability} of a permanent, or of the stand-in for an emblem, once a restriction on its
-     * use is reached (CR 602.5b), and refuses an ability the permanent lost.
+     * {@code permanent} as the object its ability is activated from. The stand-in an emblem's activation builds isn't
+     * a permanent (CR 109.2), so it meets none of the checks only a permanent meets and is counted under its emblem; a
+     * permanent that left the battlefield paying the cost is still counted as itself.
      */
-    private void validateActivationLimitPerTurn(GameData gameData, UUID playerId, Permanent permanent, ActivatedAbility ability, int abilityIndex) {
-        if (gameData.hasLostActivatedAbility(permanent.getId(), ability)) {
-            throw new IllegalStateException("This permanent has lost that ability");
+    private ActivationSources.ResolvedSource battlefieldSource(GameData gameData, UUID playerId, Permanent permanent) {
+        if (isOnBattlefield(gameData, permanent)) {
+            return activationSources.ofPermanent(gameData, permanent);
         }
-        activationUseLedger.validate(gameData, playerId, useKeyOf(gameData, permanent), ability,
-                () -> useIndexOf(gameData, permanent, ability, abilityIndex),
-                new AmountContext(playerId, permanent, null, 0, 0));
+        return new ActivationSources.ResolvedSource(new ActivationSource.OnBattlefield(permanent.getId()),
+                permanent.getCard(), null, null, playerId, ActivationSources.ownerOf(gameData, permanent, playerId),
+                standInUseKey(gameData, permanent), getEffectiveActivatedAbilities(gameData, permanent));
     }
 
     /**
-     * The object whose activations a restriction on {@code permanent}'s abilities counts: the permanent, or for the
-     * stand-in an emblem's activation builds the emblem, keyed by its source card and timestamp. A permanent that left
-     * the battlefield paying the cost is still itself. Interim until emblems are activated without a stand-in.
+     * The object whose activations a restriction on the abilities of {@code permanent}, a stand-in or a permanent that
+     * left the battlefield, counts: an emblem's, keyed by its source card and timestamp, or the permanent. Interim
+     * until emblems are activated without a stand-in.
      */
-    private ActivationUseKey useKeyOf(GameData gameData, Permanent permanent) {
-        if (isOnBattlefield(gameData, permanent)) {
-            return ActivationUseKey.ofPermanent(permanent.getId());
-        }
+    private static ActivationUseKey standInUseKey(GameData gameData, Permanent permanent) {
         Card card = permanent.getCard();
         List<ActivatedAbility> abilities = card.getActivatedAbilities(Zone.BATTLEFIELD);
         return gameData.emblems.stream()
@@ -7363,23 +6446,6 @@ public class AbilityActivationService {
                 .orElseGet(() -> ActivationUseKey.ofPermanent(permanent.getId()));
     }
 
-    /**
-     * The index {@code ability} of {@code permanent} is counted under ({@link ActivationUseLedger#useIndex}): a printed
-     * ability by its position among the card's printed battlefield abilities (the index {@code ActivationCount}
-     * names).
-     */
-    private int useIndexOf(GameData gameData, Permanent permanent, ActivatedAbility ability, int abilityIndex) {
-        Supplier<List<ActivatedAbility>> listed = () -> getEffectiveActivatedAbilities(gameData, permanent);
-        ActivationUseKey key = useKeyOf(gameData, permanent);
-        if (key.isPermanent()) {
-            return activationUseLedger.useIndex(gameData, permanent.getId(),
-                    permanent.getCard().getActivatedAbilities(Zone.BATTLEFIELD), permanent.isTransformed(), listed,
-                    ability, abilityIndex);
-        }
-        return activationUseLedger.useIndex(gameData, key.objectId(),
-                permanent.getCard().getActivatedAbilities(Zone.BATTLEFIELD), false, listed, ability, abilityIndex);
-    }
-
     private void recordAbilityActivationUse(GameData gameData, Permanent permanent, int abilityIndex,
                                             ActivatedAbility ability, int xValue) {
         if (gameData.pendingAbilityActivation != null
@@ -7388,8 +6454,9 @@ public class AbilityActivationService {
             gameData.pendingAbilityActivation = null;
         }
 
-        activationUseLedger.record(gameData, useKeyOf(gameData, permanent), ability,
-                useIndexOf(gameData, permanent, ability, abilityIndex));
+        UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
+        activationLegality.recordUse(gameData, battlefieldSource(gameData, controllerId, permanent), ability,
+                abilityIndex);
 
         if (ability.isModalModesMustBeUnused()) {
             ChooseOneEffect modal = ability.modalEffectAtActivation();
@@ -7402,41 +6469,6 @@ public class AbilityActivationService {
     private static boolean isOnBattlefield(GameData gameData, Permanent permanent) {
         return gameData.playerBattlefields.values().stream()
                 .anyMatch(battlefield -> battlefield.contains(permanent));
-    }
-
-    private void validateNotBlockedByStaticAbilityLock(GameData gameData, Permanent permanent,
-                                                       boolean manaAbility) {
-        if (gameQueryService.hasAuraWithEffect(gameData, permanent,
-                effect -> effect instanceof EnchantedPermanentAbilityLockEffect lock
-                        && (lock.blocksManaAbilities() || !manaAbility))) {
-            throw new GameActionException(GameText.builder().text("Activated abilities of ")
-                    .ref(FaceDownVisibility.ref(gameData, permanent))
-                    .text(" can't be activated (enchanted permanent lock)").build());
-        }
-        // Detain / Edifice of Authority: a floating lock forbids activating this permanent's
-        // activated abilities (mana abilities included; triggered abilities are unaffected).
-        if (gameQueryService.isLockedFromActivatingAbilities(gameData, permanent.getId())) {
-            throw new GameActionException(GameText.builder().text("Activated abilities of ")
-                    .ref(FaceDownVisibility.ref(gameData, permanent)).text(" can't be activated (detained)").build());
-        }
-        for (GameQueryService.ActiveStaticEffect<ActivatedAbilitiesOfMatchingPermanentsCantBeActivatedEffect> active
-                : gameQueryService.activeStaticEffects(gameData,
-                ActivatedAbilitiesOfMatchingPermanentsCantBeActivatedEffect.class)) {
-            ActivatedAbilitiesOfMatchingPermanentsCantBeActivatedEffect lock = active.effect();
-            Permanent p = active.source();
-            if (lock.blocksManaAbilities() || !manaAbility) {
-                FilterContext filterContext = FilterContext.of(gameData)
-                        .withSourceCardId(p.getCard().getId())
-                        .withSourceControllerId(active.controllerId())
-                        .withSourcePermanentId(p.getId());
-                if (predicateEvaluationService.matchesPermanentPredicate(
-                        permanent, lock.predicate(), filterContext)) {
-                    throw new GameActionException(GameText.builder().text("Activated abilities of ")
-                            .ref(FaceDownVisibility.ref(gameData, permanent)).text(" can't be activated (")
-                            .ref(FaceDownVisibility.ref(gameData, p)).text(")").build());
-                }
-            }
-        }
     }
 
     /**

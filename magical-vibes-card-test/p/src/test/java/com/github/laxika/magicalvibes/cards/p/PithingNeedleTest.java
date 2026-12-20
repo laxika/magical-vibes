@@ -348,6 +348,23 @@ class PithingNeedleTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
     }
 
+    @Test
+    @DisplayName("An ability of the named card isn't offered as one its controller can pay for")
+    void blockedAbilityIsNotOfferedAsPayable() {
+        Permanent cinderbones = addCreatureReady(player2, new Cinderbones());
+        harness.addMana(player2, ManaColor.BLACK, 2);
+        harness.ensurePriority(player2);
+        assertThat(harness.getGameActionAvailabilityService()
+                .getPotentialPayableAbilityIndices(gd, player2.getId()))
+                .containsKey(cinderbones.getId());
+
+        addReadyPithingNeedle(player1, "Cinderbones");
+
+        assertThat(harness.getGameActionAvailabilityService()
+                .getPotentialPayableAbilityIndices(gd, player2.getId()))
+                .doesNotContainKey(cinderbones.getId());
+    }
+
     private Permanent addReadyPithingNeedle(Player player, String chosenName) {
         Permanent perm = harness.addToBattlefieldAndReturn(player, new PithingNeedle());
         perm.setChosenName(chosenName);

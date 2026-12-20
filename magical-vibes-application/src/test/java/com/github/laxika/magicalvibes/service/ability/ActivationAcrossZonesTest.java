@@ -140,6 +140,23 @@ class ActivationAcrossZonesTest extends BaseCardTest {
     class Graveyard {
 
         @Test
+        @DisplayName("An ability activated only during an opponent's turn is refused during your turn")
+        void opponentsTurnOnlyAbilityRefusedOnYourTurn() {
+            harness.setGraveyard(player1, List.of(graveyardAbilityCard("Test Night Haunt",
+                    new ActivatedAbility(false, null, List.of(new GainLifeEffect(2)),
+                            "{0}: You gain 2 life. Activate only during an opponent's turn.",
+                            ActivationTimingRestriction.ONLY_DURING_OPPONENTS_TURN))));
+            harness.forceActivePlayer(player1);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+
+            assertThatThrownBy(() -> harness.activateGraveyardAbility(player1, 0))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("opponent's turn");
+            assertThat(gd.stack).isEmpty();
+            assertThat(life()).isEqualTo(20);
+        }
+
+        @Test
         @DisplayName("An ability activated only once each turn is refused the second time that turn")
         void onceEachTurnRefusedSecondTime() {
             harness.setGraveyard(player1, List.of(onceEachTurnCard(AbilityZones.GRAVEYARD)));
@@ -377,6 +394,28 @@ class ActivationAcrossZonesTest extends BaseCardTest {
     class Exile {
 
         @Test
+        @DisplayName("An ability with metalcraft of a card in exile is refused without three artifacts")
+        void metalcraftAbilityRefusedWithoutThreeArtifacts() {
+            Card card = new Card();
+            card.setName("Test Exiled Smith");
+            card.setType(CardType.CREATURE);
+            card.setManaCost("{1}");
+            card.setColor(CardColor.RED);
+            card.setPower(1);
+            card.setToughness(1);
+            card.addActivatedAbility(AbilityZones.EXILE, new ActivatedAbility(false, null,
+                    List.of(new GainLifeEffect(2)),
+                    "{0}: You gain 2 life. Activate only if you control three or more artifacts.",
+                    ActivationTimingRestriction.METALCRAFT));
+            gd.addToExile(player1.getId(), card);
+
+            assertThatThrownBy(() -> harness.activateExiledAbility(player1, card.getId()))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Metalcraft");
+            assertThat(gd.stack).isEmpty();
+        }
+
+        @Test
         @DisplayName("An ability of a card in exile activated only once each turn is refused the second time")
         void onceEachTurnRefusedSecondTime() {
             Card card = limitedCard(AbilityZones.EXILE, ability -> ability.withMaxActivationsPerTurn(1),
@@ -483,6 +522,42 @@ class ActivationAcrossZonesTest extends BaseCardTest {
                     List.of(new GainLifeEffect(2)), "{0}: You gain 2 life. Activate only once each turn.", 1)
                     .withSourceStaysInHand());
             return card;
+        }
+
+        /** A card with the hand ability "Reveal this card: You gain 2 life." restricted by {@code restrict}. */
+        private Card restrictedHandCard(java.util.function.UnaryOperator<ActivatedAbility> restrict) {
+            Card card = new Card();
+            card.setName("Test Hidden Relic");
+            card.setType(CardType.SORCERY);
+            card.setManaCost("{1}");
+            card.addActivatedAbility(AbilityZones.HAND, restrict.apply(new ActivatedAbility(false, null,
+                    List.of(new GainLifeEffect(2)), "Reveal this card: You gain 2 life.")
+                    .withRevealsSourceFromHand()));
+            return card;
+        }
+
+        @Test
+        @DisplayName("An ability activated only with one or fewer cards in hand is refused with more")
+        void handSizeRestrictionRefusesFullerHand() {
+            harness.setHand(player1, List.of(restrictedHandCard(ability -> ability.withMaxCardsInHand(1)),
+                    sorceryCard("Test Spare Ritual")));
+
+            assertThatThrownBy(() -> harness.activateHandAbility(player1, 0, null))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("or fewer cards in your hand");
+            assertThat(gd.stack).isEmpty();
+        }
+
+        @Test
+        @DisplayName("An ability activated only if an opponent lost life this turn is refused before one has")
+        void activationConditionRefusedUntilMet() {
+            harness.setHand(player1, List.of(restrictedHandCard(ability -> ability.withActivationCondition(
+                    new OpponentLostLifeThisTurn(1), "Activate only if an opponent lost life this turn."))));
+
+            assertThatThrownBy(() -> harness.activateHandAbility(player1, 0, null))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("opponent lost life");
+            assertThat(gd.stack).isEmpty();
         }
 
         @Test

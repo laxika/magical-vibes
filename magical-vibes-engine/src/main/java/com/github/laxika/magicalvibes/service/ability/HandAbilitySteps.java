@@ -141,44 +141,6 @@ public class HandAbilitySteps {
     }
 
     /**
-     * Refuses {@code ability} of a card in {@code playerId}'s hand outside the time it may be activated (CR 602.5d):
-     * as a sorcery (unless an effect lets its player ignore that, Terry Pin), during its player's turn, or during
-     * their upkeep (forecast).
-     */
-    void validateTiming(GameData gameData, UUID playerId, ActivatedAbility ability) {
-        switch (ability.getTimingRestriction()) {
-            case SORCERY_SPEED -> {
-                if (gameQueryService.canActivateAbilityAtInstantSpeed(gameData, playerId, ability)) {
-                    return;
-                }
-                if (!playerId.equals(gameData.activePlayerId)) {
-                    throw new IllegalStateException("This ability can only be activated at sorcery speed");
-                }
-                if (gameData.currentStep != TurnStep.PRECOMBAT_MAIN
-                        && gameData.currentStep != TurnStep.POSTCOMBAT_MAIN) {
-                    throw new IllegalStateException(
-                            "This ability can only be activated at sorcery speed during your main phase");
-                }
-                if (!gameData.stack.isEmpty()) {
-                    throw new IllegalStateException("This ability can only be activated when the stack is empty");
-                }
-            }
-            case ONLY_DURING_YOUR_TURN -> {
-                if (!playerId.equals(gameData.activePlayerId)) {
-                    throw new IllegalStateException("This ability can only be activated during your turn");
-                }
-            }
-            case ONLY_DURING_YOUR_UPKEEP -> {
-                if (!playerId.equals(gameData.activePlayerId) || gameData.currentStep != TurnStep.UPKEEP) {
-                    throw new IllegalStateException("This ability can only be activated during your upkeep");
-                }
-            }
-            case null, default -> {
-            }
-        }
-    }
-
-    /**
      * Pays the part of {@code ability}'s cost that is {@code card} itself, once its other costs are paid: revealing it
      * (forecast), exiling it from the hand (Elvish Spirit Guide; an ability that lets the card be cast from exile finds
      * it by its link), discarding it (cycling, channel, Faerie Macabre), or nothing for an ability whose card stays in

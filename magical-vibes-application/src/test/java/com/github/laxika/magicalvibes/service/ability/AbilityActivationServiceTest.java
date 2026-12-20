@@ -125,6 +125,8 @@ class AbilityActivationServiceTest {
     @Mock private ManaAbilityManaSupport manaAbilityManaSupport;
     @Mock private com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport permanentCounterSupport;
     @Mock private com.github.laxika.magicalvibes.service.state.StateBasedActionService stateBasedActionService;
+    @Mock private com.github.laxika.magicalvibes.service.target.ValidTargetService validTargetService;
+    @Mock private com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService conditionEvaluationService;
 
     @InjectMocks
     private AbilityActivationService service;
@@ -134,6 +136,7 @@ class AbilityActivationServiceTest {
     private Player player2;
     private UUID player1Id;
     private UUID player2Id;
+    private ActivationLegality activationLegality;
 
     @Test
     void removedPrintedAbilitiesAreUnavailableForActivation() {
@@ -190,11 +193,28 @@ class AbilityActivationServiceTest {
                         org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.cast.CastingPermissionService.class)));
         // The real ledger counts activations against use restrictions.
         ActivationUseLedger activationUseLedger = new ActivationUseLedger(gameQueryService, amountEvaluationService);
-        org.springframework.test.util.ReflectionTestUtils.setField(service, "activationUseLedger",
-                activationUseLedger);
+        // A permanent is controlled by the player whose battlefield it is on, unless a test says otherwise.
+        lenient().when(gameQueryService.findPermanentController(any(), any())).thenAnswer(invocation -> {
+            GameData game = invocation.getArgument(0);
+            UUID permanentId = invocation.getArgument(1);
+            return game.playerBattlefields.entrySet().stream()
+                    .filter(entry -> entry.getValue().stream().anyMatch(p -> p.getId().equals(permanentId)))
+                    .map(java.util.Map.Entry::getKey)
+                    .findFirst()
+                    .orElse(null);
+        });
+        // A permanent has no static bonus unless a test says otherwise.
+        lenient().when(gameQueryService.computeStaticBonus(any(), any())).thenReturn(EMPTY_BONUS);
+        ActivationSources activationSources = new ActivationSources(gameQueryService);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "activationSources", activationSources);
         // The real legality checks ask the mocked query service about prohibitions.
-        org.springframework.test.util.ReflectionTestUtils.setField(service, "activationLegality",
-                new ActivationLegality(gameQueryService, activationUseLedger));
+        activationLegality = new ActivationLegality(gameQueryService, activationUseLedger, activationSources,
+                predicateEvaluationService, conditionEvaluationService, castingCostService);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "activationLegality", activationLegality);
+        // The real target checks ask the mocked target services.
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "activationTargets",
+                new ActivationTargets(targetLegalityService, validTargetService, gameQueryService,
+                        amountEvaluationService, playerInputService, mutationCoordinator));
         // No land-mana replacements unless a test says otherwise.
         lenient().when(landManaReplacementService.produce(eq(gameData), any(), any(), any(), anyInt(), any()))
                 .thenReturn(new LandManaReplacementService.Resolution.Unchanged());
@@ -1710,8 +1730,8 @@ class AbilityActivationServiceTest {
             Permanent permanent = permanentWithAbilities(player2Id, ownerOnly);
             gameData.stolenCreatures.put(permanent.getId(), player1Id);
 
-            assertThat(service.permitsActivator(gameData, player1Id, permanent, ownerOnly)).isTrue();
-            assertThat(service.permitsActivator(gameData, player2Id, permanent, ownerOnly)).isFalse();
+            assertThat(activationLegality.permitsActivator(gameData, player1Id, permanent, ownerOnly)).isTrue();
+            assertThat(activationLegality.permitsActivator(gameData, player2Id, permanent, ownerOnly)).isFalse();
         }
 
         @Test
@@ -1723,8 +1743,8 @@ class AbilityActivationServiceTest {
             Permanent aura = permanentWithAbilities(player1Id, curse);
             aura.setAttachedTo(creature.getId());
 
-            assertThat(service.permitsActivator(gameData, player2Id, aura, curse)).isTrue();
-            assertThat(service.permitsActivator(gameData, player1Id, aura, curse)).isFalse();
+            assertThat(activationLegality.permitsActivator(gameData, player2Id, aura, curse)).isTrue();
+            assertThat(activationLegality.permitsActivator(gameData, player1Id, aura, curse)).isFalse();
         }
 
         @Test
@@ -1740,10 +1760,10 @@ class AbilityActivationServiceTest {
                     new ActivatedAbility(false, "{W}", List.of(), "{W}: Any player may activate this ability.")
                             .withActivatableByAnyPlayer());
 
-            assertThat(service.getBarredAbilityIndices(gameData, player1Id)).containsOnly(
+            assertThat(activationLegality.getBarredAbilityIndices(gameData, player1Id)).containsOnly(
                     java.util.Map.entry(ransom.getId(), List.of(1)),
                     java.util.Map.entry(relic.getId(), List.of(1)));
-            assertThat(service.getBarredAbilityIndices(gameData, player2Id)).isEmpty();
+            assertThat(activationLegality.getBarredAbilityIndices(gameData, player2Id)).isEmpty();
         }
     }
 

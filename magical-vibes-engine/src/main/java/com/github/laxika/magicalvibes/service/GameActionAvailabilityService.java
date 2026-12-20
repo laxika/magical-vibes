@@ -19,7 +19,8 @@ import com.github.laxika.magicalvibes.service.effect.HandCastCardCharacteristics
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
-import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
+import com.github.laxika.magicalvibes.service.ability.ActivationLegality;
+import com.github.laxika.magicalvibes.service.ability.ActivationSources;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
@@ -45,12 +46,20 @@ public class GameActionAvailabilityService {
     private final PotentialManaService potentialManaService;
     private final AdditionalSpellCostService additionalSpellCostService;
     private final PredicateEvaluationService predicateEvaluationService;
-    /**
-     * Who may activate an ability, and the effective ability list. Injected {@code @Lazy} for the same construction
-     * cycle {@link PotentialManaService} breaks: {@code AbilityActivationService} reaches back here.
-     */
-    private final AbilityActivationService abilityActivationService;
     private final ManaSpendRules manaSpendRules;
+
+    /**
+     * Who may activate a permanent's ability and the prohibitions on it, as an activation asks them. Injected
+     * {@code @Lazy} for the construction cycle {@link PotentialManaService} breaks: the activation reaches back here.
+     */
+    @Autowired
+    @Lazy
+    private ActivationLegality activationLegality;
+
+    /** A permanent as the object its abilities are activated from. */
+    @Autowired
+    @Lazy
+    private ActivationSources activationSources;
 
     @Autowired
     public GameActionAvailabilityService(GameQueryService gameQueryService,
@@ -60,7 +69,6 @@ public class GameActionAvailabilityService {
                                          PotentialManaService potentialManaService,
                                          AdditionalSpellCostService additionalSpellCostService,
                                          PredicateEvaluationService predicateEvaluationService,
-                                         @Lazy AbilityActivationService abilityActivationService,
                                          ManaSpendRules manaSpendRules) {
         this.gameQueryService = gameQueryService;
         this.validTargetService = validTargetService;
@@ -69,7 +77,6 @@ public class GameActionAvailabilityService {
         this.potentialManaService = potentialManaService;
         this.additionalSpellCostService = additionalSpellCostService;
         this.predicateEvaluationService = predicateEvaluationService;
-        this.abilityActivationService = abilityActivationService;
         this.manaSpendRules = manaSpendRules;
     }
 
@@ -83,12 +90,11 @@ public class GameActionAvailabilityService {
                                          CastingPermissionService castingPermissionService,
                                          PotentialManaService potentialManaService,
                                          PredicateEvaluationService predicateEvaluationService,
-                                         AbilityActivationService abilityActivationService,
                                          CostHandlerRegistry costHandlerRegistry) {
         this(gameQueryService, validTargetService, castingCostService, castingPermissionService,
                 potentialManaService, new AdditionalSpellCostService(gameQueryService, predicateEvaluationService,
                         costHandlerRegistry),
-                predicateEvaluationService, abilityActivationService,
+                predicateEvaluationService,
                 new ManaSpendRules(gameQueryService, predicateEvaluationService, castingPermissionService));
     }
 
@@ -271,23 +277,26 @@ public class GameActionAvailabilityService {
             }
             boolean own = ownBattlefield.contains(perm);
             List<ActivatedAbility> abilities = perm.getCard().getActivatedAbilities(Zone.BATTLEFIELD);
+            ActivationSources.ResolvedSource source = null;
             List<Integer> payable = new ArrayList<>();
             VirtualManaPool poolWithoutSource = null;
             VirtualManaPool specialActionPool = null;
             ManaSpendContext specialActionContext = null;
             for (int i = 0; i < abilities.size(); i++) {
                 ActivatedAbility ability = abilities.get(i);
-                if (!own && !ability.isActivatableByAnyPlayer()
-                        || !abilityActivationService.permitsActivator(gameData, playerId, perm, ability)) {
-                    continue;
-                }
-                if (castingPermissionService.isSplitSecondActive(gameData)
-                        && !com.github.laxika.magicalvibes.service.ability.AbilityActivationService.isManaAbility(ability)) {
+                if (!own && !ability.isActivatableByAnyPlayer()) {
                     continue;
                 }
                 String abilityManaCost = effectiveAbilityManaCost(gameData, perm, ability);
                 if (abilityManaCost == null
                         || !PotentialManaService.meetsRequiredSourceCounters(ability, perm)) {
+                    continue;
+                }
+                if (source == null) {
+                    source = activationSources.ofPermanent(gameData, perm);
+                }
+                // Who may activate it and the prohibitions on it, as an activation asks them (CR 602.2, 602.5).
+                if (activationLegality.refusal(gameData, playerId, source, ability) != null) {
                     continue;
                 }
                 if (castingCostService.paysZeroRatherThanAbilityCost(gameData, playerId, ability)) {
@@ -336,10 +345,10 @@ public class GameActionAvailabilityService {
 
     /**
      * For each battlefield permanent, the indices of the abilities the client offers {@code playerId} that they may
-     * not activate because of who may activate them; see {@link AbilityActivationService#getBarredAbilityIndices}.
+     * not activate because of who may activate them; see {@link ActivationLegality#getBarredAbilityIndices}.
      */
     public Map<UUID, List<Integer>> getBarredAbilityIndices(GameData gameData, UUID playerId) {
-        return abilityActivationService.getBarredAbilityIndices(gameData, playerId);
+        return activationLegality.getBarredAbilityIndices(gameData, playerId);
     }
 
     private String effectiveAbilityManaCost(GameData gameData, Permanent source, ActivatedAbility ability) {

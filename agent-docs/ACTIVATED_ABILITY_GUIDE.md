@@ -402,7 +402,7 @@ new ActivatedAbility(requiresTap, manaCost, effects, description)
     .withRequiredSourceCounters(CounterType counterType, int count)
 ```
 
-**Use when:** Ability text says "Activate only if there are N or more [type] counters on this permanent." Checked against the **source permanent itself** (`permanent.getCounterCount(type) >= count`) in `AbilityActivationService.validateTimingRestrictions` — source-exact, unlike the board-wide `.withRequiredControlledPermanents`. Does NOT remove the counters (that would be `RemoveCounterFromSourceCost`).
+**Use when:** Ability text says "Activate only if there are N or more [type] counters on this permanent." Checked against the **source permanent itself** (`permanent.getCounterCount(type) >= count`) in `ActivationLegality.validateTiming` — source-exact, unlike the board-wide `.withRequiredControlledPermanents`. Does NOT remove the counters (that would be `RemoveCounterFromSourceCost`).
 
 ```java
 // {1}, {T}: <detain effect>. Activate only if there are three or more brick counters on this artifact.
@@ -423,7 +423,7 @@ new ActivatedAbility(requiresTap, manaCost, effects, description)
     .withRequiredGraveyardCards(CardPredicate predicate, int count, String description)
 ```
 
-**Use when:** Ability text says "Activate only if there are N or more [matching] cards in your graveyard" (e.g. Gate to the Afterlife's "six or more creature cards in your graveyard"). Counts only **non-token** cards in the controller's own graveyard matching the `CardPredicate`, in `AbilityActivationService.validateTimingRestrictions`. `description` is the noun phrase spliced into the error ("Activate only if there are N or more <description>").
+**Use when:** Ability text says "Activate only if there are N or more [matching] cards in your graveyard" (e.g. Gate to the Afterlife's "six or more creature cards in your graveyard"). Counts only **non-token** cards in the controller's own graveyard matching the `CardPredicate`, in `ActivationLegality.validateTiming`. `description` is the noun phrase spliced into the error ("Activate only if there are N or more <description>").
 
 ```java
 // {2}, {T}, Sacrifice this artifact: <tutor>. Activate only if there are six or more creature cards in your graveyard.
@@ -543,7 +543,7 @@ Chain `.withActivatableOnlyByEnchantedPermanentController()` on top of the any-p
 Aura ability only the enchanted permanent's controller may activate ("That creature's controller may
 sacrifice a permanent…", Volrath's Curse). The any-player flag makes the Aura reachable from a
 battlefield the activator doesn't control; the second flag rejects every player except the enchanted
-permanent's controller (`AbilityActivationService.validateActivationLegality`).
+permanent's controller (`ActivationLegality.validate`).
 
 ```java
 // Sacrifice a permanent: the enchanted creature's controller ignores this Aura until end of turn.
