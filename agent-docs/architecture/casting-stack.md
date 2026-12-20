@@ -120,6 +120,11 @@ Why: steps a zone's route left out or ran out of order went unnoticed until a ca
 Owner: `ActivationLegality`.
 Why: each zone ran its own subset, so locks, limits and timing missed graveyard, exile, stack and library abilities.
 
+### A card's ability is offered only when its activation would pass (CR 602.2, 602.2b, 602.5, 601.2c, 601.2f, 601.2h)
+`AbilityActivationPipeline.canActivate` is a dry run of the activation of an ability of a card in a graveyard, exile or the command zone: `ActivationLegality.validate` (who, locks, prohibitions, timing, use limits), a legal target choice existing (`ActivationTargets.cardTargetsExist`), every non-mana cost payable (`ActivationCosts.requirePayable`) and the total mana cost with its taxes and reductions against a given pool, X at its minimum; it pays, records and moves nothing. The client's exile list offers a card for its exile abilities (Mister Immortal, Torrent Elemental, a suspended Greater Gargadon) only through it.
+Owner: `AbilityActivationPipeline.canActivate`, `GameViewProjectionFactory` (exile view).
+Why: the view kept its own sorcery-speed-plus-raw-mana check and offered a suspended card unconditionally, so it offered abilities the activation then refused (locks, taxes, limits, missing targets or sacrifices).
+
 ### Activation limits count the object in its zone (CR 602.5b, 602.5c, 400.7)
 A restriction on an ability's use counts the activations of its object whoever controls it, named by `ActivationUseKey`: a permanent by id, a card elsewhere by card id, zone and its stay there (graveyard, exile and hand keep entry versions; stack, library and command zone are version 0), so a card that left and came back may activate again. Each ability counts under its own use index; an acquired one as acquired from its source. The use is recorded once the activation can no longer be refused.
 Owner: `ActivationUseLedger`, `ActivationLegality.recordUse`.

@@ -1,8 +1,11 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.p.PithingNeedle;
+import com.github.laxika.magicalvibes.cards.s.SuppressionField;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
+import com.github.laxika.magicalvibes.networking.model.CardView;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
@@ -12,7 +15,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed(MisterImmortal.class)
+@CardUsed({MisterImmortal.class, PithingNeedle.class, SuppressionField.class})
 class MisterImmortalTest extends BaseCardTest {
 
     @Test
@@ -93,6 +96,46 @@ class MisterImmortalTest extends BaseCardTest {
         harness.activateExileAbility(player1, card.getId());
         harness.passBothPriorities();
         assertReturnedTapped(card);
+    }
+
+    @Test
+    @DisplayName("Its exile ability is offered when its cost can be paid")
+    void exileAbilityOfferedWhenPayable() {
+        MisterImmortal card = new MisterImmortal();
+        harness.setExile(player1, List.of(card));
+        prepareActivation();
+
+        assertThat(playableExileCardIds()).containsExactly(card.getId());
+    }
+
+    @Test
+    @DisplayName("Its exile ability is not offered while Pithing Needle names it")
+    void exileAbilityNotOfferedUnderNameLock() {
+        MisterImmortal card = new MisterImmortal();
+        harness.setExile(player1, List.of(card));
+        harness.addToBattlefieldAndReturn(player2, new PithingNeedle()).setChosenName("Mister Immortal");
+        prepareActivation();
+
+        assertThat(playableExileCardIds()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Its exile ability is not offered when Suppression Field's tax makes it unaffordable")
+    void exileAbilityNotOfferedWhenTaxMakesItUnaffordable() {
+        MisterImmortal card = new MisterImmortal();
+        harness.setExile(player1, List.of(card));
+        harness.addToBattlefield(player2, new SuppressionField());
+        prepareActivation();
+
+        assertThat(playableExileCardIds()).isEmpty();
+
+        harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+        assertThat(playableExileCardIds()).containsExactly(card.getId());
+    }
+
+    private List<java.util.UUID> playableExileCardIds() {
+        return harness.publishedGameState(player1).playableExileCards().stream().map(CardView::id).toList();
     }
 
     private void prepareActivation() {

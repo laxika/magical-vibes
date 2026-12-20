@@ -254,6 +254,39 @@ class AbilityActivationServiceTest {
     }
 
     @Nested
+    @DisplayName("validateManaCostForSourceCard — a card's ability judged against a given pool")
+    class SourceCardManaAgainstAPool {
+
+        @Test
+        @DisplayName("Accepts a pool that covers the cost and the cost change, leaving that pool and the player's untouched")
+        void acceptsACoveringPoolWithoutSpendingIt() {
+            Card card = new Card();
+            ManaPool hypothetical = new ManaPool();
+            hypothetical.add(ManaColor.GREEN, 1);
+            hypothetical.add(ManaColor.COLORLESS, 2);
+
+            assertThatCode(() -> service.validateManaCostForSourceCard(gameData, player1Id, card, "{1}{G}", 0, 1,
+                    hypothetical)).doesNotThrowAnyException();
+            assertThat(hypothetical.getTotal()).isEqualTo(3);
+            assertThat(gameData.playerManaPools.get(player1Id).getTotal()).isZero();
+        }
+
+        @Test
+        @DisplayName("Refuses a pool that can't cover the cost change, whatever the player's own pool holds")
+        void refusesAPoolShortOfTheCostChange() {
+            Card card = new Card();
+            gameData.playerManaPools.get(player1Id).add(ManaColor.GREEN, 5);
+            ManaPool hypothetical = new ManaPool();
+            hypothetical.add(ManaColor.GREEN, 2);
+
+            assertThatThrownBy(() -> service.validateManaCostForSourceCard(gameData, player1Id, card, "{1}{G}", 0, 1,
+                    hypothetical))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Not enough mana");
+        }
+    }
+
+    @Nested
     @DisplayName("activateAbility — source equipment costs")
     class ActivateAbilitySourceEquipmentCosts {
 

@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service.ability;
 
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationRequest;
+import com.github.laxika.magicalvibes.model.ActivationSource;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
@@ -321,6 +322,46 @@ public class ActivationTargets {
             }
             targetLegalityService.validateActivatedAbilityTargeting(gameData, playerId, ability, effects,
                     request.targetId(), null, card, request.x());
+        }
+    }
+
+    /**
+     * Whether some choice of targets for {@code ability} of {@code card} at {@code source}, a card in a graveyard, in exile or in the
+     * command zone, would pass {@link #validateCardTargets} with the X {@code xValue}: none when it may target nothing
+     * (CR 601.2c via 602.2b), else one of its legal targets for a single target, or at least its minimum number of
+     * legal targets for a group or cards in graveyards. An estimate made before anything is announced; the activation
+     * checks the targets it is given.
+     */
+    public boolean cardTargetsExist(GameData gameData, UUID playerId, ActivationSource source, Card card,
+                                    ActivatedAbility ability, int xValue) {
+        ActivationRequest.Builder untargeted = ActivationRequest.from(source).xValue(xValue);
+        if (acceptsTargets(gameData, playerId, card, ability, untargeted.build())) {
+            return true;
+        }
+        ValidTargetsResponse valid = validTargetService.computeValidTargetsForAbility(
+                gameData, card, ability, playerId, -1, List.of(), xValue);
+        List<UUID> candidates = new ArrayList<>(valid.validPermanentIds());
+        candidates.addAll(valid.validPlayerIds());
+        if (valid.validGraveyardCardIds() != null) {
+            candidates.addAll(valid.validGraveyardCardIds());
+        }
+        if (valid.validExiledCardIds() != null) {
+            candidates.addAll(valid.validExiledCardIds());
+        }
+        if (AbilityStackEntryFactory.announcesTargetGroup(ability) || targetsGraveyardCards(ability)) {
+            return !candidates.isEmpty() && candidates.size() >= valid.minTargets();
+        }
+        return candidates.stream().anyMatch(candidate ->
+                acceptsTargets(gameData, playerId, card, ability, untargeted.targetId(candidate).build()));
+    }
+
+    private boolean acceptsTargets(GameData gameData, UUID playerId, Card card, ActivatedAbility ability,
+                                   ActivationRequest request) {
+        try {
+            validateCardTargets(gameData, playerId, card, ability, request);
+            return true;
+        } catch (IllegalStateException | IllegalArgumentException e) {
+            return false;
         }
     }
 

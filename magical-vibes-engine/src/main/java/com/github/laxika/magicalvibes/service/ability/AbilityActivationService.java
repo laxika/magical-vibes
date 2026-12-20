@@ -2544,11 +2544,21 @@ public class AbilityActivationService {
      */
     void validateManaCostForSourceCard(GameData gameData, UUID playerId, Card sourceCard, String abilityCost,
                                        int effectiveXValue, int additionalCost) {
+        validateManaCostForSourceCard(gameData, playerId, sourceCard, abilityCost, effectiveXValue, additionalCost,
+                gameData.playerManaPools.get(playerId));
+    }
+
+    /**
+     * As {@link #validateManaCostForSourceCard(GameData, UUID, Card, String, int, int)}, judged against a copy of
+     * {@code manaPool}, which may be hypothetical; the pool itself is left as it is.
+     */
+    void validateManaCostForSourceCard(GameData gameData, UUID playerId, Card sourceCard, String abilityCost,
+                                       int effectiveXValue, int additionalCost, ManaPool manaPool) {
         ManaCost cost = new ManaCost(abilityCost);
         if (gameQueryService.canPayBlackManaWithLife(gameData, playerId)) {
             cost = cost.withBlackManaAsPhyrexian();
         }
-        ManaPool pool = new ManaPool(gameData.playerManaPools.get(playerId));
+        ManaPool pool = new ManaPool(manaPool);
         ManaSpendContext context = manaSpendRules.contextFor(gameData, playerId, pool,
                 new ManaPaidFor.Ability(sourceCard, null, ManaPaidFor.AbilityKind.ACTIVATED));
         if (cost.hasX() && effectiveXValue < 0) {

@@ -13,7 +13,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardPowerToughnessModifier;
 import com.github.laxika.magicalvibes.model.CardSupertype;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
-import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
+import com.github.laxika.magicalvibes.model.ActivationSource;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -67,6 +67,7 @@ import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
 import com.github.laxika.magicalvibes.networking.service.GameLogViewFactory;
 import com.github.laxika.magicalvibes.networking.service.PermanentViewFactory;
 import com.github.laxika.magicalvibes.networking.service.StackEntryViewFactory;
+import com.github.laxika.magicalvibes.service.ability.AbilityActivationPipeline;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.CastCandidate;
@@ -115,7 +116,7 @@ public class GameViewProjectionFactory {
     private final CastCosts castCosts;
     @Autowired
     @Lazy
-    private ManaSpendRules manaSpendRules;
+    private AbilityActivationPipeline abilityActivationPipeline;
 
     /**
      * The game state message of each of {@code recipientIds}, each with {@code newLogEntries} rendered for that
@@ -941,10 +942,11 @@ public class GameViewProjectionFactory {
                         && exiledEntry != null
                         && playerId.equals(exiledEntry.exilerId())
                         && exiledEntry.exiledTurnNumber() < gameData.turnNumber;
-                boolean hasSuspendedExileAbility = gameData.isSuspended(card.getId())
-                        && !card.getActivatedAbilities(Zone.EXILE).isEmpty();
-                if (hasSuspendedExileAbility) {
-                    playable.add(inGameCardView(gameData, card));
+                boolean hasExileAbility = !card.getActivatedAbilities(Zone.EXILE).isEmpty();
+                if (hasExileAbility && gameData.isSuspended(card.getId())) {
+                    if (canActivateAnExileAbility(gameData, playerId, card, pool)) {
+                        playable.add(inGameCardView(gameData, card));
+                    }
                     continue;
                 }
 
@@ -955,9 +957,8 @@ public class GameViewProjectionFactory {
                         ? card.getCastingOption(FlashforwardCast.class).orElse(null) : null;
                 boolean hasFlashforward = flashforwardCast != null;
                 boolean hasExileCast = card.getCastingOption(ExileCast.class).isPresent() || hasFlashforward;
-                boolean hasExileAbility = !card.getActivatedAbilities(Zone.EXILE).isEmpty();
                 if (hasExileAbility && !hasPermission && !hasExileCast) {
-                    if (canActivateExileAbilityNow(gameData, playerId, card, pool, isActivePlayer, isMainPhase, stackEmpty)) {
+                    if (canActivateAnExileAbility(gameData, playerId, card, pool)) {
                         playable.add(exileCardView(gameData, playerId, card));
                     }
                     continue;
@@ -1126,22 +1127,15 @@ public class GameViewProjectionFactory {
         return counterCost == 0 ? view : view.toBuilder().exileCastCounterCost(counterCost).build();
     }
 
-    private boolean canActivateExileAbilityNow(GameData gameData, UUID playerId, Card card, ManaPool pool,
-                                                boolean isActivePlayer, boolean isMainPhase, boolean stackEmpty) {
-        for (ActivatedAbility ability : card.getActivatedAbilities(Zone.EXILE)) {
-            if (ability.getTimingRestriction() == ActivationTimingRestriction.SORCERY_SPEED
-                    && (!isActivePlayer || !isMainPhase || !stackEmpty)) {
-                continue;
-            }
-            if (ability.getManaCost() == null) {
-                return true;
-            }
-            ManaCost abilityCost = new ManaCost(ability.getManaCost());
-            if (gameQueryService.canPayBlackManaWithLife(gameData, playerId)) {
-                abilityCost = abilityCost.withBlackManaAsPhyrexian();
-            }
-            if (pool != null && abilityCost.canPay(pool, manaSpendRules.contextFor(gameData, playerId, pool,
-                    new ManaPaidFor.Ability(card, null, ManaPaidFor.AbilityKind.ACTIVATED)), 0)) {
+    /**
+     * Whether {@code playerId} could activate one of the abilities {@code card} has in exile now, asked with the
+     * activation's own checks from the player's mana pool ({@link AbilityActivationPipeline#canActivate}).
+     */
+    private boolean canActivateAnExileAbility(GameData gameData, UUID playerId, Card card, ManaPool pool) {
+        ActivationSource source = new ActivationSource.InExile(card.getId());
+        int abilityCount = card.getActivatedAbilities(Zone.EXILE).size();
+        for (int i = 0; i < abilityCount; i++) {
+            if (abilityActivationPipeline.canActivate(gameData, playerId, source, i, pool)) {
                 return true;
             }
         }

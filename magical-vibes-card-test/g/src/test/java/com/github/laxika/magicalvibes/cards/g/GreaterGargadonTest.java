@@ -217,6 +217,20 @@ class GreaterGargadonTest extends BaseCardTest {
         assertThat(gargadon.isAttacking()).isTrue();
     }
 
+    @Test
+    @DisplayName("The suspended card is offered from exile only while a permanent can be sacrificed to it")
+    void suspendedAbilityOfferedOnlyWithSomethingToSacrifice() {
+        GreaterGargadon card = suspendCard();
+
+        assertThat(harness.publishedGameState(player1).playableExileCards()).isEmpty();
+
+        addCreatureReady(player1, new AshcoatBear());
+
+        assertThat(harness.publishedGameState(player1).playableExileCards())
+                .extracting(com.github.laxika.magicalvibes.networking.model.CardView::id)
+                .containsExactly(card.getId());
+    }
+
     private GreaterGargadon suspendCard() {
         GreaterGargadon card = new GreaterGargadon();
         harness.setHand(player1, List.of(card));
