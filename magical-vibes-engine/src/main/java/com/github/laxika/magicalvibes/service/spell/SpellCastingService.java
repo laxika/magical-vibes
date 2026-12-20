@@ -3256,7 +3256,11 @@ public class SpellCastingService {
 
     /**
      * Casts the spell {@code ctx} describes (CR 601.2). Its values are copied into locals first, which the cast then
-     * reassigns and normalises as it goes.
+     * reassigns and normalises as it goes. The announcement comes first (CR 601.2a, 601.2b): where the card is cast
+     * from ({@link #castOrigin}), the cost reduction it sacrifices or removes counters for
+     * ({@link #costReductionChoice}), the alternative cost it pays ({@link #chooseAlternativeCost}), the face it is
+     * cast as ({@link #chooseCastFace}), whether it can be cast ({@link #checkPlayable}) and the card it puts on the
+     * stack ({@link #prepareSpell}).
      */
     private void playCardInternalImpl(CastContext ctx) {
         GameData gameData = ctx.gameData();
@@ -3273,7 +3277,6 @@ public class SpellCastingService {
         boolean kicked = ctx.kicked();
         Integer discardHandCardIndex = ctx.additional().handCard();
         List<Integer> discardHandCardIndices = ctx.additional().handCards();
-        boolean forceAlternateCost = ctx.forceAlternateCostRequested();
         List<UUID> conspireCreatureIds = ctx.conspireCreatureIds();
         Integer modalXValue = ctx.modalXValue();
         List<Integer> spliceHandCardIndices = ctx.spliceHandCardIndices();
@@ -3315,591 +3318,72 @@ public class SpellCastingService {
         if (discardHandCardIndices == null) discardHandCardIndices = List.of();
         List<Integer> dividedDamageTargetGroupSizes = List.of();
         List<Integer> variableMixedTargetGroupSizes = List.of();
-        if (gameData.status != GameStatus.RUNNING) {
-            throw new IllegalStateException("Game is not running");
-        }
-
+        CastOrigin origin = castOrigin(ctx);
         UUID playerId = player.getId();
-        CastStartState castStart = CastStartState.of(gameData, playerId);
-        List<Card> castSourceCards = gameData.castingSourceCards(playerId);
-        if (cardIndex >= 0 && cardIndex < castSourceCards.size()) {
-            gameData.forgetEarlierCastSnapshots(castSourceCards.get(cardIndex).getId());
-        }
+        CastStartState castStart = origin.castStart();
+        boolean commandCast = origin.commandCast();
+        Zone castSourceZone = origin.castSourceZone();
+        CastSource castSource = origin.castSource();
+        int handCostIndex = origin.handCostIndex();
+        Card physicalSourceCard = origin.physicalSourceCard();
+        Card printedHandCard = origin.printedHandCard();
 
-        ManaPool casterPool = gameData.playerManaPools.get(playerId);
+        CostReductionChoice costReduction = costReductionChoice(ctx, origin, additionalCostSacrificePermanentIds,
+                effectiveXValue);
+        List<UUID> costReductionSacrificeIds = costReduction.costReductionSacrificeIds();
+        Card sacrificeReductionFace = costReduction.sacrificeReductionFace();
+        boolean hasSacrificeForCostReduction = costReduction.hasSacrificeForCostReduction();
+        RemoveCountersForCostReductionEffect counterCostReductionEffect = costReduction.counterCostReductionEffect();
+        boolean hasCounterRemovalForCostReduction = costReduction.hasCounterRemovalForCostReduction();
 
-        boolean commandCast = playerId.equals(gameData.commandCastPlayerId);
-        boolean foreignHandPlay = gameData.isForeignHandPlay(playerId);
-        Zone castSourceZone = gameData.castingSourceZone(playerId);
-        CastSource castSource = gameData.castSourceOf(playerId);
-        // The spell is not in the caster's own hand when cast from the command zone, another player's hand, the top of
-        // a library or exile, so no index of the caster's hand is excluded from hand-card costs.
-        int handCostIndex = commandCast || foreignHandPlay || castSource != null ? -1 : cardIndex;
-        List<Card> handEarly = new ArrayList<>(gameData.castingSourceCards(playerId));
-        if (cardIndex < 0 || cardIndex >= handEarly.size()) {
-            throw new IllegalArgumentException("Invalid card index");
-        }
-        Card physicalSourceCard = handEarly.get(cardIndex);
-        Card printedHandCard = null;
-        if (!commandCast && !foreignHandPlay && castSourceZone == Zone.HAND) {
-            Card effectiveCard = HandCastCardCharacteristicsService.effectiveCard(
-                    gameData, playerId, physicalSourceCard, gameQueryService);
-            ManaPool handCastPool = gameData.playerManaPools.get(playerId);
-            // A static "cast as though" effect is optional: when only the printed characteristics are
-            // affordable, the card is cast as printed.
-            boolean printedOnlyCastable = effectiveCard != physicalSourceCard
-                    && !actionAvailabilityService.isCardPlayableAsPrinted(
-                            gameData, playerId, effectiveCard, handCastPool, 0)
-                    && actionAvailabilityService.isCardPlayableAsPrinted(
-                            gameData, playerId, physicalSourceCard, handCastPool, 0);
-            if (!printedOnlyCastable) {
-                printedHandCard = physicalSourceCard;
-                handEarly.set(cardIndex, effectiveCard);
-                physicalSourceCard = effectiveCard;
-            }
-            // A card with a printed Adventure that is also granted one (Starting Town NPC) has two, and its
-            // caster announces which one they cast (CR 716.3, 601.2b).
-            if (adventure && gameData.announcedGrantedAdventure) {
-                Card original = printedHandCard != null ? printedHandCard : physicalSourceCard;
-                Card granted = HandCastCardCharacteristicsService.effectiveCardWithGrantedAdventure(
-                        gameData, playerId, original, gameQueryService);
-                if (granted == null) {
-                    throw new IllegalStateException("Card has no granted Adventure");
-                }
-                printedHandCard = original;
-                handEarly.set(cardIndex, granted);
-                physicalSourceCard = granted;
-            }
-        }
-        if (gameData.announcedGrantedAdventure && (!adventure || commandCast || foreignHandPlay
-                || castSourceZone != Zone.HAND)) {
-            throw new IllegalStateException("Only an Adventure cast from your hand names a granted Adventure");
-        }
-
-        // The creatures a spell sacrifices, or the permanents it removes counters from, to reduce its cost are the
-        // optional additional cost it names under its ADDITIONAL part (Torgaar, Hierophant Bio-Titan).
-        List<UUID> costReductionSacrificeIds = additionalCostSacrificePermanentIds;
-        gameData.currentCastSacrificedPermanentIds.clear();
-        // A modal double-faced card's sacrifice-for-cost-reduction belongs to the face being cast, so
-        // the front face never accepts sacrifices that only the back face offers.
-        Card sacrificeReductionFace = handEarly.get(cardIndex).isModalDoubleFaced()
-                && handEarly.get(cardIndex).getBackFaceCard() != null && effectiveXValue == 1
-                ? handEarly.get(cardIndex).getBackFaceCard() : handEarly.get(cardIndex);
-        boolean hasSacrificeForCostReduction = !costReductionSacrificeIds.isEmpty()
-                && sacrificeReductionFace.getStaticEffects().stream()
-                        .anyMatch(SacrificeCreaturesForCostReductionEffect.class::isInstance);
-        RemoveCountersForCostReductionEffect counterCostReductionEffect =
-                additionalSpellCostService.findRemoveCountersForCostReductionEffect(handEarly.get(cardIndex));
-        boolean hasCounterRemovalForCostReduction = !costReductionSacrificeIds.isEmpty()
-                && counterCostReductionEffect != null;
-        boolean hasCostReduction = hasSacrificeForCostReduction || hasCounterRemovalForCostReduction;
-        if (hasSacrificeForCostReduction) {
-            gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                    .filter(permanent -> costReductionSacrificeIds.contains(permanent.getId()))
-                    .map(permanent -> permanent.getCard().getId())
-                    .forEach(gameData.currentCastSacrificedPermanentIds::add);
-        }
-        // The alternative cost of the card's own this cast pays (CR 601.2b, 118.9a): the one its caster named, else
-        // the one a forced cast that names none falls back to. Another one rules out the printed one's payments and
-        // every other alternative route. Naming the mana cost names none.
-        String announcedAlternativeCostId = gameData.castAnnouncesManaCost() ? null
-                : gameData.announcedAlternativeCostId;
-        if (announcedAlternativeCostId != null) {
-            forceAlternateCost = true;
-        }
-        // Only the face being cast is evaluated for how it can be cast (CR 712.8c), an Adventure's alone (CR 716.3a).
-        Card adventureCastFace = adventure
-                ? CastingPermissionService.adventureSpellCharacteristics(handEarly.get(cardIndex)) : null;
-        Card handCastFace = adventureCastFace != null ? adventureCastFace
-                : modalDoubleFacedCastFace(handEarly.get(cardIndex), effectiveXValue);
-        HandAlternativeCost chosenAlternativeCost = chooseHandAlternativeCost(
-                castAlternativeCosts(gameData, playerId, handCastFace, effectiveXValue), announcedAlternativeCostId,
-                forceAlternateCost);
-        HandAlternativeCost.Source chosenAlternativeCostSource = chosenAlternativeCost == null ? null
-                : chosenAlternativeCost.source();
-        // What the alternative cost the cast pays takes, each read from the payment of its own part (CR 601.2h).
-        AlternativeCostObjects alternativeObjects = AlternativeCostObjects.of(chosenAlternativeCost, castRequest);
-        List<UUID> alternateCostSacrificePermanentIds = alternativeObjects.permanents();
-        boolean payingUnprintedAlternativeCost = chosenAlternativeCost != null && !chosenAlternativeCost.isPrinted();
-        // A permanent's or a "next spell" permission's cost replaces the mana cost in the spell's mana payment, so the
-        // cast is otherwise an ordinary one (CR 118.9).
-        boolean choosingBattlefieldAlternativeCost = chosenAlternativeCost != null
-                && chosenAlternativeCost.paidAsManaPayment();
-        if (choosingBattlefieldAlternativeCost) {
-            // A forced cast's only cost is the one the mana payment pays, as though it was named.
-            gameData.announcedAlternativeCostId = chosenAlternativeCost.id();
-        }
-        // The card's own printed alternative cost, read from its normal characteristics, which an Adventure cast
-        // doesn't have (CR 716.3a); another alternative cost the cast pays rules it out too (CR 118.9a).
-        boolean readsCardPrintedAlternativeCost = !payingUnprintedAlternativeCost && !adventure;
-        boolean hasBestowCost = handEarly.get(cardIndex).getCastingOption(BestowCast.class).isPresent();
-        boolean usingBestowCost = hasBestowCost && chosenAlternativeCostSource == HandAlternativeCost.Source.BESTOW;
-        boolean usingGrantedProwl = chosenAlternativeCostSource == HandAlternativeCost.Source.GRANTED_PROWL;
-        boolean usingGrantedBlitz = chosenAlternativeCostSource == HandAlternativeCost.Source.GRANTED_BLITZ;
-        boolean usingGrantedAlternateCast = chosenAlternativeCostSource == HandAlternativeCost.Source.PERPETUAL
-                || chosenAlternativeCostSource == HandAlternativeCost.Source.GRANTED_EVOKE
-                || chosenAlternativeCostSource == HandAlternativeCost.Source.GRANTED_WEB_SLINGING;
-        boolean usingGrantedEvoke = usingGrantedAlternateCast && chosenAlternativeCost.evoke();
-        boolean usingGrantedFreerunning =
-                chosenAlternativeCostSource == HandAlternativeCost.Source.GRANTED_FREERUNNING;
-        boolean usingGrantedDiscardAlternativeCost =
-                chosenAlternativeCostSource == HandAlternativeCost.Source.GRANTED_DISCARD;
-        if (usingGrantedDiscardAlternativeCost && effectiveXValue != 0
-                && gameData.baseManaCostOf(handCastFace) != null
-                && gameData.baseManaCostOf(handCastFace).contains("X")) {
-            throw new IllegalStateException("X must be zero when discarding instead of paying the mana cost");
-        }
-        CollectEvidenceCost collectEvidenceAlternativeCost =
-                chosenAlternativeCostSource == HandAlternativeCost.Source.GRANTED_COLLECT_EVIDENCE
-                        ? (CollectEvidenceCost) chosenAlternativeCost.nonManaCost() : null;
-        boolean usingCollectEvidenceAlternativeCost = collectEvidenceAlternativeCost != null;
-        if (usingCollectEvidenceAlternativeCost && effectiveXValue != 0
-                && gameData.baseManaCostOf(handCastFace) != null
-                && gameData.baseManaCostOf(handCastFace).contains("X")) {
-            throw new IllegalStateException("X must be zero when collecting evidence instead of paying the mana cost");
-        }
-        Integer alternativeCostDiscardHandCardIndex = usingGrantedDiscardAlternativeCost
-                ? alternativeObjects.discardFirst() : null;
-        boolean usingAlternateCost = usingBestowCost
-                || forceAlternateCost && !choosingBattlefieldAlternativeCost
-                || usingGrantedProwl
-                || usingGrantedBlitz
-                || usingGrantedAlternateCast
-                || usingGrantedFreerunning
-                || usingCollectEvidenceAlternativeCost
-                || usingGrantedDiscardAlternativeCost;
-        // A resolution cast for the card's own alternative cost (a reverse miracle) has that cost paid too (CR 118.9).
-        boolean paysOwnResolutionAlternativeCost = castSource != null && castSource.resolution() != null
-                && castSource.resolution().ownAlternativeCost();
-        // "If its [spectacle, awaken, surge, ...] cost was paid" (CastForAlternateCost) and evoke's sacrifice read the
-        // card's own alternative cost; another one the card has doesn't pay it (CR 118.9a).
-        boolean usingPrintedAlternativeCost = usingAlternateCost && !payingUnprintedAlternativeCost;
-        // A card's own graveyard cast cost (mayhem, escape) is its own alternative cost too, though the spell's mana
-        // payment pays it: "if its [mayhem] cost was paid" reads it (CR 702.187b).
-        boolean paysCardsOwnAlternativeCost = usingPrintedAlternativeCost
-                || chosenAlternativeCostSource == HandAlternativeCost.Source.GRAVEYARD_CAST;
-        boolean usingWarpAlternativeCost = chosenAlternativeCostSource == HandAlternativeCost.Source.GRANTED_WARP;
-        // A spell cast for an alternative cost it doesn't have printed on it doesn't have that cost paid for "if its
-        // [keyword] cost was paid"; bestow is its own.
-        boolean grantedAlternativeCostPaid = usingAlternateCost && payingUnprintedAlternativeCost && !usingBestowCost;
+        AlternativeCostChoice alternative = chooseAlternativeCost(ctx, origin, effectiveXValue);
+        HandAlternativeCost chosenAlternativeCost = alternative.chosenAlternativeCost();
+        AlternativeCostObjects alternativeObjects = alternative.alternativeObjects();
+        List<UUID> alternateCostSacrificePermanentIds = alternative.alternateCostSacrificePermanentIds();
+        boolean payingUnprintedAlternativeCost = alternative.payingUnprintedAlternativeCost();
+        boolean choosingBattlefieldAlternativeCost = alternative.choosingBattlefieldAlternativeCost();
+        boolean usingBestowCost = alternative.usingBestowCost();
+        boolean usingGrantedBlitz = alternative.usingGrantedBlitz();
+        boolean usingGrantedDiscardAlternativeCost = alternative.usingGrantedDiscardAlternativeCost();
+        CollectEvidenceCost collectEvidenceAlternativeCost = alternative.collectEvidenceAlternativeCost();
+        boolean usingCollectEvidenceAlternativeCost = alternative.usingCollectEvidenceAlternativeCost();
+        Integer alternativeCostDiscardHandCardIndex = alternative.alternativeCostDiscardHandCardIndex();
+        boolean usingAlternateCost = alternative.usingAlternateCost();
+        boolean paysOwnResolutionAlternativeCost = alternative.paysOwnResolutionAlternativeCost();
+        boolean paysCardsOwnAlternativeCost = alternative.paysCardsOwnAlternativeCost();
+        boolean usingWarpAlternativeCost = alternative.usingWarpAlternativeCost();
+        boolean grantedAlternativeCostPaid = alternative.grantedAlternativeCostPaid();
         String chosenBattlefieldAlternativeManaCost = null;
         Integer webSlingingReturnedCreatureManaValue = null;
         UUID sneakAttackTargetId = null;
 
-        Card physicalHandCard = handEarly.get(cardIndex);
-        Map<UUID, Long> graveyardCandidatesBeforeCosts = gameData.playerGraveyards
-                .getOrDefault(playerId, List.of()).stream().collect(java.util.stream.Collectors.toMap(
-                        Card::getId, candidate -> gameData.graveyardEntryVersion(candidate.getId())));
-        targetLegalityService.validateGraveyardChoicePowerLimit(
-                gameData, physicalHandCard, targetIds, physicalHandCard.getCastingCostsAndSpellEffects());
-        if (casterPool != null && gameQueryService.canSpendManaAsAnyColorToCastCard(
-                gameData, playerId, physicalHandCard)) {
-            manaSpendRules.allowForCast(gameData, playerId,
-                    ManaSpendPermissions.of(AnyManaSpending.AS_THOUGH_ANY_COLOR));
-        }
-        boolean castingFaceDown = usingAlternateCost && readsCardPrintedAlternativeCost
-                && physicalHandCard.getMorphCost() != null;
-        if (castingFaceDown && !(castSource != null
-                ? canCastWithTimingFromSource(gameData, playerId,
-                        CastingPermissionService.faceDownSpellCharacteristics(physicalHandCard), 0)
-                : castingPermissionService.canCastFaceDownWithTiming(gameData, playerId, physicalHandCard))) {
-            throw new IllegalStateException("Card is not playable");
-        }
-        boolean selectingModalBackFace = physicalHandCard.isModalDoubleFaced()
-                && physicalHandCard.getBackFaceCard() != null
-                && effectiveXValue == 1;
-        // A cast transformed (CR 702.146a, More Than Meets the Eye) is its back face alone (CR 712.8a, 712.8c): its
-        // printed alternative cost says so, the disturb cost of a cast from a graveyard, or the effect casting it
-        // (a defeated Siege's, CR 310.12b).
-        boolean castingTransformedByEffect = castSource != null && castSource.resolution() != null
-                && castSource.resolution().castsTransformed()
-                && CastAnnouncer.transformedCharacteristics(physicalHandCard) != null;
-        boolean castingTransformedAlternateCost = usingAlternateCost && readsCardPrintedAlternativeCost
-                && physicalHandCard.getCastingOption(AlternateHandCast.class)
-                .map(AlternateHandCast::castTransformed)
-                .orElse(false)
-                || chosenAlternativeCostSource == HandAlternativeCost.Source.DISTURB
-                && physicalHandCard.getBackFaceCard() != null
-                || castingTransformedByEffect;
-        if (adventure && (physicalHandCard.getBackFaceCard() == null
-                || physicalHandCard.getCastingOption(AdventureCast.class).isEmpty())) {
-            throw new IllegalStateException("Card does not have an Adventure face");
-        }
-        // An aftermath half cast from a graveyard is that half alone (CR 702.127a, 709.3a).
-        boolean castingAftermathHalf = castsAftermathHalf(gameData, playerId, physicalHandCard);
-        Card handCardForTiming = adventure
-                ? physicalHandCard.getBackFaceCard()
-                : selectingModalBackFace || castingTransformedAlternateCost
-                ? physicalHandCard.getBackFaceCard()
-                : castingAftermathHalf ? physicalHandCard.graveyardCastHalf()
-                : physicalHandCard;
-        if (usingBestowCost) {
-            handCardForTiming = bestowRuntimeCopyForHandCast(new ArrayList<>(List.of(physicalHandCard)), 0);
-            if (!canCastWithTimingFromSource(gameData, playerId, handCardForTiming, 0)) {
-                throw new IllegalStateException("Card is not playable");
-            }
-        }
-        if (handCardForTiming.isCastOnlyFromGraveyard() && castSourceZone != Zone.GRAVEYARD) {
-            throw new IllegalStateException("Card cannot be cast from hand");
-        }
-        // A cast from the top of a library or from exile is held to the permission that lets it be cast from there
-        // instead of the hand's restrictions.
-        Integer sourcePermissionX = modalXValue != null ? modalXValue
-                : selectingModalBackFace ? Integer.valueOf(0) : xValue;
-        SourceCastUse sourceUse = castSource == null ? null : checkSourceCast(gameData, player, castSource,
-                castingFaceDown ? CastingPermissionService.faceDownSpellCharacteristics(physicalHandCard)
-                        : handCardForTiming, castingFaceDown, chosenAlternativeCost,
-                sourcePermissionX == null ? 0 : sourcePermissionX, sourcePermissionX, castRequest);
-        // The life a resolution cast's price includes is paid with it, so its caster must be able to pay it (CR 119.4).
-        int priceLife = resolutionPriceLife(gameData, playerId);
-        if (priceLife > 0 && (gameData.getLife(playerId) < priceLife
-                || !gameQueryService.canPlayerLoseLife(gameData, playerId)
-                || !gameQueryService.canPayLifeForCosts(gameData))) {
-            throw new IllegalStateException("Not enough life to pay the cast's cost");
-        }
-        if (asksResolutionCastCost(gameData, playerId, castSource, castSourceZone, physicalHandCard,
-                handCardForTiming, castingFaceDown, sourceUse != null && sourceUse.freePlay(),
-                chosenAlternativeCost)) {
-            throw new CastStoppedForAlternativeCost(handCardForTiming, castSourceZone);
-        }
-        if (!castRequest.openSteps().isEmpty()) {
-            String resolutionCastCostId = gameData.resolutionCastAlternativeCostIds.get(physicalHandCard.getId());
-            castAnnouncer.announceCosts(gameData, playerId, castSourceZone, physicalHandCard, handCardForTiming,
-                    castRequest, castingFaceDown, !castingFaceDown && (sourceUse == null || !sourceUse.freePlay())
-                            && chosenAlternativeCost == null && (resolutionCastCostId == null
-                            || HandAlternativeCost.MANA_COST_ID.equals(resolutionCastCostId)),
-                    !castingFaceDown && sourceUse != null && sourceUse.freePlay() && chosenAlternativeCost == null
-                            && priceIncludesX(sourceUse.replacementManaCost())
-                            ? sourceUse.replacementManaCost() : null);
-        }
-        if (castSource != null && !castingFaceDown) {
-            UnnamedCastCost unnamed = unnamedSourceCastCost(gameData, playerId, handCardForTiming, castRequest);
-            if (unnamed != null) {
-                throw new CastStoppedForUnnamedCost(unnamed);
-            }
-        }
-        boolean sourceFreePlay = sourceUse != null && sourceUse.freePlay();
-        // A free play, or life or energy paid rather than the mana cost, pays no mana for the spell's own cost.
-        boolean ownManaCostUnpaid = sourceFreePlay || choosingBattlefieldAlternativeCost
-                && chosenAlternativeCost.cast().getCost(ManaCastingCost.class).isEmpty();
+        CastFaceChoice face = chooseCastFace(ctx, origin, alternative, effectiveXValue, targetIds);
+        Card physicalHandCard = face.physicalHandCard();
+        Map<UUID, Long> graveyardCandidatesBeforeCosts = face.graveyardCandidatesBeforeCosts();
+        boolean castingFaceDown = face.castingFaceDown();
+        boolean selectingModalBackFace = face.selectingModalBackFace();
+        boolean castingTransformedAlternateCost = face.castingTransformedAlternateCost();
+        SourceCastUse sourceUse = face.sourceUse();
+        boolean sourceFreePlay = face.sourceFreePlay();
+        boolean ownManaCostUnpaid = face.ownManaCostUnpaid();
         if (sourceFreePlay) {
             chosenBattlefieldAlternativeManaCost = sourceUse.replacementManaCost();
         }
-        if (!commandCast && castSource == null && (handCardForTiming.hasType(CardType.LAND) && !castingFaceDown
-                ? castingPermissionService.isLandPlayFromHandRestricted(gameData, playerId)
-                : castingPermissionService.isSpellCastingFromHandRestricted(gameData, playerId))) {
-            throw new IllegalStateException("Card is not playable");
-        }
-        // A cast made while an effect resolves ignores only the timing its card type sets (CR 608.2g; Electrodominance's
-        // ruling): the card's own "cast this spell only during ..." still applies.
-        boolean resolutionCast = isResolutionCast(gameData, playerId);
-        if (!castingPermissionService.canCastWithSpellTimingRestriction(gameData, playerId, handCardForTiming)) {
-            throw new IllegalStateException("Card is not playable");
-        }
+        checkPlayable(ctx, origin, costReduction, alternative, face, effectiveXValue, targetIds, discardHandCardIndices,
+                additionalCostSacrificePermanentIds, convokeCreatureIds);
 
-        // A flash permission that comes with the printed alternative cost doesn't come with another one. A cast made
-        // while an effect resolves needs no flash, so it needs no alternative cost for one either.
-        if (!resolutionCast && (!usingAlternateCost || payingUnprintedAlternativeCost)
-                && castingPermissionService.flashTimingRequiresAlternateCast(
-                gameData, playerId, handEarly.get(cardIndex))
-                && !(castSource instanceof CastSource.LibraryTop
-                && castingPermissionService.hasTopLibraryFlashGrant(gameData, playerId, handCardForTiming))) {
-            throw new IllegalStateException("Card is not playable");
-        }
-        // The card's own "as though it had flash if you pay {N} more" adds {N} to whatever cost the cast pays when it is
-        // what lets the card be cast now (CR 601.2f).
-        if (!resolutionCast && !castingFaceDown
-                && castingPermissionService.flashSurcharge(gameData, playerId, handCardForTiming) > 0
-                && !(castSource instanceof CastSource.LibraryTop
-                && castingPermissionService.hasTopLibraryFlashGrant(gameData, playerId, handCardForTiming))) {
-            gameData.flashSurchargeCardId = handCardForTiming.getId();
-        }
-
-        // A commander an effect casts while it resolves was checked against that effect above, without timing.
-        if (commandCast && castSource == null && (handCardForTiming.hasType(CardType.LAND)
-                || !castingPermissionService.isSpellCastingAllowed(gameData, playerId, handCardForTiming)
-                || !gameQueryService.canCastSpellFromZone(gameData, handCardForTiming, Zone.COMMAND, playerId)
-                || !castingPermissionService.canCastWithTiming(gameData, playerId, handCardForTiming,
-                    playerId.equals(gameData.activePlayerId),
-                    gameData.currentStep == TurnStep.PRECOMBAT_MAIN || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN,
-                    gameData.stack.isEmpty()))) throw new IllegalStateException("Commander cannot be cast now");
-        // A cast from the top of a library or from exile was checked against its permission above; its payment decides
-        // whether it can be paid for. One whose payment step is open is judged with the mana its caster's untapped
-        // sources could add too, as they may activate mana abilities at that step before paying (CR 601.2g).
-        boolean paymentAsked = castRequest.isOpen(com.github.laxika.magicalvibes.model.CastStep.PAYMENT);
-        List<Integer> playable = castSource != null ? List.of(cardIndex) : commandCast
-                ? (actionAvailabilityService.isCardPlayable(gameData, playerId, handCardForTiming,
-                    paymentAsked ? actionAvailabilityService.potentialManaService()
-                            .buildVirtualManaPool(gameData, playerId) : gameData.playerManaPools.get(playerId), 0)
-                    ? List.of(cardIndex) : List.of())
-                : paymentAsked ? actionAvailabilityService.getPotentialPlayableCardIndices(gameData, playerId,
-                    actionAvailabilityService.getPlayableCardIndices(gameData, playerId))
-                : actionAvailabilityService.getPlayableCardIndices(gameData, playerId);
-        if (!playable.contains(cardIndex)) {
-            // Re-check with convoke if card has convoke keyword
-            List<Card> handCheck = gameData.castingSourceCards(playerId);
-            Card cardCheck = handCheck.get(cardIndex);
-            Card selectedFaceCheck = selectedModeTimingCharacteristics(
-                    selectingModalBackFace || castingTransformedAlternateCost
-                            ? cardCheck.getBackFaceCard() : cardCheck, effectiveXValue);
-            boolean suppliedExiledCardTarget = targetId != null
-                    && cardCheck.getCastingCostsAndSpellEffects().stream()
-                    .anyMatch(effect -> effect.targetSpec().admits(TargetPredicate.Kind.EXILED_CARD));
-            boolean suppliedCollectEvidenceAdditionalCost = exileGraveyardCardIndices != null
-                    && !exileGraveyardCardIndices.isEmpty()
-                    && cardCheck.getCastingCosts().stream()
-                    .anyMatch(CollectEvidenceCost.class::isInstance);
-            boolean suppliedExileFromHandAdditionalCost = discardHandCardIndices != null
-                    && !discardHandCardIndices.isEmpty()
-                    && cardCheck.getCastingCosts().stream()
-                    .anyMatch(effect -> effect instanceof ExileCardFromHandCost exile && exile.anyNumberForm());
-            boolean suppliedExileFromGraveyardAdditionalCost = exileGraveyardCardIndices != null
-                    && !exileGraveyardCardIndices.isEmpty()
-                    && cardCheck.getCastingCosts().stream()
-                    .anyMatch(effect -> effect instanceof ExileCardsFromGraveyardCost exile && exile.anyNumberForm());
-            boolean suppliedTapCreaturesForManaCost = additionalCostSacrificePermanentIds != null
-                    && !additionalCostSacrificePermanentIds.isEmpty()
-                    && cardCheck.getCastingCosts().stream()
-                    .anyMatch(TapCreaturesForManaCost.class::isInstance);
-            boolean suppliedGiftTarget = giftPromised
-                    && (targetId != null || targetIds != null && !targetIds.isEmpty())
-                    && actionAvailabilityService.isCardPlayableWithDeclaredTargets(
-                    gameData, playerId, selectedFaceCheck, gameData.playerManaPools.get(playerId), 0);
-            boolean suppliedDeclaredTarget = (targetId != null || targetIds != null && !targetIds.isEmpty())
-                    && actionAvailabilityService.isCardPlayableWithDeclaredTargets(
-                    gameData, playerId, selectedFaceCheck, gameData.playerManaPools.get(playerId), 0);
-            boolean suppliedCounterDistribution = damageAssignments != null
-                    && findChosenCounterDistribution(selectedFaceCheck.getCastingCostsAndSpellEffects()) != null
-                    && actionAvailabilityService.isCardPlayableWithDeclaredTargets(
-                    gameData, playerId, selectedFaceCheck, gameData.playerManaPools.get(playerId), 0);
-            if (suppliedGiftTarget) {
-                // Gift can change the spell's target filter. The selected target is validated
-                // against the gifted filter below after the prepared effects are known.
-            } else if (suppliedDeclaredTarget) {
-                // The generic playability query cannot account for the identity of a target supplied
-                // with the cast. Full target legality is validated below.
-            } else if (suppliedCounterDistribution) {
-                // An explicitly supplied distribution may legally be empty when the effect says
-                // "any number". Its assignments are validated below.
-            } else if (!selectingModalBackFace && !castingTransformedAlternateCost
-                    && selectedFaceCheck != cardCheck
-                    && actionAvailabilityService.isCardPlayableWithDeclaredTargets(
-                    gameData, playerId, selectedFaceCheck, gameData.playerManaPools.get(playerId), 0)) {
-                // The chosen split half has its own name for restrictions on casting named spells.
-            } else if ((selectingModalBackFace || castingTransformedAlternateCost)
-                    && actionAvailabilityService.isCardPlayableWithDeclaredTargets(
-                    gameData, playerId, selectedFaceCheck, gameData.playerManaPools.get(playerId), 0)) {
-                // The generic hand query admits either face; casting validates the selected face.
-            } else if (adventure && handEarly.get(cardIndex).getBackFaceCard() != null
-                    && actionAvailabilityService.isCardPlayableWithDeclaredTargets(gameData, playerId,
-                    handEarly.get(cardIndex).getBackFaceCard(), gameData.playerManaPools.get(playerId), 0)) {
-                // The selected Adventure face, a granted one included, is playable even when the normal face is not.
-            } else if (suppliedExiledCardTarget) {
-                // Exiled-card targets are validated after the prepared spell effects are resolved.
-            } else if (suppliedCollectEvidenceAdditionalCost) {
-                // Allow optional evidence payment; its graveyard selection and mana reduction are validated below.
-            } else if (suppliedExileFromHandAdditionalCost) {
-                // Allow optional hand-card exile to supply generic mana reduction below.
-            } else if (suppliedExileFromGraveyardAdditionalCost) {
-                // Allow optional graveyard-card exile to supply generic mana reduction below.
-            } else if (suppliedTapCreaturesForManaCost) {
-                // Allow selected creatures to supply generic mana reduction below.
-            } else if (usingAlternateCost && (usingCollectEvidenceAlternativeCost
-                    || cardCheck.getCastingOption(AlternateHandCast.class).isPresent()
-                    || usingGrantedProwl
-                    || usingGrantedBlitz
-                    || usingGrantedAlternateCast
-                    || usingGrantedFreerunning
-                    || cardCheck.getCastingOption(BestowCast.class).isPresent()
-                    || usingGrantedDiscardAlternativeCost)) {
-                // Allow — alternate cost bypasses mana check; validated below
-            } else if (cardCheck.isRequiresNoMana()
-                    && cardCheck.getKeywords().contains(Keyword.CONVOKE)
-                    && !convokeCreatureIds.isEmpty()) {
-                // Hogaak-style spells validate the selected Convoke sources and Delve cards below.
-            } else if ((cardCheck.getKeywords().contains(Keyword.CONVOKE)
-                    || cardCheck.getKeywords().contains(Keyword.IMPROVISE)
-                    || hasSpellCastingAbilityGrantForCard(gameData, playerId, cardCheck, Keyword.CONVOKE)
-                    || hasSpellCastingAbilityGrantForCard(gameData, playerId, cardCheck, Keyword.IMPROVISE))
-                    && !convokeCreatureIds.isEmpty()) {
-                // Allow assisted casting even if not in basic playable list
-                List<Integer> convokePlayable = actionAvailabilityService.getPlayableCardIndices(gameData, playerId, convokeCreatureIds.size());
-                if (!convokePlayable.contains(cardIndex)) {
-                    throw new IllegalStateException("Card is not playable even with casting assistance");
-                }
-            } else if (kicked && gameData.kickerOf(cardCheck) != null) {
-                // Allow the cast-time kicker choice to determine the final cost below.
-            } else if (hasCostReduction) {
-                // Allow — cost reduction will be validated during casting
-            } else {
-                boolean playableWithTargetingReduction = false;
-                Permanent targetingReductionTarget = targetId != null
-                        ? gameQueryService.findPermanentById(gameData, targetId) : null;
-                List<UUID> suppliedTargetIds = !targetIds.isEmpty()
-                        ? targetIds : targetId != null ? List.of(targetId)
-                        : damageAssignments != null && !damageAssignments.isEmpty()
-                        ? List.copyOf(damageAssignments.keySet()) : List.of();
-                boolean suppliedTeamworkCost = !additionalCostSacrificePermanentIds.isEmpty()
-                        && cardCheck.getCastingCosts().stream().anyMatch(TeamworkCost.class::isInstance);
-                boolean explicitExileTarget = targetId != null
-                        && gameData.findExiledCard(targetId) != null
-                        && cardCheck.getCastingCostsAndSpellEffects().stream()
-                        .anyMatch(effect -> effect.targetSpec().admits(TargetPredicate.Kind.EXILED_CARD));
-                if (targetId != null
-                        && cardCheck.getTargetFilter() != null
-                        && (targetingReductionTarget != null || gameData.playerIds.contains(targetId))) {
-                    targetLegalityService.validateSpellTargeting(
-                            gameData, cardCheck, targetId, null, playerId, true,
-                            effectiveXValue, false, giftPromised, suppliedTeamworkCost);
-                }
-                if (!suppliedTargetIds.isEmpty()) {
-                    int targetingCostModifier = castingCostService.getTargetingSpellCostModifier(
-                            gameData, playerId, cardCheck, targetId, suppliedTargetIds)
-                            - castingCostService.computeTargetBasedCostReduction(
-                            gameData, playerId, cardCheck, suppliedTargetIds);
-                    if (targetingCostModifier < 0) {
-                        playableWithTargetingReduction = actionAvailabilityService.isCardPlayable(
-                                gameData, playerId, cardCheck, gameData.playerManaPools.get(playerId),
-                                targetingCostModifier);
-                    }
-                }
-                if (playableWithTargetingReduction || explicitExileTarget) {
-                    // Allow — the chosen target supplies a cost reduction that the target-free
-                    // playability query cannot see.
-                } else {
-                    validateSuppliedGraveyardTargetBeforePlayabilityFailure(
-                            gameData, selectedFaceCheck, playerId, targetId, effectiveXValue);
-                    throw new IllegalStateException("Card is not playable");
-                }
-            }
-        }
-
-        List<Card> hand = gameData.castingSourceCards(playerId);
-        List<Card> effectiveHand = new ArrayList<>(hand);
-        effectiveHand.set(cardIndex, physicalHandCard);
-        Card bestowOriginalCard = usingBestowCost ? physicalSourceCard : null;
-        boolean usingPrototypeCost = usingAlternateCost && !usingBestowCost && readsCardPrintedAlternativeCost
-                && physicalHandCard.getCastingOption(AlternateHandCast.class)
-                .map(AlternateHandCast::isPrototype)
-                .orElse(false);
-        Card preparedCard = usingBestowCost
-                ? bestowRuntimeCopyForHandCast(effectiveHand, cardIndex)
-                : usingPrototypeCost
-                ? prototypeRuntimeCopyForHandCast(effectiveHand, cardIndex)
-                : modalRuntimeCopyForHandCast(effectiveHand, cardIndex);
-        if (usingGrantedEvoke) {
-            // Evoke's triggered half (CR 702.74a); a plain "rather than pay this spell's mana cost" has none.
-            preparedCard = preparedCard.createRuntimeCopy();
-            preparedCard.addTrigger(Triggers.enters(ObjectRelation.THIS), new SacrificeSelfIfEvokedEffect());
-            effectiveHand.set(cardIndex, preparedCard);
-        }
-        if (!spliceHandCardIndices.isEmpty()) {
-            preparedCard = preparedCard.createRuntimeCopy();
-            preparedCard.setAllowSharedTargets(true);
-            effectiveHand.set(cardIndex, preparedCard);
-        }
-        boolean playingModalBackLand = selectingModalBackFace
-                && preparedCard.getBackFaceCard().hasType(CardType.LAND);
-        final Card card = adventure || playingModalBackLand ? preparedCard.getBackFaceCard()
-                : (chosenAlternativeCostSource == HandAlternativeCost.Source.DISTURB || castingTransformedByEffect)
-                && castingTransformedAlternateCost
-                ? preparedCard.createRuntimeCopyWithFace(preparedCard.getBackFaceCard())
-                : castingAftermathHalf ? preparedCard.createRuntimeCopyWithFace(preparedCard.graveyardCastHalf())
-                : preparedCard;
-        final String printedManaCost = card == null ? null : printedManaCostOf(card);
-        if (card == null) {
-            throw new IllegalStateException("Card does not have an Adventure face");
-        }
-        if (!castingPermissionService.canCastWithCastCondition(gameData, playerId, card)) {
-            throw new IllegalStateException("Card is not playable");
-        }
-        AlternateHandCast alternateHandCast = usingWarpAlternativeCost
-                ? new AlternateHandCast(List.of(new ManaCastingCost("{0}")))
-                : usingBestowCost || usingCollectEvidenceAlternativeCost || choosingBattlefieldAlternativeCost
-                ? null
-                : payingUnprintedAlternativeCost
-                ? chosenAlternativeCost.cast()
-                : card.getCastingOption(AlternateHandCast.class).orElse(null);
-        // Only one alternative cost applies to a spell (CR 118.9a). These are paid instead of the hand-cast option
-        // above, so with any of them that option's cost wasn't the one paid.
-        boolean payingAlternateHandCast = usingAlternateCost && alternateHandCast != null
-                && !choosingBattlefieldAlternativeCost && !usingBestowCost
-                && !usingGrantedDiscardAlternativeCost && !usingCollectEvidenceAlternativeCost;
-        // A cast using web-slinging (CR 702.188a): the card's own, or the one a permanent gives it.
-        final boolean castUsingWebSlinging = payingAlternateHandCast
-                && (chosenAlternativeCostSource == HandAlternativeCost.Source.GRANTED_WEB_SLINGING
-                || !payingUnprintedAlternativeCost && card.getKeywords().contains(Keyword.WEB_SLINGING));
-        final AlternativeCostKind alternativeCostKind = !payingAlternateHandCast ? null
-                // CR 702.152a: a blitz cost, printed or granted (Henzie).
-                : alternateHandCast.blitz() ? AlternativeCostKind.BLITZ
-                // CR 702.109a: the dash cost is a dash card's own alternative cost, not a granted one.
-                : card.getKeywords().contains(Keyword.DASH)
-                        && alternateHandCast == card.getCastingOption(AlternateHandCast.class).orElse(null)
-                ? AlternativeCostKind.DASH
-                : null;
-        if (usingAlternateCost) {
-            int declaredTargetCount = targetIds.size() + (targetId == null ? 0 : 1);
-            if (usingPrintedAlternativeCost
-                    && declaredTargetCount < card.getMinTargetsWhenCastForAlternateCost()) {
-                throw new IllegalStateException("Spell requires additional targets when cast for its alternate cost");
-            }
-            Optional.ofNullable(alternateHandCast)
-                    .map(AlternateHandCast::alternateTargetFilter)
-                    .ifPresent(card::setCastTimeTargetFilter);
-            if (alternateHandCast != null && alternateHandCast.mutate()) {
-                if (!targetIds.isEmpty()) {
-                    throw new IllegalStateException("Mutate requires exactly one target creature");
-                }
-                mutationSupport.validateCastTarget(gameData, card, playerId, targetId);
-            }
-        }
-        if (!paysCardsOwnAlternativeCost && card.getSpellTargetGroups().stream()
-                .anyMatch(group -> card.isTargetGroupOnlyForAlternateCost(group.getIndex()))) {
-            int ordinaryMaxTargets = card.getSpellTargetGroups().stream()
-                    .mapToInt(group -> card.isTargetGroupOnlyForAlternateCost(group.getIndex())
-                            ? 0 : group.getMaxTargets())
-                    .sum();
-            boolean unboundCounterTarget = card.getSpellEffects().stream()
-                    .anyMatch(effect -> effect instanceof CounterSpellEffect && !card.hasEffectTargetIndex(effect));
-            if (unboundCounterTarget) {
-                ordinaryMaxTargets++;
-            }
-            if (targetIds.size() + (targetId == null ? 0 : 1) > ordinaryMaxTargets) {
-                throw new IllegalStateException("These targets require the alternate casting cost");
-            }
-        }
-        gameData.spellColorOverrides.remove(card.getId());
-        gameData.endSpellColorUntilEndOfTurn(card.getId());
-        gameData.spellTextReplacements.remove(card.getId());
-        boolean hasGiftChoice = card.getStaticEffects().stream()
-                .anyMatch(GiftEffect.class::isInstance);
-        if (giftPromised && !hasGiftChoice) {
-            throw new IllegalStateException("Gift was promised for a card without Gift");
-        }
-        if (hasGiftChoice && !giftPromised && targetId != null) {
-            // Targets a spell asks for only if its gift was promised are ignored when it isn't
-            // (Wildfire Howl's "1 damage to any target"). The multi-target validation already caps a
-            // target list; a lone target bypasses it, so the cap is checked here.
-            int maxTargetsWithoutGift = card.getStaticEffects().stream()
-                    .filter(GiftEffect.class::isInstance)
-                    .map(GiftEffect.class::cast)
-                    .mapToInt(GiftEffect::maxTargetsWithoutGift)
-                    .min()
-                    .orElse(Integer.MAX_VALUE);
-            if (targetIds.size() + 1 > maxTargetsWithoutGift) {
-                throw new IllegalStateException("These targets require the gift to be promised");
-            }
-        }
-        effectiveXValue = resolveCastTimeXValue(gameData, card, playerId, effectiveXValue);
-        boolean xOnlyInUnpaidKicker = !kicked && (gameData.manaCostOf(card) == null
-                || !gameData.manaCostOf(card).hasX()) && findKickerEffect(gameData, card) != null;
-        validateXValueCap(gameData, card, playerId, effectiveXValue, !xOnlyInUnpaidKicker);
-        // A split card's chosen half decides the timing (e.g. an instant half of a sorcery // instant card).
-        Card timingCharacteristics = selectedModeTimingCharacteristics(card, effectiveXValue);
-        if (!castingFaceDown && !isCastDuringWordOfCommandResolution(gameData, playerId, card)
-                && !canCastWithTimingFromSource(gameData, playerId, timingCharacteristics, effectiveXValue)) {
-            throw new IllegalStateException("Card is not playable");
-        }
+        PreparedSpell prepared = prepareSpell(ctx, origin, alternative, face, effectiveXValue, targetIds,
+                spliceHandCardIndices);
+        List<Card> hand = prepared.hand();
+        Card bestowOriginalCard = prepared.bestowOriginalCard();
+        Card preparedCard = prepared.preparedCard();
+        boolean playingModalBackLand = prepared.playingModalBackLand();
+        final Card card = prepared.card();
+        final String printedManaCost = prepared.printedManaCost();
+        AlternateHandCast alternateHandCast = prepared.alternateHandCast();
+        final boolean castUsingWebSlinging = prepared.castUsingWebSlinging();
+        final AlternativeCostKind alternativeCostKind = prepared.alternativeCostKind();
+        effectiveXValue = prepared.effectiveXValue();
         int extraTargetCount = Math.max(0, targetIds.size() - 1);
         int perTargetCost = card.getAdditionalCostPerExtraTarget() * extraTargetCount;
         boolean hasXCost = gameData.manaCostOf(card) != null && gameData.manaCostOf(card).hasX();
@@ -6529,6 +6013,745 @@ public class SpellCastingService {
     }
 
     /**
+     * Where the cast takes its card from, as it begins (CR 601.2a): checks the game is running, notes what the cast's
+     * payments may change, and reads the zone and source the card is cast from. A card in its caster's own hand is
+     * cast with the characteristics a static "cast as though" effect gives it unless only its printed ones are
+     * affordable, and as the granted Adventure its caster names.
+     */
+    private CastOrigin castOrigin(CastContext ctx) {
+        GameData gameData = ctx.gameData();
+        Player player = ctx.player();
+        int cardIndex = ctx.cardIndex();
+        boolean adventure = ctx.adventure();
+        if (gameData.status != GameStatus.RUNNING) {
+            throw new IllegalStateException("Game is not running");
+        }
+
+        UUID playerId = player.getId();
+        CastStartState castStart = CastStartState.of(gameData, playerId);
+        List<Card> castSourceCards = gameData.castingSourceCards(playerId);
+        if (cardIndex >= 0 && cardIndex < castSourceCards.size()) {
+            gameData.forgetEarlierCastSnapshots(castSourceCards.get(cardIndex).getId());
+        }
+
+        ManaPool casterPool = gameData.playerManaPools.get(playerId);
+
+        boolean commandCast = playerId.equals(gameData.commandCastPlayerId);
+        boolean foreignHandPlay = gameData.isForeignHandPlay(playerId);
+        Zone castSourceZone = gameData.castingSourceZone(playerId);
+        CastSource castSource = gameData.castSourceOf(playerId);
+        // The spell is not in the caster's own hand when cast from the command zone, another player's hand, the top of
+        // a library or exile, so no index of the caster's hand is excluded from hand-card costs.
+        int handCostIndex = commandCast || foreignHandPlay || castSource != null ? -1 : cardIndex;
+        List<Card> handEarly = new ArrayList<>(gameData.castingSourceCards(playerId));
+        if (cardIndex < 0 || cardIndex >= handEarly.size()) {
+            throw new IllegalArgumentException("Invalid card index");
+        }
+        Card physicalSourceCard = handEarly.get(cardIndex);
+        Card printedHandCard = null;
+        if (!commandCast && !foreignHandPlay && castSourceZone == Zone.HAND) {
+            Card effectiveCard = HandCastCardCharacteristicsService.effectiveCard(
+                    gameData, playerId, physicalSourceCard, gameQueryService);
+            ManaPool handCastPool = gameData.playerManaPools.get(playerId);
+            // A static "cast as though" effect is optional: when only the printed characteristics are
+            // affordable, the card is cast as printed.
+            boolean printedOnlyCastable = effectiveCard != physicalSourceCard
+                    && !actionAvailabilityService.isCardPlayableAsPrinted(
+                            gameData, playerId, effectiveCard, handCastPool, 0)
+                    && actionAvailabilityService.isCardPlayableAsPrinted(
+                            gameData, playerId, physicalSourceCard, handCastPool, 0);
+            if (!printedOnlyCastable) {
+                printedHandCard = physicalSourceCard;
+                handEarly.set(cardIndex, effectiveCard);
+                physicalSourceCard = effectiveCard;
+            }
+            // A card with a printed Adventure that is also granted one (Starting Town NPC) has two, and its
+            // caster announces which one they cast (CR 716.3, 601.2b).
+            if (adventure && gameData.announcedGrantedAdventure) {
+                Card original = printedHandCard != null ? printedHandCard : physicalSourceCard;
+                Card granted = HandCastCardCharacteristicsService.effectiveCardWithGrantedAdventure(
+                        gameData, playerId, original, gameQueryService);
+                if (granted == null) {
+                    throw new IllegalStateException("Card has no granted Adventure");
+                }
+                printedHandCard = original;
+                handEarly.set(cardIndex, granted);
+                physicalSourceCard = granted;
+            }
+        }
+        if (gameData.announcedGrantedAdventure && (!adventure || commandCast || foreignHandPlay
+                || castSourceZone != Zone.HAND)) {
+            throw new IllegalStateException("Only an Adventure cast from your hand names a granted Adventure");
+        }
+        return new CastOrigin(castStart, casterPool, commandCast, castSourceZone, castSource, handCostIndex, handEarly,
+                physicalSourceCard, printedHandCard);
+    }
+
+    /**
+     * The permanents the cast sacrifices or removes counters from to reduce its cost, read from the face being cast,
+     * and the sacrificed ones noted on {@link GameData} for the cost checks that count them.
+     */
+    private CostReductionChoice costReductionChoice(CastContext ctx, CastOrigin origin,
+                                                    List<UUID> additionalCostSacrificePermanentIds,
+                                                    int effectiveXValue) {
+        GameData gameData = ctx.gameData();
+        int cardIndex = ctx.cardIndex();
+        UUID playerId = ctx.player().getId();
+        List<Card> handEarly = origin.handEarly();
+        // The creatures a spell sacrifices, or the permanents it removes counters from, to reduce its cost are the
+        // optional additional cost it names under its ADDITIONAL part (Torgaar, Hierophant Bio-Titan).
+        List<UUID> costReductionSacrificeIds = additionalCostSacrificePermanentIds;
+        gameData.currentCastSacrificedPermanentIds.clear();
+        // A modal double-faced card's sacrifice-for-cost-reduction belongs to the face being cast, so
+        // the front face never accepts sacrifices that only the back face offers.
+        Card sacrificeReductionFace = handEarly.get(cardIndex).isModalDoubleFaced()
+                && handEarly.get(cardIndex).getBackFaceCard() != null && effectiveXValue == 1
+                ? handEarly.get(cardIndex).getBackFaceCard() : handEarly.get(cardIndex);
+        boolean hasSacrificeForCostReduction = !costReductionSacrificeIds.isEmpty()
+                && sacrificeReductionFace.getStaticEffects().stream()
+                        .anyMatch(SacrificeCreaturesForCostReductionEffect.class::isInstance);
+        RemoveCountersForCostReductionEffect counterCostReductionEffect =
+                additionalSpellCostService.findRemoveCountersForCostReductionEffect(handEarly.get(cardIndex));
+        boolean hasCounterRemovalForCostReduction = !costReductionSacrificeIds.isEmpty()
+                && counterCostReductionEffect != null;
+        boolean hasCostReduction = hasSacrificeForCostReduction || hasCounterRemovalForCostReduction;
+        if (hasSacrificeForCostReduction) {
+            gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
+                    .filter(permanent -> costReductionSacrificeIds.contains(permanent.getId()))
+                    .map(permanent -> permanent.getCard().getId())
+                    .forEach(gameData.currentCastSacrificedPermanentIds::add);
+        }
+        return new CostReductionChoice(costReductionSacrificeIds, sacrificeReductionFace, hasSacrificeForCostReduction,
+                counterCostReductionEffect, hasCounterRemovalForCostReduction, hasCostReduction);
+    }
+
+    /**
+     * The alternative cost the cast pays (CR 601.2b, 118.9a), and what follows from it for every later step. A
+     * battlefield or "next spell" cost chosen for a forced cast becomes the announced one here, which the attempt
+     * puts back when it ends. Rejects an X other than zero with a discard or collect evidence cost.
+     */
+    private AlternativeCostChoice chooseAlternativeCost(CastContext ctx, CastOrigin origin, int effectiveXValue) {
+        GameData gameData = ctx.gameData();
+        int cardIndex = ctx.cardIndex();
+        UUID playerId = ctx.player().getId();
+        boolean forceAlternateCost = ctx.forceAlternateCostRequested();
+        boolean adventure = ctx.adventure();
+        CastRequest castRequest = ctx.request();
+        CastSource castSource = origin.castSource();
+        List<Card> handEarly = origin.handEarly();
+        // The alternative cost of the card's own this cast pays (CR 601.2b, 118.9a): the one its caster named, else
+        // the one a forced cast that names none falls back to. Another one rules out the printed one's payments and
+        // every other alternative route. Naming the mana cost names none.
+        String announcedAlternativeCostId = gameData.castAnnouncesManaCost() ? null
+                : gameData.announcedAlternativeCostId;
+        if (announcedAlternativeCostId != null) {
+            forceAlternateCost = true;
+        }
+        // Only the face being cast is evaluated for how it can be cast (CR 712.8c), an Adventure's alone (CR 716.3a).
+        Card adventureCastFace = adventure
+                ? CastingPermissionService.adventureSpellCharacteristics(handEarly.get(cardIndex)) : null;
+        Card handCastFace = adventureCastFace != null ? adventureCastFace
+                : modalDoubleFacedCastFace(handEarly.get(cardIndex), effectiveXValue);
+        HandAlternativeCost chosenAlternativeCost = chooseHandAlternativeCost(
+                castAlternativeCosts(gameData, playerId, handCastFace, effectiveXValue), announcedAlternativeCostId,
+                forceAlternateCost);
+        HandAlternativeCost.Source chosenAlternativeCostSource = chosenAlternativeCost == null ? null
+                : chosenAlternativeCost.source();
+        // What the alternative cost the cast pays takes, each read from the payment of its own part (CR 601.2h).
+        AlternativeCostObjects alternativeObjects = AlternativeCostObjects.of(chosenAlternativeCost, castRequest);
+        List<UUID> alternateCostSacrificePermanentIds = alternativeObjects.permanents();
+        boolean payingUnprintedAlternativeCost = chosenAlternativeCost != null && !chosenAlternativeCost.isPrinted();
+        // A permanent's or a "next spell" permission's cost replaces the mana cost in the spell's mana payment, so the
+        // cast is otherwise an ordinary one (CR 118.9).
+        boolean choosingBattlefieldAlternativeCost = chosenAlternativeCost != null
+                && chosenAlternativeCost.paidAsManaPayment();
+        if (choosingBattlefieldAlternativeCost) {
+            // A forced cast's only cost is the one the mana payment pays, as though it was named.
+            gameData.announcedAlternativeCostId = chosenAlternativeCost.id();
+        }
+        // The card's own printed alternative cost, read from its normal characteristics, which an Adventure cast
+        // doesn't have (CR 716.3a); another alternative cost the cast pays rules it out too (CR 118.9a).
+        boolean readsCardPrintedAlternativeCost = !payingUnprintedAlternativeCost && !adventure;
+        boolean hasBestowCost = handEarly.get(cardIndex).getCastingOption(BestowCast.class).isPresent();
+        boolean usingBestowCost = hasBestowCost && chosenAlternativeCostSource == HandAlternativeCost.Source.BESTOW;
+        boolean usingGrantedProwl = chosenAlternativeCostSource == HandAlternativeCost.Source.GRANTED_PROWL;
+        boolean usingGrantedBlitz = chosenAlternativeCostSource == HandAlternativeCost.Source.GRANTED_BLITZ;
+        boolean usingGrantedAlternateCast = chosenAlternativeCostSource == HandAlternativeCost.Source.PERPETUAL
+                || chosenAlternativeCostSource == HandAlternativeCost.Source.GRANTED_EVOKE
+                || chosenAlternativeCostSource == HandAlternativeCost.Source.GRANTED_WEB_SLINGING;
+        boolean usingGrantedEvoke = usingGrantedAlternateCast && chosenAlternativeCost.evoke();
+        boolean usingGrantedFreerunning =
+                chosenAlternativeCostSource == HandAlternativeCost.Source.GRANTED_FREERUNNING;
+        boolean usingGrantedDiscardAlternativeCost =
+                chosenAlternativeCostSource == HandAlternativeCost.Source.GRANTED_DISCARD;
+        if (usingGrantedDiscardAlternativeCost && effectiveXValue != 0
+                && gameData.baseManaCostOf(handCastFace) != null
+                && gameData.baseManaCostOf(handCastFace).contains("X")) {
+            throw new IllegalStateException("X must be zero when discarding instead of paying the mana cost");
+        }
+        CollectEvidenceCost collectEvidenceAlternativeCost =
+                chosenAlternativeCostSource == HandAlternativeCost.Source.GRANTED_COLLECT_EVIDENCE
+                        ? (CollectEvidenceCost) chosenAlternativeCost.nonManaCost() : null;
+        boolean usingCollectEvidenceAlternativeCost = collectEvidenceAlternativeCost != null;
+        if (usingCollectEvidenceAlternativeCost && effectiveXValue != 0
+                && gameData.baseManaCostOf(handCastFace) != null
+                && gameData.baseManaCostOf(handCastFace).contains("X")) {
+            throw new IllegalStateException("X must be zero when collecting evidence instead of paying the mana cost");
+        }
+        Integer alternativeCostDiscardHandCardIndex = usingGrantedDiscardAlternativeCost
+                ? alternativeObjects.discardFirst() : null;
+        boolean usingAlternateCost = usingBestowCost
+                || forceAlternateCost && !choosingBattlefieldAlternativeCost
+                || usingGrantedProwl
+                || usingGrantedBlitz
+                || usingGrantedAlternateCast
+                || usingGrantedFreerunning
+                || usingCollectEvidenceAlternativeCost
+                || usingGrantedDiscardAlternativeCost;
+        // A resolution cast for the card's own alternative cost (a reverse miracle) has that cost paid too (CR 118.9).
+        boolean paysOwnResolutionAlternativeCost = castSource != null && castSource.resolution() != null
+                && castSource.resolution().ownAlternativeCost();
+        // "If its [spectacle, awaken, surge, ...] cost was paid" (CastForAlternateCost) and evoke's sacrifice read the
+        // card's own alternative cost; another one the card has doesn't pay it (CR 118.9a).
+        boolean usingPrintedAlternativeCost = usingAlternateCost && !payingUnprintedAlternativeCost;
+        // A card's own graveyard cast cost (mayhem, escape) is its own alternative cost too, though the spell's mana
+        // payment pays it: "if its [mayhem] cost was paid" reads it (CR 702.187b).
+        boolean paysCardsOwnAlternativeCost = usingPrintedAlternativeCost
+                || chosenAlternativeCostSource == HandAlternativeCost.Source.GRAVEYARD_CAST;
+        boolean usingWarpAlternativeCost = chosenAlternativeCostSource == HandAlternativeCost.Source.GRANTED_WARP;
+        // A spell cast for an alternative cost it doesn't have printed on it doesn't have that cost paid for "if its
+        // [keyword] cost was paid"; bestow is its own.
+        boolean grantedAlternativeCostPaid = usingAlternateCost && payingUnprintedAlternativeCost && !usingBestowCost;
+        return new AlternativeCostChoice(chosenAlternativeCost, chosenAlternativeCostSource, alternativeObjects,
+                alternateCostSacrificePermanentIds, payingUnprintedAlternativeCost, choosingBattlefieldAlternativeCost,
+                readsCardPrintedAlternativeCost, usingBestowCost, usingGrantedProwl, usingGrantedBlitz,
+                usingGrantedAlternateCast, usingGrantedEvoke, usingGrantedFreerunning,
+                usingGrantedDiscardAlternativeCost, collectEvidenceAlternativeCost, usingCollectEvidenceAlternativeCost,
+                alternativeCostDiscardHandCardIndex, usingAlternateCost, paysOwnResolutionAlternativeCost,
+                usingPrintedAlternativeCost, paysCardsOwnAlternativeCost, usingWarpAlternativeCost,
+                grantedAlternativeCostPaid);
+    }
+
+    /**
+     * The face the cast puts on the stack and the permission it is cast under (CR 601.2a, 712.8c): face down,
+     * a modal double-faced card's back, transformed, an aftermath half or a bestowed Aura. Checks the cast's timing,
+     * its source's permission, the life a resolution cast's price includes, the hand and commander restrictions and
+     * flash, and notes a flash surcharge the cast pays. Stops the cast to ask its alternative cost, an unnamed source
+     * cost or its open announcement steps before any of the restriction checks.
+     */
+    private CastFaceChoice chooseCastFace(CastContext ctx, CastOrigin origin, AlternativeCostChoice alternative,
+                                          int effectiveXValue, List<UUID> targetIds) {
+        GameData gameData = ctx.gameData();
+        Player player = ctx.player();
+        int cardIndex = ctx.cardIndex();
+        Integer xValue = ctx.xValue();
+        Integer modalXValue = ctx.modalXValue();
+        boolean adventure = ctx.adventure();
+        CastRequest castRequest = ctx.request();
+        UUID playerId = ctx.player().getId();
+        ManaPool casterPool = origin.casterPool();
+        boolean commandCast = origin.commandCast();
+        Zone castSourceZone = origin.castSourceZone();
+        CastSource castSource = origin.castSource();
+        List<Card> handEarly = origin.handEarly();
+        HandAlternativeCost chosenAlternativeCost = alternative.chosenAlternativeCost();
+        HandAlternativeCost.Source chosenAlternativeCostSource = alternative.chosenAlternativeCostSource();
+        boolean payingUnprintedAlternativeCost = alternative.payingUnprintedAlternativeCost();
+        boolean choosingBattlefieldAlternativeCost = alternative.choosingBattlefieldAlternativeCost();
+        boolean readsCardPrintedAlternativeCost = alternative.readsCardPrintedAlternativeCost();
+        boolean usingBestowCost = alternative.usingBestowCost();
+        boolean usingAlternateCost = alternative.usingAlternateCost();
+        Card physicalHandCard = handEarly.get(cardIndex);
+        Map<UUID, Long> graveyardCandidatesBeforeCosts = gameData.playerGraveyards
+                .getOrDefault(playerId, List.of()).stream().collect(java.util.stream.Collectors.toMap(
+                        Card::getId, candidate -> gameData.graveyardEntryVersion(candidate.getId())));
+        targetLegalityService.validateGraveyardChoicePowerLimit(
+                gameData, physicalHandCard, targetIds, physicalHandCard.getCastingCostsAndSpellEffects());
+        if (casterPool != null && gameQueryService.canSpendManaAsAnyColorToCastCard(
+                gameData, playerId, physicalHandCard)) {
+            manaSpendRules.allowForCast(gameData, playerId,
+                    ManaSpendPermissions.of(AnyManaSpending.AS_THOUGH_ANY_COLOR));
+        }
+        boolean castingFaceDown = usingAlternateCost && readsCardPrintedAlternativeCost
+                && physicalHandCard.getMorphCost() != null;
+        if (castingFaceDown && !(castSource != null
+                ? canCastWithTimingFromSource(gameData, playerId,
+                        CastingPermissionService.faceDownSpellCharacteristics(physicalHandCard), 0)
+                : castingPermissionService.canCastFaceDownWithTiming(gameData, playerId, physicalHandCard))) {
+            throw new IllegalStateException("Card is not playable");
+        }
+        boolean selectingModalBackFace = physicalHandCard.isModalDoubleFaced()
+                && physicalHandCard.getBackFaceCard() != null
+                && effectiveXValue == 1;
+        // A cast transformed (CR 702.146a, More Than Meets the Eye) is its back face alone (CR 712.8a, 712.8c): its
+        // printed alternative cost says so, the disturb cost of a cast from a graveyard, or the effect casting it
+        // (a defeated Siege's, CR 310.12b).
+        boolean castingTransformedByEffect = castSource != null && castSource.resolution() != null
+                && castSource.resolution().castsTransformed()
+                && CastAnnouncer.transformedCharacteristics(physicalHandCard) != null;
+        boolean castingTransformedAlternateCost = usingAlternateCost && readsCardPrintedAlternativeCost
+                && physicalHandCard.getCastingOption(AlternateHandCast.class)
+                .map(AlternateHandCast::castTransformed)
+                .orElse(false)
+                || chosenAlternativeCostSource == HandAlternativeCost.Source.DISTURB
+                && physicalHandCard.getBackFaceCard() != null
+                || castingTransformedByEffect;
+        if (adventure && (physicalHandCard.getBackFaceCard() == null
+                || physicalHandCard.getCastingOption(AdventureCast.class).isEmpty())) {
+            throw new IllegalStateException("Card does not have an Adventure face");
+        }
+        // An aftermath half cast from a graveyard is that half alone (CR 702.127a, 709.3a).
+        boolean castingAftermathHalf = castsAftermathHalf(gameData, playerId, physicalHandCard);
+        Card handCardForTiming = adventure
+                ? physicalHandCard.getBackFaceCard()
+                : selectingModalBackFace || castingTransformedAlternateCost
+                ? physicalHandCard.getBackFaceCard()
+                : castingAftermathHalf ? physicalHandCard.graveyardCastHalf()
+                : physicalHandCard;
+        if (usingBestowCost) {
+            handCardForTiming = bestowRuntimeCopyForHandCast(new ArrayList<>(List.of(physicalHandCard)), 0);
+            if (!canCastWithTimingFromSource(gameData, playerId, handCardForTiming, 0)) {
+                throw new IllegalStateException("Card is not playable");
+            }
+        }
+        if (handCardForTiming.isCastOnlyFromGraveyard() && castSourceZone != Zone.GRAVEYARD) {
+            throw new IllegalStateException("Card cannot be cast from hand");
+        }
+        // A cast from the top of a library or from exile is held to the permission that lets it be cast from there
+        // instead of the hand's restrictions.
+        Integer sourcePermissionX = modalXValue != null ? modalXValue
+                : selectingModalBackFace ? Integer.valueOf(0) : xValue;
+        SourceCastUse sourceUse = castSource == null ? null : checkSourceCast(gameData, player, castSource,
+                castingFaceDown ? CastingPermissionService.faceDownSpellCharacteristics(physicalHandCard)
+                        : handCardForTiming, castingFaceDown, chosenAlternativeCost,
+                sourcePermissionX == null ? 0 : sourcePermissionX, sourcePermissionX, castRequest);
+        // The life a resolution cast's price includes is paid with it, so its caster must be able to pay it (CR 119.4).
+        int priceLife = resolutionPriceLife(gameData, playerId);
+        if (priceLife > 0 && (gameData.getLife(playerId) < priceLife
+                || !gameQueryService.canPlayerLoseLife(gameData, playerId)
+                || !gameQueryService.canPayLifeForCosts(gameData))) {
+            throw new IllegalStateException("Not enough life to pay the cast's cost");
+        }
+        if (asksResolutionCastCost(gameData, playerId, castSource, castSourceZone, physicalHandCard,
+                handCardForTiming, castingFaceDown, sourceUse != null && sourceUse.freePlay(),
+                chosenAlternativeCost)) {
+            throw new CastStoppedForAlternativeCost(handCardForTiming, castSourceZone);
+        }
+        if (!castRequest.openSteps().isEmpty()) {
+            String resolutionCastCostId = gameData.resolutionCastAlternativeCostIds.get(physicalHandCard.getId());
+            castAnnouncer.announceCosts(gameData, playerId, castSourceZone, physicalHandCard, handCardForTiming,
+                    castRequest, castingFaceDown, !castingFaceDown && (sourceUse == null || !sourceUse.freePlay())
+                            && chosenAlternativeCost == null && (resolutionCastCostId == null
+                            || HandAlternativeCost.MANA_COST_ID.equals(resolutionCastCostId)),
+                    !castingFaceDown && sourceUse != null && sourceUse.freePlay() && chosenAlternativeCost == null
+                            && priceIncludesX(sourceUse.replacementManaCost())
+                            ? sourceUse.replacementManaCost() : null);
+        }
+        if (castSource != null && !castingFaceDown) {
+            UnnamedCastCost unnamed = unnamedSourceCastCost(gameData, playerId, handCardForTiming, castRequest);
+            if (unnamed != null) {
+                throw new CastStoppedForUnnamedCost(unnamed);
+            }
+        }
+        boolean sourceFreePlay = sourceUse != null && sourceUse.freePlay();
+        // A free play, or life or energy paid rather than the mana cost, pays no mana for the spell's own cost.
+        boolean ownManaCostUnpaid = sourceFreePlay || choosingBattlefieldAlternativeCost
+                && chosenAlternativeCost.cast().getCost(ManaCastingCost.class).isEmpty();
+        if (!commandCast && castSource == null && (handCardForTiming.hasType(CardType.LAND) && !castingFaceDown
+                ? castingPermissionService.isLandPlayFromHandRestricted(gameData, playerId)
+                : castingPermissionService.isSpellCastingFromHandRestricted(gameData, playerId))) {
+            throw new IllegalStateException("Card is not playable");
+        }
+        // A cast made while an effect resolves ignores only the timing its card type sets (CR 608.2g; Electrodominance's
+        // ruling): the card's own "cast this spell only during ..." still applies.
+        boolean resolutionCast = isResolutionCast(gameData, playerId);
+        if (!castingPermissionService.canCastWithSpellTimingRestriction(gameData, playerId, handCardForTiming)) {
+            throw new IllegalStateException("Card is not playable");
+        }
+
+        // A flash permission that comes with the printed alternative cost doesn't come with another one. A cast made
+        // while an effect resolves needs no flash, so it needs no alternative cost for one either.
+        if (!resolutionCast && (!usingAlternateCost || payingUnprintedAlternativeCost)
+                && castingPermissionService.flashTimingRequiresAlternateCast(
+                gameData, playerId, handEarly.get(cardIndex))
+                && !(castSource instanceof CastSource.LibraryTop
+                && castingPermissionService.hasTopLibraryFlashGrant(gameData, playerId, handCardForTiming))) {
+            throw new IllegalStateException("Card is not playable");
+        }
+        // The card's own "as though it had flash if you pay {N} more" adds {N} to whatever cost the cast pays when it is
+        // what lets the card be cast now (CR 601.2f).
+        if (!resolutionCast && !castingFaceDown
+                && castingPermissionService.flashSurcharge(gameData, playerId, handCardForTiming) > 0
+                && !(castSource instanceof CastSource.LibraryTop
+                && castingPermissionService.hasTopLibraryFlashGrant(gameData, playerId, handCardForTiming))) {
+            gameData.flashSurchargeCardId = handCardForTiming.getId();
+        }
+
+        // A commander an effect casts while it resolves was checked against that effect above, without timing.
+        if (commandCast && castSource == null && (handCardForTiming.hasType(CardType.LAND)
+                || !castingPermissionService.isSpellCastingAllowed(gameData, playerId, handCardForTiming)
+                || !gameQueryService.canCastSpellFromZone(gameData, handCardForTiming, Zone.COMMAND, playerId)
+                || !castingPermissionService.canCastWithTiming(gameData, playerId, handCardForTiming,
+                    playerId.equals(gameData.activePlayerId),
+                    gameData.currentStep == TurnStep.PRECOMBAT_MAIN || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN,
+                    gameData.stack.isEmpty()))) throw new IllegalStateException("Commander cannot be cast now");
+        return new CastFaceChoice(physicalHandCard, graveyardCandidatesBeforeCosts, castingFaceDown,
+                selectingModalBackFace, castingTransformedByEffect, castingTransformedAlternateCost,
+                castingAftermathHalf, handCardForTiming, sourceUse, sourceFreePlay, ownManaCostUnpaid);
+    }
+
+    /**
+     * Checks the card can be cast now (CR 601.3). A card the playable-card query rejects may still be cast when what
+     * the cast announces accounts for it: a declared target, gift, counter distribution, the selected face, an
+     * alternative cost, assistance, kicker, a cost reduction or an optional additional cost, each validated later.
+     */
+    private void checkPlayable(CastContext ctx, CastOrigin origin, CostReductionChoice costReduction,
+                               AlternativeCostChoice alternative, CastFaceChoice face, int effectiveXValue,
+                               List<UUID> targetIds, List<Integer> discardHandCardIndices,
+                               List<UUID> additionalCostSacrificePermanentIds, List<UUID> convokeCreatureIds) {
+        GameData gameData = ctx.gameData();
+        int cardIndex = ctx.cardIndex();
+        UUID targetId = ctx.targetId();
+        Map<UUID, Integer> damageAssignments = ctx.damageAssignments();
+        List<Integer> exileGraveyardCardIndices = ctx.additional().graveyardCards();
+        boolean kicked = ctx.kicked();
+        boolean adventure = ctx.adventure();
+        boolean giftPromised = ctx.giftPromised();
+        CastRequest castRequest = ctx.request();
+        UUID playerId = ctx.player().getId();
+        boolean commandCast = origin.commandCast();
+        CastSource castSource = origin.castSource();
+        List<Card> handEarly = origin.handEarly();
+        boolean hasCostReduction = costReduction.hasCostReduction();
+        boolean usingGrantedProwl = alternative.usingGrantedProwl();
+        boolean usingGrantedBlitz = alternative.usingGrantedBlitz();
+        boolean usingGrantedAlternateCast = alternative.usingGrantedAlternateCast();
+        boolean usingGrantedFreerunning = alternative.usingGrantedFreerunning();
+        boolean usingGrantedDiscardAlternativeCost = alternative.usingGrantedDiscardAlternativeCost();
+        boolean usingCollectEvidenceAlternativeCost = alternative.usingCollectEvidenceAlternativeCost();
+        boolean usingAlternateCost = alternative.usingAlternateCost();
+        boolean selectingModalBackFace = face.selectingModalBackFace();
+        boolean castingTransformedAlternateCost = face.castingTransformedAlternateCost();
+        Card handCardForTiming = face.handCardForTiming();
+        // A cast from the top of a library or from exile was checked against its permission above; its payment decides
+        // whether it can be paid for. One whose payment step is open is judged with the mana its caster's untapped
+        // sources could add too, as they may activate mana abilities at that step before paying (CR 601.2g).
+        boolean paymentAsked = castRequest.isOpen(com.github.laxika.magicalvibes.model.CastStep.PAYMENT);
+        List<Integer> playable = castSource != null ? List.of(cardIndex) : commandCast
+                ? (actionAvailabilityService.isCardPlayable(gameData, playerId, handCardForTiming,
+                    paymentAsked ? actionAvailabilityService.potentialManaService()
+                            .buildVirtualManaPool(gameData, playerId) : gameData.playerManaPools.get(playerId), 0)
+                    ? List.of(cardIndex) : List.of())
+                : paymentAsked ? actionAvailabilityService.getPotentialPlayableCardIndices(gameData, playerId,
+                    actionAvailabilityService.getPlayableCardIndices(gameData, playerId))
+                : actionAvailabilityService.getPlayableCardIndices(gameData, playerId);
+        if (!playable.contains(cardIndex)) {
+            // Re-check with convoke if card has convoke keyword
+            List<Card> handCheck = gameData.castingSourceCards(playerId);
+            Card cardCheck = handCheck.get(cardIndex);
+            Card selectedFaceCheck = selectedModeTimingCharacteristics(
+                    selectingModalBackFace || castingTransformedAlternateCost
+                            ? cardCheck.getBackFaceCard() : cardCheck, effectiveXValue);
+            boolean suppliedExiledCardTarget = targetId != null
+                    && cardCheck.getCastingCostsAndSpellEffects().stream()
+                    .anyMatch(effect -> effect.targetSpec().admits(TargetPredicate.Kind.EXILED_CARD));
+            boolean suppliedCollectEvidenceAdditionalCost = exileGraveyardCardIndices != null
+                    && !exileGraveyardCardIndices.isEmpty()
+                    && cardCheck.getCastingCosts().stream()
+                    .anyMatch(CollectEvidenceCost.class::isInstance);
+            boolean suppliedExileFromHandAdditionalCost = discardHandCardIndices != null
+                    && !discardHandCardIndices.isEmpty()
+                    && cardCheck.getCastingCosts().stream()
+                    .anyMatch(effect -> effect instanceof ExileCardFromHandCost exile && exile.anyNumberForm());
+            boolean suppliedExileFromGraveyardAdditionalCost = exileGraveyardCardIndices != null
+                    && !exileGraveyardCardIndices.isEmpty()
+                    && cardCheck.getCastingCosts().stream()
+                    .anyMatch(effect -> effect instanceof ExileCardsFromGraveyardCost exile && exile.anyNumberForm());
+            boolean suppliedTapCreaturesForManaCost = additionalCostSacrificePermanentIds != null
+                    && !additionalCostSacrificePermanentIds.isEmpty()
+                    && cardCheck.getCastingCosts().stream()
+                    .anyMatch(TapCreaturesForManaCost.class::isInstance);
+            boolean suppliedGiftTarget = giftPromised
+                    && (targetId != null || targetIds != null && !targetIds.isEmpty())
+                    && actionAvailabilityService.isCardPlayableWithDeclaredTargets(
+                    gameData, playerId, selectedFaceCheck, gameData.playerManaPools.get(playerId), 0);
+            boolean suppliedDeclaredTarget = (targetId != null || targetIds != null && !targetIds.isEmpty())
+                    && actionAvailabilityService.isCardPlayableWithDeclaredTargets(
+                    gameData, playerId, selectedFaceCheck, gameData.playerManaPools.get(playerId), 0);
+            boolean suppliedCounterDistribution = damageAssignments != null
+                    && findChosenCounterDistribution(selectedFaceCheck.getCastingCostsAndSpellEffects()) != null
+                    && actionAvailabilityService.isCardPlayableWithDeclaredTargets(
+                    gameData, playerId, selectedFaceCheck, gameData.playerManaPools.get(playerId), 0);
+            if (suppliedGiftTarget) {
+                // Gift can change the spell's target filter. The selected target is validated
+                // against the gifted filter below after the prepared effects are known.
+            } else if (suppliedDeclaredTarget) {
+                // The generic playability query cannot account for the identity of a target supplied
+                // with the cast. Full target legality is validated below.
+            } else if (suppliedCounterDistribution) {
+                // An explicitly supplied distribution may legally be empty when the effect says
+                // "any number". Its assignments are validated below.
+            } else if (!selectingModalBackFace && !castingTransformedAlternateCost
+                    && selectedFaceCheck != cardCheck
+                    && actionAvailabilityService.isCardPlayableWithDeclaredTargets(
+                    gameData, playerId, selectedFaceCheck, gameData.playerManaPools.get(playerId), 0)) {
+                // The chosen split half has its own name for restrictions on casting named spells.
+            } else if ((selectingModalBackFace || castingTransformedAlternateCost)
+                    && actionAvailabilityService.isCardPlayableWithDeclaredTargets(
+                    gameData, playerId, selectedFaceCheck, gameData.playerManaPools.get(playerId), 0)) {
+                // The generic hand query admits either face; casting validates the selected face.
+            } else if (adventure && handEarly.get(cardIndex).getBackFaceCard() != null
+                    && actionAvailabilityService.isCardPlayableWithDeclaredTargets(gameData, playerId,
+                    handEarly.get(cardIndex).getBackFaceCard(), gameData.playerManaPools.get(playerId), 0)) {
+                // The selected Adventure face, a granted one included, is playable even when the normal face is not.
+            } else if (suppliedExiledCardTarget) {
+                // Exiled-card targets are validated after the prepared spell effects are resolved.
+            } else if (suppliedCollectEvidenceAdditionalCost) {
+                // Allow optional evidence payment; its graveyard selection and mana reduction are validated below.
+            } else if (suppliedExileFromHandAdditionalCost) {
+                // Allow optional hand-card exile to supply generic mana reduction below.
+            } else if (suppliedExileFromGraveyardAdditionalCost) {
+                // Allow optional graveyard-card exile to supply generic mana reduction below.
+            } else if (suppliedTapCreaturesForManaCost) {
+                // Allow selected creatures to supply generic mana reduction below.
+            } else if (usingAlternateCost && (usingCollectEvidenceAlternativeCost
+                    || cardCheck.getCastingOption(AlternateHandCast.class).isPresent()
+                    || usingGrantedProwl
+                    || usingGrantedBlitz
+                    || usingGrantedAlternateCast
+                    || usingGrantedFreerunning
+                    || cardCheck.getCastingOption(BestowCast.class).isPresent()
+                    || usingGrantedDiscardAlternativeCost)) {
+                // Allow — alternate cost bypasses mana check; validated below
+            } else if (cardCheck.isRequiresNoMana()
+                    && cardCheck.getKeywords().contains(Keyword.CONVOKE)
+                    && !convokeCreatureIds.isEmpty()) {
+                // Hogaak-style spells validate the selected Convoke sources and Delve cards below.
+            } else if ((cardCheck.getKeywords().contains(Keyword.CONVOKE)
+                    || cardCheck.getKeywords().contains(Keyword.IMPROVISE)
+                    || hasSpellCastingAbilityGrantForCard(gameData, playerId, cardCheck, Keyword.CONVOKE)
+                    || hasSpellCastingAbilityGrantForCard(gameData, playerId, cardCheck, Keyword.IMPROVISE))
+                    && !convokeCreatureIds.isEmpty()) {
+                // Allow assisted casting even if not in basic playable list
+                List<Integer> convokePlayable = actionAvailabilityService.getPlayableCardIndices(gameData, playerId, convokeCreatureIds.size());
+                if (!convokePlayable.contains(cardIndex)) {
+                    throw new IllegalStateException("Card is not playable even with casting assistance");
+                }
+            } else if (kicked && gameData.kickerOf(cardCheck) != null) {
+                // Allow the cast-time kicker choice to determine the final cost below.
+            } else if (hasCostReduction) {
+                // Allow — cost reduction will be validated during casting
+            } else {
+                boolean playableWithTargetingReduction = false;
+                Permanent targetingReductionTarget = targetId != null
+                        ? gameQueryService.findPermanentById(gameData, targetId) : null;
+                List<UUID> suppliedTargetIds = !targetIds.isEmpty()
+                        ? targetIds : targetId != null ? List.of(targetId)
+                        : damageAssignments != null && !damageAssignments.isEmpty()
+                        ? List.copyOf(damageAssignments.keySet()) : List.of();
+                boolean suppliedTeamworkCost = !additionalCostSacrificePermanentIds.isEmpty()
+                        && cardCheck.getCastingCosts().stream().anyMatch(TeamworkCost.class::isInstance);
+                boolean explicitExileTarget = targetId != null
+                        && gameData.findExiledCard(targetId) != null
+                        && cardCheck.getCastingCostsAndSpellEffects().stream()
+                        .anyMatch(effect -> effect.targetSpec().admits(TargetPredicate.Kind.EXILED_CARD));
+                if (targetId != null
+                        && cardCheck.getTargetFilter() != null
+                        && (targetingReductionTarget != null || gameData.playerIds.contains(targetId))) {
+                    targetLegalityService.validateSpellTargeting(
+                            gameData, cardCheck, targetId, null, playerId, true,
+                            effectiveXValue, false, giftPromised, suppliedTeamworkCost);
+                }
+                if (!suppliedTargetIds.isEmpty()) {
+                    int targetingCostModifier = castingCostService.getTargetingSpellCostModifier(
+                            gameData, playerId, cardCheck, targetId, suppliedTargetIds)
+                            - castingCostService.computeTargetBasedCostReduction(
+                            gameData, playerId, cardCheck, suppliedTargetIds);
+                    if (targetingCostModifier < 0) {
+                        playableWithTargetingReduction = actionAvailabilityService.isCardPlayable(
+                                gameData, playerId, cardCheck, gameData.playerManaPools.get(playerId),
+                                targetingCostModifier);
+                    }
+                }
+                if (playableWithTargetingReduction || explicitExileTarget) {
+                    // Allow — the chosen target supplies a cost reduction that the target-free
+                    // playability query cannot see.
+                } else {
+                    validateSuppliedGraveyardTargetBeforePlayabilityFailure(
+                            gameData, selectedFaceCheck, playerId, targetId, effectiveXValue);
+                    throw new IllegalStateException("Card is not playable");
+                }
+            }
+        }
+    }
+
+    /**
+     * The card the cast puts on the stack: a bestow, prototype, evoke or splice runtime copy, the Adventure, modal back
+     * face, transformed face or aftermath half it casts, with the hand-cast option the alternative cost it pays comes
+     * from. Checks the targets an alternative cost needs or allows and the targets a gift allows, then works out X and
+     * checks the timing of the chosen face again.
+     */
+    private PreparedSpell prepareSpell(CastContext ctx, CastOrigin origin, AlternativeCostChoice alternative,
+                                   CastFaceChoice face, int effectiveXValue, List<UUID> targetIds,
+                                   List<Integer> spliceHandCardIndices) {
+        GameData gameData = ctx.gameData();
+        int cardIndex = ctx.cardIndex();
+        UUID targetId = ctx.targetId();
+        boolean kicked = ctx.kicked();
+        boolean adventure = ctx.adventure();
+        boolean giftPromised = ctx.giftPromised();
+        UUID playerId = ctx.player().getId();
+        Card physicalSourceCard = origin.physicalSourceCard();
+        HandAlternativeCost chosenAlternativeCost = alternative.chosenAlternativeCost();
+        HandAlternativeCost.Source chosenAlternativeCostSource = alternative.chosenAlternativeCostSource();
+        boolean payingUnprintedAlternativeCost = alternative.payingUnprintedAlternativeCost();
+        boolean choosingBattlefieldAlternativeCost = alternative.choosingBattlefieldAlternativeCost();
+        boolean readsCardPrintedAlternativeCost = alternative.readsCardPrintedAlternativeCost();
+        boolean usingBestowCost = alternative.usingBestowCost();
+        boolean usingGrantedEvoke = alternative.usingGrantedEvoke();
+        boolean usingGrantedDiscardAlternativeCost = alternative.usingGrantedDiscardAlternativeCost();
+        boolean usingCollectEvidenceAlternativeCost = alternative.usingCollectEvidenceAlternativeCost();
+        boolean usingAlternateCost = alternative.usingAlternateCost();
+        boolean usingPrintedAlternativeCost = alternative.usingPrintedAlternativeCost();
+        boolean paysCardsOwnAlternativeCost = alternative.paysCardsOwnAlternativeCost();
+        boolean usingWarpAlternativeCost = alternative.usingWarpAlternativeCost();
+        Card physicalHandCard = face.physicalHandCard();
+        boolean castingFaceDown = face.castingFaceDown();
+        boolean selectingModalBackFace = face.selectingModalBackFace();
+        boolean castingTransformedByEffect = face.castingTransformedByEffect();
+        boolean castingTransformedAlternateCost = face.castingTransformedAlternateCost();
+        boolean castingAftermathHalf = face.castingAftermathHalf();
+        List<Card> hand = gameData.castingSourceCards(playerId);
+        List<Card> effectiveHand = new ArrayList<>(hand);
+        effectiveHand.set(cardIndex, physicalHandCard);
+        Card bestowOriginalCard = usingBestowCost ? physicalSourceCard : null;
+        boolean usingPrototypeCost = usingAlternateCost && !usingBestowCost && readsCardPrintedAlternativeCost
+                && physicalHandCard.getCastingOption(AlternateHandCast.class)
+                .map(AlternateHandCast::isPrototype)
+                .orElse(false);
+        Card preparedCard = usingBestowCost
+                ? bestowRuntimeCopyForHandCast(effectiveHand, cardIndex)
+                : usingPrototypeCost
+                ? prototypeRuntimeCopyForHandCast(effectiveHand, cardIndex)
+                : modalRuntimeCopyForHandCast(effectiveHand, cardIndex);
+        if (usingGrantedEvoke) {
+            // Evoke's triggered half (CR 702.74a); a plain "rather than pay this spell's mana cost" has none.
+            preparedCard = preparedCard.createRuntimeCopy();
+            preparedCard.addTrigger(Triggers.enters(ObjectRelation.THIS), new SacrificeSelfIfEvokedEffect());
+            effectiveHand.set(cardIndex, preparedCard);
+        }
+        if (!spliceHandCardIndices.isEmpty()) {
+            preparedCard = preparedCard.createRuntimeCopy();
+            preparedCard.setAllowSharedTargets(true);
+            effectiveHand.set(cardIndex, preparedCard);
+        }
+        boolean playingModalBackLand = selectingModalBackFace
+                && preparedCard.getBackFaceCard().hasType(CardType.LAND);
+        final Card card = adventure || playingModalBackLand ? preparedCard.getBackFaceCard()
+                : (chosenAlternativeCostSource == HandAlternativeCost.Source.DISTURB || castingTransformedByEffect)
+                && castingTransformedAlternateCost
+                ? preparedCard.createRuntimeCopyWithFace(preparedCard.getBackFaceCard())
+                : castingAftermathHalf ? preparedCard.createRuntimeCopyWithFace(preparedCard.graveyardCastHalf())
+                : preparedCard;
+        final String printedManaCost = card == null ? null : printedManaCostOf(card);
+        if (card == null) {
+            throw new IllegalStateException("Card does not have an Adventure face");
+        }
+        if (!castingPermissionService.canCastWithCastCondition(gameData, playerId, card)) {
+            throw new IllegalStateException("Card is not playable");
+        }
+        AlternateHandCast alternateHandCast = usingWarpAlternativeCost
+                ? new AlternateHandCast(List.of(new ManaCastingCost("{0}")))
+                : usingBestowCost || usingCollectEvidenceAlternativeCost || choosingBattlefieldAlternativeCost
+                ? null
+                : payingUnprintedAlternativeCost
+                ? chosenAlternativeCost.cast()
+                : card.getCastingOption(AlternateHandCast.class).orElse(null);
+        // Only one alternative cost applies to a spell (CR 118.9a). These are paid instead of the hand-cast option
+        // above, so with any of them that option's cost wasn't the one paid.
+        boolean payingAlternateHandCast = usingAlternateCost && alternateHandCast != null
+                && !choosingBattlefieldAlternativeCost && !usingBestowCost
+                && !usingGrantedDiscardAlternativeCost && !usingCollectEvidenceAlternativeCost;
+        // A cast using web-slinging (CR 702.188a): the card's own, or the one a permanent gives it.
+        final boolean castUsingWebSlinging = payingAlternateHandCast
+                && (chosenAlternativeCostSource == HandAlternativeCost.Source.GRANTED_WEB_SLINGING
+                || !payingUnprintedAlternativeCost && card.getKeywords().contains(Keyword.WEB_SLINGING));
+        final AlternativeCostKind alternativeCostKind = !payingAlternateHandCast ? null
+                // CR 702.152a: a blitz cost, printed or granted (Henzie).
+                : alternateHandCast.blitz() ? AlternativeCostKind.BLITZ
+                // CR 702.109a: the dash cost is a dash card's own alternative cost, not a granted one.
+                : card.getKeywords().contains(Keyword.DASH)
+                        && alternateHandCast == card.getCastingOption(AlternateHandCast.class).orElse(null)
+                ? AlternativeCostKind.DASH
+                : null;
+        if (usingAlternateCost) {
+            int declaredTargetCount = targetIds.size() + (targetId == null ? 0 : 1);
+            if (usingPrintedAlternativeCost
+                    && declaredTargetCount < card.getMinTargetsWhenCastForAlternateCost()) {
+                throw new IllegalStateException("Spell requires additional targets when cast for its alternate cost");
+            }
+            Optional.ofNullable(alternateHandCast)
+                    .map(AlternateHandCast::alternateTargetFilter)
+                    .ifPresent(card::setCastTimeTargetFilter);
+            if (alternateHandCast != null && alternateHandCast.mutate()) {
+                if (!targetIds.isEmpty()) {
+                    throw new IllegalStateException("Mutate requires exactly one target creature");
+                }
+                mutationSupport.validateCastTarget(gameData, card, playerId, targetId);
+            }
+        }
+        if (!paysCardsOwnAlternativeCost && card.getSpellTargetGroups().stream()
+                .anyMatch(group -> card.isTargetGroupOnlyForAlternateCost(group.getIndex()))) {
+            int ordinaryMaxTargets = card.getSpellTargetGroups().stream()
+                    .mapToInt(group -> card.isTargetGroupOnlyForAlternateCost(group.getIndex())
+                            ? 0 : group.getMaxTargets())
+                    .sum();
+            boolean unboundCounterTarget = card.getSpellEffects().stream()
+                    .anyMatch(effect -> effect instanceof CounterSpellEffect && !card.hasEffectTargetIndex(effect));
+            if (unboundCounterTarget) {
+                ordinaryMaxTargets++;
+            }
+            if (targetIds.size() + (targetId == null ? 0 : 1) > ordinaryMaxTargets) {
+                throw new IllegalStateException("These targets require the alternate casting cost");
+            }
+        }
+        gameData.spellColorOverrides.remove(card.getId());
+        gameData.endSpellColorUntilEndOfTurn(card.getId());
+        gameData.spellTextReplacements.remove(card.getId());
+        boolean hasGiftChoice = card.getStaticEffects().stream()
+                .anyMatch(GiftEffect.class::isInstance);
+        if (giftPromised && !hasGiftChoice) {
+            throw new IllegalStateException("Gift was promised for a card without Gift");
+        }
+        if (hasGiftChoice && !giftPromised && targetId != null) {
+            // Targets a spell asks for only if its gift was promised are ignored when it isn't
+            // (Wildfire Howl's "1 damage to any target"). The multi-target validation already caps a
+            // target list; a lone target bypasses it, so the cap is checked here.
+            int maxTargetsWithoutGift = card.getStaticEffects().stream()
+                    .filter(GiftEffect.class::isInstance)
+                    .map(GiftEffect.class::cast)
+                    .mapToInt(GiftEffect::maxTargetsWithoutGift)
+                    .min()
+                    .orElse(Integer.MAX_VALUE);
+            if (targetIds.size() + 1 > maxTargetsWithoutGift) {
+                throw new IllegalStateException("These targets require the gift to be promised");
+            }
+        }
+        effectiveXValue = resolveCastTimeXValue(gameData, card, playerId, effectiveXValue);
+        boolean xOnlyInUnpaidKicker = !kicked && (gameData.manaCostOf(card) == null
+                || !gameData.manaCostOf(card).hasX()) && findKickerEffect(gameData, card) != null;
+        validateXValueCap(gameData, card, playerId, effectiveXValue, !xOnlyInUnpaidKicker);
+        // A split card's chosen half decides the timing (e.g. an instant half of a sorcery // instant card).
+        Card timingCharacteristics = selectedModeTimingCharacteristics(card, effectiveXValue);
+        if (!castingFaceDown && !isCastDuringWordOfCommandResolution(gameData, playerId, card)
+                && !canCastWithTimingFromSource(gameData, playerId, timingCharacteristics, effectiveXValue)) {
+            throw new IllegalStateException("Card is not playable");
+        }
+        return new PreparedSpell(hand, bestowOriginalCard, preparedCard, playingModalBackLand, card, printedManaCost,
+                alternateHandCast, castUsingWebSlinging, alternativeCostKind, effectiveXValue);
+    }
+
+    /**
      * Rejects targets supplied for a permanent spell whose only targets belong to its ETB abilities.
      * Those abilities choose their targets as they are put on the stack (CR 603.3d), so a target named
      * while casting would only be mistaken for a target of the spell (CR 601.2c).
@@ -8368,7 +8591,7 @@ public class SpellCastingService {
      * What a cast's payments change, read as the cast starts. A cast may stop to ask its sacrifices' death
      * replacements only while none of it has changed, so stopping it changes nothing but the card's place.
      */
-    private record CastStartState(int logSize, int mana, int life, int stackSize) {
+    record CastStartState(int logSize, int mana, int life, int stackSize) {
         static CastStartState of(GameData gameData, UUID playerId) {
             ManaPool pool = gameData.playerManaPools.get(playerId);
             return new CastStartState(gameData.gameLog.size(), pool == null ? 0 : pool.getTotalAllMana(),
@@ -10794,7 +11017,7 @@ public class SpellCastingService {
      * {@code counterKinds}. {@link #checkSourceCast} makes it as the cast begins, {@link #paySourcePermissionCosts}
      * pays its costs and {@link #stampSourceCast} stamps the spell with what the cast took.
      */
-    private sealed interface SourceCastUse permits LibraryTopCastUse, ExileCastUse, OutsideGameCastUse,
+    sealed interface SourceCastUse permits LibraryTopCastUse, ExileCastUse, OutsideGameCastUse,
             BattlefieldCastUse, GraveyardCastUse, ZoneCardCastUse {
         boolean freePlay();
 
@@ -15871,7 +16094,7 @@ public class SpellCastingService {
      * sacrifices, taps and returns to hand, the hand cards it discards and exiles, the hand card it reveals and the
      * graveyard cards it exiles. Empty for a cast paying no alternative cost.
      */
-    private record AlternativeCostObjects(List<UUID> sacrifices, List<UUID> taps, List<UUID> returns,
+    record AlternativeCostObjects(List<UUID> sacrifices, List<UUID> taps, List<UUID> returns,
                                           List<Integer> discards, List<Integer> handExiles, List<Integer> reveals,
                                           List<Integer> graveyardExiles) {
 
