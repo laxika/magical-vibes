@@ -22,8 +22,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @CardUsed({SilentDeparture.class, WalkingCorpse.class, Forest.class})
 class SilentDepartureTest extends BaseCardTest {
 
-    // ===== Casting =====
-
     @Test
     @DisplayName("Casting Silent Departure targeting a creature puts it on the stack")
     void castingTargetingCreaturePutsOnStack() {
@@ -43,8 +41,6 @@ class SilentDepartureTest extends BaseCardTest {
         assertThat(entry.getTargetId()).isEqualTo(targetId);
     }
 
-    // ===== Targeting restrictions =====
-
     @Test
     @DisplayName("Cannot target a land")
     void cannotTargetLand() {
@@ -57,8 +53,6 @@ class SilentDepartureTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.castSorcery(player1, 0, landId))
                 .isInstanceOf(IllegalStateException.class);
     }
-
-    // ===== Resolving =====
 
     @Test
     @DisplayName("Resolving returns creature to owner's hand")
@@ -77,8 +71,6 @@ class SilentDepartureTest extends BaseCardTest {
         harness.assertInHand(player2, "Walking Corpse");
     }
 
-    // ===== Spell goes to graveyard =====
-
     @Test
     @DisplayName("Silent Departure goes to caster's graveyard after resolving")
     void goesToGraveyardAfterResolving() {
@@ -94,8 +86,6 @@ class SilentDepartureTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         harness.assertInGraveyard(player1, "Silent Departure");
     }
-
-    // ===== Fizzle =====
 
     @Test
     @DisplayName("Fizzles if target is removed before resolution")
@@ -120,8 +110,6 @@ class SilentDepartureTest extends BaseCardTest {
         // Silent Departure still goes to graveyard
         harness.assertInGraveyard(player1, "Silent Departure");
     }
-
-    // ===== Flashback =====
 
     @Test
     @DisplayName("Flashback from graveyard returns creature to hand")
@@ -226,5 +214,24 @@ class SilentDepartureTest extends BaseCardTest {
         assertThat(harness.getGameData().stack).isEmpty();
         harness.assertInGraveyard(player1, "Silent Departure");
         harness.assertOnBattlefield(player2, "Walking Corpse");
+    }
+
+    @Test
+    @DisplayName("Flashback isn't offered while there is no creature to target, and is once there is one")
+    void flashbackIsOfferedOnlyWithALegalTarget() {
+        harness.setGraveyard(player1, List.of(new SilentDeparture()));
+        harness.addMana(player1, ManaColor.BLUE, 5);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(com.github.laxika.magicalvibes.model.TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        // A spell can't be cast without a legal set of targets (CR 601.2c).
+        assertThat(harness.getGameActionAvailabilityService()
+                .getPlayableFlashbackIndices(harness.getGameData(), player1.getId())).isEmpty();
+
+        harness.addToBattlefield(player2, new WalkingCorpse());
+
+        assertThat(harness.getGameActionAvailabilityService()
+                .getPlayableFlashbackIndices(harness.getGameData(), player1.getId())).containsExactly(0);
     }
 }

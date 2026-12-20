@@ -99,7 +99,7 @@ class CardImmutabilityArchTest {
             "BecomeCopyOfSubjectEffectHandler", // retains abilities on a fresh copy
             "LayerSystemService", // assembles a fresh runtime copy for copy effects
             "Permanent", // marks a fresh runtime copy as a token before freezing it (copied permanent spell)
-            "GameActionAvailabilityService", // stamps owner on the fresh MDFC back-face copy for graveyard land play
+            "CastLegality", // stamps owner on the fresh MDFC back-face copy for graveyard land play
             "ActivatedAbilityExecutionService", // records effective keywords on a fresh runtime copy of the sacrificed equipment
             "BattlefieldPlacementService", // as-enters characteristics, Mystic Reflection and token-Aura mana cost on fresh runtime copies
             "GameQueryService", // effective-characteristics and chosen-X snapshots on fresh runtime copies

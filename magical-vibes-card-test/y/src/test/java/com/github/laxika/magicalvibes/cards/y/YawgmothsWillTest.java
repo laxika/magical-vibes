@@ -23,6 +23,8 @@ import com.github.laxika.magicalvibes.cards.m.Memnite;
 import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
 import com.github.laxika.magicalvibes.cards.a.AgadeemsAwakening;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.d.DefiantStand;
+import com.github.laxika.magicalvibes.cards.t.TalarasBattalion;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -720,6 +722,47 @@ class YawgmothsWillTest extends BaseCardTest {
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(duet, bears);
         assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.BLACK)).isEqualTo(3);
+    }
+
+    @Test
+    @CardUsed({DefiantStand.class, GrizzlyBears.class})
+    @DisplayName("A spell whose own timing restriction doesn't allow it now isn't offered from the graveyard, and can't be cast")
+    void graveyardSpellOutsideItsTimingRestrictionIsNotPlayable() {
+        harness.addToBattlefield(player1, new GrizzlyBears());
+        resolveWillWithGraveyard(new DefiantStand(), new GrizzlyBears());
+        harness.addMana(player1, ManaColor.WHITE, 2);
+        harness.addMana(player1, ManaColor.GREEN, 2);
+
+        // Defiant Stand may be cast only during the declare attackers step; the Bears may be cast now.
+        assertThat(harness.getGameActionAvailabilityService()
+                .getPlayableFlashbackIndices(gd, player1.getId())).containsExactly(1);
+        assertThatThrownBy(() -> harness.castFromGraveyardTargeting(player1, 0,
+                harness.getPermanentId(player1, "Grizzly Bears")))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed({TalarasBattalion.class, LlanowarElves.class})
+    @DisplayName("A spell whose cast condition isn't met isn't offered from the graveyard, and is once it is met")
+    void graveyardSpellIsOfferedOnlyOnceItsCastConditionIsMet() {
+        resolveWillWithGraveyard(new TalarasBattalion());
+        harness.setHand(player1, List.of(new LlanowarElves()));
+        harness.addMana(player1, ManaColor.GREEN, 3);
+
+        // "Cast this spell only if you've cast another green spell this turn."
+        assertThat(harness.getGameActionAvailabilityService()
+                .getPlayableFlashbackIndices(gd, player1.getId())).isEmpty();
+        assertThatThrownBy(() -> harness.castFromGraveyard(player1, 0)).isInstanceOf(IllegalStateException.class);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+
+        assertThat(harness.getGameActionAvailabilityService()
+                .getPlayableFlashbackIndices(gd, player1.getId())).containsExactly(0);
+        harness.castFromGraveyard(player1, 0);
+        assertThat(gd.stack).singleElement()
+                .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Talara's Battalion"));
     }
 
     private void resolveWillWithGraveyard(Card spell, Card... others) {

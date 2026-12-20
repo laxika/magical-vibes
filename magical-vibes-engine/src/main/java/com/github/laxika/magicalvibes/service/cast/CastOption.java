@@ -7,27 +7,57 @@ import java.util.UUID;
 
 /**
  * One way a player could cast a card or play a land right now, as {@link CastLegality#legalCasts} lists it: the card,
- * where it is, which of its faces is cast and whether it is played as a land. It holds no live {@code Card} and nothing
- * mutable, so it is safe to keep past the state it was read from and to hand to AI planning.
+ * where it is, which of its faces is cast, the route that pays for it and whether it is played as a land. It holds no
+ * live {@code Card} and nothing mutable, so it is safe to keep past the state it was read from and to hand to AI
+ * planning.
  *
- * <p>A card a player could cast more than one way is listed once per face. The zones listed so far are a hand (the
- * caster's own, or another player's under Sen Triplets) and the command zone; casts from a graveyard, exile and the top
- * of a library join them as their availability moves here, each naming the permission or route it uses.
+ * <p>A card a player could cast more than one way is listed once per face and route. The zones listed so far are a hand
+ * (the caster's own, or another player's under Sen Triplets), the command zone and the caster's graveyard; casts from
+ * exile and the top of a library join them as their availability moves here.
  *
  * @param zone        the zone the card is in
  * @param zoneOwnerId the player whose zone that is
  * @param cardId      the card's id
  * @param index       the card's index in that zone, as a play request names it
  * @param face        the face, Adventure or Omen cast, or the face played as a land
+ * @param route       what lets the card be cast from its zone and pays for it
  * @param landPlay    whether the face is played as a land rather than cast
  */
-public record CastOption(Zone zone, UUID zoneOwnerId, UUID cardId, int index, Face face, boolean landPlay) {
+public record CastOption(Zone zone, UUID zoneOwnerId, UUID cardId, int index, Face face, Route route,
+                         boolean landPlay) {
 
     public CastOption {
         Objects.requireNonNull(zone, "zone");
         Objects.requireNonNull(zoneOwnerId, "zoneOwnerId");
         Objects.requireNonNull(cardId, "cardId");
         Objects.requireNonNull(face, "face");
+        Objects.requireNonNull(route, "route");
+    }
+
+    /**
+     * What lets a card be cast from its zone and pays for it, as the cast announces it (CR 601.2b): the zone's own way,
+     * for which the cast chooses among the costs it may pay, or one of the permissions a card in a graveyard is cast
+     * through, each with its own cost (CR 118.9a).
+     */
+    public sealed interface Route {
+
+        /** The zone's own way: a card cast from a hand or the command zone, or a land played. */
+        Route ZONE_CAST = new ZoneCast();
+
+        /** A card cast from a hand or the command zone, or a land played: the cast chooses any cost it may pay. */
+        record ZoneCast() implements Route {
+        }
+
+        /**
+         * A card cast from a graveyard through the permission named {@code permissionId}
+         * ({@link com.github.laxika.magicalvibes.model.GraveyardCastPermission#id}), which a cast request names.
+         */
+        record GraveyardPermission(String permissionId) implements Route {
+
+            public GraveyardPermission {
+                Objects.requireNonNull(permissionId, "permissionId");
+            }
+        }
     }
 
     /** Which characteristics of a card a cast uses (CR 709.3a, 712.8c, 716.3a). */

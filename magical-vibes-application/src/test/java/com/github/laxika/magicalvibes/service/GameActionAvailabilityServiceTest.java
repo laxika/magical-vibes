@@ -849,13 +849,13 @@ class GameActionAvailabilityServiceTest {
                     .containsExactlyInAnyOrder(
                             new com.github.laxika.magicalvibes.service.cast.CastOption(Zone.HAND, player1Id,
                                     front.getId(), 0, com.github.laxika.magicalvibes.service.cast.CastOption.Face.FRONT,
-                                    false),
+                                    com.github.laxika.magicalvibes.service.cast.CastOption.Route.ZONE_CAST, false),
                             new com.github.laxika.magicalvibes.service.cast.CastOption(Zone.HAND, player1Id,
                                     front.getId(), 0, com.github.laxika.magicalvibes.service.cast.CastOption.Face.BACK,
-                                    false),
+                                    com.github.laxika.magicalvibes.service.cast.CastOption.Route.ZONE_CAST, false),
                             new com.github.laxika.magicalvibes.service.cast.CastOption(Zone.HAND, player1Id,
                                     land.getId(), 1, com.github.laxika.magicalvibes.service.cast.CastOption.Face.FRONT,
-                                    true));
+                                    com.github.laxika.magicalvibes.service.cast.CastOption.Route.ZONE_CAST, true));
         }
 
         @Test
@@ -975,6 +975,70 @@ class GameActionAvailabilityServiceTest {
             assertThat(svc.getPlayableFlashbackIndices(gd, player1Id)).isEmpty();
         }
 
+        @Test
+        @DisplayName("Lists a graveyard card once for each permission it may be cast through whose cost is affordable")
+        void listsEachAffordablePermissionAsItsOwnRoute() {
+            Card bolt = flashbackInstantInGraveyardWithPlayGrant();
+            gd.playerManaPools.get(player1Id).add(ManaColor.RED, 2);
+
+            assertThat(svc.castLegality().legalCasts(gd, player1Id, Zone.GRAVEYARD, player1Id,
+                    gd.playerManaPools.get(player1Id), 0))
+                    .containsExactlyInAnyOrder(graveyardOption(bolt, "flashback"),
+                            graveyardOption(bolt, "play-permission"));
+        }
+
+        @Test
+        @DisplayName("Lists only the permission whose cost the pool pays")
+        void listsOnlyTheAffordableRoute() {
+            Card bolt = flashbackInstantInGraveyardWithPlayGrant();
+            gd.playerManaPools.get(player1Id).add(ManaColor.RED);
+
+            assertThat(svc.castLegality().legalCasts(gd, player1Id, Zone.GRAVEYARD, player1Id,
+                    gd.playerManaPools.get(player1Id), 0))
+                    .containsExactly(graveyardOption(bolt, "flashback"));
+            assertThat(svc.getPlayableFlashbackIndices(gd, player1Id)).containsExactly(0);
+        }
+
+        @Test
+        @DisplayName("Lists no graveyard spell when spells can't be cast from graveyards")
+        void listsNothingWhenGraveyardCastsAreBarred() {
+            when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
+            Card bolt = new Card();
+            bolt.setName("Graveyard Bolt");
+            bolt.setType(CardType.INSTANT);
+            bolt.setManaCost("{1}{R}");
+            bolt.addCastingOption(new com.github.laxika.magicalvibes.model.FlashbackCast("{R}"));
+            gd.playerGraveyards.get(player1Id).add(bolt);
+            gd.playerManaPools.get(player1Id).add(ManaColor.RED, 2);
+
+            assertThat(svc.getPlayableFlashbackIndices(gd, player1Id)).isEmpty();
+        }
+
+        private com.github.laxika.magicalvibes.service.cast.CastOption graveyardOption(Card card, String permissionId) {
+            return new com.github.laxika.magicalvibes.service.cast.CastOption(Zone.GRAVEYARD, player1Id, card.getId(),
+                    0, com.github.laxika.magicalvibes.service.cast.CastOption.Face.FRONT,
+                    new com.github.laxika.magicalvibes.service.cast.CastOption.Route.GraveyardPermission(permissionId),
+                    false);
+        }
+
+        /** A "{1}{R}" instant with flashback {R} in player 1's graveyard, which they may also play from there. */
+        private Card flashbackInstantInGraveyardWithPlayGrant() {
+            when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
+            when(gameQueryService.canPlayerCastSpellsFromZone(gd, player1Id, Zone.GRAVEYARD)).thenReturn(true);
+            when(gameQueryService.canCastSpellFromZone(eq(gd), any(), eq(Zone.GRAVEYARD), eq(player1Id)))
+                    .thenReturn(true);
+            Card bolt = new Card();
+            bolt.setName("Graveyard Bolt");
+            bolt.setType(CardType.INSTANT);
+            bolt.setManaCost("{1}{R}");
+            bolt.addCastingOption(new com.github.laxika.magicalvibes.model.FlashbackCast("{R}"));
+            gd.playerGraveyards.get(player1Id).add(bolt);
+            gd.addFloatingEffect(FloatingContinuousEffect.onCard("Test", null, player1Id,
+                    new GameData.GraveyardCardPlayGrant(player1Id, false), bolt.getId(), Zone.GRAVEYARD,
+                    Duration.UNTIL_END_OF_TURN));
+            return bolt;
+        }
+
         /** A "{1}{R} // {1}{U}" instant split card in player 1's graveyard, which they may play from there. */
         private Card splitCardInGraveyardWithPlayGrant() {
             when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
@@ -1004,7 +1068,7 @@ class GameActionAvailabilityServiceTest {
     }
 
     @Nested
-    @DisplayName("getPotentialPayableAbilityIndices — abilities payable after tapping mana sources")
+    @DisplayName("getPlayableGraveyardLandIndices")
     class GetPlayableGraveyardLandIndicesTests {
 
         @Test
@@ -1025,7 +1089,7 @@ class GameActionAvailabilityServiceTest {
     }
 
     @Nested
-    @DisplayName("getPlayableGraveyardLandIndices")
+    @DisplayName("getPotentialPayableAbilityIndices — abilities payable after tapping mana sources")
     class GetPotentialPayableAbilityIndicesTests {
 
         /** A land with one basic land type, which taps for that type's mana (CR 305.6). */

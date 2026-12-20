@@ -3274,45 +3274,6 @@ public class CastingCostService {
                 && gameData.getLife(playerId) >= lifeCost.get().amount());
     }
 
-    /**
-     * Whether a flashback granted until end of turn (Lost in Memories, Past in Flames) is the one to use
-     * instead of the card's printed flashback. The granted flashback is used when the printed cost can't
-     * be paid, and when it is a payable, strictly cheaper mana-only alternative to a mana-only printed
-     * cost; otherwise the printed flashback stands.
-     */
-    public boolean grantedFlashbackStandsInForPrinted(GameData gameData, UUID playerId, Card card,
-                                                      FlashbackCast printed) {
-        if (!gameData.hasGrantedCardAbility(card.getId(), GrantedCardAbilityEffect.Ability.FLASHBACK)) {
-            return false;
-        }
-        var printedMana = printed.getCost(ManaCastingCost.class);
-        boolean printedManaUnpayable = printedMana.isPresent()
-                && !canPayFlashbackFromGraveyard(gameData, playerId, card, new ManaCost(printedMana.get().manaCost()));
-        if (printedManaUnpayable || !canPayFlashbackLifeCost(gameData, playerId, printed)) {
-            return true;
-        }
-        if (printedMana.isEmpty() || printed.costs().size() != 1) {
-            return false;
-        }
-        String grantedCostStr = gameData.grantedFlashbackCost(card.getId());
-        if (grantedCostStr == null) {
-            grantedCostStr = gameData.baseManaCostOf(card);
-        }
-        if (grantedCostStr == null) {
-            return false;
-        }
-        ManaCost grantedCost = new ManaCost(grantedCostStr);
-        return grantedCost.getManaValue() < new ManaCost(printedMana.get().manaCost()).getManaValue()
-                && canPayFlashbackFromGraveyard(gameData, playerId, card, grantedCost);
-    }
-
-    /** Whether {@code playerId}'s pool can pay {@code cost} to cast {@code card} with flashback from a graveyard. */
-    private boolean canPayFlashbackFromGraveyard(GameData gameData, UUID playerId, Card card, ManaCost cost) {
-        ManaPool pool = gameData.playerManaPools.get(playerId);
-        return cost.canPay(pool, spellContext(gameData, playerId, pool, new ManaPaidFor.Spell(card)
-                .withCast(new ManaPaidFor.CastFacts(Zone.GRAVEYARD, ManaPaidFor.CastMethod.FLASHBACK))), 0);
-    }
-
     /** Returns whether all supported permanent components of a flashback cost can be paid. */
     public boolean canPayFlashbackPermanentCosts(GameData gameData, UUID playerId, FlashbackCast flashback) {
         for (CastingCost cost : flashback.costs()) {
