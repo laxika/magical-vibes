@@ -61,6 +61,7 @@ class CostEffectClassificationTest {
             "SaddleCost",
             "DrawCardsCost",
             "FlipCoinsCost",
+            "ExertSelfCost",
             "ExileInstantOrSorcerySpellCost",
             "ExileArtifactsWithTotalManaValueCost",
             "ExileSelfCost",

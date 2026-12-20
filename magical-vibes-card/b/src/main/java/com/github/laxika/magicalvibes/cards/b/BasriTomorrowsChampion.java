@@ -9,8 +9,8 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExertSelfCost;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
-import com.github.laxika.magicalvibes.model.effect.SkipNextUntapEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
@@ -26,7 +26,7 @@ public class BasriTomorrowsChampion extends Card {
                 true,
                 "{W}",
                 List.of(
-                        new SkipNextUntapEffect(Subjects.source(), 1, false, false, false, true),
+                        new ExertSelfCost(),
                         new CreateTokenEffect(
                                 "Cat", 1, 1, CardColor.WHITE,
                                 List.of(CardSubtype.CAT), Set.of(Keyword.LIFELINK), Set.of()

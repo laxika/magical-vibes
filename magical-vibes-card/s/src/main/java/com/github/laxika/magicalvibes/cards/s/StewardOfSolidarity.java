@@ -7,8 +7,7 @@ import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.effect.CreateTokenEffect;
-import com.github.laxika.magicalvibes.model.effect.SkipNextUntapEffect;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.ExertSelfCost;
 
 import java.util.List;
 import java.util.Set;
@@ -20,12 +19,11 @@ public class StewardOfSolidarity extends Card {
 
     public StewardOfSolidarity() {
         // {T}, Exert this creature: Create a 1/1 white Warrior creature token with vigilance.
-        // Exert is paid as part of the activation cost (SkipNextUntapEffect with activationCost). The
-        // {T} is the tap cost (requiresTap); there is no mana cost.
+        // The {T} is the tap cost (requiresTap); there is no mana cost.
         addActivatedAbility(new ActivatedAbility(
                 true, "",
                 List.of(
-                        new SkipNextUntapEffect(Subjects.source(), 1, false, false, true, true),
+                        new ExertSelfCost(),
                         new CreateTokenEffect(
                                 "Warrior", 1, 1, CardColor.WHITE,
                                 List.of(CardSubtype.WARRIOR),

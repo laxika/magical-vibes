@@ -9,8 +9,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * The objects chosen to pay one cost, named by identity: the permanents, the hand cards, the graveyard cards and the
- * exiled cards. A caller that was given indices (a cast's {@code CostPayment}, a prompt's answer) turns them into the
+ * The objects chosen to pay one cost, named by identity: the permanents, the hand cards, the graveyard cards, the
+ * exiled cards and the spells on the stack (named by their cards). A caller that was given indices (a cast's {@code CostPayment}, a prompt's answer) turns them into the
  * cards before it asks a {@link CostHandler}, so a cost paid earlier that moved cards can't shift what a later one pays.
  * A counter cost's objects also say which kind of counter its payer chose to remove ({@code counterKinds}): one kind
  * for each permanent named (a permanent named twice gives two counters), or every counter's kind when one permanent
@@ -18,7 +18,7 @@ import java.util.UUID;
  * lists are unmodifiable copies.
  */
 public record CostObjects(List<UUID> permanentIds, List<Card> handCards, List<Card> graveyardCards,
-                          List<Card> exiledCards, List<CounterType> counterKinds) {
+                          List<Card> exiledCards, List<CounterType> counterKinds, List<Card> stackCards) {
 
     public static final CostObjects NONE = new CostObjects(List.of(), List.of(), List.of(), List.of());
 
@@ -28,6 +28,13 @@ public record CostObjects(List<UUID> permanentIds, List<Card> handCards, List<Ca
         graveyardCards = graveyardCards == null ? List.of() : List.copyOf(graveyardCards);
         exiledCards = exiledCards == null ? List.of() : List.copyOf(exiledCards);
         counterKinds = counterKinds == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(counterKinds));
+        stackCards = stackCards == null ? List.of() : List.copyOf(stackCards);
+    }
+
+    /** The permanents, hand cards, graveyard cards and exiled cards named with counter kinds, no spell. */
+    public CostObjects(List<UUID> permanentIds, List<Card> handCards, List<Card> graveyardCards,
+                       List<Card> exiledCards, List<CounterType> counterKinds) {
+        this(permanentIds, handCards, graveyardCards, exiledCards, counterKinds, List.of());
     }
 
     /** The permanents, hand cards, graveyard cards and exiled cards named, no counter kind. */
@@ -69,8 +76,14 @@ public record CostObjects(List<UUID> permanentIds, List<Card> handCards, List<Ca
         return new CostObjects(List.of(), List.of(), List.of(), cards);
     }
 
+    /** The spells on the stack {@code cards} names, each by its card. */
+    public static CostObjects stackCards(List<Card> cards) {
+        return new CostObjects(List.of(), List.of(), List.of(), List.of(), List.of(), cards);
+    }
+
     /** Whether no object is named. */
     public boolean isEmpty() {
-        return permanentIds.isEmpty() && handCards.isEmpty() && graveyardCards.isEmpty() && exiledCards.isEmpty();
+        return permanentIds.isEmpty() && handCards.isEmpty() && graveyardCards.isEmpty() && exiledCards.isEmpty()
+                && stackCards.isEmpty();
     }
 }

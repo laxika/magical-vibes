@@ -14,6 +14,16 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.effect.ActivationCostModifierEffect;
+import com.github.laxika.magicalvibes.model.effect.CraftMaterialCost;
+import com.github.laxika.magicalvibes.model.effect.ExileArtifactsWithTotalManaValueCost;
+import com.github.laxika.magicalvibes.model.effect.ExileInstantOrSorcerySpellCost;
+import com.github.laxika.magicalvibes.model.effect.PayMulticoloredSourceManaCost;
+import com.github.laxika.magicalvibes.model.effect.RevealChosenPlayerCost;
+import com.github.laxika.magicalvibes.model.effect.RevealTwoCardsSharingColorCost;
+import com.github.laxika.magicalvibes.model.effect.RevealXCardsFromHandCost;
+import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.service.cost.CraftMaterialCostHandler;
+import com.github.laxika.magicalvibes.service.cost.RevealXCardsFromHandCostHandler;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSourceEquipmentCost;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
@@ -118,15 +128,36 @@ public class ActivationCosts {
     }
 
     /**
+     * Whether {@code cost} is part of the ability's mana payment, paid through its handler with the mana and before
+     * it ({@link #payWithMana}) rather than with the costs paid after the mana: one mana of a kind the pool must hold
+     * ({Z}).
+     */
+    static boolean paidWithMana(CostEffect cost) {
+        return cost instanceof PayMulticoloredSourceManaCost;
+    }
+
+    /**
+     * Pays the costs of {@code costs} that are part of the mana payment ({@link #paidWithMana}) through their
+     * handlers, as the ability's mana is paid and before the rest of it, so the mana they take isn't spent on it.
+     */
+    void payWithMana(CostContext context, List<CostEffect> costs, int xValue) {
+        for (CostEffect cost : costs) {
+            if (paidWithMana(cost)) {
+                payWithHandler(context, cost, xValue, CostObjects.NONE);
+            }
+        }
+    }
+
+    /**
      * Refuses an activation of {@code ability} one of whose {@code costs} can't be paid with the X {@code xValue},
      * whatever objects would be chosen for it, before any of them is chosen (CR 601.2h via 602.2b, 118.3). Every route
      * asks this, a permanent's activation and the AI's dry run of one too: {@code context} names the permanent whose
-     * ability it is, or none for an ability of a card in another zone. A cost no {@link CostHandler} pays (a permanent's
-     * craft materials, exiled artifacts, a spell exiled from the stack, reveals, waterbend) is checked by the
-     * permanent's route itself.
+     * ability it is, or none for an ability of a card in another zone. Waterbend, which no {@link CostHandler} pays,
+     * is checked by the permanent's route itself.
      */
     void requirePayable(CostContext context, ActivatedAbility ability, List<CostEffect> costs, int xValue) {
         boolean manaAbility = AbilityActivationService.isManaAbility(ability);
+        context = context.withAbility(ability);
         for (CostEffect cost : costs) {
             if (!paidOutsideHandlers(cost) && costHandlerRegistry.find(cost).isPresent()) {
                 requirePayable(context, ability, cost, xValue, manaAbility);
@@ -220,6 +251,18 @@ public class ActivationCosts {
             case MillControllerCost ignored -> handler.validate(context, cost, xValue, CostObjects.NONE);
             case ExileTopCardOfLibraryCost ignored -> handler.validate(context, cost, xValue, CostObjects.NONE);
             case PutCounterOnSourceCost ignored -> handler.validate(context, cost, 0, CostObjects.NONE);
+            case ExileArtifactsWithTotalManaValueCost artifacts -> requireCanPay(handler, context, cost, xValue,
+                    "Must control at least " + artifacts.minimumCount() + " other artifacts to exile as a cost");
+            case CraftMaterialCost craft -> requireCanPay(handler, context, cost, xValue,
+                    ((CraftMaterialCostHandler) handler).cannotPayMessage(craft));
+            case ExileInstantOrSorcerySpellCost spell -> requireCanPay(handler, context, cost, xValue,
+                    spell.anySpell() ? "No spell you control to exile from the stack"
+                            : "No instant or sorcery spell you control to exile from the stack");
+            case RevealTwoCardsSharingColorCost ignored -> requireCanPay(handler, context, cost, xValue,
+                    "Must reveal two cards that share a color to activate ability");
+            case RevealXCardsFromHandCost reveal -> requireCanPay(handler, context, cost, xValue,
+                    ((RevealXCardsFromHandCostHandler) handler).cannotPayMessage(context, reveal, xValue));
+            case RevealChosenPlayerCost ignored -> handler.validate(context, cost, xValue, CostObjects.NONE);
             case SacrificePermanentCost sacrifice when sacrifice.halfForm() -> throw new IllegalStateException(
                     "Sacrificing half the matching permanents is a spell's additional cost only");
             default -> {
@@ -470,6 +513,7 @@ public class ActivationCosts {
         List<Card> graveyardCards = new ArrayList<>(cardsAt(gameData.playerGraveyards.get(context.payerId()),
                 payment.graveyardCardIndices(), "graveyard"));
         List<Card> exiledCards = new ArrayList<>();
+        List<Card> stackCards = new ArrayList<>();
         for (UUID cardId : payment.cardIds()) {
             Card inGraveyard = graveyardCard(gameData, cardId);
             if (inGraveyard != null) {
@@ -477,14 +521,19 @@ public class ActivationCosts {
                 continue;
             }
             ExiledCardEntry exiled = gameData.findExiledCard(cardId);
-            if (exiled == null) {
-                throw new IllegalStateException("That card is no longer there");
+            if (exiled != null) {
+                exiledCards.add(exiled.card());
+                continue;
             }
-            exiledCards.add(exiled.card());
+            stackCards.add(gameData.stack.stream()
+                    .map(StackEntry::getCard)
+                    .filter(card -> card.getId().equals(cardId))
+                    .findFirst()
+                    .orElseThrow(() -> new IllegalStateException("That card is no longer there")));
         }
         return new CostObjects(payment.permanentIds(),
                 cardsAt(gameData.playerHands.get(context.payerId()), payment.handCardIndices(), "hand"),
-                graveyardCards, exiledCards);
+                graveyardCards, exiledCards, List.of(), stackCards);
     }
 
     private static Card graveyardCard(GameData gameData, UUID cardId) {
@@ -578,7 +627,7 @@ public class ActivationCosts {
         int abilityX = xValue;
         for (int part = 0; part < costs.size(); part++) {
             CostEffect cost = costs.get(part);
-            if (paidOutsideHandlers(cost) || costHandlerRegistry.find(cost).isEmpty()) {
+            if (paidOutsideHandlers(cost) || paidWithMana(cost) || costHandlerRegistry.find(cost).isEmpty()) {
                 continue;
             }
             CostObjects named = objectsFor(context, ability, cost, objects.get(part));
@@ -671,7 +720,8 @@ public class ActivationCosts {
         boolean givesX = cost instanceof HandCardCost hand && hand.trackManaValue()
                 || cost instanceof SacrificePermanentCost sacrifice && sacrifice.tracksSacrificedValue()
                 || cost instanceof SacrificeSelfCost self && self.trackPower()
-                || cost instanceof RemoveXCountersFromSourceCost counters && counters.all();
+                || cost instanceof RemoveXCountersFromSourceCost counters && counters.all()
+                || cost instanceof ExileArtifactsWithTotalManaValueCost;
         return givesX && payment.xValue() != null ? payment.xValue() : xValue;
     }
 

@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.service.cost;
 
+import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -27,14 +28,23 @@ import java.util.UUID;
  *                          filter is judged from ("another creature", "an Aura attached to it"), or {@code null}
  * @param sourceTapsToo     whether the activated ability also has {T} in its cost, so its source becomes tapped as
  *                          part of the same payment (an untap cost may then untap it, CR 601.2h)
+ * @param ability           the activated ability whose cost it is, for a cost that reads what the ability's linked
+ *                          abilities chose (CR 607.2d), or {@code null}
  */
 public record CostContext(GameData gameData, Player payer, Card source, UUID sourcePermanentId,
-                          CostPurpose purpose, UUID causeControllerId, StackEntry entry, boolean sourceTapsToo) {
+                          CostPurpose purpose, UUID causeControllerId, StackEntry entry, boolean sourceTapsToo,
+                          ActivatedAbility ability) {
 
     /** A context whose source is not tapped by the same payment. */
     public CostContext(GameData gameData, Player payer, Card source, UUID sourcePermanentId, CostPurpose purpose,
                        UUID causeControllerId, StackEntry entry) {
         this(gameData, payer, source, sourcePermanentId, purpose, causeControllerId, entry, false);
+    }
+
+    /** A context naming no activated ability. */
+    public CostContext(GameData gameData, Player payer, Card source, UUID sourcePermanentId, CostPurpose purpose,
+                       UUID causeControllerId, StackEntry entry, boolean sourceTapsToo) {
+        this(gameData, payer, source, sourcePermanentId, purpose, causeControllerId, entry, sourceTapsToo, null);
     }
 
     public CostContext {
@@ -74,7 +84,13 @@ public record CostContext(GameData gameData, Player payer, Card source, UUID sou
     /** This context, for an activated ability that also has {T} in its cost when {@code sourceTapsToo}. */
     public CostContext withSourceTapsToo(boolean sourceTapsToo) {
         return new CostContext(gameData, payer, source, sourcePermanentId, purpose, causeControllerId, entry,
-                sourceTapsToo);
+                sourceTapsToo, ability);
+    }
+
+    /** This context, for a cost of {@code ability}. */
+    public CostContext withAbility(ActivatedAbility ability) {
+        return new CostContext(gameData, payer, source, sourcePermanentId, purpose, causeControllerId, entry,
+                sourceTapsToo, ability);
     }
 
     /** The paying player's id. */

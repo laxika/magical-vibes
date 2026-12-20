@@ -62,6 +62,16 @@ import com.github.laxika.magicalvibes.service.cost.ExileTopCardOfLibraryCostHand
 import com.github.laxika.magicalvibes.service.cost.ForageCostHandler;
 import com.github.laxika.magicalvibes.service.cost.LandDropCostHandler;
 import com.github.laxika.magicalvibes.service.cost.MillControllerCostHandler;
+import com.github.laxika.magicalvibes.service.cost.ExertSelfCostHandler;
+import com.github.laxika.magicalvibes.service.cost.CraftMaterialCostHandler;
+import com.github.laxika.magicalvibes.service.cost.ExileArtifactsWithTotalManaValueCostHandler;
+import com.github.laxika.magicalvibes.service.cost.ExileInstantOrSorcerySpellCostHandler;
+import com.github.laxika.magicalvibes.service.cost.PayMulticoloredSourceManaCostHandler;
+import com.github.laxika.magicalvibes.service.cost.RevealChosenPlayerCostHandler;
+import com.github.laxika.magicalvibes.service.cost.RevealHandCostHandler;
+import com.github.laxika.magicalvibes.service.cost.RevealSourceChosenSubtypeCostHandler;
+import com.github.laxika.magicalvibes.service.cost.RevealTwoCardsSharingColorCostHandler;
+import com.github.laxika.magicalvibes.service.cost.RevealXCardsFromHandCostHandler;
 import com.github.laxika.magicalvibes.service.cost.PayEnergyCostHandler;
 import com.github.laxika.magicalvibes.service.cost.PayLifeCostHandler;
 import com.github.laxika.magicalvibes.service.cost.SacrificeSourceEquipmentCostHandler;
@@ -185,6 +195,17 @@ public final class TestCostHandlers {
                 new PayLifeCostHandler(lifeSupport, gameQueryService, amounts),
                 new PayEnergyCostHandler(gameQueryService, amounts, gameLogService),
                 new SacrificeSourceEquipmentCostHandler(sacrifice, gameQueryService),
+                new ExertSelfCostHandler(gameQueryService, gameLogService),
+                new ExileArtifactsWithTotalManaValueCostHandler(move, gameQueryService, predicateEvaluationService),
+                new CraftMaterialCostHandler(gameQueryService, predicateEvaluationService, null, null,
+                        graveyardService, exileService, gameLogService),
+                new ExileInstantOrSorcerySpellCostHandler(gameLogService),
+                new RevealHandCostHandler(null),
+                new RevealXCardsFromHandCostHandler(predicateEvaluationService, null, gameLogService),
+                new RevealTwoCardsSharingColorCostHandler(gameLogService),
+                new RevealChosenPlayerCostHandler(gameQueryService, gameLogService),
+                new RevealSourceChosenSubtypeCostHandler(gameQueryService, gameLogService),
+                new PayMulticoloredSourceManaCostHandler(),
                 new LandDropCostHandler(gameQueryService, gameLogService),
                 new MillControllerCostHandler(graveyardService),
                 new ExileTopCardOfLibraryCostHandler(exileService, gameLogService),

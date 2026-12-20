@@ -424,8 +424,7 @@ public class ResolutionCostPaymentService {
             case SourceControllerDrawsCost draw -> entry == null || canSourceControllerDraw(gameData, entry, draw, 0);
             case ReturnPermanentToHandCost toHand -> handlerCanPay(gameData, payerId, toHand, sourceCard, entry);
             case PutCardFromHandOnTopOfLibraryCost ignored -> handSize(gameData, payerId) >= 1;
-            case PayEnergyCost energy -> gameData.playerEnergyCounters.getOrDefault(payerId, 0)
-                    >= energy.fixedAmount();
+            case PayEnergyCost energy -> handlerCanPay(gameData, payerId, energy, sourceCard, entry);
             case ExileTopCardOfGraveyardCost top -> handlerCanPay(gameData, payerId, top, sourceCard, entry);
             case RemoveCounterFromSourceCost counters -> handlerCanPay(gameData, payerId, counters, sourceCard, entry);
             case RemoveCounterFromControlledPermanentCost counters ->
@@ -818,15 +817,8 @@ public class ResolutionCostPaymentService {
                                 + " to return to their owner's hand.");
                 yield Outcome.ASKING;
             }
-            case PayEnergyCost energy -> {
-                int amount = energy.fixedAmount();
-                int has = gameData.playerEnergyCounters.getOrDefault(payerId, 0);
-                if (has < amount) {
-                    yield Outcome.NOT_PAID;
-                }
-                gameData.setPlayerEnergyCounters(payerId, has - amount);
-                yield Outcome.PAID;
-            }
+            case PayEnergyCost energy ->
+                    payThroughHandler(gameData, payer, energy, payment) ? Outcome.PAID : Outcome.NOT_PAID;
             case ExileTopCardOfGraveyardCost top ->
                     payThroughHandler(gameData, payer, top, payment) ? afterImmediatePayment(gameData)
                             : Outcome.NOT_PAID;

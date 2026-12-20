@@ -25,17 +25,10 @@ package com.github.laxika.magicalvibes.model.effect;
  *                           players' untap step
  * @param controllerStepOnly whether the restriction expires during the resolving controller's next untap step, even
  *                           if the permanent changes controllers (exert)
- * @param activationCost     whether a {@code source()} restriction is paid as exert during activation and omitted from
- *                           the ability's resolution effects
  */
 public record SkipNextUntapEffect(PermanentSubject subject, int untapSteps, boolean matchAtUntap,
-                                  boolean allPlayersAtUntap, boolean controllerStepOnly, boolean activationCost)
+                                  boolean allPlayersAtUntap, boolean controllerStepOnly)
         implements CardEffect {
-
-    public SkipNextUntapEffect(PermanentSubject subject, int untapSteps, boolean matchAtUntap,
-                               boolean allPlayersAtUntap, boolean controllerStepOnly) {
-        this(subject, untapSteps, matchAtUntap, allPlayersAtUntap, controllerStepOnly, false);
-    }
 
     public SkipNextUntapEffect(PermanentSubject subject, int untapSteps, boolean matchAtUntap,
                                boolean allPlayersAtUntap) {
@@ -70,9 +63,6 @@ public record SkipNextUntapEffect(PermanentSubject subject, int untapSteps, bool
         if (allPlayersAtUntap && !matchAtUntap) {
             throw new IllegalArgumentException("All-player matching requires matching at untap");
         }
-        if (activationCost && !(subject instanceof PermanentSubject.Source)) {
-            throw new IllegalArgumentException("Only the source is exerted as an activation cost");
-        }
         if (untapSteps < 1) {
             throw new IllegalArgumentException("untapSteps must be positive");
         }
@@ -80,13 +70,12 @@ public record SkipNextUntapEffect(PermanentSubject subject, int untapSteps, bool
 
     /** Whether this is the exertion of "you may exert this creature as it attacks" ({@link #exert()}). */
     public boolean exertsAsItAttacks() {
-        return subject instanceof PermanentSubject.Source && controllerStepOnly && !activationCost;
+        return subject instanceof PermanentSubject.Source && controllerStepOnly;
     }
 
     /** This restriction with one untap step fewer to go, for a rule registered on a player. */
     public SkipNextUntapEffect withOneStepFewer() {
-        return new SkipNextUntapEffect(subject, untapSteps - 1, matchAtUntap, allPlayersAtUntap, controllerStepOnly,
-                activationCost);
+        return new SkipNextUntapEffect(subject, untapSteps - 1, matchAtUntap, allPlayersAtUntap, controllerStepOnly);
     }
 
     @Override

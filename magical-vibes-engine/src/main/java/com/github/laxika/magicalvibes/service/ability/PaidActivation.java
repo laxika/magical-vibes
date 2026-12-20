@@ -30,8 +30,7 @@ import java.util.UUID;
  *                               impose on it
  * @param costObjects            the objects chosen for each of {@code costs}, at the same position; none for a cost
  *                               that takes what the ability names for it itself (its source, its granter)
- * @param exiledCostCardSnapshot the card a cost its route paid itself exiled (a spell exiled from the stack, a
- *                               permanent exiled for a cost that tracks it), or {@code null}
+ * @param exiledCostCardSnapshot the card of a permanent exiled for a cost that tracks it, or {@code null}
  */
 public record PaidActivation(int xValue, UUID targetId, Zone targetZone, List<UUID> targetIds,
                              Map<UUID, Integer> damageAssignments, boolean nonTargeting,

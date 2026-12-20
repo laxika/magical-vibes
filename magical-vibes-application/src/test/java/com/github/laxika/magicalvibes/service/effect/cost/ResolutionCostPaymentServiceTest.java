@@ -696,9 +696,10 @@ class ResolutionCostPaymentServiceTest {
             ReflectionTestUtils.setField(service, "playerInputService", input);
             ReflectionTestUtils.setField(service, "permanentCounterSupport", counters);
             // The return handler judges what may be returned with the same predicates; the mill handler mills
-            // through the mocked graveyard service.
+            // through the mocked graveyard service; the energy handler logs its payment to a mocked log.
             ReflectionTestUtils.setField(service, "costHandlerRegistry",
-                    com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(graveyards, null, null,
+                    com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(graveyards, null,
+                            org.mockito.Mockito.mock(com.github.laxika.magicalvibes.service.GameLogService.class),
                             predicates, gameQueryService, lifeSupport));
             gd.playerBattlefields.put(payerId, new ArrayList<>());
         }

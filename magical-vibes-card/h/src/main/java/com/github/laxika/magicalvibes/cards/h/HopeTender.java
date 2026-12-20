@@ -3,7 +3,7 @@ package com.github.laxika.magicalvibes.cards.h;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.effect.SkipNextUntapEffect;
+import com.github.laxika.magicalvibes.model.effect.ExertSelfCost;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.UntapPermanentsEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicateTargetFilter;
@@ -27,12 +27,10 @@ public class HopeTender extends Card {
         ));
 
         // {1}, {T}, Exert this creature: Untap two target lands.
-        // Exert ("won't untap during your next untap step") is SkipNextUntapEffect(SELF),
-        // matching Steward of Solidarity / Fervent Paincaster / Angel of Condemnation.
         addActivatedAbility(new ActivatedAbility(
                 true, "{1}",
                 List.of(
-                        new SkipNextUntapEffect(Subjects.source(), 1, false, false, true, true),
+                        new ExertSelfCost(),
                         new UntapPermanentsEffect(Subjects.allTargets())
                 ),
                 "{1}, {T}, Exert this creature: Untap two target lands.",

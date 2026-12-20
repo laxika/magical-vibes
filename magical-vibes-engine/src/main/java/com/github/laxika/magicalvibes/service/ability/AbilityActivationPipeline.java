@@ -174,7 +174,7 @@ public class AbilityActivationPipeline {
         boolean zeroRatherThanCost = paysZeroRatherThanCost(gameData, playerId, ability, request);
         List<CostEffect> costs = zeroRatherThanCost ? List.of() : ActivationCosts.costsOf(ability);
         requireListedPayments(request, ability.isNinjutsuAbility() ? 1 : costs.size());
-        CostContext costContext = CostContext.activation(gameData, player, source.card(), null);
+        CostContext costContext = CostContext.activation(gameData, player, source.card(), null).withAbility(ability);
         activationCosts.requirePayable(costContext, ability, costs, request.x());
         String manaCost = zeroRatherThanCost ? null : ability.getManaCost();
         int costChange = fromHand && !ability.isNinjutsuAbility()
@@ -196,6 +196,7 @@ public class AbilityActivationPipeline {
             return;
         }
 
+        activationCosts.payWithMana(costContext, costs, request.x());
         payMana(gameData, playerId, source.card(), paysMana ? (manaCost != null ? manaCost : "{0}") : null,
                 request.x(), costChange);
         if (ability.isUnearthAbility()) {

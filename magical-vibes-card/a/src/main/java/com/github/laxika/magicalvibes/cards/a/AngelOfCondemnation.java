@@ -3,10 +3,9 @@ package com.github.laxika.magicalvibes.cards.a;
 import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.effect.ExertSelfCost;
 import com.github.laxika.magicalvibes.model.effect.ExileTargetPermanentUntilSourceLeavesEffect;
 import com.github.laxika.magicalvibes.model.effect.FlickerEffect;
-import com.github.laxika.magicalvibes.model.effect.SkipNextUntapEffect;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsSourceCardPredicate;
@@ -31,11 +30,11 @@ public class AngelOfCondemnation extends Card {
         ));
 
         // {2}{W}, {T}, Exert this creature: Exile another target creature until this creature leaves
-        // the battlefield. The controller-step-only self restriction is paid as exert at activation.
+        // the battlefield.
         addActivatedAbility(new ActivatedAbility(
                 true, "{2}{W}",
                 List.of(
-                        new SkipNextUntapEffect(Subjects.source(), 1, false, false, true, true),
+                        new ExertSelfCost(),
                         new ExileTargetPermanentUntilSourceLeavesEffect()
                 ),
                 "{2}{W}, {T}, Exert Angel of Condemnation: Exile another target creature until this creature leaves the battlefield.",

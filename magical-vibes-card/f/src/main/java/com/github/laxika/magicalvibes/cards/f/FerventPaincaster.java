@@ -4,8 +4,7 @@ import com.github.laxika.magicalvibes.cards.CardRegistration;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
-import com.github.laxika.magicalvibes.model.effect.SkipNextUntapEffect;
-import com.github.laxika.magicalvibes.model.effect.Subjects;
+import com.github.laxika.magicalvibes.model.effect.ExertSelfCost;
 
 import java.util.List;
 
@@ -19,10 +18,9 @@ public class FerventPaincaster extends Card {
                 List.of(DealDamageEffect.toTargetPlayerOrPlaneswalker(1)),
                 "{T}: Fervent Paincaster deals 1 damage to target player or planeswalker."));
 
-        // {T}, Exert this creature: It deals 1 damage to target creature. Exert is paid as part of
-        // the activation cost (SkipNextUntapEffect with activationCost).
+        // {T}, Exert this creature: It deals 1 damage to target creature.
         addActivatedAbility(new ActivatedAbility(true, null,
-                List.of(DealDamageEffect.toTargetCreature(1), new SkipNextUntapEffect(Subjects.source(), 1, false, false, true, true)),
+                List.of(DealDamageEffect.toTargetCreature(1), new ExertSelfCost()),
                 "{T}, Exert Fervent Paincaster: It deals 1 damage to target creature."));
     }
 }

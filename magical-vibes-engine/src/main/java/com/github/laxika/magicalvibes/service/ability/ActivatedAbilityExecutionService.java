@@ -78,6 +78,7 @@ import com.github.laxika.magicalvibes.model.effect.RegisterDelayedControllerSpel
 import com.github.laxika.magicalvibes.model.effect.RemoveXCountersFromSourceCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardRandomCardCost;
 import com.github.laxika.magicalvibes.model.effect.PutCardExiledWithSourceIntoGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileInstantOrSorcerySpellCost;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfLibraryCost;
 import com.github.laxika.magicalvibes.model.effect.MillControllerCost;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
@@ -93,7 +94,6 @@ import com.github.laxika.magicalvibes.model.effect.ReturnToHandEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
-import com.github.laxika.magicalvibes.model.effect.RevealSourceChosenSubtypeCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSelfEffect;
 import com.github.laxika.magicalvibes.model.effect.SacrificeSourceEquipmentCost;
 import com.github.laxika.magicalvibes.model.effect.UntapMultiplePermanentsCost;
@@ -410,7 +410,8 @@ public class ActivatedAbilityExecutionService {
         // activated ability — per CR rules the trigger resolves first for non-mana abilities.
         // Costs are paid in any order (CR 601.2h): a tapped source's untap cost is paid before it taps, so it may
         // untap itself and then tap; an untapped one taps first and may then untap itself (Halo Fountain).
-        CostContext costContext = CostContext.activation(gameData, player, permanent.getCard(), permanent.getId());
+        CostContext costContext = CostContext.activation(gameData, player, permanent.getCard(), permanent.getId())
+                .withAbility(ability);
         boolean untapBeforeTap = ability.isRequiresTap() && permanent.isTapped();
         List<Integer> untapsFirst = new ArrayList<>();
         for (int part = 0; part < paid.costs().size(); part++) {
@@ -452,11 +453,6 @@ public class ActivatedAbilityExecutionService {
         // We defer any stack entries added by sacrifice/exile so they end up ON TOP of
         // the activated ability — matching the same pattern used for tap triggers above.
         int stackBeforeCosts = gameData.stack.size();
-        if (abilityEffects.stream().anyMatch(RevealSourceChosenSubtypeCost.class::isInstance)
-                && permanent.getChosenSubtype() != null) {
-            gameLogService.append(gameData, GameLog.cardThen(permanent.getCard(),
-                    " reveals the chosen creature type: " + permanent.getChosenSubtype().getDisplayName() + "."));
-        }
         boolean recordsSourceSnapshot = paid.costs().stream().anyMatch(cost ->
                 cost instanceof SacrificeSelfCost self && self.recordSacrificedPermanentSnapshot());
         List<UUID> sacrificedAttachedEquipmentIds = recordsSourceSnapshot
@@ -504,16 +500,6 @@ public class ActivatedAbilityExecutionService {
         Permanent sacrificedSourceSnapshot = recordsSourceSnapshot ? costResults.sourceSnapshot() : null;
         Card exiledCostCardSnapshot = costResults.exiledCard() != null ? costResults.exiledCard()
                 : paid.exiledCostCardSnapshot();
-
-        for (CardEffect effect : abilityEffects) {
-            if (effect instanceof SkipNextUntapEffect skip
-                    && skip.subject() instanceof PermanentSubject.Source && skip.activationCost()) {
-                gameData.skipNextUntapSteps(FaceDownVisibility.ref(gameData, permanent).renderPublic(),
-                        permanent.getId(), playerId,
-                        permanent.getId(), skip.untapSteps(), playerId);
-                ActionEvents.exerted(gameData, playerId, permanent.getId());
-            }
-        }
 
         int loyaltyCountersAdded = ability.getLoyaltyCost() != null
                 && !ability.isToughnessAsLoyalty() && ability.getLoyaltyCost() > 0
@@ -844,10 +830,6 @@ public class ActivatedAbilityExecutionService {
             CardEffect effect = TextChangeTransformer.transform(printedEffect,
                     gameData.textReplacements(permanent.getId()), TextChangeTransformer.globalColorWordReplacements(gameData));
             if (effect instanceof CostEffect) {
-                continue;
-            }
-            if (effect instanceof SkipNextUntapEffect skip
-                    && skip.subject() instanceof PermanentSubject.Source && skip.activationCost()) {
                 continue;
             }
             if (effect instanceof ActivationCostCardReferenceEffect referenceEffect) {
@@ -1648,6 +1630,7 @@ public class ActivatedAbilityExecutionService {
             Card exiledFromExile = null;
             Card exiledTop = null;
             Card exiledFromGraveyard = null;
+            Card exiledFromStack = null;
             List<UUID> exiledCardIds = List.of();
             List<UUID> trackedOne = null;
             List<UUID> evidence = null;
@@ -1669,6 +1652,7 @@ public class ActivatedAbilityExecutionService {
                     case DiscardRandomCardCost ignored -> discarded = payment.lastCard();
                     case PutCardExiledWithSourceIntoGraveyardCost ignored -> exiledFromExile = payment.lastCard();
                     case ExileTopCardOfLibraryCost ignored -> exiledTop = payment.lastCard();
+                    case ExileInstantOrSorcerySpellCost ignored -> exiledFromStack = payment.lastCard();
                     case MillControllerCost ignored -> milled = payment.cards();
                     case CollectEvidenceCost ignored -> evidence = payment.cards().stream().map(Card::getId).toList();
                     case ExileCardsFromGraveyardCost exile when exile.oneFromYourGraveyard() -> {
@@ -1688,7 +1672,7 @@ public class ActivatedAbilityExecutionService {
             }
             exiledCardIds = evidence != null ? evidence : trackedOne != null ? trackedOne : exiledCardIds;
             Card exiled = exiledFromExile != null ? exiledFromExile
-                    : exiledTop != null ? exiledTop : exiledFromGraveyard;
+                    : exiledTop != null ? exiledTop : exiledFromStack != null ? exiledFromStack : exiledFromGraveyard;
             return new PaidCosts(List.copyOf(new java.util.LinkedHashSet<>(sacrificedCardIds)), sourceSnapshot,
                     discarded, exiled, exiledCardIds, milled, unattached);
         }

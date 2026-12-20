@@ -60,6 +60,9 @@ import com.github.laxika.magicalvibes.model.effect.CardSubject;
 import com.github.laxika.magicalvibes.model.effect.CraftMaterialCost;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
 import com.github.laxika.magicalvibes.service.cost.CostContext;
+import com.github.laxika.magicalvibes.service.cost.CraftMaterialCostHandler;
+import com.github.laxika.magicalvibes.service.cost.ExileArtifactsWithTotalManaValueCostHandler;
+import com.github.laxika.magicalvibes.service.cost.RevealTwoCardsSharingColorCostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
 import com.github.laxika.magicalvibes.service.cost.PermanentMovePaymentSupport;
@@ -72,6 +75,7 @@ import com.github.laxika.magicalvibes.service.cost.ForageCostHandler;
 import com.github.laxika.magicalvibes.service.cost.PaidCost;
 import com.github.laxika.magicalvibes.service.cost.PayLifeCostHandler;
 import com.github.laxika.magicalvibes.model.effect.DiscardHandCost;
+import com.github.laxika.magicalvibes.model.effect.ExertSelfCost;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnSelfToHandCost;
 import com.github.laxika.magicalvibes.model.effect.PutSelfOnBottomOfOwnersLibraryCost;
@@ -119,6 +123,7 @@ import com.github.laxika.magicalvibes.model.effect.RemoveXCountersFromSourceCost
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.RevealChosenPlayerCost;
 import com.github.laxika.magicalvibes.model.effect.RevealHandCost;
+import com.github.laxika.magicalvibes.model.effect.RevealSourceChosenSubtypeCost;
 import com.github.laxika.magicalvibes.model.effect.RevealTwoCardsSharingColorCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificeDistinctNamePermanentsCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
@@ -1285,17 +1290,20 @@ public class AbilityActivationService {
         }
         ActivatedAbility ability = resolveAbility(gameData, source, context.abilityIndex());
         List<Card> hand = gameData.playerHands.getOrDefault(player.getId(), List.of());
-        if (ability.getEffects().stream().anyMatch(RevealTwoCardsSharingColorCost.class::isInstance)) {
-            validateColorSharingPairSelection(gameData, hand, selectedIds);
-        } else {
-            HandRevealCost handRevealCost = ability.getEffects().stream()
-                    .filter(HandRevealCost.class::isInstance)
-                    .map(HandRevealCost.class::cast)
-                    .findFirst()
-                    .orElseThrow(() -> new IllegalStateException("Activated ability no longer has the hand reveal cost"));
-            validateHandRevealSelection(gameData, player.getId(), handRevealCost, context.xValue(), selectedIds);
-        }
+        CostEffect revealCost = ability.getEffects().stream()
+                .filter(effect -> effect instanceof HandRevealCost || effect instanceof RevealTwoCardsSharingColorCost)
+                .map(CostEffect.class::cast)
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("Activated ability no longer has the hand reveal cost"));
         List<Integer> indices = selectedIds.stream().map(cardId -> indexOfCard(hand, cardId)).toList();
+        if (indices.contains(-1)) {
+            throw new IllegalStateException(revealCost instanceof HandRevealCost
+                    ? "Selected card is not a valid hand reveal cost" : "Must reveal two cards that share a color");
+        }
+        costHandlerRegistry.handlerFor(revealCost).validate(
+                CostContext.activation(gameData, player, source.getCard(), source.getId()).withAbility(ability),
+                revealCost, revealCost instanceof HandRevealCost ? context.xValue() : 0,
+                CostObjects.handCards(indices.stream().map(hand::get).toList()));
         abilityActivationPipeline.answerCost(gameData, player, key -> CostPayment.handCards(key, indices));
     }
 
@@ -1762,6 +1770,8 @@ public class AbilityActivationService {
         }
 
         UUID sourceId = permanent.getId();
+        CostContext costContext = CostContext.activation(gameData, player, permanent.getCard(), permanent.getId())
+                .withAbility(ability);
         // The X the permanents its costs take are counted with: the X announced (CR 601.2b).
         final int permanentCostX = effectiveXValue;
         CastingCostService.ImposedSacrificeRequirement imposedTax = ability.isPowerUpAbility()
@@ -1871,9 +1881,7 @@ public class AbilityActivationService {
         int targetValidationXValue = effectiveXValue;
         if (exileArtifactsCost != null) {
             targetValidationXValue = Math.max(targetValidationXValue,
-                    maximumExileArtifactsCostX(gameData,
-                            collectExileArtifactsCostCandidates(gameData, playerId, permanent,
-                                    exileArtifactsCost), exileArtifactsCost));
+                    exileArtifactsHandler().maximumX(costContext, exileArtifactsCost));
         }
         activationTargets.validatePermanentAbilityTargets(gameData, playerId, permanent, ability, activationEffects,
                 targetId, targetZone, targetIds, targetValidationXValue);
@@ -2123,11 +2131,13 @@ public class AbilityActivationService {
                 .findFirst()
                 .orElse(null);
         UUID exileInstantOrSorcerySpellCardId = null;
+        List<Card> exiledSpellCards = List.of();
         if (exileInstantOrSorcerySpellCost != null) {
             CostKey spellKey = costKey(abilityEffects, exileInstantOrSorcerySpellCost);
             exileInstantOrSorcerySpellCardId = namedCardId(request, spellKey);
-            List<UUID> validSpellIds = collectExileInstantOrSorcerySpellIds(
-                    gameData, playerId, exileInstantOrSorcerySpellCost.anySpell());
+            List<Card> validSpells = costHandlerRegistry.handlerFor(exileInstantOrSorcerySpellCost)
+                    .candidates(costContext, exileInstantOrSorcerySpellCost, 0).stackCards();
+            List<UUID> validSpellIds = validSpells.stream().map(Card::getId).toList();
             if (exileInstantOrSorcerySpellCardId == null) {
                 askForCost(gameData, playerId, request, spellKey, new PendingInteraction.ExileInstantOrSorcerySpellCostChoice(
                         playerId, permanent.getId(), effectiveIndex, effectiveXValue, validSpellIds,
@@ -2139,6 +2149,7 @@ public class AbilityActivationService {
                         ? "Selected spell is no longer on the stack"
                         : "Selected instant or sorcery spell is no longer on the stack");
             }
+            exiledSpellCards = List.of(validSpells.get(validSpellIds.indexOf(exileInstantOrSorcerySpellCardId)));
         }
 
         HandCardCost discardCardTypeCost = abilityEffects.stream()
@@ -2264,11 +2275,12 @@ public class AbilityActivationService {
                 .filter(RevealTwoCardsSharingColorCost.class::isInstance)
                 .findFirst()
                 .orElse(null);
-        List<UUID> revealedHandCardIds = revealCost == null ? null
-                : namedHandCardIds(gameData, playerId, request, costKey(abilityEffects, revealCost));
+        List<Card> revealedHandCards = revealCost == null ? null
+                : namedHandCards(gameData, playerId, request, costKey(abilityEffects, revealCost));
         if (handRevealCost != null) {
-            if (revealedHandCardIds == null && effectiveXValue > 0) {
-                List<Card> validCards = matchingHandCards(gameData, playerId, handRevealCost);
+            if (revealedHandCards == null && effectiveXValue > 0) {
+                List<Card> validCards = costHandlerRegistry.handlerFor(handRevealCost)
+                        .candidates(costContext, handRevealCost, effectiveXValue).handCards();
                 askForCost(gameData, playerId, request, costKey(abilityEffects, handRevealCost),
                         new PendingInteraction.RevealAnyNumberOfCardsFromHandChoice(
                                 playerId,
@@ -2279,15 +2291,18 @@ public class AbilityActivationService {
                                         targetZone, targetIds, damageAssignments)));
                 return;
             }
-            if (revealedHandCardIds != null) {
-                validateHandRevealSelection(gameData, playerId, handRevealCost, effectiveXValue,
-                        revealedHandCardIds);
+            if (revealedHandCards == null) {
+                revealedHandCards = List.of();
             }
+            costHandlerRegistry.handlerFor(handRevealCost).validate(costContext, handRevealCost, effectiveXValue,
+                    CostObjects.handCards(revealedHandCards));
         }
 
-        if (abilityEffects.stream().anyMatch(RevealTwoCardsSharingColorCost.class::isInstance)) {
-            if (revealedHandCardIds == null) {
-                List<List<Card>> pairs = colorSharingPairs(gameData, gameData.playerHands.get(playerId));
+        if (revealCost instanceof RevealTwoCardsSharingColorCost revealTwo) {
+            RevealTwoCardsSharingColorCostHandler pairsHandler =
+                    (RevealTwoCardsSharingColorCostHandler) costHandlerRegistry.handlerFor(revealTwo);
+            if (revealedHandCards == null) {
+                List<List<Card>> pairs = pairsHandler.pairs(costContext);
                 if (pairs.size() > 1) {
                     askForCost(gameData, playerId, request, costKey(abilityEffects, revealCost),
                             new PendingInteraction.RevealAnyNumberOfCardsFromHandChoice(
@@ -2299,9 +2314,9 @@ public class AbilityActivationService {
                                             targetZone, targetIds, damageAssignments)));
                     return;
                 }
-            } else {
-                validateColorSharingPairSelection(gameData, gameData.playerHands.get(playerId), revealedHandCardIds);
+                revealedHandCards = pairs.getFirst();
             }
+            pairsHandler.validate(costContext, revealTwo, 0, CostObjects.handCards(revealedHandCards));
         }
 
 
@@ -2339,8 +2354,8 @@ public class AbilityActivationService {
         List<UUID> exiledArtifactIds = null;
         if (exileArtifactsCost != null) {
             CostKey exileArtifactsKey = costKey(abilityEffects, exileArtifactsCost);
-            List<UUID> candidates = collectExileArtifactsCostCandidates(
-                    gameData, playerId, permanent, exileArtifactsCost);
+            List<UUID> candidates = exileArtifactsHandler().candidates(costContext, exileArtifactsCost, 0)
+                    .permanentIds();
             exiledArtifactIds = request.names(exileArtifactsKey)
                     ? request.payment(exileArtifactsKey).permanentIds() : null;
             boolean needsChoice = candidates.size() > 1
@@ -2357,9 +2372,9 @@ public class AbilityActivationService {
             }
             if (exiledArtifactIds == null) {
                 exiledArtifactIds = candidates;
-            } else {
-                validateExileArtifactsChoice(gameData, playerId, permanent, exileArtifactsCost, exiledArtifactIds);
             }
+            exileArtifactsHandler().validate(costContext, exileArtifactsCost, 0,
+                    CostObjects.permanents(exiledArtifactIds));
         }
 
         SacrificePermanentCost sacrificeAnyNumberCost = abilityEffects.stream()
@@ -2395,10 +2410,12 @@ public class AbilityActivationService {
                 .map(CraftMaterialCost.class::cast)
                 .findFirst()
                 .orElse(null);
-        CraftMaterials chosenCraftMaterials = null;
+        CostObjects craftMaterials = null;
         if (craftMaterialCost != null) {
             CostKey craftKey = costKey(abilityEffects, craftMaterialCost);
-            List<Card> candidates = validateCraftMaterialCost(gameData, playerId, permanent, craftMaterialCost);
+            CraftMaterialCostHandler craftHandler =
+                    (CraftMaterialCostHandler) costHandlerRegistry.handlerFor(craftMaterialCost);
+            List<Card> candidates = craftHandler.candidateCards(costContext, craftMaterialCost);
             List<UUID> craftMaterialIds = request.names(craftKey) ? request.payment(craftKey).cardIds() : null;
             if (craftMaterialIds == null && candidates.size() > craftMaterialCost.minimumCount()) {
                 askForCost(gameData, playerId, request, craftKey, new PendingInteraction.CraftMaterialChoice(
@@ -2407,20 +2424,21 @@ public class AbilityActivationService {
                         craftMaterialCost.minimumCount(), craftMaterialCost.allowsAdditionalMaterials()
                                 ? candidates.size() : craftMaterialCost.minimumCount(),
                         GameText.builder().ref(FaceDownVisibility.ref(gameData, permanent))
-                                .text(" - choose " + craftMaterialPrompt(craftMaterialCost) + ".").build()));
+                                .text(" - choose " + craftHandler.prompt(craftMaterialCost) + ".").build()));
                 return;
             }
             if (craftMaterialIds == null) {
                 craftMaterialIds = candidates.stream().map(Card::getId).toList();
             }
-            chosenCraftMaterials = craftMaterials(gameData, playerId, permanent, craftMaterialIds, craftMaterialCost);
+            craftMaterials = craftHandler.materialsNamed(costContext, craftMaterialIds);
+            craftHandler.validate(costContext, craftMaterialCost, 0, craftMaterials);
         }
 
         // An X the chosen objects give the ability ("X is the sacrificed creature's power") is the X its targets and
         // damage division are checked against, still before anything is paid; the ability takes it once they are.
         Integer costDerivedXValue = null;
         if (exiledArtifactIds != null) {
-            costDerivedXValue = totalManaValueOfPermanents(gameData, exiledArtifactIds);
+            costDerivedXValue = exileArtifactsHandler().totalManaValue(gameData, exiledArtifactIds);
             targetLegalityService.validateActivatedAbilityTargetingAfterCostSelection(
                     gameData, playerId, ability, activationEffects, targetId, targetZone,
                     permanent.getCard(), costDerivedXValue);
@@ -2452,7 +2470,6 @@ public class AbilityActivationService {
 
         // The costs the completion pays through their handlers, each with the objects chosen for it, checked before
         // anything is paid (CR 601.2h via 602.2b).
-        CostContext costContext = CostContext.activation(gameData, player, permanent.getCard(), permanent.getId());
         List<CostEffect> completionCosts = new ArrayList<>();
         List<CostObjects> completionObjects = new ArrayList<>();
         for (CardEffect effect : ability.getEffects()) {
@@ -2489,6 +2506,11 @@ public class AbilityActivationService {
                         CostObjects.permanents(anyNumberSacrificeIds);
                 case RemoveCounterFromSourceCost counters when counters.counterType() == CounterType.ANY ->
                         CostObjects.counters(List.of(), sourceCounterKinds);
+                case ExileInstantOrSorcerySpellCost ignored -> CostObjects.stackCards(exiledSpellCards);
+                case HandRevealCost ignored -> CostObjects.handCards(revealedHandCards);
+                case RevealTwoCardsSharingColorCost ignored -> CostObjects.handCards(revealedHandCards);
+                case ExileArtifactsWithTotalManaValueCost ignored -> CostObjects.permanents(exiledArtifactIds);
+                case CraftMaterialCost ignored -> craftMaterials;
                 default -> {
                     if (cost.putsOpponentOwnedExiledCardIntoGraveyard()) {
                         yield exiledCards(gameData, putExiledCardIntoGraveyardCardId);
@@ -2580,9 +2602,7 @@ public class AbilityActivationService {
             payWaterbendCost(gameData, playerId, permanent, ability, waterbendCost, effectiveXValue,
                     ability.isRequiresTap());
         }
-        if (abilityEffects.stream().anyMatch(PayMulticoloredSourceManaCost.class::isInstance)) {
-            gameData.playerManaPools.get(playerId).removeMulticoloredSourceMana();
-        }
+        activationCosts.payWithMana(costContext, ActivationCosts.costsOf(ability), effectiveXValue);
         if (abilityCost != null) {
             ManaPool payingPool = gameData.playerManaPools.get(playerId);
             EnumMap<ManaColor, Integer> manaBefore = payingPool.getAllManaTotals();
@@ -2614,52 +2634,13 @@ public class AbilityActivationService {
                 .forEach((taxingPlayerId, amount) -> ActionEvents.taxPaid(
                         gameData, playerId, taxingPlayerId, amount));
 
-        if (handRevealCost != null && revealedHandCardIds != null) {
-            payHandRevealCost(gameData, playerId, handRevealCost, revealedHandCardIds);
-        }
-
-        Card exiledSpellCardSnapshot = null;
-        if (exileInstantOrSorcerySpellCost != null) {
-            exiledSpellCardSnapshot = payExileInstantOrSorcerySpellCost(
-                    gameData, player, exileInstantOrSorcerySpellCardId,
-                    exileInstantOrSorcerySpellCost.anySpell());
-        }
-
-        if (abilityEffects.stream().anyMatch(e -> e instanceof RevealHandCost)) {
-            cardRevealService.revealHandToAllPlayers(gameData, playerId);
-        }
-
-        // Pay reveal-two-color-sharing-cards cost: reveal a qualifying pair (cards stay in hand)
-        if (abilityEffects.stream().anyMatch(e -> e instanceof RevealTwoCardsSharingColorCost)) {
-            List<Card> pair = revealedHandCardIds != null
-                    ? gameData.playerHands.get(playerId).stream()
-                            .filter(card -> revealedHandCardIds.contains(card.getId())).toList()
-                    : colorSharingPair(gameData, gameData.playerHands.get(playerId));
-            if (pair != null && pair.size() == 2) {
-                gameLogService.append(gameData, GameLog.builder()
-                        .text(player.getUsername() + " reveals ")
-                        .card(pair.get(0))
-                        .text(" and ")
-                        .card(pair.get(1))
-                        .text(" as a cost.")
-                        .build());
-            }
-        }
-
         if (costDerivedXValue != null) {
             effectiveXValue = costDerivedXValue;
-        }
-        if (exiledArtifactIds != null) {
-            payExileArtifactsCost(gameData, player, permanent, exiledArtifactIds,
-                    exileArtifactsCost.trackWithSource() ? sourceId : null);
         }
         List<UUID> chosenCostPermanentIds = new ArrayList<>();
         for (PermanentCost permanentCost : permanentCosts) {
             recordCostPermanents(gameData, permanent, effectiveIndex, permanentCost,
                     chosenPermanents.get(permanentCost.key()), chosenCostPermanentIds);
-        }
-        if (chosenCraftMaterials != null) {
-            payCraftMaterialCost(gameData, player, permanent, chosenCraftMaterials);
         }
 
         // Graveyard cards chosen through a targetless effect (Jack-o'-Lantern's ExileCardsFromGraveyardEffect)
@@ -2670,8 +2651,7 @@ public class AbilityActivationService {
         completeActivationAndRecord(gameData, player, permanent, ability, activationEffects, effectiveIndex,
                 new PaidActivation(effectiveXValue, targetId, targetZone, targetIds, damageAssignments, nonTargeting,
                         chosenCostPermanentIds, completionCosts, completionObjects,
-                        exiledSpellCardSnapshot != null ? exiledSpellCardSnapshot
-                                : trackedExiledCardSnapshot(activationEffects, permanent)));
+                        trackedExiledCardSnapshot(activationEffects, permanent)));
     }
 
     /**
@@ -2694,6 +2674,10 @@ public class AbilityActivationService {
                 || cost instanceof PayLifeCost
                 || cost instanceof PayEnergyCost
                 || cost instanceof SacrificeSelfCost
+                || cost instanceof ExertSelfCost
+                || cost instanceof RevealHandCost
+                || cost instanceof RevealChosenPlayerCost
+                || cost instanceof RevealSourceChosenSubtypeCost
                 || cost instanceof ExileSelfCost
                 || cost instanceof ReturnSelfToHandCost
                 || cost instanceof PutSelfOnBottomOfOwnersLibraryCost
@@ -3102,20 +3086,6 @@ public class AbilityActivationService {
                                             List<UUID> selectedCreatureManaPaymentIds) {
         List<CardEffect> abilityEffects = ability.getEffects();
 
-        // The player chosen for this ability's own linked "choose a player" (CR 607.5a).
-        ScopedChoices abilityChoices = permanent.choicesFor(ability.getGainLink());
-        if (abilityEffects.stream().anyMatch(RevealChosenPlayerCost.class::isInstance)
-                && abilityChoices.players().isEmpty()) {
-            throw new IllegalStateException("No player was chosen as this permanent entered");
-        }
-
-        // Only the player who made the secret choice can reveal it (Guardian Archon ruling, 2021-04-16).
-        if (abilityEffects.stream().anyMatch(RevealChosenPlayerCost.class::isInstance)
-                && abilityChoices.playerChooser() != null
-                && !abilityChoices.playerChooser().equals(playerId)) {
-            throw new IllegalStateException("You didn't choose a player as this permanent entered");
-        }
-
         if (abilityEffects.stream().anyMatch(effect -> effect instanceof UnattachEquipmentEffect unattach
                 && unattach.equipmentId() == null)
                 && !permanent.isAttached()) {
@@ -3170,18 +3140,6 @@ public class AbilityActivationService {
         boolean manaAbility = isManaAbility(ability, abilityEffects);
         activationCosts.requirePayable(activationCostContext(gameData, playerId, permanent.getCard(),
                 permanent.getId()), ability, ActivationCosts.costsOf(ability), xValue);
-        ExileArtifactsWithTotalManaValueCost exileArtifactsCost = abilityEffects.stream()
-                .filter(ExileArtifactsWithTotalManaValueCost.class::isInstance)
-                .map(ExileArtifactsWithTotalManaValueCost.class::cast)
-                .findFirst()
-                .orElse(null);
-        if (exileArtifactsCost != null
-                && collectExileArtifactsCostCandidates(
-                gameData, playerId, permanent, exileArtifactsCost).size()
-                < exileArtifactsCost.minimumCount()) {
-            throw new IllegalStateException("Must control at least "
-                    + exileArtifactsCost.minimumCount() + " other artifacts to exile as a cost");
-        }
 
         String abilityCost = effectiveAbilityManaCost(gameData, permanent, ability);
         if (castingCostService.paysZeroRatherThanAbilityCost(gameData, playerId, ability)) {
@@ -3218,15 +3176,6 @@ public class AbilityActivationService {
                 gameData, playerId, permanent, ability, waterbendCost.effectiveAmount(xValue),
                 ability.isRequiresTap()) < 0) {
             throw new IllegalStateException("Not enough mana or untapped artifacts and creatures to pay waterbend cost");
-        }
-
-        CraftMaterialCost craftMaterialCost = abilityEffects.stream()
-                .filter(CraftMaterialCost.class::isInstance)
-                .map(CraftMaterialCost.class::cast)
-                .findFirst()
-                .orElse(null);
-        if (craftMaterialCost != null) {
-            validateCraftMaterialCost(gameData, playerId, permanent, craftMaterialCost);
         }
 
         // Mana affordability (CR 602.2b — checked before entering interactive cost choices)
@@ -3278,37 +3227,6 @@ public class AbilityActivationService {
             }
         }
 
-        ExileInstantOrSorcerySpellCost spellExileCost = abilityEffects.stream()
-                .filter(ExileInstantOrSorcerySpellCost.class::isInstance)
-                .map(ExileInstantOrSorcerySpellCost.class::cast)
-                .findFirst()
-                .orElse(null);
-        if (spellExileCost != null
-                && collectExileInstantOrSorcerySpellIds(gameData, playerId, spellExileCost.anySpell()).isEmpty()) {
-            throw new IllegalStateException(spellExileCost.anySpell()
-                    ? "No spell you control to exile from the stack"
-                    : "No instant or sorcery spell you control to exile from the stack");
-        }
-
-        // Reveal-two-color-sharing-cards cost needs a qualifying pair in hand
-        if (abilityEffects.stream().anyMatch(e -> e instanceof RevealTwoCardsSharingColorCost)
-                && colorSharingPair(gameData, gameData.playerHands.get(playerId)) == null) {
-            throw new IllegalStateException("Must reveal two cards that share a color to activate ability");
-        }
-
-        HandRevealCost handRevealCost = abilityEffects.stream()
-                .filter(HandRevealCost.class::isInstance)
-                .map(HandRevealCost.class::cast)
-                .findFirst()
-                .orElse(null);
-        if (handRevealCost != null) {
-            int matchingCards = matchingHandCards(gameData, playerId, handRevealCost).size();
-            if (xValue < 0 || matchingCards < xValue) {
-                throw new IllegalStateException("Not enough matching cards in hand to reveal (need "
-                        + xValue + ", have " + matchingCards + ")");
-            }
-        }
-
         // Imprinted-copy X requirement — unless this same ability's exile cost sets the imprint
         // during payment, in which case the check runs after that cost (validateImprintedCopyXValue)
         if (abilityEffects.stream().noneMatch(effect -> effect instanceof ExileCardsFromGraveyardCost exile
@@ -3348,21 +3266,6 @@ public class AbilityActivationService {
         return abilityIndex != null ? abilityIndex : 0;
     }
 
-    private void revealChosenPlayerAsCost(GameData gameData, Player player, Permanent permanent,
-                                          ActivatedAbility ability, List<CardEffect> abilityEffects) {
-        if (abilityEffects.stream().noneMatch(RevealChosenPlayerCost.class::isInstance)) {
-            return;
-        }
-        UUID chosenPlayerId = permanent.choicesFor(ability.getGainLink()).players().stream()
-                .findFirst().orElseThrow(() -> new IllegalStateException(
-                        "No player was chosen as this permanent entered"));
-        String playerName = gameData.playerIdToName.getOrDefault(player.getId(), player.getUsername());
-        gameLogService.append(gameData, GameLog.builder()
-                .text(playerName + " reveals " + gameData.playerIdToName.get(chosenPlayerId)
-                        + " as an activation cost.")
-                .build());
-    }
-
     /**
      * Completes the activation waiting on its craft materials, {@code cardIds}, once they fit the choice offered.
      */
@@ -3388,390 +3291,11 @@ public class AbilityActivationService {
         abilityActivationPipeline.answerCost(gameData, player, key -> CostPayment.cardIds(key, cardIds));
     }
 
-    private List<Card> collectCraftMaterialCandidates(GameData gameData, UUID playerId, Permanent source,
-                                                       CraftMaterialCost cost) {
-        List<Card> candidates = new ArrayList<>();
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield != null && !cost.graveyardOnly()) {
-            battlefield.stream()
-                    .filter(permanent -> permanent != source)
-                    .filter(permanent -> matchesCraftMaterial(gameData, permanent, cost))
-                    .map(Permanent::getCard)
-                    .forEach(candidates::add);
-        }
-        List<Card> graveyard = gameData.playerGraveyards.get(playerId);
-        if (graveyard != null) {
-            graveyard.stream()
-                    .filter(card -> matchesCraftMaterial(gameData, card, cost))
-                    .forEach(candidates::add);
-        }
-        return candidates;
-    }
-
-    private List<Card> validateCraftMaterialCost(GameData gameData, UUID playerId, Permanent source,
-                                                  CraftMaterialCost cost) {
-        List<Card> candidates = collectCraftMaterialCandidates(gameData, playerId, source, cost);
-        if (candidates.size() < cost.minimumCount()
-                || !canSatisfyRequiredCraftSubtypes(gameData, candidates, cost)
-                || (cost.requiresSharedCardType()
-                && !canSatisfySharedCraftCardType(gameData, candidates, playerId))) {
-            throw new IllegalStateException(craftMaterialError(cost));
-        }
-        return candidates;
-    }
-
-    private boolean matchesCraftMaterial(GameData gameData, Permanent permanent, CraftMaterialCost cost) {
-        if (cost.graveyardOnly()) {
-            return false;
-        }
-        if (cost.nonlandOnly() && gameQueryService.isLand(gameData, permanent)) {
-            return false;
-        }
-        if (cost.requiredType() != null
-                && (cost.requiredType() == CardType.ARTIFACT
-                ? !gameQueryService.isArtifact(gameData, permanent)
-                : cost.requiredType() == CardType.CREATURE
-                ? !gameQueryService.isCreature(gameData, permanent)
-                : !permanent.getCard().hasType(cost.requiredType()))) {
-            return false;
-        }
-        if (cost.requiredSubtype() != null
-                && !predicateEvaluationService.matchesPermanentPredicate(
-                gameData, permanent, new PermanentHasSubtypePredicate(cost.requiredSubtype()))) {
-            return false;
-        }
-        if (!cost.requiredSubtypes().isEmpty()
-                && cost.requiredSubtypes().stream().noneMatch(subtype ->
-                predicateEvaluationService.matchesPermanentPredicate(
-                        gameData, permanent, new PermanentHasSubtypePredicate(subtype)))) {
-            return false;
-        }
-        if (cost.requiredCardPredicate() != null
-                && !predicateEvaluationService.matchesCardPredicate(
-                permanent.getCard(), cost.requiredCardPredicate(), null,
-                gameData, gameQueryService.findPermanentController(gameData, permanent.getId()))) {
-            return false;
-        }
-        return !cost.requireActivatedAbility() || hasActivatedAbility(gameData, permanent);
-    }
-
-    private boolean matchesCraftMaterial(GameData gameData, Card card, CraftMaterialCost cost) {
-        if (cost.nonlandOnly() && card.hasType(CardType.LAND)) {
-            return false;
-        }
-        if (cost.requiredType() != null && !card.hasType(cost.requiredType())) {
-            return false;
-        }
-        if (cost.requiredSubtype() != null
-                && !predicateEvaluationService.matchesCardPredicate(
-                card, new CardSubtypePredicate(cost.requiredSubtype()), card.getId(), gameData)) {
-            return false;
-        }
-        if (!cost.requiredSubtypes().isEmpty()
-                && cost.requiredSubtypes().stream().noneMatch(card.getSubtypes()::contains)) {
-            return false;
-        }
-        if (cost.requiredCardPredicate() != null
-                && !predicateEvaluationService.matchesCardPredicate(
-                card, cost.requiredCardPredicate(), null, gameData)) {
-            return false;
-        }
-        return !cost.requireActivatedAbility()
-                || !ManaAbilities.withIntrinsic(card).isEmpty()
-                || !card.getActivatedAbilities(Zone.HAND).isEmpty();
-    }
-
-    private boolean hasActivatedAbility(GameData gameData, Permanent permanent) {
-        return !getEffectiveActivatedAbilities(gameData, permanent).isEmpty()
-                || !permanent.getCard().getActivatedAbilities(Zone.HAND).isEmpty();
-    }
-
-    private String craftMaterialPrompt(CraftMaterialCost cost) {
-        if (cost.requiresSharedCardType()) {
-            return "two craft materials that share a card type to exile as craft materials";
-        }
-        if (!cost.requiredSubtypes().isEmpty()) {
-            return "one of each required creature type to exile as craft materials";
-        }
-        return cost.minimumCount() + " " + craftMaterialLabel(cost) + " to exile as craft materials";
-    }
-
-    private String craftMaterialError(CraftMaterialCost cost) {
-        if (cost.requiresSharedCardType()) {
-            return "Must have two craft materials that share a card type";
-        }
-        if (!cost.requiredSubtypes().isEmpty()) {
-            return "Must have one of each required creature type to exile as craft materials";
-        }
-        if (cost.minimumCount() == 1 && cost.requiredType() == CardType.ARTIFACT
-                && !cost.nonlandOnly() && !cost.requireActivatedAbility()) {
-            return "Must exile another artifact you control or an artifact card from your graveyard";
-        }
-        return "Must have at least " + cost.minimumCount() + " " + craftMaterialLabel(cost)
-                + " to exile as craft materials";
-    }
-
-    private String craftMaterialLabel(CraftMaterialCost cost) {
-        if (!cost.requiredSubtypes().isEmpty()) {
-            return cost.requiredSubtypes().stream()
-                    .map(subtype -> "a " + subtype.name().toLowerCase())
-                    .collect(Collectors.joining(", "));
-        }
-        if (cost.requireActivatedAbility() && cost.nonlandOnly()) {
-            return "nonlands with activated abilities";
-        }
-        if (cost.requiredType() != null) {
-            return cost.requiredType().name().toLowerCase() + "s";
-        }
-        if (cost.graveyardOnly()) {
-            return "matching cards from your graveyard";
-        }
-        return "matching craft materials";
-    }
-
-    private List<UUID> collectExileArtifactsCostCandidates(
-            GameData gameData, UUID playerId, Permanent source,
-            ExileArtifactsWithTotalManaValueCost cost) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        if (battlefield == null) {
-            return List.of();
-        }
-        FilterContext filterContext = FilterContext.of(gameData).withSourcePermanentId(source.getId());
-        return battlefield.stream()
-                .filter(candidate -> !candidate.getId().equals(source.getId()))
-                .filter(candidate -> gameQueryService.isArtifact(gameData, candidate))
-                .filter(candidate -> !gameQueryService.cantBeChosen(gameData, candidate))
-                .filter(candidate -> cost.filter() == null
-                        || predicateEvaluationService.matchesPermanentPredicate(
-                        candidate, cost.filter(), filterContext))
-                .map(Permanent::getId)
-                .toList();
-    }
-
-    private int maximumExileArtifactsCostX(
-            GameData gameData, List<UUID> candidateIds,
-            ExileArtifactsWithTotalManaValueCost cost) {
-        return candidateIds.stream()
-                .map(permanentId -> gameQueryService.findPermanentById(gameData, permanentId))
-                .filter(Objects::nonNull)
-                .mapToInt(permanent -> gameQueryService.getPermanentManaValue(gameData, permanent))
-                .sorted()
-                .skip(cost.allowsAdditionalArtifacts()
-                        ? 0 : Math.max(0, candidateIds.size() - cost.minimumCount()))
-                .sum();
-    }
-
-    private int totalManaValueOfPermanents(GameData gameData, List<UUID> permanentIds) {
-        return permanentIds.stream()
-                .map(permanentId -> gameQueryService.findPermanentById(gameData, permanentId))
-                .filter(Objects::nonNull)
-                .mapToInt(permanent -> gameQueryService.getPermanentManaValue(gameData, permanent))
-                .sum();
-    }
-
     private List<UUID> collectSacrificeAnyNumberCostCandidates(
             GameData gameData, UUID playerId, Permanent source,
             SacrificePermanentCost cost) {
         return sacrificePermanentCostHandler().candidates(
                 activationCostContext(gameData, playerId, source.getCard(), source.getId()), cost, 0).permanentIds();
-    }
-
-    /** Exiles the chosen artifacts together, as one event (CR 603.2c), linked to the source when the cost tracks it. */
-    private void payExileArtifactsCost(GameData gameData, Player player, Permanent source, List<UUID> permanentIds,
-                                       UUID sourcePermanentId) {
-        List<Permanent> chosen = new ArrayList<>();
-        for (UUID permanentId : permanentIds) {
-            Permanent artifact = gameQueryService.findPermanentById(gameData, permanentId);
-            if (artifact == null) {
-                throw new IllegalStateException("A selected artifact is no longer on the battlefield");
-            }
-            chosen.add(artifact);
-        }
-        permanentMovePaymentSupport.move(
-                CostContext.activation(gameData, player, source.getCard(), source.getId()), chosen,
-                PermanentMovePaymentSupport.Destination.EXILE, sourcePermanentId);
-    }
-
-    /**
-     * Checks {@code cardIds}, the craft materials chosen for {@code cost} of {@code source}'s ability: as many as it
-     * takes, none twice, each another permanent its payer controls or a card in their graveyard that the cost allows,
-     * together meeting its subtypes and shared card type (CR 702.167a).
-     */
-    private CraftMaterials craftMaterials(GameData gameData, UUID playerId, Permanent source, List<UUID> cardIds,
-                                          CraftMaterialCost cost) {
-        if (cardIds == null || cardIds.size() < cost.minimumCount()
-                || (!cost.allowsAdditionalMaterials() && cardIds.size() > cost.minimumCount())
-                || new HashSet<>(cardIds).size() != cardIds.size()) {
-            throw new IllegalStateException("Not enough distinct craft materials selected");
-        }
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        List<Card> graveyard = gameData.playerGraveyards.get(playerId);
-        List<Permanent> battlefieldChoices = new ArrayList<>();
-        List<Card> graveyardChoices = new ArrayList<>();
-        List<Card> selectedMaterials = new ArrayList<>();
-        List<Set<CardSubtype>> selectedSubtypes = new ArrayList<>();
-        for (UUID cardId : cardIds) {
-            Permanent battlefieldChoice = battlefield == null ? null : battlefield.stream()
-                    .filter(permanent -> permanent.getCard().getId().equals(cardId))
-                    .findFirst()
-                    .orElse(null);
-            if (battlefieldChoice != null) {
-                if (battlefieldChoice == source || !matchesCraftMaterial(gameData, battlefieldChoice, cost)) {
-                    throw new IllegalStateException("Selected card is not a legal craft material");
-                }
-                battlefieldChoices.add(battlefieldChoice);
-                selectedMaterials.add(battlefieldChoice.getCard());
-                selectedSubtypes.add(craftSubtypesForPermanent(gameData, battlefieldChoice, cost));
-                continue;
-            }
-            Card graveyardChoice = graveyard == null ? null : graveyard.stream()
-                    .filter(card -> card.getId().equals(cardId))
-                    .findFirst()
-                    .orElse(null);
-            if (graveyardChoice == null || !matchesCraftMaterial(gameData, graveyardChoice, cost)) {
-                throw new IllegalStateException("Selected card is not a legal craft material");
-            }
-            graveyardChoices.add(graveyardChoice);
-            selectedMaterials.add(graveyardChoice);
-            selectedSubtypes.add(craftSubtypesForCard(graveyardChoice, cost));
-        }
-
-        if (!canAssignCraftSubtypes(selectedSubtypes, cost.requiredSubtypes(), 0,
-                new boolean[selectedSubtypes.size()])) {
-            throw new IllegalStateException(craftMaterialError(cost));
-        }
-        if (cost.requiresSharedCardType()
-                && !canSatisfySharedCraftCardType(gameData, selectedMaterials, playerId)) {
-            throw new IllegalStateException(craftMaterialError(cost));
-        }
-
-        return new CraftMaterials(List.copyOf(battlefieldChoices), List.copyOf(graveyardChoices));
-    }
-
-    /** Exiles {@code materials}, the craft materials chosen for {@code source}'s craft cost, as the cost's payment. */
-    private void payCraftMaterialCost(GameData gameData, Player player, Permanent source, CraftMaterials materials) {
-        UUID playerId = player.getId();
-        List<Card> graveyard = gameData.playerGraveyards.get(playerId);
-        List<Permanent> battlefieldChoices = materials.permanents();
-        List<Card> graveyardChoices = materials.graveyardCards();
-        List<Card> exiledMaterials = new ArrayList<>(graveyardChoices);
-        for (Permanent chosen : battlefieldChoices) {
-            int stackBeforeCraftMaterial = gameData.stack.size();
-            exiledMaterials.addAll(chosen.cardsLeavingBattlefield());
-            permanentRemovalService.removePermanentToExileAsCraftMaterial(gameData, chosen, source.getId());
-            if (gameData.stack.size() > stackBeforeCraftMaterial) {
-                gameData.pendingActivatedAbilityCostTriggers.addAll(
-                        new ArrayList<>(gameData.stack.subList(stackBeforeCraftMaterial, gameData.stack.size())));
-                gameData.stack.subList(stackBeforeCraftMaterial, gameData.stack.size()).clear();
-            }
-            gameLogService.append(gameData, GameLog.textCardText(
-                    player.getUsername() + " exiles ", chosen.getCard(), " as a craft material."));
-        }
-        for (Card chosen : graveyardChoices) {
-            graveyard.remove(chosen);
-            graveyardService.notifyCardsExiledFromGraveyard(gameData, playerId, chosen);
-            exileService.exileCard(gameData, playerId, chosen, source.getId());
-            gameLogService.append(gameData, GameLog.textCardText(
-                    player.getUsername() + " exiles ", chosen, " from graveyard as a craft material."));
-        }
-        // "The exiled cards used to craft it" are only these (CR 702.167c).
-        for (Card material : exiledMaterials) {
-            gameData.linkExiledCardToAbility(material.getId(), CardSubject.ExiledWithSource.CRAFT);
-        }
-    }
-
-    private boolean canSatisfyRequiredCraftSubtypes(GameData gameData, List<Card> candidates,
-                                                     CraftMaterialCost cost) {
-        if (cost.requiredSubtypes().isEmpty()) {
-            return true;
-        }
-        List<Set<CardSubtype>> candidateSubtypes = candidates.stream()
-                .map(card -> {
-                    Permanent permanent = findBattlefieldPermanentByCardId(gameData, card.getId());
-                    return permanent == null
-                            ? craftSubtypesForCard(card, cost)
-                            : craftSubtypesForPermanent(gameData, permanent, cost);
-                })
-                .toList();
-        return canAssignCraftSubtypes(candidateSubtypes, cost.requiredSubtypes(), 0,
-                new boolean[candidateSubtypes.size()]);
-    }
-
-    private boolean canSatisfySharedCraftCardType(GameData gameData, List<Card> candidates,
-                                                   UUID playerId) {
-        for (int first = 0; first < candidates.size(); first++) {
-            Set<CardType> firstTypes = craftCardTypes(gameData, candidates.get(first), playerId);
-            for (int second = first + 1; second < candidates.size(); second++) {
-                Set<CardType> secondTypes = craftCardTypes(gameData, candidates.get(second), playerId);
-                if (firstTypes.stream().anyMatch(secondTypes::contains)) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    private Set<CardType> craftCardTypes(GameData gameData, Card card, UUID playerId) {
-        Permanent permanent = findBattlefieldPermanentByCardId(gameData, card.getId());
-        if (permanent != null) {
-            return gameQueryService.getEffectiveCardTypes(gameData, permanent);
-        }
-        Set<CardType> types = new HashSet<>();
-        for (CardType type : CardType.values()) {
-            if (gameQueryService.cardHasType(card, type, gameData, playerId)) {
-                types.add(type);
-            }
-        }
-        return types;
-    }
-
-    private Permanent findBattlefieldPermanentByCardId(GameData gameData, UUID cardId) {
-        return gameData.playerBattlefields.values().stream()
-                .flatMap(List::stream)
-                .filter(permanent -> permanent.getCard().getId().equals(cardId))
-                .findFirst()
-                .orElse(null);
-    }
-
-    private Set<CardSubtype> craftSubtypesForPermanent(GameData gameData, Permanent permanent,
-                                                        CraftMaterialCost cost) {
-        if (cost.requiredSubtypes().isEmpty()) {
-            return Set.of();
-        }
-        return cost.requiredSubtypes().stream()
-                .filter(subtype -> predicateEvaluationService.matchesPermanentPredicate(
-                        gameData, permanent, new PermanentHasSubtypePredicate(subtype)))
-                .collect(Collectors.toSet());
-    }
-
-    private Set<CardSubtype> craftSubtypesForCard(Card card, CraftMaterialCost cost) {
-        if (cost.requiredSubtypes().isEmpty()) {
-            return Set.of();
-        }
-        return cost.requiredSubtypes().stream()
-                .filter(card.getSubtypes()::contains)
-                .collect(Collectors.toSet());
-    }
-
-    private boolean canAssignCraftSubtypes(List<Set<CardSubtype>> candidateSubtypes,
-                                           List<CardSubtype> requiredSubtypes, int requiredIndex,
-                                           boolean[] usedCandidates) {
-        if (requiredIndex == requiredSubtypes.size()) {
-            return true;
-        }
-        CardSubtype requiredSubtype = requiredSubtypes.get(requiredIndex);
-        for (int candidateIndex = 0; candidateIndex < candidateSubtypes.size(); candidateIndex++) {
-            if (!usedCandidates[candidateIndex]
-                    && candidateSubtypes.get(candidateIndex).contains(requiredSubtype)) {
-                usedCandidates[candidateIndex] = true;
-                if (canAssignCraftSubtypes(candidateSubtypes, requiredSubtypes, requiredIndex + 1,
-                        usedCandidates)) {
-                    return true;
-                }
-                usedCandidates[candidateIndex] = false;
-            }
-        }
-        return false;
     }
 
     /**
@@ -4117,101 +3641,6 @@ public class AbilityActivationService {
                 : new ManaPool(manaPool);
     }
 
-    /**
-     * Finds two cards in {@code hand} that share a color with each other (for
-     * {@link RevealTwoCardsSharingColorCost}). Colorless cards share no color and never qualify.
-     * Returns the qualifying pair, or {@code null} if none exists.
-     */
-    private List<List<Card>> colorSharingPairs(GameData gameData, List<Card> hand) {
-        List<List<Card>> pairs = new ArrayList<>();
-        if (hand == null) {
-            return pairs;
-        }
-        for (int i = 0; i < hand.size(); i++) {
-            Set<CardColor> colorsA = gameData.colorsOf(hand.get(i));
-            for (int j = i + 1; j < hand.size(); j++) {
-                if (gameData.colorsOf(hand.get(j)).stream().anyMatch(colorsA::contains)) {
-                    pairs.add(List.of(hand.get(i), hand.get(j)));
-                }
-            }
-        }
-        return pairs;
-    }
-
-    private void validateColorSharingPairSelection(GameData gameData, List<Card> hand, List<UUID> selectedIds) {
-        if (selectedIds == null || selectedIds.size() != 2 || new HashSet<>(selectedIds).size() != 2) {
-            throw new IllegalStateException("Must reveal exactly two cards that share a color");
-        }
-        boolean shareColor = colorSharingPairs(gameData, hand).stream()
-                .anyMatch(pair -> selectedIds.contains(pair.get(0).getId())
-                        && selectedIds.contains(pair.get(1).getId()));
-        if (!shareColor) {
-            throw new IllegalStateException("Must reveal two cards that share a color");
-        }
-    }
-
-    private List<Card> colorSharingPair(GameData gameData, List<Card> hand) {
-        if (hand == null) {
-            return null;
-        }
-        for (int i = 0; i < hand.size(); i++) {
-            Set<CardColor> colorsA = gameData.colorsOf(hand.get(i));
-            if (colorsA.isEmpty()) {
-                continue;
-            }
-            for (int j = i + 1; j < hand.size(); j++) {
-                if (gameData.colorsOf(hand.get(j)).stream().anyMatch(colorsA::contains)) {
-                    return List.of(hand.get(i), hand.get(j));
-                }
-            }
-        }
-        return null;
-    }
-
-    private List<Card> matchingHandCards(GameData gameData, UUID playerId, HandRevealCost cost) {
-        List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
-        return hand.stream()
-                .filter(card -> predicateEvaluationService.matchesCardPredicate(
-                        card, cost.filter(), null, gameData, playerId))
-                .toList();
-    }
-
-    private void validateHandRevealSelection(GameData gameData, UUID playerId, HandRevealCost cost,
-                                             int requiredCount, List<UUID> selectedIds) {
-        if (selectedIds == null || selectedIds.size() != requiredCount
-                || new HashSet<>(selectedIds).size() != selectedIds.size()) {
-            throw new IllegalStateException("Must select exactly " + requiredCount + " cards to reveal");
-        }
-        List<Card> matchingCards = matchingHandCards(gameData, playerId, cost);
-        Set<UUID> validIds = matchingCards.stream().map(Card::getId).collect(Collectors.toSet());
-        if (!validIds.containsAll(selectedIds)) {
-            throw new IllegalStateException("Selected card is not a valid hand reveal cost");
-        }
-    }
-
-    private void payHandRevealCost(GameData gameData, UUID playerId, HandRevealCost cost,
-                                   List<UUID> selectedIds) {
-        List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
-        Set<UUID> selectedSet = new HashSet<>(selectedIds);
-        List<Card> selectedCards = hand.stream()
-                .filter(card -> selectedSet.contains(card.getId()))
-                .toList();
-        if (selectedCards.isEmpty()) {
-            return;
-        }
-        String playerName = gameData.playerIdToName.get(playerId);
-        GameLog.Builder reveal = GameLog.builder().text(playerName + " reveals ");
-        for (int i = 0; i < selectedCards.size(); i++) {
-            if (i > 0) {
-                reveal.text(", ");
-            }
-            reveal.card(selectedCards.get(i));
-        }
-        gameLogService.append(gameData, reveal.text(" as a cost.").build());
-        cardRevealService.revealToAllPlayers(
-                gameData, playerId, GameEventFact.RevealZone.HAND, selectedCards);
-    }
-
     /** Whether the ability's spell target must have mana value X ("target spell with mana value X"). */
     private static boolean targetsSpellWithManaValueX(ActivatedAbility ability) {
         return ability.getTargetFilter() instanceof StackEntryPredicateTargetFilter filter
@@ -4378,42 +3807,6 @@ public class AbilityActivationService {
         return validIndices;
     }
 
-    private List<UUID> collectExileInstantOrSorcerySpellIds(GameData gameData, UUID playerId,
-                                                            boolean anySpell) {
-        return gameData.stack.stream()
-                .filter(entry -> (anySpell || entry.getEntryType() == StackEntryType.INSTANT_SPELL
-                        || entry.getEntryType() == StackEntryType.SORCERY_SPELL)
-                        && (!anySpell || entry.getEntryType() != StackEntryType.ACTIVATED_ABILITY
-                        && entry.getEntryType() != StackEntryType.TRIGGERED_ABILITY)
-                        && playerId.equals(entry.getControllerId()))
-                .map(entry -> entry.getCard().getId())
-                .toList();
-    }
-
-    private Card payExileInstantOrSorcerySpellCost(GameData gameData, Player player, UUID cardId,
-                                                   boolean anySpell) {
-        StackEntry entry = gameQueryService.findStackEntryByCardId(gameData, cardId);
-        boolean validSpell = entry != null
-                && (anySpell || entry.getEntryType() == StackEntryType.INSTANT_SPELL
-                || entry.getEntryType() == StackEntryType.SORCERY_SPELL)
-                && (!anySpell || (entry.getEntryType() != StackEntryType.ACTIVATED_ABILITY
-                && entry.getEntryType() != StackEntryType.TRIGGERED_ABILITY))
-                && player.getId().equals(entry.getControllerId());
-        if (!validSpell) {
-            throw new IllegalStateException(anySpell
-                    ? "Must exile a spell you control from the stack"
-                    : "Must exile an instant or sorcery spell you control from the stack");
-        }
-
-        gameData.stack.remove(entry);
-        if (!entry.isCopy()) {
-            gameData.addToExile(entry.getOwnerId(), entry.getPhysicalCard());
-        }
-        gameLogService.append(gameData, GameLog.textCardText(
-                player.getUsername() + " exiles ", entry.getCard(), " from the stack as an activation cost."));
-        return entry.getPhysicalCard();
-    }
-
     /**
      * The indices in {@code playerId}'s graveyard of the cards that can pay one-card {@code cost} of an ability of
      * {@code source}: the cards its handler offers (with {@link ExileCardsFromGraveyardCost.OneCardRider#ITS_MANA_VALUE_IS_X},
@@ -4512,10 +3905,6 @@ public class AbilityActivationService {
      * it, with the kinds of counter chosen for each pick of a counter cost ({@code null}: none chosen).
      */
     private record ChosenPermanents(List<UUID> permanentIds, List<CounterType> counterKinds) {
-    }
-
-    /** The craft materials chosen for a craft cost, checked: on the battlefield and in the graveyard. */
-    private record CraftMaterials(List<Permanent> permanents, List<Card> graveyardCards) {
     }
 
     /**
@@ -4921,37 +4310,6 @@ public class AbilityActivationService {
     }
 
     /**
-     * Checks {@code permanentIds}, the artifacts chosen for {@code cost} of {@code source}'s ability: as many as it
-     * takes, each another artifact its payer controls that the cost's filter allows, none twice.
-     */
-    private void validateExileArtifactsChoice(GameData gameData, UUID playerId, Permanent source,
-                                              ExileArtifactsWithTotalManaValueCost cost, List<UUID> permanentIds) {
-        if (permanentIds == null || permanentIds.isEmpty()) {
-            throw new IllegalStateException("At least one artifact must be selected");
-        }
-        if (permanentIds.size() < cost.minimumCount()
-                || (!cost.allowsAdditionalArtifacts() && permanentIds.size() > cost.minimumCount())) {
-            throw new IllegalStateException("Must select exactly " + cost.minimumCount()
-                    + " artifacts for this cost");
-        }
-        if (new HashSet<>(permanentIds).size() != permanentIds.size()) {
-            throw new IllegalStateException("Duplicate permanent IDs in selection");
-        }
-        FilterContext filterContext = FilterContext.of(gameData).withSourcePermanentId(source.getId());
-        for (UUID permanentId : permanentIds) {
-            Permanent chosen = gameQueryService.findPermanentById(gameData, permanentId);
-            if (chosen == null
-                    || !playerId.equals(gameQueryService.findPermanentController(gameData, permanentId))
-                    || permanentId.equals(source.getId())
-                    || !gameQueryService.isArtifact(gameData, chosen)
-                    || (cost.filter() != null
-                    && !predicateEvaluationService.matchesPermanentPredicate(chosen, cost.filter(), filterContext))) {
-                throw new IllegalStateException("A selected permanent is no longer another artifact you control");
-            }
-        }
-    }
-
-    /**
      * The X a sacrifice of any number of permanents gives {@code source}'s ability: the total the handler reads from
      * them, counting the source's power too when the ability sacrifices it as well and it is a creature.
      */
@@ -4980,7 +4338,6 @@ public class AbilityActivationService {
     private void completeActivationAndRecord(GameData gameData, Player player, Permanent permanent,
                                              ActivatedAbility ability, List<CardEffect> abilityEffects,
                                              int abilityIndex, PaidActivation paid) {
-        revealChosenPlayerAsCost(gameData, player, permanent, ability, abilityEffects);
         recordAbilityActivationUse(gameData, permanent, abilityIndex, ability, paid.xValue());
         castingCostService.recordActivatedAbilityCostReductionUse(
                 gameData, player.getId(), permanent, ability, paid.targetId(), paid.targetIds());
@@ -5042,10 +4399,12 @@ public class AbilityActivationService {
         ActivatedAbility ability = resolveAbility(gameData, source, pending.request().abilityIndex());
         CardEffect cost = costAt(ability.getEffects(), pending.costKey());
         if (cost instanceof ExileArtifactsWithTotalManaValueCost exileArtifacts) {
-            validateExileArtifactsChoice(gameData, player.getId(), source, exileArtifacts, permanentIds);
+            exileArtifactsHandler().validate(
+                    activationCostContext(gameData, player.getId(), source.getCard(), source.getId()), exileArtifacts,
+                    0, CostObjects.permanents(permanentIds));
             targetLegalityService.validateActivatedAbilityTargetingAfterCostSelection(gameData, player.getId(),
                     ability, ability.getEffects(), pending.request().targetId(), pending.request().targetZone(),
-                    source.getCard(), totalManaValueOfPermanents(gameData, permanentIds));
+                    source.getCard(), exileArtifactsHandler().totalManaValue(gameData, permanentIds));
         } else if (cost instanceof SacrificePermanentCost sacrifice) {
             sacrificePermanentCostHandler().validate(
                     activationCostContext(gameData, player.getId(), source.getCard(), source.getId()), sacrifice, 0,
@@ -5162,23 +4521,28 @@ public class AbilityActivationService {
     }
 
     /**
-     * The ids of the cards of {@code playerId}'s hand {@code request} names by hand index for the cost {@code key}, or
+     * The cards of {@code playerId}'s hand {@code request} names by hand index for the cost {@code key}, or
      * {@code null} when it names none yet.
      */
-    private static List<UUID> namedHandCardIds(GameData gameData, UUID playerId, ActivationRequest request,
-                                               CostKey key) {
+    private static List<Card> namedHandCards(GameData gameData, UUID playerId, ActivationRequest request,
+                                             CostKey key) {
         if (!request.names(key)) {
             return null;
         }
         List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
-        List<UUID> cardIds = new ArrayList<>();
+        List<Card> cards = new ArrayList<>();
         for (int index : request.payment(key).handCardIndices()) {
             if (index < 0 || index >= hand.size()) {
                 throw new IllegalStateException("Invalid hand card index");
             }
-            cardIds.add(hand.get(index).getId());
+            cards.add(hand.get(index));
         }
-        return cardIds;
+        return cards;
+    }
+
+    private ExileArtifactsWithTotalManaValueCostHandler exileArtifactsHandler() {
+        return (ExileArtifactsWithTotalManaValueCostHandler) costHandlerRegistry.handlerFor(
+                new ExileArtifactsWithTotalManaValueCost());
     }
 
     /**
