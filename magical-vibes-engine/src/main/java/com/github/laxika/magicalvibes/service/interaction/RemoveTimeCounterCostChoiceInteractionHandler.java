@@ -40,7 +40,6 @@ public class RemoveTimeCounterCostChoiceInteractionHandler
                 || !interaction.validCardIds().contains(cardIds.getFirst())) {
             throw new IllegalStateException("Choose one valid permanent or suspended card");
         }
-        abilityActivationService.completeActivatedAbilityTimeCounterCostChoice(
-                gameData, player, interaction.context(), cardIds.getFirst());
+        abilityActivationService.handleTimeCounterCostChosen(gameData, player, cardIds.getFirst());
     }
 }

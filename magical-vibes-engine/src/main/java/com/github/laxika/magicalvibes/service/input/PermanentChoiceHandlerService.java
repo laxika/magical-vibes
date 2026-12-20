@@ -479,8 +479,12 @@ public class PermanentChoiceHandlerService {
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
         } else if (context instanceof PermanentChoiceContext.GainControlOfDefendingPlayerCreatureAndAttack gainControl) {
             battlefieldHandler.handleGainControlOfDefendingPlayerCreatureAndAttack(gameData, permanentId, gainControl);
-        } else if (context instanceof PermanentChoiceContext.ActivatedAbilityCostChoice costChoice) {
-            battlefieldHandler.handleActivatedAbilityCostChoice(gameData, player, permanentId, costChoice);
+        } else if (context instanceof PermanentChoiceContext.ActivatedAbilityCostChoice) {
+            if (permanentId.equals(playerId)) {
+                abilityActivationPipelineProvider.getObject().closeCost(gameData, player);
+            } else {
+                abilityActivationPipelineProvider.getObject().answerPermanentCost(gameData, player, permanentId);
+            }
         } else if (context instanceof PermanentChoiceContext.ActivatedAbilityOpponentTarget opponentTarget) {
             abilityActivationService.handleOpponentChosenTarget(gameData, player, permanentId, opponentTarget);
         } else if (context instanceof PermanentChoiceContext.ActivatedAbilitySoleOpponentTarget opponentTarget) {

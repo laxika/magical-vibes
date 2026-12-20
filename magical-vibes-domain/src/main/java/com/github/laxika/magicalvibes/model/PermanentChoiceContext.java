@@ -453,69 +453,13 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record AnyPlayerPaymentPick(UUID playerId) implements PermanentChoiceContext {}
 
     /**
-     * An activated ability whose permanent-choice cost is being paid one choice at a time.
-     * The ability definition and source snapshot are retained because paying an earlier choice
-     * may remove the source from the battlefield before the remaining choices are answered. A counter cost's
-     * {@code chosenCounterKinds} are the kinds of counter its payer chose for each permanent chosen so far, a
-     * {@code null} kind where none was chosen; the counters are removed together once the last is chosen.
+     * A permanent chosen to pay {@code costEffect}, a cost of {@code sourcePermanentId}'s ability whose activation
+     * {@code GameData.pendingActivation} holds; the activation is made again with the permanent added to the cost's
+     * payment. {@code remaining} is how much of the cost is left to choose; at zero or less the cost is paid and its
+     * payer may choose more (crew's creatures, CR 702.122a) or themselves to stop.
      */
-    record ActivatedAbilityCostChoice(UUID activatingPlayerId,
-                                      UUID sourcePermanentId,
-                                      Integer abilityIndex,
-                                      Integer xValue,
-                                      UUID targetId,
-                                      Zone targetZone,
-                                      List<UUID> targetIds,
-                                      CardEffect costEffect,
-                                      int remaining,
-                                      List<UUID> chosenSoFar,
-                                      ActivatedAbility ability,
-                                      Permanent sourcePermanentSnapshot,
-                                      Card sourceCard,
-                                      Map<UUID, Integer> damageAssignments,
-                                      List<CounterType> chosenCounterKinds) implements PermanentChoiceContext {
-
-        public ActivatedAbilityCostChoice {
-            targetIds = targetIds != null ? List.copyOf(targetIds) : List.of();
-            damageAssignments = damageAssignments != null ? Map.copyOf(damageAssignments) : Map.of();
-            chosenCounterKinds = chosenCounterKinds == null ? List.of()
-                    : java.util.Collections.unmodifiableList(new java.util.ArrayList<>(chosenCounterKinds));
-        }
-
-        public ActivatedAbilityCostChoice(UUID activatingPlayerId, UUID sourcePermanentId, Integer abilityIndex,
-                                          Integer xValue, UUID targetId, Zone targetZone, List<UUID> targetIds,
-                                          CardEffect costEffect, int remaining, List<UUID> chosenSoFar,
-                                          ActivatedAbility ability, Permanent sourcePermanentSnapshot,
-                                          Card sourceCard, Map<UUID, Integer> damageAssignments) {
-            this(activatingPlayerId, sourcePermanentId, abilityIndex, xValue, targetId, targetZone, targetIds,
-                    costEffect, remaining, chosenSoFar, ability, sourcePermanentSnapshot, sourceCard,
-                    damageAssignments, List.of());
-        }
-
-        public ActivatedAbilityCostChoice(UUID activatingPlayerId, UUID sourcePermanentId, Integer abilityIndex,
-                                          Integer xValue, UUID targetId, Zone targetZone, List<UUID> targetIds,
-                                          CardEffect costEffect, int remaining, List<UUID> chosenSoFar,
-                                          ActivatedAbility ability, Permanent sourcePermanentSnapshot,
-                                          Card sourceCard) {
-            this(activatingPlayerId, sourcePermanentId, abilityIndex, xValue, targetId, targetZone, targetIds,
-                    costEffect, remaining, chosenSoFar, ability, sourcePermanentSnapshot, sourceCard, Map.of());
-        }
-        /** Permanents already paid toward this cost, for costs whose valid choices depend on prior
-         *  picks (e.g. "tap two creatures that share a creature type"). Empty for count-only costs. */
-        public ActivatedAbilityCostChoice(UUID activatingPlayerId, UUID sourcePermanentId, Integer abilityIndex,
-                                          Integer xValue, UUID targetId, Zone targetZone, CardEffect costEffect,
-                                          int remaining) {
-            this(activatingPlayerId, sourcePermanentId, abilityIndex, xValue, targetId, targetZone, List.of(),
-                    costEffect, remaining, List.of(), null, null, null);
-        }
-
-        public ActivatedAbilityCostChoice(UUID activatingPlayerId, UUID sourcePermanentId, Integer abilityIndex,
-                                          Integer xValue, UUID targetId, Zone targetZone, CardEffect costEffect,
-                                          int remaining, List<UUID> chosenSoFar) {
-            this(activatingPlayerId, sourcePermanentId, abilityIndex, xValue, targetId, targetZone, List.of(),
-                    costEffect, remaining, chosenSoFar, null, null, null);
-        }
-    }
+    record ActivatedAbilityCostChoice(UUID activatingPlayerId, UUID sourcePermanentId, CardEffect costEffect,
+                                      int remaining) implements PermanentChoiceContext {}
 
     /** An activated ability whose second target is chosen by the opponent controlling the first target. */
     record ActivatedAbilityOpponentTarget(UUID activatingPlayerId,

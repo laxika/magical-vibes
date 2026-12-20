@@ -295,7 +295,7 @@ class PermanentChoiceAiStrategyTest {
         private static PermanentChoiceContext.ActivatedAbilityCostChoice crewCostChoice(UUID vehicleId,
                                                                                        int remaining) {
             return new PermanentChoiceContext.ActivatedAbilityCostChoice(
-                    UUID.randomUUID(), vehicleId, 0, null, null, null, new CrewCost(3), remaining);
+                    UUID.randomUUID(), vehicleId, new CrewCost(3), remaining);
         }
     }
 
@@ -389,7 +389,7 @@ class PermanentChoiceAiStrategyTest {
     private static PermanentChoiceContext.ActivatedAbilityCostChoice sacrificeCostChoice(
             UUID sourceId, com.github.laxika.magicalvibes.model.effect.CardEffect costEffect) {
         return new PermanentChoiceContext.ActivatedAbilityCostChoice(
-                UUID.randomUUID(), sourceId, 0, null, null, null, costEffect, 1);
+                UUID.randomUUID(), sourceId, costEffect, 1);
     }
 
     private static Permanent creature(String name, String manaCost, int power) {

@@ -84,11 +84,12 @@ class RuthlessKnaveTest extends BaseCardTest {
     @DisplayName("Mana is consumed when activating treasure ability")
     void manaIsConsumedForTreasureAbility() {
         harness.addToBattlefield(player1, new RuthlessKnave());
-        harness.addToBattlefield(player1, new QueensBaySoldier());
+        Permanent soldier = harness.addToBattlefieldAndReturn(player1, new QueensBaySoldier());
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.activateAbility(player1, 0, 0, null, null);
+        harness.handlePermanentChosen(player1, soldier.getId());
 
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
     }

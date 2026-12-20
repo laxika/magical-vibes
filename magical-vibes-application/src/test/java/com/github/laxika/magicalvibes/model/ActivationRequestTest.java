@@ -68,7 +68,7 @@ class ActivationRequestTest {
         void sourceIsRequired() {
             assertThatThrownBy(() -> ActivationRequest.from(null)).isInstanceOf(NullPointerException.class);
             assertThatThrownBy(() -> new ActivationRequest(null, 0, null, null, null, null, null, false, null,
-                    null, null)).isInstanceOf(NullPointerException.class);
+                    null, null, null)).isInstanceOf(NullPointerException.class);
         }
     }
 
@@ -80,11 +80,12 @@ class ActivationRequestTest {
         @DisplayName("Null lists are empty and a missing damage division stays missing")
         void nullListsAreEmpty() {
             ActivationRequest request = new ActivationRequest(BATTLEFIELD, 0, null, null, null, null, null, false,
-                    null, null, null);
+                    null, null, null, null);
 
             assertThat(request.targetIds()).isEmpty();
             assertThat(request.costPayments()).isEmpty();
             assertThat(request.chosenCounterTypes()).isEmpty();
+            assertThat(request.closedCosts()).isEmpty();
             assertThat(request.damageAssignments()).isNull();
         }
 
@@ -134,6 +135,17 @@ class ActivationRequestTest {
                     CostPayment.permanent(CostKey.ability(0), SECOND))).build())
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessageContaining("ABILITY 0");
+        }
+        @Test
+        @DisplayName("A closed cost is recorded once and kept by a copy of the request")
+        void closedCostsAreKeptOnce() {
+            ActivationRequest request = ActivationRequest.from(BATTLEFIELD)
+                    .close(CostKey.ability(0)).close(CostKey.ability(0)).build();
+
+            assertThat(request.closedCosts()).containsExactly(CostKey.ability(0));
+            assertThat(request.closes(CostKey.ability(0))).isTrue();
+            assertThat(request.closes(CostKey.ability(1))).isFalse();
+            assertThat(request.toBuilder().build().closes(CostKey.ability(0))).isTrue();
         }
     }
 

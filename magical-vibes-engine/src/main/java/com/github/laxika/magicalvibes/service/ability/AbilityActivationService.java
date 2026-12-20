@@ -30,8 +30,6 @@ import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.ManaSourceTrait;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
-import com.github.laxika.magicalvibes.model.PendingAbilityActivation;
-import com.github.laxika.magicalvibes.model.PendingAbilityCounterCostActivation;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingManaActivation;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -66,6 +64,7 @@ import com.github.laxika.magicalvibes.service.cost.CostContext;
 import com.github.laxika.magicalvibes.service.cost.CostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
 import com.github.laxika.magicalvibes.service.cost.PermanentMovePaymentSupport;
+import com.github.laxika.magicalvibes.service.cost.ChosenCountersCostHandler;
 import com.github.laxika.magicalvibes.service.cost.ChosenPermanentsCostHandler;
 import com.github.laxika.magicalvibes.service.cost.PermanentSacrificePaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.PermanentTapPaymentSupport;
@@ -150,8 +149,6 @@ import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
-import com.github.laxika.magicalvibes.service.ability.cost.PermanentChoiceCostHandler;
-import com.github.laxika.magicalvibes.service.ability.cost.PermanentCostChoice;
 import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
@@ -178,6 +175,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -1337,34 +1335,6 @@ public class AbilityActivationService {
     }
 
     /**
-     * Resumes an activated ability after its controller chooses how many source counters to remove
-     * as an X-valued activation cost.
-     */
-    public void handleActivatedAbilityCounterCostChosen(GameData gameData, Player player, int chosenValue) {
-        PendingAbilityCounterCostActivation pending = gameData.pendingAbilityCounterCostActivation;
-        if (pending == null) {
-            throw new IllegalStateException("No pending counter-cost activation");
-        }
-
-        Permanent source = gameQueryService.findPermanentById(gameData, pending.sourcePermanentId());
-        if (source == null) {
-            gameData.pendingAbilityCounterCostActivation = null;
-            gameData.interaction.clearAwaitingInput();
-            throw new IllegalStateException("Source permanent is no longer on the battlefield");
-        }
-
-        int available = source.getCounterCount(pending.counterType());
-        if (chosenValue < 0 || chosenValue > available) {
-            throw new IllegalArgumentException("Counter removal must be between 0 and " + available);
-        }
-
-        gameData.interaction.clearAwaitingInput();
-        gameData.pendingAbilityCounterCostActivation = null;
-        activateAbilityInternal(gameData, player, -1, source, requestFor(source, pending.abilityIndex(), chosenValue,
-                pending.targetId(), pending.targetZone(), null, null).build());
-    }
-
-    /**
      * The card at {@code cardIndex} of the player's graveyard, chosen to pay a "exile a card from your graveyard" cost:
      * the activation {@link GameData#pendingActivation} holds is made again with it.
      */
@@ -1472,7 +1442,10 @@ public class AbilityActivationService {
         ActivatedAbility ability = resolveAbility(gameData, source, choice.abilityIndex());
         UUID playerId = player.getId();
         int xValue = pending.request().x();
-        CardEffect cost = costAt(ability.getEffects(), pending.costKey());
+        // Forage's graveyard cards are named under its graveyard side.
+        CostKey costKey = pending.costKey();
+        CardEffect cost = costAt(ability.getEffects(),
+                costKey.choosesAlternative() ? CostKey.ability(costKey.part()) : costKey);
         switch (cost) {
             case ForageCost forage -> validateCostObjects(gameData, playerId, source.getCard(), source.getId(),
                     ForageCostHandler.graveyardExile(forage), xValue,
@@ -1732,7 +1705,6 @@ public class AbilityActivationService {
             throw new IllegalStateException("X must equal the number of counters on the source");
         }
         List<CardEffect> abilityEffects = ability.getEffects();
-        requireCardCostPayments(request, abilityEffects);
         Integer costChosenX = costChosenXValue(gameData, playerId, request, abilityEffects, effectiveXValue);
         if (costChosenX != null) {
             xValue = costChosenX;
@@ -1837,6 +1809,7 @@ public class AbilityActivationService {
         ForageCost forageCost = abilityEffects.stream()
                 .filter(ForageCost.class::isInstance)
                 .map(ForageCost.class::cast).findFirst().orElse(null);
+        CostKey forageSide = null;
         if (forageCost != null) {
             ForageCostHandler forageHandler = (ForageCostHandler) costHandlerRegistry.handlerFor(forageCost);
             CostContext forageContext = CostContext.activation(gameData, player, permanent.getCard(),
@@ -1846,19 +1819,18 @@ public class AbilityActivationService {
             if (!hasFood && !hasGraveyardCards) {
                 throw new IllegalStateException("Cannot forage without a Food or three graveyard cards");
             }
-            Boolean sacrificeFood = gameData.pendingAbilityActivation != null
-                    && permanent.getId().equals(gameData.pendingAbilityActivation.sourcePermanentId())
-                    ? gameData.pendingAbilityActivation.forageSacrificeFood() : null;
-            if (!request.payment(costKey(abilityEffects, forageCost)).cardIds().isEmpty()) {
-                sacrificeFood = false;
+            CostKey forageKey = costKey(abilityEffects, forageCost);
+            CostKey graveyardSide = CostKey.alternative(CostKey.Group.ABILITY, forageKey.part(), FORAGE_GRAVEYARD_SIDE);
+            CostKey foodSide = CostKey.alternative(CostKey.Group.ABILITY, forageKey.part(), FORAGE_FOOD_SIDE);
+            if (request.names(graveyardSide) && request.names(foodSide)) {
+                throw new IllegalStateException("To forage is to exile three graveyard cards or sacrifice a Food");
             }
+            Boolean sacrificeFood = request.names(foodSide) ? Boolean.TRUE
+                    : request.names(graveyardSide) ? Boolean.FALSE : null;
             if (sacrificeFood == null && hasFood && hasGraveyardCards) {
-                PendingAbilityActivation pending = new PendingAbilityActivation(
-                        permanent.getId(), effectiveIndex, effectiveXValue, targetId, targetZone,
-                        targetIds, damageAssignments, null);
-                interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
+                askForCost(gameData, playerId, request, forageKey, new PendingInteraction.ColorChoice(
                         playerId, permanent.getId(), null,
-                        new ChoiceContext.ActivatedAbilityForageCostChoice(playerId, pending),
+                        new ChoiceContext.ActivatedAbilityForageCostChoice(playerId),
                         List.of("Exile three graveyard cards", "Sacrifice a Food"),
                         "Choose how to forage."));
                 return;
@@ -1869,6 +1841,7 @@ public class AbilityActivationService {
             if (sacrificeFood && !hasFood || !sacrificeFood && !hasGraveyardCards) {
                 throw new IllegalStateException("The chosen forage payment cannot be paid");
             }
+            forageSide = sacrificeFood ? foodSide : graveyardSide;
             CardEffect selectedForageCost = sacrificeFood ? forageCost : ForageCostHandler.graveyardExile(forageCost);
             List<CardEffect> chosenAbilityEffects = new ArrayList<>(abilityEffects);
             chosenAbilityEffects.set(chosenAbilityEffects.indexOf(forageCost), selectedForageCost);
@@ -1876,30 +1849,14 @@ public class AbilityActivationService {
         }
 
         UUID sourceId = permanent.getId();
-        final int xValueForCost = effectiveXValue;
-        List<PermanentChoiceCostHandler> permanentChoiceCosts = new ArrayList<>(abilityEffects.stream()
-                .map(e -> toPermanentChoiceCostHandler(gameData, e, sourceId, xValueForCost))
-                .filter(Objects::nonNull)
-                .toList());
-        List<UUID> chosenCostPermanentIds = new ArrayList<>();
+        // The X the permanents its costs take are counted with: the X announced (CR 601.2b).
+        final int permanentCostX = effectiveXValue;
         CastingCostService.ImposedSacrificeRequirement imposedTax = ability.isPowerUpAbility()
                 ? castingCostService.getImposedSacrificeRequirement(gameData, effectiveManaCost, false, true)
                 : castingCostService.getImposedSacrificeRequirementForAbility(gameData, abilityCost);
-        if (!imposedTax.isEmpty()) {
-            PermanentChoiceCostHandler imposedHandler = toPermanentChoiceCostHandler(
-                    gameData, SacrificePermanentCost.of(imposedTax.count(), imposedTax.filter()),
-                    sourceId, xValueForCost);
-            if (imposedHandler != null) {
-                permanentChoiceCosts.add(imposedHandler);
-            }
-        }
-        for (CostEffect additionalCost : castingCostService.getActivatedAbilityAdditionalCosts(gameData, permanent)) {
-            PermanentChoiceCostHandler additionalHandler = toPermanentChoiceCostHandler(
-                    gameData, additionalCost, sourceId, xValueForCost);
-            if (additionalHandler != null) {
-                permanentChoiceCosts.add(additionalHandler);
-            }
-        }
+        List<PermanentCost> permanentCosts = permanentCostsOf(gameData, permanent, abilityEffects, forageSide,
+                imposedTax);
+        requireListedCostPayments(request, abilityEffects, permanentCosts, forageSide);
 
         RemoveTimeCounterFromPermanentOrSuspendedCardCost timeCounterCost = abilityEffects.stream()
                 .filter(RemoveTimeCounterFromPermanentOrSuspendedCardCost.class::isInstance)
@@ -1907,8 +1864,8 @@ public class AbilityActivationService {
                 .findFirst()
                 .orElse(null);
 
-        for (PermanentChoiceCostHandler handler : permanentChoiceCosts) {
-            handler.validateCanPay(gameData, playerId);
+        for (PermanentCost permanentCost : permanentCosts) {
+            requirePayable(gameData, player, permanent, ability, permanentCost, permanentCostX);
         }
         if (timeCounterCost != null && timeCounterCostCardIds(gameData, playerId, permanent, timeCounterCost)
                 .isEmpty()) {
@@ -1928,9 +1885,8 @@ public class AbilityActivationService {
                 .orElse(null);
         if (pendingVariableCounterCost != null && xValue == null) {
             int maxCounters = permanent.getCounterCount(pendingVariableCounterCost.counterType());
-            gameData.pendingAbilityCounterCostActivation = new PendingAbilityCounterCostActivation(
-                    permanent.getId(), effectiveIndex, targetId, targetZone, pendingVariableCounterCost.counterType());
-            interactionHandlerRegistry.begin(gameData, new PendingInteraction.XValueChoice(
+            askForCost(gameData, playerId, request, costKey(abilityEffects, pendingVariableCounterCost),
+                    new PendingInteraction.XValueChoice(
                     playerId, 0, maxCounters,
                     GameText.plain("Choose how many "
                             + pendingVariableCounterCost.counterType().name().toLowerCase().replace('_', ' ')
@@ -1939,42 +1895,35 @@ public class AbilityActivationService {
             return;
         }
 
-        RemoveCounterFromSourceCost pendingSourceCounterKindCost = abilityEffects.stream()
+        // The kinds of counter its counter costs remove are chosen as the ability is activated, from the kinds the
+        // request names in cost order (CR 601.2h via 602.2b).
+        CounterKinds counterKinds = new CounterKinds(request.chosenCounterTypes());
+        RemoveCounterFromSourceCost sourceCounterKindCost = abilityEffects.stream()
                 .filter(RemoveCounterFromSourceCost.class::isInstance)
                 .map(RemoveCounterFromSourceCost.class::cast)
+                .filter(cost -> cost.counterType() == CounterType.ANY)
                 .findFirst()
                 .orElse(null);
-        if (pendingSourceCounterKindCost != null && pendingSourceCounterKindCost.count() == 1
-                && pendingSourceCounterKindCost.counterType() == CounterType.ANY
-                && gameData.chosenCostCounterType == null) {
-            List<CounterType> counterKinds = presentCounterKinds(gameData, permanent);
-            if (counterKinds.size() > 1) {
-                ChoiceContext.SourceCounterCostTypeChoice kindChoice = new ChoiceContext.SourceCounterCostTypeChoice(
-                        permanent.getId(), abilityIndex, xValue, targetId, targetZone, targetIds,
-                        damageAssignments, counterKinds, 1, List.of());
-                interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                        playerId, null, null, kindChoice, ChoiceOption.plain(kindChoice.options()),
-                        GameText.builder().ref(FaceDownVisibility.ref(gameData, permanent))
-                                .text(" - Choose a kind of counter to remove.").build()));
-                return;
+        List<CounterType> sourceCounterKinds = List.of();
+        if (sourceCounterKindCost != null && choosesSourceCounterKinds(gameData, permanent, sourceCounterKindCost)) {
+            int required = sourceCounterKindCost.count();
+            List<CounterType> picked = new ArrayList<>();
+            List<CounterType> options = presentCounterKinds(gameData, permanent);
+            while (!options.isEmpty()) {
+                CounterType next = counterKinds.next(options);
+                if (next == null) {
+                    askForCounterKind(gameData, playerId, request, costKey(abilityEffects, sourceCounterKindCost),
+                            options, GameText.builder().ref(FaceDownVisibility.ref(gameData, permanent))
+                                    .text(required > 1
+                                            ? " - Choose a kind of counter to remove (" + (picked.size() + 1)
+                                            + " of " + required + ")."
+                                            : " - Choose a kind of counter to remove.").build());
+                    return;
+                }
+                picked.add(next);
+                options = required > 1 ? fillForcedCounterKinds(gameData, permanent, picked, required) : List.of();
             }
-        }
-        if (pendingSourceCounterKindCost != null && pendingSourceCounterKindCost.count() > 1
-                && pendingSourceCounterKindCost.counterType() == CounterType.ANY
-                && gameData.chosenCostCounterTypes == null
-                && gameQueryService.removableCounterTotal(gameData, permanent) > pendingSourceCounterKindCost.count()) {
-            List<CounterType> counterKinds = presentCounterKinds(gameData, permanent);
-            if (counterKinds.size() > 1) {
-                ChoiceContext.SourceCounterCostTypeChoice kindChoice = new ChoiceContext.SourceCounterCostTypeChoice(
-                        permanent.getId(), abilityIndex, xValue, targetId, targetZone, targetIds,
-                        damageAssignments, counterKinds, pendingSourceCounterKindCost.count(), List.of());
-                interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                        playerId, null, null, kindChoice, ChoiceOption.plain(kindChoice.options()),
-                        GameText.builder().ref(FaceDownVisibility.ref(gameData, permanent))
-                                .text(" - Choose a kind of counter to remove (1 of "
-                                        + pendingSourceCounterKindCost.count() + ").").build()));
-                return;
-            }
+            sourceCounterKinds = List.copyOf(picked);
         }
 
         activationTargets.validatePreventionDivision(gameData, playerId, permanent, ability, activationEffects,
@@ -1988,7 +1937,7 @@ public class AbilityActivationService {
         activationTargets.validateDivision(gameData, playerId, permanent, ability, activationEffects,
                 effectiveXValue, damageAssignments, derivesDamageFromEquipment || hasPaymentDerivedXValue);
 
-        if (permanentChoiceCosts.isEmpty()
+        if (permanentCosts.isEmpty()
                 && ability.getTargetFilter() != null && ability.getEffectiveMinTargets(effectiveXValue) > 0
                 && targetId == null && (targetIds == null || targetIds.isEmpty())) {
             throw new IllegalStateException("Ability requires a target");
@@ -2024,8 +1973,14 @@ public class AbilityActivationService {
                 .orElse(null);
         List<UUID> severalGraveyardCardIds = null;
         if (exileNFromControllerGraveyardCost != null) {
-            CostKey severalKey = costKey(abilityEffects, exileNFromControllerGraveyardCost);
+            // Forage paid with three graveyard cards names them under its graveyard side.
+            CostKey severalKey = forageSide != null ? forageSide
+                    : costKey(abilityEffects, exileNFromControllerGraveyardCost);
             severalGraveyardCardIds = namedCardIds(request, severalKey);
+            if (forageSide != null && severalGraveyardCardIds != null && severalGraveyardCardIds.isEmpty()) {
+                // Choosing to forage with graveyard cards names the side before naming its cards.
+                severalGraveyardCardIds = null;
+            }
             List<Card> validCards = costGraveyardCandidates(gameData, playerId, permanent.getCard(),
                     permanent.getId(), exileNFromControllerGraveyardCost, effectiveXValue);
             if (validCards.size() < exileNFromControllerGraveyardCost.count()) {
@@ -2033,8 +1988,6 @@ public class AbilityActivationService {
             }
             if (severalGraveyardCardIds == null
                     && validCards.size() > exileNFromControllerGraveyardCost.count()) {
-                // A forage choice of its graveyard cards is the cards' payment from here on.
-                gameData.pendingAbilityActivation = null;
                 askForCost(gameData, playerId, request, severalKey,
                         new PendingInteraction.ActivatedAbilityGraveyardExileCostChoice(
                                 playerId,
@@ -2450,6 +2403,146 @@ public class AbilityActivationService {
 
         boolean discardHandCost = abilityEffects.stream().anyMatch(e -> e instanceof DiscardHandCost);
 
+        // Every permanent and card its remaining costs take is chosen before anything is paid (CR 601.2h via 602.2b).
+        Map<CostKey, ChosenPermanents> chosenPermanents = new LinkedHashMap<>();
+        for (PermanentCost permanentCost : permanentCosts) {
+            ChosenPermanents chosen = choosePermanents(gameData, player, permanent, ability, permanentCost,
+                    permanentCostX, request, counterKinds);
+            if (chosen == null) {
+                return;
+            }
+            chosenPermanents.put(permanentCost.key(), chosen);
+        }
+
+        UUID timeCounterCardId = null;
+        if (timeCounterCost != null) {
+            CostKey timeCounterKey = costKey(abilityEffects, timeCounterCost);
+            List<UUID> validCardIds = timeCounterCostCardIds(gameData, playerId, permanent, timeCounterCost);
+            timeCounterCardId = namedCardId(request, timeCounterKey);
+            if (timeCounterCardId == null && validCardIds.size() > 1) {
+                askForCost(gameData, playerId, request, timeCounterKey,
+                        new PendingInteraction.RemoveTimeCounterCostChoice(playerId, validCardIds,
+                                new PermanentChoiceContext.ActivatedAbilityCostChoice(
+                                        playerId, sourceId, timeCounterCost, 1),
+                                "Choose a permanent you control or suspended card you own to remove a time counter from as a cost."));
+                return;
+            }
+            if (timeCounterCardId == null) {
+                timeCounterCardId = validCardIds.getFirst();
+            } else if (!validCardIds.contains(timeCounterCardId)) {
+                throw new IllegalStateException("Chosen permanent or suspended card is no longer valid");
+            }
+        }
+
+        List<UUID> exiledArtifactIds = null;
+        if (exileArtifactsCost != null) {
+            CostKey exileArtifactsKey = costKey(abilityEffects, exileArtifactsCost);
+            List<UUID> candidates = collectExileArtifactsCostCandidates(
+                    gameData, playerId, permanent, exileArtifactsCost);
+            exiledArtifactIds = request.names(exileArtifactsKey)
+                    ? request.payment(exileArtifactsKey).permanentIds() : null;
+            boolean needsChoice = candidates.size() > 1
+                    && (exileArtifactsCost.allowsAdditionalArtifacts()
+                    || candidates.size() > exileArtifactsCost.minimumCount());
+            if (exiledArtifactIds == null && needsChoice) {
+                askForCostPermanents(gameData, playerId, request, exileArtifactsKey, candidates, candidates.size(),
+                        namedPrompt(gameData, permanent, " — choose "
+                                + (exileArtifactsCost.allowsAdditionalArtifacts()
+                                ? "one or more other artifacts"
+                                : "exactly " + exileArtifactsCost.minimumCount() + " other artifacts")
+                                + " to exile as a cost."));
+                return;
+            }
+            if (exiledArtifactIds == null) {
+                exiledArtifactIds = candidates;
+            } else {
+                validateExileArtifactsChoice(gameData, playerId, permanent, exileArtifactsCost, exiledArtifactIds);
+            }
+        }
+
+        SacrificePermanentCost sacrificeAnyNumberCost = abilityEffects.stream()
+                .filter(SacrificePermanentCost.class::isInstance)
+                .map(SacrificePermanentCost.class::cast)
+                .filter(SacrificePermanentCost::anyNumberForm)
+                .findFirst()
+                .orElse(null);
+        List<UUID> anyNumberSacrificeIds = null;
+        if (sacrificeAnyNumberCost != null) {
+            CostKey sacrificeKey = costKey(abilityEffects, sacrificeAnyNumberCost);
+            List<UUID> candidates = collectSacrificeAnyNumberCostCandidates(
+                    gameData, playerId, permanent, sacrificeAnyNumberCost);
+            anyNumberSacrificeIds = request.names(sacrificeKey)
+                    ? request.payment(sacrificeKey).permanentIds() : null;
+            if (anyNumberSacrificeIds == null && !candidates.isEmpty()) {
+                int maximumCount = Math.min(sacrificeAnyNumberCost.count(), candidates.size());
+                askForCostPermanents(gameData, playerId, request, sacrificeKey, candidates, maximumCount,
+                        namedPrompt(gameData, permanent, sacrificeAnyNumberCost.count() != Integer.MAX_VALUE
+                                ? " — choose up to " + maximumCount + " permanents to sacrifice as a cost."
+                                : " — choose any number of permanents to sacrifice as a cost."));
+                return;
+            }
+            if (anyNumberSacrificeIds == null) {
+                anyNumberSacrificeIds = List.of();
+            }
+            sacrificePermanentCostHandler().validate(activationCostContext(gameData, playerId, permanent.getCard(),
+                    sourceId), sacrificeAnyNumberCost, 0, CostObjects.permanents(anyNumberSacrificeIds));
+        }
+
+        CraftMaterialCost craftMaterialCost = abilityEffects.stream()
+                .filter(CraftMaterialCost.class::isInstance)
+                .map(CraftMaterialCost.class::cast)
+                .findFirst()
+                .orElse(null);
+        CraftMaterials chosenCraftMaterials = null;
+        if (craftMaterialCost != null) {
+            CostKey craftKey = costKey(abilityEffects, craftMaterialCost);
+            List<Card> candidates = validateCraftMaterialCost(gameData, playerId, permanent, craftMaterialCost);
+            List<UUID> craftMaterialIds = request.names(craftKey) ? request.payment(craftKey).cardIds() : null;
+            if (craftMaterialIds == null && candidates.size() > craftMaterialCost.minimumCount()) {
+                askForCost(gameData, playerId, request, craftKey, new PendingInteraction.CraftMaterialChoice(
+                        playerId, sourceId, effectiveIndex, effectiveXValue, targetId, targetZone,
+                        targetIds, damageAssignments, candidates,
+                        craftMaterialCost.minimumCount(), craftMaterialCost.allowsAdditionalMaterials()
+                                ? candidates.size() : craftMaterialCost.minimumCount(),
+                        GameText.builder().ref(FaceDownVisibility.ref(gameData, permanent))
+                                .text(" - choose " + craftMaterialPrompt(craftMaterialCost) + ".").build()));
+                return;
+            }
+            if (craftMaterialIds == null) {
+                craftMaterialIds = candidates.stream().map(Card::getId).toList();
+            }
+            chosenCraftMaterials = craftMaterials(gameData, playerId, permanent, craftMaterialIds, craftMaterialCost);
+        }
+
+        // An X the chosen objects give the ability ("X is the sacrificed creature's power") is the X its targets and
+        // damage division are checked against, still before anything is paid; the ability takes it once they are.
+        Integer costDerivedXValue = null;
+        if (exiledArtifactIds != null) {
+            costDerivedXValue = totalManaValueOfPermanents(gameData, exiledArtifactIds);
+            targetLegalityService.validateActivatedAbilityTargetingAfterCostSelection(
+                    gameData, playerId, ability, activationEffects, targetId, targetZone,
+                    permanent.getCard(), costDerivedXValue);
+        }
+        if (anyNumberSacrificeIds != null) {
+            costDerivedXValue = sacrificedTotalValue(gameData, playerId, permanent, abilityEffects,
+                    sacrificeAnyNumberCost, anyNumberSacrificeIds);
+            targetLegalityService.validateActivatedAbilityTargetingAfterCostSelection(
+                    gameData, playerId, ability, abilityEffects, targetId, targetZone,
+                    permanent.getCard(), costDerivedXValue);
+        }
+        for (PermanentCost permanentCost : permanentCosts) {
+            Integer chosenX = permanentCostXValue(gameData, playerId, permanent, ability, activationEffects,
+                    targetId, targetZone, damageAssignments, permanentCost.costEffect(),
+                    chosenPermanents.get(permanentCost.key()).permanentIds());
+            if (chosenX != null) {
+                costDerivedXValue = chosenX;
+            }
+        }
+        if (hasPaymentDerivedXValue) {
+            activationTargets.validateDivision(gameData, playerId, permanent, ability, activationEffects,
+                    costDerivedXValue != null ? costDerivedXValue : effectiveXValue, damageAssignments, false);
+        }
+
         // Validate X for Prototype Portal-style abilities here rather than in the shared legality
         // check alone: when the same ability's exile cost just imprinted a card (re-entry after the
         // graveyard choice), the imprint only exists at this point.
@@ -2682,9 +2775,7 @@ public class AbilityActivationService {
                     || effect instanceof RemoveOneOrMoreCountersFromSourceCost) {
                 CostEffect cost = (CostEffect) effect;
                 CostObjects objects = sourceCounterObjects(cost, ability);
-                List<CounterType> chosenKinds = gameData.chosenCostCounterTypes != null
-                        ? gameData.chosenCostCounterTypes
-                        : gameData.chosenCostCounterType != null ? List.of(gameData.chosenCostCounterType) : List.of();
+                List<CounterType> chosenKinds = sourceCounterKinds;
                 payCost(CostContext.activation(gameData, player, permanent.getCard(), permanent.getId()), cost,
                         effectiveXValue, CostObjects.counters(objects.permanentIds(),
                                 cost instanceof RemoveCounterFromSourceCost sourceCost
@@ -2760,155 +2851,33 @@ public class AbilityActivationService {
             }
         }
 
-        if (exileArtifactsCost != null) {
-            List<UUID> candidates = collectExileArtifactsCostCandidates(
-                    gameData, playerId, permanent, exileArtifactsCost);
-            boolean needsChoice = candidates.size() > 1
-                    && (exileArtifactsCost.allowsAdditionalArtifacts()
-                    || candidates.size() > exileArtifactsCost.minimumCount());
-            if (needsChoice) {
-                playerInputService.beginMultiPermanentChoice(gameData, playerId, candidates, candidates.size(),
-                        new MultiPermanentChoiceContext.ActivatedAbilityExileArtifactsCost(
-                                playerId, sourceId, effectiveIndex, effectiveXValue, targetId, targetZone,
-                                targetIds, damageAssignments, ability, new Permanent(permanent)),
-                        namedPrompt(gameData, permanent, " — choose "
-                                + (exileArtifactsCost.allowsAdditionalArtifacts()
-                                ? "one or more other artifacts"
-                                : "exactly " + exileArtifactsCost.minimumCount()
-                                + " other artifacts")
-                                + " to exile as a cost."));
-                mutationCoordinator.invalidateAllPlayerViews(gameData);
-                return;
-            }
-            int costDerivedXValue = totalManaValueOfPermanents(gameData, candidates);
-            targetLegalityService.validateActivatedAbilityTargetingAfterCostSelection(
-                    gameData, playerId, ability, activationEffects, targetId, targetZone,
-                    permanent.getCard(), costDerivedXValue);
-            payExileArtifactsCost(gameData, player, permanent, candidates,
-                    exileArtifactsCost.trackWithSource() ? sourceId : null);
+        if (costDerivedXValue != null) {
             effectiveXValue = costDerivedXValue;
         }
-
+        if (exiledArtifactIds != null) {
+            payExileArtifactsCost(gameData, player, permanent, exiledArtifactIds,
+                    exileArtifactsCost.trackWithSource() ? sourceId : null);
+        }
         if (timeCounterCost != null) {
-            List<UUID> validCardIds = timeCounterCostCardIds(gameData, playerId, permanent, timeCounterCost);
-            if (validCardIds.isEmpty()) {
-                throw new IllegalStateException(
-                        "No permanent you control or suspended card you own has a time counter to remove");
-            }
-            if (validCardIds.size() > 1) {
-                PermanentChoiceContext.ActivatedAbilityCostChoice context =
-                        new PermanentChoiceContext.ActivatedAbilityCostChoice(
-                                playerId, sourceId, effectiveIndex, effectiveXValue, targetId, targetZone,
-                                targetIds, timeCounterCost, 1, List.of(), ability, new Permanent(permanent),
-                                exiledSourceCard(gameData, permanent));
-                interactionHandlerRegistry.begin(gameData,
-                        new PendingInteraction.RemoveTimeCounterCostChoice(
-                                playerId, validCardIds, context,
-                                "Choose a permanent you control or suspended card you own to remove a time counter from as a cost."));
-                mutationCoordinator.invalidateAllPlayerViews(gameData);
-                return;
-            }
-            payTimeCounterCost(gameData, player, permanent, timeCounterCost, validCardIds.getFirst());
+            payTimeCounterCost(gameData, player, permanent, timeCounterCost, timeCounterCardId);
         }
-
-        SacrificePermanentCost sacrificeAnyNumberCost = abilityEffects.stream()
-                .filter(SacrificePermanentCost.class::isInstance)
-                .map(SacrificePermanentCost.class::cast)
-                .filter(SacrificePermanentCost::anyNumberForm)
-                .findFirst()
-                .orElse(null);
-        if (sacrificeAnyNumberCost != null && permanentChoiceCosts.isEmpty()) {
-            List<UUID> candidates = collectSacrificeAnyNumberCostCandidates(
-                    gameData, playerId, permanent, sacrificeAnyNumberCost);
-            if (!candidates.isEmpty()) {
-                int maximumCount = Math.min(sacrificeAnyNumberCost.count(), candidates.size());
-                GameText sacrificeChoiceDescription = namedPrompt(gameData, permanent,
-                        sacrificeAnyNumberCost.count() != Integer.MAX_VALUE
-                                ? " — choose up to " + maximumCount + " permanents to sacrifice as a cost."
-                                : " — choose any number of permanents to sacrifice as a cost.");
-                playerInputService.beginMultiPermanentChoice(gameData, playerId, candidates, maximumCount,
-                        new MultiPermanentChoiceContext.ActivatedAbilitySacrificeAnyNumberCost(
-                                playerId, sourceId, effectiveIndex, effectiveXValue, targetId, targetZone,
-                                targetIds, damageAssignments, ability, new Permanent(permanent), sacrificeAnyNumberCost),
-                        sacrificeChoiceDescription);
-                mutationCoordinator.invalidateAllPlayerViews(gameData);
-                return;
+        List<UUID> sacrificedCardIds = List.of();
+        if (anyNumberSacrificeIds != null) {
+            List<UUID> cardIds = new ArrayList<>();
+            for (UUID permanentId : anyNumberSacrificeIds) {
+                Permanent chosen = gameQueryService.findPermanentById(gameData, permanentId);
+                cardIds.add(chosen.getCard().getId());
+                chooseSacrificeAsCost(gameData, player, chosen);
             }
-            completeActivatedAbilitySacrificeAnyNumberCostChoice(
-                    gameData, player, new MultiPermanentChoiceContext.ActivatedAbilitySacrificeAnyNumberCost(
-                            playerId, sourceId, effectiveIndex, effectiveXValue, targetId, targetZone,
-                            targetIds, damageAssignments, ability, new Permanent(permanent), sacrificeAnyNumberCost),
-                    List.of());
-            return;
+            sacrificedCardIds = List.copyOf(cardIds);
         }
-
-        for (PermanentChoiceCostHandler handler : permanentChoiceCosts) {
-            // Capture the sacrificed permanent's tracked value before auto-pay (e.g. Birthing Pod, Fling)
-            if (handler.costEffect() instanceof SacrificePermanentCost sacPermCost && sacPermCost.tracksSacrificedValue()) {
-                List<UUID> autoPayIds = handler.getValidChoiceIds(gameData, playerId);
-                if (autoPayIds.size() <= handler.requiredCount() && !autoPayIds.isEmpty()) {
-                    Permanent autoTarget = gameQueryService.findPermanentById(gameData, autoPayIds.getFirst());
-                    if (autoTarget != null) {
-                        effectiveXValue = trackedSacrificeValue(gameData, sacPermCost, autoTarget);
-                    }
-                }
-            }
-            if (handler.costEffect() instanceof ExilePermanentCost exilePermCost
-                    && exilePermCost.trackExiledManaValue()) {
-                List<UUID> autoPayIds = handler.getValidChoiceIds(gameData, playerId);
-                if (autoPayIds.size() <= handler.requiredCount() && !autoPayIds.isEmpty()) {
-                    Permanent autoTarget = gameQueryService.findPermanentById(gameData, autoPayIds.getFirst());
-                    if (autoTarget != null) {
-                        effectiveXValue = gameQueryService.getPermanentManaValue(gameData, autoTarget);
-                    }
-                }
-            }
-            if (handler.costEffect() instanceof UnattachEquipmentFromSourceCost) {
-                List<UUID> autoPayIds = handler.getValidChoiceIds(gameData, playerId);
-                if (autoPayIds.size() == 1) {
-                    Permanent autoTarget = gameQueryService.findPermanentById(gameData, autoPayIds.getFirst());
-                    if (autoTarget != null) {
-                        effectiveXValue = gameQueryService.getPermanentManaValue(gameData, autoTarget);
-                    }
-                }
-            }
-            if (handlePermanentChoiceCost(gameData, player, permanent, ability, abilityEffects, effectiveIndex,
-                    effectiveXValue, targetId, targetZone, targetIds, damageAssignments, handler,
-                    chosenCostPermanentIds)) {
-                return;
-            }
-            Integer paymentValue = handler.lastPaymentValue();
-            if (paymentValue != null) {
-                effectiveXValue = paymentValue;
-            }
+        List<UUID> chosenCostPermanentIds = new ArrayList<>();
+        for (PermanentCost permanentCost : permanentCosts) {
+            payPermanentCost(gameData, player, permanent, ability, effectiveIndex, permanentCost, permanentCostX,
+                    chosenPermanents.get(permanentCost.key()), chosenCostPermanentIds);
         }
-
-        if (hasPaymentDerivedXValue) {
-            activationTargets.validateDivision(gameData, playerId, permanent, ability, activationEffects,
-                    effectiveXValue, damageAssignments, false);
-        }
-
-        CraftMaterialCost craftMaterialCost = abilityEffects.stream()
-                .filter(CraftMaterialCost.class::isInstance)
-                .map(CraftMaterialCost.class::cast)
-                .findFirst()
-                .orElse(null);
-        if (craftMaterialCost != null) {
-            List<Card> candidates = validateCraftMaterialCost(
-                    gameData, playerId, permanent, craftMaterialCost);
-            if (candidates.size() > craftMaterialCost.minimumCount()) {
-                interactionHandlerRegistry.begin(gameData, new PendingInteraction.CraftMaterialChoice(
-                        playerId, permanent.getId(), effectiveIndex, effectiveXValue, targetId, targetZone,
-                        targetIds, damageAssignments, candidates,
-                        craftMaterialCost.minimumCount(), craftMaterialCost.allowsAdditionalMaterials()
-                                ? candidates.size() : craftMaterialCost.minimumCount(),
-                        GameText.builder().ref(FaceDownVisibility.ref(gameData, permanent))
-                                .text(" - choose " + craftMaterialPrompt(craftMaterialCost) + ".").build()));
-                mutationCoordinator.invalidateAllPlayerViews(gameData);
-                return;
-            }
-            payCraftMaterialCost(gameData, player, permanent,
-                    candidates.stream().map(Card::getId).toList(), craftMaterialCost);
+        if (chosenCraftMaterials != null) {
+            payCraftMaterialCost(gameData, player, permanent, chosenCraftMaterials);
         }
 
         // Graveyard cards chosen through a targetless effect (Jack-o'-Lantern's ExileCardsFromGraveyardEffect)
@@ -2916,12 +2885,10 @@ public class AbilityActivationService {
         boolean nonTargeting = !ability.isNeedsTarget() && !ability.isNeedsSpellTarget()
                 && !EffectResolution.needsTarget(activationEffects, List.of(), false, false)
                 && (targetIds == null || targetIds.isEmpty());
-        UUID resolutionTargetId = targetId;
-        Zone resolutionTargetZone = targetZone;
         int stackSizeBeforeCompleting = gameData.stack.size();
-        completeActivationAndRecordWithChosenPermanents(gameData, player, permanent, ability, activationEffects,
-                effectiveXValue, resolutionTargetId, resolutionTargetZone, nonTargeting, effectiveIndex,
-                targetIds, damageAssignments, chosenCostPermanentIds, discardedCardSnapshot,
+        completeActivationAndRecord(gameData, player, permanent, ability, activationEffects, effectiveXValue,
+                targetId, targetZone, nonTargeting, effectiveIndex, targetIds, damageAssignments,
+                chosenCostPermanentIds, sacrificedCardIds, discardedCardSnapshot,
                 paidExiledCardSnapshot != null ? paidExiledCardSnapshot
                         : exiledTopCardSnapshot != null ? exiledTopCardSnapshot
                         : exiledGraveyardCardSnapshot != null ? exiledGraveyardCardSnapshot
@@ -2937,84 +2904,6 @@ public class AbilityActivationService {
                 }
             }
         }
-    }
-
-    /** Continues an activation after its controller has selected the forage payment. */
-    public void completeForageCostChoice(GameData gameData, Player player,
-                                         ChoiceContext.ActivatedAbilityForageCostChoice choice,
-                                         boolean sacrificeFood) {
-        PendingAbilityActivation original = choice.activation();
-        Permanent source = gameQueryService.findPermanentById(gameData, original.sourcePermanentId());
-        if (!player.getId().equals(choice.playerId()) || source == null) {
-            throw new IllegalStateException("The forage activation is no longer available");
-        }
-        gameData.pendingAbilityActivation = new PendingAbilityActivation(original.sourcePermanentId(),
-                original.abilityIndex(), original.xValue(), original.targetId(), original.targetZone(),
-                original.targetIds(), original.damageAssignments(), sacrificeFood);
-        activateAbilityInternal(gameData, player, -1, source, requestFor(source, original.abilityIndex(),
-                original.xValue(), original.targetId(), original.targetZone(), original.targetIds(),
-                original.damageAssignments()).build());
-    }
-
-    /**
-     * Forage's Food, chosen like the activation's other cost sacrifices and sacrificed together with them; foraging
-     * as its three graveyard cards is paid through {@link ForageCostHandler}.
-     */
-    private PermanentChoiceCostHandler forageFoodCostHandler(GameData gameData, UUID sourcePermanentId) {
-        ForageCost forage = new ForageCost();
-        return sacrificeCostChoice(gameData, ForageCostHandler.foodSacrifice(forage), forage, sourcePermanentId, 0,
-                List.of(),
-                (data, player, food) -> {
-                    chooseSacrificeAsCost(data, player, food);
-                    ActionEvents.foraged(data, player.getId());
-                }, true);
-    }
-
-    /**
-     * The one-at-a-time choice of the permanents {@code cost} sacrifices for an activation of
-     * {@code sourcePermanentId}'s ability, judged by the cost's handler; each permanent chosen goes to
-     * {@code sacrificeAction}.
-     */
-    private <C extends CostEffect> PermanentChoiceCostHandler sacrificeCostChoice(
-            GameData gameData, C cost, CardEffect costEffect, UUID sourcePermanentId, int xValue,
-            List<UUID> chosenSoFar, PermanentCostChoice.PickAction sacrificeAction, boolean neverForced) {
-        return permanentCostChoice(gameData, cost, costEffect, sourcePermanentId, xValue, chosenSoFar,
-                sacrificeAction, neverForced);
-    }
-
-    /**
-     * The one-at-a-time choice of the permanents that pay {@code cost} for an activation of
-     * {@code sourcePermanentId}'s ability, judged by the cost's handler: each permanent chosen goes to
-     * {@code pickAction}, or with none the handler pays with all of them once the last is chosen.
-     */
-    @SuppressWarnings("unchecked")
-    private <C extends CostEffect> PermanentChoiceCostHandler permanentCostChoice(
-            GameData gameData, C cost, CardEffect costEffect, UUID sourcePermanentId, int xValue,
-            List<UUID> chosenSoFar, PermanentCostChoice.PickAction pickAction, boolean neverForced) {
-        return permanentCostChoice(gameData, cost, costEffect, sourcePermanentId, xValue, chosenSoFar, List.of(),
-                pickAction, neverForced);
-    }
-
-    /** {@link #permanentCostChoice}, a counter cost's {@code chosenKinds} chosen for the picks {@code chosenSoFar}. */
-    @SuppressWarnings("unchecked")
-    private <C extends CostEffect> PermanentChoiceCostHandler permanentCostChoice(
-            GameData gameData, C cost, CardEffect costEffect, UUID sourcePermanentId, int xValue,
-            List<UUID> chosenSoFar, List<CounterType> chosenKinds, PermanentCostChoice.PickAction pickAction,
-            boolean neverForced) {
-        ChosenPermanentsCostHandler<C> handler = (ChosenPermanentsCostHandler<C>) costHandlerRegistry.handlerFor(cost);
-        Permanent source = sourcePermanentId == null ? null
-                : gameQueryService.findPermanentById(gameData, sourcePermanentId);
-        Card sourceCard = source == null ? null : source.getCard();
-        // A cost that sacrifices all matching permanents counts as one choice the activation makes unasked.
-        int required = cost instanceof SacrificePermanentCost sacrifice && sacrifice.allForm() ? 1
-                : handler.count(CostContext.activation(gameData, new Player(null, null), sourceCard,
-                        sourcePermanentId), cost, xValue);
-        boolean sourceTapsToo = cost instanceof UntapMultiplePermanentsCost
-                && abilityWithCostRequiresTap(gameData, sourcePermanentId, cost);
-        return new PermanentCostChoice<>(handler, cost, costEffect,
-                playerId -> new Player(playerId, gameData.playerIdToName.get(playerId)), sourceCard,
-                sourcePermanentId, sourceTapsToo, xValue, chosenSoFar, chosenKinds, pickAction, neverForced,
-                required);
     }
 
     /**
@@ -3080,76 +2969,6 @@ public class AbilityActivationService {
         PaidCost paid = payCost(context, cost, xValue, objects);
         deferActivatedAbilityCostTriggers(context.gameData(), stackBefore);
         return paid;
-    }
-
-    /**
-     * Pays a permanent-choice cost whose permanents are all chosen ({@link PermanentChoiceCostHandler#finishPayment}),
-     * the abilities its payment triggers waiting above the ability (CR 603.3).
-     */
-    private void finishPermanentChoiceCost(GameData gameData, Player player, PermanentChoiceCostHandler handler) {
-        int stackBefore = gameData.stack.size();
-        handler.finishPayment(gameData, player);
-        deferActivatedAbilityCostTriggers(gameData, stackBefore);
-    }
-
-    PermanentChoiceCostHandler toPermanentChoiceCostHandler(GameData gameData, CardEffect effect,
-                                                            UUID sourcePermanentId, int xValue) {
-        return toPermanentChoiceCostHandler(gameData, effect, sourcePermanentId, xValue, List.of());
-    }
-
-    PermanentChoiceCostHandler toPermanentChoiceCostHandler(GameData gameData, CardEffect effect,
-                                                            UUID sourcePermanentId, int xValue,
-                                                            List<UUID> chosenSoFar) {
-        return toPermanentChoiceCostHandler(gameData, effect, sourcePermanentId, xValue, chosenSoFar, List.of());
-    }
-
-    PermanentChoiceCostHandler toPermanentChoiceCostHandler(GameData gameData, CardEffect effect,
-                                                            UUID sourcePermanentId, int xValue,
-                                                            List<UUID> chosenSoFar,
-                                                            List<CounterType> chosenCounterKinds) {
-        if (effect instanceof ForageCost) {
-            return forageFoodCostHandler(gameData, sourcePermanentId);
-        }
-        // Every activation removes all of its cost sacrifices together once its other cost choices are made.
-        PermanentCostChoice.PickAction sacAction = this::chooseSacrificeAsCost;
-        if (effect instanceof SacrificePermanentCost c) {
-            return switch (c.form()) {
-                case EXACTLY, ALL, X -> sacrificeCostChoice(gameData, c, c, sourcePermanentId, xValue, chosenSoFar,
-                        sacAction, false);
-                // Chosen through the activation's multi-permanent choice before the other permanent costs.
-                case ANY_NUMBER -> null;
-                case HALF_ROUNDED_UP -> throw new IllegalStateException(
-                        "Sacrificing half the matching permanents is a spell's additional cost only");
-            };
-        }
-        if (effect instanceof SacrificeDistinctNamePermanentsCost c) return sacrificeCostChoice(gameData, c, c, sourcePermanentId, xValue, chosenSoFar, sacAction, false);
-        if (effect instanceof SacrificePermanentsSequenceCost c) return sacrificeCostChoice(gameData, c, c, sourcePermanentId, xValue, chosenSoFar, sacAction, false);
-        // Paid together by the handler once every permanent is chosen: tapped, untapped, returned, exiled, unattached.
-        if (effect instanceof TapMultiplePermanentsCost || effect instanceof UntapMultiplePermanentsCost
-                || effect instanceof TapTwoCreaturesSharingTypeCost || effect instanceof PowerBasedTapCost
-                || effect instanceof ExilePermanentCost || effect instanceof UnattachEquipmentFromSourceCost
-                || (effect instanceof ReturnPermanentToHandCost toHand && !toHand.anyController()
-                && !toHand.anyNumber())) {
-            CostEffect cost = (CostEffect) effect;
-            return permanentCostChoice(gameData, cost, cost, sourcePermanentId, xValue, chosenSoFar, null, false);
-        }
-        // Paid by the handler once every permanent is chosen: counters put on the creature, or removed together.
-        if (effect instanceof RemoveCounterFromControlledPermanentCost
-                || effect instanceof RemoveCounterFromControlledCreatureCost
-                || effect instanceof RemoveOneOrMoreCountersFromControlledPermanentsCost
-                || effect instanceof PutCounterOnControlledCreatureCost) {
-            CostEffect cost = (CostEffect) effect;
-            return permanentCostChoice(gameData, cost, cost, sourcePermanentId, xValue, chosenSoFar,
-                    chosenCounterKinds, null, false);
-        }
-        return null;
-    }
-
-    /** Whether the source's ability that has {@code cost} also has {T} in its cost. */
-    private boolean abilityWithCostRequiresTap(GameData gameData, UUID sourcePermanentId, CardEffect cost) {
-        Permanent source = sourcePermanentId == null ? null : gameQueryService.findPermanentById(gameData, sourcePermanentId);
-        return source != null && getEffectiveActivatedAbilities(gameData, source).stream()
-                .anyMatch(candidate -> candidate.isRequiresTap() && candidate.getEffects().contains(cost));
     }
 
     private void recordTappedCostPermanent(CardEffect costEffect, Permanent source, UUID chosenPermanentId) {
@@ -3219,509 +3038,6 @@ public class AbilityActivationService {
         if (recordsProducedManaTypes) {
             source.setChosenSacrificedPermanentSnapshot(new Permanent(sacrificed));
         }
-    }
-
-    private boolean handlePermanentChoiceCost(GameData gameData, Player player, Permanent source,
-                                               ActivatedAbility ability, List<CardEffect> abilityEffects,
-                                               int abilityIndex, int xValue, UUID targetId, Zone targetZone,
-                                               List<UUID> targetIds,
-                                               Map<UUID, Integer> damageAssignments,
-                                               PermanentChoiceCostHandler handler,
-                                               List<UUID> chosenCostPermanentIds) {
-        int required = handler.requiredCount();
-        if (required <= 0) return false;
-        UUID playerId = player.getId();
-        // A counter cost whose payer chooses the kinds of counter removed isn't paid unasked.
-        boolean counterKindChoice = handler instanceof PermanentCostChoice<?> counterChoice
-                && gameData.chosenCostCounterType == null && gameData.chosenCostCounterTypes == null
-                && handler.getValidChoiceIds(gameData, playerId).stream()
-                .map(id -> gameQueryService.findPermanentById(gameData, id))
-                .filter(Objects::nonNull)
-                .anyMatch(candidate -> !counterChoice.counterKindChoice(gameData, playerId, candidate).isEmpty());
-        if (!counterKindChoice && handler.shouldAutoPayAll(gameData, playerId, required)) {
-            List<UUID> validIds = handler.autoPayIds(gameData, playerId, required);
-            for (UUID id : validIds) {
-                Permanent chosen = gameQueryService.findPermanentById(gameData, id);
-                if (chosen != null) {
-                    Integer costDerivedXValue = trackedSacrificedManaValue(gameData, handler.costEffect(), chosen);
-                    if (costDerivedXValue != null) {
-                        targetLegalityService.validateActivatedAbilityTargetingAfterCostSelection(
-                                gameData, player.getId(), ability, abilityEffects, targetId, targetZone,
-                                source.getCard(), costDerivedXValue);
-                        activationTargets.validateDivision(gameData, player.getId(), source, ability,
-                                abilityEffects, costDerivedXValue, damageAssignments, false);
-                    }
-                    recordSacrificedLandCard(gameData, handler.costEffect(), source, abilityIndex, chosen);
-                    recordTrackedExiledCard(handler.costEffect(), source, chosen);
-                    int stackSizeBeforePayment = gameData.stack.size();
-                    handler.validateAndPay(gameData, player, chosen);
-                    deferActivatedAbilityCostTriggers(gameData, stackSizeBeforePayment);
-                    recordTappedCostPermanent(handler.costEffect(), source, chosen.getId());
-                    if (handler.costEffect() instanceof CostEffect cost && cost.tracksChosenPermanents()) {
-                        chosenCostPermanentIds.add(id);
-                    }
-                }
-            }
-            finishPermanentChoiceCost(gameData, player, handler);
-            return false;
-        }
-        List<UUID> validIds = handler.getValidChoiceIds(gameData, playerId);
-        PermanentChoiceContext.ActivatedAbilityCostChoice costChoice = new PermanentChoiceContext.ActivatedAbilityCostChoice(
-                playerId, source.getId(), abilityIndex, xValue, targetId, targetZone,
-                targetIds, handler.costEffect(), required, List.of(), ability, new Permanent(source),
-                exiledSourceCard(gameData, source), damageAssignments);
-        // One permanent paying a one-pick counter cost has its kinds asked without asking for it first.
-        if (counterKindChoice && validIds.size() == 1 && required == 1
-                && handler instanceof PermanentCostChoice<?> counterChoice) {
-            List<CounterType> kinds = counterChoice.counterKindChoice(gameData, playerId,
-                    gameQueryService.findPermanentById(gameData, validIds.getFirst()));
-            if (!kinds.isEmpty()) {
-                beginControlledCounterKindChoice(gameData, playerId, costChoice, validIds.getFirst(), kinds,
-                        counterChoice.kindsPerPick(), List.of());
-                return true;
-            }
-        }
-        gameData.interaction.setPermanentChoiceContext(costChoice);
-        playerInputService.beginPermanentChoice(gameData, playerId, validIds,
-                handler.getPromptMessage(required));
-        mutationCoordinator.invalidateAllPlayerViews(gameData);
-        return true;
-    }
-
-    private void beginControlledCounterKindChoice(GameData gameData, UUID playerId,
-                                                  PermanentChoiceContext.ActivatedAbilityCostChoice costChoice,
-                                                  UUID chosenPermanentId, List<CounterType> kinds,
-                                                  int required, List<CounterType> chosenSoFar) {
-        ChoiceContext.ControlledCounterCostTypeChoice kindChoice = new ChoiceContext.ControlledCounterCostTypeChoice(
-                costChoice, chosenPermanentId, kinds, required, chosenSoFar);
-        String prompt = required > 1
-                ? "Choose a kind of counter to remove (" + (chosenSoFar.size() + 1) + " of " + required + ")."
-                : "Choose a kind of counter to remove.";
-        interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                playerId, null, null, kindChoice, kindChoice.options(), prompt));
-        mutationCoordinator.invalidateAllPlayerViews(gameData);
-    }
-
-    private Card exiledSourceCard(GameData gameData, Permanent source) {
-        return gameData.findExiledCard(source.getCard().getId()) != null ? source.getCard() : null;
-    }
-
-    /**
-     * Callback for when a player has chosen a permanent for an activated ability's permanent-choice cost
-     * (sacrifice subtype, sacrifice artifact, sacrifice multiple, or tap creature). Validates the choice,
-     * pays the cost, and either re-prompts for additional choices or completes the ability activation.
-     */
-    public void completeActivatedAbilityTimeCounterCostChoice(
-            GameData gameData, Player player,
-            PermanentChoiceContext.ActivatedAbilityCostChoice context,
-            UUID chosenCardId) {
-        if (!player.getId().equals(context.activatingPlayerId())) {
-            throw new IllegalStateException("Not your choice");
-        }
-        Permanent sourcePermanent = gameQueryService.findPermanentById(gameData, context.sourcePermanentId());
-        if (sourcePermanent == null && context.sourcePermanentSnapshot() != null) {
-            sourcePermanent = new Permanent(context.sourcePermanentSnapshot());
-        }
-        if (sourcePermanent == null && context.sourceCard() != null) {
-            sourcePermanent = new Permanent(context.sourceCard());
-        }
-        if (sourcePermanent == null) {
-            throw new IllegalStateException("Source permanent no longer exists");
-        }
-        ActivatedAbility ability = context.ability() != null
-                ? context.ability()
-                : resolveAbility(gameData, sourcePermanent, context.abilityIndex());
-        List<CardEffect> abilityEffects = ability.getEffects();
-        RemoveTimeCounterFromPermanentOrSuspendedCardCost cost = abilityEffects.stream()
-                .filter(RemoveTimeCounterFromPermanentOrSuspendedCardCost.class::isInstance)
-                .map(RemoveTimeCounterFromPermanentOrSuspendedCardCost.class::cast)
-                .findFirst()
-                .orElse(null);
-        if (cost == null) {
-            throw new IllegalStateException("Activated ability no longer has the required cost");
-        }
-        if (!timeCounterCostCardIds(gameData, player.getId(), sourcePermanent, cost).contains(chosenCardId)) {
-            throw new IllegalStateException("Chosen permanent or suspended card is no longer valid");
-        }
-        payTimeCounterCost(gameData, player, sourcePermanent, cost, chosenCardId);
-        gameData.interaction.clearAwaitingInput();
-        boolean nonTargeting = !ability.isNeedsTarget() && !ability.isNeedsSpellTarget();
-        completeActivationAndRecord(gameData, player, sourcePermanent, ability, abilityEffects,
-                context.xValue() != null ? context.xValue() : 0,
-                context.targetId(), context.targetZone(), nonTargeting,
-                effectiveAbilityIndex(context.abilityIndex()), context.targetIds());
-    }
-
-    public void completeActivatedAbilityCostChoice(GameData gameData, Player player,
-                                                    PermanentChoiceContext.ActivatedAbilityCostChoice context,
-                                                    UUID chosenPermanentId) {
-        UUID playerId = player.getId();
-        Permanent sourcePermanent = gameQueryService.findPermanentById(gameData, context.sourcePermanentId());
-        if (sourcePermanent == null && context.sourcePermanentSnapshot() != null) {
-            sourcePermanent = new Permanent(context.sourcePermanentSnapshot());
-        }
-        if (sourcePermanent == null && context.sourceCard() != null) {
-            sourcePermanent = new Permanent(context.sourceCard());
-        }
-        if (sourcePermanent == null) {
-            throw new IllegalStateException("Source permanent no longer exists");
-        }
-        int effectiveIndex = effectiveAbilityIndex(context.abilityIndex());
-        ActivatedAbility ability = context.ability() != null
-                ? context.ability()
-                : resolveAbility(gameData, sourcePermanent, context.abilityIndex());
-        List<CardEffect> abilityEffects = ability.getEffects();
-        List<CardEffect> activationEffects = abilityEffects;
-        if (ability.isModalChoiceAtActivation()) {
-            if (context.xValue() == null) {
-                throw new IllegalStateException("Modal ability activation has no selected mode");
-            }
-            int modeIndex = ability.modalEffectAtActivation()
-                    .decodeModeIndices(context.xValue()).getFirst();
-            activationEffects = EffectResolution.resolveEffects(abilityEffects, null, modeIndex);
-        }
-        if (!abilityEffects.contains(context.costEffect())) {
-            if (!(context.costEffect() instanceof CostEffect)) {
-                throw new IllegalStateException("Activated ability no longer has the required cost");
-            }
-        }
-
-        PermanentChoiceCostHandler handler = toPermanentChoiceCostHandler(gameData, context.costEffect(),
-                context.sourcePermanentId(), context.xValue(), context.chosenSoFar(), context.chosenCounterKinds());
-        if (handler == null) {
-            throw new IllegalStateException("Unknown cost effect type");
-        }
-        boolean tracksChosenPermanents = context.costEffect() instanceof CostEffect cost
-                && cost.tracksChosenPermanents();
-        List<UUID> chosenCostPermanentIds = tracksChosenPermanents
-                ? new ArrayList<>(context.chosenSoFar() == null ? List.of() : context.chosenSoFar())
-                : new ArrayList<>();
-
-        if (context.costEffect() instanceof PowerBasedTapCost && context.remaining() <= 0
-                && chosenPermanentId.equals(playerId)) {
-            finishPermanentChoiceCost(gameData, player, handler);
-            boolean nonTargeting = !ability.isNeedsTarget() && !ability.isNeedsSpellTarget();
-            completeActivationAndRecordWithChosenPermanents(gameData, player, sourcePermanent, ability,
-                    activationEffects, context.xValue() != null ? context.xValue() : 0,
-                    context.targetId(), context.targetZone(), nonTargeting, effectiveIndex,
-                    context.targetIds(), context.damageAssignments(), chosenCostPermanentIds, null,
-                    trackedExiledCardSnapshot(activationEffects, sourcePermanent));
-            return;
-        }
-        Permanent chosen = gameQueryService.findPermanentById(gameData, chosenPermanentId);
-        if (chosen == null) {
-            throw new IllegalStateException("Invalid target permanent");
-        }
-        boolean opponentControlledCost = context.costEffect() instanceof UntapMultiplePermanentsCost untapCost
-                && untapCost.opponentControlled();
-        boolean attachedEquipmentCost = context.costEffect() instanceof UnattachEquipmentFromSourceCost;
-        if (!opponentControlledCost && !attachedEquipmentCost) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-            if (battlefield == null || !battlefield.contains(chosen)) {
-                throw new IllegalStateException("Must choose a permanent you control");
-            }
-        }
-
-        // Each counter a pick removes is of the kind its payer chooses, not only the last one.
-        if (handler instanceof PermanentCostChoice<?> counterChoice
-                && gameData.chosenCostCounterType == null && gameData.chosenCostCounterTypes == null
-                && handler.getValidChoiceIds(gameData, playerId).contains(chosenPermanentId)) {
-            List<CounterType> kinds = counterChoice.counterKindChoice(gameData, playerId, chosen);
-            if (!kinds.isEmpty()) {
-                beginControlledCounterKindChoice(gameData, playerId, context, chosenPermanentId, kinds,
-                        counterChoice.kindsPerPick(), List.of());
-                return;
-            }
-        }
-
-        // Capture the sacrificed permanent's tracked value before sacrifice (e.g. Birthing Pod, Fling)
-        Integer updatedXValue = null;
-        if (context.costEffect() instanceof SacrificePermanentCost sacPermCost && sacPermCost.tracksSacrificedValue()) {
-            updatedXValue = trackedSacrificeValue(gameData, sacPermCost, chosen);
-        }
-
-        if (context.costEffect() instanceof ExilePermanentCost exilePermCost
-                && exilePermCost.trackExiledManaValue()) {
-            updatedXValue = gameQueryService.getPermanentManaValue(gameData, chosen);
-        }
-
-        Integer costDerivedXValue = trackedSacrificedManaValue(gameData, context.costEffect(), chosen);
-        if (costDerivedXValue != null) {
-            if (context.costEffect() instanceof UnattachEquipmentFromSourceCost) {
-                updatedXValue = costDerivedXValue;
-            }
-            targetLegalityService.validateActivatedAbilityTargetingAfterCostSelection(
-                    gameData, playerId, ability, activationEffects, context.targetId(), context.targetZone(),
-                    sourcePermanent.getCard(), costDerivedXValue);
-            activationTargets.validateDivision(gameData, playerId, sourcePermanent, ability, activationEffects,
-                    costDerivedXValue, context.damageAssignments(), false);
-        }
-        recordSacrificedLandCard(gameData, context.costEffect(), sourcePermanent, effectiveIndex, chosen);
-        recordTrackedExiledCard(context.costEffect(), sourcePermanent, chosen);
-
-        int stackSizeBeforePayment = gameData.stack.size();
-        handler.validateAndPay(gameData, player, chosen);
-        deferActivatedAbilityCostTriggers(gameData, stackSizeBeforePayment);
-        Integer paymentValue = handler.lastPaymentValue();
-        if (tracksChosenPermanents) {
-            chosenCostPermanentIds.add(chosenPermanentId);
-        }
-        recordTappedCostPermanent(context.costEffect(), sourcePermanent, chosenPermanentId);
-
-        int remaining = context.remaining() - handler.lastPaymentWeight();
-        // Costs whose valid choices depend on prior picks (e.g. tap two creatures sharing a type)
-        // need the just-paid permanent threaded into the handler for the remaining choices.
-        List<UUID> chosenSoFar = new ArrayList<>(context.chosenSoFar());
-        chosenSoFar.add(chosenPermanentId);
-        List<CounterType> chosenCounterKinds = handler instanceof PermanentCostChoice<?> counterChoice
-                ? counterChoice.chosenKinds() : List.of();
-        handler = toPermanentChoiceCostHandler(gameData, context.costEffect(), context.sourcePermanentId(),
-                context.xValue(), chosenSoFar, chosenCounterKinds);
-        if (remaining > 0) {
-            if (!handler.canPayRemaining(gameData, playerId, remaining)) {
-                throw new IllegalStateException("Not enough permanents remaining");
-            }
-            if (handler.shouldAutoPayAll(gameData, playerId, remaining)) {
-                List<UUID> validIds = handler.autoPayIds(gameData, playerId, remaining);
-                for (UUID id : validIds) {
-                    Permanent autoPay = gameQueryService.findPermanentById(gameData, id);
-                    if (autoPay != null) {
-                        recordTrackedExiledCard(context.costEffect(), sourcePermanent, autoPay);
-                        int stackSizeBeforeAutoPayment = gameData.stack.size();
-                        handler.validateAndPay(gameData, player, autoPay);
-                        deferActivatedAbilityCostTriggers(gameData, stackSizeBeforeAutoPayment);
-                        paymentValue = handler.lastPaymentValue();
-                        if (paymentValue != null) {
-                            updatedXValue = paymentValue;
-                        }
-                        if (tracksChosenPermanents) {
-                            chosenCostPermanentIds.add(autoPay.getId());
-                        }
-                        recordTappedCostPermanent(context.costEffect(), sourcePermanent, autoPay.getId());
-                    }
-                }
-            } else {
-                List<UUID> validIds = handler.getValidChoiceIds(gameData, playerId);
-                gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ActivatedAbilityCostChoice(
-                        playerId, context.sourcePermanentId(), context.abilityIndex(), context.xValue(),
-                        context.targetId(), context.targetZone(), context.targetIds(), context.costEffect(), remaining,
-                        chosenSoFar, ability, new Permanent(sourcePermanent), context.sourceCard(),
-                        context.damageAssignments(), chosenCounterKinds));
-                playerInputService.beginPermanentChoice(gameData, playerId, validIds,
-                        handler.getPromptMessage(remaining));
-                mutationCoordinator.invalidateAllPlayerViews(gameData);
-                return;
-            }
-        }
-
-        if (context.costEffect() instanceof PowerBasedTapCost && remaining <= 0) {
-            List<UUID> additionalChoices = handler.getValidChoiceIds(gameData, playerId).stream()
-                    .filter(id -> {
-                        Permanent candidate = gameQueryService.findPermanentById(gameData, id);
-                        return candidate == null || !gameQueryService.cantBeChosen(gameData, candidate);
-                    })
-                    .toList();
-            if (!additionalChoices.isEmpty()) {
-                gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ActivatedAbilityCostChoice(
-                        playerId, context.sourcePermanentId(), context.abilityIndex(), context.xValue(),
-                        context.targetId(), context.targetZone(), context.targetIds(), context.costEffect(), remaining,
-                        chosenSoFar, ability, new Permanent(sourcePermanent), context.sourceCard(),
-                        context.damageAssignments()));
-                playerInputService.beginAnyTargetChoice(gameData, playerId, additionalChoices, List.of(playerId),
-                        "Choose another creature to tap, or choose yourself to finish paying the cost.");
-                mutationCoordinator.invalidateAllPlayerViews(gameData);
-                return;
-            }
-        }
-        finishPermanentChoiceCost(gameData, player, handler);
-
-        int finalXValue = updatedXValue != null ? updatedXValue : (context.xValue() != null ? context.xValue() : 0);
-        if (paymentValue != null) {
-            finalXValue = paymentValue;
-        }
-        boolean hasPaymentDerivedXValue = abilityEffects.stream()
-                .filter(CostEffect.class::isInstance)
-                .map(CostEffect.class::cast)
-                .anyMatch(CostEffect::derivesXValueFromPayment);
-        if (hasPaymentDerivedXValue) {
-            activationTargets.validateDivision(gameData, playerId, sourcePermanent, ability, abilityEffects,
-                    finalXValue, context.damageAssignments(), true);
-        }
-        boolean nonTargeting = !ability.isNeedsTarget() && !ability.isNeedsSpellTarget();
-        completeActivationAndRecordWithChosenPermanents(gameData, player, sourcePermanent, ability, activationEffects,
-                finalXValue, context.targetId(), context.targetZone(), nonTargeting, effectiveIndex,
-                context.targetIds(), context.damageAssignments(), chosenCostPermanentIds, null,
-                trackedExiledCardSnapshot(activationEffects, sourcePermanent));
-    }
-
-    public void validateActivatedAbilityExileArtifactsChoice(
-            GameData gameData, MultiPermanentChoiceContext.ActivatedAbilityExileArtifactsCost context,
-            List<UUID> permanentIds) {
-        if (permanentIds == null) {
-            throw new IllegalStateException("Invalid artifact selection");
-        }
-        Permanent source = gameQueryService.findPermanentById(gameData, context.sourcePermanentId());
-        if (source == null && context.sourcePermanentSnapshot() != null) {
-            source = new Permanent(context.sourcePermanentSnapshot());
-        }
-        if (source == null) {
-            throw new IllegalStateException("Source permanent no longer exists");
-        }
-        if (permanentIds.isEmpty()) {
-            throw new IllegalStateException("At least one artifact must be selected");
-        }
-        ActivatedAbility ability = context.ability() != null
-                ? context.ability()
-                : resolveAbility(gameData, source, context.abilityIndex());
-        ExileArtifactsWithTotalManaValueCost cost = ability.getEffects().stream()
-                .filter(ExileArtifactsWithTotalManaValueCost.class::isInstance)
-                .map(ExileArtifactsWithTotalManaValueCost.class::cast)
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException(
-                        "Activated ability no longer has the required cost"));
-        if (permanentIds.size() < cost.minimumCount()
-                || (!cost.allowsAdditionalArtifacts()
-                && permanentIds.size() > cost.minimumCount())) {
-            throw new IllegalStateException("Must select exactly " + cost.minimumCount()
-                    + " artifacts for this cost");
-        }
-        Set<UUID> uniqueIds = new HashSet<>(permanentIds);
-        if (uniqueIds.size() != permanentIds.size()) {
-            throw new IllegalStateException("Duplicate permanent IDs in selection");
-        }
-        FilterContext filterContext = FilterContext.of(gameData).withSourcePermanentId(source.getId());
-        for (UUID permanentId : permanentIds) {
-            Permanent chosen = gameQueryService.findPermanentById(gameData, permanentId);
-            if (chosen == null
-                    || !context.playerId().equals(gameQueryService.findPermanentController(gameData, permanentId))
-                    || permanentId.equals(source.getId())
-                    || !gameQueryService.isArtifact(gameData, chosen)
-                    || (cost.filter() != null
-                    && !predicateEvaluationService.matchesPermanentPredicate(
-                    chosen, cost.filter(), filterContext))) {
-                throw new IllegalStateException("A selected permanent is no longer another artifact you control");
-            }
-        }
-        targetLegalityService.validateActivatedAbilityTargetingAfterCostSelection(
-                gameData, context.playerId(), ability, ability.getEffects(), context.targetId(), context.targetZone(),
-                source.getCard(), totalManaValueOfPermanents(gameData, permanentIds));
-    }
-
-    public void completeActivatedAbilityExileArtifactsCostChoice(
-            GameData gameData, Player player,
-            MultiPermanentChoiceContext.ActivatedAbilityExileArtifactsCost context,
-            List<UUID> permanentIds) {
-        validateActivatedAbilityExileArtifactsChoice(gameData, context, permanentIds);
-        Permanent source = gameQueryService.findPermanentById(gameData, context.sourcePermanentId());
-        if (source == null && context.sourcePermanentSnapshot() != null) {
-            source = new Permanent(context.sourcePermanentSnapshot());
-        }
-        ActivatedAbility ability = context.ability() != null
-                ? context.ability()
-                : resolveAbility(gameData, source, context.abilityIndex());
-        List<CardEffect> abilityEffects = ability.getEffects();
-        ExileArtifactsWithTotalManaValueCost cost = abilityEffects.stream()
-                .filter(ExileArtifactsWithTotalManaValueCost.class::isInstance)
-                .map(ExileArtifactsWithTotalManaValueCost.class::cast)
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException(
-                        "Activated ability no longer has the required cost"));
-        int costDerivedXValue = totalManaValueOfPermanents(gameData, permanentIds);
-        targetLegalityService.validateActivatedAbilityTargetingAfterCostSelection(
-                gameData, player.getId(), ability, abilityEffects, context.targetId(), context.targetZone(),
-                source.getCard(), costDerivedXValue);
-        payExileArtifactsCost(gameData, player, source, permanentIds,
-                cost.trackWithSource() ? context.sourcePermanentId() : null);
-        boolean nonTargeting = !ability.isNeedsTarget() && !ability.isNeedsSpellTarget()
-                && !EffectResolution.needsTarget(abilityEffects, List.of(), false, false);
-        completeActivationAndRecord(gameData, player, source, ability, abilityEffects, costDerivedXValue,
-                context.targetId(), context.targetZone(), nonTargeting, effectiveAbilityIndex(context.abilityIndex()),
-                context.targetIds(), context.damageAssignments());
-    }
-
-    public void validateActivatedAbilitySacrificeAnyNumberChoice(
-            GameData gameData, MultiPermanentChoiceContext.ActivatedAbilitySacrificeAnyNumberCost context,
-            List<UUID> permanentIds) {
-        if (permanentIds == null) {
-            throw new IllegalStateException("Invalid sacrifice selection");
-        }
-        Permanent source = gameQueryService.findPermanentById(gameData, context.sourcePermanentId());
-        if (source == null && context.sourcePermanentSnapshot() != null) {
-            source = new Permanent(context.sourcePermanentSnapshot());
-        }
-        if (source == null) {
-            throw new IllegalStateException("Source permanent no longer exists");
-        }
-        ActivatedAbility ability = context.ability() != null
-                ? context.ability()
-                : resolveAbility(gameData, source, context.abilityIndex());
-        SacrificePermanentCost cost = ability.getEffects().stream()
-                .filter(SacrificePermanentCost.class::isInstance)
-                .map(SacrificePermanentCost.class::cast)
-                .filter(SacrificePermanentCost::anyNumberForm)
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("Activated ability no longer has the required sacrifice cost"));
-        sacrificePermanentCostHandler().validate(
-                activationCostContext(gameData, context.playerId(), source.getCard(), source.getId()), cost, 0,
-                CostObjects.permanents(permanentIds));
-    }
-
-    public void completeActivatedAbilitySacrificeAnyNumberCostChoice(
-            GameData gameData, Player player,
-            MultiPermanentChoiceContext.ActivatedAbilitySacrificeAnyNumberCost context,
-            List<UUID> permanentIds) {
-        validateActivatedAbilitySacrificeAnyNumberChoice(gameData, context, permanentIds);
-        Permanent source = gameQueryService.findPermanentById(gameData, context.sourcePermanentId());
-        if (source == null && context.sourcePermanentSnapshot() != null) {
-            source = new Permanent(context.sourcePermanentSnapshot());
-        }
-        ActivatedAbility ability = context.ability() != null
-                ? context.ability()
-                : resolveAbility(gameData, source, context.abilityIndex());
-        List<CardEffect> abilityEffects = ability.getEffects();
-        SacrificePermanentCost cost = abilityEffects.stream()
-                .filter(SacrificePermanentCost.class::isInstance)
-                .map(SacrificePermanentCost.class::cast)
-                .filter(SacrificePermanentCost::anyNumberForm)
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("Activated ability no longer has the required sacrifice cost"));
-        List<Permanent> chosenPermanents = permanentIds.stream()
-                .map(permanentId -> gameQueryService.findPermanentById(gameData, permanentId))
-                .filter(Objects::nonNull)
-                .toList();
-        int costDerivedXValue;
-        if (cost.trackSacrificedPower() && !cost.trackDistinctCardTypes()
-                && abilityEffects.stream().anyMatch(SacrificeSelfCost.class::isInstance)
-                && gameQueryService.isCreature(gameData, source)) {
-            // The source is sacrificed as part of the same cost; when it is a creature at that moment
-            // its power counts toward "the total power of the creatures sacrificed this way".
-            List<Permanent> withSource = new ArrayList<>(chosenPermanents);
-            withSource.add(source);
-            costDerivedXValue = sacrificePermanentCostHandler().xValueOf(
-                    activationCostContext(gameData, player.getId(), source.getCard(), source.getId()), cost,
-                    withSource);
-        } else {
-            costDerivedXValue = sacrificePermanentCostHandler().xValueOf(
-                    activationCostContext(gameData, player.getId(), source.getCard(), source.getId()), cost,
-                    chosenPermanents);
-        }
-        List<UUID> sacrificedCardIds = permanentIds.stream()
-                .map(permanentId -> gameQueryService.findPermanentById(gameData, permanentId))
-                .filter(Objects::nonNull)
-                .map(permanent -> permanent.getCard().getId())
-                .toList();
-        targetLegalityService.validateActivatedAbilityTargetingAfterCostSelection(
-                gameData, player.getId(), ability, abilityEffects, context.targetId(), context.targetZone(),
-                source.getCard(), costDerivedXValue);
-        for (UUID permanentId : permanentIds) {
-            Permanent chosen = gameQueryService.findPermanentById(gameData, permanentId);
-            chooseSacrificeAsCost(gameData, player, chosen);
-        }
-        boolean nonTargeting = !ability.isNeedsTarget() && !ability.isNeedsSpellTarget()
-                && !EffectResolution.needsTarget(abilityEffects, List.of(), false, false);
-        completeActivationAndRecord(gameData, player, source, ability, abilityEffects, costDerivedXValue,
-                context.targetId(), context.targetZone(), nonTargeting, effectiveAbilityIndex(context.abilityIndex()),
-                context.targetIds(), context.damageAssignments(), sacrificedCardIds);
     }
 
     /**
@@ -4051,11 +3367,7 @@ public class AbilityActivationService {
                 throw new IllegalStateException("Not enough mana to pay for this special action");
             }
             for (CardEffect effect : abilityEffects) {
-                PermanentChoiceCostHandler handler = toPermanentChoiceCostHandler(
-                        gameData, effect, permanent.getId(), xValue);
-                if (handler != null) {
-                    handler.validateCanPay(gameData, playerId);
-                }
+                requirePermanentCostPayable(gameData, playerId, permanent, ability, effect, xValue);
                 if (effect instanceof PayLifeCost lifeCost) {
                     lifeCostHandler().validate(activationCostContext(gameData, playerId, permanent.getCard(),
                             permanent.getId()), lifeCost, xValue, true);
@@ -4103,10 +3415,7 @@ public class AbilityActivationService {
                 }
                 continue;
             }
-            PermanentChoiceCostHandler handler = toPermanentChoiceCostHandler(gameData, effect, sourceId, xValue);
-            if (handler != null) {
-                handler.validateCanPay(gameData, playerId);
-            }
+            requirePermanentCostPayable(gameData, playerId, permanent, ability, effect, xValue);
         }
         ExileArtifactsWithTotalManaValueCost exileArtifactsCost = abilityEffects.stream()
                 .filter(ExileArtifactsWithTotalManaValueCost.class::isInstance)
@@ -4186,19 +3495,11 @@ public class AbilityActivationService {
                 ? castingCostService.getImposedSacrificeRequirement(gameData, effectiveManaCost, false, true)
                 : castingCostService.getImposedSacrificeRequirementForAbility(gameData, abilityCost);
         if (!imposedTax.isEmpty()) {
-            PermanentChoiceCostHandler imposedHandler = toPermanentChoiceCostHandler(
-                    gameData, SacrificePermanentCost.of(imposedTax.count(), imposedTax.filter()),
-                    sourceId, xValue);
-            if (imposedHandler != null) {
-                imposedHandler.validateCanPay(gameData, playerId);
-            }
+            requirePermanentCostPayable(gameData, playerId, permanent, ability,
+                    SacrificePermanentCost.of(imposedTax.count(), imposedTax.filter()), xValue);
         }
         for (CostEffect additionalCost : castingCostService.getActivatedAbilityAdditionalCosts(gameData, permanent)) {
-            PermanentChoiceCostHandler additionalHandler = toPermanentChoiceCostHandler(
-                    gameData, additionalCost, sourceId, xValue);
-            if (additionalHandler != null) {
-                additionalHandler.validateCanPay(gameData, playerId);
-            }
+            requirePermanentCostPayable(gameData, playerId, permanent, ability, additionalCost, xValue);
         }
 
         WaterbendCost waterbendCost = abilityEffects.stream()
@@ -4535,83 +3836,6 @@ public class AbilityActivationService {
         return abilityIndex != null ? abilityIndex : 0;
     }
 
-    private void completeActivationAndRecord(GameData gameData, Player player, Permanent permanent,
-                                              ActivatedAbility ability, List<CardEffect> abilityEffects,
-                                              int xValue, UUID targetId, Zone targetZone,
-                                              boolean nonTargeting, int abilityIndex) {
-        completeActivationAndRecord(gameData, player, permanent, ability, abilityEffects, xValue, targetId, targetZone, nonTargeting, abilityIndex, null, null);
-    }
-
-    private void completeActivationAndRecord(GameData gameData, Player player, Permanent permanent,
-                                              ActivatedAbility ability, List<CardEffect> abilityEffects,
-                                              int xValue, UUID targetId, Zone targetZone,
-                                              boolean nonTargeting, int abilityIndex, List<UUID> targetIds) {
-        completeActivationAndRecord(gameData, player, permanent, ability, abilityEffects, xValue, targetId, targetZone, nonTargeting, abilityIndex, targetIds, null);
-    }
-
-    private void completeActivationAndRecord(GameData gameData, Player player, Permanent permanent,
-                                              ActivatedAbility ability, List<CardEffect> abilityEffects,
-                                              int xValue, UUID targetId, Zone targetZone,
-                                              boolean nonTargeting, int abilityIndex, List<UUID> targetIds,
-                                              Map<UUID, Integer> damageAssignments) {
-        completeActivationAndRecord(gameData, player, permanent, ability, abilityEffects, xValue, targetId,
-                targetZone, nonTargeting, abilityIndex, targetIds, damageAssignments, List.of());
-    }
-
-    private void completeActivationAndRecord(GameData gameData, Player player, Permanent permanent,
-                                              ActivatedAbility ability, List<CardEffect> abilityEffects,
-                                              int xValue, UUID targetId, Zone targetZone,
-                                              boolean nonTargeting, int abilityIndex, List<UUID> targetIds,
-                                              Map<UUID, Integer> damageAssignments,
-                                              List<UUID> sacrificedCardIds) {
-        revealChosenPlayerAsCost(gameData, player, permanent, ability, abilityEffects);
-        recordAbilityActivationUse(gameData, permanent, abilityIndex, ability, xValue);
-        castingCostService.recordActivatedAbilityCostReductionUse(
-                gameData, player.getId(), permanent, ability, targetId, targetIds);
-        activatedAbilityExecutionService.completeActivationAfterCosts(
-                gameData, player, permanent, ability, abilityEffects, xValue, targetId, targetZone, nonTargeting,
-                targetIds, damageAssignments, sacrificedCardIds);
-    }
-
-    private void completeActivationAndRecordWithChosenPermanents(
-                                              GameData gameData, Player player, Permanent permanent,
-                                              ActivatedAbility ability, List<CardEffect> abilityEffects,
-                                              int xValue, UUID targetId, Zone targetZone,
-                                              boolean nonTargeting, int abilityIndex, List<UUID> targetIds,
-                                              Map<UUID, Integer> damageAssignments,
-                                              List<UUID> chosenCostPermanentIds,
-                                              Card discardedCardSnapshot,
-                                              Card exiledCostCardSnapshot) {
-        completeActivationAndRecordWithChosenPermanents(gameData, player, permanent, ability, abilityEffects, xValue, targetId, targetZone, nonTargeting, abilityIndex, targetIds, damageAssignments, chosenCostPermanentIds, discardedCardSnapshot, exiledCostCardSnapshot, List.of());
-    }
-
-    private void completeActivationAndRecordWithChosenPermanents(
-                                              GameData gameData, Player player, Permanent permanent,
-                                              ActivatedAbility ability, List<CardEffect> abilityEffects,
-                                              int xValue, UUID targetId, Zone targetZone,
-                                              boolean nonTargeting, int abilityIndex, List<UUID> targetIds,
-                                              Map<UUID, Integer> damageAssignments,
-                                              List<UUID> chosenCostPermanentIds,
-                                              Card discardedCardSnapshot,
-                                              Card exiledCostCardSnapshot, List<UUID> activatedAbilityExiledCardIds) {
-        revealChosenPlayerAsCost(gameData, player, permanent, ability, abilityEffects);
-        recordAbilityActivationUse(gameData, permanent, abilityIndex, ability, xValue);
-        castingCostService.recordActivatedAbilityCostReductionUse(
-                gameData, player.getId(), permanent, ability, targetId, targetIds);
-        if (chosenCostPermanentIds == null || chosenCostPermanentIds.isEmpty()) {
-            activatedAbilityExecutionService.completeActivationAfterCosts(
-                    gameData, player, permanent, ability, abilityEffects, xValue, targetId, targetZone,
-                    nonTargeting, targetIds, damageAssignments, List.of(), List.of(), discardedCardSnapshot,
-                    exiledCostCardSnapshot, activatedAbilityExiledCardIds);
-        } else {
-            activatedAbilityExecutionService.completeActivationAfterCosts(
-                    gameData, player, permanent, ability, abilityEffects, xValue, targetId, targetZone,
-                    nonTargeting, targetIds, damageAssignments,
-                    chosenCostPermanentIds == null ? List.of() : chosenCostPermanentIds,
-                    List.of(), discardedCardSnapshot, exiledCostCardSnapshot, activatedAbilityExiledCardIds);
-        }
-    }
-
     private void revealChosenPlayerAsCost(GameData gameData, Player player, Permanent permanent,
                                           ActivatedAbility ability, List<CardEffect> abilityEffects) {
         if (abilityEffects.stream().noneMatch(RevealChosenPlayerCost.class::isInstance)) {
@@ -4627,46 +3851,9 @@ public class AbilityActivationService {
                 .build());
     }
 
-    private void completeActivationAndRecord(GameData gameData, Player player, Permanent permanent,
-                                              ActivatedAbility ability, List<CardEffect> abilityEffects,
-                                              int xValue, UUID targetId, Zone targetZone,
-                                              boolean nonTargeting, int abilityIndex, List<UUID> targetIds,
-                                              Map<UUID, Integer> damageAssignments, Card discardedCardSnapshot) {
-        completeActivationAndRecord(gameData, player, permanent, ability, abilityEffects, xValue, targetId,
-                targetZone, nonTargeting, abilityIndex, targetIds, damageAssignments, discardedCardSnapshot,
-                List.of());
-    }
-
-    private void completeActivationAndRecord(GameData gameData, Player player, Permanent permanent,
-                                              ActivatedAbility ability, List<CardEffect> abilityEffects,
-                                              int xValue, UUID targetId, Zone targetZone,
-                                              boolean nonTargeting, int abilityIndex, List<UUID> targetIds,
-                                              Map<UUID, Integer> damageAssignments, Card discardedCardSnapshot,
-                                              List<UUID> activatedAbilityExiledCardIds) {
-        recordAbilityActivationUse(gameData, permanent, abilityIndex, ability, xValue);
-        castingCostService.recordActivatedAbilityCostReductionUse(
-                gameData, player.getId(), permanent, ability, targetId, targetIds);
-        activatedAbilityExecutionService.completeActivationAfterCosts(
-                gameData, player, permanent, ability, abilityEffects, xValue, targetId, targetZone,
-                nonTargeting, targetIds, damageAssignments, List.of(), List.of(), discardedCardSnapshot,
-                null, activatedAbilityExiledCardIds);
-    }
-
-    private void completeActivationAndRecord(GameData gameData, Player player, Permanent permanent,
-                                              ActivatedAbility ability, List<CardEffect> abilityEffects,
-                                              int xValue, UUID targetId, Zone targetZone,
-                                              boolean nonTargeting, int abilityIndex, List<UUID> targetIds,
-                                              Map<UUID, Integer> damageAssignments, Card discardedCardSnapshot,
-                                              Card exiledCostCardSnapshot) {
-        recordAbilityActivationUse(gameData, permanent, abilityIndex, ability, xValue);
-        castingCostService.recordActivatedAbilityCostReductionUse(
-                gameData, player.getId(), permanent, ability, targetId, targetIds);
-        activatedAbilityExecutionService.completeActivationAfterCosts(
-                gameData, player, permanent, ability, abilityEffects, xValue, targetId, targetZone,
-                nonTargeting, targetIds, damageAssignments, List.of(), discardedCardSnapshot,
-                exiledCostCardSnapshot);
-    }
-
+    /**
+     * Completes the activation waiting on its craft materials, {@code cardIds}, once they fit the choice offered.
+     */
     public void handleCraftMaterialChosen(GameData gameData, Player player,
                                           PendingInteraction.CraftMaterialChoice choice,
                                           List<UUID> cardIds) {
@@ -4686,28 +3873,7 @@ public class AbilityActivationService {
             throw new IllegalStateException("Choose between " + choice.minimumCards() + " and "
                     + choice.maximumCards() + " valid craft materials");
         }
-
-        Permanent source = gameQueryService.findPermanentById(gameData, choice.sourcePermanentId());
-        if (source == null) {
-            gameData.interaction.clearAwaitingInput();
-            throw new IllegalStateException("Source permanent is no longer on the battlefield");
-        }
-        ActivatedAbility ability = resolveAbility(gameData, source, choice.abilityIndex());
-        CraftMaterialCost craftMaterialCost = ability.getEffects().stream()
-                .filter(CraftMaterialCost.class::isInstance)
-                .map(CraftMaterialCost.class::cast)
-                .findFirst()
-                .orElse(null);
-        if (craftMaterialCost == null) {
-            throw new IllegalStateException("Source ability no longer has a craft material cost");
-        }
-
-        payCraftMaterialCost(gameData, player, source, cardIds, craftMaterialCost);
-        gameData.interaction.clearAwaitingInput();
-        boolean nonTargeting = !ability.isNeedsTarget() && !ability.isNeedsSpellTarget();
-        completeActivationAndRecord(gameData, player, source, ability, ability.getEffects(), choice.xValue(),
-                choice.targetId(), choice.targetZone(), nonTargeting, choice.abilityIndex(),
-                choice.targetIds(), choice.damageAssignments());
+        abilityActivationPipeline.answerCost(gameData, player, key -> CostPayment.cardIds(key, cardIds));
     }
 
     private List<Card> collectCraftMaterialCandidates(GameData gameData, UUID playerId, Permanent source,
@@ -4914,14 +4080,18 @@ public class AbilityActivationService {
                 PermanentMovePaymentSupport.Destination.EXILE, sourcePermanentId);
     }
 
-    private void payCraftMaterialCost(GameData gameData, Player player, Permanent source, List<UUID> cardIds,
-                                      CraftMaterialCost cost) {
+    /**
+     * Checks {@code cardIds}, the craft materials chosen for {@code cost} of {@code source}'s ability: as many as it
+     * takes, none twice, each another permanent its payer controls or a card in their graveyard that the cost allows,
+     * together meeting its subtypes and shared card type (CR 702.167a).
+     */
+    private CraftMaterials craftMaterials(GameData gameData, UUID playerId, Permanent source, List<UUID> cardIds,
+                                          CraftMaterialCost cost) {
         if (cardIds == null || cardIds.size() < cost.minimumCount()
                 || (!cost.allowsAdditionalMaterials() && cardIds.size() > cost.minimumCount())
                 || new HashSet<>(cardIds).size() != cardIds.size()) {
             throw new IllegalStateException("Not enough distinct craft materials selected");
         }
-        UUID playerId = player.getId();
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
         List<Card> graveyard = gameData.playerGraveyards.get(playerId);
         List<Permanent> battlefieldChoices = new ArrayList<>();
@@ -4963,31 +4133,38 @@ public class AbilityActivationService {
             throw new IllegalStateException(craftMaterialError(cost));
         }
 
-        if (cardIds.size() > 0) {
-            List<Card> exiledMaterials = new ArrayList<>(graveyardChoices);
-            for (Permanent chosen : battlefieldChoices) {
-                int stackBeforeCraftMaterial = gameData.stack.size();
-                exiledMaterials.addAll(chosen.cardsLeavingBattlefield());
-                permanentRemovalService.removePermanentToExileAsCraftMaterial(gameData, chosen, source.getId());
-                if (gameData.stack.size() > stackBeforeCraftMaterial) {
-                    gameData.pendingActivatedAbilityCostTriggers.addAll(
-                            new ArrayList<>(gameData.stack.subList(stackBeforeCraftMaterial, gameData.stack.size())));
-                    gameData.stack.subList(stackBeforeCraftMaterial, gameData.stack.size()).clear();
-                }
-                gameLogService.append(gameData, GameLog.textCardText(
-                        player.getUsername() + " exiles ", chosen.getCard(), " as a craft material."));
+        return new CraftMaterials(List.copyOf(battlefieldChoices), List.copyOf(graveyardChoices));
+    }
+
+    /** Exiles {@code materials}, the craft materials chosen for {@code source}'s craft cost, as the cost's payment. */
+    private void payCraftMaterialCost(GameData gameData, Player player, Permanent source, CraftMaterials materials) {
+        UUID playerId = player.getId();
+        List<Card> graveyard = gameData.playerGraveyards.get(playerId);
+        List<Permanent> battlefieldChoices = materials.permanents();
+        List<Card> graveyardChoices = materials.graveyardCards();
+        List<Card> exiledMaterials = new ArrayList<>(graveyardChoices);
+        for (Permanent chosen : battlefieldChoices) {
+            int stackBeforeCraftMaterial = gameData.stack.size();
+            exiledMaterials.addAll(chosen.cardsLeavingBattlefield());
+            permanentRemovalService.removePermanentToExileAsCraftMaterial(gameData, chosen, source.getId());
+            if (gameData.stack.size() > stackBeforeCraftMaterial) {
+                gameData.pendingActivatedAbilityCostTriggers.addAll(
+                        new ArrayList<>(gameData.stack.subList(stackBeforeCraftMaterial, gameData.stack.size())));
+                gameData.stack.subList(stackBeforeCraftMaterial, gameData.stack.size()).clear();
             }
-            for (Card chosen : graveyardChoices) {
-                graveyard.remove(chosen);
-                graveyardService.notifyCardsExiledFromGraveyard(gameData, playerId, chosen);
-                exileService.exileCard(gameData, playerId, chosen, source.getId());
-                gameLogService.append(gameData, GameLog.textCardText(
-                        player.getUsername() + " exiles ", chosen, " from graveyard as a craft material."));
-            }
-            // "The exiled cards used to craft it" are only these (CR 702.167c).
-            for (Card material : exiledMaterials) {
-                gameData.linkExiledCardToAbility(material.getId(), CardSubject.ExiledWithSource.CRAFT);
-            }
+            gameLogService.append(gameData, GameLog.textCardText(
+                    player.getUsername() + " exiles ", chosen.getCard(), " as a craft material."));
+        }
+        for (Card chosen : graveyardChoices) {
+            graveyard.remove(chosen);
+            graveyardService.notifyCardsExiledFromGraveyard(gameData, playerId, chosen);
+            exileService.exileCard(gameData, playerId, chosen, source.getId());
+            gameLogService.append(gameData, GameLog.textCardText(
+                    player.getUsername() + " exiles ", chosen, " from graveyard as a craft material."));
+        }
+        // "The exiled cards used to craft it" are only these (CR 702.167c).
+        for (Card material : exiledMaterials) {
+            gameData.linkExiledCardToAbility(material.getId(), CardSubject.ExiledWithSource.CRAFT);
         }
     }
 
@@ -5122,48 +4299,6 @@ public class AbilityActivationService {
     }
 
     /**
-     * Resumes an activated ability suspended on the choice of which kind of counter to remove from
-     * its source as a cost, re-entering the activation with the chosen kind.
-     */
-    public void handleSourceCounterCostTypeChosen(GameData gameData, Player player,
-                                                  ChoiceContext.SourceCounterCostTypeChoice choice, String label) {
-        CounterType chosen = pickCounterKind(choice.counterTypes(), label);
-        Permanent source = gameQueryService.findPermanentById(gameData, choice.sourcePermanentId());
-        gameData.interaction.clearAwaitingInput();
-        if (source == null) {
-            throw new IllegalStateException("Source permanent is no longer on the battlefield");
-        }
-        List<CounterType> pickedKinds = null;
-        if (choice.required() > 1) {
-            pickedKinds = new ArrayList<>(choice.chosenSoFar());
-            pickedKinds.add(chosen);
-            List<CounterType> remainingKinds = fillForcedCounterKinds(gameData, source, pickedKinds, choice.required());
-            if (!remainingKinds.isEmpty()) {
-                ChoiceContext.SourceCounterCostTypeChoice nextChoice = new ChoiceContext.SourceCounterCostTypeChoice(
-                        choice.sourcePermanentId(), choice.abilityIndex(), choice.xValue(), choice.targetId(),
-                        choice.targetZone(), choice.targetIds(), choice.damageAssignments(), remainingKinds,
-                        choice.required(), pickedKinds);
-                interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                        player.getId(), null, null, nextChoice, ChoiceOption.plain(nextChoice.options()),
-                        GameText.builder().ref(FaceDownVisibility.ref(gameData, source))
-                                .text(" - Choose a kind of counter to remove (" + (pickedKinds.size() + 1) + " of "
-                                        + choice.required() + ").").build()));
-                return;
-            }
-        }
-        gameData.chosenCostCounterType = choice.required() > 1 ? null : chosen;
-        gameData.chosenCostCounterTypes = pickedKinds;
-        try {
-            activateAbilityInternal(gameData, player, -1, source, requestFor(source, choice.abilityIndex(),
-                    choice.xValue(), choice.targetId(), choice.targetZone(), choice.targetIds(),
-                    choice.damageAssignments()).build());
-        } finally {
-            gameData.chosenCostCounterType = null;
-            gameData.chosenCostCounterTypes = null;
-        }
-    }
-
-    /**
      * Adds to {@code pickedKinds}, the kinds already picked for the counters a cost removes from
      * {@code permanent}, every pick left with nothing to choose, until {@code required} are picked. Returns
      * the kinds the payer still chooses the next counter from, or an empty list once every pick is made.
@@ -5195,45 +4330,6 @@ public class AbilityActivationService {
         return presentCounterKinds(gameData, permanent).stream()
                 .filter(kind -> permanent.getCounterCount(kind) > Collections.frequency(picked, kind))
                 .toList();
-    }
-
-    /**
-     * Resumes a permanent-choice cost suspended on the choice of which kind of counter to remove from
-     * the permanent the controller picked.
-     */
-    public void handleControlledCounterCostTypeChosen(GameData gameData, Player player,
-                                                      ChoiceContext.ControlledCounterCostTypeChoice choice,
-                                                      String label) {
-        CounterType chosen = pickCounterKind(choice.counterTypes(), label);
-        gameData.interaction.clearAwaitingInput();
-        if (choice.required() <= 1) {
-            gameData.chosenCostCounterType = chosen;
-            try {
-                completeActivatedAbilityCostChoice(gameData, player, choice.costChoice(), choice.chosenPermanentId());
-            } finally {
-                gameData.chosenCostCounterType = null;
-            }
-            return;
-        }
-        Permanent chosenPermanent = gameQueryService.findPermanentById(gameData, choice.chosenPermanentId());
-        if (chosenPermanent == null) {
-            throw new IllegalStateException("The chosen permanent is no longer on the battlefield");
-        }
-        List<CounterType> pickedKinds = new ArrayList<>(choice.chosenSoFar());
-        pickedKinds.add(chosen);
-        List<CounterType> remainingKinds = fillForcedCounterKinds(gameData, chosenPermanent, pickedKinds,
-                choice.required());
-        if (!remainingKinds.isEmpty()) {
-            beginControlledCounterKindChoice(gameData, player.getId(), choice.costChoice(), choice.chosenPermanentId(),
-                    remainingKinds, choice.required(), pickedKinds);
-            return;
-        }
-        gameData.chosenCostCounterTypes = pickedKinds;
-        try {
-            completeActivatedAbilityCostChoice(gameData, player, choice.costChoice(), choice.chosenPermanentId());
-        } finally {
-            gameData.chosenCostCounterTypes = null;
-        }
     }
 
     private static CounterType pickCounterKind(List<CounterType> kinds, String label) {
@@ -5955,6 +5051,601 @@ public class AbilityActivationService {
         return requiredType == null ? "" : requiredType.name().toLowerCase() + " ";
     }
 
+    /** Forage's side "exile three cards from your graveyard", an "[A] or [B]" cost's first side (CR 701.61a). */
+    private static final int FORAGE_GRAVEYARD_SIDE = 0;
+
+    /** Forage's side "sacrifice a Food", an "[A] or [B]" cost's second side (CR 701.61a). */
+    private static final int FORAGE_FOOD_SIDE = 1;
+
+    /**
+     * A cost of a permanent's ability paid with permanents chosen one at a time, judged by its
+     * {@link ChosenPermanentsCostHandler}: one of the ability's own, forage's Food, the sacrifice tax a permanent
+     * imposes, or an additional cost a permanent adds.
+     *
+     * @param key         the cost's key in the activation request
+     * @param cost        the cost the handler judges and pays
+     * @param costEffect  the cost the choice is recorded for ({@code cost}, or the forage the Food pays)
+     * @param sacrifices  whether each chosen permanent is sacrificed, together with the activation's other cost
+     *                    sacrifices, rather than paid through the handler once every permanent is chosen
+     * @param neverForced whether the payer is asked even when only one permanent could be chosen
+     */
+    private record PermanentCost(CostKey key, CostEffect cost, CardEffect costEffect, boolean sacrifices,
+                                 boolean neverForced) {
+    }
+
+    /**
+     * The permanents chosen for a {@link PermanentCost}, a permanent once for each counter a counter cost removes from
+     * it, with the kinds of counter chosen for each pick of a counter cost ({@code null}: none chosen).
+     */
+    private record ChosenPermanents(List<UUID> permanentIds, List<CounterType> counterKinds) {
+    }
+
+    /** The craft materials chosen for a craft cost, checked: on the battlefield and in the graveyard. */
+    private record CraftMaterials(List<Permanent> permanents, List<Card> graveyardCards) {
+    }
+
+    /**
+     * The kinds of counter an activation's request names for its counter costs, read in cost order, one each time the
+     * payer has a kind to choose.
+     */
+    private static final class CounterKinds {
+
+        private final List<CounterType> named;
+        private int next;
+
+        private CounterKinds(List<CounterType> named) {
+            this.named = named;
+        }
+
+        /** The next kind named, one of {@code options}, or {@code null} when the payer hasn't chosen it yet. */
+        private CounterType next(List<CounterType> options) {
+            if (next >= named.size()) {
+                return null;
+            }
+            CounterType kind = named.get(next++);
+            if (!options.contains(kind)) {
+                throw new IllegalStateException("Can't remove a " + kind + " counter for that cost");
+            }
+            return kind;
+        }
+    }
+
+    /**
+     * The costs of a permanent's ability paid with permanents chosen one at a time, in the order they are chosen and
+     * paid: the ability's own, forage's Food when it forages that way, then the sacrifice tax a permanent imposes and
+     * the additional costs permanents add ({@link CostKey.Group#IMPOSED}).
+     */
+    private List<PermanentCost> permanentCostsOf(GameData gameData, Permanent permanent, List<CardEffect> abilityEffects,
+                                                 CostKey forageSide,
+                                                 CastingCostService.ImposedSacrificeRequirement imposedTax) {
+        List<PermanentCost> costs = new ArrayList<>();
+        for (CardEffect effect : abilityEffects) {
+            if (effect instanceof ForageCost forage) {
+                if (forageSide != null && forageSide.alternative() == FORAGE_FOOD_SIDE) {
+                    costs.add(new PermanentCost(forageSide, ForageCostHandler.foodSacrifice(forage), forage, true,
+                            true));
+                }
+                continue;
+            }
+            PermanentCost cost = permanentCost(costKey(abilityEffects, effect), effect);
+            if (cost != null) {
+                costs.add(cost);
+            }
+        }
+        if (!imposedTax.isEmpty()) {
+            costs.add(permanentCost(CostKey.of(CostKey.Group.IMPOSED, 0),
+                    SacrificePermanentCost.of(imposedTax.count(), imposedTax.filter())));
+        }
+        List<CostEffect> additionalCosts = castingCostService.getActivatedAbilityAdditionalCosts(gameData, permanent);
+        for (int part = 0; part < additionalCosts.size(); part++) {
+            PermanentCost cost = permanentCost(CostKey.of(CostKey.Group.IMPOSED, part + 1), additionalCosts.get(part));
+            if (cost != null) {
+                costs.add(cost);
+            }
+        }
+        return costs;
+    }
+
+    /** {@code effect} keyed {@code key} as a cost paid with permanents chosen one at a time, or {@code null}. */
+    private static PermanentCost permanentCost(CostKey key, CardEffect effect) {
+        if (effect instanceof SacrificePermanentCost cost) {
+            return switch (cost.form()) {
+                case EXACTLY, ALL, X -> new PermanentCost(key, cost, cost, true, false);
+                // Chosen together through a multi-permanent choice.
+                case ANY_NUMBER -> null;
+                case HALF_ROUNDED_UP -> throw new IllegalStateException(
+                        "Sacrificing half the matching permanents is a spell's additional cost only");
+            };
+        }
+        if (effect instanceof SacrificeDistinctNamePermanentsCost || effect instanceof SacrificePermanentsSequenceCost) {
+            return new PermanentCost(key, (CostEffect) effect, effect, true, false);
+        }
+        if (effect instanceof TapMultiplePermanentsCost || effect instanceof UntapMultiplePermanentsCost
+                || effect instanceof TapTwoCreaturesSharingTypeCost || effect instanceof PowerBasedTapCost
+                || effect instanceof ExilePermanentCost || effect instanceof UnattachEquipmentFromSourceCost
+                || (effect instanceof ReturnPermanentToHandCost toHand && !toHand.anyController()
+                && !toHand.anyNumber())
+                || effect instanceof RemoveCounterFromControlledPermanentCost
+                || effect instanceof RemoveCounterFromControlledCreatureCost
+                || effect instanceof RemoveOneOrMoreCountersFromControlledPermanentsCost
+                || effect instanceof PutCounterOnControlledCreatureCost) {
+            return new PermanentCost(key, (CostEffect) effect, effect, false, false);
+        }
+        return null;
+    }
+
+    /**
+     * Checks that every cost {@code request} names a payment for is a cost of the ability the payment fits: one taking
+     * cards, one taking permanents chosen one at a time ({@code permanentCosts}, the imposed ones too), the side of its
+     * forage it pays ({@code forageSide}), its time-counter, exile-artifacts, sacrifice-any-number or craft cost.
+     */
+    private static void requireListedCostPayments(ActivationRequest request, List<CardEffect> effects,
+                                                  List<PermanentCost> permanentCosts, CostKey forageSide) {
+        for (CostPayment payment : request.costPayments()) {
+            CostKey key = payment.key();
+            if (permanentCosts.stream().anyMatch(cost -> cost.key().equals(key))) {
+                continue;
+            }
+            CardEffect cost = costAt(effects, key);
+            boolean listed = key.choosesAlternative()
+                    ? key.equals(forageSide)
+                    : cost != null && (takesCardsFromRequest(cost)
+                    || cost instanceof RemoveTimeCounterFromPermanentOrSuspendedCardCost
+                    || cost instanceof ExileArtifactsWithTotalManaValueCost
+                    || cost instanceof SacrificePermanentCost sacrifice && sacrifice.anyNumberForm()
+                    || cost instanceof CraftMaterialCost);
+            if (!listed) {
+                throw new IllegalStateException("That ability has no cost " + key);
+            }
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private ChosenPermanentsCostHandler<CostEffect> chosenPermanentsHandler(CostEffect cost) {
+        return (ChosenPermanentsCostHandler<CostEffect>) costHandlerRegistry.handlerFor(cost);
+    }
+
+    /** The context {@code cost} of {@code source}'s ability is judged in: with its {T}, for an untap cost. */
+    private CostContext permanentCostContext(GameData gameData, Player player, Permanent source,
+                                             ActivatedAbility ability, PermanentCost cost) {
+        return CostContext.activation(gameData, player, source.getCard(), source.getId())
+                .withSourceTapsToo(cost.cost() instanceof UntapMultiplePermanentsCost && ability.isRequiresTap());
+    }
+
+    /** Checks that {@code cost} can be paid at all. */
+    private void requirePayable(GameData gameData, Player player, Permanent source, ActivatedAbility ability,
+                                PermanentCost cost, int xValue) {
+        ChosenPermanentsCostHandler<CostEffect> handler = chosenPermanentsHandler(cost.cost());
+        CostContext context = permanentCostContext(gameData, player, source, ability, cost);
+        if (!handler.canPay(context, cost.cost(), xValue)) {
+            throw new IllegalStateException(handler.cannotPayMessage(context, cost.cost(), xValue));
+        }
+    }
+
+    /** Checks that {@code effect}, a cost of {@code source}'s ability, can be paid when it takes chosen permanents. */
+    private void requirePermanentCostPayable(GameData gameData, UUID playerId, Permanent source,
+                                             ActivatedAbility ability, CardEffect effect, int xValue) {
+        PermanentCost cost = permanentCost(CostKey.ability(0), effect);
+        if (cost != null) {
+            requirePayable(gameData, new Player(playerId, gameData.playerIdToName.get(playerId)), source, ability,
+                    cost, xValue);
+        }
+    }
+
+    /**
+     * Chooses the permanents {@code cost} takes (CR 601.2h via 602.2b): those {@code request} names, each checked as
+     * the next pick once the ones before it are chosen, then unasked while every permanent that may be chosen next is
+     * needed, otherwise asking for the next one; for a counter cost, the kind of each counter it removes where there is
+     * a choice, from {@code counterKinds}. Returns {@code null} once it asks (the request waits in
+     * {@link GameData#pendingActivation}). Crew and the like may take more creatures than they need: once enough are
+     * chosen the payer is offered the rest until they close the cost (CR 702.122a).
+     */
+    private ChosenPermanents choosePermanents(GameData gameData, Player player, Permanent source,
+                                              ActivatedAbility ability, PermanentCost cost, int xValue,
+                                              ActivationRequest request, CounterKinds counterKinds) {
+        UUID playerId = player.getId();
+        ChosenPermanentsCostHandler<CostEffect> handler = chosenPermanentsHandler(cost.cost());
+        CostContext context = permanentCostContext(gameData, player, source, ability, cost);
+        CostKey key = cost.key();
+        if (cost.cost() instanceof SacrificePermanentCost sacrifice && sacrifice.allForm()) {
+            if (request.names(key)) {
+                throw new IllegalStateException("That cost sacrifices every matching permanent");
+            }
+            return new ChosenPermanents(handler.candidates(context, cost.cost(), xValue).permanentIds(), List.of());
+        }
+        List<UUID> chosen = new ArrayList<>();
+        List<CounterType> kinds = new ArrayList<>();
+        int remaining = handler.count(context, cost.cost(), xValue);
+        List<UUID> named = request.payment(key).permanentIds();
+        for (UUID permanentId : named) {
+            Permanent permanent = costPermanent(gameData, playerId, cost, permanentId);
+            if (!pickPermanent(gameData, player, source, handler, context, cost, xValue, chosen, kinds, permanent,
+                    request, counterKinds)) {
+                return null;
+            }
+            remaining -= handler.weight(context, cost.cost(), permanent);
+        }
+        while (remaining > 0) {
+            if (!handler.canFinish(context, cost.cost(), xValue, chosen, remaining)) {
+                throw new IllegalStateException("Not enough permanents remaining");
+            }
+            List<UUID> choosable = handler.choosableNext(context, cost.cost(), xValue, chosen);
+            // A counter cost whose payer chooses the kinds of counter removed asks for its permanents, unless one
+            // permanent pays a one-pick cost alone, whose kinds are asked without asking for it first.
+            boolean kindChoice = handler instanceof ChosenCountersCostHandler<?>
+                    && choosable.stream().map(id -> gameQueryService.findPermanentById(gameData, id))
+                    .filter(Objects::nonNull)
+                    .anyMatch(candidate -> !counterKindOptions(handler, context, cost, xValue, chosen, kinds,
+                            candidate).isEmpty());
+            boolean onlyPick = kindChoice && choosable.size() == 1 && chosen.isEmpty()
+                    && handler.count(context, cost.cost(), xValue) == 1;
+            boolean forced = !cost.neverForced()
+                    && (onlyPick || !kindChoice && handler.forced(context, cost.cost(), xValue, chosen, remaining));
+            if (!forced) {
+                askForCostPermanent(gameData, playerId, request, key, source, cost, choosable,
+                        handler.prompt(cost.cost(), chosen, remaining), remaining);
+                return null;
+            }
+            List<UUID> forcedPicks = onlyPick ? choosable
+                    : handler.forcedPicks(context, cost.cost(), xValue, chosen, remaining);
+            if (forcedPicks.isEmpty()) {
+                throw new IllegalStateException("Not enough permanents remaining");
+            }
+            for (UUID permanentId : forcedPicks) {
+                Permanent permanent = costPermanent(gameData, playerId, cost, permanentId);
+                if (!pickPermanent(gameData, player, source, handler, context, cost, xValue, chosen, kinds,
+                        permanent, request, counterKinds)) {
+                    return null;
+                }
+                remaining -= handler.weight(context, cost.cost(), permanent);
+            }
+        }
+        if (cost.cost() instanceof PowerBasedTapCost && !named.isEmpty() && !request.closes(key)) {
+            List<UUID> extras = handler.choosableNext(context, cost.cost(), xValue, chosen).stream()
+                    .filter(id -> {
+                        Permanent candidate = gameQueryService.findPermanentById(gameData, id);
+                        return candidate == null || !gameQueryService.cantBeChosen(gameData, candidate);
+                    })
+                    .toList();
+            if (!extras.isEmpty()) {
+                gameData.pendingActivation = new PendingActivation(playerId, request, key);
+                gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ActivatedAbilityCostChoice(
+                        playerId, source.getId(), cost.costEffect(), remaining));
+                playerInputService.beginAnyTargetChoice(gameData, playerId, extras, List.of(playerId),
+                        "Choose another creature to tap, or choose yourself to finish paying the cost.");
+                mutationCoordinator.invalidateAllPlayerViews(gameData);
+                return null;
+            }
+        }
+        return new ChosenPermanents(List.copyOf(chosen), Collections.unmodifiableList(new ArrayList<>(kinds)));
+    }
+
+    /**
+     * The permanent {@code permanentId} named for {@code cost}: one its payer controls, unless the cost untaps an
+     * opponent's permanents or unattaches an Equipment.
+     */
+    private Permanent costPermanent(GameData gameData, UUID playerId, PermanentCost cost, UUID permanentId) {
+        boolean anyController = cost.cost() instanceof UntapMultiplePermanentsCost untap && untap.opponentControlled()
+                || cost.cost() instanceof UnattachEquipmentFromSourceCost;
+        Permanent permanent = anyController ? gameQueryService.findPermanentById(gameData, permanentId)
+                : gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
+                .filter(candidate -> candidate.getId().equals(permanentId))
+                .findFirst()
+                .orElse(null);
+        if (permanent == null) {
+            throw new IllegalStateException(anyController ? "Invalid target permanent"
+                    : "Must choose a permanent you control");
+        }
+        return permanent;
+    }
+
+    /**
+     * Adds {@code permanent} to {@code chosen} as the next pick of {@code cost}, with the kinds of counter it removes
+     * for a counter cost ({@code null} when there is no choice), asking for a kind {@code counterKinds} doesn't name
+     * yet; returns {@code false} once it asks.
+     */
+    private boolean pickPermanent(GameData gameData, Player player, Permanent source,
+                                  ChosenPermanentsCostHandler<CostEffect> handler, CostContext context,
+                                  PermanentCost cost, int xValue, List<UUID> chosen, List<CounterType> kinds,
+                                  Permanent permanent, ActivationRequest request, CounterKinds counterKinds) {
+        handler.validateNext(context, cost.cost(), xValue, chosen, permanent);
+        if (handler instanceof ChosenCountersCostHandler<CostEffect> counters) {
+            List<CounterType> options = counterKindOptions(handler, context, cost, xValue, chosen, kinds, permanent);
+            if (options.isEmpty()) {
+                kinds.add(null);
+            } else {
+                int perPick = counters.kindsPerPick(cost.cost(), xValue);
+                List<CounterType> picked = new ArrayList<>();
+                while (!options.isEmpty()) {
+                    CounterType kind = counterKinds.next(options);
+                    if (kind == null) {
+                        askForCounterKind(gameData, player.getId(), request, cost.key(), options,
+                                GameText.plain(perPick > 1
+                                        ? "Choose a kind of counter to remove (" + (picked.size() + 1) + " of "
+                                        + perPick + ")."
+                                        : "Choose a kind of counter to remove."));
+                        return false;
+                    }
+                    picked.add(kind);
+                    options = perPick > 1 ? fillForcedCounterKinds(gameData, permanent, picked, perPick) : List.of();
+                }
+                kinds.addAll(picked);
+            }
+        }
+        chosen.add(permanent.getId());
+        return true;
+    }
+
+    /**
+     * The kinds of counter {@code permanent} has left for a counter cost to remove whose payer must choose among them
+     * for its next pick, or an empty list when there is no such choice.
+     */
+    private static List<CounterType> counterKindOptions(ChosenPermanentsCostHandler<CostEffect> handler,
+                                                        CostContext context, PermanentCost cost, int xValue,
+                                                        List<UUID> chosen, List<CounterType> kinds,
+                                                        Permanent permanent) {
+        if (!(handler instanceof ChosenCountersCostHandler<CostEffect> counters)) {
+            return List.of();
+        }
+        return counters.needsKindChoice(context, cost.cost(), xValue, chosen, kinds, permanent)
+                ? counters.kindsLeft(context, cost.cost(), permanent, chosen, kinds) : List.of();
+    }
+
+    /** Asks for the next permanent of {@code cost}, the activation waiting in {@link GameData#pendingActivation}. */
+    private void askForCostPermanent(GameData gameData, UUID playerId, ActivationRequest request, CostKey key,
+                                     Permanent source, PermanentCost cost, List<UUID> choosable, String prompt,
+                                     int remaining) {
+        gameData.pendingActivation = new PendingActivation(playerId, request, key);
+        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.ActivatedAbilityCostChoice(
+                playerId, source.getId(), cost.costEffect(), remaining));
+        playerInputService.beginPermanentChoice(gameData, playerId, choosable, prompt);
+        mutationCoordinator.invalidateAllPlayerViews(gameData);
+    }
+
+    /** Asks for the kind of the next counter the cost {@code key} removes, from {@code options}. */
+    private void askForCounterKind(GameData gameData, UUID playerId, ActivationRequest request, CostKey key,
+                                   List<CounterType> options, GameText prompt) {
+        ChoiceContext.ActivationCounterKindChoice choice = new ChoiceContext.ActivationCounterKindChoice(options);
+        askForCost(gameData, playerId, request, key, new PendingInteraction.ColorChoice(
+                playerId, null, null, choice, ChoiceOption.plain(choice.options()), prompt));
+        mutationCoordinator.invalidateAllPlayerViews(gameData);
+    }
+
+    /** Asks for the permanents the cost {@code key} takes at once, up to {@code maximumCount} of {@code candidates}. */
+    private void askForCostPermanents(GameData gameData, UUID playerId, ActivationRequest request, CostKey key,
+                                      List<UUID> candidates, int maximumCount, GameText prompt) {
+        gameData.pendingActivation = new PendingActivation(playerId, request, key);
+        playerInputService.beginMultiPermanentChoice(gameData, playerId, candidates, maximumCount,
+                new MultiPermanentChoiceContext.ActivatedAbilityCostPermanents(playerId), prompt);
+        mutationCoordinator.invalidateAllPlayerViews(gameData);
+    }
+
+    /**
+     * Whether its payer chooses the kinds of counter {@code cost}, a cost removing counters of any kind from
+     * {@code permanent}, removes: it has several kinds, and more counters than the cost removes.
+     */
+    private boolean choosesSourceCounterKinds(GameData gameData, Permanent permanent, RemoveCounterFromSourceCost cost) {
+        if (presentCounterKinds(gameData, permanent).size() <= 1) {
+            return false;
+        }
+        return cost.count() == 1 || gameQueryService.removableCounterTotal(gameData, permanent) > cost.count();
+    }
+
+    /**
+     * The X of an ability whose cost of chosen permanents gives it ("X is the sacrificed creature's power", the exiled
+     * permanent's or the unattached Equipment's mana value), or {@code null}; a mana value the ability's targets and
+     * division depend on is checked against them for each permanent chosen.
+     */
+    private Integer permanentCostXValue(GameData gameData, UUID playerId, Permanent source, ActivatedAbility ability,
+                                        List<CardEffect> activationEffects, UUID targetId, Zone targetZone,
+                                        Map<UUID, Integer> damageAssignments, CardEffect costEffect,
+                                        List<UUID> chosenIds) {
+        Integer xValue = null;
+        for (UUID permanentId : chosenIds) {
+            Permanent chosen = gameQueryService.findPermanentById(gameData, permanentId);
+            if (chosen == null) {
+                continue;
+            }
+            Integer costDerivedXValue = trackedSacrificedManaValue(gameData, costEffect, chosen);
+            if (costDerivedXValue != null) {
+                targetLegalityService.validateActivatedAbilityTargetingAfterCostSelection(
+                        gameData, playerId, ability, activationEffects, targetId, targetZone, source.getCard(),
+                        costDerivedXValue);
+                activationTargets.validateDivision(gameData, playerId, source, ability, activationEffects,
+                        costDerivedXValue, damageAssignments, false);
+            }
+            if (costEffect instanceof SacrificePermanentCost sacrifice && sacrifice.tracksSacrificedValue()) {
+                xValue = trackedSacrificeValue(gameData, sacrifice, chosen);
+            } else if (costEffect instanceof ExilePermanentCost exile && exile.trackExiledManaValue()
+                    || costEffect instanceof UnattachEquipmentFromSourceCost) {
+                xValue = gameQueryService.getPermanentManaValue(gameData, chosen);
+            }
+        }
+        return xValue;
+    }
+
+    /**
+     * Pays {@code cost} with {@code chosen}: each permanent recorded on the source as the ability reads it, a sacrifice
+     * chosen to be sacrificed with the activation's other cost sacrifices, any other cost paid through its handler
+     * with all of them; the abilities the payment triggers wait above the ability (CR 603.3).
+     */
+    private void payPermanentCost(GameData gameData, Player player, Permanent source, ActivatedAbility ability,
+                                  int abilityIndex, PermanentCost cost, int xValue, ChosenPermanents chosen,
+                                  List<UUID> chosenCostPermanentIds) {
+        int stackBefore = gameData.stack.size();
+        CardEffect costEffect = cost.costEffect();
+        for (UUID permanentId : chosen.permanentIds()) {
+            Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
+            if (permanent == null) {
+                throw new IllegalStateException("A chosen permanent is no longer on the battlefield");
+            }
+            recordSacrificedLandCard(gameData, costEffect, source, abilityIndex, permanent);
+            recordTrackedExiledCard(costEffect, source, permanent);
+            if (cost.sacrifices()) {
+                chooseSacrificeAsCost(gameData, player, permanent);
+                if (costEffect instanceof ForageCost) {
+                    ActionEvents.foraged(gameData, player.getId());
+                }
+            }
+            recordTappedCostPermanent(costEffect, source, permanentId);
+            if (costEffect instanceof CostEffect tracked && tracked.tracksChosenPermanents()) {
+                chosenCostPermanentIds.add(permanentId);
+            }
+        }
+        if (!cost.sacrifices() && !chosen.permanentIds().isEmpty()) {
+            ChosenPermanentsCostHandler<CostEffect> handler = chosenPermanentsHandler(cost.cost());
+            handler.pay(permanentCostContext(gameData, player, source, ability, cost), cost.cost(), xValue,
+                    handler instanceof ChosenCountersCostHandler<?>
+                            ? CostObjects.counters(chosen.permanentIds(), chosen.counterKinds())
+                            : CostObjects.permanents(chosen.permanentIds()));
+        }
+        deferActivatedAbilityCostTriggers(gameData, stackBefore);
+    }
+
+    /**
+     * Checks {@code permanentIds}, the artifacts chosen for {@code cost} of {@code source}'s ability: as many as it
+     * takes, each another artifact its payer controls that the cost's filter allows, none twice.
+     */
+    private void validateExileArtifactsChoice(GameData gameData, UUID playerId, Permanent source,
+                                              ExileArtifactsWithTotalManaValueCost cost, List<UUID> permanentIds) {
+        if (permanentIds == null || permanentIds.isEmpty()) {
+            throw new IllegalStateException("At least one artifact must be selected");
+        }
+        if (permanentIds.size() < cost.minimumCount()
+                || (!cost.allowsAdditionalArtifacts() && permanentIds.size() > cost.minimumCount())) {
+            throw new IllegalStateException("Must select exactly " + cost.minimumCount()
+                    + " artifacts for this cost");
+        }
+        if (new HashSet<>(permanentIds).size() != permanentIds.size()) {
+            throw new IllegalStateException("Duplicate permanent IDs in selection");
+        }
+        FilterContext filterContext = FilterContext.of(gameData).withSourcePermanentId(source.getId());
+        for (UUID permanentId : permanentIds) {
+            Permanent chosen = gameQueryService.findPermanentById(gameData, permanentId);
+            if (chosen == null
+                    || !playerId.equals(gameQueryService.findPermanentController(gameData, permanentId))
+                    || permanentId.equals(source.getId())
+                    || !gameQueryService.isArtifact(gameData, chosen)
+                    || (cost.filter() != null
+                    && !predicateEvaluationService.matchesPermanentPredicate(chosen, cost.filter(), filterContext))) {
+                throw new IllegalStateException("A selected permanent is no longer another artifact you control");
+            }
+        }
+    }
+
+    /**
+     * The X a sacrifice of any number of permanents gives {@code source}'s ability: the total the handler reads from
+     * them, counting the source's power too when the ability sacrifices it as well and it is a creature.
+     */
+    private int sacrificedTotalValue(GameData gameData, UUID playerId, Permanent source, List<CardEffect> abilityEffects,
+                                     SacrificePermanentCost cost, List<UUID> permanentIds) {
+        List<Permanent> sacrificed = new ArrayList<>(permanentIds.stream()
+                .map(permanentId -> gameQueryService.findPermanentById(gameData, permanentId))
+                .filter(Objects::nonNull)
+                .toList());
+        if (cost.trackSacrificedPower() && !cost.trackDistinctCardTypes()
+                && abilityEffects.stream().anyMatch(SacrificeSelfCost.class::isInstance)
+                && gameQueryService.isCreature(gameData, source)) {
+            // The source is sacrificed as part of the same cost; when it is a creature at that moment its power
+            // counts toward "the total power of the creatures sacrificed this way".
+            sacrificed.add(source);
+        }
+        return sacrificePermanentCostHandler().xValueOf(
+                activationCostContext(gameData, playerId, source.getCard(), source.getId()), cost, sacrificed);
+    }
+
+    /**
+     * Records the activation and completes it once its costs are chosen and paid: reveals the player a cost reveals,
+     * records the use of the ability and of the reductions it took, then the execution service sacrifices the cost
+     * sacrifices and puts the ability on the stack.
+     */
+    private void completeActivationAndRecord(GameData gameData, Player player, Permanent permanent,
+                                             ActivatedAbility ability, List<CardEffect> abilityEffects, int xValue,
+                                             UUID targetId, Zone targetZone, boolean nonTargeting, int abilityIndex,
+                                             List<UUID> targetIds, Map<UUID, Integer> damageAssignments,
+                                             List<UUID> chosenCostPermanentIds, List<UUID> sacrificedCardIds,
+                                             Card discardedCardSnapshot, Card exiledCostCardSnapshot,
+                                             List<UUID> activatedAbilityExiledCardIds) {
+        revealChosenPlayerAsCost(gameData, player, permanent, ability, abilityEffects);
+        recordAbilityActivationUse(gameData, permanent, abilityIndex, ability, xValue);
+        castingCostService.recordActivatedAbilityCostReductionUse(
+                gameData, player.getId(), permanent, ability, targetId, targetIds);
+        activatedAbilityExecutionService.completeActivationAfterCosts(
+                gameData, player, permanent, ability, abilityEffects, xValue, targetId, targetZone, nonTargeting,
+                targetIds, damageAssignments, chosenCostPermanentIds, sacrificedCardIds, discardedCardSnapshot,
+                exiledCostCardSnapshot, activatedAbilityExiledCardIds);
+    }
+
+    /**
+     * Completes the activation waiting on its payer's choice of how to forage: by sacrificing a Food or by exiling
+     * three graveyard cards, the side of the forage its request names from now on (CR 701.61a).
+     */
+    public void handleForageCostChosen(GameData gameData, Player player, boolean sacrificeFood) {
+        PendingActivation pending = AbilityActivationPipeline.pendingActivationOf(gameData, player);
+        CostKey side = CostKey.alternative(CostKey.Group.ABILITY, pending.costKey().part(),
+                sacrificeFood ? FORAGE_FOOD_SIDE : FORAGE_GRAVEYARD_SIDE);
+        abilityActivationPipeline.answer(gameData, player, builder -> builder.pay(CostPayment.none(side)));
+    }
+
+    /** Completes the activation waiting on the number of counters its remove-X-counters cost removes, its X. */
+    public void handleCounterCostXChosen(GameData gameData, Player player, int count) {
+        abilityActivationPipeline.answer(gameData, player, builder -> builder.xValue(count));
+    }
+
+    /** Completes the activation waiting on the kind of the next counter one of its costs removes. */
+    public void handleCounterCostKindChosen(GameData gameData, Player player,
+                                            ChoiceContext.ActivationCounterKindChoice choice, String label) {
+        CounterType chosen = pickCounterKind(choice.counterTypes(), label);
+        PendingActivation pending = AbilityActivationPipeline.pendingActivationOf(gameData, player);
+        List<CounterType> kinds = new ArrayList<>(pending.request().chosenCounterTypes());
+        kinds.add(chosen);
+        abilityActivationPipeline.answer(gameData, player, builder -> builder.chosenCounterTypes(kinds));
+    }
+
+    /**
+     * Completes the activation waiting on the permanent or suspended card, {@code cardId}, its time-counter cost
+     * removes a counter from.
+     */
+    public void handleTimeCounterCostChosen(GameData gameData, Player player, UUID cardId) {
+        abilityActivationPipeline.answerCost(gameData, player, key -> CostPayment.card(key, cardId));
+    }
+
+    /**
+     * Checks {@code permanentIds}, the permanents chosen at once for the cost of the activation waiting in
+     * {@link GameData#pendingActivation} (artifacts to exile, whose total mana value its targets are checked against,
+     * or any number to sacrifice), before the choice is cleared, so a rejected answer leaves the prompt standing.
+     */
+    public void validateActivatedAbilityCostPermanents(GameData gameData, Player player, List<UUID> permanentIds) {
+        if (permanentIds == null) {
+            throw new IllegalStateException("Invalid permanent selection");
+        }
+        PendingActivation pending = AbilityActivationPipeline.pendingActivationOf(gameData, player);
+        if (!(pending.request().source() instanceof ActivationSource.OnBattlefield onBattlefield)) {
+            return;
+        }
+        Permanent source = gameQueryService.findPermanentById(gameData, onBattlefield.permanentId());
+        if (source == null) {
+            throw new IllegalStateException("Source permanent no longer exists");
+        }
+        ActivatedAbility ability = resolveAbility(gameData, source, pending.request().abilityIndex());
+        CardEffect cost = costAt(ability.getEffects(), pending.costKey());
+        if (cost instanceof ExileArtifactsWithTotalManaValueCost exileArtifacts) {
+            validateExileArtifactsChoice(gameData, player.getId(), source, exileArtifacts, permanentIds);
+            targetLegalityService.validateActivatedAbilityTargetingAfterCostSelection(gameData, player.getId(),
+                    ability, ability.getEffects(), pending.request().targetId(), pending.request().targetZone(),
+                    source.getCard(), totalManaValueOfPermanents(gameData, permanentIds));
+        } else if (cost instanceof SacrificePermanentCost sacrifice) {
+            sacrificePermanentCostHandler().validate(
+                    activationCostContext(gameData, player.getId(), source.getCard(), source.getId()), sacrifice, 0,
+                    CostObjects.permanents(permanentIds));
+        }
+    }
+
+    /** Completes the activation waiting on the permanents chosen at once for one of its costs. */
+    public void answerActivatedAbilityCostPermanents(GameData gameData, Player player, List<UUID> permanentIds) {
+        abilityActivationPipeline.answerCost(gameData, player, key -> CostPayment.permanents(key, permanentIds));
+    }
+
     /**
      * Holds {@code request} in {@link GameData#pendingActivation}, waiting on the objects of its cost {@code key}, and
      * asks {@code playerId} for them with {@code interaction}; the answer makes the activation again with them.
@@ -6015,16 +5706,6 @@ public class AbilityActivationService {
                 || (cost instanceof CostEffect costEffect && costEffect.putsOpponentOwnedExiledCardIntoGraveyard())
                 || cost instanceof HandRevealCost
                 || cost instanceof RevealTwoCardsSharingColorCost;
-    }
-
-    /** Refuses a payment {@code request} names for anything but a cost of {@code effects} that takes cards from it. */
-    private static void requireCardCostPayments(ActivationRequest request, List<CardEffect> effects) {
-        for (CostPayment payment : request.costPayments()) {
-            CardEffect cost = costAt(effects, payment.key());
-            if (cost == null || !takesCardsFromRequest(cost)) {
-                throw new IllegalStateException("That ability has no cost " + payment.key());
-            }
-        }
     }
 
     /**
@@ -6133,12 +5814,6 @@ public class AbilityActivationService {
 
     private void recordAbilityActivationUse(GameData gameData, Permanent permanent, int abilityIndex,
                                             ActivatedAbility ability, int xValue) {
-        if (gameData.pendingAbilityActivation != null
-                && gameData.pendingAbilityActivation.forageSacrificeFood() != null
-                && permanent.getId().equals(gameData.pendingAbilityActivation.sourcePermanentId())) {
-            gameData.pendingAbilityActivation = null;
-        }
-
         UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
         activationLegality.recordUse(gameData, battlefieldSource(gameData, controllerId, permanent), ability,
                 abilityIndex);

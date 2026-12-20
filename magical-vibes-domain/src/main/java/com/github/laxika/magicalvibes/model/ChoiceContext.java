@@ -71,9 +71,11 @@ public sealed interface ChoiceContext {
         }
     }
 
-    /** Retains an activation while its controller chooses how to pay a forage cost. */
-    record ActivatedAbilityForageCostChoice(UUID playerId, PendingAbilityActivation activation)
-            implements ChoiceContext {}
+    /**
+     * How {@code playerId} forages to pay a cost of the activation {@code GameData.pendingActivation} holds: exile three
+     * cards from their graveyard or sacrifice a Food (CR 701.61a); the activation is made again with the side chosen.
+     */
+    record ActivatedAbilityForageCostChoice(UUID playerId) implements ChoiceContext {}
 
     /**
      * Which cost a cast an effect makes while it resolves through the hand's cast pipeline pays (CR 601.2b, 118.9a):
@@ -1896,44 +1898,14 @@ public sealed interface ChoiceContext {
     }
 
     /**
-     * The controller picks which kind of counter a "remove a counter from this permanent" activation
-     * cost spends when the source holds several kinds. Carries the suspended activation so it can be
-     * re-entered with the chosen kind. When the cost removes several counters ({@code required} above
-     * one) the kinds are picked one counter at a time and {@code chosenSoFar} holds the earlier picks.
+     * The kind of the next counter a cost of the activation {@code GameData.pendingActivation} holds removes, from
+     * {@code counterTypes}, when the permanent it removes counters from has several kinds: the activation is made
+     * again with the kind added to its {@code ActivationRequest#chosenCounterTypes()} (CR 601.2h via 602.2b).
      */
-    record SourceCounterCostTypeChoice(UUID sourcePermanentId, Integer abilityIndex, Integer xValue,
-                                       UUID targetId, Zone targetZone, List<UUID> targetIds,
-                                       Map<UUID, Integer> damageAssignments,
-                                       List<CounterType> counterTypes, int required,
-                                       List<CounterType> chosenSoFar) implements ChoiceContext {
+    record ActivationCounterKindChoice(List<CounterType> counterTypes) implements ChoiceContext {
 
-        public SourceCounterCostTypeChoice {
-            targetIds = targetIds != null ? List.copyOf(targetIds) : null;
-            damageAssignments = damageAssignments != null ? Map.copyOf(damageAssignments) : null;
+        public ActivationCounterKindChoice {
             counterTypes = List.copyOf(counterTypes);
-            chosenSoFar = List.copyOf(chosenSoFar);
-        }
-
-        public List<String> options() {
-            return counterTypes.stream().map(AdjustChosenCounterTypeChoice::counterLabel).toList();
-        }
-    }
-
-    /**
-     * The controller picks which kind of counter to remove from the permanent they chose to pay a
-     * "remove a counter from a creature you control" activation cost with. Carries the suspended
-     * permanent-choice context so payment can resume with the chosen kind. When the cost removes
-     * several counters from that permanent ({@code required} above one, Moxite Refinery's "remove X
-     * counters") the kinds are picked one counter at a time and {@code chosenSoFar} holds the earlier picks.
-     */
-    record ControlledCounterCostTypeChoice(PermanentChoiceContext.ActivatedAbilityCostChoice costChoice,
-                                           UUID chosenPermanentId,
-                                           List<CounterType> counterTypes, int required,
-                                           List<CounterType> chosenSoFar) implements ChoiceContext {
-
-        public ControlledCounterCostTypeChoice {
-            counterTypes = List.copyOf(counterTypes);
-            chosenSoFar = List.copyOf(chosenSoFar);
         }
 
         public List<String> options() {

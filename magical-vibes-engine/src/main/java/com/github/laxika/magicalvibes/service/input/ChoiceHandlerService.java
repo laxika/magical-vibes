@@ -343,16 +343,14 @@ public class ChoiceHandlerService {
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
             return;
         }
-        if (colorChoice.context() instanceof ChoiceContext.ActivatedAbilityForageCostChoice choice) {
+        if (colorChoice.context() instanceof ChoiceContext.ActivatedAbilityForageCostChoice) {
             if (!player.getId().equals(colorChoice.playerId())) {
                 throw new IllegalStateException("Not your turn to choose");
             }
             if (!colorChoice.keys().contains(colorName)) {
                 throw new IllegalArgumentException("Invalid forage payment choice");
             }
-            gameData.interaction.clearAwaitingInput();
-            abilityActivationService.completeForageCostChoice(gameData, player, choice,
-                    "Sacrifice a Food".equals(colorName));
+            abilityActivationService.handleForageCostChosen(gameData, player, "Sacrifice a Food".equals(colorName));
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.ResolvingSpellReplacementChoice choice) {
@@ -1117,18 +1115,11 @@ public class ChoiceHandlerService {
             handleMoveOneCounterChoice(gameData, colorName, ctx);
             return;
         }
-        if (colorChoice.context() instanceof ChoiceContext.SourceCounterCostTypeChoice ctx) {
+        if (colorChoice.context() instanceof ChoiceContext.ActivationCounterKindChoice ctx) {
             if (!player.getId().equals(colorChoice.playerId())) {
                 throw new IllegalStateException("Not your turn to choose");
             }
-            abilityActivationService.handleSourceCounterCostTypeChosen(gameData, player, ctx, colorName);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.ControlledCounterCostTypeChoice ctx) {
-            if (!player.getId().equals(colorChoice.playerId())) {
-                throw new IllegalStateException("Not your turn to choose");
-            }
-            abilityActivationService.handleControlledCounterCostTypeChosen(gameData, player, ctx, colorName);
+            abilityActivationService.handleCounterCostKindChosen(gameData, player, ctx, colorName);
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.TriggeredModalChoice ctx) {

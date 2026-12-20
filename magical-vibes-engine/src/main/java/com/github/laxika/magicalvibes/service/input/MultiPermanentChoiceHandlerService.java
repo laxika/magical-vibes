@@ -497,13 +497,8 @@ public class MultiPermanentChoiceHandlerService {
                 && permanentIds.isEmpty()) {
             throw new IllegalStateException("A creature target is required after accepting the sacrifice");
         }
-        if (context instanceof MultiPermanentChoiceContext.ActivatedAbilityExileArtifactsCost exileArtifactsContext) {
-            abilityActivationService.validateActivatedAbilityExileArtifactsChoice(
-                    gameData, exileArtifactsContext, permanentIds);
-        }
-        if (context instanceof MultiPermanentChoiceContext.ActivatedAbilitySacrificeAnyNumberCost sacrificeContext) {
-            abilityActivationService.validateActivatedAbilitySacrificeAnyNumberChoice(
-                    gameData, sacrificeContext, permanentIds);
+        if (context instanceof MultiPermanentChoiceContext.ActivatedAbilityCostPermanents) {
+            abilityActivationService.validateActivatedAbilityCostPermanents(gameData, player, permanentIds);
         }
         if (context instanceof MultiPermanentChoiceContext.CastStepCosts costs
                 && permanentIds.size() < costs.minimum()) {
@@ -555,9 +550,8 @@ public class MultiPermanentChoiceHandlerService {
 
         gameData.interaction.clearAwaitingInput();
 
-        if (context instanceof MultiPermanentChoiceContext.ActivatedAbilityExileArtifactsCost exileArtifactsContext) {
-            abilityActivationService.completeActivatedAbilityExileArtifactsCostChoice(
-                    gameData, player, exileArtifactsContext, permanentIds);
+        if (context instanceof MultiPermanentChoiceContext.ActivatedAbilityCostPermanents) {
+            abilityActivationService.answerActivatedAbilityCostPermanents(gameData, player, permanentIds);
         } else if (context instanceof MultiPermanentChoiceContext.ChoosePlayersAsEnter ctx) {
             battlefieldHandler.handleChoosePlayersAsEnter(gameData, permanentIds, ctx.pending());
         } else if (context instanceof MultiPermanentChoiceContext.EtbPlayerTargetGroup ctx) {
@@ -569,9 +563,6 @@ public class MultiPermanentChoiceHandlerService {
         } else if (context instanceof MultiPermanentChoiceContext.CamouflagePileChoice ctx) {
             turnProgressionService.handleCombatResult(
                     combatBlockService.completeCamouflagePileChoice(gameData, ctx, permanentIds), gameData);
-        } else if (context instanceof MultiPermanentChoiceContext.ActivatedAbilitySacrificeAnyNumberCost sacrificeContext) {
-            abilityActivationService.completeActivatedAbilitySacrificeAnyNumberCostChoice(
-                    gameData, player, sacrificeContext, permanentIds);
         } else if (context instanceof MultiPermanentChoiceContext.DealDamageToDamagedPlayerControls ctx) {
             handleDealDamageToDamagedPlayerControls(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.UntapChosenPermanent ctx) {

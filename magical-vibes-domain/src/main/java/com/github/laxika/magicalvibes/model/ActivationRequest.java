@@ -36,13 +36,17 @@ import java.util.UUID;
  * under {@link CostKey.Group#ABILITY}, those a permanent imposes under {@link CostKey.Group#IMPOSED}.
  * {@code chosenCounterTypes} are the kinds of counter a cost removing counters of any kind removes, one per counter, as
  * far as they are chosen: an activation stopped to ask for the next kind is made again with it added (CR 601.2h).
+ * {@code closedCosts} are the costs paid with any number of permanents chosen one at a time beyond what they need
+ * whose payer chose to add no more: crew's or saddle's "tap any number of other untapped creatures you control with
+ * total power N or greater" (CR 702.122a, 702.171a), once the creatures named have that power.
  * {@code paymentIntent} is what a mana ability is activated to pay for ({@link ManaPaymentIntent}), advisory only and
  * {@code null} when unknown.
  */
 public record ActivationRequest(ActivationSource source, int abilityIndex, Integer xValue, UUID targetId,
                                 Zone targetZone, List<UUID> targetIds, Map<UUID, Integer> damageAssignments,
                                 boolean opponentTargetChosen, List<CostPayment> costPayments,
-                                List<CounterType> chosenCounterTypes, ManaPaymentIntent paymentIntent) {
+                                List<CounterType> chosenCounterTypes, List<CostKey> closedCosts,
+                                ManaPaymentIntent paymentIntent) {
 
     public ActivationRequest {
         Objects.requireNonNull(source, "source");
@@ -51,6 +55,7 @@ public record ActivationRequest(ActivationSource source, int abilityIndex, Integ
                 : Collections.unmodifiableMap(new LinkedHashMap<>(damageAssignments));
         costPayments = CostPayment.normalize(costPayments);
         chosenCounterTypes = copyOrEmpty(chosenCounterTypes);
+        closedCosts = copyOrEmpty(closedCosts);
     }
 
     /** A request to activate an ability of {@code source}. */
@@ -83,6 +88,11 @@ public record ActivationRequest(ActivationSource source, int abilityIndex, Integ
         return CostPayment.find(costPayments, key) != null;
     }
 
+    /** Whether the payer of the cost {@code key} chose to add no more objects to it ({@code closedCosts}). */
+    public boolean closes(CostKey key) {
+        return closedCosts.contains(key);
+    }
+
     private static <T> List<T> copyOrEmpty(List<T> list) {
         return list == null || list.isEmpty() ? List.of() : Collections.unmodifiableList(new ArrayList<>(list));
     }
@@ -102,6 +112,7 @@ public record ActivationRequest(ActivationSource source, int abilityIndex, Integ
         private boolean opponentTargetChosen;
         private List<CostPayment> costPayments = List.of();
         private List<CounterType> chosenCounterTypes = List.of();
+        private List<CostKey> closedCosts = List.of();
         private ManaPaymentIntent paymentIntent;
 
         private Builder(ActivationSource source) {
@@ -119,6 +130,7 @@ public record ActivationRequest(ActivationSource source, int abilityIndex, Integ
             opponentTargetChosen = request.opponentTargetChosen;
             costPayments = request.costPayments;
             chosenCounterTypes = request.chosenCounterTypes;
+            closedCosts = request.closedCosts;
             paymentIntent = request.paymentIntent;
         }
 
@@ -190,6 +202,16 @@ public record ActivationRequest(ActivationSource source, int abilityIndex, Integ
             return this;
         }
 
+        /** Records that the payer of the cost {@code key} chose to add no more objects to it. */
+        public Builder close(CostKey key) {
+            if (!closedCosts.contains(key)) {
+                List<CostKey> closed = new ArrayList<>(closedCosts);
+                closed.add(key);
+                this.closedCosts = closed;
+            }
+            return this;
+        }
+
         public Builder paymentIntent(ManaPaymentIntent paymentIntent) {
             this.paymentIntent = paymentIntent;
             return this;
@@ -197,7 +219,8 @@ public record ActivationRequest(ActivationSource source, int abilityIndex, Integ
 
         public ActivationRequest build() {
             return new ActivationRequest(source, abilityIndex, xValue, targetId, targetZone, targetIds,
-                    damageAssignments, opponentTargetChosen, costPayments, chosenCounterTypes, paymentIntent);
+                    damageAssignments, opponentTargetChosen, costPayments, chosenCounterTypes, closedCosts,
+                    paymentIntent);
         }
     }
 }

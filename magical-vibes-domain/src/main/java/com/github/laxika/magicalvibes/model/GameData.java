@@ -994,18 +994,6 @@ public class GameData {
      * {@link #pendingETBDamageAssignments}.
      */
     public UUID pendingDividedDamageTargetId;
-    public PendingAbilityCounterCostActivation pendingAbilityCounterCostActivation;
-    /**
-     * The counter kind the controller picked for a "remove a counter" activation cost, set only while
-     * the suspended activation is re-entered after that choice and cleared once the cost is paid.
-     */
-    public CounterType chosenCostCounterType;
-    /**
-     * The counter kinds the controller picked, one per counter, for a "remove N counters from this
-     * permanent" activation cost with N above one. Set only while the suspended activation is
-     * re-entered after those choices and cleared once the cost is paid.
-     */
-    public List<CounterType> chosenCostCounterTypes;
     /**
      * Generic cost reduction left over after the cast spell's own mana cost was paid (its generic
      * part cannot go below zero). The kicker or offspring payment made next applies it to its own
@@ -1115,10 +1103,10 @@ public class GameData {
     /** Progress state for Forgotten Lore and Shrouded Lore's repeating graveyard-choice flow. */
     public final ForgottenLoreState forgottenLore = new ForgottenLoreState();
 
-    public PendingAbilityActivation pendingAbilityActivation;
     /**
-     * An activation from a zone other than the battlefield stopped to ask its player which objects pay one of its
-     * costs (a card in a graveyard: Haunted Dead's discards, Salvage Titan's exiled cards); {@code null} when none is.
+     * An activation stopped to ask its player which objects pay one of its costs, or an X, kind of counter or side of
+     * an "[A] or [B]" cost they announce (Haunted Dead's discards, Birthing Pod's sacrifice, crew's creatures); {@code
+     * null} when none is.
      */
     public PendingActivation pendingActivation;
     /** Players whose draw redirect (Plagiarize) has already been applied to the draw being resolved (CR 614.5). */
@@ -10028,9 +10016,6 @@ public class GameData {
                 : (this.resolvedMayTargetingEntry != null ? new StackEntry(this.resolvedMayTargetingEntry) : null);
         copy.chosenXValue = this.chosenXValue;
         copy.pendingDividedDamageTargetId = this.pendingDividedDamageTargetId;
-        copy.pendingAbilityCounterCostActivation = this.pendingAbilityCounterCostActivation;
-        copy.chosenCostCounterType = this.chosenCostCounterType;
-        copy.chosenCostCounterTypes = this.chosenCostCounterTypes == null ? null : List.copyOf(this.chosenCostCounterTypes);
         copy.unusedSpellCostReduction = this.unusedSpellCostReduction;
         copy.chosenSpellSubtype = this.chosenSpellSubtype;
         copy.chosenSpellColor = this.chosenSpellColor;
@@ -10131,7 +10116,6 @@ public class GameData {
         copy.forgottenLore.lastChosenCardId = this.forgottenLore.lastChosenCardId;
         copy.forgottenLore.pendingChosenCardId = this.forgottenLore.pendingChosenCardId;
         copy.forgottenLore.chosenMode = this.forgottenLore.chosenMode;
-        copy.pendingAbilityActivation = this.pendingAbilityActivation; // immutable record
         copy.pendingActivation = this.pendingActivation; // immutable record
         copy.endTurnRequested = this.endTurnRequested;
         copy.restartTurnRequested = this.restartTurnRequested;

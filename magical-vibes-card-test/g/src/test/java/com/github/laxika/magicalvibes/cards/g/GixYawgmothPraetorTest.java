@@ -154,7 +154,7 @@ class GixYawgmothPraetorTest extends BaseCardTest {
         harness.activateAbility(player1, 0, 0, 0, player2.getId());
 
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
-        assertThat(gd.pendingAbilityActivation).isNull();
+        assertThat(gd.pendingActivation).isNull();
         assertThat(gd.stack).hasSize(1);
 
         harness.passBothPriorities();

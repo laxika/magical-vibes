@@ -62,32 +62,11 @@ public sealed interface MultiPermanentChoiceContext {
     record EtbGraveyardCardTargetGroup(PermanentChoiceContext.ETBTokenMultiTargetTrigger pending)
             implements MultiPermanentChoiceContext {}
 
-    /** The activating player chooses one or more other artifacts to exile as an ability cost. */
-    record ActivatedAbilityExileArtifactsCost(UUID playerId, UUID sourcePermanentId, int abilityIndex,
-                                               int xValue, UUID targetId, Zone targetZone,
-                                               List<UUID> targetIds, Map<UUID, Integer> damageAssignments,
-                                               ActivatedAbility ability, Permanent sourcePermanentSnapshot)
-            implements MultiPermanentChoiceContext {
-
-        public ActivatedAbilityExileArtifactsCost {
-            targetIds = targetIds == null ? List.of() : List.copyOf(targetIds);
-            damageAssignments = damageAssignments == null ? Map.of() : Map.copyOf(damageAssignments);
-        }
-    }
-
-    /** The activating player chooses any number of permanents to sacrifice as an ability cost. */
-    record ActivatedAbilitySacrificeAnyNumberCost(UUID playerId, UUID sourcePermanentId, int abilityIndex,
-                                                   int xValue, UUID targetId, Zone targetZone,
-                                                   List<UUID> targetIds, Map<UUID, Integer> damageAssignments,
-                                                   ActivatedAbility ability, Permanent sourcePermanentSnapshot,
-                                                   SacrificePermanentCost cost)
-            implements MultiPermanentChoiceContext {
-
-        public ActivatedAbilitySacrificeAnyNumberCost {
-            targetIds = targetIds == null ? List.of() : List.copyOf(targetIds);
-            damageAssignments = damageAssignments == null ? Map.of() : Map.copyOf(damageAssignments);
-        }
-    }
+    /**
+     * The permanents {@code playerId} chooses together to pay a cost of the activation {@code GameData.pendingActivation}
+     * holds (other artifacts to exile, any number of permanents to sacrifice); the activation is made again with them.
+     */
+    record ActivatedAbilityCostPermanents(UUID playerId) implements MultiPermanentChoiceContext {}
 
     /** A Saga chapter's targets for its counters; {@code triggerRecord} is the entry the stack door parked. */
     record SagaChapterCounterDistribution(Card sourceCard, UUID controllerId, List<CardEffect> effects,

@@ -50,7 +50,6 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.GameOutcomeService;
 import com.github.laxika.magicalvibes.service.WarpWorldService;
-import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.battlefield.AsEntersPlayerChoiceSupport;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
@@ -147,8 +146,6 @@ public class PermanentChoiceBattlefieldHandlerService {
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.trigger.pipeline.AttachmentTriggers attachmentTriggers;
-
-    private final AbilityActivationService abilityActivationService;
 
     private final PermanentRemovalService permanentRemovalService;
 
@@ -629,10 +626,6 @@ public class PermanentChoiceBattlefieldHandlerService {
         }
 
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleActivatedAbilityCostChoice(GameData gameData, Player player, UUID permanentId, PermanentChoiceContext.ActivatedAbilityCostChoice costChoice) {
-        abilityActivationService.completeActivatedAbilityCostChoice(gameData, player, costChoice, permanentId);
     }
 
     public void handleRecordChosenPermanents(GameData gameData, UUID permanentId,

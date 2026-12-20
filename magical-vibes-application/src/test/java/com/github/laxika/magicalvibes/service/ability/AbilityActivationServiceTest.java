@@ -1347,9 +1347,11 @@ class AbilityActivationServiceTest {
 
             verify(interactionHandlerRegistry).begin(eq(gameData), argThat(interaction ->
                     interaction instanceof PendingInteraction.ColorChoice choice
-                            && choice.context() instanceof com.github.laxika.magicalvibes.model.ChoiceContext.SourceCounterCostTypeChoice kinds
+                            && choice.context() instanceof com.github.laxika.magicalvibes.model.ChoiceContext.ActivationCounterKindChoice kinds
                             && kinds.counterTypes().containsAll(List.of(CounterType.PLUS_ONE_PLUS_ONE, CounterType.CHARGE))
                             && kinds.counterTypes().size() == 2));
+            assertThat(gameData.pendingActivation).isNotNull();
+            assertThat(gameData.pendingActivation.request().chosenCounterTypes()).isEmpty();
             assertThat(perm.getCounterCount(CounterType.CHARGE)).isEqualTo(1);
             assertThat(perm.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         }
@@ -1379,9 +1381,10 @@ class AbilityActivationServiceTest {
 
             verify(interactionHandlerRegistry).begin(eq(gameData), argThat(interaction ->
                     interaction instanceof PendingInteraction.ColorChoice choice
-                            && choice.context() instanceof com.github.laxika.magicalvibes.model.ChoiceContext.ControlledCounterCostTypeChoice kinds
+                            && choice.context() instanceof com.github.laxika.magicalvibes.model.ChoiceContext.ActivationCounterKindChoice kinds
                             && java.util.Set.copyOf(kinds.counterTypes()).equals(java.util.Set.of(CounterType.PLUS_ONE_PLUS_ONE, CounterType.KI))
-                            && kinds.required() == 2 && kinds.chosenSoFar().isEmpty()));
+                            && choice.prompt().renderPublic().contains("1 of 2")));
+            assertThat(gameData.pendingActivation).isNotNull();
             assertThat(perm.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
             assertThat(perm.getCounterCount(CounterType.KI)).isEqualTo(1);
         }

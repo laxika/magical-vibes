@@ -7,7 +7,10 @@ import com.github.laxika.magicalvibes.cards.s.SalvationColossus;
 import com.github.laxika.magicalvibes.cards.s.SuppressionField;
 import com.github.laxika.magicalvibes.cards.z.ZirdaTheDawnwaker;
 import com.github.laxika.magicalvibes.model.AbilityZones;
+import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
+import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.ActivationSource;
@@ -703,6 +706,124 @@ class ActivationAcrossZonesTest extends BaseCardTest {
             assertThat(gd.interaction.isAwaitingInput()).isFalse();
             assertThat(gd.playerHands.get(player1.getId())).containsExactly(kept);
             assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(discarded);
+            assertThat(gd.stack).hasSize(1);
+        }
+
+        /** An artifact with "{1}, Sacrifice a creature: You gain 1 life." */
+        private Card sacrificeOutlet() {
+            Card card = new Card();
+            card.setName("Test Sacrifice Outlet");
+            card.setType(CardType.ARTIFACT);
+            card.setManaCost("{1}");
+            card.addActivatedAbility(new ActivatedAbility(false, "{1}",
+                    List.of(SacrificePermanentCost.creature(), new GainLifeEffect(1)),
+                    "{1}, Sacrifice a creature: You gain 1 life."));
+            return card;
+        }
+
+        @Test
+        @DisplayName("A permanent's sacrifice is chosen before its mana is paid, and paid with the creature chosen")
+        void sacrificeChosenBeforeManaIsPaid() {
+            Permanent source = harness.addToBattlefieldAndReturn(player1, sacrificeOutlet());
+            Permanent kept = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent sacrificed = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+            gs.activate(gd, player1, ActivationRequest.from(new ActivationSource.OnBattlefield(source.getId())).build());
+
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
+            assertThat(gd.pendingActivation).isNotNull();
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+
+            harness.handlePermanentChosen(player1, sacrificed.getId());
+
+            assertThat(gd.pendingActivation).isNull();
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+            assertThat(gd.playerBattlefields.get(player1.getId())).contains(kept).doesNotContain(sacrificed);
+            assertThat(gd.stack).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("A permanent's sacrifice the request names is paid with that creature, without a prompt")
+        void namedSacrificePaidWithoutPrompt() {
+            Permanent source = harness.addToBattlefieldAndReturn(player1, sacrificeOutlet());
+            Permanent kept = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent sacrificed = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+            gs.activate(gd, player1, ActivationRequest.from(new ActivationSource.OnBattlefield(source.getId()))
+                    .pay(CostPayment.permanent(CostKey.ability(0), sacrificed.getId()))
+                    .build());
+
+            assertThat(gd.interaction.isAwaitingInput()).isFalse();
+            assertThat(gd.playerBattlefields.get(player1.getId())).contains(kept).doesNotContain(sacrificed);
+            assertThat(gd.stack).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("A refused sacrifice choice leaves the creatures and the mana where they were")
+        void sacrificeOfUncontrolledCreatureRefused() {
+            Permanent source = harness.addToBattlefieldAndReturn(player1, sacrificeOutlet());
+            harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent opponents = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+            assertThatThrownBy(() -> gs.activate(gd, player1,
+                    ActivationRequest.from(new ActivationSource.OnBattlefield(source.getId()))
+                            .pay(CostPayment.permanent(CostKey.ability(0), opponents.getId()))
+                            .build()))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThat(gd.playerBattlefields.get(player2.getId())).contains(opponents);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+            assertThat(gd.stack).isEmpty();
+        }
+
+        @Test
+        @DisplayName("The kind of counter the request names for a counter cost is removed without a prompt")
+        void namedCounterKindRemovedWithoutPrompt() {
+            Card card = new Card();
+            card.setName("Test Counter Artifact");
+            card.setType(CardType.ARTIFACT);
+            card.setManaCost("{0}");
+            card.addActivatedAbility(new ActivatedAbility(false, null,
+                    List.of(new RemoveCounterFromSourceCost(), new GainLifeEffect(1)),
+                    "Remove a counter from this artifact: You gain 1 life."));
+            Permanent source = harness.addToBattlefieldAndReturn(player1, card);
+            source.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+            source.setCounterCount(CounterType.CHARGE, 1);
+
+            gs.activate(gd, player1, ActivationRequest.from(new ActivationSource.OnBattlefield(source.getId()))
+                    .chosenCounterTypes(List.of(CounterType.CHARGE))
+                    .build());
+
+            assertThat(gd.interaction.isAwaitingInput()).isFalse();
+            assertThat(source.getCounterCount(CounterType.CHARGE)).isZero();
+            assertThat(source.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
+            assertThat(gd.stack).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("A counter cost asks for the kind of counter, and removes the kind answered")
+        void counterKindAskedThenRemoved() {
+            Card card = new Card();
+            card.setName("Test Counter Artifact");
+            card.setType(CardType.ARTIFACT);
+            card.setManaCost("{0}");
+            card.addActivatedAbility(new ActivatedAbility(false, null,
+                    List.of(new RemoveCounterFromSourceCost(), new GainLifeEffect(1)),
+                    "Remove a counter from this artifact: You gain 1 life."));
+            Permanent source = harness.addToBattlefieldAndReturn(player1, card);
+            source.setCounterCount(CounterType.PLUS_ONE_PLUS_ONE, 2);
+            source.setCounterCount(CounterType.CHARGE, 1);
+
+            gs.activate(gd, player1, ActivationRequest.from(new ActivationSource.OnBattlefield(source.getId())).build());
+
+            PendingInteraction.ColorChoice choice = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+            assertThat(choice).isNotNull();
+            harness.handleListChoice(player1, ChoiceContext.AdjustChosenCounterTypeChoice.counterLabel(CounterType.PLUS_ONE_PLUS_ONE));
+
+            assertThat(source.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(1);
+            assertThat(source.getCounterCount(CounterType.CHARGE)).isEqualTo(1);
             assertThat(gd.stack).hasSize(1);
         }
 

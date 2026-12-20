@@ -53,6 +53,7 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
 
 /**
  * Activates an activated ability from an {@link ActivationRequest}, in the order of CR 602.2: the ability is announced
@@ -371,6 +372,26 @@ public class AbilityActivationPipeline {
         PendingActivation pending = pendingActivationOf(gameData, player);
         gameData.interaction.clearAwaitingInput();
         continueWith(gameData, player, pending, payment.apply(pending.costKey()));
+    }
+
+    /**
+     * Completes the activation {@link GameData#pendingActivation} holds with what {@code answer} adds to its request
+     * (an X, a kind of counter, the side of an "[A] or [B]" cost), chosen by the answering player, and makes it again.
+     */
+    public void answer(GameData gameData, Player player, UnaryOperator<ActivationRequest.Builder> answer) {
+        PendingActivation pending = pendingActivationOf(gameData, player);
+        gameData.interaction.clearAwaitingInput();
+        gameData.pendingActivation = null;
+        activate(gameData, player, answer.apply(pending.request().toBuilder()).build());
+    }
+
+    /**
+     * Completes the activation {@link GameData#pendingActivation} holds with its payer choosing no more permanents for
+     * the cost it waits on, whose permanents chosen so far pay it (crew, CR 702.122a), and makes it again.
+     */
+    public void closeCost(GameData gameData, Player player) {
+        PendingActivation pending = pendingActivationOf(gameData, player);
+        answer(gameData, player, builder -> builder.close(pending.costKey()));
     }
 
     /**
