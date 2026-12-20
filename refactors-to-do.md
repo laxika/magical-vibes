@@ -1079,6 +1079,18 @@ Also known from entry 76's survey:
 - A permanent spell calls `finishSpellCast` without `castModalBackFace`, so a modal double-faced card's back-face
   permanent's cast triggers see its front face.
 
+`SpellCastingService.stampCast` (refactors entry 76i) stamps both kinds of spell, with `cast.permanentSpell()` guards
+that cite this entry:
+- Only a permanent spell is stamped with sneak (enters tapped, attacked target), warp, web-slinging, evoke (with prowl
+  and spectacle inside the evoke condition), the alternative cost's kind and the cleanup-sacrifice flash flag. Sneak
+  instants (TMT techniques), a web-slinging instant (OM1 Spider-Sense) and an evoke instant (YECL Aquatic Subtlety)
+  exist.
+- Only an instant or sorcery is stamped with the controller its first target fixes (`CONTROLLED_BY_FIRST_TARGET`),
+  `castWithAdventure` and the power of what it beheld. It records an alternative cost only when one was paid, with
+  prowl and spectacle outside the evoke condition.
+- A permanent spell's physical card falls back to the printed card in hand. It records every back face as cast
+  transformed, a modal one's too. Its convoking creatures are stamped last, an instant's or sorcery's first.
+
 **Why it matters.** Every one of these lets the same cost behave differently depending on the spell's type, and the
 two rules bugs in splice and X are reachable by implemented cards.
 

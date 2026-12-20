@@ -3260,26 +3260,23 @@ public class SpellCastingService {
      * from ({@link #castOrigin}), the cost reduction it sacrifices or removes counters for
      * ({@link #costReductionChoice}), the alternative cost it pays ({@link #chooseAlternativeCost}), the face it is
      * cast as ({@link #chooseCastFace}), whether it can be cast ({@link #checkPlayable}) and the card it puts on the
-     * stack ({@link #prepareSpell}).
+     * stack ({@link #prepareSpell}). Then come its modes and additional costs ({@link #chooseModesAndAdditionalCosts}),
+     * its targets ({@link #shapeTargets}, {@link #checkTargetLegality}), its total cost ({@link #checkTotalCost}) and
+     * the payment ({@link #assist}, {@link #prepay}, {@link #payTotalCost}); a land is played instead
+     * ({@link #playLand}). The spell's stack entry ({@link #permanentStackEntry}, {@link #instantOrSorceryStackEntry})
+     * gets what the cast chose and paid ({@link #stampCast}) and the spell becomes cast (CR 601.2i).
      */
     private void playCardInternalImpl(CastContext ctx) {
         GameData gameData = ctx.gameData();
         Player player = ctx.player();
         Integer xValue = ctx.xValue();
         UUID targetId = ctx.targetId();
-        Map<UUID, Integer> damageAssignments = ctx.damageAssignments();
         List<UUID> targetIds = ctx.targetIds();
         List<UUID> convokeCreatureIds = ctx.convokeCreatureIds();
-        boolean kicked = ctx.kicked();
         List<Integer> discardHandCardIndices = ctx.additional().handCards();
         List<Integer> spliceHandCardIndices = ctx.spliceHandCardIndices();
         List<UUID> additionalCostSacrificePermanentIds = ctx.additional().permanents();
         List<String> repeatedAdditionalCosts = ctx.repeatedAdditionalCosts();
-        boolean buyback = ctx.buyback();
-        boolean overloaded = ctx.overloaded();
-        CardSubtype beholdChosenSubtype = ctx.beholdChosenSubtype();
-        CardSubtype chosenCreatureType = ctx.chosenCreatureType();
-        boolean adventure = ctx.adventure();
         boolean giftPromised = ctx.giftPromised();
         int effectiveXValue = xValue != null ? xValue : 0;
         if (repeatedAdditionalCosts == null) repeatedAdditionalCosts = List.of();
@@ -3297,27 +3294,14 @@ public class SpellCastingService {
         if (discardHandCardIndices == null) discardHandCardIndices = List.of();
         CastOrigin origin = castOrigin(ctx);
         UUID playerId = player.getId();
-        Zone castSourceZone = origin.castSourceZone();
-        Card physicalSourceCard = origin.physicalSourceCard();
-        Card printedHandCard = origin.printedHandCard();
 
         CostReductionChoice costReduction = costReductionChoice(ctx, origin, additionalCostSacrificePermanentIds,
                 effectiveXValue);
 
         AlternativeCostChoice alternative = chooseAlternativeCost(ctx, origin, effectiveXValue);
-        HandAlternativeCost chosenAlternativeCost = alternative.chosenAlternativeCost();
-        boolean payingUnprintedAlternativeCost = alternative.payingUnprintedAlternativeCost();
-        boolean usingBestowCost = alternative.usingBestowCost();
-        boolean usingGrantedBlitz = alternative.usingGrantedBlitz();
-        boolean usingCollectEvidenceAlternativeCost = alternative.usingCollectEvidenceAlternativeCost();
-        boolean usingAlternateCost = alternative.usingAlternateCost();
-        boolean paysOwnResolutionAlternativeCost = alternative.paysOwnResolutionAlternativeCost();
-        boolean grantedAlternativeCostPaid = alternative.grantedAlternativeCostPaid();
         String chosenBattlefieldAlternativeManaCost = null;
 
         CastFaceChoice face = chooseCastFace(ctx, origin, alternative, effectiveXValue, targetIds);
-        Card physicalHandCard = face.physicalHandCard();
-        Map<UUID, Long> graveyardCandidatesBeforeCosts = face.graveyardCandidatesBeforeCosts();
         boolean castingFaceDown = face.castingFaceDown();
         SourceCastUse sourceUse = face.sourceUse();
         boolean sourceFreePlay = face.sourceFreePlay();
@@ -3329,61 +3313,25 @@ public class SpellCastingService {
 
         PreparedSpell prepared = prepareSpell(ctx, origin, alternative, face, effectiveXValue, targetIds,
                 spliceHandCardIndices);
-        Card bestowOriginalCard = prepared.bestowOriginalCard();
         final Card card = prepared.card();
-        AlternateHandCast alternateHandCast = prepared.alternateHandCast();
-        final AlternativeCostKind alternativeCostKind = prepared.alternativeCostKind();
         effectiveXValue = prepared.effectiveXValue();
         SpellChoices choices = chooseModesAndAdditionalCosts(ctx, origin, alternative, face, prepared, effectiveXValue,
                 targetIds, repeatedAdditionalCosts);
-        List<CardEffect> filteredSpellEffects = choices.filteredSpellEffects();
-        AdditionalSpellCostService.ExtractedCosts additionalCosts = choices.additionalCosts();
-        repeatedAdditionalCosts = choices.repeatedAdditionalCosts();
-        boolean wasModal = choices.wasModal();
         targetIds = choices.targetIds();
         boolean castModalBackFace = choices.castModalBackFace();
-        effectiveXValue = choices.effectiveXValue();
 
         CastTargets targets = new CastTargets(targetId, targetIds);
         shapeTargets(ctx, prepared, choices, targets);
         targetId = targets.targetId;
-        targetIds = targets.targetIds;
-        List<Integer> variableMixedTargetGroupSizes = targets.variableMixedTargetGroupSizes;
-        List<CardEffect> targetingSpellEffects = targets.targetingSpellEffects;
-        boolean unwrappedNeedsSpellTarget = targets.unwrappedNeedsSpellTarget;
-        boolean unwrappedNeedsTarget = targets.unwrappedNeedsTarget;
-        boolean allSpellTargetsAlsoAllowPermanents = targets.allSpellTargetsAlsoAllowPermanents;
-        boolean multipleSpellTargets = targets.multipleSpellTargets;
-        boolean firstDeclaredGroupTargetsSpell = targets.firstDeclaredGroupTargetsSpell;
-        boolean variableMixedTargetGroups = targets.variableMixedTargetGroups;
-        boolean targetingSpellOnStack = targets.targetingSpellOnStack;
 
         TotalCost totalCost = checkTotalCost(ctx, origin, alternative, face, prepared, choices, targets, castTargetIds,
                 chosenBattlefieldAlternativeManaCost);
-        UUID sneakAttackTargetId = totalCost.sneakAttackTargetId();
-        boolean usingWarpAlternativeCost = totalCost.usingWarpAlternativeCost();
 
         checkTargetLegality(ctx, origin, face, prepared, choices, targets);
-        targetIds = targets.targetIds;
-        boolean hasBoundGraveyardTargetGroup = targets.hasBoundGraveyardTargetGroup;
-        boolean needsSingleGraveyardTargeting = targets.needsSingleGraveyardTargeting;
-        boolean needsGraveyardEffectTargeting = targets.needsGraveyardEffectTargeting;
-        boolean needsHandTargeting = targets.needsHandTargeting;
-        boolean needsGraveyardOrExileTargeting = targets.needsGraveyardOrExileTargeting;
-        Zone graveyardOrExileTargetZone = targets.graveyardOrExileTargetZone;
-        boolean needsExileTargeting = targets.needsExileTargeting;
-        boolean targetIsExiledCard = targets.targetIsExiledCard;
-        boolean hasGraveyardTargetInTargetIds = targets.hasGraveyardTargetInTargetIds;
-        boolean targetIsGraveyardCard = targets.targetIsGraveyardCard;
-        List<Integer> modalTargetGroupSizes = targets.modalTargetGroupSizes;
-        ReturnTargetCardsFromGraveyardToBattlefieldEffect returnToBattlefieldEffect = targets.returnToBattlefieldEffect;
-        List<UUID> graveyardIdsBeforeCosts = targets.graveyardIdsBeforeCosts;
 
         Assistance assistance = assist(ctx, alternative, prepared);
 
         Prepayment prepayment = prepay(ctx, origin, alternative, face, prepared, choices);
-        BuybackEffect buybackEffect = prepayment.buybackEffect();
-        AdditionalSpellCostService.CostSelection paymentCostSelection = prepayment.paymentCostSelection();
         Card castCharacteristics = prepayment.castCharacteristics();
 
         if (card.hasType(CardType.LAND) && !castingFaceDown) {
@@ -3399,174 +3347,15 @@ public class SpellCastingService {
             // onto the stack entry. Non-X permanents ignore the X payTotalCost pays with; modal casts
             // reuse the same wire field as mode index (snapshotted for ETB ChooseOne unwrap).
             UUID stackTarget = castCharacteristics.hasType(CardType.PLANESWALKER) ? null : targetId;
-            Card stackCard = castCharacteristics;
             StackEntryType permanentEntryType = castingFaceDown
                     ? StackEntryType.CREATURE_SPELL
                     : cardTypeToStackEntryType(castCharacteristics);
             CastPayment payment = payTotalCost(ctx, origin, costReduction, alternative, face, prepared,
                     choices, targets, totalCost, assistance, prepayment, castTargetIds, true);
-            int stackX = payment.xOnStack();
-            KickerEffect kickerEffect = payment.kickerEffect();
-            boolean waterbendCostPaid = payment.waterbendCostPaid();
-            AdditionalSpellCostService.ChosenCreatureOrWarpedCard chosenObject = payment.chosenObject();
-            int alternateCostSacrificedToughness = payment.alternateCostSacrificedToughness();
-            int phyrexianManaPaidWithLife = payment.phyrexianManaPaidWithLife();
-            Integer webSlingingReturnedCreatureManaValue = payment.webSlingingReturnedCreatureManaValue();
-            AdditionalCostPayment additionalCostPayment = payment.additionalCostPayment();
-            BeheldCardPayment beholdPayment = payment.beholdPayment();
-            StackEntry entry;
-            if (card.isAura() && needsHandTargeting) {
-                entry = new StackEntry(
-                        permanentEntryType, stackCard, playerId, castCharacteristics.getName(),
-                        List.of(), stackX, targetId, null, Map.of(), Zone.HAND, List.of(), List.of()
-                );
-            } else if (card.isAura() && (needsSingleGraveyardTargeting || needsGraveyardEffectTargeting)) {
-                // Reanimation Aura (e.g. Animate Dead): the target is a creature card in a graveyard.
-                // Mark the stack entry's target zone as GRAVEYARD so resolution reanimates the enchanted
-                // card and attaches the Aura to it (StackResolutionService.resolveEnchantmentSpell), and
-                // so on-resolution fizzle checks look in the graveyard rather than on the battlefield.
-                entry = new StackEntry(
-                        permanentEntryType, stackCard, playerId, castCharacteristics.getName(),
-                        List.of(), stackX, targetId, null, Map.of(), Zone.GRAVEYARD, List.of(), List.of()
-                );
-            } else if (!targetIds.isEmpty() && card.isAura()) {
-                // Aura with ETB targeting (e.g. New Horizons): first target is the aura attachment,
-                // remaining targets are for ETB effects
-                UUID auraTarget = targetIds.getFirst();
-                List<UUID> etbTargets = targetIds.size() > 1
-                        ? new ArrayList<>(targetIds.subList(1, targetIds.size())) : List.of();
-                entry = new StackEntry(
-                        permanentEntryType, stackCard, playerId, castCharacteristics.getName(),
-                        List.of(), stackX, auraTarget, null, Map.of(), null, List.of(), etbTargets
-                );
-            } else if (!targetIds.isEmpty()) {
-                // Multi-target creature (e.g. Burning Sun's Avatar ETB with multiple targets)
-                entry = new StackEntry(
-                        permanentEntryType, stackCard, playerId, castCharacteristics.getName(),
-                        List.of(), stackX, targetIds
-                );
-            } else {
-                entry = new StackEntry(
-                        permanentEntryType, stackCard, playerId, castCharacteristics.getName(),
-                        List.of(), stackX, stackTarget, null
-                );
-            }
-            // The physical card is the printed card in hand: a card cast as a static-effect copy returns
-            // to its owner's hand as printed when it leaves the battlefield.
-            entry.setPhysicalCard(printedHandCard != null ? printedHandCard : physicalSourceCard);
-            entry.setPhyrexianManaPaidWithLife(phyrexianManaPaidWithLife);
-            entry.setAlternateCost(usingAlternateCost || paysOwnResolutionAlternativeCost);
-            if (alternativeCostKind != null) {
-                entry.setAlternativeCost(alternativeCostKind);
-            }
-            entry.setGrantedAlternativeCost(grantedAlternativeCostPaid);
-            entry.setCastWithMutate(usingAlternateCost && alternateHandCast != null && alternateHandCast.mutate());
-            entry.setSacrificedToughness(alternateCostSacrificedToughness);
-            if (usingAlternateCost && !payingUnprintedAlternativeCost && isSneakAlternateCost(card)) {
-                entry.setEntersTapped(true);
-                entry.setAttackedTargetId(sneakAttackTargetId);
-            }
-            entry.setCastWithWarp(usingWarpAlternativeCost
-                    || (usingAlternateCost && !payingUnprintedAlternativeCost
-                    && card.getKeywords().contains(Keyword.WARP)));
-            entry.setWebSlingingReturnedCreatureManaValue(webSlingingReturnedCreatureManaValue);
-            if (sneakAttackTargetId != null) {
-                entry.setSneak(true);
-                entry.setEntersTapped(true);
-                entry.setAttackedTargetId(sneakAttackTargetId);
-            }
-            entry.setCastTransformed(castModalBackFace);
-            if (kicked && kickerEffect != null) {
-                entry.setKicked(true);
-            }
-            if (buyback && buybackEffect != null) {
-                entry.setBuyback(true);
-            }
-            if (castingFaceDown) {
-                entry.setCastFaceDown(true);
-                entry.setCastWithDisguise(physicalHandCard.hasKeyword(Keyword.DISGUISE));
-            }
-            // Evoke (CR 702.75): a permanent cast for its alternate (evoke) cost is flagged so its
-            // "when it enters, sacrifice it" ETB trigger fires. Harmless for non-evoke alternate
-            // casts (e.g. Demon of Death's Gate), which have no evoke sacrifice ETB effect.
-            if (usingAlternateCost && !usingBestowCost
-                    && !usingGrantedBlitz
-                    && (!payingUnprintedAlternativeCost || chosenAlternativeCost.evoke())
-                    && !usingCollectEvidenceAlternativeCost && card.getMorphCost() == null) {
-                entry.setEvoked(true);
-                // Prowl (CR 702.75): flag the entry so a creature's "if its prowl cost was paid" ETB
-                // trigger can gate on it. Only set for actual prowl alternate casts.
-                AlternateHandCast altHandCast = alternateHandCast;
-                if (altHandCast != null && !altHandCast.prowlDamageSubtypes().isEmpty()) {
-                    entry.setProwl(true);
-                }
-                if (altHandCast != null && altHandCast.spectacle()) {
-                    entry.setSpectacle(true);
-                }
-            }
-            if (usingBestowCost) {
-                entry.setBestowOriginalCard(bestowOriginalCard);
-            }
-            if (overloaded) {
-                entry.setOverloaded(true);
-            }
-            if (additionalCostPayment.tappedPermanentId() != null) {
-                entry.setChosenPermanentId(additionalCostPayment.tappedPermanentId());
-                // "The creature tapped to pay this spell's additional cost" is Subjects.paidAsCost().
-                entry.setChosenCostPermanentIds(additionalCostPayment.tappedPermanentIds());
-            }
-            entry.setDelvedCardIds(additionalCostPayment.delvedCardIds());
-            entry.setDelvedCards(delvedCardsOf(gameData, additionalCostPayment.delvedCardIds()));
-            stampSacrificedCostSnapshot(entry, additionalCostPayment);
-            if (additionalCostPayment.sacrificedCardId() != null) {
-                entry.setSacrificedCardId(additionalCostPayment.sacrificedCardId());
-            }
-            if (additionalCostPayment.sacrificedCardSnapshot() != null) {
-                entry.setSacrificedCard(additionalCostPayment.sacrificedCardSnapshot());
-            }
-            if (additionalCostPayment.exiledCostCardId() != null) {
-                entry.setExiledCostCardId(additionalCostPayment.exiledCostCardId());
-                entry.setExiledCostCardSnapshot(additionalCostPayment.exiledCostCardSnapshot());
-            }
-            entry.setPutCounterCostPaid(isPutCounterCostPaid(additionalCosts, paymentCostSelection));
-            entry.setCollectEvidenceCostPaid(
-                    isCollectEvidenceCostPaid(additionalCosts, paymentCostSelection));
-            entry.setBeholdCostPaid(isBeholdCostPaid(additionalCosts, paymentCostSelection));
-            entry.setRevealCardFromHandCostPaid(
-                    isRevealCardFromHandCostPaid(additionalCosts, paymentCostSelection));
-            stampRevealedPowerCostCard(gameData, entry);
-            stampKickerDiscardedCard(gameData, entry, kicked);
-            entry.setCasualtyCostPaid(additionalCostPayment.casualtyCostPaid());
-            entry.setWaterbendCostPaid(waterbendCostPaid);
-            entry.setTeamworkCostPaid(isTeamworkCostPaid(additionalCosts, paymentCostSelection));
-            if (!repeatedAdditionalCosts.isEmpty()) {
-                entry.setRepeatedAdditionalCosts(List.copyOf(repeatedAdditionalCosts));
-            }
-            if (wasModal) {
-                entry.setModalModeCount(choices.modalModeCount());
-            }
-            entry.setSourceZone(castSourceZone);
-            if (castSourceZone == Zone.HAND && (card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY))) {
-                bindPendingInstantSorceryReturnToHand(gameData, playerId, entry);
-            }
-            if (sourceUse != null) {
-                stampSourceCast(gameData, playerId, entry, card, sourceUse);
-            }
-            // Mirage flash clause: the permanent this becomes is sacrificed at the next cleanup step
-            // if the spell was cast any time a sorcery couldn't have been cast.
-            entry.setCastWhenSorceryCouldNotBeCast(
-                    castingPermissionService.isUsingCleanupSacrificeFlashPermission(
-                            gameData, playerId, card));
-            if (beholdPayment != null) {
-                entry.setBeheldCard(beholdPayment.card());
-                entry.setBeheldCardOwnerId(beholdPayment.ownerId());
-            }
-            stampChosenObject(entry, chosenObject);
-            entry.setBeholdChosenSubtype(beholdChosenSubtype);
-            entry.setChosenSubtype(chosenCreatureType);
-            entry.setConvokeCreatureIds(convokeCreatureIds);
-            rememberConvokeCreatureCards(gameData, entry, convokeCreatureIds);
-            entry.setGiftPromised(giftPromised);
+            StackEntry entry = permanentStackEntry(ctx, prepared, prepayment, targets, permanentEntryType,
+                    stackTarget, payment.xOnStack());
+            stampCast(gameData, entry, CastStamps.of(ctx, origin, alternative, face, prepared, choices,
+                    targets.targetIds, totalCost, prepayment, payment, true));
             gameData.stack.add(entry);
             gameData.stack.stream()
                     .filter(stackEntry -> stackEntry.isIdentifiedBy(card.getId()))
@@ -3580,460 +3369,24 @@ public class SpellCastingService {
             StackEntryType entryType = cardTypeToStackEntryType(castCharacteristics.getType());
             CastPayment payment = payTotalCost(ctx, origin, costReduction, alternative, face, prepared,
                     choices, targets, totalCost, assistance, prepayment, castTargetIds, false);
-            int resolvedXValue = payment.xOnStack();
-            KickerEffect kickerEffect = payment.kickerEffect();
-            boolean waterbendCostPaid = payment.waterbendCostPaid();
-            AdditionalSpellCostService.ChosenCreatureOrWarpedCard chosenObject = payment.chosenObject();
-            AdditionalCostPayment additionalCostPayment = payment.additionalCostPayment();
 
             // What this cast chose and paid, stamped onto its spell once it is on the stack: below, or by the answer to
-            // a graveyard target choice the cast stops for in the branches that follow, which then makes it cast.
-            HandCastStamps handCast = new HandCastStamps(card, playerId, player, targetIds, convokeCreatureIds,
-                    physicalSourceCard, adventure, kicked, kicked && kickerEffect != null,
-                    buyback && buybackEffect != null, additionalCostPayment, additionalCosts, paymentCostSelection,
-                    choices.beholdPowerSnapshot(), waterbendCostPaid, repeatedAdditionalCosts,
-                    choices.extraTargetCount(),
-                    usingAlternateCost || paysOwnResolutionAlternativeCost, grantedAlternativeCostPaid,
-                    alternateHandCast, overloaded,
-                    beholdChosenSubtype, chosenCreatureType, chosenObject, castSourceZone, wasModal,
-                    choices.modalModeCount(),
-                    giftPromised, castModalBackFace, sourceUse);
+            // a graveyard target choice the cast stops for in instantOrSorceryStackEntry, which then makes it cast.
+            CastStamps stamps = CastStamps.of(ctx, origin, alternative, face, prepared, choices, targets.targetIds,
+                    totalCost, prepayment, payment, false);
             gameData.graveyardTargetOperation.handCastCompletion =
-                    (castGame, spell) -> completeHandCastAfterGraveyardTargets(castGame, spell, handCast);
-            HandCastGraveyardTargets graveyardTargets = gameData.announcedHandCastGraveyardTargets != null
-                    ? new HandCastGraveyardTargets(spellWithChosenGraveyardTargets(
-                            gameData.announcedHandCastGraveyardTargets, entryType, card, playerId, resolvedXValue,
-                            effectiveXValue))
-                    : handCastGraveyardTargets(gameData, playerId, card, entryType, filteredSpellEffects, targetId,
-                            targetIds, resolvedXValue, kicked, kickerEffect, giftPromised, chosenCreatureType,
-                            unwrappedNeedsSpellTarget, targetingSpellOnStack, physicalSourceCard, adventure,
-                            repeatedAdditionalCosts, graveyardIdsBeforeCosts, graveyardCandidatesBeforeCosts,
-                            returnToBattlefieldEffect);
-            if (graveyardTargets != null && graveyardTargets.choiceBegun()) {
+                    (castGame, spell) -> completeHandCastAfterGraveyardTargets(castGame, spell, stamps);
+            StackEntry entry = instantOrSorceryStackEntry(ctx, origin, face, prepared, choices, targets, payment,
+                    entryType);
+            if (entry == null) {
                 return; // finishSpellCast handled in handleMultipleCardsChosen
             }
-            if (graveyardTargets != null) {
-                gameData.stack.add(graveyardTargets.spell());
-            } else if (kicked && damageAssignments != null && !damageAssignments.isEmpty()
-                    && findKickedDividedDamageEffect(filteredSpellEffects) != null) {
-                // Kicked spell with divided damage among any targets (e.g. Fight with Fire)
-                DealDividedDamageEffect dividedEffect = findKickedDividedDamageEffect(filteredSpellEffects);
-                int expectedTotal = ((Fixed) dividedEffect.totalDamage()).value();
-                int totalDamage = damageAssignments.values().stream().mapToInt(Integer::intValue).sum();
-                if (totalDamage != expectedTotal) {
-                    throw new IllegalStateException("Damage assignments must sum to " + expectedTotal);
-                }
-                // Each announced assignment target (CR 601.2d) has to be legal for the effect. The
-                // restriction is evaluated from what the effect declares rather than re-implemented,
-                // so this cast-time gate cannot drift from enumeration, and it is layer-aware
-                // (CR 613.1d): a planeswalker a type-replacing effect turned into a land is no
-                // longer an any target (CR 115.4).
-                PermanentPredicate assignmentRestriction =
-                        dividedEffect.targetSpec().targetPredicate().permanentRestriction().orElseThrow();
-                FilterContext assignmentContext = new FilterContext(gameData, card.getId(), playerId, null, null);
-                for (Map.Entry<UUID, Integer> assignment : damageAssignments.entrySet()) {
-                    UUID target = assignment.getKey();
-                    boolean isPlayer = gameData.playerIds.contains(target);
-                    if (!isPlayer) {
-                        Permanent perm = gameQueryService.findPermanentById(gameData, target);
-                        if (perm == null) {
-                            throw new IllegalStateException("Invalid target");
-                        }
-                        if (!predicateEvaluationService.matchesPermanentPredicate(
-                                perm, assignmentRestriction, assignmentContext)) {
-                            throw new IllegalStateException(
-                                    "Target must be a creature, planeswalker, battle, or player");
-                        }
-                        targetLegalityService.checkSpellPermanentTargetableReason(gameData, perm, card, playerId,
-                                List.of(dividedEffect), null)
-                                .ifPresent(reason -> { throw new GameActionException(reason); });
-                    }
-                    if (assignment.getValue() <= 0) {
-                        throw new IllegalStateException("Each damage assignment must be positive");
-                    }
-                }
-                gameData.stack.add(new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, resolvedXValue, null, damageAssignments
-                ));
-            } else if (findChosenCounterDistribution(filteredSpellEffects) != null) {
-                // "Distribute X counters among any number of target creatures" (Spoils of War; Grove's
-                // Bounty's announced X). X is evaluated from game state and the announced X as the spell is cast; each target needs at least one
-                // counter, so X is also the effective cap on the number of targets. X = 0 means no
-                // legal division exists, so the spell is cast with no targets and resolves doing
-                // nothing. Per-target amounts ride on damageAssignments, like divided damage.
-                DistributeCountersAmongTargetsEffect distributeCounters =
-                        findChosenCounterDistribution(filteredSpellEffects);
-                int expectedTotal = amountEvaluationService.evaluate(gameData, distributeCounters.total(),
-                        com.github.laxika.magicalvibes.service.effect.AmountContext.forCasting(playerId,
-                                resolvedXValue));
-                Map<UUID, Integer> counterAssignments =
-                        damageAssignments == null ? Map.of() : damageAssignments;
-                if (counterAssignments.isEmpty() && expectedTotal > 0
-                        && !distributeCounters.allowsNoTargets()) {
-                    throw new IllegalStateException("At least one counter assignment is required");
-                }
-                int assignedTotal = counterAssignments.values().stream().mapToInt(Integer::intValue).sum();
-                if (!counterAssignments.isEmpty() && assignedTotal != expectedTotal) {
-                    throw new IllegalStateException("Counter assignments must sum to " + expectedTotal);
-                }
-                FilterContext assignmentContext = FilterContext.of(gameData)
-                        .withSourceCardId(card.getId())
-                        .withSourceControllerId(playerId);
-                for (Map.Entry<UUID, Integer> assignment : counterAssignments.entrySet()) {
-                    Permanent target = gameQueryService.findPermanentById(gameData, assignment.getKey());
-                    if (target == null || distributeCounters.targetRestriction() == null
-                            && !gameQueryService.isCreature(gameData, target)) {
-                        throw new IllegalStateException("All targets must be creatures");
-                    }
-                    if (card.getTargetFilter() != null) {
-                        predicateEvaluationService.validateTargetFilter(
-                                card.getTargetFilter(), target, assignmentContext);
-                    }
-                    if (distributeCounters.targetRestriction() != null
-                            && !predicateEvaluationService.matchesPermanentPredicate(
-                            target, distributeCounters.targetRestriction(), assignmentContext)) {
-                        throw new IllegalStateException("Target is not a legal target");
-                    }
-                    targetLegalityService.validatePermanentTargetableBySpell(
-                            gameData, card, assignment.getKey(), playerId);
-                    if (assignment.getValue() <= 0) {
-                        throw new IllegalStateException("Each counter assignment must be positive");
-                    }
-                }
-                boolean hasGraveyardTarget = targetIsGraveyardCard || hasGraveyardTargetInTargetIds;
-                gameData.stack.add(new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, resolvedXValue, targetId,
-                        null, counterAssignments,
-                        hasGraveyardTarget ? Zone.GRAVEYARD : null,
-                        hasGraveyardTarget ? graveyardTargetIds(gameData, targetId, targetIds) : List.of(),
-                        targetIds
-                ));
-            } else if (EffectResolution.needsDamageDistribution(targetingSpellEffects)) {
-                // Validate damage assignments for damage distribution spells. Empty assignments are
-                // legal only when the total damage/prevention is 0 (X=0) — sum checks below reject
-                // empty when the total is positive.
-                if (damageAssignments == null) {
-                    damageAssignments = Map.of();
-                }
-
-                PreventDividedDamageEffect preventDivided = targetingSpellEffects.stream()
-                        .filter(PreventDividedDamageEffect.class::isInstance)
-                        .map(PreventDividedDamageEffect.class::cast)
-                        .findFirst().orElse(null);
-                if (preventDivided != null) {
-                    // "Prevent the next N damage ... to any number of targets, divided as you choose"
-                    // (Remedy). Per-target shield amounts ride on damageAssignments; each target needs
-                    // at least 1, so N is the effective cap on the number of targets.
-                    validateDividedPreventionAssignments(gameData, card, playerId,
-                            damageAssignments, preventDivided);
-                } else {
-                    DealDividedDamageEffect dividedEffect =
-                            findChosenDividedDamageEffectForCast(
-                                    gameData, playerId, filteredSpellEffects, resolvedXValue, kicked);
-
-                    if (dividedEffect != null) {
-                        validateDividedDamageTargetability(gameData, card, playerId,
-                                damageAssignments, dividedEffect);
-                    }
-
-                    int totalDamage = damageAssignments.values().stream().mapToInt(Integer::intValue).sum();
-
-                    if (dividedEffect != null && dividedEffect.totalDamage() instanceof Fixed fixedTotal) {
-                        // Fixed-damage divided damage spell (e.g. Ignite Disorder, Pyrotechnics).
-                        // A fixed amount must be divided among at least one target (Pyrotechnics ruling
-                        // 2014-11-24); only an X-scaled target count with X = 0 allows choosing none.
-                        boolean zeroTargetsChosen = damageAssignments.isEmpty() && dividedEffect.maxTargets() == 0
-                                && resolvedXValue == 0
-                                && card.getTargetGroups().stream().anyMatch(st -> st.isXScaled());
-                        if (totalDamage != fixedTotal.value() && !zeroTargetsChosen) {
-                            throw new IllegalStateException("Damage assignments must sum to " + fixedTotal.value());
-                        }
-                        boolean canTargetPlayers = dividedEffect.canTargetPlayers();
-                        // Unbounded (maxTargets 0) among any number of targets: each target needs at
-                        // least 1 damage, so the total damage is the effective cap (Pyrotechnics).
-                        // A player target group belongs to a separate effect (Fiery Justice's
-                        // "target opponent gains 5 life"), so it must not cap the damage targets.
-                        boolean cardTargetGroupIsDamage = card.getMaxTargets() > 0
-                                && !(card.getTargetFilter() instanceof PlayerPredicateTargetFilter);
-                        int maxTargets = dividedEffect.maxTargets() > 0 ? dividedEffect.maxTargets()
-                                : (cardTargetGroupIsDamage ? card.getMaxTargets() : fixedTotal.value());
-                        if (damageAssignments.size() > maxTargets) {
-                            throw new IllegalStateException("Too many targets");
-                        }
-                        for (Map.Entry<UUID, Integer> assignment : damageAssignments.entrySet()) {
-                            boolean isPlayer = gameData.playerIds.contains(assignment.getKey());
-                            if (isPlayer) {
-                                if (!canTargetPlayers) {
-                                    throw new IllegalStateException("All targets must be creatures");
-                                }
-                            } else {
-                                Permanent target = gameQueryService.findPermanentById(gameData, assignment.getKey());
-                                if (target == null || !isValidDividedDamagePermanentTarget(gameData, target,
-                                        dividedEffect)) {
-                                    throw new IllegalStateException("All targets must be creatures");
-                                }
-                                if (card.getTargetFilter() != null
-                                        && !(card.getTargetFilter() instanceof PlayerPredicateTargetFilter)) {
-                                    predicateEvaluationService.validateTargetFilter(gameData, card.getTargetFilter(), target);
-                                }
-                                if (dividedEffect.targetRestriction() != null
-                                        && !predicateEvaluationService.matchesPermanentPredicate(
-                                        gameData, target, dividedEffect.targetRestriction())) {
-                                    throw new IllegalStateException("Illegal target for divided damage");
-                                }
-                            }
-                            if (assignment.getValue() <= 0) {
-                                throw new IllegalStateException("Each damage assignment must be positive");
-                            }
-                        }
-                    } else if (dividedEffect != null
-                            && !(dividedEffect.totalDamage() instanceof Fixed)) {
-                        // Dynamic total divided as you choose among any number of targets, read as the spell is
-                        // cast: for its madness cost when a resolution cast names it (Avacyn's Judgment, CR 702.35a).
-                        int expectedTotal = amountEvaluationService.evaluate(gameData,
-                                dividedEffect.totalDamage(),
-                                com.github.laxika.magicalvibes.service.effect.AmountContext.forCasting(playerId,
-                                        resolvedXValue, castForMadnessCost(gameData, playerId)));
-                        // CR 601.2d: the division must go among one or more targets, so with a positive total
-                        // (X > 0, Fire Covenant) choosing zero targets is illegal. Zero targets only fit a
-                        // total of zero, which the sum check below already accepts.
-                        boolean zeroTargetsChosen = damageAssignments.isEmpty()
-                                && dividedEffect.allowsZeroTargetsWithPositiveTotal();
-                        if (totalDamage != expectedTotal && !zeroTargetsChosen) {
-                            throw new IllegalStateException("Damage assignments must sum to " + expectedTotal);
-                        }
-                        if (dividedEffect.maxTargets() > 0
-                                && damageAssignments.size() > dividedEffect.maxTargets()) {
-                            throw new IllegalStateException("Too many targets");
-                        }
-                        for (Map.Entry<UUID, Integer> assignment : damageAssignments.entrySet()) {
-                            UUID assignedTargetId = assignment.getKey();
-                            boolean isPlayer = gameData.playerIds.contains(assignedTargetId);
-                            if (isPlayer) {
-                                if (!dividedEffect.canTargetPlayers()) {
-                                    throw new IllegalStateException("All targets must be creatures");
-                                }
-                            } else {
-                                Permanent target = gameQueryService.findPermanentById(gameData, assignedTargetId);
-                                if (target == null) {
-                                    throw new IllegalStateException("Invalid target");
-                                }
-                                if (!isValidDividedDamagePermanentTarget(gameData, target, dividedEffect)) {
-                                    throw new IllegalStateException("All targets must be creatures");
-                                }
-                                if (dividedEffect.targetRestriction() != null
-                                        && !predicateEvaluationService.matchesPermanentPredicate(
-                                        gameData, target, dividedEffect.targetRestriction())) {
-                                    throw new IllegalStateException("Illegal target for divided damage");
-                                }
-                            }
-                            if (assignment.getValue() <= 0) {
-                                throw new IllegalStateException("Each damage assignment must be positive");
-                            }
-                        }
-                    } else {
-                        // Damage divided among target creatures — restriction comes from
-                        // DealDividedDamageEffect.targetRestriction (Hail of Arrows: attacking;
-                        // Fire Covenant: any creature; Rock Slide: attacking/blocking without flying).
-                        // Dynamic totals such as Volcanic Wind's battlefield creature count are
-                        // evaluated in the same cast-time context as X-based totals.
-                        int expectedTotal = dividedEffect == null
-                                ? resolvedXValue
-                                : amountEvaluationService.evaluate(gameData,
-                                        dividedEffect.totalDamage(),
-                                        com.github.laxika.magicalvibes.service.effect.AmountContext
-                                                .forCasting(playerId, resolvedXValue));
-                        if (totalDamage != expectedTotal) {
-                            throw new IllegalStateException("Damage assignments must sum to " + expectedTotal);
-                        }
-                        for (Map.Entry<UUID, Integer> assignment : damageAssignments.entrySet()) {
-                            Permanent target = gameQueryService.findPermanentById(gameData, assignment.getKey());
-                            if (target == null || !gameQueryService.isCreature(gameData, target)) {
-                                throw new IllegalStateException("All targets must be creatures");
-                            }
-                            if (dividedEffect != null && dividedEffect.targetRestriction() != null
-                                    && !predicateEvaluationService.matchesPermanentPredicate(
-                                            gameData, target, dividedEffect.targetRestriction())) {
-                                throw new IllegalStateException("Illegal target for divided damage");
-                            }
-                            if (assignment.getValue() <= 0) {
-                                throw new IllegalStateException("Each damage assignment must be positive");
-                            }
-                        }
-                    }
-                }
-                // A divided-damage spell may also target a player with a separate effect ("Target
-                // opponent gains 5 life" — Fiery Justice). That target rides on targetId, is
-                // validated against the card's player filter here, and is carried on the stack
-                // entry alongside the damage assignments.
-                if (card.getTargetFilter() instanceof PlayerPredicateTargetFilter playerFilter) {
-                    targetLegalityService.validateSpellPlayerTarget(gameData, targetId, playerId, card, playerFilter);
-                }
-                if (choices.dividedDamageTargetGroupSizes().isEmpty()) {
-                    gameData.stack.add(new StackEntry(
-                            entryType, card, playerId, card.getName(),
-                            filteredSpellEffects, resolvedXValue, targetId, damageAssignments
-                    ));
-                } else {
-                    StackEntry dividedEntry = new StackEntry(
-                            entryType, card, playerId, card.getName(), filteredSpellEffects,
-                            resolvedXValue, targetId, null, damageAssignments, null, List.of(), targetIds);
-                    dividedEntry.setTargetGroupSizes(choices.dividedDamageTargetGroupSizes());
-                    gameData.stack.add(dividedEntry);
-                }
-            } else if (unwrappedNeedsSpellTarget && targetingSpellOnStack) {
-                if (variableMixedTargetGroups) {
-                    StackEntry entry = new StackEntry(
-                            entryType, card, playerId, card.getName(),
-                            filteredSpellEffects, resolvedXValue, null,
-                            null, Map.of(), Zone.STACK, List.of(), targetIds
-                    );
-                    entry.setTargetGroupSizes(variableMixedTargetGroupSizes);
-                    gameData.stack.add(entry);
-                } else if (multipleSpellTargets) {
-                    // Spell targets multiple distinct spells on the stack (e.g. Choreographed Sparks'
-                    // "both" mode). Each spell target is resolved by its mapped effect via targetIds.
-                    gameData.stack.add(new StackEntry(
-                            entryType, card, playerId, card.getName(),
-                            filteredSpellEffects, resolvedXValue, null,
-                            null, Map.of(), Zone.STACK, List.of(), targetIds
-                    ));
-                } else if (unwrappedNeedsTarget && !targetIds.isEmpty()) {
-                    // Spell targets both a spell on the stack and permanent(s) (e.g. Lost in the Mist);
-                    // a chosen mode's graveyard card also rides in targetCardIds so it is rechecked as a card
-                    StackEntry entry = new StackEntry(
-                            entryType, card, playerId, card.getName(),
-                            filteredSpellEffects, resolvedXValue, targetId,
-                            null, Map.of(), Zone.STACK,
-                            needsSingleGraveyardTargeting ? graveyardTargetIds(gameData, null, targetIds) : List.of(),
-                            targetIds
-                    );
-                    entry.setPrimaryTargetStoredSeparately(
-                            firstDeclaredGroupTargetsSpell || allSpellTargetsAlsoAllowPermanents);
-                    gameData.stack.add(entry);
-                } else {
-                    gameData.stack.add(new StackEntry(
-                            entryType, card, playerId, card.getName(),
-                            filteredSpellEffects, resolvedXValue, targetId,
-                            null, Map.of(), Zone.STACK, List.of(), List.of()
-                    ));
-                }
-            } else if (kicked && targetId != null && !targetIds.isEmpty()) {
-                // Kicked spell with primary target + additional kicked target(s)
-                // (e.g. Goblin Barrage: primary = creature, kicked = player)
-                List<UUID> kickedTargetIds = targetIds;
-                // The primary target belongs in the flat list only when the first declared group
-                // actually consumes it. A zero-sized first group is an indexing placeholder for a
-                // primary target stored on the entry itself (for example, Orim's Thunder).
-                if (card.getTargetGroups().size() > 1
-                        && card.getTargetGroups().getFirst().getKickedMaxTargets() > 0) {
-                    kickedTargetIds = new ArrayList<>();
-                    kickedTargetIds.add(targetId);
-                    kickedTargetIds.addAll(targetIds);
-                }
-                StackEntry kickedEntry = new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, resolvedXValue, targetId,
-                        null, Map.of(), null, List.of(), kickedTargetIds
-                );
-                kickedEntry.setPrimaryTargetStoredSeparately(false);
-                gameData.stack.add(kickedEntry);
-            } else if (!targetIds.isEmpty()
-                    && card.getMultiTargetConstraint() == MultiTargetConstraint.AT_MOST_ONE_PER_COLOR
-                    && needsGraveyardEffectTargeting && targetId == null) {
-                var assignment = targetGroupAssignmentService.assignDistinctColors(gameData, targetIds)
-                        .orElseThrow(() -> new IllegalStateException("Must choose at most one card for each color"));
-                StackEntry entry = new StackEntry(
-                        entryType, card, playerId, card.getName(), filteredSpellEffects, resolvedXValue,
-                        null, null, Map.of(), Zone.GRAVEYARD,
-                        assignment.orderedTargetIds(), assignment.orderedTargetIds());
-                entry.setTargetGroupSizes(assignment.groupSizes());
-                gameData.stack.add(entry);
-            } else if (!targetIds.isEmpty()
-                    && (needsSingleGraveyardTargeting || needsGraveyardEffectTargeting || hasBoundGraveyardTargetGroup)
-                    && targetId != null) {
-                // Combined graveyard + permanent targeting (e.g. Yawgmoth's Vile Offering)
-                List<UUID> graveyardTargetIds = graveyardTargetIds(gameData, targetId, targetIds);
-                gameData.stack.add(new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, resolvedXValue, targetId,
-                        null, Map.of(), Zone.GRAVEYARD, graveyardTargetIds, targetIds
-                ));
-            } else if (targetId != null && !targetIds.isEmpty() && additionalCosts.sacrificeAllCost() == null) {
-                // Preserve a separately transported target alongside modal target groups (e.g.
-                // Grab the Reins entwined: targetIds contains group 0's control target, while
-                // targetId contains group 1's damage target).
-                StackEntry entry = new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, resolvedXValue, targetId,
-                        null, Map.of(), targetingSpellOnStack ? Zone.STACK : null,
-                        List.of(), targetIds
-                );
-                entry.setPrimaryTargetStoredSeparately(
-                        firstDeclaredGroupTargetsSpell || allSpellTargetsAlsoAllowPermanents);
-                gameData.stack.add(entry);
-            } else if (!targetIds.isEmpty()
-                    && (needsSingleGraveyardTargeting || needsGraveyardEffectTargeting || hasBoundGraveyardTargetGroup)
-                    && additionalCosts.sacrificeAllCost() == null) {
-                List<UUID> graveyardTargetIds = graveyardTargetIds(gameData, null, targetIds);
-                // A spell's lone target, a graveyard card, is its target as a single-target spell's is, so a copy of it
-                // may choose a new one (CR 707.10c).
-                boolean loneGraveyardTarget = targetIds.size() == 1 && modalTargetGroupSizes.isEmpty()
-                        && card.getMaxTargets() <= 1 && graveyardTargetIds.equals(targetIds);
-                StackEntry graveyardEntry = new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, resolvedXValue, loneGraveyardTarget ? targetIds.getFirst() : null,
-                        null, Map.of(), Zone.GRAVEYARD, graveyardTargetIds,
-                        loneGraveyardTarget ? List.of() : targetIds
-                );
-                if (!modalTargetGroupSizes.isEmpty()) {
-                    graveyardEntry.setTargetGroupSizes(modalTargetGroupSizes);
-                }
-                gameData.stack.add(graveyardEntry);
-            } else if (!targetIds.isEmpty() && additionalCosts.sacrificeAllCost() == null) {
-                // Multi-target spell (e.g. "one or two target creatures each get +2/+1")
-                StackEntry multiTargetEntry = new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, resolvedXValue, targetIds
-                );
-                if (!modalTargetGroupSizes.isEmpty()) {
-                    multiTargetEntry.setTargetGroupSizes(modalTargetGroupSizes);
-                }
-                gameData.stack.add(multiTargetEntry);
-            } else if (needsGraveyardOrExileTargeting) {
-                gameData.stack.add(new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, resolvedXValue, targetId, null,
-                        Map.of(), graveyardOrExileTargetZone, List.of(), List.of()
-                ));
-            } else if (needsExileTargeting && targetIsExiledCard) {
-                gameData.stack.add(new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, resolvedXValue, targetId, null,
-                        Map.of(), Zone.EXILE, List.of(), List.of()
-                ));
-            } else if (needsSingleGraveyardTargeting || needsGraveyardEffectTargeting) {
-                gameData.stack.add(new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, resolvedXValue, targetId, null,
-                        Map.of(), targetIsGraveyardCard ? Zone.GRAVEYARD : null, List.of(), List.of()
-                ));
-            } else {
-                gameData.stack.add(new StackEntry(
-                        entryType, card, playerId, card.getName(),
-                        filteredSpellEffects, resolvedXValue, targetId, null
-                ));
+            gameData.stack.add(entry);
+            if (targets.targetIsGraveyardCard && targetId != null) {
+                entry.setTargetGraveyardEntryVersion(gameData.graveyardEntryVersion(targetId));
             }
-            if (!gameData.stack.isEmpty()) {
-                if (targetIsGraveyardCard && targetId != null) {
-                    gameData.stack.getLast().setTargetGraveyardEntryVersion(
-                            gameData.graveyardEntryVersion(targetId));
-                }
-                gameData.graveyardTargetOperation.handCastCompletion = null;
-                stampHandCast(gameData, gameData.stack.getLast(), handCast);
-            }
+            gameData.graveyardTargetOperation.handCastCompletion = null;
+            stampCast(gameData, entry, stamps);
             finishSpellCast(gameData, playerId, card, castModalBackFace);
         }
     }
@@ -6920,6 +6273,542 @@ public class SpellCastingService {
                 resolvedXValue, convokeContributions);
     }
 
+    /**
+     * The stack entry of a permanent spell, once its total cost is paid (CR 601.2h): an Aura enchanting a card in a
+     * hand or a graveyard carries that zone, an Aura with targets for its enters ability carries them past the one it
+     * enchants, a permanent spell with several targets carries them all, and any other carries its lone target.
+     * {@code permanentEntryType} and {@code stackTarget} were read before its costs were paid; {@code stackX} is the X
+     * the payment left for it.
+     */
+    private StackEntry permanentStackEntry(CastContext ctx, PreparedSpell prepared, Prepayment prepayment,
+                                           CastTargets targets, StackEntryType permanentEntryType, UUID stackTarget,
+                                           int stackX) {
+        UUID playerId = ctx.player().getId();
+        Card card = prepared.card();
+        Card castCharacteristics = prepayment.castCharacteristics();
+        Card stackCard = castCharacteristics;
+        UUID targetId = targets.targetId;
+        List<UUID> targetIds = targets.targetIds;
+        boolean needsHandTargeting = targets.needsHandTargeting;
+        boolean needsSingleGraveyardTargeting = targets.needsSingleGraveyardTargeting;
+        boolean needsGraveyardEffectTargeting = targets.needsGraveyardEffectTargeting;
+        if (card.isAura() && needsHandTargeting) {
+            return new StackEntry(
+                    permanentEntryType, stackCard, playerId, castCharacteristics.getName(),
+                    List.of(), stackX, targetId, null, Map.of(), Zone.HAND, List.of(), List.of()
+            );
+        } else if (card.isAura() && (needsSingleGraveyardTargeting || needsGraveyardEffectTargeting)) {
+            // Reanimation Aura (e.g. Animate Dead): the target is a creature card in a graveyard.
+            // Mark the stack entry's target zone as GRAVEYARD so resolution reanimates the enchanted
+            // card and attaches the Aura to it (StackResolutionService.resolveEnchantmentSpell), and
+            // so on-resolution fizzle checks look in the graveyard rather than on the battlefield.
+            return new StackEntry(
+                    permanentEntryType, stackCard, playerId, castCharacteristics.getName(),
+                    List.of(), stackX, targetId, null, Map.of(), Zone.GRAVEYARD, List.of(), List.of()
+            );
+        } else if (!targetIds.isEmpty() && card.isAura()) {
+            // Aura with ETB targeting (e.g. New Horizons): first target is the aura attachment,
+            // remaining targets are for ETB effects
+            UUID auraTarget = targetIds.getFirst();
+            List<UUID> etbTargets = targetIds.size() > 1
+                    ? new ArrayList<>(targetIds.subList(1, targetIds.size())) : List.of();
+            return new StackEntry(
+                    permanentEntryType, stackCard, playerId, castCharacteristics.getName(),
+                    List.of(), stackX, auraTarget, null, Map.of(), null, List.of(), etbTargets
+            );
+        } else if (!targetIds.isEmpty()) {
+            // Multi-target creature (e.g. Burning Sun's Avatar ETB with multiple targets)
+            return new StackEntry(
+                    permanentEntryType, stackCard, playerId, castCharacteristics.getName(),
+                    List.of(), stackX, targetIds
+            );
+        } else {
+            return new StackEntry(
+                    permanentEntryType, stackCard, playerId, castCharacteristics.getName(),
+                    List.of(), stackX, stackTarget, null
+            );
+        }
+    }
+
+    /**
+     * The stack entry of an instant or sorcery, once its total cost is paid (CR 601.2h), shaped by what it targets:
+     * graveyard cards chosen through the server's graveyard target choice, divided damage or counters, spells on the
+     * stack, kicked targets, cards in graveyards or exile, or permanents and players. Its divided damage and counter
+     * assignments are checked here, after its costs are paid. Returns {@code null} when the cast stopped to ask for
+     * its graveyard targets (CR 601.2c): the answer puts the spell on the stack and makes it cast.
+     *
+     * @throws IllegalStateException when its damage or counter assignments, or its graveyard targets, aren't legal
+     */
+    private StackEntry instantOrSorceryStackEntry(CastContext ctx, CastOrigin origin, CastFaceChoice face,
+                                                  PreparedSpell prepared, SpellChoices choices, CastTargets targets,
+                                                  CastPayment payment, StackEntryType entryType) {
+        GameData gameData = ctx.gameData();
+        UUID playerId = ctx.player().getId();
+        boolean kicked = ctx.kicked();
+        Map<UUID, Integer> damageAssignments = ctx.damageAssignments();
+        boolean giftPromised = ctx.giftPromised();
+        CardSubtype chosenCreatureType = ctx.chosenCreatureType();
+        boolean adventure = ctx.adventure();
+        Card physicalSourceCard = origin.physicalSourceCard();
+        Map<UUID, Long> graveyardCandidatesBeforeCosts = face.graveyardCandidatesBeforeCosts();
+        Card card = prepared.card();
+        int effectiveXValue = choices.effectiveXValue();
+        List<CardEffect> filteredSpellEffects = choices.filteredSpellEffects();
+        AdditionalSpellCostService.ExtractedCosts additionalCosts = choices.additionalCosts();
+        List<String> repeatedAdditionalCosts = choices.repeatedAdditionalCosts();
+        UUID targetId = targets.targetId;
+        List<UUID> targetIds = targets.targetIds;
+        List<Integer> variableMixedTargetGroupSizes = targets.variableMixedTargetGroupSizes;
+        List<CardEffect> targetingSpellEffects = targets.targetingSpellEffects;
+        boolean unwrappedNeedsSpellTarget = targets.unwrappedNeedsSpellTarget;
+        boolean unwrappedNeedsTarget = targets.unwrappedNeedsTarget;
+        boolean allSpellTargetsAlsoAllowPermanents = targets.allSpellTargetsAlsoAllowPermanents;
+        boolean multipleSpellTargets = targets.multipleSpellTargets;
+        boolean firstDeclaredGroupTargetsSpell = targets.firstDeclaredGroupTargetsSpell;
+        boolean variableMixedTargetGroups = targets.variableMixedTargetGroups;
+        boolean targetingSpellOnStack = targets.targetingSpellOnStack;
+        boolean hasBoundGraveyardTargetGroup = targets.hasBoundGraveyardTargetGroup;
+        boolean needsSingleGraveyardTargeting = targets.needsSingleGraveyardTargeting;
+        boolean needsGraveyardEffectTargeting = targets.needsGraveyardEffectTargeting;
+        boolean needsGraveyardOrExileTargeting = targets.needsGraveyardOrExileTargeting;
+        Zone graveyardOrExileTargetZone = targets.graveyardOrExileTargetZone;
+        boolean needsExileTargeting = targets.needsExileTargeting;
+        boolean targetIsExiledCard = targets.targetIsExiledCard;
+        boolean hasGraveyardTargetInTargetIds = targets.hasGraveyardTargetInTargetIds;
+        boolean targetIsGraveyardCard = targets.targetIsGraveyardCard;
+        List<Integer> modalTargetGroupSizes = targets.modalTargetGroupSizes;
+        ReturnTargetCardsFromGraveyardToBattlefieldEffect returnToBattlefieldEffect = targets.returnToBattlefieldEffect;
+        List<UUID> graveyardIdsBeforeCosts = targets.graveyardIdsBeforeCosts;
+        int resolvedXValue = payment.xOnStack();
+        KickerEffect kickerEffect = payment.kickerEffect();
+        HandCastGraveyardTargets graveyardTargets = gameData.announcedHandCastGraveyardTargets != null
+                ? new HandCastGraveyardTargets(spellWithChosenGraveyardTargets(
+                        gameData.announcedHandCastGraveyardTargets, entryType, card, playerId, resolvedXValue,
+                        effectiveXValue))
+                : handCastGraveyardTargets(gameData, playerId, card, entryType, filteredSpellEffects, targetId,
+                        targetIds, resolvedXValue, kicked, kickerEffect, giftPromised, chosenCreatureType,
+                        unwrappedNeedsSpellTarget, targetingSpellOnStack, physicalSourceCard, adventure,
+                        repeatedAdditionalCosts, graveyardIdsBeforeCosts, graveyardCandidatesBeforeCosts,
+                        returnToBattlefieldEffect);
+        if (graveyardTargets != null && graveyardTargets.choiceBegun()) {
+            return null; // finishSpellCast handled in handleMultipleCardsChosen
+        }
+        if (graveyardTargets != null) {
+            return graveyardTargets.spell();
+        } else if (kicked && damageAssignments != null && !damageAssignments.isEmpty()
+                && findKickedDividedDamageEffect(filteredSpellEffects) != null) {
+            // Kicked spell with divided damage among any targets (e.g. Fight with Fire)
+            DealDividedDamageEffect dividedEffect = findKickedDividedDamageEffect(filteredSpellEffects);
+            int expectedTotal = ((Fixed) dividedEffect.totalDamage()).value();
+            int totalDamage = damageAssignments.values().stream().mapToInt(Integer::intValue).sum();
+            if (totalDamage != expectedTotal) {
+                throw new IllegalStateException("Damage assignments must sum to " + expectedTotal);
+            }
+            // Each announced assignment target (CR 601.2d) has to be legal for the effect. The
+            // restriction is evaluated from what the effect declares rather than re-implemented,
+            // so this cast-time gate cannot drift from enumeration, and it is layer-aware
+            // (CR 613.1d): a planeswalker a type-replacing effect turned into a land is no
+            // longer an any target (CR 115.4).
+            PermanentPredicate assignmentRestriction =
+                    dividedEffect.targetSpec().targetPredicate().permanentRestriction().orElseThrow();
+            FilterContext assignmentContext = new FilterContext(gameData, card.getId(), playerId, null, null);
+            for (Map.Entry<UUID, Integer> assignment : damageAssignments.entrySet()) {
+                UUID target = assignment.getKey();
+                boolean isPlayer = gameData.playerIds.contains(target);
+                if (!isPlayer) {
+                    Permanent perm = gameQueryService.findPermanentById(gameData, target);
+                    if (perm == null) {
+                        throw new IllegalStateException("Invalid target");
+                    }
+                    if (!predicateEvaluationService.matchesPermanentPredicate(
+                            perm, assignmentRestriction, assignmentContext)) {
+                        throw new IllegalStateException(
+                                "Target must be a creature, planeswalker, battle, or player");
+                    }
+                    targetLegalityService.checkSpellPermanentTargetableReason(gameData, perm, card, playerId,
+                            List.of(dividedEffect), null)
+                            .ifPresent(reason -> { throw new GameActionException(reason); });
+                }
+                if (assignment.getValue() <= 0) {
+                    throw new IllegalStateException("Each damage assignment must be positive");
+                }
+            }
+            return new StackEntry(
+                    entryType, card, playerId, card.getName(),
+                    filteredSpellEffects, resolvedXValue, null, damageAssignments
+            );
+        } else if (findChosenCounterDistribution(filteredSpellEffects) != null) {
+            // "Distribute X counters among any number of target creatures" (Spoils of War; Grove's
+            // Bounty's announced X). X is evaluated from game state and the announced X as the spell is cast; each target needs at least one
+            // counter, so X is also the effective cap on the number of targets. X = 0 means no
+            // legal division exists, so the spell is cast with no targets and resolves doing
+            // nothing. Per-target amounts ride on damageAssignments, like divided damage.
+            DistributeCountersAmongTargetsEffect distributeCounters =
+                    findChosenCounterDistribution(filteredSpellEffects);
+            int expectedTotal = amountEvaluationService.evaluate(gameData, distributeCounters.total(),
+                    com.github.laxika.magicalvibes.service.effect.AmountContext.forCasting(playerId,
+                            resolvedXValue));
+            Map<UUID, Integer> counterAssignments =
+                    damageAssignments == null ? Map.of() : damageAssignments;
+            if (counterAssignments.isEmpty() && expectedTotal > 0
+                    && !distributeCounters.allowsNoTargets()) {
+                throw new IllegalStateException("At least one counter assignment is required");
+            }
+            int assignedTotal = counterAssignments.values().stream().mapToInt(Integer::intValue).sum();
+            if (!counterAssignments.isEmpty() && assignedTotal != expectedTotal) {
+                throw new IllegalStateException("Counter assignments must sum to " + expectedTotal);
+            }
+            FilterContext assignmentContext = FilterContext.of(gameData)
+                    .withSourceCardId(card.getId())
+                    .withSourceControllerId(playerId);
+            for (Map.Entry<UUID, Integer> assignment : counterAssignments.entrySet()) {
+                Permanent target = gameQueryService.findPermanentById(gameData, assignment.getKey());
+                if (target == null || distributeCounters.targetRestriction() == null
+                        && !gameQueryService.isCreature(gameData, target)) {
+                    throw new IllegalStateException("All targets must be creatures");
+                }
+                if (card.getTargetFilter() != null) {
+                    predicateEvaluationService.validateTargetFilter(
+                            card.getTargetFilter(), target, assignmentContext);
+                }
+                if (distributeCounters.targetRestriction() != null
+                        && !predicateEvaluationService.matchesPermanentPredicate(
+                        target, distributeCounters.targetRestriction(), assignmentContext)) {
+                    throw new IllegalStateException("Target is not a legal target");
+                }
+                targetLegalityService.validatePermanentTargetableBySpell(
+                        gameData, card, assignment.getKey(), playerId);
+                if (assignment.getValue() <= 0) {
+                    throw new IllegalStateException("Each counter assignment must be positive");
+                }
+            }
+            boolean hasGraveyardTarget = targetIsGraveyardCard || hasGraveyardTargetInTargetIds;
+            return new StackEntry(
+                    entryType, card, playerId, card.getName(),
+                    filteredSpellEffects, resolvedXValue, targetId,
+                    null, counterAssignments,
+                    hasGraveyardTarget ? Zone.GRAVEYARD : null,
+                    hasGraveyardTarget ? graveyardTargetIds(gameData, targetId, targetIds) : List.of(),
+                    targetIds
+            );
+        } else if (EffectResolution.needsDamageDistribution(targetingSpellEffects)) {
+            // Validate damage assignments for damage distribution spells. Empty assignments are
+            // legal only when the total damage/prevention is 0 (X=0) — sum checks below reject
+            // empty when the total is positive.
+            if (damageAssignments == null) {
+                damageAssignments = Map.of();
+            }
+
+            PreventDividedDamageEffect preventDivided = targetingSpellEffects.stream()
+                    .filter(PreventDividedDamageEffect.class::isInstance)
+                    .map(PreventDividedDamageEffect.class::cast)
+                    .findFirst().orElse(null);
+            if (preventDivided != null) {
+                // "Prevent the next N damage ... to any number of targets, divided as you choose"
+                // (Remedy). Per-target shield amounts ride on damageAssignments; each target needs
+                // at least 1, so N is the effective cap on the number of targets.
+                validateDividedPreventionAssignments(gameData, card, playerId,
+                        damageAssignments, preventDivided);
+            } else {
+                DealDividedDamageEffect dividedEffect =
+                        findChosenDividedDamageEffectForCast(
+                                gameData, playerId, filteredSpellEffects, resolvedXValue, kicked);
+
+                if (dividedEffect != null) {
+                    validateDividedDamageTargetability(gameData, card, playerId,
+                            damageAssignments, dividedEffect);
+                }
+
+                int totalDamage = damageAssignments.values().stream().mapToInt(Integer::intValue).sum();
+
+                if (dividedEffect != null && dividedEffect.totalDamage() instanceof Fixed fixedTotal) {
+                    // Fixed-damage divided damage spell (e.g. Ignite Disorder, Pyrotechnics).
+                    // A fixed amount must be divided among at least one target (Pyrotechnics ruling
+                    // 2014-11-24); only an X-scaled target count with X = 0 allows choosing none.
+                    boolean zeroTargetsChosen = damageAssignments.isEmpty() && dividedEffect.maxTargets() == 0
+                            && resolvedXValue == 0
+                            && card.getTargetGroups().stream().anyMatch(st -> st.isXScaled());
+                    if (totalDamage != fixedTotal.value() && !zeroTargetsChosen) {
+                        throw new IllegalStateException("Damage assignments must sum to " + fixedTotal.value());
+                    }
+                    boolean canTargetPlayers = dividedEffect.canTargetPlayers();
+                    // Unbounded (maxTargets 0) among any number of targets: each target needs at
+                    // least 1 damage, so the total damage is the effective cap (Pyrotechnics).
+                    // A player target group belongs to a separate effect (Fiery Justice's
+                    // "target opponent gains 5 life"), so it must not cap the damage targets.
+                    boolean cardTargetGroupIsDamage = card.getMaxTargets() > 0
+                            && !(card.getTargetFilter() instanceof PlayerPredicateTargetFilter);
+                    int maxTargets = dividedEffect.maxTargets() > 0 ? dividedEffect.maxTargets()
+                            : (cardTargetGroupIsDamage ? card.getMaxTargets() : fixedTotal.value());
+                    if (damageAssignments.size() > maxTargets) {
+                        throw new IllegalStateException("Too many targets");
+                    }
+                    for (Map.Entry<UUID, Integer> assignment : damageAssignments.entrySet()) {
+                        boolean isPlayer = gameData.playerIds.contains(assignment.getKey());
+                        if (isPlayer) {
+                            if (!canTargetPlayers) {
+                                throw new IllegalStateException("All targets must be creatures");
+                            }
+                        } else {
+                            Permanent target = gameQueryService.findPermanentById(gameData, assignment.getKey());
+                            if (target == null || !isValidDividedDamagePermanentTarget(gameData, target,
+                                    dividedEffect)) {
+                                throw new IllegalStateException("All targets must be creatures");
+                            }
+                            if (card.getTargetFilter() != null
+                                    && !(card.getTargetFilter() instanceof PlayerPredicateTargetFilter)) {
+                                predicateEvaluationService.validateTargetFilter(gameData, card.getTargetFilter(), target);
+                            }
+                            if (dividedEffect.targetRestriction() != null
+                                    && !predicateEvaluationService.matchesPermanentPredicate(
+                                    gameData, target, dividedEffect.targetRestriction())) {
+                                throw new IllegalStateException("Illegal target for divided damage");
+                            }
+                        }
+                        if (assignment.getValue() <= 0) {
+                            throw new IllegalStateException("Each damage assignment must be positive");
+                        }
+                    }
+                } else if (dividedEffect != null
+                        && !(dividedEffect.totalDamage() instanceof Fixed)) {
+                    // Dynamic total divided as you choose among any number of targets, read as the spell is
+                    // cast: for its madness cost when a resolution cast names it (Avacyn's Judgment, CR 702.35a).
+                    int expectedTotal = amountEvaluationService.evaluate(gameData,
+                            dividedEffect.totalDamage(),
+                            com.github.laxika.magicalvibes.service.effect.AmountContext.forCasting(playerId,
+                                    resolvedXValue, castForMadnessCost(gameData, playerId)));
+                    // CR 601.2d: the division must go among one or more targets, so with a positive total
+                    // (X > 0, Fire Covenant) choosing zero targets is illegal. Zero targets only fit a
+                    // total of zero, which the sum check below already accepts.
+                    boolean zeroTargetsChosen = damageAssignments.isEmpty()
+                            && dividedEffect.allowsZeroTargetsWithPositiveTotal();
+                    if (totalDamage != expectedTotal && !zeroTargetsChosen) {
+                        throw new IllegalStateException("Damage assignments must sum to " + expectedTotal);
+                    }
+                    if (dividedEffect.maxTargets() > 0
+                            && damageAssignments.size() > dividedEffect.maxTargets()) {
+                        throw new IllegalStateException("Too many targets");
+                    }
+                    for (Map.Entry<UUID, Integer> assignment : damageAssignments.entrySet()) {
+                        UUID assignedTargetId = assignment.getKey();
+                        boolean isPlayer = gameData.playerIds.contains(assignedTargetId);
+                        if (isPlayer) {
+                            if (!dividedEffect.canTargetPlayers()) {
+                                throw new IllegalStateException("All targets must be creatures");
+                            }
+                        } else {
+                            Permanent target = gameQueryService.findPermanentById(gameData, assignedTargetId);
+                            if (target == null) {
+                                throw new IllegalStateException("Invalid target");
+                            }
+                            if (!isValidDividedDamagePermanentTarget(gameData, target, dividedEffect)) {
+                                throw new IllegalStateException("All targets must be creatures");
+                            }
+                            if (dividedEffect.targetRestriction() != null
+                                    && !predicateEvaluationService.matchesPermanentPredicate(
+                                    gameData, target, dividedEffect.targetRestriction())) {
+                                throw new IllegalStateException("Illegal target for divided damage");
+                            }
+                        }
+                        if (assignment.getValue() <= 0) {
+                            throw new IllegalStateException("Each damage assignment must be positive");
+                        }
+                    }
+                } else {
+                    // Damage divided among target creatures — restriction comes from
+                    // DealDividedDamageEffect.targetRestriction (Hail of Arrows: attacking;
+                    // Fire Covenant: any creature; Rock Slide: attacking/blocking without flying).
+                    // Dynamic totals such as Volcanic Wind's battlefield creature count are
+                    // evaluated in the same cast-time context as X-based totals.
+                    int expectedTotal = dividedEffect == null
+                            ? resolvedXValue
+                            : amountEvaluationService.evaluate(gameData,
+                                    dividedEffect.totalDamage(),
+                                    com.github.laxika.magicalvibes.service.effect.AmountContext
+                                            .forCasting(playerId, resolvedXValue));
+                    if (totalDamage != expectedTotal) {
+                        throw new IllegalStateException("Damage assignments must sum to " + expectedTotal);
+                    }
+                    for (Map.Entry<UUID, Integer> assignment : damageAssignments.entrySet()) {
+                        Permanent target = gameQueryService.findPermanentById(gameData, assignment.getKey());
+                        if (target == null || !gameQueryService.isCreature(gameData, target)) {
+                            throw new IllegalStateException("All targets must be creatures");
+                        }
+                        if (dividedEffect != null && dividedEffect.targetRestriction() != null
+                                && !predicateEvaluationService.matchesPermanentPredicate(
+                                        gameData, target, dividedEffect.targetRestriction())) {
+                            throw new IllegalStateException("Illegal target for divided damage");
+                        }
+                        if (assignment.getValue() <= 0) {
+                            throw new IllegalStateException("Each damage assignment must be positive");
+                        }
+                    }
+                }
+            }
+            // A divided-damage spell may also target a player with a separate effect ("Target
+            // opponent gains 5 life" — Fiery Justice). That target rides on targetId, is
+            // validated against the card's player filter here, and is carried on the stack
+            // entry alongside the damage assignments.
+            if (card.getTargetFilter() instanceof PlayerPredicateTargetFilter playerFilter) {
+                targetLegalityService.validateSpellPlayerTarget(gameData, targetId, playerId, card, playerFilter);
+            }
+            if (choices.dividedDamageTargetGroupSizes().isEmpty()) {
+                return new StackEntry(
+                        entryType, card, playerId, card.getName(),
+                        filteredSpellEffects, resolvedXValue, targetId, damageAssignments
+                );
+            } else {
+                StackEntry dividedEntry = new StackEntry(
+                        entryType, card, playerId, card.getName(), filteredSpellEffects,
+                        resolvedXValue, targetId, null, damageAssignments, null, List.of(), targetIds);
+                dividedEntry.setTargetGroupSizes(choices.dividedDamageTargetGroupSizes());
+                return dividedEntry;
+            }
+        } else if (unwrappedNeedsSpellTarget && targetingSpellOnStack) {
+            if (variableMixedTargetGroups) {
+                StackEntry entry = new StackEntry(
+                        entryType, card, playerId, card.getName(),
+                        filteredSpellEffects, resolvedXValue, null,
+                        null, Map.of(), Zone.STACK, List.of(), targetIds
+                );
+                entry.setTargetGroupSizes(variableMixedTargetGroupSizes);
+                return entry;
+            } else if (multipleSpellTargets) {
+                // Spell targets multiple distinct spells on the stack (e.g. Choreographed Sparks'
+                // "both" mode). Each spell target is resolved by its mapped effect via targetIds.
+                return new StackEntry(
+                        entryType, card, playerId, card.getName(),
+                        filteredSpellEffects, resolvedXValue, null,
+                        null, Map.of(), Zone.STACK, List.of(), targetIds
+                );
+            } else if (unwrappedNeedsTarget && !targetIds.isEmpty()) {
+                // Spell targets both a spell on the stack and permanent(s) (e.g. Lost in the Mist);
+                // a chosen mode's graveyard card also rides in targetCardIds so it is rechecked as a card
+                StackEntry entry = new StackEntry(
+                        entryType, card, playerId, card.getName(),
+                        filteredSpellEffects, resolvedXValue, targetId,
+                        null, Map.of(), Zone.STACK,
+                        needsSingleGraveyardTargeting ? graveyardTargetIds(gameData, null, targetIds) : List.of(),
+                        targetIds
+                );
+                entry.setPrimaryTargetStoredSeparately(
+                        firstDeclaredGroupTargetsSpell || allSpellTargetsAlsoAllowPermanents);
+                return entry;
+            } else {
+                return new StackEntry(
+                        entryType, card, playerId, card.getName(),
+                        filteredSpellEffects, resolvedXValue, targetId,
+                        null, Map.of(), Zone.STACK, List.of(), List.of()
+                );
+            }
+        } else if (kicked && targetId != null && !targetIds.isEmpty()) {
+            // Kicked spell with primary target + additional kicked target(s)
+            // (e.g. Goblin Barrage: primary = creature, kicked = player)
+            List<UUID> kickedTargetIds = targetIds;
+            // The primary target belongs in the flat list only when the first declared group
+            // actually consumes it. A zero-sized first group is an indexing placeholder for a
+            // primary target stored on the entry itself (for example, Orim's Thunder).
+            if (card.getTargetGroups().size() > 1
+                    && card.getTargetGroups().getFirst().getKickedMaxTargets() > 0) {
+                kickedTargetIds = new ArrayList<>();
+                kickedTargetIds.add(targetId);
+                kickedTargetIds.addAll(targetIds);
+            }
+            StackEntry kickedEntry = new StackEntry(
+                    entryType, card, playerId, card.getName(),
+                    filteredSpellEffects, resolvedXValue, targetId,
+                    null, Map.of(), null, List.of(), kickedTargetIds
+            );
+            kickedEntry.setPrimaryTargetStoredSeparately(false);
+            return kickedEntry;
+        } else if (!targetIds.isEmpty()
+                && card.getMultiTargetConstraint() == MultiTargetConstraint.AT_MOST_ONE_PER_COLOR
+                && needsGraveyardEffectTargeting && targetId == null) {
+            var assignment = targetGroupAssignmentService.assignDistinctColors(gameData, targetIds)
+                    .orElseThrow(() -> new IllegalStateException("Must choose at most one card for each color"));
+            StackEntry entry = new StackEntry(
+                    entryType, card, playerId, card.getName(), filteredSpellEffects, resolvedXValue,
+                    null, null, Map.of(), Zone.GRAVEYARD,
+                    assignment.orderedTargetIds(), assignment.orderedTargetIds());
+            entry.setTargetGroupSizes(assignment.groupSizes());
+            return entry;
+        } else if (!targetIds.isEmpty()
+                && (needsSingleGraveyardTargeting || needsGraveyardEffectTargeting || hasBoundGraveyardTargetGroup)
+                && targetId != null) {
+            // Combined graveyard + permanent targeting (e.g. Yawgmoth's Vile Offering)
+            List<UUID> graveyardTargetIds = graveyardTargetIds(gameData, targetId, targetIds);
+            return new StackEntry(
+                    entryType, card, playerId, card.getName(),
+                    filteredSpellEffects, resolvedXValue, targetId,
+                    null, Map.of(), Zone.GRAVEYARD, graveyardTargetIds, targetIds
+            );
+        } else if (targetId != null && !targetIds.isEmpty() && additionalCosts.sacrificeAllCost() == null) {
+            // Preserve a separately transported target alongside modal target groups (e.g.
+            // Grab the Reins entwined: targetIds contains group 0's control target, while
+            // targetId contains group 1's damage target).
+            StackEntry entry = new StackEntry(
+                    entryType, card, playerId, card.getName(),
+                    filteredSpellEffects, resolvedXValue, targetId,
+                    null, Map.of(), targetingSpellOnStack ? Zone.STACK : null,
+                    List.of(), targetIds
+            );
+            entry.setPrimaryTargetStoredSeparately(
+                    firstDeclaredGroupTargetsSpell || allSpellTargetsAlsoAllowPermanents);
+            return entry;
+        } else if (!targetIds.isEmpty()
+                && (needsSingleGraveyardTargeting || needsGraveyardEffectTargeting || hasBoundGraveyardTargetGroup)
+                && additionalCosts.sacrificeAllCost() == null) {
+            List<UUID> graveyardTargetIds = graveyardTargetIds(gameData, null, targetIds);
+            // A spell's lone target, a graveyard card, is its target as a single-target spell's is, so a copy of it
+            // may choose a new one (CR 707.10c).
+            boolean loneGraveyardTarget = targetIds.size() == 1 && modalTargetGroupSizes.isEmpty()
+                    && card.getMaxTargets() <= 1 && graveyardTargetIds.equals(targetIds);
+            StackEntry graveyardEntry = new StackEntry(
+                    entryType, card, playerId, card.getName(),
+                    filteredSpellEffects, resolvedXValue, loneGraveyardTarget ? targetIds.getFirst() : null,
+                    null, Map.of(), Zone.GRAVEYARD, graveyardTargetIds,
+                    loneGraveyardTarget ? List.of() : targetIds
+            );
+            if (!modalTargetGroupSizes.isEmpty()) {
+                graveyardEntry.setTargetGroupSizes(modalTargetGroupSizes);
+            }
+            return graveyardEntry;
+        } else if (!targetIds.isEmpty() && additionalCosts.sacrificeAllCost() == null) {
+            // Multi-target spell (e.g. "one or two target creatures each get +2/+1")
+            StackEntry multiTargetEntry = new StackEntry(
+                    entryType, card, playerId, card.getName(),
+                    filteredSpellEffects, resolvedXValue, targetIds
+            );
+            if (!modalTargetGroupSizes.isEmpty()) {
+                multiTargetEntry.setTargetGroupSizes(modalTargetGroupSizes);
+            }
+            return multiTargetEntry;
+        } else if (needsGraveyardOrExileTargeting) {
+            return new StackEntry(
+                    entryType, card, playerId, card.getName(),
+                    filteredSpellEffects, resolvedXValue, targetId, null,
+                    Map.of(), graveyardOrExileTargetZone, List.of(), List.of()
+            );
+        } else if (needsExileTargeting && targetIsExiledCard) {
+            return new StackEntry(
+                    entryType, card, playerId, card.getName(),
+                    filteredSpellEffects, resolvedXValue, targetId, null,
+                    Map.of(), Zone.EXILE, List.of(), List.of()
+            );
+        } else if (needsSingleGraveyardTargeting || needsGraveyardEffectTargeting) {
+            return new StackEntry(
+                    entryType, card, playerId, card.getName(),
+                    filteredSpellEffects, resolvedXValue, targetId, null,
+                    Map.of(), targetIsGraveyardCard ? Zone.GRAVEYARD : null, List.of(), List.of()
+            );
+        } else {
+            return new StackEntry(
+                    entryType, card, playerId, card.getName(),
+                    filteredSpellEffects, resolvedXValue, targetId, null
+            );
+        }
+    }
+
 
     /**
      * Checks the kicker's life, forage, sacrifice, tap, return and discard costs of a kicked spell and the buyback's
@@ -8289,73 +8178,122 @@ public class SpellCastingService {
     }
 
     /**
-     * What a cast from hand chose and paid, fixed as it was cast (CR 601.2b-h), for {@link #stampHandCast} to put on
-     * its spell once that is on the stack.
+     * Stamps on {@code entry}, the spell a cast made, what that cast chose and paid ({@code cast}): its convoking
+     * creatures, physical card, alternative cost, costs paid, overload, chosen objects and modes, the zone and source
+     * it was cast from, and the "next instant or sorcery you cast from your hand" rider it takes. A permanent spell is
+     * stamped before it goes on the stack, an instant or sorcery once it is there.
+     *
+     * <p>A stamp that only one kind of spell gets is guarded by {@code cast.permanentSpell()} and cites refactors entry
+     * 100. The others run for both: those only one kind of spell ever sets are a no-op for the other, because the
+     * value they stamp is then always 0, {@code false} or {@code null}.
      */
-    private record HandCastStamps(Card card, UUID playerId, Player player, List<UUID> targetIds,
-                                  List<UUID> convokeCreatureIds, Card physicalSourceCard, boolean adventure,
-                                  boolean kicked, boolean kickerAnnounced, boolean buybackAnnounced,
-                                  AdditionalCostPayment additionalCostPayment,
-                                  AdditionalSpellCostService.ExtractedCosts additionalCosts,
-                                  AdditionalSpellCostService.CostSelection paymentCostSelection,
-                                  BeholdPowerSnapshot beholdPowerSnapshot, boolean waterbendCostPaid,
-                                  List<String> repeatedAdditionalCosts, int extraTargetCount,
-                                  boolean usingAlternateCost, boolean grantedAlternativeCostPaid,
-                                  AlternateHandCast alternateHandCast, boolean overloaded,
-                                  CardSubtype beholdChosenSubtype, CardSubtype chosenCreatureType,
-                                  AdditionalSpellCostService.ChosenCreatureOrWarpedCard chosenObject,
-                                  Zone castSourceZone, boolean wasModal, int modalModeCount, boolean giftPromised,
-                                  boolean castModalBackFace, SourceCastUse sourceUse) {
-        private HandCastStamps {
-            targetIds = List.copyOf(targetIds);
-            convokeCreatureIds = convokeCreatureIds == null ? null : List.copyOf(convokeCreatureIds);
-            repeatedAdditionalCosts = List.copyOf(repeatedAdditionalCosts);
+    private void stampCast(GameData gameData, StackEntry entry, CastStamps cast) {
+        Card card = cast.card();
+        UUID playerId = cast.playerId();
+        boolean permanentSpell = cast.permanentSpell();
+        AlternateHandCast alternateHandCast = cast.alternateHandCast();
+        // An instant or sorcery remembers its convoking creatures first, a permanent spell last (refactors entry 100).
+        if (!permanentSpell) {
+            entry.setConvokeCreatureIds(cast.convokeCreatureIds());
+            rememberConvokeCreatureCards(gameData, entry, cast.convokeCreatureIds());
         }
-    }
-
-    /**
-     * Stamps on {@code spell}, the instant or sorcery a cast from hand just put on the stack, what that cast chose and
-     * paid ({@code cast}): its convoking creatures, costs paid, alternative cost, overload, chosen object and modes,
-     * and the "next instant or sorcery you cast from your hand" rider it takes.
-     */
-    private void stampHandCast(GameData gameData, StackEntry spell, HandCastStamps cast) {
-        spell.setConvokeCreatureIds(cast.convokeCreatureIds());
-        rememberConvokeCreatureCards(gameData, spell, cast.convokeCreatureIds());
-        spell.setPhysicalCard(cast.physicalSourceCard());
-        if (cast.card().getMultiTargetConstraint() == MultiTargetConstraint.CONTROLLED_BY_FIRST_TARGET
+        // The physical card is the printed card in hand: a card cast as a static-effect copy returns
+        // to its owner's hand as printed when it leaves the battlefield. Permanent spells only (refactors entry 100).
+        entry.setPhysicalCard(permanentSpell && cast.printedHandCard() != null
+                ? cast.printedHandCard() : cast.physicalSourceCard());
+        entry.setPhyrexianManaPaidWithLife(cast.phyrexianManaPaidWithLife());
+        // Only a permanent spell records an alternative cost here, with its kind (refactors entry 100).
+        if (permanentSpell) {
+            entry.setAlternateCost(cast.alternateCostPaid());
+            if (cast.alternativeCostKind() != null) {
+                entry.setAlternativeCost(cast.alternativeCostKind());
+            }
+            entry.setGrantedAlternativeCost(cast.grantedAlternativeCostPaid());
+        }
+        entry.setCastWithMutate(cast.usingAlternateCost() && alternateHandCast != null && alternateHandCast.mutate());
+        entry.setSacrificedToughness(cast.alternateCostSacrificedToughness());
+        // Only a permanent spell is stamped with sneak, warp and web-slinging (refactors entry 100).
+        if (permanentSpell) {
+            if (cast.usingAlternateCost() && !cast.payingUnprintedAlternativeCost() && isSneakAlternateCost(card)) {
+                entry.setEntersTapped(true);
+                entry.setAttackedTargetId(cast.sneakAttackTargetId());
+            }
+            entry.setCastWithWarp(cast.usingWarpAlternativeCost()
+                    || (cast.usingAlternateCost() && !cast.payingUnprintedAlternativeCost()
+                    && card.getKeywords().contains(Keyword.WARP)));
+            entry.setWebSlingingReturnedCreatureManaValue(cast.webSlingingReturnedCreatureManaValue());
+            if (cast.sneakAttackTargetId() != null) {
+                entry.setSneak(true);
+                entry.setEntersTapped(true);
+                entry.setAttackedTargetId(cast.sneakAttackTargetId());
+            }
+        }
+        // Only an instant or sorcery fixes the controller its first target sets (refactors entry 100).
+        if (!permanentSpell && card.getMultiTargetConstraint() == MultiTargetConstraint.CONTROLLED_BY_FIRST_TARGET
                 && !cast.targetIds().isEmpty()) {
-            spell.setRequiredTargetControllerId(
+            entry.setRequiredTargetControllerId(
                     gameQueryService.findPermanentController(gameData, cast.targetIds().getFirst()));
         }
-        if (cast.card().isTargetControllersFixedAtCast()) {
+        if (card.isTargetControllersFixedAtCast()) {
             for (UUID chosenTargetId : cast.targetIds()) {
                 UUID chosenTargetController = gameQueryService.findPermanentController(gameData, chosenTargetId);
                 if (chosenTargetController != null) {
-                    spell.getTargetControllersAtCast().put(chosenTargetId, chosenTargetController);
+                    entry.getTargetControllersAtCast().put(chosenTargetId, chosenTargetController);
                 }
             }
         }
-        if (cast.adventure()) {
-            spell.setCastWithAdventure(true);
+        // Only an instant or sorcery records that it was cast as an Adventure (refactors entry 100).
+        if (!permanentSpell && cast.adventure()) {
+            entry.setCastWithAdventure(true);
         }
-        // A transforming double-faced card's back face is on the stack transformed (CR 712.8a), a modal one's isn't.
-        if (cast.castModalBackFace() && cast.physicalSourceCard() != null
+        if (permanentSpell) {
+            // A permanent spell records any back face as cast transformed (refactors entry 100).
+            entry.setCastTransformed(cast.castModalBackFace());
+        } else if (cast.castModalBackFace() && cast.physicalSourceCard() != null
                 && !cast.physicalSourceCard().isModalDoubleFaced()) {
-            spell.setCastTransformed(true);
+            // A transforming double-faced card's back face is on the stack transformed (CR 712.8a), a modal one's isn't.
+            entry.setCastTransformed(true);
         }
         if (cast.kickerAnnounced()) {
-            spell.setKicked(true);
+            entry.setKicked(true);
         }
         if (cast.buybackAnnounced()) {
-            spell.setBuyback(true);
+            entry.setBuyback(true);
         }
-        if (cast.additionalCostPayment().tappedPermanentId() != null) {
-            spell.setChosenPermanentId(cast.additionalCostPayment().tappedPermanentId());
-            spell.setChosenCostPermanentIds(cast.additionalCostPayment().tappedPermanentIds());
+        if (cast.castingFaceDown()) {
+            entry.setCastFaceDown(true);
+            entry.setCastWithDisguise(cast.physicalHandCard().hasKeyword(Keyword.DISGUISE));
         }
-        spell.setDelvedCardIds(cast.additionalCostPayment().delvedCardIds());
-        spell.setDelvedCards(delvedCardsOf(gameData, cast.additionalCostPayment().delvedCardIds()));
-        stampSacrificedCostSnapshot(spell, cast.additionalCostPayment());
+        // Evoke (CR 702.75): a permanent cast for its alternate (evoke) cost is flagged so its
+        // "when it enters, sacrifice it" ETB trigger fires. Harmless for non-evoke alternate
+        // casts (e.g. Demon of Death's Gate), which have no evoke sacrifice ETB effect.
+        // Permanent spells only (refactors entry 100).
+        if (permanentSpell && cast.usingAlternateCost() && !cast.usingBestowCost()
+                && !cast.usingGrantedBlitz()
+                && (!cast.payingUnprintedAlternativeCost() || cast.chosenAlternativeCost().evoke())
+                && !cast.usingCollectEvidenceAlternativeCost() && card.getMorphCost() == null) {
+            entry.setEvoked(true);
+            // Prowl (CR 702.75): flag the entry so a creature's "if its prowl cost was paid" ETB
+            // trigger can gate on it. Only set for actual prowl alternate casts.
+            if (alternateHandCast != null && !alternateHandCast.prowlDamageSubtypes().isEmpty()) {
+                entry.setProwl(true);
+            }
+            if (alternateHandCast != null && alternateHandCast.spectacle()) {
+                entry.setSpectacle(true);
+            }
+        }
+        if (cast.usingBestowCost()) {
+            entry.setBestowOriginalCard(cast.bestowOriginalCard());
+        }
+        AdditionalCostPayment additionalCostPayment = cast.additionalCostPayment();
+        if (additionalCostPayment.tappedPermanentId() != null) {
+            entry.setChosenPermanentId(additionalCostPayment.tappedPermanentId());
+            // "The creature tapped to pay this spell's additional cost" is Subjects.paidAsCost().
+            entry.setChosenCostPermanentIds(additionalCostPayment.tappedPermanentIds());
+        }
+        entry.setDelvedCardIds(additionalCostPayment.delvedCardIds());
+        entry.setDelvedCards(delvedCardsOf(gameData, additionalCostPayment.delvedCardIds()));
+        stampSacrificedCostSnapshot(entry, additionalCostPayment);
         if (cast.additionalCosts().chooseCreatureOrRevealCreatureCardCost() != null) {
             UUID chosenPermanentId = cast.paymentCostSelection().beholdPermanentId();
             if (chosenPermanentId == null
@@ -8363,87 +8301,105 @@ public class SpellCastingService {
                     && cast.paymentCostSelection().beholdPermanentIds().size() == 1) {
                 chosenPermanentId = cast.paymentCostSelection().beholdPermanentIds().getFirst();
             }
-            spell.setChosenPermanentId(chosenPermanentId);
+            entry.setChosenPermanentId(chosenPermanentId);
             if (chosenPermanentId != null) {
-                spell.setTriggeringPermanentPowerAtTrigger(cast.additionalCostPayment().resolvedXValue());
+                entry.setTriggeringPermanentPowerAtTrigger(additionalCostPayment.resolvedXValue());
             }
         }
-        if (cast.additionalCostPayment().sacrificedCardSnapshot() != null) {
-            spell.setSacrificedCard(cast.additionalCostPayment().sacrificedCardSnapshot());
+        if (additionalCostPayment.sacrificedCardSnapshot() != null) {
+            entry.setSacrificedCard(additionalCostPayment.sacrificedCardSnapshot());
         }
-        if (cast.additionalCostPayment().exiledCostCardId() != null) {
-            spell.setExiledCostCardId(cast.additionalCostPayment().exiledCostCardId());
-            spell.setExiledCostCardSnapshot(cast.additionalCostPayment().exiledCostCardSnapshot());
+        if (additionalCostPayment.exiledCostCardId() != null) {
+            entry.setExiledCostCardId(additionalCostPayment.exiledCostCardId());
+            entry.setExiledCostCardSnapshot(additionalCostPayment.exiledCostCardSnapshot());
         }
-        spell.setPutCounterCostPaid(isPutCounterCostPaid(cast.additionalCosts(), cast.paymentCostSelection()));
-        spell.setCollectEvidenceCostPaid(
+        entry.setPutCounterCostPaid(isPutCounterCostPaid(cast.additionalCosts(), cast.paymentCostSelection()));
+        entry.setCollectEvidenceCostPaid(
                 isCollectEvidenceCostPaid(cast.additionalCosts(), cast.paymentCostSelection()));
-        spell.setBeholdCostPaid(isBeholdCostPaid(cast.additionalCosts(), cast.paymentCostSelection()));
-        if (cast.beholdPowerSnapshot() != null) {
-            spell.setBeholdPower(cast.beholdPowerSnapshot().power());
-            spell.setBeholdPermanentId(cast.beholdPowerSnapshot().permanentId());
-            spell.setBeholdCardId(cast.beholdPowerSnapshot().cardId());
+        entry.setBeholdCostPaid(isBeholdCostPaid(cast.additionalCosts(), cast.paymentCostSelection()));
+        // Only an instant or sorcery records the power of what it beheld (refactors entry 100).
+        if (!permanentSpell && cast.beholdPowerSnapshot() != null) {
+            entry.setBeholdPower(cast.beholdPowerSnapshot().power());
+            entry.setBeholdPermanentId(cast.beholdPowerSnapshot().permanentId());
+            entry.setBeholdCardId(cast.beholdPowerSnapshot().cardId());
             if (cast.beholdPowerSnapshot().cardId() != null) {
-                spell.setBeholdCardHandEntryVersion(
+                entry.setBeholdCardHandEntryVersion(
                         gameData.handEntryVersions.getOrDefault(cast.beholdPowerSnapshot().cardId(), 0L));
             }
         }
-        spell.setRevealCardFromHandCostPaid(
+        entry.setRevealCardFromHandCostPaid(
                 isRevealCardFromHandCostPaid(cast.additionalCosts(), cast.paymentCostSelection()));
-        stampRevealedPowerCostCard(gameData, spell);
-        stampKickerDiscardedCard(gameData, spell, cast.kicked());
-        spell.setCasualtyCostPaid(cast.additionalCostPayment().casualtyCostPaid());
-        spell.setWaterbendCostPaid(cast.waterbendCostPaid());
-        spell.setTeamworkCostPaid(isTeamworkCostPaid(cast.additionalCosts(), cast.paymentCostSelection()));
+        stampRevealedPowerCostCard(gameData, entry);
+        stampKickerDiscardedCard(gameData, entry, cast.kicked());
+        entry.setCasualtyCostPaid(additionalCostPayment.casualtyCostPaid());
+        entry.setWaterbendCostPaid(cast.waterbendCostPaid());
+        entry.setTeamworkCostPaid(isTeamworkCostPaid(cast.additionalCosts(), cast.paymentCostSelection()));
         if (!cast.repeatedAdditionalCosts().isEmpty()) {
-            spell.setRepeatedAdditionalCosts(List.copyOf(cast.repeatedAdditionalCosts()));
-        } else if (cast.extraTargetCount() > 0 && cast.card().getAdditionalCostPerExtraTarget() > 0
+            entry.setRepeatedAdditionalCosts(List.copyOf(cast.repeatedAdditionalCosts()));
+        } else if (cast.extraTargetCount() > 0 && card.getAdditionalCostPerExtraTarget() > 0
                 && cast.additionalCosts().repeatableManaCost() != null
                 && cast.additionalCosts().repeatableManaCost().multikicker()) {
-            spell.setRepeatedAdditionalCosts(java.util.Collections.nCopies(
+            entry.setRepeatedAdditionalCosts(java.util.Collections.nCopies(
                     cast.extraTargetCount(), cast.additionalCosts().repeatableManaCost().manaCosts().getFirst()));
         }
         // Prowl (CR 702.76a): flag the sorcery/instant entry so a "if this spell's prowl cost was
         // paid" SPELL effect can gate on it (e.g. Notorious Throng's extra turn).
-        if (cast.usingAlternateCost()) {
-            spell.setAlternateCost(true);
-            spell.setGrantedAlternativeCost(cast.grantedAlternativeCostPaid());
-            if (cast.alternateHandCast() != null && !cast.alternateHandCast().prowlDamageSubtypes().isEmpty()) {
-                spell.setProwl(true);
+        // Instants and sorceries only (refactors entry 100).
+        if (!permanentSpell && cast.alternateCostPaid()) {
+            entry.setAlternateCost(true);
+            entry.setGrantedAlternativeCost(cast.grantedAlternativeCostPaid());
+            if (alternateHandCast != null && !alternateHandCast.prowlDamageSubtypes().isEmpty()) {
+                entry.setProwl(true);
             }
-            if (cast.alternateHandCast() != null && cast.alternateHandCast().spectacle()) {
-                spell.setSpectacle(true);
+            if (alternateHandCast != null && alternateHandCast.spectacle()) {
+                entry.setSpectacle(true);
             }
         }
         // Overload (CR 702.96a): flag the entry so the "target"→"each" text change is applied
         // again when the spell resolves.
         if (cast.overloaded()) {
-            spell.setOverloaded(true);
+            entry.setOverloaded(true);
         }
-        spell.setBeholdChosenSubtype(cast.beholdChosenSubtype());
-        spell.setChosenSubtype(cast.chosenCreatureType());
-        stampChosenObject(spell, cast.chosenObject());
-        spell.setSourceZone(cast.castSourceZone());
-        if (cast.castSourceZone() == Zone.HAND && !spell.isReturnToHandAfterResolving()
-                && (cast.card().hasType(CardType.INSTANT) || cast.card().hasType(CardType.SORCERY))) {
-            bindPendingInstantSorceryReturnToHand(gameData, cast.playerId(), spell);
+        entry.setBeholdChosenSubtype(cast.beholdChosenSubtype());
+        entry.setChosenSubtype(cast.chosenCreatureType());
+        stampChosenObject(entry, cast.chosenObject());
+        entry.setSourceZone(cast.castSourceZone());
+        if (cast.castSourceZone() == Zone.HAND && !entry.isReturnToHandAfterResolving()
+                && (card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY))) {
+            bindPendingInstantSorceryReturnToHand(gameData, playerId, entry);
         }
         if (cast.sourceUse() != null) {
-            stampSourceCast(gameData, cast.playerId(), spell, cast.card(), cast.sourceUse());
+            stampSourceCast(gameData, playerId, entry, card, cast.sourceUse());
+        }
+        // Mirage flash clause: the permanent this becomes is sacrificed at the next cleanup step
+        // if the spell was cast any time a sorcery couldn't have been cast. Permanent spells only
+        // (refactors entry 100).
+        if (permanentSpell) {
+            entry.setCastWhenSorceryCouldNotBeCast(
+                    castingPermissionService.isUsingCleanupSacrificeFlashPermission(
+                            gameData, playerId, card));
+        }
+        if (cast.beholdPayment() != null) {
+            entry.setBeheldCard(cast.beholdPayment().card());
+            entry.setBeheldCardOwnerId(cast.beholdPayment().ownerId());
         }
         if (cast.wasModal()) {
-            spell.setModalModeCount(cast.modalModeCount());
+            entry.setModalModeCount(cast.modalModeCount());
         }
-        spell.setGiftPromised(cast.giftPromised());
+        if (permanentSpell) {
+            entry.setConvokeCreatureIds(cast.convokeCreatureIds());
+            rememberConvokeCreatureCards(gameData, entry, cast.convokeCreatureIds());
+        }
+        entry.setGiftPromised(cast.giftPromised());
     }
 
     /**
      * Finishes a cast from hand that stopped to ask for its graveyard targets (CR 601.2c) once its spell is on the
-     * stack with them: the spell gets what the cast chose and paid ({@link #stampHandCast}) and becomes cast
+     * stack with them: the spell gets what the cast chose and paid ({@link #stampCast}) and becomes cast
      * (CR 601.2i); the caller then completes the input that chose them.
      */
-    private void completeHandCastAfterGraveyardTargets(GameData gameData, StackEntry spell, HandCastStamps cast) {
-        stampHandCast(gameData, spell, cast);
+    private void completeHandCastAfterGraveyardTargets(GameData gameData, StackEntry spell, CastStamps cast) {
+        stampCast(gameData, spell, cast);
         spellBecomesCast(gameData, cast.playerId(), cast.card(), cast.castModalBackFace());
     }
 
