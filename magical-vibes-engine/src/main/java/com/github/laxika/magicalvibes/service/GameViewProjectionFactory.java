@@ -869,9 +869,6 @@ public class GameViewProjectionFactory {
                 || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN;
         boolean stackEmpty = gameData.stack.isEmpty();
         int landsPlayed = gameData.landDropsUsedThisTurn(playerId);
-        boolean cantCastDueToAttackExile = castingPermissionService.isPlayerPreventedFromCasting(gameData, playerId);
-        Set<CardType> restrictedSpellTypes = castingPermissionService.getRestrictedSpellTypes(gameData, playerId);
-        Set<String> forbiddenCardNames = castingPermissionService.getForbiddenCardNames(gameData, playerId);
 
         // Collect card IDs playable via static exile permissions
         Set<UUID> castableFromExileWithSource = castingPermissionService.getCastableExiledCardIds(gameData, playerId);
@@ -971,8 +968,7 @@ public class GameViewProjectionFactory {
                 }
 
                 CardView adventureView = playableExileAdventureView(gameData, playerId, card, exiledEntry, pool,
-                        castableFromExileWithSource, anyManaTypeIds, cantCastDueToAttackExile, restrictedSpellTypes,
-                        forbiddenCardNames, isActivePlayer, isMainPhase, stackEmpty);
+                        castableFromExileWithSource, anyManaTypeIds, isActivePlayer, isMainPhase, stackEmpty);
                 if (adventureView != null) {
                     adventures.add(adventureView);
                 }
@@ -999,15 +995,9 @@ public class GameViewProjectionFactory {
                         && !castableFromExileWithSource.contains(card.getId());
                 if (permittedOnlyByExilePlayPermission && !castingPermissionService
                         .exilePlayPermissionAdmitsSomeSpell(gameData, playerId, card.getId(), card)) continue;
-                if (gameData.baseManaCostOf(card) == null
-                        || castingPermissionService.isSpellLimitReached(gameData, playerId, card)
-                        || cantCastDueToAttackExile) continue;
+                if (gameData.baseManaCostOf(card) == null) continue;
                 if (!fromOutsideGame && !gameQueryService.canCastSpellFromZone(gameData, card, Zone.EXILE, playerId)) continue;
-                if (fromOutsideGame && !castingPermissionService.isSpellCastingAllowed(gameData, playerId, card)) continue;
-                if (castingPermissionService.isSpellRestricted(gameData, playerId, card, restrictedSpellTypes, forbiddenCardNames)) continue;
-                if (castingPermissionService.isNoncreatureSpellCastRestricted(gameData, playerId, card)) continue;
-                if (castingPermissionService.isSpellRestrictedByResolvedFilter(gameData, playerId, card)) continue;
-                if (castingPermissionService.isAdditionalNonartifactSpellRestricted(gameData, playerId, card)) continue;
+                if (castingPermissionService.spellProhibition(gameData, playerId, card) != null) continue;
 
                 boolean canAffordManaValueLifeAlternative =
                         castingPermissionService.hasExilePlayForLifeEqualToManaValuePermission(
@@ -1099,11 +1089,10 @@ public class GameViewProjectionFactory {
      */
     private CardView playableExileAdventureView(GameData gameData, UUID playerId, Card card, ExiledCardEntry exiledEntry,
                                                 ManaPool pool, Set<UUID> castableFromExileWithSource,
-                                                Set<UUID> anyManaTypeIds, boolean cantCastDueToAttackExile,
-                                                Set<CardType> restrictedSpellTypes, Set<String> forbiddenCardNames,
-                                                boolean isActivePlayer, boolean isMainPhase, boolean stackEmpty) {
+                                                Set<UUID> anyManaTypeIds, boolean isActivePlayer, boolean isMainPhase,
+                                                boolean stackEmpty) {
         Card adventure = exiledEntry == null ? null : CastingPermissionService.adventureSpellCharacteristics(card);
-        if (adventure == null || cantCastDueToAttackExile || gameData.baseManaCostOf(adventure) == null) {
+        if (adventure == null || gameData.baseManaCostOf(adventure) == null) {
             return null;
         }
         UUID cardId = card.getId();
@@ -1111,13 +1100,8 @@ public class GameViewProjectionFactory {
                 && !castingPermissionService.exilePlayPermissionAdmits(gameData, playerId, cardId, adventure, true)) {
             return null;
         }
-        if (castingPermissionService.isSpellLimitReached(gameData, playerId, adventure)
-                || !gameQueryService.canCastSpellFromZone(gameData, adventure, Zone.EXILE, playerId)
-                || castingPermissionService.isSpellRestricted(gameData, playerId, adventure, restrictedSpellTypes,
-                forbiddenCardNames)
-                || castingPermissionService.isNoncreatureSpellCastRestricted(gameData, playerId, adventure)
-                || castingPermissionService.isSpellRestrictedByResolvedFilter(gameData, playerId, adventure)
-                || castingPermissionService.isAdditionalNonartifactSpellRestricted(gameData, playerId, adventure)
+        if (!gameQueryService.canCastSpellFromZone(gameData, adventure, Zone.EXILE, playerId)
+                || castingPermissionService.spellProhibition(gameData, playerId, adventure) != null
                 || !castingPermissionService.canCastWithTiming(gameData, playerId, adventure, isActivePlayer,
                 isMainPhase, stackEmpty)) {
             return null;
@@ -1386,16 +1370,7 @@ public class GameViewProjectionFactory {
         boolean isMainPhase = gameData.currentStep == TurnStep.PRECOMBAT_MAIN
                 || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN;
         boolean stackEmpty = gameData.stack.isEmpty();
-        boolean cantCastDueToAttack = castingPermissionService.isPlayerPreventedFromCasting(gameData, playerId);
-        Set<CardType> restrictedSpellTypes = castingPermissionService.getRestrictedSpellTypes(gameData, playerId);
-        Set<String> forbiddenCardNames = castingPermissionService.getForbiddenCardNames(gameData, playerId);
-
-        if (castingPermissionService.isSpellLimitReached(gameData, playerId, topCard)
-                || cantCastDueToAttack) return null;
-        if (castingPermissionService.isSpellRestricted(gameData, playerId, topCard, restrictedSpellTypes, forbiddenCardNames)) return null;
-        if (castingPermissionService.isNoncreatureSpellCastRestricted(gameData, playerId, topCard)) return null;
-        if (castingPermissionService.isSpellRestrictedByResolvedFilter(gameData, playerId, topCard)) return null;
-        if (castingPermissionService.isAdditionalNonartifactSpellRestricted(gameData, playerId, topCard)) return null;
+        if (castingPermissionService.spellProhibition(gameData, playerId, topCard) != null) return null;
 
         if (!castingPermissionService.canCastWithTimingFromLibraryTop(
                 gameData, playerId, topCard, isActivePlayer, isMainPhase, stackEmpty)) return null;

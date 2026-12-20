@@ -209,6 +209,8 @@ import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.GraveyardTargetingService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
+import com.github.laxika.magicalvibes.service.cast.CastCandidate;
+import com.github.laxika.magicalvibes.service.cast.CastLegality;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
@@ -310,6 +312,8 @@ public class SpellCastingService {
     private final CastingCostService castingCostService;
 
     private final CastingPermissionService castingPermissionService;
+
+    private final CastLegality castLegality;
 
     private final TurnProgressionService turnProgressionService;
 
@@ -3698,7 +3702,15 @@ public class SpellCastingService {
                 throw new IllegalStateException("Card is not playable");
             }
         }
-        if (handCardForTiming.isCastOnlyFromGraveyard() && castSourceZone != Zone.GRAVEYARD) {
+        // A cast from a hand or the command zone may begin only if that zone lets the face be cast from it and nothing
+        // prohibits it (CR 601.3), judged by the face, half or Adventure cast (CR 709.3a, 712.8c, 716.3a) before any
+        // choice the cast announces. A land played isn't cast.
+        if (castSource == null && !(handCardForTiming.hasType(CardType.LAND) && !castingFaceDown)) {
+            castLegality.check(gameData, new CastCandidate(playerId, castingFaceDown
+                    ? CastingPermissionService.faceDownSpellCharacteristics(physicalHandCard)
+                    : selectedModeTimingCharacteristics(handCardForTiming, effectiveXValue),
+                    commandCast ? Zone.COMMAND : Zone.HAND));
+        } else if (handCardForTiming.isCastOnlyFromGraveyard() && castSourceZone != Zone.GRAVEYARD) {
             throw new IllegalStateException("Card cannot be cast from hand");
         }
         // A cast from the top of a library or from exile is held to the permission that lets it be cast from there
@@ -3741,9 +3753,8 @@ public class SpellCastingService {
         // A free play, or life or energy paid rather than the mana cost, pays no mana for the spell's own cost.
         boolean ownManaCostUnpaid = sourceFreePlay || choosingBattlefieldAlternativeCost
                 && chosenAlternativeCost.cast().getCost(ManaCastingCost.class).isEmpty();
-        if (!commandCast && castSource == null && (handCardForTiming.hasType(CardType.LAND) && !castingFaceDown
-                ? castingPermissionService.isLandPlayFromHandRestricted(gameData, playerId)
-                : castingPermissionService.isSpellCastingFromHandRestricted(gameData, playerId))) {
+        if (!commandCast && castSource == null && handCardForTiming.hasType(CardType.LAND) && !castingFaceDown
+                && castingPermissionService.isLandPlayFromHandRestricted(gameData, playerId)) {
             throw new IllegalStateException("Card is not playable");
         }
         // A cast made while an effect resolves ignores only the timing its card type sets (CR 608.2g; Electrodominance's
@@ -3773,7 +3784,6 @@ public class SpellCastingService {
 
         // A commander an effect casts while it resolves was checked against that effect above, without timing.
         if (commandCast && castSource == null && (handCardForTiming.hasType(CardType.LAND)
-                || !castingPermissionService.isSpellCastingAllowed(gameData, playerId, handCardForTiming)
                 || !gameQueryService.canCastSpellFromZone(gameData, handCardForTiming, Zone.COMMAND, playerId)
                 || !castingPermissionService.canCastWithTiming(gameData, playerId, handCardForTiming,
                     playerId.equals(gameData.activePlayerId),

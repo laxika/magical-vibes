@@ -719,7 +719,7 @@ class CastingPermissionServiceTest {
     }
 
     @Nested
-    @DisplayName("isSpellCastingAllowed — legendary sorcery restriction")
+    @DisplayName("isSpellCastingAllowed — legendary instant and sorcery restriction (CR 205.4e)")
     class LegendarySorceryRestriction {
 
         @Test
@@ -798,6 +798,72 @@ class CastingPermissionServiceTest {
             legendarySorcery.setManaCost("{X}{G}{G}");
 
             assertThat(svc.isSpellCastingAllowed(gd, player1Id, legendarySorcery)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Rejects a legendary instant when its caster controls no legendary creature or planeswalker")
+        void rejectsLegendaryInstantWithoutLegendaryPermanent() {
+            Card legendaryInstant = legendaryInstant();
+
+            assertThat(svc.isSpellCastingAllowed(gd, player1Id, legendaryInstant)).isFalse();
+            assertThat(svc.spellProhibition(gd, player1Id, legendaryInstant).renderPublic())
+                    .isEqualTo("Card is not playable: a legendary instant or sorcery needs a legendary creature or "
+                            + "planeswalker");
+        }
+
+        @Test
+        @DisplayName("Allows a legendary instant when its caster controls a legendary creature")
+        void allowsLegendaryInstantWithLegendaryCreature() {
+            Card legendaryCreature = new Card();
+            legendaryCreature.setName("Arvad the Cursed");
+            legendaryCreature.setType(CardType.CREATURE);
+            legendaryCreature.setSupertypes(Set.of(CardSupertype.LEGENDARY));
+            Permanent legendaryPerm = new Permanent(legendaryCreature);
+            gd.playerBattlefields.get(player1Id).add(legendaryPerm);
+            when(gameQueryService.hasEffectiveSupertype(gd, legendaryPerm, CardSupertype.LEGENDARY)).thenReturn(true);
+            when(gameQueryService.isCreature(any(), any())).thenReturn(true);
+
+            assertThat(svc.spellProhibition(gd, player1Id, legendaryInstant())).isNull();
+        }
+
+        private Card legendaryInstant() {
+            Card legendaryInstant = new Card();
+            legendaryInstant.setName("Legendary Test Instant");
+            legendaryInstant.setType(CardType.INSTANT);
+            legendaryInstant.setSupertypes(Set.of(CardSupertype.LEGENDARY));
+            legendaryInstant.setManaCost("{1}{U}");
+            return legendaryInstant;
+        }
+    }
+
+    @Nested
+    @DisplayName("spellProhibition — the reason a spell can't be cast")
+    class SpellProhibitionReasons {
+
+        @Test
+        @DisplayName("Finds no prohibition when nothing stops the spell")
+        void noProhibition() {
+            Card bolt = new Card();
+            bolt.setName("Lightning Bolt");
+            bolt.setType(CardType.INSTANT);
+            bolt.setManaCost("{R}");
+
+            assertThat(svc.spellProhibition(gd, player1Id, bolt)).isNull();
+        }
+
+        @Test
+        @DisplayName("Names the spell limit its caster has reached")
+        void namesSpellLimit() {
+            Card ruleOfLaw = new Card();
+            ruleOfLaw.addStaticEffect(new LimitSpellsPerTurnEffect(1, SpellLimitScope.EACH_PLAYER));
+            gd.playerBattlefields.get(player2Id).add(new Permanent(ruleOfLaw));
+            Card spell = new Card();
+            spell.setName("Test instant");
+            spell.setType(CardType.INSTANT);
+            castEarlierThisTurn(gd, player1Id, spell);
+
+            assertThat(svc.spellProhibition(gd, player1Id, spell).renderPublic())
+                    .isEqualTo("Card is not playable: you can't cast more spells this turn");
         }
     }
 

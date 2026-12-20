@@ -9,6 +9,8 @@ import com.github.laxika.magicalvibes.model.*;
 import com.github.laxika.magicalvibes.model.effect.*;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.cast.CastCandidate;
+import com.github.laxika.magicalvibes.service.cast.CastLegality;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
@@ -47,6 +49,7 @@ public class GameActionAvailabilityService {
     private final AdditionalSpellCostService additionalSpellCostService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final ManaSpendRules manaSpendRules;
+    private final CastLegality castLegality;
 
     /**
      * Who may activate a permanent's ability and the prohibitions on it, as an activation asks them. Injected
@@ -69,7 +72,8 @@ public class GameActionAvailabilityService {
                                          PotentialManaService potentialManaService,
                                          AdditionalSpellCostService additionalSpellCostService,
                                          PredicateEvaluationService predicateEvaluationService,
-                                         ManaSpendRules manaSpendRules) {
+                                         ManaSpendRules manaSpendRules,
+                                         CastLegality castLegality) {
         this.gameQueryService = gameQueryService;
         this.validTargetService = validTargetService;
         this.castingCostService = castingCostService;
@@ -78,6 +82,7 @@ public class GameActionAvailabilityService {
         this.additionalSpellCostService = additionalSpellCostService;
         this.predicateEvaluationService = predicateEvaluationService;
         this.manaSpendRules = manaSpendRules;
+        this.castLegality = castLegality;
     }
 
     /**
@@ -95,7 +100,8 @@ public class GameActionAvailabilityService {
                 potentialManaService, new AdditionalSpellCostService(gameQueryService, predicateEvaluationService,
                         costHandlerRegistry),
                 predicateEvaluationService,
-                new ManaSpendRules(gameQueryService, predicateEvaluationService, castingPermissionService));
+                new ManaSpendRules(gameQueryService, predicateEvaluationService, castingPermissionService),
+                new CastLegality(castingPermissionService));
     }
 
     /** The additional spell cost rules the availability checks use. */
@@ -431,10 +437,9 @@ public class GameActionAvailabilityService {
     /**
      * Pure single-card playability query: could {@code playerId} legally play {@code card} right
      * now if their mana pool were {@code pool}? Applies exactly the checks that decide
-     * {@link #getPlayableCardIndices} membership — timing, casting permissions, spell limits,
-     * affordability with every cost modifier and alternative-cost route, target availability
-     * (CR 601.2c), graveyard-exile additional costs (CR 601.2b) and the legendary-sorcery rule
-     * (CR 205.4e) — but not the status/awaiting-input/priority gating (callers such as the AI
+     * {@link #getPlayableCardIndices} membership — timing, the prohibitions {@link CastLegality#refusal} asks (spell
+     * limits, the legendary instant and sorcery rule, CR 205.4e, ...), affordability with every cost modifier and
+     * alternative-cost route, target availability (CR 601.2c) and graveyard-exile additional costs (CR 601.2b) — but not the status/awaiting-input/priority gating (callers such as the AI
      * check priority themselves and may evaluate hypothetical pools). Never mutates game state.
      *
      * @param pool                  the pool to check affordability against (the AI passes a
@@ -551,8 +556,7 @@ public class GameActionAvailabilityService {
 
     /** Per-player values shared by every card's playability check; computed once per hand scan. */
     private record SpellPlayabilityContext(boolean isActivePlayer, boolean isMainPhase, boolean stackEmpty,
-                                           int landsPlayed, boolean cantCastDueToAttack,
-                                           Set<CardType> restrictedSpellTypes, Set<String> forbiddenCardNames,
+                                           int landsPlayed, Set<String> forbiddenCardNames,
                                            CastingCostService.CostModifierSnapshot costSnapshot,
                                            List<Permanent> battlefield) {
     }
@@ -563,8 +567,6 @@ public class GameActionAvailabilityService {
             return new SpellPlayabilityContext(
                     true, true, true,
                     gameData.landDropsUsedThisTurn(playerId),
-                    castingPermissionService.isPlayerPreventedFromCasting(gameData, playerId),
-                    castingPermissionService.getRestrictedSpellTypes(gameData, playerId),
                     castingPermissionService.getForbiddenCardNames(gameData, playerId),
                     castingCostService.buildCostModifierSnapshot(gameData, playerId),
                     gameData.playerBattlefields.get(playerId));
@@ -574,8 +576,6 @@ public class GameActionAvailabilityService {
                 gameData.currentStep == TurnStep.PRECOMBAT_MAIN || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN,
                 gameData.stack.isEmpty(),
                 gameData.landDropsUsedThisTurn(playerId),
-                castingPermissionService.isPlayerPreventedFromCasting(gameData, playerId),
-                castingPermissionService.getRestrictedSpellTypes(gameData, playerId),
                 castingPermissionService.getForbiddenCardNames(gameData, playerId),
                 castingCostService.buildCostModifierSnapshot(gameData, playerId),
                 gameData.playerBattlefields.get(playerId));
@@ -765,13 +765,6 @@ public class GameActionAvailabilityService {
             return false;
         }
 
-        // CR 205.4e: can't cast a legendary sorcery unless you control a legendary creature or planeswalker
-        if (gameData.supertypesOf(card).contains(CardSupertype.LEGENDARY)
-                && card.hasType(CardType.SORCERY)
-                && !castingPermissionService.controlsLegendaryCreatureOrPlaneswalker(gameData, playerId)) {
-            return false;
-        }
-
         return true;
     }
 
@@ -907,10 +900,8 @@ public class GameActionAvailabilityService {
 
     private boolean isPlayableAsSpell(GameData gameData, UUID playerId, Card card, ManaPool pool,
                                       int extraConvokeMana, int additionalGenericCost, SpellPlayabilityContext ctx) {
-        if (card.isCastOnlyFromGraveyard()) {
-            return false;
-        }
-        if (!playerId.equals(gameData.commandCastPlayerId) && castingPermissionService.isSpellCastingFromHandRestricted(gameData, playerId)) {
+        Zone castZone = playerId.equals(gameData.commandCastPlayerId) ? Zone.COMMAND : Zone.HAND;
+        if (castLegality.refusal(gameData, new CastCandidate(playerId, card, castZone)) != null) {
             return false;
         }
         if (gameData.baseManaCostOf(card) == null) {
@@ -922,25 +913,7 @@ public class GameActionAvailabilityService {
                     || castingCostService.canPayGrantedWebSlingingCost(
                             gameData, playerId, card, pool, additionalGenericCost))
                     && castingPermissionService.canCastWithTiming(gameData, playerId, card,
-                            ctx.isActivePlayer(), ctx.isMainPhase(), ctx.stackEmpty())
-                    && !castingPermissionService.isSpellLimitReached(gameData, playerId, card)
-                    && !ctx.cantCastDueToAttack();
-        }
-        if (castingPermissionService.isSpellLimitReached(gameData, playerId, card)
-                || ctx.cantCastDueToAttack()) {
-            return false;
-        }
-        if (castingPermissionService.isSpellRestricted(gameData, playerId, card, ctx.restrictedSpellTypes(), ctx.forbiddenCardNames())) {
-            return false;
-        }
-        if (castingPermissionService.isNoncreatureSpellCastRestricted(gameData, playerId, card)) {
-            return false;
-        }
-        if (castingPermissionService.isSpellRestrictedByResolvedFilter(gameData, playerId, card)) {
-            return false;
-        }
-        if (castingPermissionService.isAdditionalNonartifactSpellRestricted(gameData, playerId, card)) {
-            return false;
+                            ctx.isActivePlayer(), ctx.isMainPhase(), ctx.stackEmpty());
         }
         if (!castingPermissionService.canCastWithTiming(gameData, playerId, card,
                 ctx.isActivePlayer(), ctx.isMainPhase(), ctx.stackEmpty())) {
@@ -1476,7 +1449,6 @@ public class GameActionAvailabilityService {
         boolean isMainPhase = gameData.currentStep == TurnStep.PRECOMBAT_MAIN
                 || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN;
         boolean stackEmpty = gameData.stack.isEmpty();
-        boolean cantCastDueToAttack = castingPermissionService.isPlayerPreventedFromCasting(gameData, playerId);
         boolean graveyardAbilitiesSuppressed = gameQueryService.graveyardCardsHaveLostAllAbilities(gameData);
 
         // A split card is playable when either half may be cast, each judged by its own characteristics (CR 709.3a).
@@ -1484,7 +1456,7 @@ public class GameActionAvailabilityService {
             int i = candidate.index();
             Card card = candidate.card();
             Card graveyardCard = graveyard.get(i);
-            if (cantCastDueToAttack || playable.contains(i)) {
+            if (playable.contains(i)) {
                 continue;
             }
             if (!card.hasType(CardType.LAND)
@@ -1522,7 +1494,10 @@ public class GameActionAvailabilityService {
                     gameData, castHalf, Zone.GRAVEYARD, playerId)) {
                 continue;
             }
-            if (castingPermissionService.isSpellLimitReached(gameData, playerId, castHalf)) {
+            // A disturbed card is cast transformed, judged by its back face (CR 702.146a, 712.8c).
+            Card castFace = disturb.isPresent() && flashback.isEmpty() && card.getBackFaceCard() != null
+                    ? card.getBackFaceCard() : castHalf;
+            if (castingPermissionService.spellProhibition(gameData, playerId, castFace) != null) {
                 continue;
             }
             var harmonize = graveyardAbilitiesSuppressed

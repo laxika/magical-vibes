@@ -241,6 +241,40 @@ class GameActionAvailabilityServiceTest {
             return card;
         }
 
+        private Card legendaryInstant() {
+            Card card = new Card();
+            card.setName("Legendary Test Instant");
+            card.setType(CardType.INSTANT);
+            card.setSupertypes(Set.of(com.github.laxika.magicalvibes.model.CardSupertype.LEGENDARY));
+            card.setManaCost("{U}");
+            return card;
+        }
+
+        private ManaPool oneBlue() {
+            ManaPool pool = new ManaPool();
+            pool.add(com.github.laxika.magicalvibes.model.ManaColor.BLUE);
+            return pool;
+        }
+
+        @Test
+        @DisplayName("A legendary instant isn't playable while its caster controls no legendary creature or planeswalker")
+        void legendaryInstantNeedsLegendaryPermanent() {
+            assertThat(svc.isCardPlayable(gd, player1Id, legendaryInstant(), oneBlue(), 0)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A legendary instant is playable while its caster controls a legendary creature")
+        void legendaryInstantPlayableWithLegendaryCreature() {
+            Card arvad = simpleCreature("Arvad the Cursed", "{3}{W}{B}");
+            Permanent legendary = new Permanent(arvad);
+            gd.playerBattlefields.get(player1Id).add(legendary);
+            when(gameQueryService.hasEffectiveSupertype(gd, legendary,
+                    com.github.laxika.magicalvibes.model.CardSupertype.LEGENDARY)).thenReturn(true);
+            when(gameQueryService.isCreature(gd, legendary)).thenReturn(true);
+
+            assertThat(svc.isCardPlayable(gd, player1Id, legendaryInstant(), oneBlue(), 0)).isTrue();
+        }
+
         @Test
         @DisplayName("Checks affordability against the provided pool, not the player's actual pool")
         void usesProvidedPool() {

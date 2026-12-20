@@ -3,17 +3,21 @@ package com.github.laxika.magicalvibes.cards.u;
 import com.github.laxika.magicalvibes.cards.a.ArvadTheCursed;
 import com.github.laxika.magicalvibes.cards.b.BlessedLight;
 import com.github.laxika.magicalvibes.cards.d.DampingSphere;
+import com.github.laxika.magicalvibes.cards.f.FutureSight;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HonorOfThePure;
 import com.github.laxika.magicalvibes.cards.j.JayaBallard;
 import com.github.laxika.magicalvibes.cards.m.MoxAmber;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.model.CounterType;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
+import com.github.laxika.magicalvibes.networking.model.CardView;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -169,5 +173,71 @@ class UrzasRuinousBlastTest extends BaseCardTest {
         assertThat(gd.getPlayerExiledCards(player2.getId()))
                 .anyMatch(c -> c.getName().equals("Damping Sphere"));
         harness.assertInGraveyard(player1, "Urza's Ruinous Blast");
+    }
+
+    @Nested
+    @DisplayName("Cast from exile or the top of a library, it still needs a legendary creature or planeswalker")
+    @CardUsed({UrzasRuinousBlast.class, ArvadTheCursed.class, FutureSight.class})
+    class LegendaryRestrictionOutsideTheHand {
+
+        @Test
+        @DisplayName("Isn't offered or castable from exile without a legendary creature or planeswalker")
+        void notOfferedFromExileWithoutLegendary() {
+            UrzasRuinousBlast blast = exileWithPlayPermission();
+
+            assertThat(harness.publishedGameState(player1).playableExileCards())
+                    .extracting(CardView::id).doesNotContain(blast.getId());
+            assertThatThrownBy(() -> harness.castFromExile(player1, blast.getId()))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThat(gd.stack).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Is offered from exile while its caster controls a legendary creature")
+        void offeredFromExileWithLegendaryCreature() {
+            harness.addToBattlefield(player1, new ArvadTheCursed());
+            UrzasRuinousBlast blast = exileWithPlayPermission();
+
+            assertThat(harness.publishedGameState(player1).playableExileCards())
+                    .extracting(CardView::id).contains(blast.getId());
+        }
+
+        @Test
+        @DisplayName("Isn't offered or castable from the top of the library without a legendary creature or planeswalker")
+        void notOfferedFromLibraryTopWithoutLegendary() {
+            UrzasRuinousBlast blast = onTopOfLibraryWithFutureSight();
+
+            assertThat(harness.publishedGameState(player1).playableLibraryTopCards())
+                    .extracting(CardView::id).doesNotContain(blast.getId());
+            assertThatThrownBy(() -> harness.castFromLibraryTop(player1))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThat(gd.stack).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Is offered from the top of the library while its caster controls a legendary creature")
+        void offeredFromLibraryTopWithLegendaryCreature() {
+            harness.addToBattlefield(player1, new ArvadTheCursed());
+            UrzasRuinousBlast blast = onTopOfLibraryWithFutureSight();
+
+            assertThat(harness.publishedGameState(player1).playableLibraryTopCards())
+                    .extracting(CardView::id).contains(blast.getId());
+        }
+
+        private UrzasRuinousBlast exileWithPlayPermission() {
+            UrzasRuinousBlast blast = new UrzasRuinousBlast();
+            harness.setExile(player1, List.of(blast));
+            gd.grantExilePlayPermission(blast.getId(), player1.getId(), Duration.PERMANENT);
+            harness.addMana(player1, ManaColor.WHITE, 5);
+            return blast;
+        }
+
+        private UrzasRuinousBlast onTopOfLibraryWithFutureSight() {
+            harness.addToBattlefield(player1, new FutureSight());
+            UrzasRuinousBlast blast = new UrzasRuinousBlast();
+            harness.setLibrary(player1, List.of(blast));
+            harness.addMana(player1, ManaColor.WHITE, 5);
+            return blast;
+        }
     }
 }

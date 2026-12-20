@@ -217,8 +217,9 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
   Guile's replacement, flashback's exile and the countered events apply.
 - Protection is checked at targeting for every target of a spell or ability, benign or harmful (CR 702.16b). A target spec stays
   `harmful` for a harmful verb's `target()`; a non-target subject declares no target.
-- Every spell cast is asked through `CastingPermissionService`: `isSpellCastingAllowed` (spell limits, type and name restrictions,
-  Ethersworn Canonist, split second; it asks `isPlayerPreventedFromCasting`, the one player-level check) on every casting path, and
+- Every spell cast is asked through `CastingPermissionService`: `spellProhibition` / `isSpellCastingAllowed` (spell limits, type
+  and name restrictions, Ethersworn Canonist, split second, legendary instants and sorceries; it asks
+  `isPlayerPreventedFromCasting`, the one player-level check) on every casting path and by every availability list, and
   `canCastDuringResolution(gameData, player, card)` / `mayBeginCastDuringResolution` (a land is played, not cast; a split card is
   judged half by half, CR 709.3a) before any cast during a resolution (CR 601.3, 608.2g). Refused, the flow ends as a decline does.
   `canCastDuringResolution(gameData, player, face, zone)` adds the zone restriction (a card cast only from a graveyard,

@@ -93,6 +93,7 @@ import com.github.laxika.magicalvibes.model.filter.CardNotPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
+import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
@@ -174,29 +175,69 @@ public class CastingPermissionService {
     }
 
     /**
-     * Returns true if the player is allowed to cast this spell considering non-mana
-     * restrictions: spell limit, type restrictions, forbidden names, silence, etc.
+     * Whether no rule or effect prohibits {@code playerId} from casting {@code face} (CR 601.3): {@link #spellProhibition}
+     * finds nothing.
      */
-    public boolean isSpellCastingAllowed(GameData gameData, UUID playerId, Card card) {
-        if (isCardPlayRestrictedInHand(gameData, playerId, card)) return false;
-        if (isSplitSecondActive(gameData)) return false;
-        if (isSpellLimitReached(gameData, playerId, card)) return false;
-        if (isPlayerPreventedFromCasting(gameData, playerId)) return false;
-        if (isSpellTypeRestricted(gameData, playerId, card)) return false;
-        Set<String> forbidden = getForbiddenCardNames(gameData, playerId);
-        if (isCastForbiddenByName(card, forbidden)) return false;
-        if (isNoncreatureSpellCastRestricted(gameData, playerId, card)) return false;
-        if (isNoncreatureSpellRestrictedByResolvedEffect(gameData, playerId, card)) return false;
-        if (isOpponentsSpellMatchingPredicateRestricted(gameData, playerId, card)) return false;
-        if (isSpellRestrictedByResolvedFilter(gameData, playerId, card)) return false;
-        if (isAdditionalNonartifactSpellRestricted(gameData, playerId, card)) return false;
-        if (isSpellCastingRestrictedByMostRecentSpell(gameData, card)) return false;
-        if (isSpellCastingRestrictedByTopLibraryCard(gameData, card)) return false;
-        // CR 205.4e: legendary sorceries require controlling a legendary creature or planeswalker
-        if (gameData.supertypesOf(card).contains(CardSupertype.LEGENDARY)
-                && card.hasType(CardType.SORCERY)
-                && !controlsLegendaryCreatureOrPlaneswalker(gameData, playerId)) return false;
-        return true;
+    public boolean isSpellCastingAllowed(GameData gameData, UUID playerId, Card face) {
+        return spellProhibition(gameData, playerId, face) == null;
+    }
+
+    /**
+     * The rule or effect that prohibits {@code playerId} from casting {@code face} now (CR 601.3), or {@code null} when
+     * none does. {@code face} is what the cast is judged by: the face, half or Adventure cast (CR 709.3a, 712.8c,
+     * 716.3a), or a face-down spell's characteristics. This is the one spell-prohibition check, the same whatever zone
+     * the spell is cast from: what availability offers and what the cast itself refuses both ask it. It holds an
+     * effect barring this card from being played from its owner's hand, a spell with split second on the stack
+     * (CR 702.61a), a spell limit (Rule of Law, Ethersworn Canonist's nonartifact limit), a "can't cast spells" lock on
+     * the player (Silence, Grand Abolisher, an attack lock), spell types, names, noncreature spells, the spells a resolved
+     * restriction or a permanent's restriction matches, the most recent spell's and the top library card's restrictions,
+     * and a legendary instant or sorcery cast without a legendary creature or planeswalker (CR 205.4e).
+     *
+     * <p>Where the spell is cast from, its timing and its costs are not here. A spell whose X isn't chosen yet is
+     * stopped by a restriction on its mana value only if every X would be ({@link #isSpellRestrictedByResolvedFilter}).
+     */
+    public GameText spellProhibition(GameData gameData, UUID playerId, Card face) {
+        if (isCardPlayRestrictedInHand(gameData, playerId, face)) {
+            return notPlayable("an effect stops it being played from your hand");
+        }
+        if (isSplitSecondActive(gameData)) {
+            return notPlayable("a spell with split second is on the stack");
+        }
+        if (isSpellLimitReached(gameData, playerId, face)) {
+            return notPlayable("you can't cast more spells this turn");
+        }
+        if (isPlayerPreventedFromCasting(gameData, playerId)) {
+            return notPlayable("you can't cast spells now");
+        }
+        if (isSpellTypeRestricted(gameData, playerId, face)) {
+            return notPlayable("you can't cast spells of its type");
+        }
+        if (isCastForbiddenByName(face, getForbiddenCardNames(gameData, playerId))) {
+            return notPlayable("spells with its name can't be cast");
+        }
+        if (isNoncreatureSpellCastRestricted(gameData, playerId, face)
+                || isNoncreatureSpellRestrictedByResolvedEffect(gameData, playerId, face)) {
+            return notPlayable("you can't cast noncreature spells like it");
+        }
+        if (isAdditionalNonartifactSpellRestricted(gameData, playerId, face)) {
+            return notPlayable("you can't cast another nonartifact spell this turn");
+        }
+        if (isOpponentsSpellMatchingPredicateRestricted(gameData, playerId, face)
+                || isSpellRestrictedByResolvedFilter(gameData, playerId, face)
+                || isSpellCastingRestrictedByMostRecentSpell(gameData, face)
+                || isSpellCastingRestrictedByTopLibraryCard(gameData, face)) {
+            return notPlayable("an effect stops you casting it");
+        }
+        if (gameData.supertypesOf(face).contains(CardSupertype.LEGENDARY)
+                && (face.hasType(CardType.INSTANT) || face.hasType(CardType.SORCERY))
+                && !controlsLegendaryCreatureOrPlaneswalker(gameData, playerId)) {
+            return notPlayable("a legendary instant or sorcery needs a legendary creature or planeswalker");
+        }
+        return null;
+    }
+
+    private static GameText notPlayable(String reason) {
+        return GameText.plain("Card is not playable: " + reason);
     }
 
     public int getMaxSpellsPerTurn(GameData gameData, UUID playerId) {
@@ -878,21 +919,6 @@ public class CastingPermissionService {
         return names;
     }
 
-    /**
-     * As {@link #isSpellRestricted(Card, Set, Set)}, plus the per-turn "this player can't cast
-     * noncreature spells" lock (Aurelia's Fury), which can't be expressed as a restricted type set.
-     */
-    public boolean isSpellRestricted(GameData gameData, UUID playerId, Card card,
-                                     Set<CardType> restrictedSpellTypes, Set<String> forbiddenCardNames) {
-        if (isCardPlayRestrictedInHand(gameData, playerId, card)) return true;
-        if (isSplitSecondActive(gameData)) return true;
-        if (isSpellCastingRestrictedByMostRecentSpell(gameData, card)) return true;
-        if (isSpellCastingRestrictedByTopLibraryCard(gameData, card)) return true;
-        if (isNoncreatureSpellRestrictedByResolvedEffect(gameData, playerId, card)) return true;
-        if (isOpponentsSpellMatchingPredicateRestricted(gameData, playerId, card)) return true;
-        return isSpellRestricted(card, restrictedSpellTypes, forbiddenCardNames);
-    }
-
     /** Returns whether this player's copy of a hand card is temporarily barred from being played. */
     public boolean isCardPlayRestrictedInHand(GameData gameData, UUID playerId, Card card) {
         if (!gameData.isCardPlayBarredInHand(card.getId(), playerId)) {
@@ -905,14 +931,6 @@ public class CastingPermissionService {
     public boolean isSplitSecondActive(GameData gameData) {
         return gameData.stack.stream()
                 .anyMatch(entry -> gameQueryService.hasSplitSecond(gameData, entry));
-    }
-
-    public boolean isSpellRestricted(Card card, Set<CardType> restrictedSpellTypes, Set<String> forbiddenCardNames) {
-        if (restrictedSpellTypes.contains(card.getType())) return true;
-        for (CardType type : card.getAdditionalTypes()) {
-            if (restrictedSpellTypes.contains(type)) return true;
-        }
-        return isCastForbiddenByName(card, forbiddenCardNames);
     }
 
     /**

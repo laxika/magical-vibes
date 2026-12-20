@@ -1,10 +1,13 @@
 package com.github.laxika.magicalvibes.cards.t;
 
+import com.github.laxika.magicalvibes.cards.m.MeddlingMage;
+import com.github.laxika.magicalvibes.cards.s.SuddenShock;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -137,5 +140,58 @@ class ThinkTwiceTest extends BaseCardTest {
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInGraveyard(player1, "Think Twice");
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Nested
+    @DisplayName("Flashback is offered exactly when the cast is allowed")
+    @CardUsed({ThinkTwice.class, SuddenShock.class, MeddlingMage.class})
+    class FlashbackAvailability {
+
+        @Test
+        @DisplayName("Is offered from the graveyard when its flashback cost can be paid")
+        void offeredWhenAffordable() {
+            harness.setGraveyard(player1, List.of(new ThinkTwice()));
+            harness.addMana(player1, ManaColor.BLUE, 1);
+            harness.addMana(player1, ManaColor.COLORLESS, 2);
+            harness.ensurePriority(player1);
+
+            assertThat(playableFlashbackIndices()).containsExactly(0);
+        }
+
+        @Test
+        @DisplayName("Is neither offered nor castable while a split second spell is on the stack")
+        void notOfferedDuringSplitSecond() {
+            harness.setGraveyard(player1, List.of(new ThinkTwice()));
+            harness.setHand(player2, List.of(new SuddenShock()));
+            harness.addMana(player2, ManaColor.RED, 2);
+            harness.castInstant(player2, 0, player1.getId());
+            harness.passPriority(player2);
+            harness.addMana(player1, ManaColor.BLUE, 1);
+            harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+            assertThat(playableFlashbackIndices()).isEmpty();
+            assertThatThrownBy(() -> harness.castFlashback(player1, 0))
+                    .isInstanceOf(IllegalStateException.class);
+            harness.assertInGraveyard(player1, "Think Twice");
+        }
+
+        @Test
+        @DisplayName("Is neither offered nor castable while its name can't be cast")
+        void notOfferedUnderNameLock() {
+            harness.addToBattlefieldAndReturn(player2, new MeddlingMage()).setChosenName("Think Twice");
+            harness.setGraveyard(player1, List.of(new ThinkTwice()));
+            harness.addMana(player1, ManaColor.BLUE, 1);
+            harness.addMana(player1, ManaColor.COLORLESS, 2);
+            harness.ensurePriority(player1);
+
+            assertThat(playableFlashbackIndices()).isEmpty();
+            assertThatThrownBy(() -> harness.castFlashback(player1, 0))
+                    .isInstanceOf(IllegalStateException.class);
+            harness.assertInGraveyard(player1, "Think Twice");
+        }
+
+        private List<Integer> playableFlashbackIndices() {
+            return harness.getGameActionAvailabilityService().getPlayableFlashbackIndices(gd, player1.getId());
+        }
     }
 }

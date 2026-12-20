@@ -5,6 +5,8 @@ import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.cards.j.JayaBallard;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 
+import com.github.laxika.magicalvibes.cards.r.RuleOfLaw;
+import com.github.laxika.magicalvibes.cards.s.Silence;
 import com.github.laxika.magicalvibes.cards.s.Spellbook;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -229,5 +231,44 @@ class GoblinBarrageTest extends BaseCardTest {
 
         assertThat(gd.stack).isEmpty();
         harness.assertInGraveyard(player1, "Goblin Barrage");
+    }
+
+    @Test
+    @DisplayName("Can't be cast kicked under Rule of Law after its caster cast a spell this turn")
+    @CardUsed({GoblinBarrage.class, GrizzlyBears.class, Spellbook.class, RuleOfLaw.class})
+    void ruleOfLawStopsKickedCast() {
+        harness.addToBattlefield(player1, new RuleOfLaw());
+        UUID artifactId = harness.addToBattlefieldAndReturn(player1, new Spellbook()).getId();
+        UUID creatureTarget = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()).getId();
+        harness.castFromHand(player1, new GrizzlyBears(), "{1}{G}");
+        harness.passBothPriorities();
+        harness.setHand(player1, List.of(new GoblinBarrage()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.WHITE, 3);
+
+        assertThatThrownBy(() -> harness.castKickedSorceryWithSacrifice(
+                player1, 0, creatureTarget, player2.getId(), artifactId))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertOnBattlefield(player1, "Spellbook");
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Can't be cast kicked by a player Silence stops casting spells")
+    @CardUsed({GoblinBarrage.class, GrizzlyBears.class, Spellbook.class, Silence.class})
+    void silenceStopsKickedCast() {
+        UUID artifactId = harness.addToBattlefieldAndReturn(player1, new Spellbook()).getId();
+        UUID creatureTarget = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears()).getId();
+        harness.castFromHand(player2, new Silence(), "{W}");
+        harness.passBothPriorities();
+        harness.setHand(player1, List.of(new GoblinBarrage()));
+        harness.addMana(player1, ManaColor.RED, 1);
+        harness.addMana(player1, ManaColor.WHITE, 3);
+
+        assertThatThrownBy(() -> harness.castKickedSorceryWithSacrifice(
+                player1, 0, creatureTarget, player2.getId(), artifactId))
+                .isInstanceOf(IllegalStateException.class);
+        harness.assertOnBattlefield(player1, "Spellbook");
+        assertThat(gd.stack).isEmpty();
     }
 }

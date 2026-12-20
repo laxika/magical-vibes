@@ -3,10 +3,15 @@ package com.github.laxika.magicalvibes.cards.f;
 import com.github.laxika.magicalvibes.cards.a.AngelOfJubilation;
 import com.github.laxika.magicalvibes.cards.c.Counterspell;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.r.RuleOfLaw;
+import com.github.laxika.magicalvibes.cards.s.Silence;
+import com.github.laxika.magicalvibes.cards.s.SuddenShock;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
@@ -166,5 +171,63 @@ class ForceOfWillTest extends BaseCardTest {
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");
+    }
+
+    @Nested
+    @DisplayName("The alternative cost doesn't get past a rule that stops the spell being cast")
+    @CardUsed({ForceOfWill.class, GrizzlyBears.class, Counterspell.class, RuleOfLaw.class, Silence.class,
+            SuddenShock.class})
+    class AlternativeCostUnderProhibitions {
+
+        @Test
+        @DisplayName("Can't be cast for its alternative cost under Rule of Law after its caster cast a spell this turn")
+        void ruleOfLawStopsAlternativeCostCast() {
+            harness.addToBattlefield(player1, new RuleOfLaw());
+            GrizzlyBears bears = new GrizzlyBears();
+            harness.setHand(player1, List.of(bears, new ForceOfWill(), new Counterspell()));
+            harness.addMana(player1, ManaColor.GREEN, 2);
+            harness.castCreature(player1, 0);
+
+            assertThatThrownBy(() -> harness.castInstantWithAlternateExileFromHand(player1, 0, bears.getId(), 1))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThat(gd.stack).extracting(e -> e.getCard()).containsExactly(bears);
+            assertThat(gd.exiledCards).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Can't be cast for its alternative cost by a player Silence stops casting spells")
+        void silenceStopsAlternativeCostCast() {
+            harness.castFromHand(player2, new Silence(), "{W}");
+            harness.passBothPriorities();
+            GrizzlyBears bears = new GrizzlyBears();
+            harness.setHand(player2, List.of(bears));
+            harness.addMana(player2, ManaColor.GREEN, 2);
+            harness.forceActivePlayer(player2);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            harness.clearPriorityPassed();
+            harness.castCreature(player2, 0);
+            harness.passPriority(player2);
+            harness.setHand(player1, List.of(new ForceOfWill(), new Counterspell()));
+
+            assertThatThrownBy(() -> harness.castInstantWithAlternateExileFromHand(player1, 0, bears.getId(), 1))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThat(gd.stack).extracting(e -> e.getCard()).containsExactly(bears);
+            assertThat(gd.exiledCards).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Can't be cast for its alternative cost while a split second spell is on the stack")
+        void splitSecondStopsAlternativeCostCast() {
+            SuddenShock shock = new SuddenShock();
+            harness.setHand(player2, List.of(shock));
+            harness.addMana(player2, ManaColor.RED, 2);
+            harness.castInstant(player2, 0, player1.getId());
+            harness.setHand(player1, List.of(new ForceOfWill(), new Counterspell()));
+
+            assertThatThrownBy(() -> harness.castInstantWithAlternateExileFromHand(player1, 0, shock.getId(), 1))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThat(gd.stack).extracting(e -> e.getCard()).containsExactly(shock);
+            assertThat(gd.exiledCards).isEmpty();
+        }
     }
 }
