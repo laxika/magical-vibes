@@ -100,7 +100,7 @@ Owner: `GameData.simulationFrameCopy()`, `GameDataDeepCopyTest`.
 Why: AI simulations run on copies; shared mutable state leaks a simulated move into the real game.
 
 ### Thread safety
-`GameData` uses `ConcurrentHashMap` and `synchronized(gameData)` blocks in `GameService`. A validation check goes inside the synchronized block.
+`GameData` uses `ConcurrentHashMap`. Every `GameService` command runs through its private `act` (or `actInCombat`), inside the mutation coordinator's action, which holds the `GameData` monitor; the command's guards (status, priority, whose decision it is) are checked there, so a validation check never runs outside the monitor. Queries take a plain `synchronized(gameData)` block. `GameMutationBoundaryRatchetTest` enforces it.
 Owner: `GameService`.
 
 ### Views are immutable; the domain model is not mutated for serialization

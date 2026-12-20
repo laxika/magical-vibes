@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.cards.o.Opt;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
 import com.github.laxika.magicalvibes.cards.p.ProdigalSorcerer;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
@@ -736,5 +737,27 @@ class MindslaverTest extends BaseCardTest {
         assertThat(gd.interaction.isAwaitingInput()).isFalse();
         assertThat(gd.playerHands.get(player2.getId())).containsExactly(shock);
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Controlled player may still concede, and the controller wins")
+    void controlledPlayerMayConcede() {
+        controlPlayer2sTurnTargeting(player2);
+
+        gs.surrender(gd, player2);
+
+        assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
+        assertThat(gd.winnerPlayerId).isEqualTo(player1.getId());
+    }
+
+    @Test
+    @DisplayName("Controller conceding concedes themselves, not the controlled player")
+    void controllerCannotMakeTheControlledPlayerConcede() {
+        controlPlayer2sTurnTargeting(player2);
+
+        gs.surrender(gd, player1);
+
+        assertThat(gd.status).isEqualTo(GameStatus.FINISHED);
+        assertThat(gd.winnerPlayerId).isEqualTo(player2.getId());
     }
 }

@@ -208,14 +208,6 @@ public class GameService {
                 manaChoiceNarrowingService, null, null, null, null, null, null, null, null, null, null);
     }
 
-    private boolean runAsActionIfNeeded(GameData gameData, Runnable action) {
-        if (mutationCoordinator.isInAction(gameData)) {
-            return false;
-        }
-        mutationCoordinator.mutate(gameData, action);
-        return true;
-    }
-
     /**
      * What {@link #act} checks before it runs a command, in declaration order. PRIORITY anchors priority on the
      * actor (CR 117.3c), so it runs after DECISION has picked the actor and before the checks that can still fail.
@@ -226,6 +218,10 @@ public class GameService {
         DECISION,
         /** The game must be running. */
         RUNNING,
+        /** The game must not have finished. */
+        NOT_FINISHED,
+        /** The game must be in its mulligan phase (CR 103.5). */
+        MULLIGAN_PHASE,
         /** The actor must hold priority ({@link #requirePriority}). */
         PRIORITY,
         /** As PRIORITY, except while the actor pays a combat cost (CR 508.1i, 509.1e) or a cost mid-resolution
@@ -238,6 +234,12 @@ public class GameService {
     private static final Set<Guard> NO_GUARDS = EnumSet.noneOf(Guard.class);
 
     private static final Set<Guard> DECISION_ONLY = EnumSet.of(Guard.DECISION);
+
+    private static final Set<Guard> RUNNING_ONLY = EnumSet.of(Guard.RUNNING);
+
+    private static final Set<Guard> NOT_FINISHED_ONLY = EnumSet.of(Guard.NOT_FINISHED);
+
+    private static final Set<Guard> MULLIGAN_PHASE_ONLY = EnumSet.of(Guard.MULLIGAN_PHASE);
 
     private static final Set<Guard> RUNNING_DECISION = EnumSet.of(Guard.DECISION, Guard.RUNNING);
 
@@ -272,6 +274,12 @@ public class GameService {
             }
             if (guards.contains(Guard.RUNNING) && gameData.status != GameStatus.RUNNING) {
                 throw new IllegalStateException("Game is not running");
+            }
+            if (guards.contains(Guard.NOT_FINISHED) && gameData.status == GameStatus.FINISHED) {
+                throw new IllegalStateException("Game is already finished");
+            }
+            if (guards.contains(Guard.MULLIGAN_PHASE) && gameData.status != GameStatus.MULLIGAN) {
+                throw new IllegalStateException("Game is not in mulligan phase");
             }
             if (guards.contains(Guard.PRIORITY)) {
                 requirePriority(gameData, actor);
@@ -745,52 +753,36 @@ public class GameService {
         });
     }
 
+    /**
+     * {@code player} concedes, and their opponent wins (CR 104.3a). Not a decision: a player another player controls
+     * may still concede, and their controller can't make them (CR 724.6), so it is always the sender who concedes.
+     */
     public void surrender(GameData gameData, Player player) {
-        if (runAsActionIfNeeded(gameData, () -> surrender(gameData, player))) return;
-        synchronized (gameData) {
-            if (gameData.status == GameStatus.FINISHED) {
-                throw new IllegalStateException("Game is already finished");
-            }
-            UUID opponentId = gameQueryService.getOpponentId(gameData, player.getId());
-            String logEntry = player.getUsername() + " surrenders!";
-            gameLogService.append(gameData, GameLog.text(logEntry));
+        act(gameData, player, NOT_FINISHED_ONLY, actor -> {
+            UUID opponentId = gameQueryService.getOpponentId(gameData, actor.getId());
+            gameLogService.append(gameData, GameLog.text(actor.getUsername() + " surrenders!"));
             gameOutcomeService.declareWinner(gameData, opponentId);
-        }
+        });
     }
 
+    /** Moves the game to its next step, as one game action. */
     public void advanceStep(GameData gameData) {
-        if (runAsActionIfNeeded(gameData, () -> advanceStep(gameData))) return;
-        turnProgressionService.advanceStep(gameData);
+        act(gameData, null, NO_GUARDS, ignored -> turnProgressionService.advanceStep(gameData));
     }
 
+    /** {@code player} keeps their opening hand (CR 103.5). */
     public void keepHand(GameData gameData, Player player) {
-        if (runAsActionIfNeeded(gameData, () -> keepHand(gameData, player))) return;
-        synchronized (gameData) {
-            if (gameData.status != GameStatus.MULLIGAN) {
-                throw new IllegalStateException("Game is not in mulligan phase");
-            }
-            mulliganService.keepHand(gameData, player);
-        }
+        act(gameData, player, MULLIGAN_PHASE_ONLY, actor -> mulliganService.keepHand(gameData, actor));
     }
 
+    /** {@code player} puts the hand cards at {@code cardIndices} on the bottom of their library after a mulligan. */
     public void bottomCards(GameData gameData, Player player, List<Integer> cardIndices) {
-        if (runAsActionIfNeeded(gameData, () -> bottomCards(gameData, player, cardIndices))) return;
-        synchronized (gameData) {
-            if (gameData.status != GameStatus.MULLIGAN) {
-                throw new IllegalStateException("Game is not in mulligan phase");
-            }
-            mulliganService.bottomCards(gameData, player, cardIndices);
-        }
+        act(gameData, player, MULLIGAN_PHASE_ONLY, actor -> mulliganService.bottomCards(gameData, actor, cardIndices));
     }
 
+    /** {@code player} takes a mulligan. */
     public void mulligan(GameData gameData, Player player) {
-        if (runAsActionIfNeeded(gameData, () -> mulligan(gameData, player))) return;
-        synchronized (gameData) {
-            if (gameData.status != GameStatus.MULLIGAN) {
-                throw new IllegalStateException("Game is not in mulligan phase");
-            }
-            mulliganService.mulligan(gameData, player);
-        }
+        act(gameData, player, MULLIGAN_PHASE_ONLY, actor -> mulliganService.mulligan(gameData, actor));
     }
 
     /** Casts the hand card at {@code cardIndex} with X {@code xValue}, target {@code targetId} and nothing else. */
@@ -1012,22 +1004,19 @@ public class GameService {
 
     /** Completes a face-up payment after the player has chosen X for a disguise cost. */
     public void completeTurnFaceUpXChoice(GameData gameData, Player player, UUID permanentId, int xValue) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> completeTurnFaceUpXChoice(gameData, actionPlayer, permanentId, xValue))) return;
-        synchronized (gameData) {
+        act(gameData, player, NO_GUARDS, actor -> {
             Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
             if (permanent == null) {
                 throw new IllegalStateException("Permanent is no longer on the battlefield");
             }
-            List<Permanent> battlefield = gameData.playerBattlefields.get(player.getId());
+            List<Permanent> battlefield = gameData.playerBattlefields.get(actor.getId());
             if (battlefield == null || !battlefield.contains(permanent)) {
                 throw new IllegalStateException("Permanent is no longer controlled by the player");
             }
-            turnFaceUpInternal(gameData, player, battlefield.indexOf(permanent), null,
+            turnFaceUpInternal(gameData, actor, battlefield.indexOf(permanent), null,
                     List.of(), xValue);
             stateBasedActionService.performStateBasedActions(gameData);
-        }
+        });
     }
 
     /**
@@ -1035,18 +1024,18 @@ public class GameService {
      * permanents it sacrifices (CR 616.1); the sacrifices consume the answers.
      */
     public void completeTurnFaceUpAfterCostSacrificeAnswers(GameData gameData, GameData.TurnFaceUpReplay replay) {
-        if (runAsActionIfNeeded(gameData,
-                () -> completeTurnFaceUpAfterCostSacrificeAnswers(gameData, replay))) return;
-        List<Permanent> battlefield = gameData.playerBattlefields.get(replay.player().getId());
-        Permanent permanent = gameQueryService.findPermanentById(gameData, replay.permanentId());
-        if (battlefield == null || permanent == null || !battlefield.contains(permanent)) {
-            throw new IllegalStateException("Permanent is no longer controlled by the player");
-        }
-        turnFaceUpInternal(gameData, replay.player(), battlefield.indexOf(permanent), replay.revealedHandCardIndex(),
-                replay.costPermanentIds(), replay.xValue(), replay.payMorphCost());
-        if (!gameData.interaction.isAwaitingInput()) {
-            stateBasedActionService.performStateBasedActions(gameData);
-        }
+        act(gameData, replay.player(), NO_GUARDS, actor -> {
+            List<Permanent> battlefield = gameData.playerBattlefields.get(actor.getId());
+            Permanent permanent = gameQueryService.findPermanentById(gameData, replay.permanentId());
+            if (battlefield == null || permanent == null || !battlefield.contains(permanent)) {
+                throw new IllegalStateException("Permanent is no longer controlled by the player");
+            }
+            turnFaceUpInternal(gameData, actor, battlefield.indexOf(permanent), replay.revealedHandCardIndex(),
+                    replay.costPermanentIds(), replay.xValue(), replay.payMorphCost());
+            if (!gameData.interaction.isAwaitingInput()) {
+                stateBasedActionService.performStateBasedActions(gameData);
+            }
+        });
     }
 
     private void turnFaceUpInternal(GameData gameData, Player player, int permanentIndex,
@@ -1059,18 +1048,15 @@ public class GameService {
     /** Completes the choice of a manifested or cloaked creature's face-up payment method. */
     public void completeTurnFaceUpCostChoice(GameData gameData, Player player, UUID permanentId,
                                              boolean payMorphCost) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> completeTurnFaceUpCostChoice(gameData, actionPlayer, permanentId, payMorphCost))) return;
-        synchronized (gameData) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(player.getId());
+        act(gameData, player, NO_GUARDS, actor -> {
+            List<Permanent> battlefield = gameData.playerBattlefields.get(actor.getId());
             Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
             if (battlefield == null || permanent == null || !battlefield.contains(permanent)) {
                 throw new IllegalStateException("Permanent is no longer controlled by the player");
             }
-            turnFaceUpInternal(gameData, player, battlefield.indexOf(permanent), null,
+            turnFaceUpInternal(gameData, actor, battlefield.indexOf(permanent), null,
                     List.of(), null, payMorphCost);
-        }
+        });
     }
 
     /**
@@ -1340,42 +1326,36 @@ public class GameService {
 
     /** Turns a targeted face-down creature face up without using its morph or disguise action. */
     public void turnPermanentFaceUpWithoutPayingManaCost(GameData gameData, Permanent permanent) {
-        if (runAsActionIfNeeded(gameData,
-                () -> turnPermanentFaceUpWithoutPayingManaCost(gameData, permanent, FaceUpTypeCheck.EFFECTIVE_CREATURE))) return;
-        turnPermanentFaceUpWithoutPayingManaCost(gameData, permanent, FaceUpTypeCheck.EFFECTIVE_CREATURE);
+        act(gameData, null, NO_GUARDS, ignored ->
+                turnPermanentFaceUpWithoutPayingManaCost(gameData, permanent, FaceUpTypeCheck.EFFECTIVE_CREATURE));
     }
 
     /** Turns a face-down permanent face up without paying its mana cost, whatever its printed card type. */
     public void turnPermanentFaceUpWithoutPayingManaCostOfAnyType(GameData gameData, Permanent permanent) {
-        if (runAsActionIfNeeded(gameData,
-                () -> turnPermanentFaceUpWithoutPayingManaCost(gameData, permanent, FaceUpTypeCheck.NONE))) return;
-        turnPermanentFaceUpWithoutPayingManaCost(gameData, permanent, FaceUpTypeCheck.NONE);
+        act(gameData, null, NO_GUARDS, ignored ->
+                turnPermanentFaceUpWithoutPayingManaCost(gameData, permanent, FaceUpTypeCheck.NONE));
     }
 
     /** Turns a face-down permanent face up when its printed card is a creature. */
     public void turnPermanentFaceUpIfCreatureCardWithoutPayingManaCost(GameData gameData, Permanent permanent) {
-        if (runAsActionIfNeeded(gameData,
-                () -> turnPermanentFaceUpWithoutPayingManaCost(gameData, permanent,
-                        FaceUpTypeCheck.ORIGINAL_CREATURE))) return;
-        turnPermanentFaceUpWithoutPayingManaCost(gameData, permanent, FaceUpTypeCheck.ORIGINAL_CREATURE);
+        act(gameData, null, NO_GUARDS, ignored ->
+                turnPermanentFaceUpWithoutPayingManaCost(gameData, permanent, FaceUpTypeCheck.ORIGINAL_CREATURE));
     }
 
     private enum FaceUpTypeCheck { EFFECTIVE_CREATURE, ORIGINAL_CREATURE, NONE }
 
     private void turnPermanentFaceUpWithoutPayingManaCost(GameData gameData, Permanent permanent,
                                                            FaceUpTypeCheck typeCheck) {
-        synchronized (gameData) {
-            if (permanent == null || !permanent.isFaceDown()
-                    || !faceUpTypeCheckPasses(gameData, permanent, typeCheck)
-                    || gameQueryService.isTurnFaceUpPrevented(gameData, permanent)) {
-                return;
-            }
-            UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
-            if (controllerId == null) {
-                return;
-            }
-            finishTurningFaceUp(gameData, permanent, controllerId, null, false, false);
+        if (permanent == null || !permanent.isFaceDown()
+                || !faceUpTypeCheckPasses(gameData, permanent, typeCheck)
+                || gameQueryService.isTurnFaceUpPrevented(gameData, permanent)) {
+            return;
         }
+        UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
+        if (controllerId == null) {
+            return;
+        }
+        finishTurningFaceUp(gameData, permanent, controllerId, null, false, false);
     }
 
     private boolean faceUpTypeCheckPasses(GameData gameData, Permanent permanent, FaceUpTypeCheck typeCheck) {
@@ -2028,19 +2008,19 @@ public class GameService {
         }
     }
 
+    /**
+     * Sets the steps at which {@code player}'s client stops for priority instead of passing automatically; the main
+     * phases are always stops. A client preference, not a decision, so it is the sender's own.
+     */
     public void setAutoStops(GameData gameData, Player player, List<TurnStep> stops) {
-        if (runAsActionIfNeeded(gameData, () -> setAutoStops(gameData, player, stops))) return;
-        synchronized (gameData) {
-            if (gameData.status != GameStatus.RUNNING) {
-                throw new IllegalStateException("Game is not running");
-            }
+        act(gameData, player, RUNNING_ONLY, actor -> {
             Set<TurnStep> stopSet = ConcurrentHashMap.newKeySet();
             stopSet.addAll(stops);
             stopSet.add(TurnStep.PRECOMBAT_MAIN);
             stopSet.add(TurnStep.POSTCOMBAT_MAIN);
-            gameData.playerAutoStopSteps.put(player.getId(), stopSet);
+            gameData.playerAutoStopSteps.put(actor.getId(), stopSet);
             invalidateForAllPlayers(gameData);
-        }
+        });
     }
 
     /**
@@ -2088,7 +2068,7 @@ public class GameService {
     /**
      * A list answer to a {@link PendingInteraction.ColorChoice} as the key of the option it picks. The answer is the
      * label its sender was shown, so it is mapped back by rendering the options for the sender, the player the prompt
-     * was sent to (the deciding player, or that player's controller, CR 724.4), exactly as the prompt rendered them
+     * was sent to (the deciding player, or that player's controller, CR 724.5), exactly as the prompt rendered them
      * ({@link ChoiceOption#keyForAnswer}). Mapping for the sender rather than the deciding player keeps an option that
      * names a face-down object only the sender may look at answerable by its name (CR 708.5, 708.6).
      */

@@ -56,11 +56,11 @@ class GameMutationBoundaryRatchetTest {
                         && method.parameters().contains("GameData"))
                 .toList();
         List<String> coordinatedCommands = commands.stream()
-                .filter(GameMutationBoundaryRatchetTest::joinsCoordinatorOrDelegates)
+                .filter(GameMutationBoundaryRatchetTest::actsOrDelegates)
                 .map(MethodSource::name)
                 .toList();
         for (MethodSource method : commands) {
-            if (!joinsCoordinatorOrDelegates(method) && !callsAnyOf(method, coordinatedCommands)) {
+            if (!actsOrDelegates(method) && !callsAnyOf(method, coordinatedCommands)) {
                 bypasses.add("GameService." + method.name());
             }
         }
@@ -107,14 +107,36 @@ class GameMutationBoundaryRatchetTest {
         assertThat(method(gameService, "act").body()).contains("mutationCoordinator.mutate");
     }
 
+    @Test
+    @DisplayName("Only GameService's guarded action pipeline joins the coordinator for a command")
+    void onlyTheGuardedActionPipelineJoinsTheCoordinator() throws IOException {
+        String gameService = source(locateRepoRoot(),
+                "magical-vibes-engine/src/main/java/com/github/laxika/magicalvibes/service/GameService.java");
+
+        List<String> joiners = publicMethods(gameService).stream()
+                .filter(method -> method.body().contains("mutationCoordinator.mutate"))
+                .map(MethodSource::name)
+                .toList();
+
+        assertThat(joiners).isEmpty();
+        assertThat(gameService).doesNotContain("runAsActionIfNeeded");
+    }
+
     /**
      * Whether {@code method} joins the coordinator itself, runs through {@code GameService.act} (which does, see
      * {@link #guardedActionPipelineJoinsTheCoordinator}) or delegates to an overload of itself.
      */
     private static boolean joinsCoordinatorOrDelegates(MethodSource method) {
-        return method.body().contains("runAsActionIfNeeded")
-                || method.body().contains("mutationCoordinator.mutate")
-                || GUARDED_ACTION.matcher(method.body()).find()
+        return method.body().contains("mutationCoordinator.mutate") || actsOrDelegates(method);
+    }
+
+    /**
+     * Whether the {@code GameService} command {@code method} runs through {@code GameService.act} or
+     * {@code actInCombat}, or delegates to an overload of itself. A command never joins the coordinator on its own:
+     * {@code act} is where its guards are checked.
+     */
+    private static boolean actsOrDelegates(MethodSource method) {
+        return GUARDED_ACTION.matcher(method.body()).find()
                 || Pattern.compile("\\b" + Pattern.quote(method.name()) + "\\s*\\(")
                         .matcher(method.body()).find();
     }
