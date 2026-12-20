@@ -399,7 +399,7 @@ public class SpellCastingService {
 
     private record BeheldCardPayment(Card card, UUID ownerId) {}
 
-    private record BeholdPowerSnapshot(UUID permanentId, UUID cardId, int power) {}
+    record BeholdPowerSnapshot(UUID permanentId, UUID cardId, int power) {}
 
     /**
      * Whether a permanent the casting player controls grants {@code ability} to {@code card} via a
@@ -3271,31 +3271,21 @@ public class SpellCastingService {
         Map<UUID, Integer> damageAssignments = ctx.damageAssignments();
         List<UUID> targetIds = ctx.targetIds();
         List<UUID> convokeCreatureIds = ctx.convokeCreatureIds();
-        UUID sacrificePermanentId = ctx.additional().permanent();
         Integer phyrexianLifeCount = ctx.phyrexianLifeCount();
-        List<Integer> exileGraveyardCardIndices = ctx.additional().graveyardCards();
         boolean kicked = ctx.kicked();
-        Integer discardHandCardIndex = ctx.additional().handCard();
         List<Integer> discardHandCardIndices = ctx.additional().handCards();
         List<UUID> conspireCreatureIds = ctx.conspireCreatureIds();
-        Integer modalXValue = ctx.modalXValue();
         List<Integer> spliceHandCardIndices = ctx.spliceHandCardIndices();
         List<UUID> imposedSacrificePermanentIds = ctx.imposedSacrificePermanentIds();
         List<UUID> additionalCostSacrificePermanentIds = ctx.additional().permanents();
         List<String> repeatedAdditionalCosts = ctx.repeatedAdditionalCosts();
         boolean buyback = ctx.buyback();
         boolean overloaded = ctx.overloaded();
-        UUID beholdPermanentId = ctx.additional().beholdPermanent();
-        Integer beholdHandCardIndex = ctx.additional().beholdHandCard();
-        List<UUID> beholdPermanentIds = ctx.additional().beholdPermanents();
-        List<Integer> beholdHandCardIndices = ctx.additional().beholdHandCards();
         CardSubtype beholdChosenSubtype = ctx.beholdChosenSubtype();
         CardSubtype chosenCreatureType = ctx.chosenCreatureType();
         boolean waterbendPaid = ctx.waterbendPaid();
-        Map<Integer, Integer> additionalCostSides = ctx.additional().sides();
         boolean adventure = ctx.adventure();
         boolean giftPromised = ctx.giftPromised();
-        UUID chosenAdditionalCostObjectId = ctx.chosenAdditionalCostObjectId();
         CastAssistanceTaps assistanceTaps = ctx.assistanceTaps();
         CastRequest castRequest = ctx.request();
         int effectiveXValue = xValue != null ? xValue : 0;
@@ -3313,17 +3303,13 @@ public class SpellCastingService {
         if (conspireCreatureIds == null) conspireCreatureIds = List.of();
         if (spliceHandCardIndices == null) spliceHandCardIndices = List.of();
         if (imposedSacrificePermanentIds == null) imposedSacrificePermanentIds = List.of();
-        if (beholdPermanentIds == null) beholdPermanentIds = List.of();
-        if (beholdHandCardIndices == null) beholdHandCardIndices = List.of();
         if (discardHandCardIndices == null) discardHandCardIndices = List.of();
-        List<Integer> dividedDamageTargetGroupSizes = List.of();
         List<Integer> variableMixedTargetGroupSizes = List.of();
         CastOrigin origin = castOrigin(ctx);
         UUID playerId = player.getId();
         CastStartState castStart = origin.castStart();
         boolean commandCast = origin.commandCast();
         Zone castSourceZone = origin.castSourceZone();
-        CastSource castSource = origin.castSource();
         int handCostIndex = origin.handCostIndex();
         Card physicalSourceCard = origin.physicalSourceCard();
         Card printedHandCard = origin.printedHandCard();
@@ -3339,7 +3325,6 @@ public class SpellCastingService {
         AlternativeCostChoice alternative = chooseAlternativeCost(ctx, origin, effectiveXValue);
         HandAlternativeCost chosenAlternativeCost = alternative.chosenAlternativeCost();
         AlternativeCostObjects alternativeObjects = alternative.alternativeObjects();
-        List<UUID> alternateCostSacrificePermanentIds = alternative.alternateCostSacrificePermanentIds();
         boolean payingUnprintedAlternativeCost = alternative.payingUnprintedAlternativeCost();
         boolean choosingBattlefieldAlternativeCost = alternative.choosingBattlefieldAlternativeCost();
         boolean usingBestowCost = alternative.usingBestowCost();
@@ -3350,7 +3335,6 @@ public class SpellCastingService {
         Integer alternativeCostDiscardHandCardIndex = alternative.alternativeCostDiscardHandCardIndex();
         boolean usingAlternateCost = alternative.usingAlternateCost();
         boolean paysOwnResolutionAlternativeCost = alternative.paysOwnResolutionAlternativeCost();
-        boolean paysCardsOwnAlternativeCost = alternative.paysCardsOwnAlternativeCost();
         boolean usingWarpAlternativeCost = alternative.usingWarpAlternativeCost();
         boolean grantedAlternativeCostPaid = alternative.grantedAlternativeCostPaid();
         String chosenBattlefieldAlternativeManaCost = null;
@@ -3361,8 +3345,6 @@ public class SpellCastingService {
         Card physicalHandCard = face.physicalHandCard();
         Map<UUID, Long> graveyardCandidatesBeforeCosts = face.graveyardCandidatesBeforeCosts();
         boolean castingFaceDown = face.castingFaceDown();
-        boolean selectingModalBackFace = face.selectingModalBackFace();
-        boolean castingTransformedAlternateCost = face.castingTransformedAlternateCost();
         SourceCastUse sourceUse = face.sourceUse();
         boolean sourceFreePlay = face.sourceFreePlay();
         boolean ownManaCostUnpaid = face.ownManaCostUnpaid();
@@ -3384,283 +3366,31 @@ public class SpellCastingService {
         final boolean castUsingWebSlinging = prepared.castUsingWebSlinging();
         final AlternativeCostKind alternativeCostKind = prepared.alternativeCostKind();
         effectiveXValue = prepared.effectiveXValue();
-        int extraTargetCount = Math.max(0, targetIds.size() - 1);
-        int perTargetCost = card.getAdditionalCostPerExtraTarget() * extraTargetCount;
-        boolean hasXCost = gameData.manaCostOf(card) != null && gameData.manaCostOf(card).hasX();
-        String perTargetManaCost = repeatAdditionalTargetManaCost(card, extraTargetCount);
-        List<CardEffect> filteredSpellEffects = new ArrayList<>(card.getCastingCostsAndSpellEffects());
-        if (castSourceZone != Zone.GRAVEYARD) {
-            filteredSpellEffects.removeIf(effect -> effect instanceof ExileCardsFromGraveyardCost cost
-                    && cost.onlyFromGraveyard());
-            filteredSpellEffects.removeIf(effect -> effect instanceof BeholdCost cost
-                    && !cost.optional() && !cost.chosenCreatureType());
-        }
-        boolean hasCreatureSpellAdditionalCountersCost = additionalSpellCostService
-                .hasCreatureSpellAdditionalCountersCost(gameData, playerId, card);
-        List<CardEffect> preliminarySpellEffects = new ArrayList<>(filteredSpellEffects);
-        Card zeroCostFace = modalDoubleFacedCastFace(card, effectiveXValue);
-        boolean includeBaseManaReduction = usingAlternateCost
-                || castFaceXValue(gameData, zeroCostFace, zeroCostFace != card, effectiveXValue) != 0
-                || !castingCostService.hasAlternativeZeroCostFromBattlefield(
-                        gameData, playerId, zeroCostFace, castSourceZone);
-        AdditionalSpellCostService.ExtractedCosts additionalCosts =
-                additionalSpellCostService.extractAndRemove(gameData, playerId, card, preliminarySpellEffects,
-                        includeBaseManaReduction);
-        List<Integer> grantedCasualtyValues = castingCostService.spellCastingAbilityGrantValues(
-                gameData, playerId, card, Keyword.CASUALTY, castSourceZone);
-        List<Integer> casualtyValues = new ArrayList<>();
-        List<UUID> casualtyCreatureIds = new ArrayList<>();
-        for (CostPayment casualty : castRequest.costPayments()) {
-            if (casualty.key().group() != CostKey.Group.CASUALTY || casualty.isEmpty()) {
-                continue;
-            }
-            if (casualty.key().part() >= grantedCasualtyValues.size() || casualty.permanentId() == null) {
-                throw new IllegalStateException("This spell has no matching casualty cost");
-            }
-            casualtyValues.add(grantedCasualtyValues.get(casualty.key().part()));
-            casualtyCreatureIds.add(casualty.permanentId());
-        }
-        validateCasualtyPayments(gameData, player, card, casualtyValues, casualtyCreatureIds,
-                sacrificePermanentId, convokeCreatureIds, conspireCreatureIds,
-                alternateCostSacrificePermanentIds, imposedSacrificePermanentIds,
-                additionalCostSacrificePermanentIds);
-        List<SpliceEffect> pendingSpliceCosts = resolveAndAppendSpliceEffects(
-                gameData, playerId, gameData.playerHands.get(playerId), card, handCostIndex, spliceHandCardIndices, filteredSpellEffects);
-        List<UUID> spliceCostPermanentIds = pendingSpliceCosts.isEmpty() ? List.of()
-                : CastCosts.splicePermanents(castCosts.imposedAndKeywordCosts(gameData, playerId, card,
-                        castSourceZone), castRequest.costPayments(), pendingSpliceCosts, card.getName());
-        if (card.getAdditionalCostPerExtraTarget() > 0
-                && additionalCosts.repeatableManaCost() != null
-                && additionalCosts.repeatableManaCost().multikicker()
-                && !repeatedAdditionalCosts.isEmpty()) {
-            additionalSpellCostService.repeatedAdditionalCostSuffix(
-                    card, additionalCosts.repeatableManaCost(), repeatedAdditionalCosts);
-            if (repeatedAdditionalCosts.size() != extraTargetCount) {
-                throw new IllegalStateException("Each multikicker payment requires one additional target");
-            }
-            repeatedAdditionalCosts = List.of();
-        }
-        int escalateModeCount = additionalCosts.hasEscalate()
-                ? additionalSpellCostService.countChosenModes(card, effectiveXValue) : 0;
-        String tieredManaSuffix = additionalSpellCostService.tieredManaSuffix(
-                additionalCosts.tieredManaCost(), effectiveXValue);
-        String escalateManaSuffix = tieredManaSuffix
-                + additionalSpellCostService.escalateManaSuffix(
-                card, additionalCosts.escalateCost(), escalateModeCount)
-                + additionalSpellCostService.repeatedAdditionalCostSuffix(
-                        card, additionalCosts.repeatableManaCost(), repeatedAdditionalCosts)
-                + spreeManaSuffix(additionalCosts.spreeAdditionalManaCost(),
-                        filteredSpellEffects, effectiveXValue);
-        // "Destroy target artifact. For each additional payment, destroy another target artifact":
-        // the announced X is the number of targets the payments buy, so it must match the payments
-        // actually made (one base target plus one per repetition). Only a target group whose count is
-        // exactly X is bound to the payments; an X that merely caps the targets (Strength of the
-        // Tajuru) or sets an amount, and spells whose repeatable cost buys no targets (Taste of
-        // Paradise), leave the announced X unconstrained.
-        if (additionalCosts.repeatableManaCost() != null
-                && card.getTargetGroups().stream().anyMatch(spellTarget -> spellTarget.isXScaled()
-                && spellTarget.getMinTargets() == spellTarget.getMaxTargets())
-                && effectiveXValue != 1 + repeatedAdditionalCosts.size()) {
-            throw new IllegalStateException("X must be " + (1 + repeatedAdditionalCosts.size())
-                    + " for the additional costs paid");
-        }
-        AdditionalSpellCostService.CostSelection costSelection = new AdditionalSpellCostService.CostSelection(
-                sacrificePermanentId,
-                exileGraveyardCardIndices,
-                discardHandCardIndex, discardHandCardIndices, escalateModeCount, handCostIndex,
-                additionalCostSacrificePermanentIds, beholdPermanentId, beholdHandCardIndex,
-                beholdPermanentIds, beholdHandCardIndices, beholdChosenSubtype,
-                chosenAdditionalCostObjectId, additionalCostSides);
-        boolean collectEvidenceCostPaid = isCollectEvidenceCostPaid(additionalCosts, costSelection);
-        boolean teamworkCostPaid = isTeamworkCostPaid(additionalCosts, costSelection);
-        if (usingCollectEvidenceAlternativeCost) {
-            additionalSpellCostService.validateCollectEvidenceCost(gameData, player, card,
-                    collectEvidenceAlternativeCost, alternativeObjects.graveyardExiles());
-        }
-        if (additionalCosts.beholdSelectionCost() != null
-                && additionalCosts.beholdSelectionCost().alternativeManaCost() != null
-                && !isBeholdCostPaid(additionalCosts, costSelection)) {
-            escalateManaSuffix += additionalCosts.beholdSelectionCost().alternativeManaCost();
-        }
-        BeholdPowerSnapshot beholdPowerSnapshot = snapshotBeholdPower(gameData, player, additionalCosts, costSelection);
-
-        // A permission to cast a modal card from outside the game may let it choose one more mode; a split card's
-        // halves are no modes of a modal spell (CR 709.3), nor a modal double-faced card's faces (CR 712.8b).
-        if (castSource instanceof CastSource.OutsideGame outside && !SplitCards.isSplitCard(card)
-                && !CastAnnouncer.selectsFace(card)
-                && gameData.mayChooseAdditionalModeFromOutsideGame(outside.cardId())) {
-            expandOutsideGameModalModeSelection(filteredSpellEffects);
-        }
-        // Handle modal spells (Choose one): unwrap at cast time per MTG CR 700.2a
-        boolean wasModal = filteredSpellEffects.stream().anyMatch(ChooseOneEffect::isCastersModal);
-        int modeEncoding = effectiveXValue;
-        filteredSpellEffects.stream()
-                .filter(ChooseOneEffect::isCastersModal)
-                .map(ChooseOneEffect.class::cast)
-                .forEach(modal -> {
-                    validateConditionalModalSelection(gameData, playerId, modal, modeEncoding,
-                            kicked, collectEvidenceCostPaid, teamworkCostPaid);
-                    validateModalXSelection(modal, modeEncoding, modalXValue);
-                });
-        int modalModeCount = filteredSpellEffects.stream()
-                 .filter(ChooseOneEffect::isCastersModal)
-                 .map(ChooseOneEffect.class::cast)
-                 .findFirst()
-                 .map(modal -> modal.decodeModeIndices(modeEncoding).size())
-                 .orElse(0);
-         String selectedModeManaCost = selectedModalManaCost(card, filteredSpellEffects, modeEncoding);
-        // A split half keeps its own cost on the stack (CR 709.3b), so only other cost-bearing modes
-        // restore the printed cost.
-        boolean preservePrintedModeManaCost = filteredSpellEffects.stream()
-                .filter(ChooseOneEffect::isCastersModal).map(ChooseOneEffect.class::cast)
-                .anyMatch(modal -> modal.decodeModeIndices(modeEncoding).size() == 1
-                        && modal.options().get(modal.decodeModeIndices(modeEncoding).getFirst()).manaCost() != null
-                        && modal.options().get(modal.decodeModeIndices(modeEncoding).getFirst()).spellType() == null
-                        && splitHalf(card, modal.decodeModeIndices(modeEncoding).getFirst(),
-                        modal.options().get(modal.decodeModeIndices(modeEncoding).getFirst())) == null);
-        AdditionalSpellCostService.ExtractedCosts modalSelectionCosts = additionalCosts;
-        filteredSpellEffects.stream()
-                .filter(ChooseOneEffect::isCastersModal)
-                .map(ChooseOneEffect.class::cast)
-                .forEach(modal -> validateOptionalCostModalSelection(
-                        modal, modalSelectionCosts, costSelection, modeEncoding));
-        effectiveXValue = unwrapChooseOneEffect(gameData, playerId, card, filteredSpellEffects, effectiveXValue,
-                kicked, collectEvidenceCostPaid, teamworkCostPaid);
-        if (physicalSourceCard.getName().contains(" // ")
-                && !physicalSourceCard.getName().equals(card.getName())
-                && !castingPermissionService.isSpellCastingAllowed(gameData, playerId, card)) {
-            throw new IllegalStateException("Card is not playable");
-        }
-        if (!castingFaceDown && !isCastDuringWordOfCommandResolution(gameData, playerId, card)
-                && !canCastWithTimingFromSource(gameData, playerId, card, effectiveXValue)) {
-            throw new IllegalStateException("Card is not playable");
-        }
-        additionalCosts = additionalSpellCostService.withChosenAlternative(additionalSpellCostService.extractAndRemove(
-                gameData, playerId, card, filteredSpellEffects, includeBaseManaReduction), costSelection, card);
-        // Alternate-cost text changes are fixed as the spell is cast. Resolve those branches before
-        // announcing targets so specialized selectors (e.g. graveyard card choices) use the chosen
-        // mode's actual filter.
-        filteredSpellEffects = EffectResolution.resolveAlternateCostEffects(filteredSpellEffects,
-                paysCardsOwnAlternativeCost);
-        DealDividedDamageEffect castTimeDividedDamage = findChosenDividedDamageEffect(filteredSpellEffects);
-        if (castTimeDividedDamage != null && damageAssignments != null && !damageAssignments.isEmpty()
-                && card.getTargetGroups().size() > 1) {
-            List<UUID> damageTargetIds = List.copyOf(damageAssignments.keySet());
-            int otherTargetCount = targetIds.size();
-            List<UUID> combinedTargetIds = new ArrayList<>(damageTargetIds);
-            combinedTargetIds.addAll(targetIds);
-            targetIds = List.copyOf(combinedTargetIds);
-            dividedDamageTargetGroupSizes = List.of(damageTargetIds.size(), otherTargetCount);
-        }
-        boolean castModalBackFace = castingTransformedAlternateCost
-                || (selectingModalBackFace && !playingModalBackLand && modeEncoding == 1);
-        // The face being cast, under the card's identity: a permanent's alternative cost and the cost changes paid with
-        // it are judged by that face alone (CR 712.8c).
-        // An Adventure cast from exile or a library's top keeps the card's identity too, so the cost change its
-        // permission put on the card applies to it (CR 716.3a).
-        Card castFace = castModalBackFace && card.getBackFaceCard() != null
-                ? card.createRuntimeCopyWithFace(card.getBackFaceCard())
-                : adventure && castSource != null && card != preparedCard
-                ? preparedCard.createRuntimeCopyWithFace(card) : card;
-        // A mode that brought its own total cost (a split card's half, or its fuse mode) was never
-        // the cost the playability pre-check cleared — that check only needs *some* mode to be
-        // affordable — so the mode actually chosen has to be paid for here, unless the cast names a permanent's cost
-        // for the face being cast or a permanent lets it be cast for free (CR 118.9), which is validated below. A cast
-        // from exile had no pre-check; its payment decides, spending mana as its permission lets it.
-        int modeXValue = castFaceXValue(gameData, castFace, castModalBackFace, effectiveXValue);
-        if (!(castSource instanceof CastSource.Exile || castSource instanceof CastSource.OutsideGame
-                || castSource instanceof CastSource.Graveyard || castSource instanceof CastSource.Library
-                || castSource instanceof CastSource.Hand || castSource instanceof CastSource.GraveyardResolution
-                || castSource instanceof CastSource.Command || castSource instanceof CastSource.Revealed)
-                && !usingAlternateCost && selectedModeManaCost != null
-                && !choosingBattlefieldAlternativeCost
-                && !sourceFreePlay && (modeXValue != 0 || !castingCostService.hasAlternativeZeroCostFromBattlefield(
-                        gameData, playerId, castFace, castSourceZone))) {
-            ManaPool modePool = gameData.playerManaPools.get(playerId);
-            ManaCost modeCost = gameData.manaCostOf(castFace);
-            int modeAdditionalCost = castingCostService.getCastCostModifier(
-                    gameData, playerId, castFace, modeXValue, null, kicked, collectEvidenceCostPaid);
-            ManaSpendContext modeContext = spellContext(gameData, playerId,
-                    ManaPaidFor.Spell.of(castFace, kicked && !castFace.hasKeyword(Keyword.BARGAIN), modeXValue));
-            List<ManaColor> modePlannedConvoke = planConvokeContributions(gameData, playerId, castFace,
-                    convokeCreatureIds);
-            boolean modeAffordable = modePlannedConvoke.isEmpty()
-                    ? modeCost == null || modeCost.canPay(modePool, modeContext, modeAdditionalCost)
-                    : modeCost == null || modeCost.canPayWithConvoke(modePool, modeContext, modeAdditionalCost,
-                            modePlannedConvoke);
-            if (!modeAffordable) {
-                throw new NotEnoughManaException("Not enough mana to pay " + gameData.baseManaCostOf(castFace)
-                        + " for " + castFace.getName());
-            }
-        }
-        // Overload (CR 702.96a) rewrites "target" to "each" as the spell is cast, so the resolved
-        // effect list — not the card's printed union targeting — decides whether a target is needed.
-        if (overloaded) {
-            filteredSpellEffects = EffectResolution.resolveEffects(filteredSpellEffects, kicked, true, null);
-        }
-        // The mode selection is carried by xValue (consumed above). For a modal spell that also has an
-        // {X} cost (e.g. Alabaster Potion), the real X paid is threaded separately via modalXValue so it
-        // drives mana payment / XValue resolution — while non-{X} modal spells keep X = 0 as before.
-        if (wasModal && modalXValue != null) {
-            effectiveXValue = modalXValue;
-        } else if (modalXValue != null && card.isModalDoubleFaced()) {
-            // A modal double-faced card's xValue chooses its face, so the face it is cast as announces its X beside
-            // it when that face's mana cost has {X} (CR 712.8c).
-            Card xFace = selectingModalBackFace && !playingModalBackLand && card.getBackFaceCard() != null
-                    ? card.getBackFaceCard() : card;
-            ManaCost xFaceCost = gameData.manaCostOf(xFace);
-            if (xFaceCost != null && xFaceCost.hasX()) {
-                if (modalXValue < 0) {
-                    throw new IllegalStateException("X can't be negative");
-                }
-                effectiveXValue = modalXValue;
-            }
-        }
-        effectiveXValue = additionalSpellCostService.resolveXValue(
-                additionalCosts, costSelection, effectiveXValue);
-        if ((additionalCosts.returnAnyNumberCost() != null || card.hasXScaledTargets()
-                || castTimeDividedDamage != null && !(castTimeDividedDamage.totalDamage() instanceof Fixed))
-                && castTimeDividedDamage != null) {
-            // Ruling 2004-10-04 (Infernal Harvest): with X greater than 0 the damage must be divided
-            // among at least one target, so choosing zero targets is not allowed.
-            // Same ruling for X-totalled divided damage with no X-scaled target count (Rolling Thunder).
-            boolean xTotalledDivision = castTimeDividedDamage.totalDamage() instanceof XValue
-                    && !castTimeDividedDamage.allowsZeroTargetsWithPositiveTotal();
-            if ((additionalCosts.returnAnyNumberCost() != null || xTotalledDivision) && effectiveXValue > 0
-                    && (damageAssignments == null || damageAssignments.isEmpty())) {
-                throw new IllegalStateException("Incorrect number of targets for X");
-            }
-            // A sacrifice cost that tracks mana value sets X to the chosen permanent's mana value when paid,
-            // so the division total is checked against that value rather than the unpaid X.
-            int dividedTotalX = effectiveXValue;
-            SacrificePermanentCost trackedSacrifice = additionalCosts.sacrificePermanentCost();
-            if (trackedSacrifice != null && trackedSacrifice.trackSacrificedManaValue()
-                    && sacrificePermanentId != null) {
-                Permanent sacrificed = gameQueryService.findPermanentById(gameData, sacrificePermanentId);
-                if (sacrificed != null) {
-                    dividedTotalX = gameQueryService.getPermanentManaValue(gameData, sacrificed);
-                }
-            }
-            DealDividedDamageEffect validatedDividedDamage = findChosenDividedDamageEffectForCast(
-                    gameData, playerId, filteredSpellEffects, dividedTotalX, kicked);
-            validateDividedDamageAssignments(gameData, card, playerId, dividedTotalX, targetId,
-                    damageAssignments == null ? Map.of() : damageAssignments,
-                    validatedDividedDamage != null ? validatedDividedDamage : castTimeDividedDamage);
-        }
-        if (castingPermissionService.isOpponentsSpellMatchingPredicateRestricted(
-                gameData, playerId, card, effectiveXValue)
-                || castingPermissionService.isSpellRestrictedByResolvedFilter(
-                gameData, playerId, card, effectiveXValue)
-                || castingPermissionService.isSpellCastingRestrictedByMostRecentSpell(
-                gameData, card, effectiveXValue)) {
-            throw new IllegalStateException("Card is not playable");
-        }
+        SpellChoices choices = chooseModesAndAdditionalCosts(ctx, origin, alternative, face, prepared, effectiveXValue,
+                targetIds, repeatedAdditionalCosts);
+        int perTargetCost = choices.perTargetCost();
+        boolean hasXCost = choices.hasXCost();
+        String perTargetManaCost = choices.perTargetManaCost();
+        List<CardEffect> filteredSpellEffects = choices.filteredSpellEffects();
+        AdditionalSpellCostService.ExtractedCosts additionalCosts = choices.additionalCosts();
+        List<Integer> casualtyValues = choices.casualtyValues();
+        List<UUID> casualtyCreatureIds = choices.casualtyCreatureIds();
+        List<SpliceEffect> pendingSpliceCosts = choices.pendingSpliceCosts();
+        repeatedAdditionalCosts = choices.repeatedAdditionalCosts();
+        String escalateManaSuffix = choices.escalateManaSuffix();
+        AdditionalSpellCostService.CostSelection costSelection = choices.costSelection();
+        boolean collectEvidenceCostPaid = choices.collectEvidenceCostPaid();
+        boolean wasModal = choices.wasModal();
+        targetIds = choices.targetIds();
+        boolean castModalBackFace = choices.castModalBackFace();
+        Card castFace = choices.castFace();
+        effectiveXValue = choices.effectiveXValue();
 
         // Kicker can add a target to a spell that is otherwise targetless (e.g. Unstable Footing),
         // so cast-time targeting must use the branch selected by the kicker choice. The raw effect
         // list remains on the stack entry so resolution can still evaluate other conditions there.
         List<CardEffect> targetingSpellEffects = EffectResolution.resolveEffects(
-                filteredSpellEffects, kicked, overloaded, null, teamworkCostPaid);
+                filteredSpellEffects, kicked, overloaded, null, choices.teamworkCostPaid());
         if (targetId != null && targetIds.isEmpty() && !wasModal
                 && gameQueryService.findGraveyardOwnerById(gameData, targetId) != null
                 && firstTargetGroupIsBoundGraveyardGroup(card, targetingSpellEffects)) {
@@ -4383,7 +4113,7 @@ public class SpellCastingService {
                         card, targetingSpellEffects, primaryTargetPosition);
                 targetLegalityService.validateSpellTargeting(gameData, card, primaryTargetEffects,
                         targetId, null, playerId, unwrappedNeedsTarget, effectiveXValue, kicked,
-                        giftPromised, teamworkCostPaid);
+                        giftPromised, choices.teamworkCostPaid());
             }
         } else if (!castingFaceDown && unwrappedNeedsTarget && needsGraveyardOrExileTargeting) {
             throw new IllegalStateException("Must target an instant or sorcery in your graveyard or an exiled card with flashback you own");
@@ -4427,7 +4157,7 @@ public class SpellCastingService {
             } else {
                 targetLegalityService.validateSpellTargeting(
                         gameData, card, targetingSpellEffects, targetIds.getFirst(), null,
-                        playerId, true, effectiveXValue, kicked, giftPromised, teamworkCostPaid);
+                        playerId, true, effectiveXValue, kicked, giftPromised, choices.teamworkCostPaid());
             }
         }
 
@@ -4503,10 +4233,10 @@ public class SpellCastingService {
                 targetLegalityService.validateMultiSpellTargets(
                         gameData, card, targetIds, playerId, effectiveXValue, kicked, giftPromised,
                         targetingSpellEffects, modalTargetGroupSizes);
-            } else if (!dividedDamageTargetGroupSizes.isEmpty()) {
+            } else if (!choices.dividedDamageTargetGroupSizes().isEmpty()) {
                 targetLegalityService.validateMultiSpellTargets(
                         gameData, card, targetIds, playerId, effectiveXValue, kicked,
-                        targetingSpellEffects, dividedDamageTargetGroupSizes);
+                        targetingSpellEffects, choices.dividedDamageTargetGroupSizes());
             } else if (mixedSpellAndPermanentTargets) {
                 List<UUID> permanentTargetIds = targetIds;
                 if (needsSingleGraveyardTargeting) {
@@ -4884,7 +4614,7 @@ public class SpellCastingService {
             validateCardFlashAdditionalCost(gameData, player, card, additionalCosts, costSelection);
             boolean waterbendCostPaid = isWaterbendCostPaid(additionalCosts, waterbendPaid);
             additionalSpellCostService.validateAll(gameData, player, card, additionalCosts, costSelection,
-                    additionalCosts.tieredManaCost() != null ? modeEncoding : effectiveXValue,
+                    additionalCosts.tieredManaCost() != null ? choices.modeEncoding() : effectiveXValue,
                     waterbendCostPaid, collectEvidenceMinimumManaValue, ownManaCostUnpaid);
             additionalSpellCostService.validateRepeatableGraveyardExileCost(
                     gameData, player, card, additionalCosts.repeatableManaCost(), repeatedAdditionalCosts,
@@ -5092,7 +4822,7 @@ public class SpellCastingService {
                     gameData, player, card, additionalCosts.repeatableManaCost(), repeatedAdditionalCosts,
                     optionalObjects.repeatedDiscards(gameData), -1);
             addCreatureSpellAdditionalCounters(gameData, card, repeatedAdditionalCosts,
-                    hasCreatureSpellAdditionalCountersCost);
+                    choices.hasCreatureSpellAdditionalCountersCost());
             BeheldCardPayment beholdPayment = payBeholdCost(
                     gameData, player, card, additionalCosts.beholdCost(), costSelection);
             payImposedSacrificeTax(gameData, player, imposedTaxCard, imposedSacrificePermanentIds);
@@ -5118,7 +4848,7 @@ public class SpellCastingService {
                 stackX = gameData.getSpellCastManaSpent(card.getId());
             }
             deferSpellCastCostTriggers(gameData, stackBeforeCastingCosts);
-            if (preservePrintedModeManaCost) card.setManaCost(printedManaCost);
+            if (choices.preservePrintedModeManaCost()) card.setManaCost(printedManaCost);
             StackEntry entry;
             if (card.isAura() && needsHandTargeting) {
                 entry = new StackEntry(
@@ -5248,7 +4978,7 @@ public class SpellCastingService {
                 entry.setRepeatedAdditionalCosts(List.copyOf(repeatedAdditionalCosts));
             }
             if (wasModal) {
-                entry.setModalModeCount(modalModeCount);
+                entry.setModalModeCount(choices.modalModeCount());
             }
             entry.setSourceZone(castSourceZone);
             if (castSourceZone == Zone.HAND && (card.hasType(CardType.INSTANT) || card.hasType(CardType.SORCERY))) {
@@ -5326,7 +5056,7 @@ public class SpellCastingService {
             boolean waterbendCostPaid = isWaterbendCostPaid(additionalCosts, waterbendPaid);
               additionalSpellCostService.validateAll(
                     gameData, player, card, additionalCosts, costSelection,
-                    additionalCosts.tieredManaCost() != null ? modeEncoding : effectiveXValue,
+                    additionalCosts.tieredManaCost() != null ? choices.modeEncoding() : effectiveXValue,
                     waterbendCostPaid, collectEvidenceMinimumManaValue, ownManaCostUnpaid);
             additionalSpellCostService.validateRepeatableGraveyardExileCost(
                     gameData, player, card, additionalCosts.repeatableManaCost(), repeatedAdditionalCosts,
@@ -5347,7 +5077,7 @@ public class SpellCastingService {
             }
             int delveReduction = additionalSpellCostService.delveReduction(additionalCosts,
                     costSelection.exileGraveyardCardIndices());
-            validateSpliceCosts(gameData, player, card, pendingSpliceCosts, spliceCostPermanentIds);
+            validateSpliceCosts(gameData, player, card, pendingSpliceCosts, choices.spliceCostPermanentIds());
             if (additionalCosts.discardXCardsCost() != null) {
                 additionalSpellCostService.validateDiscardXCardsCost(gameData, player, card,
                         additionalCosts.discardXCardsCost(), resolvedXValue, discardHandCardIndices, handCostIndex);
@@ -5394,7 +5124,7 @@ public class SpellCastingService {
                             && !usingGrantedDiscardAlternativeCost && !usingCollectEvidenceAlternativeCost
                             ? alternateHandCast : null,
                     alternativeObjects.sacrifices(), casualtyCreatureIds, imposedSacrificePermanentIds,
-                    pendingSpliceCosts, spliceCostPermanentIds)), castLifePayments(gameData, player,
+                    pendingSpliceCosts, choices.spliceCostPermanentIds())), castLifePayments(gameData, player,
                     castCharacteristics, additionalCosts, paymentCostSelection, resolvedXValue,
                     kicked ? kickerEffect : null, buyback ? buybackEffect : null, !usingAlternateCost,
                     phyrexianLifeCount, resolvedXValue,
@@ -5510,8 +5240,8 @@ public class SpellCastingService {
             if (buyback && buybackEffect != null && buybackManaFoldedIntoSpellCost.isEmpty()) {
                 payBuybackCost(gameData, player, card, buybackEffect, optionalObjects, preManaPaymentPool);
             }
-            paySpliceCosts(gameData, player, card, pendingSpliceCosts, spliceCostPermanentIds, preManaPaymentPool,
-                    spliceManaPaidWithSpellCost);
+            paySpliceCosts(gameData, player, card, pendingSpliceCosts, choices.spliceCostPermanentIds(),
+                    preManaPaymentPool, spliceManaPaidWithSpellCost);
             AdditionalCostPayment additionalCostPayment = payAdditionalCosts(
                     gameData, player, card, additionalCosts, paymentCostSelection,
                     resolvedXValue, preManaPaymentPool, resolvedXValue,
@@ -5560,17 +5290,19 @@ public class SpellCastingService {
                 resolvedXValue = gameData.getSpellCastManaSpent(card.getId());
             }
             deferSpellCastCostTriggers(gameData, stackBeforeCastingCosts);
-            if (preservePrintedModeManaCost) card.setManaCost(printedManaCost);
+            if (choices.preservePrintedModeManaCost()) card.setManaCost(printedManaCost);
 
             // What this cast chose and paid, stamped onto its spell once it is on the stack: below, or by the answer to
             // a graveyard target choice the cast stops for in the branches that follow, which then makes it cast.
             HandCastStamps handCast = new HandCastStamps(card, playerId, player, targetIds, convokeCreatureIds,
                     physicalSourceCard, adventure, kicked, kicked && kickerEffect != null,
                     buyback && buybackEffect != null, additionalCostPayment, additionalCosts, paymentCostSelection,
-                    beholdPowerSnapshot, waterbendCostPaid, repeatedAdditionalCosts, extraTargetCount,
+                    choices.beholdPowerSnapshot(), waterbendCostPaid, repeatedAdditionalCosts,
+                    choices.extraTargetCount(),
                     usingAlternateCost || paysOwnResolutionAlternativeCost, grantedAlternativeCostPaid,
                     alternateHandCast, overloaded,
-                    beholdChosenSubtype, chosenCreatureType, chosenObject, castSourceZone, wasModal, modalModeCount,
+                    beholdChosenSubtype, chosenCreatureType, chosenObject, castSourceZone, wasModal,
+                    choices.modalModeCount(),
                     giftPromised, castModalBackFace, sourceUse);
             gameData.graveyardTargetOperation.handCastCompletion =
                     (castGame, spell) -> completeHandCastAfterGraveyardTargets(castGame, spell, handCast);
@@ -5845,7 +5577,7 @@ public class SpellCastingService {
                 if (card.getTargetFilter() instanceof PlayerPredicateTargetFilter playerFilter) {
                     targetLegalityService.validateSpellPlayerTarget(gameData, targetId, playerId, card, playerFilter);
                 }
-                if (dividedDamageTargetGroupSizes.isEmpty()) {
+                if (choices.dividedDamageTargetGroupSizes().isEmpty()) {
                     gameData.stack.add(new StackEntry(
                             entryType, card, playerId, card.getName(),
                             filteredSpellEffects, resolvedXValue, targetId, damageAssignments
@@ -5854,7 +5586,7 @@ public class SpellCastingService {
                     StackEntry dividedEntry = new StackEntry(
                             entryType, card, playerId, card.getName(), filteredSpellEffects,
                             resolvedXValue, targetId, null, damageAssignments, null, List.of(), targetIds);
-                    dividedEntry.setTargetGroupSizes(dividedDamageTargetGroupSizes);
+                    dividedEntry.setTargetGroupSizes(choices.dividedDamageTargetGroupSizes());
                     gameData.stack.add(dividedEntry);
                 }
             } else if (unwrappedNeedsSpellTarget && targetingSpellOnStack) {
@@ -6749,6 +6481,354 @@ public class SpellCastingService {
         }
         return new PreparedSpell(hand, bestowOriginalCard, preparedCard, playingModalBackLand, card, printedManaCost,
                 alternateHandCast, castUsingWebSlinging, alternativeCostKind, effectiveXValue);
+    }
+
+    /**
+     * The modes and additional costs of the spell (CR 601.2b): takes the spell's additional costs out of its effects,
+     * checks the casualty creatures, reveals the spliced cards, prices escalate, tiered, spree, multikicker and other
+     * repeated costs, and records the objects the additional costs name. Then unwraps the chosen modes, which may
+     * change X, extracts the additional costs again for the chosen alternative, picks the face cast, checks that a
+     * chosen mode with its own cost can be paid, applies overload, works out the final X and checks the announced
+     * division of damage (CR 601.2d) and the restrictions that read X.
+     *
+     * @param effectiveXValue         the cast's X as announced, before the modes are unwrapped
+     * @param targetIds               the announced targets, which a divided-damage spell with more target groups
+     *                                prefixes with the targets its damage is divided among
+     * @param repeatedAdditionalCosts the announced repetitions of a repeatable cost, cleared once multikicker's
+     *                                payments are checked against the extra targets
+     */
+    private SpellChoices chooseModesAndAdditionalCosts(CastContext ctx, CastOrigin origin,
+                                                       AlternativeCostChoice alternative, CastFaceChoice face,
+                                                       PreparedSpell prepared, int effectiveXValue,
+                                                       List<UUID> targetIds, List<String> repeatedAdditionalCosts) {
+        GameData gameData = ctx.gameData();
+        Player player = ctx.player();
+        UUID playerId = player.getId();
+        UUID targetId = ctx.targetId();
+        Map<UUID, Integer> damageAssignments = ctx.damageAssignments();
+        boolean kicked = ctx.kicked();
+        Integer modalXValue = ctx.modalXValue();
+        boolean overloaded = ctx.overloaded();
+        boolean adventure = ctx.adventure();
+        CastRequest castRequest = ctx.request();
+        UUID sacrificePermanentId = ctx.additional().permanent();
+        List<Integer> exileGraveyardCardIndices = ctx.additional().graveyardCards();
+        Integer discardHandCardIndex = ctx.additional().handCard();
+        UUID beholdPermanentId = ctx.additional().beholdPermanent();
+        Integer beholdHandCardIndex = ctx.additional().beholdHandCard();
+        CardSubtype beholdChosenSubtype = ctx.beholdChosenSubtype();
+        UUID chosenAdditionalCostObjectId = ctx.chosenAdditionalCostObjectId();
+        Map<Integer, Integer> additionalCostSides = ctx.additional().sides();
+        List<UUID> convokeCreatureIds = ctx.convokeCreatureIds() == null ? List.of() : ctx.convokeCreatureIds();
+        List<UUID> conspireCreatureIds = ctx.conspireCreatureIds() == null ? List.of() : ctx.conspireCreatureIds();
+        List<Integer> spliceHandCardIndices = ctx.spliceHandCardIndices() == null
+                ? List.of() : ctx.spliceHandCardIndices();
+        List<UUID> imposedSacrificePermanentIds = ctx.imposedSacrificePermanentIds() == null
+                ? List.of() : ctx.imposedSacrificePermanentIds();
+        List<UUID> additionalCostSacrificePermanentIds = ctx.additional().permanents() == null
+                ? List.of() : ctx.additional().permanents();
+        List<Integer> discardHandCardIndices = ctx.additional().handCards() == null
+                ? List.of() : ctx.additional().handCards();
+        List<UUID> beholdPermanentIds = ctx.additional().beholdPermanents() == null
+                ? List.of() : ctx.additional().beholdPermanents();
+        List<Integer> beholdHandCardIndices = ctx.additional().beholdHandCards() == null
+                ? List.of() : ctx.additional().beholdHandCards();
+        Zone castSourceZone = origin.castSourceZone();
+        CastSource castSource = origin.castSource();
+        int handCostIndex = origin.handCostIndex();
+        Card physicalSourceCard = origin.physicalSourceCard();
+        AlternativeCostObjects alternativeObjects = alternative.alternativeObjects();
+        List<UUID> alternateCostSacrificePermanentIds = alternative.alternateCostSacrificePermanentIds();
+        boolean choosingBattlefieldAlternativeCost = alternative.choosingBattlefieldAlternativeCost();
+        CollectEvidenceCost collectEvidenceAlternativeCost = alternative.collectEvidenceAlternativeCost();
+        boolean usingCollectEvidenceAlternativeCost = alternative.usingCollectEvidenceAlternativeCost();
+        boolean usingAlternateCost = alternative.usingAlternateCost();
+        boolean paysCardsOwnAlternativeCost = alternative.paysCardsOwnAlternativeCost();
+        boolean castingFaceDown = face.castingFaceDown();
+        boolean selectingModalBackFace = face.selectingModalBackFace();
+        boolean castingTransformedAlternateCost = face.castingTransformedAlternateCost();
+        boolean sourceFreePlay = face.sourceFreePlay();
+        Card preparedCard = prepared.preparedCard();
+        boolean playingModalBackLand = prepared.playingModalBackLand();
+        final Card card = prepared.card();
+        List<Integer> dividedDamageTargetGroupSizes = List.of();
+        int extraTargetCount = Math.max(0, targetIds.size() - 1);
+        int perTargetCost = card.getAdditionalCostPerExtraTarget() * extraTargetCount;
+        boolean hasXCost = gameData.manaCostOf(card) != null && gameData.manaCostOf(card).hasX();
+        String perTargetManaCost = repeatAdditionalTargetManaCost(card, extraTargetCount);
+        List<CardEffect> filteredSpellEffects = new ArrayList<>(card.getCastingCostsAndSpellEffects());
+        if (castSourceZone != Zone.GRAVEYARD) {
+            filteredSpellEffects.removeIf(effect -> effect instanceof ExileCardsFromGraveyardCost cost
+                    && cost.onlyFromGraveyard());
+            filteredSpellEffects.removeIf(effect -> effect instanceof BeholdCost cost
+                    && !cost.optional() && !cost.chosenCreatureType());
+        }
+        boolean hasCreatureSpellAdditionalCountersCost = additionalSpellCostService
+                .hasCreatureSpellAdditionalCountersCost(gameData, playerId, card);
+        List<CardEffect> preliminarySpellEffects = new ArrayList<>(filteredSpellEffects);
+        Card zeroCostFace = modalDoubleFacedCastFace(card, effectiveXValue);
+        boolean includeBaseManaReduction = usingAlternateCost
+                || castFaceXValue(gameData, zeroCostFace, zeroCostFace != card, effectiveXValue) != 0
+                || !castingCostService.hasAlternativeZeroCostFromBattlefield(
+                        gameData, playerId, zeroCostFace, castSourceZone);
+        AdditionalSpellCostService.ExtractedCosts additionalCosts =
+                additionalSpellCostService.extractAndRemove(gameData, playerId, card, preliminarySpellEffects,
+                        includeBaseManaReduction);
+        List<Integer> grantedCasualtyValues = castingCostService.spellCastingAbilityGrantValues(
+                gameData, playerId, card, Keyword.CASUALTY, castSourceZone);
+        List<Integer> casualtyValues = new ArrayList<>();
+        List<UUID> casualtyCreatureIds = new ArrayList<>();
+        for (CostPayment casualty : castRequest.costPayments()) {
+            if (casualty.key().group() != CostKey.Group.CASUALTY || casualty.isEmpty()) {
+                continue;
+            }
+            if (casualty.key().part() >= grantedCasualtyValues.size() || casualty.permanentId() == null) {
+                throw new IllegalStateException("This spell has no matching casualty cost");
+            }
+            casualtyValues.add(grantedCasualtyValues.get(casualty.key().part()));
+            casualtyCreatureIds.add(casualty.permanentId());
+        }
+        validateCasualtyPayments(gameData, player, card, casualtyValues, casualtyCreatureIds,
+                sacrificePermanentId, convokeCreatureIds, conspireCreatureIds,
+                alternateCostSacrificePermanentIds, imposedSacrificePermanentIds,
+                additionalCostSacrificePermanentIds);
+        List<SpliceEffect> pendingSpliceCosts = resolveAndAppendSpliceEffects(
+                gameData, playerId, gameData.playerHands.get(playerId), card, handCostIndex, spliceHandCardIndices, filteredSpellEffects);
+        List<UUID> spliceCostPermanentIds = pendingSpliceCosts.isEmpty() ? List.of()
+                : CastCosts.splicePermanents(castCosts.imposedAndKeywordCosts(gameData, playerId, card,
+                        castSourceZone), castRequest.costPayments(), pendingSpliceCosts, card.getName());
+        if (card.getAdditionalCostPerExtraTarget() > 0
+                && additionalCosts.repeatableManaCost() != null
+                && additionalCosts.repeatableManaCost().multikicker()
+                && !repeatedAdditionalCosts.isEmpty()) {
+            additionalSpellCostService.repeatedAdditionalCostSuffix(
+                    card, additionalCosts.repeatableManaCost(), repeatedAdditionalCosts);
+            if (repeatedAdditionalCosts.size() != extraTargetCount) {
+                throw new IllegalStateException("Each multikicker payment requires one additional target");
+            }
+            repeatedAdditionalCosts = List.of();
+        }
+        int escalateModeCount = additionalCosts.hasEscalate()
+                ? additionalSpellCostService.countChosenModes(card, effectiveXValue) : 0;
+        String tieredManaSuffix = additionalSpellCostService.tieredManaSuffix(
+                additionalCosts.tieredManaCost(), effectiveXValue);
+        String escalateManaSuffix = tieredManaSuffix
+                + additionalSpellCostService.escalateManaSuffix(
+                card, additionalCosts.escalateCost(), escalateModeCount)
+                + additionalSpellCostService.repeatedAdditionalCostSuffix(
+                        card, additionalCosts.repeatableManaCost(), repeatedAdditionalCosts)
+                + spreeManaSuffix(additionalCosts.spreeAdditionalManaCost(),
+                        filteredSpellEffects, effectiveXValue);
+        // "Destroy target artifact. For each additional payment, destroy another target artifact":
+        // the announced X is the number of targets the payments buy, so it must match the payments
+        // actually made (one base target plus one per repetition). Only a target group whose count is
+        // exactly X is bound to the payments; an X that merely caps the targets (Strength of the
+        // Tajuru) or sets an amount, and spells whose repeatable cost buys no targets (Taste of
+        // Paradise), leave the announced X unconstrained.
+        if (additionalCosts.repeatableManaCost() != null
+                && card.getTargetGroups().stream().anyMatch(spellTarget -> spellTarget.isXScaled()
+                && spellTarget.getMinTargets() == spellTarget.getMaxTargets())
+                && effectiveXValue != 1 + repeatedAdditionalCosts.size()) {
+            throw new IllegalStateException("X must be " + (1 + repeatedAdditionalCosts.size())
+                    + " for the additional costs paid");
+        }
+        AdditionalSpellCostService.CostSelection costSelection = new AdditionalSpellCostService.CostSelection(
+                sacrificePermanentId,
+                exileGraveyardCardIndices,
+                discardHandCardIndex, discardHandCardIndices, escalateModeCount, handCostIndex,
+                additionalCostSacrificePermanentIds, beholdPermanentId, beholdHandCardIndex,
+                beholdPermanentIds, beholdHandCardIndices, beholdChosenSubtype,
+                chosenAdditionalCostObjectId, additionalCostSides);
+        boolean collectEvidenceCostPaid = isCollectEvidenceCostPaid(additionalCosts, costSelection);
+        boolean teamworkCostPaid = isTeamworkCostPaid(additionalCosts, costSelection);
+        if (usingCollectEvidenceAlternativeCost) {
+            additionalSpellCostService.validateCollectEvidenceCost(gameData, player, card,
+                    collectEvidenceAlternativeCost, alternativeObjects.graveyardExiles());
+        }
+        if (additionalCosts.beholdSelectionCost() != null
+                && additionalCosts.beholdSelectionCost().alternativeManaCost() != null
+                && !isBeholdCostPaid(additionalCosts, costSelection)) {
+            escalateManaSuffix += additionalCosts.beholdSelectionCost().alternativeManaCost();
+        }
+        BeholdPowerSnapshot beholdPowerSnapshot = snapshotBeholdPower(gameData, player, additionalCosts, costSelection);
+
+        // A permission to cast a modal card from outside the game may let it choose one more mode; a split card's
+        // halves are no modes of a modal spell (CR 709.3), nor a modal double-faced card's faces (CR 712.8b).
+        if (castSource instanceof CastSource.OutsideGame outside && !SplitCards.isSplitCard(card)
+                && !CastAnnouncer.selectsFace(card)
+                && gameData.mayChooseAdditionalModeFromOutsideGame(outside.cardId())) {
+            expandOutsideGameModalModeSelection(filteredSpellEffects);
+        }
+        // Handle modal spells (Choose one): unwrap at cast time per MTG CR 700.2a
+        boolean wasModal = filteredSpellEffects.stream().anyMatch(ChooseOneEffect::isCastersModal);
+        int modeEncoding = effectiveXValue;
+        filteredSpellEffects.stream()
+                .filter(ChooseOneEffect::isCastersModal)
+                .map(ChooseOneEffect.class::cast)
+                .forEach(modal -> {
+                    validateConditionalModalSelection(gameData, playerId, modal, modeEncoding,
+                            kicked, collectEvidenceCostPaid, teamworkCostPaid);
+                    validateModalXSelection(modal, modeEncoding, modalXValue);
+                });
+        int modalModeCount = filteredSpellEffects.stream()
+                 .filter(ChooseOneEffect::isCastersModal)
+                 .map(ChooseOneEffect.class::cast)
+                 .findFirst()
+                 .map(modal -> modal.decodeModeIndices(modeEncoding).size())
+                 .orElse(0);
+         String selectedModeManaCost = selectedModalManaCost(card, filteredSpellEffects, modeEncoding);
+        // A split half keeps its own cost on the stack (CR 709.3b), so only other cost-bearing modes
+        // restore the printed cost.
+        boolean preservePrintedModeManaCost = filteredSpellEffects.stream()
+                .filter(ChooseOneEffect::isCastersModal).map(ChooseOneEffect.class::cast)
+                .anyMatch(modal -> modal.decodeModeIndices(modeEncoding).size() == 1
+                        && modal.options().get(modal.decodeModeIndices(modeEncoding).getFirst()).manaCost() != null
+                        && modal.options().get(modal.decodeModeIndices(modeEncoding).getFirst()).spellType() == null
+                        && splitHalf(card, modal.decodeModeIndices(modeEncoding).getFirst(),
+                        modal.options().get(modal.decodeModeIndices(modeEncoding).getFirst())) == null);
+        AdditionalSpellCostService.ExtractedCosts modalSelectionCosts = additionalCosts;
+        filteredSpellEffects.stream()
+                .filter(ChooseOneEffect::isCastersModal)
+                .map(ChooseOneEffect.class::cast)
+                .forEach(modal -> validateOptionalCostModalSelection(
+                        modal, modalSelectionCosts, costSelection, modeEncoding));
+        effectiveXValue = unwrapChooseOneEffect(gameData, playerId, card, filteredSpellEffects, effectiveXValue,
+                kicked, collectEvidenceCostPaid, teamworkCostPaid);
+        if (physicalSourceCard.getName().contains(" // ")
+                && !physicalSourceCard.getName().equals(card.getName())
+                && !castingPermissionService.isSpellCastingAllowed(gameData, playerId, card)) {
+            throw new IllegalStateException("Card is not playable");
+        }
+        if (!castingFaceDown && !isCastDuringWordOfCommandResolution(gameData, playerId, card)
+                && !canCastWithTimingFromSource(gameData, playerId, card, effectiveXValue)) {
+            throw new IllegalStateException("Card is not playable");
+        }
+        additionalCosts = additionalSpellCostService.withChosenAlternative(additionalSpellCostService.extractAndRemove(
+                gameData, playerId, card, filteredSpellEffects, includeBaseManaReduction), costSelection, card);
+        // Alternate-cost text changes are fixed as the spell is cast. Resolve those branches before
+        // announcing targets so specialized selectors (e.g. graveyard card choices) use the chosen
+        // mode's actual filter.
+        filteredSpellEffects = EffectResolution.resolveAlternateCostEffects(filteredSpellEffects,
+                paysCardsOwnAlternativeCost);
+        DealDividedDamageEffect castTimeDividedDamage = findChosenDividedDamageEffect(filteredSpellEffects);
+        if (castTimeDividedDamage != null && damageAssignments != null && !damageAssignments.isEmpty()
+                && card.getTargetGroups().size() > 1) {
+            List<UUID> damageTargetIds = List.copyOf(damageAssignments.keySet());
+            int otherTargetCount = targetIds.size();
+            List<UUID> combinedTargetIds = new ArrayList<>(damageTargetIds);
+            combinedTargetIds.addAll(targetIds);
+            targetIds = List.copyOf(combinedTargetIds);
+            dividedDamageTargetGroupSizes = List.of(damageTargetIds.size(), otherTargetCount);
+        }
+        boolean castModalBackFace = castingTransformedAlternateCost
+                || (selectingModalBackFace && !playingModalBackLand && modeEncoding == 1);
+        // The face being cast, under the card's identity: a permanent's alternative cost and the cost changes paid with
+        // it are judged by that face alone (CR 712.8c).
+        // An Adventure cast from exile or a library's top keeps the card's identity too, so the cost change its
+        // permission put on the card applies to it (CR 716.3a).
+        Card castFace = castModalBackFace && card.getBackFaceCard() != null
+                ? card.createRuntimeCopyWithFace(card.getBackFaceCard())
+                : adventure && castSource != null && card != preparedCard
+                ? preparedCard.createRuntimeCopyWithFace(card) : card;
+        // A mode that brought its own total cost (a split card's half, or its fuse mode) was never
+        // the cost the playability pre-check cleared — that check only needs *some* mode to be
+        // affordable — so the mode actually chosen has to be paid for here, unless the cast names a permanent's cost
+        // for the face being cast or a permanent lets it be cast for free (CR 118.9), which is validated below. A cast
+        // from exile had no pre-check; its payment decides, spending mana as its permission lets it.
+        int modeXValue = castFaceXValue(gameData, castFace, castModalBackFace, effectiveXValue);
+        if (!(castSource instanceof CastSource.Exile || castSource instanceof CastSource.OutsideGame
+                || castSource instanceof CastSource.Graveyard || castSource instanceof CastSource.Library
+                || castSource instanceof CastSource.Hand || castSource instanceof CastSource.GraveyardResolution
+                || castSource instanceof CastSource.Command || castSource instanceof CastSource.Revealed)
+                && !usingAlternateCost && selectedModeManaCost != null
+                && !choosingBattlefieldAlternativeCost
+                && !sourceFreePlay && (modeXValue != 0 || !castingCostService.hasAlternativeZeroCostFromBattlefield(
+                        gameData, playerId, castFace, castSourceZone))) {
+            ManaPool modePool = gameData.playerManaPools.get(playerId);
+            ManaCost modeCost = gameData.manaCostOf(castFace);
+            int modeAdditionalCost = castingCostService.getCastCostModifier(
+                    gameData, playerId, castFace, modeXValue, null, kicked, collectEvidenceCostPaid);
+            ManaSpendContext modeContext = spellContext(gameData, playerId,
+                    ManaPaidFor.Spell.of(castFace, kicked && !castFace.hasKeyword(Keyword.BARGAIN), modeXValue));
+            List<ManaColor> modePlannedConvoke = planConvokeContributions(gameData, playerId, castFace,
+                    convokeCreatureIds);
+            boolean modeAffordable = modePlannedConvoke.isEmpty()
+                    ? modeCost == null || modeCost.canPay(modePool, modeContext, modeAdditionalCost)
+                    : modeCost == null || modeCost.canPayWithConvoke(modePool, modeContext, modeAdditionalCost,
+                            modePlannedConvoke);
+            if (!modeAffordable) {
+                throw new NotEnoughManaException("Not enough mana to pay " + gameData.baseManaCostOf(castFace)
+                        + " for " + castFace.getName());
+            }
+        }
+        // Overload (CR 702.96a) rewrites "target" to "each" as the spell is cast, so the resolved
+        // effect list — not the card's printed union targeting — decides whether a target is needed.
+        if (overloaded) {
+            filteredSpellEffects = EffectResolution.resolveEffects(filteredSpellEffects, kicked, true, null);
+        }
+        // The mode selection is carried by xValue (consumed above). For a modal spell that also has an
+        // {X} cost (e.g. Alabaster Potion), the real X paid is threaded separately via modalXValue so it
+        // drives mana payment / XValue resolution — while non-{X} modal spells keep X = 0 as before.
+        if (wasModal && modalXValue != null) {
+            effectiveXValue = modalXValue;
+        } else if (modalXValue != null && card.isModalDoubleFaced()) {
+            // A modal double-faced card's xValue chooses its face, so the face it is cast as announces its X beside
+            // it when that face's mana cost has {X} (CR 712.8c).
+            Card xFace = selectingModalBackFace && !playingModalBackLand && card.getBackFaceCard() != null
+                    ? card.getBackFaceCard() : card;
+            ManaCost xFaceCost = gameData.manaCostOf(xFace);
+            if (xFaceCost != null && xFaceCost.hasX()) {
+                if (modalXValue < 0) {
+                    throw new IllegalStateException("X can't be negative");
+                }
+                effectiveXValue = modalXValue;
+            }
+        }
+        effectiveXValue = additionalSpellCostService.resolveXValue(
+                additionalCosts, costSelection, effectiveXValue);
+        if ((additionalCosts.returnAnyNumberCost() != null || card.hasXScaledTargets()
+                || castTimeDividedDamage != null && !(castTimeDividedDamage.totalDamage() instanceof Fixed))
+                && castTimeDividedDamage != null) {
+            // Ruling 2004-10-04 (Infernal Harvest): with X greater than 0 the damage must be divided
+            // among at least one target, so choosing zero targets is not allowed.
+            // Same ruling for X-totalled divided damage with no X-scaled target count (Rolling Thunder).
+            boolean xTotalledDivision = castTimeDividedDamage.totalDamage() instanceof XValue
+                    && !castTimeDividedDamage.allowsZeroTargetsWithPositiveTotal();
+            if ((additionalCosts.returnAnyNumberCost() != null || xTotalledDivision) && effectiveXValue > 0
+                    && (damageAssignments == null || damageAssignments.isEmpty())) {
+                throw new IllegalStateException("Incorrect number of targets for X");
+            }
+            // A sacrifice cost that tracks mana value sets X to the chosen permanent's mana value when paid,
+            // so the division total is checked against that value rather than the unpaid X.
+            int dividedTotalX = effectiveXValue;
+            SacrificePermanentCost trackedSacrifice = additionalCosts.sacrificePermanentCost();
+            if (trackedSacrifice != null && trackedSacrifice.trackSacrificedManaValue()
+                    && sacrificePermanentId != null) {
+                Permanent sacrificed = gameQueryService.findPermanentById(gameData, sacrificePermanentId);
+                if (sacrificed != null) {
+                    dividedTotalX = gameQueryService.getPermanentManaValue(gameData, sacrificed);
+                }
+            }
+            DealDividedDamageEffect validatedDividedDamage = findChosenDividedDamageEffectForCast(
+                    gameData, playerId, filteredSpellEffects, dividedTotalX, kicked);
+            validateDividedDamageAssignments(gameData, card, playerId, dividedTotalX, targetId,
+                    damageAssignments == null ? Map.of() : damageAssignments,
+                    validatedDividedDamage != null ? validatedDividedDamage : castTimeDividedDamage);
+        }
+        if (castingPermissionService.isOpponentsSpellMatchingPredicateRestricted(
+                gameData, playerId, card, effectiveXValue)
+                || castingPermissionService.isSpellRestrictedByResolvedFilter(
+                gameData, playerId, card, effectiveXValue)
+                || castingPermissionService.isSpellCastingRestrictedByMostRecentSpell(
+                gameData, card, effectiveXValue)) {
+            throw new IllegalStateException("Card is not playable");
+        }
+        return new SpellChoices(extraTargetCount, perTargetCost, hasXCost, perTargetManaCost, filteredSpellEffects,
+                hasCreatureSpellAdditionalCountersCost, additionalCosts, casualtyValues, casualtyCreatureIds,
+                pendingSpliceCosts, spliceCostPermanentIds, repeatedAdditionalCosts, escalateManaSuffix, costSelection,
+                collectEvidenceCostPaid, teamworkCostPaid, beholdPowerSnapshot, wasModal, modeEncoding, modalModeCount,
+                preservePrintedModeManaCost, targetIds, dividedDamageTargetGroupSizes, castModalBackFace, castFace,
+                effectiveXValue);
     }
 
     /**
