@@ -496,45 +496,44 @@ public class GameSimulator {
      * search answers the ones that branch ({@link #castStepActions}).
      */
     private List<SimulationAction.BeginCast> enumerateCastableSpells(GameData gd, UUID playerId) {
-        List<SimulationAction.BeginCast> result = enumerateCastableSpellsFromSource(gd, playerId);
-        UUID previousPlayer = gd.commandCastPlayerId, previousCard = gd.commandCastCardId;
-        try {
-            for (Card commander : gd.playerCommandZones.getOrDefault(playerId, List.of())) {
-                if (!gd.isCommander(commander.getId()) || !gameQueryService.canCastSpellFromZone(
-                        gd, commander, com.github.laxika.magicalvibes.model.Zone.COMMAND, playerId)) continue;
-                gd.commandCastPlayerId = playerId; gd.commandCastCardId = commander.getId();
-                result.addAll(enumerateCastableSpellsFromSource(gd, playerId));
-            }
-        } finally { gd.commandCastPlayerId = previousPlayer; gd.commandCastCardId = previousCard; }
+        List<SimulationAction.BeginCast> result = enumerateCastableSpellsFromSource(gd, playerId,
+                gd.playerHands.get(playerId), Zone.HAND, playerId, null);
+        List<Card> commandZone = gd.playerCommandZones.getOrDefault(playerId, List.of());
+        for (Card commander : commandZone) {
+            if (!gd.isCommander(commander.getId()) || !gameQueryService.canCastSpellFromZone(
+                    gd, commander, Zone.COMMAND, playerId)) continue;
+            result.addAll(enumerateCastableSpellsFromSource(gd, playerId, commandZone, Zone.COMMAND, playerId,
+                    commander.getId()));
+        }
         result.addAll(enumerateCastableSpellsFromHandOf(gd, playerId, gd.handPlayableBy(playerId)));
         return result;
     }
 
     /**
      * The spells {@code playerId} could cast from {@code handOwnerId}'s hand while Sen Triplets lets them, each
-     * tagged with that hand's owner; empty without that permission or while another foreign-zone cast is open.
+     * tagged with that hand's owner; empty without that permission.
      */
     private List<SimulationAction.BeginCast> enumerateCastableSpellsFromHandOf(GameData gd, UUID playerId,
                                                                              UUID handOwnerId) {
-        if (!gd.canPlayFromHandOf(playerId, handOwnerId) || gd.foreignHandPlayPlayerId != null
-                || playerId.equals(gd.commandCastPlayerId)) {
+        if (!gd.canPlayFromHandOf(playerId, handOwnerId)) {
             return List.of();
         }
-        gd.foreignHandPlayPlayerId = playerId;
-        gd.foreignHandOwnerId = handOwnerId;
-        try {
-            return enumerateCastableSpellsFromSource(gd, playerId);
-        } finally {
-            gd.foreignHandPlayPlayerId = null;
-            gd.foreignHandOwnerId = null;
-        }
+        return enumerateCastableSpellsFromSource(gd, playerId, gd.playerHands.get(handOwnerId), Zone.HAND,
+                handOwnerId, null);
     }
 
-    private List<SimulationAction.BeginCast> enumerateCastableSpellsFromSource(GameData gd, UUID playerId) {
+    /**
+     * The sorcery-speed spells {@code playerId} could cast from {@code cards}, {@code zoneOwnerId}'s {@code zone}: their
+     * own hand, another player's hand Sen Triplets lets them cast from, or their command zone, where only
+     * {@code commanderId} is judged.
+     */
+    private List<SimulationAction.BeginCast> enumerateCastableSpellsFromSource(GameData gd, UUID playerId,
+                                                                             List<Card> cards, Zone zone,
+                                                                             UUID zoneOwnerId, UUID commanderId) {
         List<SimulationAction.BeginCast> castable = new ArrayList<>();
-        List<Card> hand = gd.castingSourceCards(playerId);
+        List<Card> hand = cards;
         if (hand == null) return castable;
-        UUID handOwnerId = gd.isForeignHandPlay(playerId) ? gd.foreignHandOwnerId : null;
+        UUID handOwnerId = zone == Zone.HAND && !zoneOwnerId.equals(playerId) ? zoneOwnerId : null;
 
         ManaPool virtualPool = manaManager.buildVirtualManaPool(gd, playerId);
         for (int i = 0; i < hand.size(); i++) {
@@ -552,7 +551,9 @@ public class GameSimulator {
             // rules. X>=1 stays AI policy — passed as the extra generic requirement,
             // mirroring AiDecisionEngine.canAffordSpell.
             int minXPolicy = hasX ? 1 : 0;
-            if (!actionAvailabilityService.isCardPlayable(gd, playerId, card, virtualPool, minXPolicy)) {
+            if (commanderId != null && !commanderId.equals(card.getId())) continue;
+            if (!actionAvailabilityService.isCardPlayableFrom(gd, playerId, card, zone, zoneOwnerId, virtualPool,
+                    minXPolicy)) {
                 continue;
             }
             // Non-mana additional costs (sacrifice / graveyard-exile) must be payable.
@@ -576,7 +577,7 @@ public class GameSimulator {
                     && spellEvaluator.estimateSpellValue(gd, card, playerId) <= 0) {
                 continue;
             }
-            castable.add(new SimulationAction.BeginCast(i, gd.commandCastCardId, handOwnerId));
+            castable.add(new SimulationAction.BeginCast(i, commanderId, handOwnerId));
         }
         return castable;
     }

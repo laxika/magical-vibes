@@ -100,7 +100,7 @@ public class LandPlayLegality {
         if (!land.hasType(CardType.LAND)) {
             return notPlayable(zone);
         }
-        GameText zoneRefusal = zoneRefusal(gameData, playerId, land, zone);
+        GameText zoneRefusal = zoneRefusal(gameData, playerId, land, zone, !candidate.fromAnotherPlayersHand());
         if (zoneRefusal != null) {
             return zoneRefusal;
         }
@@ -118,11 +118,11 @@ public class LandPlayLegality {
      * Why the zone {@code land} is in doesn't let {@code playerId} play it from there, or {@code null} when it does: a
      * restriction on playing lands from the hand or the graveyard, a card barred in the hand, no permission to play it
      * from a graveyard, exile, outside the game or the top of a library, or a card that can't enter the battlefield
-     * from a library.
+     * from a library. {@code ownHand} says whether a hand is the player's own or another player's they play from.
      */
-    private GameText zoneRefusal(GameData gameData, UUID playerId, Card land, Zone zone) {
+    private GameText zoneRefusal(GameData gameData, UUID playerId, Card land, Zone zone, boolean ownHand) {
         return switch (zone) {
-            case HAND -> castingPermissionService.isLandPlayFromHandRestricted(gameData, playerId)
+            case HAND -> castingPermissionService.isLandPlayFromHandRestricted(gameData, playerId, ownHand)
                     || castingPermissionService.isCardPlayRestrictedInHand(gameData, playerId, land)
                     ? NOT_PLAYABLE : null;
             case GRAVEYARD -> castingPermissionService.isLandPlayFromGraveyardRestricted(gameData, playerId)

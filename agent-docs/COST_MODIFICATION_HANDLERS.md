@@ -128,7 +128,7 @@ as the source's controller ("a Dinosaur you control" is `PermanentControlledBySo
 on the stack (CR 113.6d). One reader, `CastingCostService.ownTargetingCostChange`, serves the reductions
 (`computeTargetBasedCostReduction`), the increases (`getTargetBasedCostIncrease`, added by
 `getTargetingSpellCostModifier`) and the colored part (`getOwnTargetingColoredReduction`, applied by
-`applyColoredManaCostReductions` with the targets). The playability preview (`GameActionAvailabilityService
+`applyColoredManaCostReductions` with the targets). The playability preview (`CastLegality
 .canAffordWithTargetingReduction`) tries each legal target, each spell on the stack when the reduction counts a spell,
 and the largest legal target set, with this spell's own reductions and the battlefield's together; an increase adds
 the cheapest legal target's surcharge (`getMinimumTargetBasedCostIncrease`).
@@ -144,7 +144,7 @@ creature" (`PermanentIsSourcePermanentPredicate`), "enchanted creature" (`Perman
 `CastingCostService.targetingCostChange`, serves casting (`getTargetingSpellCostModifier`, so the change applies to
 alternative costs too: Killian's ruling), activation (`getTargetingAbilityCostReduction`, capped at the ability's
 generic mana by `AbilityActivationService`) and the playability preview (`hasTargetingSpellCostReduction` +
-`getTargetingSpellCostReduction`, tried by `GameActionAvailabilityService` over each legal target and the largest
+`getTargetingSpellCostReduction`, tried by `CastLegality` over each legal target and the largest
 legal target set).
 
 ## Buyback-cost reductions

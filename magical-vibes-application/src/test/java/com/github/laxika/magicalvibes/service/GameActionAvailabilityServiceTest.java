@@ -574,6 +574,45 @@ class GameActionAvailabilityServiceTest {
         }
 
         @Test
+        @DisplayName("A spell whose discard additional cost has no other card to discard isn't playable, as in the list")
+        void discardCostWithoutAnotherCardAgreesWithList() {
+            when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
+            Card card = simpleCreature("Discarding Creature", "{G}");
+            card.addCastingCost(new com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost(null, "card"));
+            gd.playerHands.get(player1Id).add(card);
+            gd.playerManaPools.get(player1Id).add(com.github.laxika.magicalvibes.model.ManaColor.GREEN);
+
+            assertThat(svc.getPlayableCardIndices(gd, player1Id, 0)).isEmpty();
+            assertThat(svc.isCardPlayable(gd, player1Id, card, gd.playerManaPools.get(player1Id), 0)).isFalse();
+        }
+
+        @Test
+        @DisplayName("A card with its own Adventure is playable through the second Adventure a permanent grants it, as in the list")
+        void secondGrantedAdventureAgreesWithList() {
+            when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
+            lenient().when(gameQueryService.hasActiveStaticEffect(any(GameData.class), any(Permanent.class),
+                    eq(GrantAdventureToCreatureCardsInHandEffect.class))).thenReturn(true);
+            Card granter = new Card();
+            granter.setName("Starting Town NPC");
+            granter.setType(CardType.CREATURE);
+            granter.addStaticEffect(new GrantAdventureToCreatureCardsInHandEffect());
+            gd.playerBattlefields.get(player1Id).add(new Permanent(granter));
+            Card ownAdventure = new Card();
+            ownAdventure.setName("Fertile Footsteps");
+            ownAdventure.setType(CardType.SORCERY);
+            ownAdventure.setManaCost("{2}{G}");
+            Card creature = simpleCreature("Beanstalk Giant", "{6}{G}");
+            creature.setBackFaceCard(ownAdventure);
+            creature.addCastingOption(new AdventureCast("{2}{G}"));
+            gd.playerHands.get(player1Id).add(creature);
+            gd.playerManaPools.get(player1Id).add(com.github.laxika.magicalvibes.model.ManaColor.GREEN);
+            gd.playerManaPools.get(player1Id).add(com.github.laxika.magicalvibes.model.ManaColor.COLORLESS);
+
+            assertThat(svc.getPlayableCardIndices(gd, player1Id, 0)).containsExactly(0);
+            assertThat(svc.isCardPlayable(gd, player1Id, creature, gd.playerManaPools.get(player1Id), 0)).isTrue();
+        }
+
+        @Test
         @DisplayName("Cost previews do not invalidate an active hand iterator")
         void costPreviewPreservesHandIterator() {
             Card first = simpleCreature("First", "{G}");
@@ -772,6 +811,107 @@ class GameActionAvailabilityServiceTest {
             List<Integer> playable = svc.getPlayableCardIndices(gd, player1Id, 0);
 
             assertThat(playable).contains(0);
+        }
+    }
+
+    @Nested
+    @DisplayName("legalCasts — every way to cast from a hand or the command zone")
+    class LegalCastsTests {
+
+        private Card creature(String name, String manaCost) {
+            Card card = new Card();
+            card.setName(name);
+            card.setType(CardType.CREATURE);
+            card.setManaCost(manaCost);
+            return card;
+        }
+
+        @Test
+        @DisplayName("Lists each castable face of a modal double-faced card, and a land as a land play")
+        void listsEachFaceAndLandPlays() {
+            when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
+            when(gameQueryService.getMaxLandsThisTurn(gd, player1Id)).thenReturn(1);
+            Card front = creature("Front Face", "{G}");
+            Card back = new Card();
+            back.setName("Back Face");
+            back.setType(CardType.SORCERY);
+            back.setManaCost("{G}");
+            front.setBackFaceCard(back);
+            front.setModalDoubleFaced(true);
+            Card land = new Card();
+            land.setName("Forest");
+            land.setType(CardType.LAND);
+            gd.playerHands.get(player1Id).add(front);
+            gd.playerHands.get(player1Id).add(land);
+            gd.playerManaPools.get(player1Id).add(com.github.laxika.magicalvibes.model.ManaColor.GREEN);
+
+            assertThat(svc.castLegality().legalCasts(gd, player1Id, gd.playerManaPools.get(player1Id)))
+                    .containsExactlyInAnyOrder(
+                            new com.github.laxika.magicalvibes.service.cast.CastOption(Zone.HAND, player1Id,
+                                    front.getId(), 0, com.github.laxika.magicalvibes.service.cast.CastOption.Face.FRONT,
+                                    false),
+                            new com.github.laxika.magicalvibes.service.cast.CastOption(Zone.HAND, player1Id,
+                                    front.getId(), 0, com.github.laxika.magicalvibes.service.cast.CastOption.Face.BACK,
+                                    false),
+                            new com.github.laxika.magicalvibes.service.cast.CastOption(Zone.HAND, player1Id,
+                                    land.getId(), 1, com.github.laxika.magicalvibes.service.cast.CastOption.Face.FRONT,
+                                    true));
+        }
+
+        @Test
+        @DisplayName("Lists nothing for a player who doesn't hold priority")
+        void listsNothingWithoutPriority() {
+            when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player2Id);
+            gd.playerHands.get(player1Id).add(creature("Bears", "{G}"));
+            gd.playerManaPools.get(player1Id).add(com.github.laxika.magicalvibes.model.ManaColor.GREEN);
+
+            assertThat(svc.castLegality().legalCasts(gd, player1Id, gd.playerManaPools.get(player1Id))).isEmpty();
+        }
+
+        @Test
+        @DisplayName("Lists the cards of the hand Sen Triplets lets its controller play from, without naming it as a cast in progress")
+        void listsAnotherPlayersHandUnderSenTriplets() {
+            when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
+            gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Sen Triplets", null, player1Id,
+                    new com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect(), player2Id,
+                    Duration.UNTIL_END_OF_TURN));
+            gd.playerHands.put(player2Id, Collections.synchronizedList(new ArrayList<>()));
+            Card opponentsCard = creature("Opponent's Bears", "{G}");
+            gd.playerHands.get(player2Id).add(creature("Opponent's Giant", "{5}{G}"));
+            gd.playerHands.get(player2Id).add(opponentsCard);
+            gd.playerManaPools.get(player1Id).add(com.github.laxika.magicalvibes.model.ManaColor.GREEN);
+
+            assertThat(svc.getPlayableIndicesFromHandOf(gd, player1Id, player2Id)).containsExactly(1);
+            assertThat(svc.castLegality().legalCasts(gd, player1Id, gd.playerManaPools.get(player1Id)))
+                    .extracting(com.github.laxika.magicalvibes.service.cast.CastOption::cardId,
+                            com.github.laxika.magicalvibes.service.cast.CastOption::zoneOwnerId)
+                    .containsExactly(org.assertj.core.groups.Tuple.tuple(opponentsCard.getId(), player2Id));
+            assertThat(gd.foreignHandPlayPlayerId).isNull();
+            assertThat(gd.foreignHandOwnerId).isNull();
+        }
+
+        @Test
+        @DisplayName("Prices a commander with its commander tax and leaves no commander cast named afterwards")
+        void pricesCommanderWithTax() {
+            when(gameQueryService.getPriorityPlayerId(gd)).thenReturn(player1Id);
+            Card commander = creature("Commander", "{G}");
+            gd.playerCommanders.put(player1Id, List.of(commander));
+            gd.playerCommandZones.put(player1Id, new ArrayList<>(List.of(commander)));
+            lenient().when(gameQueryService.canCastSpellFromZone(gd, commander, Zone.COMMAND, player1Id))
+                    .thenReturn(true);
+            gd.playerManaPools.get(player1Id).add(com.github.laxika.magicalvibes.model.ManaColor.GREEN);
+
+            assertThat(svc.getPlayableCommanders(gd, player1Id)).containsExactly(commander);
+            assertThat(svc.isCardPlayableFrom(gd, player1Id, commander, Zone.COMMAND, player1Id,
+                    gd.playerManaPools.get(player1Id), 0)).isTrue();
+
+            gd.commanderTaxByCardId.put(commander.getId(), 2);
+
+            assertThat(svc.getPlayableCommanders(gd, player1Id)).isEmpty();
+            assertThat(svc.isCardPlayableFrom(gd, player1Id, commander, Zone.COMMAND, player1Id,
+                    gd.playerManaPools.get(player1Id), 0)).isFalse();
+            assertThat(gd.commandCastPlayerId).isNull();
+            assertThat(gd.commandCastCardId).isNull();
         }
     }
 

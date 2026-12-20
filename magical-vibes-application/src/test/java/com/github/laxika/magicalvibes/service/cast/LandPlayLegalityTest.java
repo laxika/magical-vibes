@@ -180,9 +180,19 @@ class LandPlayLegalityTest {
         @Test
         @DisplayName("Refuses a land from the hand while playing lands from it is restricted")
         void refusesHandUnderRestriction() {
-            when(castingPermissionService.isLandPlayFromHandRestricted(gd, playerId)).thenReturn(true);
+            when(castingPermissionService.isLandPlayFromHandRestricted(gd, playerId, true)).thenReturn(true);
 
             assertThat(refusal(land, Zone.HAND)).isEqualTo("Card is not playable");
+        }
+
+        @Test
+        @DisplayName("Judges a land in another player's hand by the restrictions on playing from that hand")
+        void judgesAnotherPlayersHandAsForeign() {
+            UUID handOwnerId = UUID.randomUUID();
+            when(castingPermissionService.isLandPlayFromHandRestricted(gd, playerId, false)).thenReturn(true);
+
+            assertThat(legality.refusal(gd, new CastCandidate(playerId, land, Zone.HAND, handOwnerId)).renderPublic())
+                    .isEqualTo("Card is not playable");
         }
 
         @Test

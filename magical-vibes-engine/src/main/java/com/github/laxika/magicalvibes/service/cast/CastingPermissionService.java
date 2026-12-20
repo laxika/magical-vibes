@@ -483,7 +483,14 @@ public class CastingPermissionService {
      * restriction on their own hand doesn't cover.
      */
     public boolean isLandPlayFromHandRestricted(GameData gameData, UUID playerId) {
-        boolean ownHand = !gameData.isForeignHandPlay(playerId);
+        return isLandPlayFromHandRestricted(gameData, playerId, !gameData.isForeignHandPlay(playerId));
+    }
+
+    /**
+     * Whether a zone-bound restriction stops {@code playerId} playing a land from a hand: their own when
+     * {@code ownHand}, otherwise another player's they play from (Sen Triplets).
+     */
+    public boolean isLandPlayFromHandRestricted(GameData gameData, UUID playerId, boolean ownHand) {
         return gameQueryService.isPlayerRestricted(gameData, playerId,
                 restriction -> restriction.isZoneBound() && restriction.stopsLandsFrom(Zone.HAND, ownHand));
     }
@@ -494,7 +501,14 @@ public class CastingPermissionService {
      * "anywhere other than their hands" covers (Avatar's Wrath, Drannith Magistrate) and "your hand" doesn't.
      */
     public boolean isSpellCastingFromHandRestricted(GameData gameData, UUID playerId) {
-        boolean ownHand = !gameData.isForeignHandPlay(playerId);
+        return isSpellCastingFromHandRestricted(gameData, playerId, !gameData.isForeignHandPlay(playerId));
+    }
+
+    /**
+     * Whether a restriction stops {@code playerId} casting spells from a hand: their own when {@code ownHand},
+     * otherwise another player's they cast from (Sen Triplets).
+     */
+    public boolean isSpellCastingFromHandRestricted(GameData gameData, UUID playerId, boolean ownHand) {
         return gameQueryService.isPlayerRestricted(gameData, playerId,
                 restriction -> restriction.stopsSpellsFrom(Zone.HAND, ownHand));
     }

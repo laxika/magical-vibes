@@ -3712,7 +3712,7 @@ public class SpellCastingService {
             castLegality.check(gameData, new CastCandidate(playerId, castingFaceDown
                     ? CastingPermissionService.faceDownSpellCharacteristics(physicalHandCard)
                     : selectedModeTimingCharacteristics(handCardForTiming, effectiveXValue),
-                    commandCast ? Zone.COMMAND : Zone.HAND));
+                    commandCast ? Zone.COMMAND : Zone.HAND, handOwnerOf(gameData, playerId)));
         } else if (handCardForTiming.isCastOnlyFromGraveyard() && castSourceZone != Zone.GRAVEYARD) {
             throw new IllegalStateException("Card cannot be cast from hand");
         }
@@ -3757,7 +3757,8 @@ public class SpellCastingService {
         boolean ownManaCostUnpaid = sourceFreePlay || choosingBattlefieldAlternativeCost
                 && chosenAlternativeCost.cast().getCost(ManaCastingCost.class).isEmpty();
         if (!commandCast && castSource == null && handCardForTiming.hasType(CardType.LAND) && !castingFaceDown) {
-            landPlayLegality.check(gameData, new CastCandidate(playerId, handCardForTiming, Zone.HAND));
+            landPlayLegality.check(gameData, new CastCandidate(playerId, handCardForTiming, Zone.HAND,
+                    handOwnerOf(gameData, playerId)));
         }
         // A cast made while an effect resolves ignores only the timing its card type sets (CR 608.2g; Electrodominance's
         // ruling): the card's own "cast this spell only during ..." still applies.
@@ -3979,6 +3980,14 @@ public class SpellCastingService {
                 }
             }
         }
+    }
+
+    /**
+     * The player whose hand {@code playerId} casts or plays from now: another player's while Sen Triplets lets them play
+     * from it, otherwise their own.
+     */
+    private static UUID handOwnerOf(GameData gameData, UUID playerId) {
+        return gameData.isForeignHandPlay(playerId) ? gameData.foreignHandOwnerId : playerId;
     }
 
     /**

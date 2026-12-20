@@ -35,7 +35,7 @@ class CastLegalityTest {
 
     @BeforeEach
     void setUp() {
-        castLegality = new CastLegality(castingPermissionService);
+        castLegality = new CastLegality(castingPermissionService, null, null, null, null, null, null, null);
         playerId = UUID.randomUUID();
         gd = new GameData(UUID.randomUUID(), "test", playerId, "Player1");
         instant = new Card();
@@ -68,17 +68,30 @@ class CastLegalityTest {
     @Test
     @DisplayName("Refuses a hand cast while casting spells from the hand is restricted")
     void refusesHandCastUnderHandRestriction() {
-        when(castingPermissionService.isSpellCastingFromHandRestricted(gd, playerId)).thenReturn(true);
+        when(castingPermissionService.isSpellCastingFromHandRestricted(gd, playerId, true)).thenReturn(true);
 
         assertThat(castLegality.refusal(gd, new CastCandidate(playerId, instant, Zone.HAND)).renderPublic())
                 .isEqualTo("Card is not playable");
     }
 
     @Test
+    @DisplayName("Judges a cast from another player's hand by the restrictions on casting from that hand")
+    void judgesAnotherPlayersHandAsForeign() {
+        UUID handOwnerId = UUID.randomUUID();
+        when(castingPermissionService.isSpellCastingFromHandRestricted(gd, playerId, false)).thenReturn(true);
+
+        assertThat(castLegality.refusal(gd, new CastCandidate(playerId, instant, Zone.HAND, handOwnerId))
+                .renderPublic()).isEqualTo("Card is not playable");
+        assertThat(gd.foreignHandPlayPlayerId).isNull();
+    }
+
+    @Test
     @DisplayName("A restriction on hand casts doesn't stop a cast from the command zone")
     void handRestrictionDoesNotStopCommandCast() {
         assertThat(castLegality.refusal(gd, new CastCandidate(playerId, instant, Zone.COMMAND))).isNull();
-        verify(castingPermissionService, never()).isSpellCastingFromHandRestricted(gd, playerId);
+        verify(castingPermissionService, never()).isSpellCastingFromHandRestricted(
+                org.mockito.ArgumentMatchers.eq(gd), org.mockito.ArgumentMatchers.eq(playerId),
+                org.mockito.ArgumentMatchers.anyBoolean());
     }
 
     @Test

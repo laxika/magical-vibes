@@ -37,7 +37,8 @@ import static org.mockito.ArgumentMatchers.anyInt;
  * without pulling in the full engine stack (harness-based tests use the real engine):
  * <ul>
  *   <li>{@link GameActionAvailabilityService#isCardPlayable} — plain affordability against the passed pool
- *       plus the test's stubbed cast-cost modifier, and the creature-mana requirement.</li>
+ *       plus the test's stubbed cast-cost modifier, and the creature-mana requirement; and
+ *       {@link GameActionAvailabilityService#isCardPlayableFrom}, the same answer for a named zone.</li>
  *   <li>{@link CastingCostService#canPayAdditionalSpellCosts} — non-mana additional-cost
  *       satisfiability (sacrifice / graveyard-exile) computed from the board, mirroring the real
  *       engine query so tests that stage an unpayable sacrifice cost still see the AI decline.</li>
@@ -116,6 +117,12 @@ final class AiTestPlayabilityStub {
                     }
                     return !card.isRequiresCreatureMana() || cost.canPayCreatureOnly(pool, ManaSpendContext.NONE, modifier);
                 });
+        // The same answer for a card judged from a named hand or the command zone.
+        Mockito.lenient().when(actionAvailabilityService.isCardPlayableFrom(any(GameData.class), any(UUID.class),
+                        any(Card.class), any(com.github.laxika.magicalvibes.model.Zone.class), any(UUID.class),
+                        any(ManaPool.class), anyInt()))
+                .thenAnswer(inv -> actionAvailabilityService.isCardPlayable(inv.getArgument(0), inv.getArgument(1),
+                        inv.getArgument(2), inv.getArgument(5), inv.getArgument(6)));
     }
 
     /**

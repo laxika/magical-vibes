@@ -356,14 +356,10 @@ public abstract class AiDecisionEngine {
         if (!hasPriority(gameData) || gameData.interaction.isAwaitingInput()) return false;
         for (Card card : List.copyOf(gameData.playerCommandZones.getOrDefault(playerId, List.of()))) {
             var virtualPool = manaManager.buildVirtualManaPool(gameData, playerId);
-            UUID previousPlayer = gameData.commandCastPlayerId, previousCard = gameData.commandCastCardId;
-            boolean playable;
-            try {
-                gameData.commandCastPlayerId = playerId; gameData.commandCastCardId = card.getId();
-                playable = gameData.isCommander(card.getId())
-                        && gameQueryService.canCastSpellFromZone(gameData, card, com.github.laxika.magicalvibes.model.Zone.COMMAND, playerId)
-                        && actionAvailabilityService.isCardPlayable(gameData, playerId, card, virtualPool, 0);
-            } finally { gameData.commandCastPlayerId = previousPlayer; gameData.commandCastCardId = previousCard; }
+            boolean playable = gameData.isCommander(card.getId())
+                    && gameQueryService.canCastSpellFromZone(gameData, card, com.github.laxika.magicalvibes.model.Zone.COMMAND, playerId)
+                    && actionAvailabilityService.isCardPlayableFrom(gameData, playerId, card,
+                            com.github.laxika.magicalvibes.model.Zone.COMMAND, playerId, virtualPool, 0);
             if (!playable) continue;
             UUID target = null;
             List<UUID> targets = null;
