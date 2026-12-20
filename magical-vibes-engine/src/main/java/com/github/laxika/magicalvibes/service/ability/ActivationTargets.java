@@ -274,6 +274,11 @@ public class ActivationTargets {
         } else if (targetZone == Zone.GRAVEYARD && namesTargetIds) {
             targetLegalityService.validateMultiTargetGraveyardAbility(gameData, playerId, activationEffects,
                     targetIds, card.getId(), xValue, ability.getGainLink());
+        } else if (targetsGraveyard && targetId == null && ability.getMaxTargets() > 1) {
+            // "Up to N target cards in graveyards" announced with no card: the ability's own target count says
+            // whether zero is a legal number of targets (CR 601.2c via 602.2b).
+            targetLegalityService.validateMultiTargetAbility(gameData, playerId, ability, List.of(), card, xValue,
+                    activationEffects);
         } else if (targetsGraveyard && targetId == null) {
             targetLegalityService.validateMultiTargetGraveyardAbility(gameData, playerId, activationEffects,
                     List.of(), card.getId(), xValue, ability.getGainLink());

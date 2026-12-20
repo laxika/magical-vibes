@@ -43,6 +43,8 @@ import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.condition.OpponentLostLifeThisTurn;
 import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsEffect;
+import com.github.laxika.magicalvibes.model.effect.GraveyardExileScope;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
@@ -717,6 +719,54 @@ class ActivationAcrossZonesTest extends BaseCardTest {
             assertThat(gd.playerHands.get(player1.getId())).containsExactly(kept);
             assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(discarded);
             assertThat(gd.stack).hasSize(1);
+        }
+
+        /**
+         * An artifact with "{0}: Exile {@code minTargets} to three target cards from a single graveyard." ("up to
+         * three" when {@code minTargets} is 0).
+         */
+        private Card graveyardExiler(int minTargets) {
+            Card card = new Card();
+            card.setName("Test Graveyard Exiler");
+            card.setType(CardType.ARTIFACT);
+            card.setManaCost("{1}");
+            card.addActivatedAbility(new ActivatedAbility(false, null,
+                    List.of(new ExileCardsEffect(3, GraveyardExileScope.TARGET_CARDS_ANY_GRAVEYARD)),
+                    "{0}: Exile " + (minTargets == 0 ? "up to" : minTargets + " to")
+                            + " three target cards from a single graveyard.",
+                    null, minTargets, 3));
+            return card;
+        }
+
+        @Test
+        @DisplayName("An \"up to three target cards in graveyards\" ability may be activated with no target")
+        void upToGraveyardTargetsAllowsZero() {
+            Permanent source = harness.addToBattlefieldAndReturn(player1, graveyardExiler(0));
+            Card kept = sorceryCard("Test Kept");
+            harness.setGraveyard(player2, List.of(kept));
+
+            gs.activate(gd, player1, ActivationRequest.from(new ActivationSource.OnBattlefield(source.getId()))
+                    .targetZone(Zone.GRAVEYARD)
+                    .build());
+
+            assertThat(gd.stack).hasSize(1);
+            harness.passBothPriorities();
+            assertThat(gd.stack).isEmpty();
+            assertThat(gd.playerGraveyards.get(player2.getId())).containsExactly(kept);
+        }
+
+        @Test
+        @DisplayName("A graveyard ability that needs at least one target card is refused with none")
+        void graveyardTargetsWithMinimumRefuseZero() {
+            Permanent source = harness.addToBattlefieldAndReturn(player1, graveyardExiler(1));
+            harness.setGraveyard(player2, List.of(sorceryCard("Test Kept")));
+
+            assertThatThrownBy(() -> gs.activate(gd, player1,
+                    ActivationRequest.from(new ActivationSource.OnBattlefield(source.getId()))
+                            .targetZone(Zone.GRAVEYARD)
+                            .build()))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThat(gd.stack).isEmpty();
         }
 
         /** An artifact with "{1}, Sacrifice a creature: You gain 1 life." */
