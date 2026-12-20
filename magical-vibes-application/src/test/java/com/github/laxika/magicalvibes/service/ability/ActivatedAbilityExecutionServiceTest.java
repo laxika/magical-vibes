@@ -219,6 +219,9 @@ class ActivatedAbilityExecutionServiceTest {
                 .thenReturn(1);
         // DamageSupport is a lazy field-injected collaborator, which @InjectMocks skips.
         org.springframework.test.util.ReflectionTestUtils.setField(service, "damageSupport", damageSupport);
+        // Stack entries are built by the real factory, over the mocked queries.
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "abilityStackEntryFactory",
+                new AbilityStackEntryFactory(gameQueryService, null));
         // The mana an ability adds goes through the real support, over the mocked queries.
         org.springframework.test.util.ReflectionTestUtils.setField(service, "manaAbilityManaSupport",
                 new com.github.laxika.magicalvibes.service.effect.manafx.ManaAbilityManaSupport(

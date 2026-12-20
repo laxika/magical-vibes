@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.ActivationRequest;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.DepartureBatch;
 import com.github.laxika.magicalvibes.model.DepartureIntent;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
@@ -16,6 +17,29 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.ActivationCostModifierEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
+import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
+import com.github.laxika.magicalvibes.model.effect.DiscardHandCost;
+import com.github.laxika.magicalvibes.model.effect.DiscardRandomCardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileSourceEquipmentCost;
+import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfLibraryCost;
+import com.github.laxika.magicalvibes.model.effect.ForageCost;
+import com.github.laxika.magicalvibes.model.effect.MillControllerCost;
+import com.github.laxika.magicalvibes.model.effect.PutCardExiledWithSourceIntoGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.PutCardsFromGraveyardOnBottomOfLibraryCost;
+import com.github.laxika.magicalvibes.model.effect.PutCounterOnSourceCost;
+import com.github.laxika.magicalvibes.model.effect.PutOpponentOwnedExiledCardIntoGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromGrantingPermanentCost;
+import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromSourceCost;
+import com.github.laxika.magicalvibes.model.effect.RemoveOneOrMoreCountersFromSourceCost;
+import com.github.laxika.magicalvibes.model.effect.RemoveTimeCounterFromPermanentOrSuspendedCardCost;
+import com.github.laxika.magicalvibes.model.effect.RemoveXCountersFromSourceCost;
+import com.github.laxika.magicalvibes.model.effect.SacrificeSelfCost;
+import com.github.laxika.magicalvibes.model.effect.TapEnchantedPermanentCost;
+import com.github.laxika.magicalvibes.model.effect.TapGrantingEquipmentCost;
+import com.github.laxika.magicalvibes.model.effect.UnattachSourceEquipmentCost;
+import com.github.laxika.magicalvibes.model.effect.UntapMultiplePermanentsCost;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.HandCardCost;
 import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
@@ -63,11 +87,14 @@ public class ActivationCosts {
     private final PlayerInputService playerInputService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final GameMutationCoordinator mutationCoordinator;
+    private final GameQueryService gameQueryService;
 
     public ActivationCosts(CostHandlerRegistry costHandlerRegistry, @Lazy LifeSupport lifeSupport,
                            @Lazy DepartureService departureService, @Lazy PlayerInputService playerInputService,
                            @Lazy InteractionHandlerRegistry interactionHandlerRegistry,
-                           @Lazy GameMutationCoordinator mutationCoordinator) {
+                           @Lazy GameMutationCoordinator mutationCoordinator,
+                           @Lazy GameQueryService gameQueryService) {
+        this.gameQueryService = gameQueryService;
         this.costHandlerRegistry = costHandlerRegistry;
         this.lifeSupport = lifeSupport;
         this.departureService = departureService;
@@ -90,22 +117,42 @@ public class ActivationCosts {
     }
 
     /**
-     * Refuses an activation one of whose {@code costs} can't be paid with the X {@code xValue}, whatever objects would
-     * be chosen for it, before any of them is chosen.
+     * Refuses an activation of {@code ability} one of whose {@code costs} can't be paid with the X {@code xValue},
+     * whatever objects would be chosen for it, before any of them is chosen (CR 601.2h via 602.2b, 118.3). Every route
+     * asks this, a permanent's activation and the AI's dry run of one too: {@code context} names the permanent whose
+     * ability it is, or none for an ability of a card in another zone. A cost no {@link CostHandler} pays (a permanent's
+     * craft materials, exiled artifacts, a spell exiled from the stack, reveals, waterbend) is checked by the
+     * permanent's route itself.
      */
-    void requirePayable(CostContext context, List<CostEffect> costs, int xValue) {
+    void requirePayable(CostContext context, ActivatedAbility ability, List<CostEffect> costs, int xValue) {
+        boolean manaAbility = AbilityActivationService.isManaAbility(ability);
         for (CostEffect cost : costs) {
-            if (!paidOutsideHandlers(cost)) {
-                requirePayable(context, cost, xValue);
+            if (!paidOutsideHandlers(cost) && costHandlerRegistry.find(cost).isPresent()) {
+                requirePayable(context, ability, cost, xValue, manaAbility);
             }
         }
     }
 
     @SuppressWarnings("unchecked")
-    private <C extends CostEffect> void requirePayable(CostContext context, C cost, int xValue) {
+    private <C extends CostEffect> void requirePayable(CostContext context, ActivatedAbility ability, C cost,
+                                                       int xValue, boolean manaAbility) {
         CostHandler<C> handler = costHandlerRegistry.handlerFor(cost);
+        GameData gameData = context.gameData();
         switch (cost) {
-            case ExileCardsFromGraveyardCost exile when exile.exactFromYourGraveyard() || exile.xForm() -> {
+            case ExileCardsFromGraveyardCost exile when exile.anyNumberForm() || exile.allForm() -> {
+            }
+            case ExileCardsFromGraveyardCost exile when exile.oneFromYourGraveyard() -> {
+                if (handler.candidates(context, cost, xValue).graveyardCards().isEmpty()) {
+                    throw new IllegalStateException("No " + AbilityActivationService.graveyardExileFilterLabel(
+                            exile.requiredType(), exile.predicate()) + "card in graveyard to exile");
+                }
+            }
+            case ExileCardsFromGraveyardCost exile when exile.fromSingleGraveyard() -> {
+                if (!handler.canPay(context, cost, xValue)) {
+                    throw new IllegalStateException("Not enough matching cards in a single graveyard to exile");
+                }
+            }
+            case ExileCardsFromGraveyardCost exile -> {
                 int needed = exile.xForm() ? xValue : exile.count();
                 if (handler.candidates(context, cost, xValue).graveyardCards().size() < needed) {
                     throw new IllegalStateException("Not enough "
@@ -116,21 +163,122 @@ public class ActivationCosts {
             }
             case HandCardCost hand -> {
                 if (handler.candidates(context, cost, xValue).handCards().size() < hand.requiredCount(xValue)) {
-                    handler.validate(context, cost, xValue, CostObjects.NONE);
-                    throw new IllegalStateException("No valid card to discard for the activation cost");
+                    String label = hand.label() != null ? hand.label() + " " : "";
+                    throw new IllegalStateException("Must " + hand.payVerb() + " a " + label
+                            + "card to activate ability");
                 }
             }
+            // Karn's Sylex prohibits paying life for an ability that isn't a mana ability only.
+            case PayLifeCost life -> lifeCostHandler().validate(context, life, xValue, manaAbility);
+            case SacrificeSelfCost ignored -> {
+                Permanent source = sourcePermanent(context);
+                if (source != null && !gameQueryService.canSacrificePermanentForCosts(gameData, source)) {
+                    throw new IllegalStateException("Players can't sacrifice this permanent to activate abilities");
+                }
+                handler.validate(context, cost, xValue, CostObjects.NONE);
+            }
+            case ForageCost ignored -> requireCanPay(handler, context, cost, xValue,
+                    "Cannot forage without a Food or three graveyard cards");
+            case RemoveTimeCounterFromPermanentOrSuspendedCardCost ignored -> requireCanPay(handler, context, cost,
+                    xValue, "No permanent you control or suspended card you own has a time counter to remove");
+            case ExileTopCardOfGraveyardCost ignored -> requireCanPay(handler, context, cost, xValue,
+                    "No card in graveyard to exile");
+            case PutCardExiledWithSourceIntoGraveyardCost ignored -> requireCanPay(handler, context, cost, xValue,
+                    "No card is exiled with this permanent");
+            case PutOpponentOwnedExiledCardIntoGraveyardCost ignored -> requireCanPay(handler, context, cost, xValue,
+                    "No card an opponent owns is in exile");
+            case PutCardsFromGraveyardOnBottomOfLibraryCost bottom -> requireCanPay(handler, context, cost, xValue,
+                    "Not enough cards in graveyard to pay the library cost (need " + bottom.count() + ")");
+            case CollectEvidenceCost evidence -> requireCanPay(handler, context, cost, evidence.minimumManaValue(),
+                    "Not enough value in graveyard to pay the evidence cost (need " + evidence.minimumManaValue()
+                            + ")");
+            case DiscardRandomCardCost random -> {
+                if (gameData.playerHands.getOrDefault(context.payerId(), List.of()).size() < random.count()) {
+                    throw new IllegalStateException("Must have " + random.count()
+                            + " cards to discard at random to activate ability");
+                }
+                handler.validate(context, cost, xValue, CostObjects.NONE);
+            }
+            case RemoveXCountersFromSourceCost all when all.all() -> {
+            }
+            case RemoveCounterFromSourceCost ignored ->
+                    handler.validate(context, cost, xValue, ownObjects(context, cost, ability));
+            case RemoveCounterFromGrantingPermanentCost ignored ->
+                    handler.validate(context, cost, xValue, ownObjects(context, cost, ability));
+            case RemoveXCountersFromSourceCost ignored ->
+                    handler.validate(context, cost, xValue, ownObjects(context, cost, ability));
+            case RemoveOneOrMoreCountersFromSourceCost ignored ->
+                    handler.validate(context, cost, xValue, ownObjects(context, cost, ability));
+            case ExileSourceEquipmentCost ignored -> handler.validate(context, cost, 0, ownObjects(context, cost, ability));
+            case UnattachSourceEquipmentCost ignored ->
+                    handler.validate(context, cost, 0, ownObjects(context, cost, ability));
+            case TapGrantingEquipmentCost ignored -> handler.validate(context, cost, 0, ownObjects(context, cost, ability));
+            case TapEnchantedPermanentCost ignored -> handler.validate(context, cost, xValue, CostObjects.NONE);
+            case MillControllerCost ignored -> handler.validate(context, cost, xValue, CostObjects.NONE);
+            case ExileTopCardOfLibraryCost ignored -> handler.validate(context, cost, xValue, CostObjects.NONE);
+            case PutCounterOnSourceCost ignored -> handler.validate(context, cost, 0, CostObjects.NONE);
+            case SacrificePermanentCost sacrifice when sacrifice.halfForm() -> throw new IllegalStateException(
+                    "Sacrificing half the matching permanents is a spell's additional cost only");
             default -> {
                 if (handler instanceof ChosenPermanentsCostHandler<?> chosen) {
-                    ChosenPermanentsCostHandler<C> permanents = (ChosenPermanentsCostHandler<C>) chosen;
-                    if (!permanents.canPay(context, cost, xValue)) {
-                        throw new IllegalStateException(permanents.cannotPayMessage(context, cost, xValue));
+                    if (cost instanceof SacrificePermanentCost sacrifice && sacrifice.sacrificesChosenCreature()
+                            && !gameQueryService.canSacrificeCreaturesForCosts(gameData)) {
+                        throw new IllegalStateException("Players can't sacrifice creatures to activate abilities");
                     }
-                } else {
+                    ChosenPermanentsCostHandler<C> permanents = (ChosenPermanentsCostHandler<C>) chosen;
+                    CostContext judged = context.withSourceTapsToo(untapsAlongsideTap(cost, ability));
+                    if (!permanents.canPay(judged, cost, xValue)) {
+                        throw new IllegalStateException(permanents.cannotPayMessage(judged, cost, xValue));
+                    }
+                } else if (!handler.canPay(context, cost, xValue)) {
                     handler.validate(context, cost, xValue, CostObjects.NONE);
+                    throw new IllegalStateException("That activation cost can't be paid");
                 }
             }
         }
+    }
+
+    /** Refuses {@code cost} with {@code message} unless its handler could pay it with the X {@code xValue}. */
+    private static <C extends CostEffect> void requireCanPay(CostHandler<C> handler, CostContext context, C cost,
+                                                             int xValue, String message) {
+        if (!handler.canPay(context, cost, xValue)) {
+            throw new IllegalStateException(message);
+        }
+    }
+
+    /**
+     * Whether {@code cost} untaps permanents for an ability whose cost has {T} too, so its source, tapped by the same
+     * payment, may be among them (CR 601.2h).
+     */
+    static boolean untapsAlongsideTap(CostEffect cost, ActivatedAbility ability) {
+        return cost instanceof UntapMultiplePermanentsCost && ability.isRequiresTap();
+    }
+
+    /**
+     * The objects {@code ability} names for {@code cost} itself, which aren't chosen: the permanent that granted the
+     * ability for a cost on the granting Equipment or removing counters from the granting permanent (the permanent
+     * whose ability it is, for unattaching its own Equipment), none otherwise.
+     */
+    static CostObjects ownObjects(CostContext context, CostEffect cost, ActivatedAbility ability) {
+        UUID granter = ability.getGrantSourcePermanentId();
+        return switch (cost) {
+            case RemoveCounterFromGrantingPermanentCost ignored -> permanentsOf(granter);
+            case RemoveXCountersFromSourceCost counters when counters.fromGrantingEquipment() -> permanentsOf(granter);
+            case ExileSourceEquipmentCost ignored -> permanentsOf(granter);
+            case TapGrantingEquipmentCost ignored -> permanentsOf(granter);
+            case UnattachSourceEquipmentCost ignored ->
+                    permanentsOf(granter != null ? granter : context.sourcePermanentId());
+            default -> CostObjects.NONE;
+        };
+    }
+
+    private static CostObjects permanentsOf(UUID permanentId) {
+        return permanentId == null ? CostObjects.NONE : CostObjects.permanents(List.of(permanentId));
+    }
+
+    private Permanent sourcePermanent(CostContext context) {
+        return context.sourcePermanentId() == null ? null
+                : gameQueryService.findPermanentById(context.gameData(), context.sourcePermanentId());
     }
 
     /**
@@ -425,6 +573,54 @@ public class ActivationCosts {
             }
         }
         return abilityX;
+    }
+
+    /**
+     * Whether a permanent's activation pays {@code cost} with no object chosen for it: from its own source or the
+     * permanent that granted it (counters, the Aura's enchanted permanent), the top of its payer's library or
+     * graveyard, or its payer's whole hand or cards at random.
+     */
+    static boolean takesNoChosenObject(CostEffect cost) {
+        return cost instanceof ExileTopCardOfGraveyardCost
+                || cost instanceof RemoveCounterFromSourceCost
+                || cost instanceof RemoveCounterFromGrantingPermanentCost
+                || cost instanceof RemoveXCountersFromSourceCost counters && !counters.all()
+                || cost instanceof RemoveOneOrMoreCountersFromSourceCost
+                || cost instanceof PutCounterOnSourceCost
+                || cost instanceof TapEnchantedPermanentCost
+                || cost instanceof MillControllerCost
+                || cost instanceof ExileTopCardOfLibraryCost
+                || cost instanceof DiscardHandCost
+                || cost instanceof DiscardRandomCardCost;
+    }
+
+    /**
+     * Pays each of {@code costs} a permanent's activation of {@code ability} pays with no object chosen for it
+     * ({@link #takesNoChosenObject}), in the ability's order, through its handler with the objects the ability names
+     * for it itself ({@link #ownObjects}); a cost removing counters of any kind from the source removes
+     * {@code sourceCounterKinds}, chosen as the ability was activated. The abilities a payment triggers wait until the
+     * ability is on the stack (CR 603.3).
+     *
+     * @return what paying each of {@code costs} left, at its position; {@link PaidCost#NOTHING} for one not paid here
+     */
+    List<PaidCost> payUnchosen(CostContext context, ActivatedAbility ability, List<CostEffect> costs, int xValue,
+                               List<CounterType> sourceCounterKinds) {
+        List<PaidCost> paid = new ArrayList<>(costs.size());
+        for (CostEffect cost : costs) {
+            if (!takesNoChosenObject(cost)) {
+                paid.add(PaidCost.NOTHING);
+                continue;
+            }
+            CostObjects objects = ownObjects(context, cost, ability);
+            if (cost instanceof RemoveCounterFromSourceCost fromSource && fromSource.counterType() == CounterType.ANY) {
+                objects = CostObjects.counters(objects.permanentIds(), sourceCounterKinds);
+            }
+            int stackBefore = context.gameData().stack.size();
+            validate(context, cost, xValue, objects);
+            paid.add(pay(context, cost, xValue, objects));
+            AbilityActivationService.deferActivatedAbilityCostTriggers(context.gameData(), stackBefore);
+        }
+        return paid;
     }
 
     private <C extends CostEffect> PaidCost pay(CostContext context, C cost, int xValue, CostObjects objects) {

@@ -89,6 +89,7 @@ public class AbilityActivationPipeline {
     private final ActivationTargets activationTargets;
     private final AbilityActivationService abilityActivationService;
     private final ActivationCosts activationCosts;
+    private final AbilityStackEntryFactory abilityStackEntryFactory;
     private final HandAbilitySteps handAbilitySteps;
     private final CastingCostService castingCostService;
     private final PredicateEvaluationService predicateEvaluationService;
@@ -175,7 +176,7 @@ public class AbilityActivationPipeline {
         List<CostEffect> costs = zeroRatherThanCost ? List.of() : ActivationCosts.costsOf(ability);
         requireListedPayments(request, ability.isNinjutsuAbility() ? 1 : costs.size());
         CostContext costContext = CostContext.activation(gameData, player, source.card(), null);
-        activationCosts.requirePayable(costContext, costs, request.x());
+        activationCosts.requirePayable(costContext, ability, costs, request.x());
         int energy = energyPayment(gameData, playerId, costs, request.x());
         String manaCost = zeroRatherThanCost ? null : ability.getManaCost();
         int costChange = fromHand && !ability.isNinjutsuAbility()
@@ -219,7 +220,7 @@ public class AbilityActivationPipeline {
             resolveManaAbilityNow(gameData, player, source, ability, xValue);
             return;
         }
-        StackEntry entry = AbilityStackEntryFactory.create(gameData, source, playerId, ability,
+        StackEntry entry = abilityStackEntryFactory.create(gameData, source, playerId, ability,
                 resolutionEffects(ability, attackTargetId), request, xValue);
         putOnStack(gameData, player, source, ability, entry);
         if (fromHand) {

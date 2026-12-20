@@ -180,9 +180,14 @@ class AbilityActivationServiceTest {
         gameData.currentStep = TurnStep.PRECOMBAT_MAIN;
 
         // The real cost handlers pay hand and graveyard costs through the mocked zone services.
-        org.springframework.test.util.ReflectionTestUtils.setField(service, "costHandlerRegistry",
+        com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry costHandlers =
                 com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(graveyardService, exileService,
-                        gameLogService, predicateEvaluationService, gameQueryService));
+                        gameLogService, predicateEvaluationService, gameQueryService);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "costHandlerRegistry", costHandlers);
+        // The real activation costs ask the same handlers whether a cost can be paid.
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "activationCosts",
+                new ActivationCosts(costHandlers, null, null, playerInputService, interactionHandlerRegistry,
+                        mutationCoordinator, gameQueryService));
         // The real spend rules judge which restricted mana an activation may spend.
         org.springframework.test.util.ReflectionTestUtils.setField(service, "manaSpendRules",
                 new com.github.laxika.magicalvibes.service.cast.ManaSpendRules(gameQueryService,

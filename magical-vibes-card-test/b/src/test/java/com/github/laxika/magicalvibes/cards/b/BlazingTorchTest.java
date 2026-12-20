@@ -1,6 +1,7 @@
 package com.github.laxika.magicalvibes.cards.b;
 
 import com.github.laxika.magicalvibes.cards.a.AbbeyGriffin;
+import com.github.laxika.magicalvibes.cards.a.AltanakTheThriceCalled;
 import com.github.laxika.magicalvibes.cards.m.MarkovPatrician;
 import com.github.laxika.magicalvibes.cards.w.WalkingCorpse;
 import com.github.laxika.magicalvibes.testutil.CardUsed;
@@ -18,7 +19,8 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-@CardUsed({BlazingTorch.class, WalkingCorpse.class, AbbeyGriffin.class, MarkovPatrician.class})
+@CardUsed({BlazingTorch.class, WalkingCorpse.class, AbbeyGriffin.class, MarkovPatrician.class,
+        AltanakTheThriceCalled.class})
 class BlazingTorchTest extends BaseCardTest {
 
     @Test
@@ -261,6 +263,23 @@ class BlazingTorchTest extends BaseCardTest {
         harness.passBothPriorities();
 
         assertThat(gd.playerLifeTotals.get(player2.getId())).isEqualTo(18);
+        assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(10);
+    }
+
+    @Test
+    @DisplayName("Torch stays its damage's source when targeting a creature triggers that creature's ability")
+    void torchStaysDamageSourceWhenItsTargetTriggers() {
+        harness.setLife(player1, 10);
+        Permanent creature = addCreatureReady(player1, new MarkovPatrician());
+        Permanent torch = addTorchReady(player1);
+        torch.setAttachedTo(creature.getId());
+        Permanent altanak = addCreatureReady(player2, new AltanakTheThriceCalled());
+
+        harness.activateAbility(player1, 0, null, altanak.getId());
+        harness.passBothPriorities();
+        harness.passBothPriorities();
+
+        assertThat(altanak.getMarkedDamage()).isEqualTo(2);
         assertThat(gd.playerLifeTotals.get(player1.getId())).isEqualTo(10);
     }
 

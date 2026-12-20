@@ -187,6 +187,10 @@ public class ActivatedAbilityExecutionService {
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry costHandlerRegistry;
+    /** Builds the stack object of a permanent's activation once its costs are paid. */
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private AbilityStackEntryFactory abilityStackEntryFactory;
 
     private final PermanentRemovalService permanentRemovalService;
     private final com.github.laxika.magicalvibes.service.battlefield.DepartureService departureService;
@@ -722,9 +726,9 @@ public class ActivatedAbilityExecutionService {
 
         if (isManaAbility) {
             int stackBeforeCopyTriggers = gameData.stack.size();
-            StackEntry abilitySnapshot = createImmediateAbilitySnapshot(
-                    gameData, permanent, playerId, ability, snapshotEffects, effectiveXValue, effectiveTargetId,
-                    targetZone, targetIds, damageAssignments);
+            StackEntry abilitySnapshot = abilityStackEntryFactory.manaAbilityOfPermanent(gameData, permanent,
+                    playerId, ability, snapshotEffects, effectiveXValue, effectiveTargetId, targetZone, targetIds,
+                    damageAssignments);
             // CR 602.2b, CR 601.2i: "whenever [a player] activates an ability" abilities trigger once the costs
             // are paid; a mana ability's wait for the next time a player would receive priority (CR 603.3).
             spellEvents.activated(gameData, new SpellEvents.Activation(
@@ -854,41 +858,22 @@ public class ActivatedAbilityExecutionService {
             return;
         }
 
-        int abilityStackIndex = gameData.stack.size();
-        boolean tracksSacrificedCard = abilityEffects.stream()
-                .filter(CostEffect.class::isInstance)
-                .map(CostEffect.class::cast)
-                .anyMatch(CostEffect::tracksSacrificedCard)
-                || abilityEffects.stream().anyMatch(
-                        com.github.laxika.magicalvibes.model.effect.GrantLandwalkOfSacrificedLandToTargetEffect.class::isInstance);
-        boolean recordsSacrificedPermanentSnapshot = abilityEffects.stream()
-                .filter(CostEffect.class::isInstance)
-                .map(CostEffect.class::cast)
-                .anyMatch(CostEffect::recordsSacrificedPermanentSnapshot);
+        StackEntry abilityEntry = abilityStackEntryFactory.forPermanent(gameData,
+                new AbilityStackEntryFactory.PermanentActivation(permanent, playerId, activatedPermanentControllerId,
+                        ability, snapshotEffects, effectiveXValue, effectiveTargetId, targetZone, targetIds,
+                        damageAssignments, markAsNonTargetingForSacCreatureCost, chosenCostPermanentIds,
+                        sacrificedSourceSnapshot, sacrificedAttachedEquipmentIds, costSacrificedCardIds,
+                        discardedCardSnapshot, exiledCostCardSnapshot, activatedAbilityExiledCardIds,
+                        // The source of the damage of an ability an Equipment grants is that Equipment when a cost
+                        // sacrificed or unattached it ("The source of the damage is Blazing Torch").
+                        sacrificedEquipmentCard != null ? sacrificedEquipmentCard : unattachedEquipmentCard));
         try {
-            pushAbilityOnStack(gameData, playerId, permanent, ability, snapshotEffects, effectiveXValue,
-                    effectiveTargetId, targetZone, targetIds, damageAssignments, chosenCostPermanentIds,
-                    tracksSacrificedCard, recordsSacrificedPermanentSnapshot, sacrificedSourceSnapshot,
-                    sacrificedAttachedEquipmentIds, costSacrificedCardIds, discardedCardSnapshot,
-                    exiledCostCardSnapshot, activatedAbilityExiledCardIds, activatedPermanentControllerId);
+            pushAbilityOnStack(gameData, ability, abilityEntry);
         } finally {
             gameData.heldActivationTriggers.removeAll(heldTriggers);
         }
-        if (markAsNonTargetingForSacCreatureCost && !gameData.stack.isEmpty()) {
-            gameData.stack.getLast().setNonTargeting(true);
-        }
-        // Set the damage source card for equipment-granted abilities (e.g. Blazing Torch)
-        // Per MTG rulings: "The source of the damage is Blazing Torch, not the equipped creature."
-        if (sacrificedEquipmentCard != null && !gameData.stack.isEmpty()) {
-            gameData.stack.getLast().setDamageSourceCard(sacrificedEquipmentCard);
-        } else if (unattachedEquipmentCard != null && !gameData.stack.isEmpty()) {
-            gameData.stack.getLast().setDamageSourceCard(unattachedEquipmentCard);
-        }
-        StackEntry abilityEntry = abilityStackIndex < gameData.stack.size() ? gameData.stack.get(abilityStackIndex) : null;
-        if (abilityEntry != null) {
-            // "A player" announced with the targets (CR 601.2c, 602.2b), before anyone gets priority.
-            choosePlayerEffectHandler.announceChosenWithTargets(gameData, abilityEntry);
-        }
+        // "A player" announced with the targets (CR 601.2c, 602.2b), before anyone gets priority.
+        choosePlayerEffectHandler.announceChosenWithTargets(gameData, abilityEntry);
         ActionEvents.crimeCommitted(gameData, abilityEntry);
         // CR 602.2b, CR 601.2i: "whenever [a player] activates an ability" abilities trigger now that the ability
         // is on the stack and its costs are paid, so they go on the stack above it and one that copies it has its
@@ -929,50 +914,6 @@ public class ActivatedAbilityExecutionService {
         if (!gameData.interaction.isAwaitingInput() && !gameData.pendingMayAbilities.isEmpty()) {
             playerInputService.processNextMayAbility(gameData);
         }
-    }
-
-    private StackEntry createImmediateAbilitySnapshot(GameData gameData, Permanent permanent, UUID playerId,
-                                                       ActivatedAbility ability,
-                                                       List<CardEffect> snapshotEffects,
-                                                       int effectiveXValue, UUID effectiveTargetId,
-                                                       Zone targetZone, List<UUID> targetIds,
-                                                       Map<UUID, Integer> damageAssignments) {
-        Zone effectiveTargetZone = targetZone;
-        if (ability.targetsSpellOnStack(targetZone)) {
-            effectiveTargetZone = Zone.STACK;
-        } else if (effectiveTargetZone == Zone.BATTLEFIELD) {
-            effectiveTargetZone = null;
-        }
-        List<UUID> effectiveTargetIds = targetIds != null ? targetIds : List.of();
-        List<UUID> targetCardIds = effectiveTargetZone == Zone.GRAVEYARD
-                ? effectiveTargetIds : List.of();
-        List<UUID> permanentTargetIds = effectiveTargetZone == Zone.GRAVEYARD
-                ? List.of() : effectiveTargetIds;
-        StackEntry snapshot = new StackEntry(
-                StackEntryType.ACTIVATED_ABILITY,
-                permanent.getCard(),
-                playerId,
-                FaceDownVisibility.ref(gameData, permanent).renderPublic() + "'s ability",
-                snapshotEffects,
-                effectiveXValue,
-                effectiveTargetId,
-                permanent.getId(),
-                damageAssignments != null ? damageAssignments : Map.of(),
-                effectiveTargetZone,
-                targetCardIds,
-                permanentTargetIds
-        );
-        snapshot.setActivePlayerId(gameData.activePlayerId);
-        snapshot.setLoyaltyAbility(ability.getLoyaltyCost() != null);
-        snapshot.setGrantingPermanentId(ability.getGrantSourcePermanentId());
-        snapshot.setGainLink(ability.getGainLink());
-        snapshot.setTargetFilter(ability.getTargetFilter());
-        if (!ability.getMultiTargetFilters().isEmpty()) {
-            snapshot.setTargetFilters(new ArrayList<>(ability.getMultiTargetFilters()));
-        }
-        snapshot.setMultiTargetConstraint(ability.getMultiTargetConstraint());
-        snapshot.setSourcePermanentSnapshot(new Permanent(permanent));
-        return snapshot;
     }
 
     private static Set<ManaColor> newlyProducedManaTypes(Map<ManaColor, Integer> before,
@@ -1806,235 +1747,26 @@ public class ActivatedAbilityExecutionService {
     }
 
     /**
-     * Pairs each announced battlefield target with the target slot it fills. Targets normally fill the
-     * slots in order, but when every slot is optional ("up to one target creature and up to one target
-     * land") each target is matched to the distinct slot it was chosen for, so an omitted earlier slot
-     * or an out-of-order list still rechecks each target against its own slot on resolution.
+     * Puts {@code entry}, the stack object of a permanent's paid activation of {@code ability}, on the stack (CR
+     * 602.2a): an "as an activation cost" roll of its effects is made first, the abilities that roll triggers going
+     * above it; then its target's becomes-the-target abilities trigger and its player gets priority again, state-based
+     * actions checked first (CR 117.3c, 704.3).
      */
-    private List<TargetFilter> slotFiltersForTargets(GameData gameData, UUID playerId, Permanent source,
-                                                     ActivatedAbility ability, List<UUID> targetIds, int xValue) {
-        List<TargetFilter> slots = ability.getMultiTargetFilters();
-        List<Integer> assignedSlots = null;
-        if (slots.size() >= 2 && ability.getEffectiveMinTargets(xValue) == 0) {
-            FilterContext context = FilterContext.of(gameData)
-                    .withSourceCardId(source.getCard().getId())
-                    .withSourceControllerId(playerId);
-            assignedSlots = targetGroupAssignmentService.assignOptionalSlots(gameData, slots, targetIds, context)
-                    .orElse(null);
-        }
-        List<TargetFilter> result = new ArrayList<>(targetIds.size());
-        for (int i = 0; i < targetIds.size(); i++) {
-            int slot = assignedSlots != null ? assignedSlots.get(i) : i;
-            result.add(slot < slots.size() ? slots.get(slot) : ability.getTargetFilter());
-        }
-        return result;
-    }
-
-    /**
-     * The activated permanent's last-known information (CR 608.2h). A cost that moved an Aura or Equipment off the
-     * battlefield (Krasis Incubation's "return this Aura to its owner's hand") detached it on the way, so the host the
-     * activation captured before paying costs is restored: as the source last existed on the battlefield it was
-     * attached to that permanent, and "enchanted creature" still names it.
-     */
-    private Permanent sourceAsItLastExisted(GameData gameData, Permanent permanent, UUID capturedHostId) {
-        Permanent snapshot = new Permanent(permanent);
-        if (permanent.getAttachedTo() == null && capturedHostId != null
-                && capturedHostId.equals(permanent.getLastAttachedTo())
-                && gameQueryService.findPermanentById(gameData, permanent.getId()) == null) {
-            snapshot.setAttachedTo(capturedHostId);
-        }
-        return snapshot;
-    }
-
-    private void pushAbilityOnStack(GameData gameData,
-                                    UUID playerId,
-                                    Permanent permanent,
-                                    ActivatedAbility ability,
-                                    List<CardEffect> snapshotEffects,
-                                    int effectiveXValue,
-                                    UUID effectiveTargetId,
-                                    Zone targetZone,
-                                    List<UUID> targetIds,
-                                    Map<UUID, Integer> damageAssignments,
-                                    List<UUID> chosenCostPermanentIds,
-                                    boolean tracksSacrificedCard,
-                                    boolean recordsSacrificedPermanentSnapshot,
-                                    Permanent sacrificedSourceSnapshot,
-                                    List<UUID> sacrificedAttachedEquipmentIds,
-                                    List<UUID> sacrificedCardIds,
-                                    Card discardedCardSnapshot,
-                                    Card exiledCostCardSnapshot, List<UUID> activatedAbilityExiledCardIds,
-                                    UUID activatedPermanentControllerId) {
-        Zone effectiveTargetZone = targetZone;
-        if (ability.targetsSpellOnStack(targetZone)) {
-            effectiveTargetZone = Zone.STACK;
-        }
-        if (effectiveTargetZone == Zone.BATTLEFIELD) {
-            effectiveTargetZone = null;
-        }
-        List<UUID> effectiveTargetIds = targetIds != null ? targetIds : List.of();
-        boolean mixedBattlefieldAndGraveyardTargets = effectiveTargetZone == null
-                && effectiveTargetId == null
-                && !effectiveTargetIds.isEmpty()
-                && ability.getMultiTargetFilters().stream()
-                        .anyMatch(GraveyardCardPredicateTargetFilter.class::isInstance);
-        // When targeting graveyard cards with multiple targets, use targetCardIds
-        // (for proper fizzle checking and resolution by graveyard handlers)
-        List<UUID> effectiveTargetCardIds;
-        List<UUID> effectivePermanentTargetIds;
-        List<TargetFilter> mixedPermanentSlotFilters = new ArrayList<>();
-        if (mixedBattlefieldAndGraveyardTargets) {
-            List<UUID> graveyardTargetIds = new ArrayList<>();
-            List<UUID> permanentTargetIds = new ArrayList<>();
-            for (int i = 0; i < effectiveTargetIds.size(); i++) {
-                if (i < ability.getMultiTargetFilters().size()
-                        && ability.getMultiTargetFilters().get(i) instanceof GraveyardCardPredicateTargetFilter) {
-                    graveyardTargetIds.add(effectiveTargetIds.get(i));
-                } else {
-                    permanentTargetIds.add(effectiveTargetIds.get(i));
-                    mixedPermanentSlotFilters.add(i < ability.getMultiTargetFilters().size()
-                            ? ability.getMultiTargetFilters().get(i) : ability.getTargetFilter());
-                }
-            }
-            if (!permanentTargetIds.isEmpty()) {
-                effectiveTargetId = permanentTargetIds.removeFirst();
-            }
-            effectiveTargetCardIds = graveyardTargetIds;
-            effectivePermanentTargetIds = permanentTargetIds;
-        } else {
-            effectiveTargetCardIds = (effectiveTargetZone == Zone.GRAVEYARD && !effectiveTargetIds.isEmpty())
-                    ? effectiveTargetIds : List.of();
-            effectivePermanentTargetIds = (effectiveTargetZone == Zone.GRAVEYARD && !effectiveTargetIds.isEmpty())
-                    ? List.of() : effectiveTargetIds;
-        }
-        StackEntry stackEntry = new StackEntry(
-                StackEntryType.ACTIVATED_ABILITY,
-                permanent.getCard(),
-                playerId,
-                FaceDownVisibility.ref(gameData, permanent).renderPublic() + "'s ability",
-                snapshotEffects,
-                effectiveXValue,
-                effectiveTargetId,
-                permanent.getId(),
-                damageAssignments != null ? damageAssignments : Map.of(),
-                effectiveTargetZone,
-                effectiveTargetCardIds,
-                effectivePermanentTargetIds
-        );
-        stackEntry.setActivePlayerId(gameData.activePlayerId);
-        stackEntry.setLoyaltyAbility(ability.getLoyaltyCost() != null);
-        // "Heliod's Punishment" in an ability the Aura grants: an unbound Subjects.granter() anywhere in the ability, an
-        // effect's "if" included, names the permanent that granted it as it was activated.
-        stackEntry.setGrantingPermanentId(ability.getGrantSourcePermanentId());
-        stackEntry.setGainLink(ability.getGainLink());
-        if (permanent.getCard().isAura()) {
-            stackEntry.setSourcePermanentSnapshot(new Permanent(permanent));
-        }
-        stackEntry.setTargetFilter(ability.getTargetFilter());
-        if (mixedBattlefieldAndGraveyardTargets) {
-            // The first battlefield target rides as the primary target, so its own slot filter must be
-            // rechecked on resolution (CR 608.2b); the remaining ones follow in their slot order.
-            if (!mixedPermanentSlotFilters.isEmpty()) {
-                stackEntry.setTargetFilter(mixedPermanentSlotFilters.getFirst());
-                stackEntry.setTargetFilters(new ArrayList<>(
-                        mixedPermanentSlotFilters.subList(1, mixedPermanentSlotFilters.size())));
-            }
-        } else if (!ability.getMultiTargetFilters().isEmpty()) {
-            stackEntry.setTargetFilters(slotFiltersForTargets(gameData, playerId, permanent, ability,
-                    effectivePermanentTargetIds, effectiveXValue));
-        }
-        stackEntry.setMultiTargetConstraint(ability.getMultiTargetConstraint());
-        stackEntry.setTargetCardIdsByEffect(targetCardIdsByEffect(
-                ability, snapshotEffects, effectiveTargetIds, effectiveTargetZone));
-        stackEntry.setSourcePermanentSnapshot(sourceAsItLastExisted(gameData, permanent, effectiveTargetId));
-        stackEntry.setSourcePermanentControllerId(activatedPermanentControllerId);
-        if (permanent.getAttachedTo() != null) {
-            Permanent attached = gameQueryService.findPermanentById(gameData, permanent.getAttachedTo());
-            if (attached != null) {
-                stackEntry.setAttachedPermanentSnapshot(new Permanent(attached));
-            }
-        }
-        List<UUID> trackedIds = chosenCostPermanentIds == null ? List.of() : List.copyOf(chosenCostPermanentIds);
-        stackEntry.setChosenCostPermanentIds(trackedIds);
-        List<Permanent> trackedSnapshots = new ArrayList<>();
-        for (UUID trackedId : trackedIds) {
-            Permanent trackedPermanent = gameQueryService.findPermanentById(gameData, trackedId);
-            if (trackedPermanent != null) {
-                trackedSnapshots.add(new Permanent(trackedPermanent));
-            }
-        }
-        stackEntry.setChosenCostPermanentSnapshots(trackedSnapshots);
-        if (tracksSacrificedCard) {
-            stackEntry.setSacrificedCardSnapshot(permanent.getChosenCard());
-        }
-        if (discardedCardSnapshot != null) {
-            stackEntry.setDiscardedCardSnapshot(discardedCardSnapshot);
-        } else if (ability.getEffects().stream().anyMatch(effect -> effect instanceof
-                com.github.laxika.magicalvibes.model.effect.HandCardCost cost && cost.imprintOnSource())) {
-            stackEntry.setDiscardedCardSnapshot(gameData.getImprintedCard(permanent.getCard()));
-        }
-        if (exiledCostCardSnapshot != null) {
-            stackEntry.setExiledCostCardSnapshot(exiledCostCardSnapshot);
-            stackEntry.setExiledCostCardId(exiledCostCardSnapshot.getId());
-        }
-        if (recordsSacrificedPermanentSnapshot) {
-            Permanent sacrificed = permanent.getChosenSacrificedPermanentSnapshot();
-            stackEntry.setSacrificedPermanentSnapshot(sacrificed);
-            if (sacrificed != null) {
-                stackEntry.setSacrificedPower(permanent.getChosenSacrificedPower());
-                stackEntry.setSacrificedToughness(permanent.getChosenSacrificedToughness());
-                stackEntry.setSacrificedColorCount(permanent.getChosenSacrificedColorCount());
-            }
-        }
-        if (sacrificedSourceSnapshot != null) {
-            stackEntry.setSacrificedPermanentSnapshot(sacrificedSourceSnapshot);
-            stackEntry.setSacrificedAttachedEquipmentIds(List.copyOf(sacrificedAttachedEquipmentIds));
-        }
-        stackEntry.setSacrificedCardIds(sacrificedCardIds == null ? List.of() : List.copyOf(sacrificedCardIds));
-        if (sacrificedCardIds != null && !sacrificedCardIds.isEmpty()) {
-            Map<UUID, Long> sacrificedVersions = new HashMap<>();
-            for (UUID sacrificedId : sacrificedCardIds) {
-                sacrificedVersions.put(sacrificedId, gameData.graveyardEntryVersion(sacrificedId));
-            }
-            stackEntry.setSacrificedCardGraveyardVersions(sacrificedVersions);
-        }
-        if (gameQueryService.findCardInGraveyardById(gameData, permanent.getCard().getId()) != null) {
-            stackEntry.setSourceGraveyardEntryVersion(gameData.graveyardEntryVersion(permanent.getCard().getId()));
-        }
-        stackEntry.setActivatedAbilityExiledCardIds(activatedAbilityExiledCardIds == null
-                ? List.of() : List.copyOf(activatedAbilityExiledCardIds));
-        Map<ManaColor, Integer> activationManaSpent = gameData.abilityActivationManaSpent.get(permanent.getCard().getId());
-        stackEntry.setActivationManaSpent(activationManaSpent == null ? Map.of() : Map.copyOf(activationManaSpent));
-        stackEntry.setActivationTreasureManaSpent(
-                gameData.abilityActivationTreasureManaSpent.getOrDefault(permanent.getCard().getId(), 0));
-        stackEntry.setActivationUsedTreasureMana(
-                gameData.abilityActivationUsedTreasureMana.getOrDefault(permanent.getCard().getId(), false));
+    private void pushAbilityOnStack(GameData gameData, ActivatedAbility ability, StackEntry entry) {
         if (ability.getLoyaltyCost() != null && !ability.isSparkAbility()) {
-            stackEntry.setActivationLoyaltyCountersRemoved(gameData.activationLoyaltyCountersRemoved);
             gameData.activationLoyaltyCountersRemoved = 0;
         }
-        // "The creature tapped this way": ChosenPermanentPower reads its power as the ability resolves (Impelled Giant).
-        if (!trackedIds.isEmpty() && ability.getEffects().stream().anyMatch(effect ->
-                effect instanceof TapMultiplePermanentsCost tapCost && tapCost.tracksSingleTappedPermanent())) {
-            stackEntry.setChosenPermanentId(trackedIds.getLast());
-        }
         int stackBeforeRollCosts = gameData.stack.size();
-        for (CardEffect effect : List.copyOf(stackEntry.getEffectsToResolve())) {
+        for (CardEffect effect : List.copyOf(entry.getEffectsToResolve())) {
             if (effect instanceof com.github.laxika.magicalvibes.model.effect.RollD8Effect roll
                     && roll.activationCost()) {
-                effectHandlerRegistry.getHandler(roll).resolve(gameData, stackEntry, roll);
+                effectHandlerRegistry.getHandler(roll).resolve(gameData, entry, roll);
             }
         }
         List<StackEntry> rollCostTriggers = new ArrayList<>(
                 gameData.stack.subList(stackBeforeRollCosts, gameData.stack.size()));
         gameData.stack.subList(stackBeforeRollCosts, gameData.stack.size()).clear();
-        if (ability.getTargetFilter() == null && ability.getMultiTargetFilters().isEmpty()
-                && (damageAssignments == null || damageAssignments.isEmpty())
-                && effectiveTargetCardIds.isEmpty()
-                && snapshotEffects.stream().noneMatch(effect -> effect.targetSpec().declaredTarget() != null)) {
-            stackEntry.setNonTargeting(true);
-        }
-        gameData.stack.add(stackEntry);
+        gameData.stack.add(entry);
         gameData.stack.addAll(rollCostTriggers);
         targetTriggers.checkBecomesTargetOfAbilityTriggers(gameData);
         stateBasedActionService.performStateBasedActions(gameData);
@@ -2052,38 +1784,4 @@ public class ActivatedAbilityExecutionService {
         });
         return List.copyOf(equipmentIds);
     }
-    private Map<CardEffect, List<UUID>> targetCardIdsByEffect(ActivatedAbility ability,
-                                                               List<CardEffect> effects,
-                                                               List<UUID> targetIds,
-                                                               Zone targetZone) {
-        if (targetZone != Zone.GRAVEYARD || targetIds == null || targetIds.isEmpty()
-                || ability.getMultiTargetFilters().isEmpty()) {
-            return Map.of();
-        }
-
-        Map<Integer, UUID> targetByGroup = new HashMap<>();
-        for (int i = 0; i < targetIds.size() && i < ability.getMultiTargetFilters().size(); i++) {
-            if (ability.getMultiTargetFilters().get(i) instanceof GraveyardCardPredicateTargetFilter) {
-                targetByGroup.put(i, targetIds.get(i));
-            }
-        }
-        if (targetByGroup.isEmpty()) {
-            return Map.of();
-        }
-
-        Map<CardEffect, List<UUID>> result = new IdentityHashMap<>();
-        for (CardEffect effect : effects) {
-            if (effect instanceof TargetCardGroupEffect groupedEffect) {
-                List<UUID> effectTargetIds = groupedEffect.targetGroups().stream()
-                        .map(targetByGroup::get)
-                        .filter(Objects::nonNull)
-                        .toList();
-                if (!effectTargetIds.isEmpty()) {
-                    result.put(effect, effectTargetIds);
-                }
-            }
-        }
-        return result;
-    }
-
 }
