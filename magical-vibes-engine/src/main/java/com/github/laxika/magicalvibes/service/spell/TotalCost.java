@@ -7,7 +7,6 @@ import java.util.UUID;
  * extra costs and reductions the payment applies and the alternative cost it picked.
  *
  * @param targetingLifeTax                     the life the spell's targets make its caster pay
- * @param selectedDelveReduction               the generic mana delve's chosen graveyard exiles pay
  * @param exileFromHandCostReduction           the generic mana the cards exiled from hand for the spell's own cost
  *                                             reduce its cost by
  * @param exileFromGraveyardCostReduction      the generic mana the cards exiled from graveyard for the spell's own
@@ -19,7 +18,7 @@ import java.util.UUID;
  *                                             the cast pays instead of its mana cost, or null
  * @param usingWarpAlternativeCost             whether the cast pays its warp cost
  */
-record TotalCost(int targetingLifeTax, int selectedDelveReduction, int exileFromHandCostReduction,
-                 int exileFromGraveyardCostReduction, int tapCreaturesCostReduction, UUID sneakAttackTargetId,
-                 String chosenBattlefieldAlternativeManaCost, boolean usingWarpAlternativeCost) {
+record TotalCost(int targetingLifeTax, int exileFromHandCostReduction, int exileFromGraveyardCostReduction,
+                 int tapCreaturesCostReduction, UUID sneakAttackTargetId, String chosenBattlefieldAlternativeManaCost,
+                 boolean usingWarpAlternativeCost) {
 }

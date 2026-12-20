@@ -3265,7 +3265,6 @@ public class SpellCastingService {
     private void playCardInternalImpl(CastContext ctx) {
         GameData gameData = ctx.gameData();
         Player player = ctx.player();
-        int cardIndex = ctx.cardIndex();
         Integer xValue = ctx.xValue();
         UUID targetId = ctx.targetId();
         Map<UUID, Integer> damageAssignments = ctx.damageAssignments();
@@ -3274,7 +3273,6 @@ public class SpellCastingService {
         Integer phyrexianLifeCount = ctx.phyrexianLifeCount();
         boolean kicked = ctx.kicked();
         List<Integer> discardHandCardIndices = ctx.additional().handCards();
-        List<UUID> conspireCreatureIds = ctx.conspireCreatureIds();
         List<Integer> spliceHandCardIndices = ctx.spliceHandCardIndices();
         List<UUID> imposedSacrificePermanentIds = ctx.imposedSacrificePermanentIds();
         List<UUID> additionalCostSacrificePermanentIds = ctx.additional().permanents();
@@ -3287,7 +3285,6 @@ public class SpellCastingService {
         boolean adventure = ctx.adventure();
         boolean giftPromised = ctx.giftPromised();
         CastAssistanceTaps assistanceTaps = ctx.assistanceTaps();
-        CastRequest castRequest = ctx.request();
         int effectiveXValue = xValue != null ? xValue : 0;
         if (repeatedAdditionalCosts == null) repeatedAdditionalCosts = List.of();
         if (additionalCostSacrificePermanentIds == null) additionalCostSacrificePermanentIds = List.of();
@@ -3300,14 +3297,12 @@ public class SpellCastingService {
             castTargetIds.add(targetId);
         }
         if (convokeCreatureIds == null) convokeCreatureIds = List.of();
-        if (conspireCreatureIds == null) conspireCreatureIds = List.of();
         if (spliceHandCardIndices == null) spliceHandCardIndices = List.of();
         if (imposedSacrificePermanentIds == null) imposedSacrificePermanentIds = List.of();
         if (discardHandCardIndices == null) discardHandCardIndices = List.of();
         CastOrigin origin = castOrigin(ctx);
         UUID playerId = player.getId();
         CastStartState castStart = origin.castStart();
-        boolean commandCast = origin.commandCast();
         Zone castSourceZone = origin.castSourceZone();
         int handCostIndex = origin.handCostIndex();
         Card physicalSourceCard = origin.physicalSourceCard();
@@ -3352,10 +3347,7 @@ public class SpellCastingService {
 
         PreparedSpell prepared = prepareSpell(ctx, origin, alternative, face, effectiveXValue, targetIds,
                 spliceHandCardIndices);
-        List<Card> hand = prepared.hand();
         Card bestowOriginalCard = prepared.bestowOriginalCard();
-        Card preparedCard = prepared.preparedCard();
-        boolean playingModalBackLand = prepared.playingModalBackLand();
         final Card card = prepared.card();
         final String printedManaCost = prepared.printedManaCost();
         AlternateHandCast alternateHandCast = prepared.alternateHandCast();
@@ -3425,177 +3417,20 @@ public class SpellCastingService {
         ReturnTargetCardsFromGraveyardToBattlefieldEffect returnToBattlefieldEffect = targets.returnToBattlefieldEffect;
         List<UUID> graveyardIdsBeforeCosts = targets.graveyardIdsBeforeCosts;
 
-        // Validate and apply convoke or improvise
-        List<ManaColor> convokeContributions = List.of();
-        boolean kickerManaFoldedIntoSpellCost = false;
-        String buybackManaFoldedIntoSpellCost = "";
-        boolean hasConvoke = card.getKeywords().contains(Keyword.CONVOKE)
-                || hasSpellCastingAbilityGrantForCard(gameData, playerId, card, Keyword.CONVOKE);
-        boolean hasImprovise = card.getKeywords().contains(Keyword.IMPROVISE)
-                || hasSpellCastingAbilityGrantForCard(gameData, playerId, card, Keyword.IMPROVISE);
-        if (!convokeCreatureIds.isEmpty() && !hasConvoke && !hasImprovise) {
-            throw new IllegalStateException(card.getName() + " doesn't have convoke");
-        }
-        if (!convokeCreatureIds.isEmpty() && (hasConvoke || hasImprovise)) {
-            KickerEffect convokeKicker = findKickerEffect(gameData, card);
-            boolean convokePaysKicker = kicked && convokeKicker != null && convokeKicker.hasManaCost()
-                    && !usingAlternateCost && !new ManaCost(convokeKicker.cost()).hasX();
-            kickerManaFoldedIntoSpellCost = convokePaysKicker;
-            // Buyback is an additional cost, so its mana is part of the total cost convoke can pay (CR 601.2f).
-            BuybackEffect convokeBuyback = buyback ? findBuybackEffect(card) : null;
-            if (convokeBuyback != null && convokeBuyback.hasManaCost()
-                    && !convokeBuyback.hasLifeCost() && !convokeBuyback.hasSacrificeCost()) {
-                buybackManaFoldedIntoSpellCost = convokeBuyback.cost();
-            }
-            int convokeExtraCost = (convokePaysKicker ? new ManaCost(convokeKicker.cost()).getManaValue() : 0)
-                    + (buybackManaFoldedIntoSpellCost.isEmpty() ? 0
-                    : new ManaCost(buybackManaFoldedIntoSpellCost).getManaValue());
-            List<ManaColor> contributions = collectConvokeContributions(
-                    gameData, playerId, card, convokeCreatureIds, hasConvoke, hasImprovise, convokeExtraCost);
-            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-            List<Permanent> validatedSources = convokeCreatureIds.stream()
-                    .map(creatureId -> battlefield.stream().filter(p -> p.getId().equals(creatureId)).findFirst().orElseThrow())
-                    .toList();
-            assistanceTaps.tap(validatedSources);
-            convokeContributions = contributions;
-        }
+        Assistance assistance = assist(ctx, alternative, prepared);
+        List<ManaColor> convokeContributions = assistance.convokeContributions();
+        boolean kickerManaFoldedIntoSpellCost = assistance.kickerManaFoldedIntoSpellCost();
+        String buybackManaFoldedIntoSpellCost = assistance.buybackManaFoldedIntoSpellCost();
 
-        // Validate and apply conspire (CR 702.78a, 702.78b): each instance of conspire is paid separately,
-        // under its own CONSPIRE part, by tapping two untapped creatures you control that each share a
-        // color with this spell. Conspire is an additional cost, so the normal mana cost is still paid
-        // below. Paying it records one pending copy per instance paid (gameData.conspiredSpellCopyCounts),
-        // queuing a "copy it, you may choose a new target for the copy" trigger per instance above the
-        // spell when spell-cast triggers are collected in finishSpellCast().
-        if (!conspireCreatureIds.isEmpty()) {
-            int conspireInstances = (card.getKeywords().contains(Keyword.CONSPIRE) ? 1 : 0)
-                    + castingCostService.spellCastingAbilityGrantValues(gameData, playerId, card, Keyword.CONSPIRE, Zone.HAND).size();
-            if (conspireInstances == 0) {
-                throw new IllegalStateException(card.getName() + " doesn't have conspire");
-            }
-            List<List<UUID>> conspirePayments = CastCosts.conspirePayments(castRequest.costPayments()).stream()
-                    .filter(paid -> !paid.isEmpty()).toList();
-            if (conspirePayments.stream().anyMatch(paid -> paid.size() != 2)
-                    || conspireCreatureIds.stream().distinct().count() != conspireCreatureIds.size()) {
-                throw new IllegalStateException("Conspire requires two different untapped creatures you control");
-            }
-            Set<CardColor> spellColors = gameQueryService.getEffectiveCardColors(gameData, card);
-            if (spellColors.isEmpty()) {
-                throw new IllegalStateException(card.getName() + " is colorless and can't be cast with conspire");
-            }
-            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-            List<Permanent> conspireCreatures = new ArrayList<>();
-            for (UUID creatureId : conspireCreatureIds) {
-                Permanent creature = battlefield.stream()
-                        .filter(p -> p.getId().equals(creatureId))
-                        .findFirst()
-                        .orElse(null);
-                if (creature == null) {
-                    throw new IllegalStateException("Conspire creature not found on your battlefield");
-                }
-                if (!gameQueryService.isCreature(gameData, creature)) {
-                    throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, creature),
-                            " is not a creature"));
-                }
-                if (creature.isTapped()) {
-                    throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, creature),
-                            " is already tapped"));
-                }
-                if (creature.isTapRestrictedUnlessAttacking()) {
-                    throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, creature),
-                            " can't become tapped unless it is attacking"));
-                }
-                if (gameQueryService.cantBeChosen(gameData, creature)) {
-                    throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, creature),
-                            " can't be chosen"));
-                }
-                if (spellColors != null && !spellColors.isEmpty()) {
-                    Set<CardColor> creatureColors = gameQueryService.getEffectiveColors(gameData, creature);
-                    if (spellColors.stream().noneMatch(creatureColors::contains)) {
-                        throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, creature),
-                                " does not share a color with " + card.getName()));
-                    }
-                }
-                conspireCreatures.add(creature);
-            }
-            assistanceTaps.tap(conspireCreatures);
-            assistanceTaps.conspire(card.getId(), conspirePayments.size());
-        }
-
-        if (usingGrantedDiscardAlternativeCost) {
-            validateAlternativeCostDiscardDoesNotOverlapAdditionalCosts(
-                    additionalCosts, costSelection, alternativeCostDiscardHandCardIndex, card);
-        }
-        BuybackEffect buybackEffect = findBuybackEffect(card);
-        gameData.castCostMinimumManaOffset = buyback && buybackEffect != null && buybackEffect.hasManaCost()
-                ? new ManaCost(buybackEffect.cost()).getManaValue() : 0;
-        if (buyback && buybackEffect != null && buybackEffect.hasLifeCost()) {
-            additionalSpellCostService.validatePayLifeCost(gameData, player, card, buybackEffect.lifeCost());
-        }
-        if (card.hasType(CardType.LAND) && !castingFaceDown) {
-            payLandPlayCost(gameData, playerId, card);
-        }
-        if (commandCast) {
-            validateCommanderTaxLifePayment(gameData, playerId, card);
-            // The tax paid with life is paid before the other costs are validated, so its Lich's Duel Mastery
-            // sacrifice is asked here, before anything is paid (CR 601.2h, CR 119.4).
-            askCastCostSacrificesFirst(gameData, player, castStart, Set.of(),
-                    commanderTaxLife(gameData, card) > 0 ? 1 : 0);
-        }
-        hand.remove(cardIndex);
-        OptionalCostObjects optionalObjects = optionalCostObjects(gameData, playerId, card, castRequest, kicked,
-                buyback, repeatedAdditionalCosts, handCostIndex);
-        if (commandCast) gameData.pendingCommandCasts.put(card.getId(), gameData.commandCastCardId);
-        if (commandCast) {
-            payCommanderTaxWithLife(gameData, playerId, card);
-        }
-        int stackBeforeCastingCosts = gameData.stack.size();
-        if (buyback && buybackEffect != null && buybackEffect.hasDiscardCost()) {
-            if (buybackEffect.hasRandomDiscardCost()) {
-                if (gameData.playerHands.get(playerId).size() < buybackEffect.discardCount()) {
-                    throw new IllegalStateException("Must discard a card at random to pay buyback cost");
-                }
-            } else {
-                additionalSpellCostService.validateDiscardXCardsCost(
-                        gameData, player, card, new DiscardXCardsCost(), buybackEffect.discardCount(),
-                        optionalObjects.buybackDiscards(gameData), -1);
-            }
-        }
-        AdditionalSpellCostService.CostSelection paymentCostSelection = usingGrantedDiscardAlternativeCost
-                ? adjustCostSelectionAfterAlternativeCostDiscard(costSelection, alternativeCostDiscardHandCardIndex)
-                : costSelection;
-        // The spell is the physical card with the face being cast up (CR 712.8c): what the payment records and what the
-        // stack holds keep the card's identity.
-        Card castCharacteristics = castFace;
+        Prepayment prepayment = prepay(ctx, origin, alternative, face, prepared, choices);
+        BuybackEffect buybackEffect = prepayment.buybackEffect();
+        OptionalCostObjects optionalObjects = prepayment.optionalObjects();
+        int stackBeforeCastingCosts = prepayment.stackBeforeCastingCosts();
+        AdditionalSpellCostService.CostSelection paymentCostSelection = prepayment.paymentCostSelection();
+        Card castCharacteristics = prepayment.castCharacteristics();
 
         if (card.hasType(CardType.LAND) && !castingFaceDown) {
-            // Lands bypass the stack — go directly onto battlefield
-            Card landFace = selectedModalDoubleFacedLandFace(card, effectiveXValue);
-            Permanent permanent = new Permanent(playingModalBackLand ? preparedCard : card);
-            permanent.setCard(landFace);
-            gameLogService.append(gameData, GameLog.playerPlays(player.getUsername(), landFace));
-            log.info("Game {} - {} plays {}", gameData.id, player.getUsername(), landFace.getName());
-            if (cloneService.prepareCloneReplacementEffect(gameData, playerId, landFace, null, effectiveXValue, true)) {
-                gameData.cloneOperation.preparedPermanent = permanent;
-                return;
-            }
-            battlefieldEntryService.putLandOntoBattlefield(gameData, playerId, permanent, castSourceZone);
-
-            // A land whose entry is replaced by "sacrifice an untapped [land] instead" (Balduvian
-            // Trading Post) parks the entry on a permanent choice; ETB effects and auto-pass must
-            // wait until that choice resumes the entry, which is when that land is played. Playing a land puts it onto
-            // the battlefield (CR 305.1): a land on it is played even while its entering still asks for a choice.
-            boolean landEntered = !gameData.interaction.isAwaitingInput()
-                || gameData.playerBattlefields.getOrDefault(playerId, List.of()).contains(permanent);
-            if (!gameData.interaction.isAwaitingInput()) {
-                // Process ETB effects for lands (e.g. Glimmerpost)
-                battlefieldEntryService.processLandETBEffects(gameData, playerId, landFace);
-            }
-            if (landEntered) {
-                ActionEvents.landPlayed(gameData, playerId, landFace);
-            }
-            if (!gameData.interaction.isAwaitingInput()) {
-                turnProgressionService.resolveAutoPass(gameData);
-            }
+            playLand(ctx, origin, prepared, choices);
         } else if (castingFaceDown
                 || castCharacteristics.hasType(CardType.CREATURE)
                 || castCharacteristics.hasType(CardType.ENCHANTMENT)
@@ -7033,9 +6868,245 @@ public class SpellCastingService {
                 throw new NotEnoughManaException("Not enough mana to pay escalate cost");
             }
         }
-        return new TotalCost(targetingLifeTax, selectedDelveReduction, exileFromHandCostReduction,
+        return new TotalCost(targetingLifeTax, exileFromHandCostReduction,
                 exileFromGraveyardCostReduction, tapCreaturesCostReduction, sneakAttackTargetId,
                 chosenBattlefieldAlternativeManaCost, usingWarpAlternativeCost);
+    }
+
+    /**
+     * Pays the parts of the spell's cost that tapping its caster's permanents pays before any mana is paid
+     * (CR 601.2h): checks the convoke or improvise sources and taps them, working out the mana they pay and whether
+     * that mana also covers the kicker or buyback mana, then checks the conspire creatures and taps them.
+     */
+    private Assistance assist(CastContext ctx, AlternativeCostChoice alternative, PreparedSpell prepared) {
+        GameData gameData = ctx.gameData();
+        UUID playerId = ctx.player().getId();
+        boolean kicked = ctx.kicked();
+        boolean buyback = ctx.buyback();
+        CastAssistanceTaps assistanceTaps = ctx.assistanceTaps();
+        CastRequest castRequest = ctx.request();
+        List<UUID> convokeCreatureIds = ctx.convokeCreatureIds() == null ? List.of() : ctx.convokeCreatureIds();
+        List<UUID> conspireCreatureIds = ctx.conspireCreatureIds() == null ? List.of() : ctx.conspireCreatureIds();
+        boolean usingAlternateCost = alternative.usingAlternateCost();
+        final Card card = prepared.card();
+        // Validate and apply convoke or improvise
+        List<ManaColor> convokeContributions = List.of();
+        boolean kickerManaFoldedIntoSpellCost = false;
+        String buybackManaFoldedIntoSpellCost = "";
+        boolean hasConvoke = card.getKeywords().contains(Keyword.CONVOKE)
+                || hasSpellCastingAbilityGrantForCard(gameData, playerId, card, Keyword.CONVOKE);
+        boolean hasImprovise = card.getKeywords().contains(Keyword.IMPROVISE)
+                || hasSpellCastingAbilityGrantForCard(gameData, playerId, card, Keyword.IMPROVISE);
+        if (!convokeCreatureIds.isEmpty() && !hasConvoke && !hasImprovise) {
+            throw new IllegalStateException(card.getName() + " doesn't have convoke");
+        }
+        if (!convokeCreatureIds.isEmpty() && (hasConvoke || hasImprovise)) {
+            KickerEffect convokeKicker = findKickerEffect(gameData, card);
+            boolean convokePaysKicker = kicked && convokeKicker != null && convokeKicker.hasManaCost()
+                    && !usingAlternateCost && !new ManaCost(convokeKicker.cost()).hasX();
+            kickerManaFoldedIntoSpellCost = convokePaysKicker;
+            // Buyback is an additional cost, so its mana is part of the total cost convoke can pay (CR 601.2f).
+            BuybackEffect convokeBuyback = buyback ? findBuybackEffect(card) : null;
+            if (convokeBuyback != null && convokeBuyback.hasManaCost()
+                    && !convokeBuyback.hasLifeCost() && !convokeBuyback.hasSacrificeCost()) {
+                buybackManaFoldedIntoSpellCost = convokeBuyback.cost();
+            }
+            int convokeExtraCost = (convokePaysKicker ? new ManaCost(convokeKicker.cost()).getManaValue() : 0)
+                    + (buybackManaFoldedIntoSpellCost.isEmpty() ? 0
+                    : new ManaCost(buybackManaFoldedIntoSpellCost).getManaValue());
+            List<ManaColor> contributions = collectConvokeContributions(
+                    gameData, playerId, card, convokeCreatureIds, hasConvoke, hasImprovise, convokeExtraCost);
+            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
+            List<Permanent> validatedSources = convokeCreatureIds.stream()
+                    .map(creatureId -> battlefield.stream().filter(p -> p.getId().equals(creatureId)).findFirst().orElseThrow())
+                    .toList();
+            assistanceTaps.tap(validatedSources);
+            convokeContributions = contributions;
+        }
+
+        // Validate and apply conspire (CR 702.78a, 702.78b): each instance of conspire is paid separately,
+        // under its own CONSPIRE part, by tapping two untapped creatures you control that each share a
+        // color with this spell. Conspire is an additional cost, so the normal mana cost is still paid
+        // below. Paying it records one pending copy per instance paid (gameData.conspiredSpellCopyCounts),
+        // queuing a "copy it, you may choose a new target for the copy" trigger per instance above the
+        // spell when spell-cast triggers are collected in finishSpellCast().
+        if (!conspireCreatureIds.isEmpty()) {
+            int conspireInstances = (card.getKeywords().contains(Keyword.CONSPIRE) ? 1 : 0)
+                    + castingCostService.spellCastingAbilityGrantValues(gameData, playerId, card, Keyword.CONSPIRE, Zone.HAND).size();
+            if (conspireInstances == 0) {
+                throw new IllegalStateException(card.getName() + " doesn't have conspire");
+            }
+            List<List<UUID>> conspirePayments = CastCosts.conspirePayments(castRequest.costPayments()).stream()
+                    .filter(paid -> !paid.isEmpty()).toList();
+            if (conspirePayments.stream().anyMatch(paid -> paid.size() != 2)
+                    || conspireCreatureIds.stream().distinct().count() != conspireCreatureIds.size()) {
+                throw new IllegalStateException("Conspire requires two different untapped creatures you control");
+            }
+            Set<CardColor> spellColors = gameQueryService.getEffectiveCardColors(gameData, card);
+            if (spellColors.isEmpty()) {
+                throw new IllegalStateException(card.getName() + " is colorless and can't be cast with conspire");
+            }
+            List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
+            List<Permanent> conspireCreatures = new ArrayList<>();
+            for (UUID creatureId : conspireCreatureIds) {
+                Permanent creature = battlefield.stream()
+                        .filter(p -> p.getId().equals(creatureId))
+                        .findFirst()
+                        .orElse(null);
+                if (creature == null) {
+                    throw new IllegalStateException("Conspire creature not found on your battlefield");
+                }
+                if (!gameQueryService.isCreature(gameData, creature)) {
+                    throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, creature),
+                            " is not a creature"));
+                }
+                if (creature.isTapped()) {
+                    throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, creature),
+                            " is already tapped"));
+                }
+                if (creature.isTapRestrictedUnlessAttacking()) {
+                    throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, creature),
+                            " can't become tapped unless it is attacking"));
+                }
+                if (gameQueryService.cantBeChosen(gameData, creature)) {
+                    throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, creature),
+                            " can't be chosen"));
+                }
+                if (spellColors != null && !spellColors.isEmpty()) {
+                    Set<CardColor> creatureColors = gameQueryService.getEffectiveColors(gameData, creature);
+                    if (spellColors.stream().noneMatch(creatureColors::contains)) {
+                        throw new GameActionException(GameText.of(FaceDownVisibility.ref(gameData, creature),
+                                " does not share a color with " + card.getName()));
+                    }
+                }
+                conspireCreatures.add(creature);
+            }
+            assistanceTaps.tap(conspireCreatures);
+            assistanceTaps.conspire(card.getId(), conspirePayments.size());
+        }
+        return new Assistance(convokeContributions, kickerManaFoldedIntoSpellCost, buybackManaFoldedIntoSpellCost);
+    }
+
+    /**
+     * The costs and checks of a cast that come before its mana is paid (CR 601.2h): checks a granted discard
+     * alternative cost against the additional costs, notes the buyback mana as the spell's minimum mana offset,
+     * checks buyback life, pays a land's play cost, checks and asks about a commander tax paid with life, removes the
+     * card from its source list (the first change a normal cast can't undo), reads the optional cost objects, notes a
+     * command-zone cast and pays its tax with life, notes the stack size before the casting costs and checks a
+     * buyback discard.
+     */
+    private Prepayment prepay(CastContext ctx, CastOrigin origin, AlternativeCostChoice alternative,
+                              CastFaceChoice face, PreparedSpell prepared, SpellChoices choices) {
+        GameData gameData = ctx.gameData();
+        Player player = ctx.player();
+        UUID playerId = player.getId();
+        int cardIndex = ctx.cardIndex();
+        boolean kicked = ctx.kicked();
+        boolean buyback = ctx.buyback();
+        CastRequest castRequest = ctx.request();
+        CastStartState castStart = origin.castStart();
+        boolean commandCast = origin.commandCast();
+        int handCostIndex = origin.handCostIndex();
+        boolean usingGrantedDiscardAlternativeCost = alternative.usingGrantedDiscardAlternativeCost();
+        Integer alternativeCostDiscardHandCardIndex = alternative.alternativeCostDiscardHandCardIndex();
+        boolean castingFaceDown = face.castingFaceDown();
+        List<Card> hand = prepared.hand();
+        final Card card = prepared.card();
+        AdditionalSpellCostService.ExtractedCosts additionalCosts = choices.additionalCosts();
+        AdditionalSpellCostService.CostSelection costSelection = choices.costSelection();
+        List<String> repeatedAdditionalCosts = choices.repeatedAdditionalCosts();
+        Card castFace = choices.castFace();
+        if (usingGrantedDiscardAlternativeCost) {
+            validateAlternativeCostDiscardDoesNotOverlapAdditionalCosts(
+                    additionalCosts, costSelection, alternativeCostDiscardHandCardIndex, card);
+        }
+        BuybackEffect buybackEffect = findBuybackEffect(card);
+        gameData.castCostMinimumManaOffset = buyback && buybackEffect != null && buybackEffect.hasManaCost()
+                ? new ManaCost(buybackEffect.cost()).getManaValue() : 0;
+        if (buyback && buybackEffect != null && buybackEffect.hasLifeCost()) {
+            additionalSpellCostService.validatePayLifeCost(gameData, player, card, buybackEffect.lifeCost());
+        }
+        if (card.hasType(CardType.LAND) && !castingFaceDown) {
+            payLandPlayCost(gameData, playerId, card);
+        }
+        if (commandCast) {
+            validateCommanderTaxLifePayment(gameData, playerId, card);
+            // The tax paid with life is paid before the other costs are validated, so its Lich's Duel Mastery
+            // sacrifice is asked here, before anything is paid (CR 601.2h, CR 119.4).
+            askCastCostSacrificesFirst(gameData, player, castStart, Set.of(),
+                    commanderTaxLife(gameData, card) > 0 ? 1 : 0);
+        }
+        hand.remove(cardIndex);
+        OptionalCostObjects optionalObjects = optionalCostObjects(gameData, playerId, card, castRequest, kicked,
+                buyback, repeatedAdditionalCosts, handCostIndex);
+        if (commandCast) gameData.pendingCommandCasts.put(card.getId(), gameData.commandCastCardId);
+        if (commandCast) {
+            payCommanderTaxWithLife(gameData, playerId, card);
+        }
+        int stackBeforeCastingCosts = gameData.stack.size();
+        if (buyback && buybackEffect != null && buybackEffect.hasDiscardCost()) {
+            if (buybackEffect.hasRandomDiscardCost()) {
+                if (gameData.playerHands.get(playerId).size() < buybackEffect.discardCount()) {
+                    throw new IllegalStateException("Must discard a card at random to pay buyback cost");
+                }
+            } else {
+                additionalSpellCostService.validateDiscardXCardsCost(
+                        gameData, player, card, new DiscardXCardsCost(), buybackEffect.discardCount(),
+                        optionalObjects.buybackDiscards(gameData), -1);
+            }
+        }
+        AdditionalSpellCostService.CostSelection paymentCostSelection = usingGrantedDiscardAlternativeCost
+                ? adjustCostSelectionAfterAlternativeCostDiscard(costSelection, alternativeCostDiscardHandCardIndex)
+                : costSelection;
+        // The spell is the physical card with the face being cast up (CR 712.8c): what the payment records and what the
+        // stack holds keep the card's identity.
+        Card castCharacteristics = castFace;
+        return new Prepayment(buybackEffect, optionalObjects, stackBeforeCastingCosts, paymentCostSelection,
+                castCharacteristics);
+    }
+
+    /**
+     * Plays a land: it doesn't use the stack and goes straight onto the battlefield (CR 305.1), unless a clone
+     * replacement asks what it enters as first; then its entry abilities run, it counts as played and priority
+     * moves on.
+     */
+    private void playLand(CastContext ctx, CastOrigin origin, PreparedSpell prepared, SpellChoices choices) {
+        GameData gameData = ctx.gameData();
+        Player player = ctx.player();
+        UUID playerId = player.getId();
+        Zone castSourceZone = origin.castSourceZone();
+        Card preparedCard = prepared.preparedCard();
+        boolean playingModalBackLand = prepared.playingModalBackLand();
+        final Card card = prepared.card();
+        int effectiveXValue = choices.effectiveXValue();
+        // Lands bypass the stack — go directly onto battlefield
+        Card landFace = selectedModalDoubleFacedLandFace(card, effectiveXValue);
+        Permanent permanent = new Permanent(playingModalBackLand ? preparedCard : card);
+        permanent.setCard(landFace);
+        gameLogService.append(gameData, GameLog.playerPlays(player.getUsername(), landFace));
+        log.info("Game {} - {} plays {}", gameData.id, player.getUsername(), landFace.getName());
+        if (cloneService.prepareCloneReplacementEffect(gameData, playerId, landFace, null, effectiveXValue, true)) {
+            gameData.cloneOperation.preparedPermanent = permanent;
+            return;
+        }
+        battlefieldEntryService.putLandOntoBattlefield(gameData, playerId, permanent, castSourceZone);
+
+        // A land whose entry is replaced by "sacrifice an untapped [land] instead" (Balduvian
+        // Trading Post) parks the entry on a permanent choice; ETB effects and auto-pass must
+        // wait until that choice resumes the entry, which is when that land is played. Playing a land puts it onto
+        // the battlefield (CR 305.1): a land on it is played even while its entering still asks for a choice.
+        boolean landEntered = !gameData.interaction.isAwaitingInput()
+            || gameData.playerBattlefields.getOrDefault(playerId, List.of()).contains(permanent);
+        if (!gameData.interaction.isAwaitingInput()) {
+            // Process ETB effects for lands (e.g. Glimmerpost)
+            battlefieldEntryService.processLandETBEffects(gameData, playerId, landFace);
+        }
+        if (landEntered) {
+            ActionEvents.landPlayed(gameData, playerId, landFace);
+        }
+        if (!gameData.interaction.isAwaitingInput()) {
+            turnProgressionService.resolveAutoPass(gameData);
+        }
     }
 
     /**
@@ -14710,7 +14781,7 @@ public class SpellCastingService {
      * kept as the cards named when the cast is announced (CR 601.2b): a cost paid before theirs may move cards, so
      * each is validated and paid at the index it then has in its zone, never counting the card being cast.
      */
-    private record OptionalCostObjects(UUID playerId, List<UUID> kickerSacrifices, UUID kickerTap, UUID kickerReturn,
+    record OptionalCostObjects(UUID playerId, List<UUID> kickerSacrifices, UUID kickerTap, UUID kickerReturn,
                                        List<Card> kickerDiscards, UUID forageFood, List<Card> forageExiles,
                                        List<UUID> buybackSacrifices, List<Card> buybackDiscards,
                                        List<Card> repeatedDiscards, List<Card> repeatedExiles) {
