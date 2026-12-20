@@ -1,9 +1,12 @@
 package com.github.laxika.magicalvibes.cards.m;
 
+import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.t.ThinkTwice;
 import com.github.laxika.magicalvibes.cards.o.Ornithopter;
+import com.github.laxika.magicalvibes.cards.p.ProdigalSorcerer;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -23,6 +26,25 @@ class MindslaverTest extends BaseCardTest {
     private void advanceTurn(Player activePlayer) {
         harness.forceStep(TurnStep.CLEANUP);
         harness.passUntil(activePlayer, TurnStep.PRECOMBAT_MAIN);
+    }
+
+    /** Player1 activates Mindslaver at {@code target}, and the game reaches player2's next precombat main phase. */
+    private void controlPlayer2sTurnTargeting(Player target) {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addToBattlefield(player1, new Mindslaver());
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.activateAbility(player1, 0, null, target.getId());
+        harness.passBothPriorities();
+        advanceTurn(player2);
+    }
+
+    /** Puts {@code card} onto {@code player}'s battlefield, able to tap, and returns its battlefield index. */
+    private int addUntappable(Player player, Card card) {
+        harness.addToBattlefield(player, card);
+        Permanent permanent = findPermanent(player, card.getName());
+        permanent.setSummoningSick(false);
+        return gd.playerBattlefields.get(player.getId()).indexOf(permanent);
     }
 
     // ===== Activation and delayed effect =====
@@ -312,5 +334,109 @@ class MindslaverTest extends BaseCardTest {
 
         harness.assertInGraveyard(player2, "Think Twice");
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @CardUsed(ProdigalSorcerer.class)
+    @DisplayName("Controlled player cannot choose to activate an ability themselves")
+    void controlledPlayerCannotActivateIndependently() {
+        controlPlayer2sTurnTargeting(player2);
+        int sorcerer = addUntappable(player2, new ProdigalSorcerer());
+
+        assertThatThrownBy(() -> gs.activateAbility(gd, player2, sorcerer, 0, null, player1.getId(), null))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Another player is making your decisions");
+
+        assertThat(findPermanent(player2, "Prodigal Sorcerer").isTapped()).isFalse();
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Controlled player cannot pass priority themselves")
+    void controlledPlayerCannotPassIndependently() {
+        controlPlayer2sTurnTargeting(player2);
+        assertThat(gd.currentPriorityPlayerId()).isEqualTo(player2.getId());
+
+        assertThatThrownBy(() -> gs.passPriority(gd, player2))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Another player is making your decisions");
+
+        assertThat(gd.currentPriorityPlayerId()).isEqualTo(player2.getId());
+        assertThat(gd.priorityPassedBy).isEmpty();
+        assertThat(gd.currentStep).isEqualTo(TurnStep.PRECOMBAT_MAIN);
+    }
+
+    @Test
+    @CardUsed(Forest.class)
+    @DisplayName("Controlled player cannot choose to tap a land for mana themselves")
+    void controlledPlayerCannotTapForManaIndependently() {
+        controlPlayer2sTurnTargeting(player2);
+        int forest = addUntappable(player2, new Forest());
+
+        assertThatThrownBy(() -> gs.tapPermanent(gd, player2, forest))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Another player is making your decisions");
+
+        assertThat(gd.playerBattlefields.get(player2.getId()).get(forest).isTapped()).isFalse();
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @CardUsed({ProdigalSorcerer.class, Forest.class})
+    @DisplayName("Controller activates abilities and taps lands of the controlled player with that player's resources")
+    void controllerActsWithControlledPlayersPermanents() {
+        controlPlayer2sTurnTargeting(player2);
+        int ownForest = addUntappable(player1, new Forest());
+        int forest = addUntappable(player2, new Forest());
+        int sorcerer = addUntappable(player2, new ProdigalSorcerer());
+
+        gs.tapPermanent(gd, player1, forest);
+        gs.activateAbility(gd, player1, sorcerer, 0, null, player1.getId(), null);
+
+        assertThat(gd.playerBattlefields.get(player2.getId()).get(forest).isTapped()).isTrue();
+        assertThat(gd.playerManaPools.get(player2.getId()).get(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(gd.playerBattlefields.get(player1.getId()).get(ownForest).isTapped()).isFalse();
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(findPermanent(player2, "Prodigal Sorcerer").isTapped()).isTrue();
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(player2.getId());
+    }
+
+    @Test
+    @CardUsed(Forest.class)
+    @DisplayName("Controller holding priority as themselves taps their own land")
+    void controllerWithOwnPriorityTapsOwnLand() {
+        controlPlayer2sTurnTargeting(player2);
+        int ownForest = addUntappable(player1, new Forest());
+        int forest = addUntappable(player2, new Forest());
+        harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, () -> gs.passPriority(gd, player1));
+        assertThat(gd.currentPriorityPlayerId()).isEqualTo(player1.getId());
+
+        gs.tapPermanent(gd, player1, ownForest);
+
+        assertThat(gd.playerBattlefields.get(player1.getId()).get(ownForest).isTapped()).isTrue();
+        assertThat(gd.playerManaPools.get(player1.getId()).get(ManaColor.GREEN)).isEqualTo(1);
+        assertThat(gd.playerBattlefields.get(player2.getId()).get(forest).isTapped()).isFalse();
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @DisplayName("A player who controls their own turn with Mindslaver still casts their own spells")
+    void selfControlChangesNothing() {
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.addToBattlefield(player1, new Mindslaver());
+        harness.addMana(player1, ManaColor.COLORLESS, 4);
+        harness.activateAbility(player1, 0, null, player1.getId());
+        harness.passBothPriorities();
+        advanceTurn(player2);
+        advanceTurn(player1);
+        assertThat(gd.mindControlledPlayerId()).isEqualTo(player1.getId());
+        harness.setHand(player1, List.of(new Ornithopter()));
+
+        gs.playCard(gd, player1, 0, 0, null, null);
+        harness.passBothPriorities();
+
+        harness.assertOnBattlefield(player1, "Ornithopter");
     }
 }

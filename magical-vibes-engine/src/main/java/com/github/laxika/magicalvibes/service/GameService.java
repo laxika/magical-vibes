@@ -68,6 +68,7 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Optional;
@@ -76,6 +77,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -232,6 +234,63 @@ public class GameService {
             throw failure;
         }
         return true;
+    }
+
+    /**
+     * What {@link #act} checks before it runs a command, in declaration order. PRIORITY anchors priority on the
+     * actor (CR 117.3c), so it runs after DECISION has picked the actor and before the checks that can still fail.
+     */
+    private enum Guard {
+        /** The command is a decision: run it for the seat the sender decides for, refusing a controlled sender
+         *  ({@link ActingSeat#forDecision}, CR 724.5). */
+        DECISION,
+        /** The actor must hold priority ({@link #requirePriority}). */
+        PRIORITY,
+        /** As PRIORITY, except while the actor pays a combat cost (CR 508.1i, 509.1e) or a cost mid-resolution
+         *  (CR 605.3a), when mana abilities may be activated without priority. */
+        PRIORITY_OR_MANA_PAYMENT,
+        /** The actor may activate abilities at all ({@link #requireCanActivateAbilities}). */
+        CAN_ACTIVATE
+    }
+
+    private static final Set<Guard> DECISION_ONLY = EnumSet.of(Guard.DECISION);
+
+    private static final Set<Guard> PRIORITY_DECISION = EnumSet.of(Guard.DECISION, Guard.PRIORITY);
+
+    private static final Set<Guard> MANA_ACTIVATION_DECISION =
+            EnumSet.of(Guard.DECISION, Guard.PRIORITY_OR_MANA_PAYMENT, Guard.CAN_ACTIVATE);
+
+    /**
+     * Runs {@code action} as one game action, joining the current one when already inside it, for the player whose
+     * decision {@code sender}'s message is ({@link ActingSeat} when {@code guards} has {@link Guard#DECISION},
+     * otherwise {@code sender}), after checking {@code guards} in declaration order. Every check runs inside the
+     * coordinator's action, which holds the {@code GameData} monitor.
+     */
+    private void act(GameData gameData, Player sender, Set<Guard> guards, Consumer<Player> action) {
+        if (!mutationCoordinator.isInAction(gameData)) {
+            mutationCoordinator.mutate(gameData, () -> act(gameData, sender, guards, action));
+            return;
+        }
+        synchronized (gameData) {
+            Player actor = sender;
+            if (guards.contains(Guard.DECISION)) {
+                ActingSeat seat = ActingSeat.forDecision(gameData, sender.getId());
+                if (seat.forAnotherPlayer()) {
+                    actor = seat.seat(gameData);
+                }
+            }
+            if (guards.contains(Guard.PRIORITY)) {
+                requirePriority(gameData, actor);
+            }
+            if (guards.contains(Guard.PRIORITY_OR_MANA_PAYMENT)
+                    && !isCombatCostManaPayment(gameData, actor) && !isMayCostManaPayment(gameData, actor)) {
+                requirePriority(gameData, actor);
+            }
+            if (guards.contains(Guard.CAN_ACTIVATE)) {
+                requireCanActivateAbilities(gameData, actor);
+            }
+            action.accept(actor);
+        }
     }
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -469,10 +528,7 @@ public class GameService {
      * {@link #resolveActingPlayer}.
      */
     private void requireNotControlledByAnotherPlayer(GameData gameData, Player player) {
-        if (gameData.mindControllerPlayerId() != null
-                && player.getId().equals(gameData.mindControlledPlayerId())) {
-            throw new IllegalStateException("Another player is making your decisions this turn");
-        }
+        ActingSeat.forDecision(gameData, player.getId());
     }
 
     private Player resolveActingPlayer(GameData gameData, Player player) {
@@ -500,46 +556,43 @@ public class GameService {
     }
 
     public void passPriority(GameData gameData, Player player) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData, () -> passPriority(gameData, actionPlayer))) return;
-        synchronized (gameData) {
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
+        act(gameData, player, PRIORITY_DECISION, actor -> passPriorityFor(gameData, actor));
+    }
 
-            // Passing priority closes the window in which mana-ability activations could
-            // still be undone by the cancel-casting UI.
-            gameData.revertableManaActivations.clear();
+    private void passPriorityFor(GameData gameData, Player player) {
+        // Passing priority closes the window in which mana-ability activations could
+        // still be undone by the cancel-casting UI.
+        gameData.revertableManaActivations.clear();
 
-            // CR 603.3: Flush triggers deferred from mana-ability activations.
-            // They go on the stack now (the next time a player would receive priority)
-            // and both players must pass again before the top resolves. A target one of them
-            // chooses as it goes there is asked by the auto-pass below (CR 603.3d).
-            if (!gameData.pendingManaAbilityTriggers.isEmpty()) {
-                List<StackEntry> deferred = List.copyOf(gameData.pendingManaAbilityTriggers);
-                gameData.pendingManaAbilityTriggers.clear();
-                gameData.putManaAbilityTriggersOnStack(deferred);
-                gameData.priorityPassedBy.clear();
-            }
-
-            gameData.priorityPassedBy.add(player.getId());
-            log.info("Game {} - {} passed priority on step {} (passed: {}/{})",
-                    gameData.id, player.getUsername(), gameData.currentStep, gameData.priorityPassedBy.size(),
-                    gameData.orderedPlayerIds.size());
-
-            // CR 117.4: the top object resolves only once every player has passed in succession.
-            if (gameData.priorityPassedBy.size() >= gameData.orderedPlayerIds.size()) {
-                if (!gameData.stack.isEmpty()) {
-                    stackResolutionService.resolveTopOfStack(gameData);
-                    if (gameData.waitingForSubgame) return;
-                } else {
-                    turnProgressionService.advanceStep(gameData);
-                }
-            } else {
-                invalidateForAllPlayers(gameData);
-            }
-
-            turnProgressionService.resolveAutoPass(gameData);
+        // CR 603.3: Flush triggers deferred from mana-ability activations.
+        // They go on the stack now (the next time a player would receive priority)
+        // and both players must pass again before the top resolves. A target one of them
+        // chooses as it goes there is asked by the auto-pass below (CR 603.3d).
+        if (!gameData.pendingManaAbilityTriggers.isEmpty()) {
+            List<StackEntry> deferred = List.copyOf(gameData.pendingManaAbilityTriggers);
+            gameData.pendingManaAbilityTriggers.clear();
+            gameData.putManaAbilityTriggersOnStack(deferred);
+            gameData.priorityPassedBy.clear();
         }
+
+        gameData.priorityPassedBy.add(player.getId());
+        log.info("Game {} - {} passed priority on step {} (passed: {}/{})",
+                gameData.id, player.getUsername(), gameData.currentStep, gameData.priorityPassedBy.size(),
+                gameData.orderedPlayerIds.size());
+
+        // CR 117.4: the top object resolves only once every player has passed in succession.
+        if (gameData.priorityPassedBy.size() >= gameData.orderedPlayerIds.size()) {
+            if (!gameData.stack.isEmpty()) {
+                stackResolutionService.resolveTopOfStack(gameData);
+                if (gameData.waitingForSubgame) return;
+            } else {
+                turnProgressionService.advanceStep(gameData);
+            }
+        } else {
+            invalidateForAllPlayers(gameData);
+        }
+
+        turnProgressionService.resolveAutoPass(gameData);
     }
 
     public void paySearchTax(GameData gameData, Player player) {
@@ -1689,19 +1742,10 @@ public class GameService {
      *                      grey out the colours that would strand it; {@code null} when unknown.
      */
     public void tapPermanent(GameData gameData, Player player, int permanentIndex, ManaPaymentIntent paymentIntent) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> tapPermanent(gameData, actionPlayer, permanentIndex, paymentIntent))) return;
-        synchronized (gameData) {
-            player = resolveActingPlayer(gameData, player);
-            boolean manaPayment = isCombatCostManaPayment(gameData, player) || isMayCostManaPayment(gameData, player);
-            if (!manaPayment) {
-                requirePriority(gameData, player);
-            }
-            requireWordOfCommandLandManaSource(gameData, player, permanentIndex);
-            requireCanActivateAbilities(gameData, player);
-            Player tappingPlayer = player;
-            Runnable activation = () -> abilityActivationService.tapPermanent(gameData, tappingPlayer, permanentIndex);
+        act(gameData, player, MANA_ACTIVATION_DECISION, actor -> {
+            boolean manaPayment = isCombatCostManaPayment(gameData, actor) || isMayCostManaPayment(gameData, actor);
+            requireWordOfCommandLandManaSource(gameData, actor, permanentIndex);
+            Runnable activation = () -> abilityActivationService.tapPermanent(gameData, actor, permanentIndex);
             if (manaPayment) {
                 activateDuringManaPayment(gameData, activation);
             } else {
@@ -1710,8 +1754,8 @@ public class GameService {
                 activation.run();
                 finishPriorityManaActivation(gameData, revertableBefore, parkedBefore, paymentIntent);
             }
-            manaChoiceNarrowingService.narrowActiveManaColorChoice(gameData, player.getId(), paymentIntent);
-        }
+            manaChoiceNarrowingService.narrowActiveManaColorChoice(gameData, actor.getId(), paymentIntent);
+        });
     }
 
     /**
@@ -1819,72 +1863,75 @@ public class GameService {
      *                          activate" ability unambiguously.
      */
     public void activateAbility(GameData gameData, Player player, int permanentIndex, UUID sourcePermanentId, Integer abilityIndex, Integer xValue, UUID targetId, Zone targetZone, List<UUID> targetIds, Map<UUID, Integer> damageAssignments, ManaPaymentIntent paymentIntent) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> activateAbility(gameData, actionPlayer, permanentIndex, sourcePermanentId, abilityIndex, xValue,
-                        targetId, targetZone, targetIds, damageAssignments, paymentIntent))) return;
-        synchronized (gameData) {
-            player = resolveActingPlayer(gameData, player);
-            Permanent source;
-            if (sourcePermanentId != null) {
-                source = gameQueryService.findPermanentById(gameData, sourcePermanentId);
-                if (source == null) {
-                    throw new IllegalStateException("Invalid permanent");
-                }
-            } else {
-                source = abilityActivationService.findActivationSource(gameData, player.getId(), permanentIndex,
-                        abilityIndex);
-            }
-            boolean normalPriorityActivation = !isAttackTaxManaPayment(gameData, player)
-                    && !isBlockCostManaPayment(gameData, player) && !isMayCostManaPayment(gameData, player);
-            boolean manaActivation = abilityActivationService.isManaAbilityOf(gameData, source, abilityIndex);
-            if (isAttackTaxManaPayment(gameData, player)) {
-                // CR 508.1i: only mana abilities allowed during attacker declaration
-                if (!manaActivation) {
-                    throw new IllegalStateException("Only mana abilities can be activated during attacker declaration");
-                }
-            } else if (isBlockCostManaPayment(gameData, player)) {
-                // CR 509.1e: only mana abilities allowed during blocker declaration
-                if (!manaActivation) {
-                    throw new IllegalStateException("Only mana abilities can be activated during blocker declaration");
-                }
-            } else if (isMayCostManaPayment(gameData, player)) {
-                if (!manaActivation) {
-                    throw new IllegalStateException("Only mana abilities can be activated while paying a cost");
-                }
-                if (sourcePermanentId != null) throw new IllegalStateException("Only mana abilities of lands you control may be activated");
-                requireWordOfCommandLandManaSource(gameData, player, permanentIndex);
-            } else {
-                requirePriority(gameData, player);
-            }
+        act(gameData, player, DECISION_ONLY, actor -> activateBattlefieldAbility(gameData, actor, permanentIndex,
+                sourcePermanentId, abilityIndex, xValue, targetId, targetZone, targetIds, damageAssignments,
+                paymentIntent));
+    }
+
+    /** The body of {@link #activateAbility}, for the player {@link #act} resolved; the payment window picks the
+     *  priority check. */
+    private void activateBattlefieldAbility(GameData gameData, Player player, int permanentIndex,
+                                            UUID sourcePermanentId, Integer abilityIndex, Integer xValue,
+                                            UUID targetId, Zone targetZone, List<UUID> targetIds,
+                                            Map<UUID, Integer> damageAssignments, ManaPaymentIntent paymentIntent) {
+        Permanent source;
+        if (sourcePermanentId != null) {
+            source = gameQueryService.findPermanentById(gameData, sourcePermanentId);
             if (source == null) {
-                throw new IllegalStateException("Invalid permanent index");
+                throw new IllegalStateException("Invalid permanent");
             }
-            Player activatingPlayer = player;
-            ActivationRequest request = ActivationRequest.from(new ActivationSource.OnBattlefield(source.getId()))
-                    .abilityIndex(abilityIndex).xValue(xValue).targetId(targetId).targetZone(targetZone)
-                    .targetIds(targetIds).damageAssignments(damageAssignments).build();
-            Runnable activation = () -> abilityActivationPipeline.activate(gameData, activatingPlayer, request);
-            int revertableBefore = gameData.revertableManaActivations.size();
-            PendingManaActivation parkedBefore = gameData.pendingRevertableManaActivation;
-            Card castingSpell = normalPriorityActivation && manaActivation
-                    ? spellPaidFor(gameData, player.getId(), paymentIntent) : null;
-            Card previousSpell = castingSpell == null ? null : gameData.rulesEvents.setCastingSpell(castingSpell);
-            try {
-                if (normalPriorityActivation) {
-                    activation.run();
-                } else {
-                    activateDuringManaPayment(gameData, activation);
-                }
-            } finally {
-                if (castingSpell != null) {
-                    gameData.rulesEvents.restoreCastingSpell(previousSpell);
-                }
+        } else {
+            source = abilityActivationService.findActivationSource(gameData, player.getId(), permanentIndex,
+                    abilityIndex);
+        }
+        boolean normalPriorityActivation = !isAttackTaxManaPayment(gameData, player)
+                && !isBlockCostManaPayment(gameData, player) && !isMayCostManaPayment(gameData, player);
+        boolean manaActivation = abilityActivationService.isManaAbilityOf(gameData, source, abilityIndex);
+        if (isAttackTaxManaPayment(gameData, player)) {
+            // CR 508.1i: only mana abilities allowed during attacker declaration
+            if (!manaActivation) {
+                throw new IllegalStateException("Only mana abilities can be activated during attacker declaration");
             }
-            manaChoiceNarrowingService.narrowActiveManaColorChoice(gameData, player.getId(), paymentIntent);
-            if (normalPriorityActivation && manaActivation) {
-                finishPriorityManaActivation(gameData, revertableBefore, parkedBefore, paymentIntent);
+        } else if (isBlockCostManaPayment(gameData, player)) {
+            // CR 509.1e: only mana abilities allowed during blocker declaration
+            if (!manaActivation) {
+                throw new IllegalStateException("Only mana abilities can be activated during blocker declaration");
             }
+        } else if (isMayCostManaPayment(gameData, player)) {
+            if (!manaActivation) {
+                throw new IllegalStateException("Only mana abilities can be activated while paying a cost");
+            }
+            if (sourcePermanentId != null) throw new IllegalStateException("Only mana abilities of lands you control may be activated");
+            requireWordOfCommandLandManaSource(gameData, player, permanentIndex);
+        } else {
+            requirePriority(gameData, player);
+        }
+        if (source == null) {
+            throw new IllegalStateException("Invalid permanent index");
+        }
+        ActivationRequest request = ActivationRequest.from(new ActivationSource.OnBattlefield(source.getId()))
+                .abilityIndex(abilityIndex).xValue(xValue).targetId(targetId).targetZone(targetZone)
+                .targetIds(targetIds).damageAssignments(damageAssignments).build();
+        Runnable activation = () -> abilityActivationPipeline.activate(gameData, player, request);
+        int revertableBefore = gameData.revertableManaActivations.size();
+        PendingManaActivation parkedBefore = gameData.pendingRevertableManaActivation;
+        Card castingSpell = normalPriorityActivation && manaActivation
+                ? spellPaidFor(gameData, player.getId(), paymentIntent) : null;
+        Card previousSpell = castingSpell == null ? null : gameData.rulesEvents.setCastingSpell(castingSpell);
+        try {
+            if (normalPriorityActivation) {
+                activation.run();
+            } else {
+                activateDuringManaPayment(gameData, activation);
+            }
+        } finally {
+            if (castingSpell != null) {
+                gameData.rulesEvents.restoreCastingSpell(previousSpell);
+            }
+        }
+        manaChoiceNarrowingService.narrowActiveManaColorChoice(gameData, player.getId(), paymentIntent);
+        if (normalPriorityActivation && manaActivation) {
+            finishPriorityManaActivation(gameData, revertableBefore, parkedBefore, paymentIntent);
         }
     }
 

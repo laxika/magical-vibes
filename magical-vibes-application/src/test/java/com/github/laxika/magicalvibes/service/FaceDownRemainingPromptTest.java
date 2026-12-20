@@ -108,9 +108,13 @@ class FaceDownRemainingPromptTest extends BaseCardTest {
         @Test
         @DisplayName("A player who controls the deciding player is sent the face-down objects' names")
         void mindControllerOfTheChooserIsSentTheNames() {
+            grant(new ActivatedAbility(true, null, List.of(
+                    new DistributeCountersAmongControlledCreaturesEffect(CounterType.PLUS_ONE_PLUS_ONE, 2)),
+                    "{T}: Do it."));
+            harness.activateAbilityOfPermanent(player1, angel, 0, null, null);
+            // CR 724.5: once player 2 controls player 1, player 1 can't activate abilities, so the activation goes first.
             controlPlayer(player2, player1);
-
-            activateGranted(new DistributeCountersAmongControlledCreaturesEffect(CounterType.PLUS_ONE_PLUS_ONE, 2));
+            harness.passBothPriorities();
 
             assertThat(gd.interaction.activeInteraction(PendingInteraction.XValueChoice.class).playerId())
                     .isEqualTo(player1.getId());

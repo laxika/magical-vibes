@@ -40,6 +40,7 @@ import com.github.laxika.magicalvibes.model.event.GameEventAudience;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
 import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.networking.message.InteractionPromptMessage;
+import com.github.laxika.magicalvibes.service.ActingSeat;
 import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.GameRegistry;
@@ -3054,7 +3055,7 @@ public class GameTestHarness {
             return;
         }
 
-        gameService.passPriority(gameData, first);
+        gameService.passPriority(gameData, senderFor(first));
 
         // After auto-pass rework, the first pass may trigger an auto-pass cascade
         // that handles the second player too (advancing the step or resolving the stack).
@@ -3063,7 +3064,7 @@ public class GameTestHarness {
             return;
         }
 
-        gameService.passPriority(gameData, second);
+        gameService.passPriority(gameData, senderFor(second));
     }
 
     /**
@@ -3076,7 +3077,7 @@ public class GameTestHarness {
             if (holderId == null) {
                 return;
             }
-            gameService.passPriority(gameData, playerById(holderId));
+            gameService.passPriority(gameData, senderFor(playerById(holderId)));
             if (priorityRoundEnded(stepBefore, stackSizeBefore, stackBefore)) {
                 return;
             }
@@ -3088,6 +3089,15 @@ public class GameTestHarness {
                 || gameData.currentStep != stepBefore || gameData.stack.size() != stackSizeBefore
                 || gameData.stack.stream().anyMatch(entry -> stackBefore.stream().noneMatch(before -> before == entry))
                 || gameData.interaction.isAwaitingInput();
+    }
+
+    /**
+     * Who sends a decision {@code seat} is to make: the player controlling {@code seat} when another player does
+     * (CR 724.5; the engine refuses the controlled player's own decisions), otherwise {@code seat} themselves.
+     */
+    public Player senderFor(Player seat) {
+        UUID controllerId = ActingSeat.controllerOf(gameData, seat.getId());
+        return controllerId == null ? seat : playerById(controllerId);
     }
 
     private Player playerById(UUID playerId) {
@@ -3129,7 +3139,7 @@ public class GameTestHarness {
                         .activeInteraction(PendingInteraction.AttackerDeclaration.class);
                 if (declaration == null) throw failure;
                 Player attacker = declaration.activePlayerId().equals(player1.getId()) ? player1 : player2;
-                gameService.declareAttackers(gameData, attacker, List.of());
+                gameService.declareAttackers(gameData, senderFor(attacker), List.of());
             }
         }
         throw new IllegalStateException("Could not reach the requested step without attacking");

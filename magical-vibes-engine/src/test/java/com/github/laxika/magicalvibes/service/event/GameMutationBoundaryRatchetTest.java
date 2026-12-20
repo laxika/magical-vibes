@@ -28,6 +28,9 @@ class GameMutationBoundaryRatchetTest {
             "\\bpublic\\s+([\\w<>?,.\\[\\] ]+)\\s+(\\w+)\\s*\\((.*?)\\)\\s*\\{",
             Pattern.DOTALL);
 
+    /** A call of {@code GameService.act} or {@code actInCombat}; the word boundary keeps {@code activate(} out. */
+    private static final Pattern GUARDED_ACTION = Pattern.compile("\\bact(InCombat)?\\s*\\(");
+
     @Test
     @DisplayName("Every game command, setup, join and timeout callback mutates game state through the coordinator")
     void canonicalMutationEntryPointsCannotBypassTheCoordinator() throws IOException {
@@ -95,9 +98,23 @@ class GameMutationBoundaryRatchetTest {
         assertThat(simulator).doesNotContain("synchronized (gd)");
     }
 
+    @Test
+    @DisplayName("GameService's guarded action pipeline joins the coordinator before it runs a command")
+    void guardedActionPipelineJoinsTheCoordinator() throws IOException {
+        String gameService = source(locateRepoRoot(),
+                "magical-vibes-engine/src/main/java/com/github/laxika/magicalvibes/service/GameService.java");
+
+        assertThat(method(gameService, "act").body()).contains("mutationCoordinator.mutate");
+    }
+
+    /**
+     * Whether {@code method} joins the coordinator itself, runs through {@code GameService.act} (which does, see
+     * {@link #guardedActionPipelineJoinsTheCoordinator}) or delegates to an overload of itself.
+     */
     private static boolean joinsCoordinatorOrDelegates(MethodSource method) {
         return method.body().contains("runAsActionIfNeeded")
                 || method.body().contains("mutationCoordinator.mutate")
+                || GUARDED_ACTION.matcher(method.body()).find()
                 || Pattern.compile("\\b" + Pattern.quote(method.name()) + "\\s*\\(")
                         .matcher(method.body()).find();
     }

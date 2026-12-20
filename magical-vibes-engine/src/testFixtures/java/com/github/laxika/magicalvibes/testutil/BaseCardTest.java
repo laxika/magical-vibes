@@ -488,14 +488,15 @@ public abstract class BaseCardTest {
 
     /**
      * Declares the battlefield permanents at {@code attackerIndices} as attackers for {@code player},
-     * forcing the active player and combat step first so the declaration is legal.
+     * forcing the active player and combat step first so the declaration is legal. The player controlling
+     * {@code player} sends it when another player does ({@link GameTestHarness#senderFor}).
      */
     protected void declareAttackers(Player player, List<Integer> attackerIndices) {
         harness.forceActivePlayer(player);
         harness.forceStep(TurnStep.DECLARE_ATTACKERS);
         harness.clearPriorityPassed();
         harness.beginAttackerDeclarationInput();
-        gs.declareAttackers(gd, player, attackerIndices);
+        gs.declareAttackers(gd, harness.senderFor(player), attackerIndices);
     }
 
     /** Declares attackers for {@link #player1}, the usual attacker in card tests. */

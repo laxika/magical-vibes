@@ -147,11 +147,14 @@ class FaceDownReplacementOrderTest extends BaseCardTest {
         @DisplayName("A mind controller is sent the names they may look at and answers by them")
         void mindControllerAnswersByTheNamesTheyWereShown() {
             redirectDamageOf(player1, angel, survivalist);
+            harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(pyromancer), null,
+                    player1.getId());
+            // CR 724.5: once player 2 controls player 1, player 1 can't activate abilities, so the ping goes first.
             harness.inMutationScope(() -> gd.putFloatingEffect(FloatingContinuousEffect.onPlayer("Mindslaver", null,
                     player2.getId(), new ControlPlayerEffect(player2.getId(), false), player1.getId(),
                     Duration.THROUGH_AFFECTED_PLAYERS_NEXT_TURN)));
             harness.clearMessages();
-            pingPlayer(player1);
+            harness.passBothPriorities();
 
             assertThat(harness.getConn2().getMessagesContaining(TO_SURVIVALIST)).isNotEmpty();
             assertThat(harness.optionLabels(player2)).containsExactly(TO_ANGEL, TO_SURVIVALIST);

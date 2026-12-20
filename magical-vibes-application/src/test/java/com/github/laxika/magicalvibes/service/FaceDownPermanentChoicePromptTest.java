@@ -87,9 +87,12 @@ class FaceDownPermanentChoicePromptTest extends BaseCardTest {
         @Test
         @DisplayName("A player who controls the deciding player is sent the face-down source's name")
         void mindControllerOfTheChooserIsSentTheName() {
+            activateGranted(new ActivatedAbility(true, null,
+                    List.of(ChoosePermanentsEffect.exactly(1, Subjects.allCreatures(), "a creature")), "{T}: Choose."),
+                    null);
+            // CR 724.5: once player 2 controls player 1, player 1 can't activate abilities, so the activation goes first.
             controlPlayer(player2, player1);
-
-            activateGranted(ChoosePermanentsEffect.exactly(1, Subjects.allCreatures(), "a creature"));
+            harness.passBothPriorities();
 
             assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class).playerId())
                     .isEqualTo(player1.getId());
