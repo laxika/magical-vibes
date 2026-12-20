@@ -47,6 +47,7 @@ import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationPipeline;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.ability.ActivationLegality;
+import com.github.laxika.magicalvibes.service.ability.ActivationSources;
 import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
@@ -102,6 +103,10 @@ public class GameService {
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private ActivationLegality activationLegality;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private ActivationSources activationSources;
 
     private final GameQueryService gameQueryService;
 
@@ -2056,8 +2061,10 @@ public class GameService {
     }
 
     /**
-     * Activates a graveyard ability, optionally targeting cards in graveyards (e.g. Soul of Innistrad's
-     * "Return up to three target creature cards from your graveyard to your hand").
+     * Activates the ability at {@code abilityIndex} of the card at {@code graveyardCardIndex} of the player's
+     * graveyard, with its X {@code xValue}, its one target {@code targetId}, or its targets {@code graveyardTargetIds}
+     * (cards in graveyards, as Soul of Innistrad's "up to three target creature cards", or the group of permanents and
+     * players an ability like Soul of Shandalar's announces).
      */
     public void activateGraveyardAbility(GameData gameData, Player player, int graveyardCardIndex, Integer abilityIndex,
                                          Integer xValue, UUID targetId, List<UUID> graveyardTargetIds) {
@@ -2068,9 +2075,17 @@ public class GameService {
         synchronized (gameData) {
             player = resolveActingPlayer(gameData, player);
             requirePriority(gameData, player);
-            requireCanActivateAbilities(gameData, player);
-            abilityActivationService.activateGraveyardAbility(gameData, player, graveyardCardIndex, abilityIndex, xValue,
-                    targetId, graveyardTargetIds);
+            List<Card> graveyard = gameData.playerGraveyards.get(player.getId());
+            if (graveyard == null || graveyardCardIndex < 0 || graveyardCardIndex >= graveyard.size()) {
+                throw new IllegalStateException("Invalid graveyard card index");
+            }
+            ActivationRequest.Builder request = ActivationRequest.from(new ActivationSource.InGraveyard(
+                            player.getId(), graveyard.get(graveyardCardIndex).getId()))
+                    .abilityIndex(abilityIndex).xValue(xValue).targetId(targetId);
+            if (graveyardTargetIds != null) {
+                request.targetIds(graveyardTargetIds).targetZone(Zone.GRAVEYARD);
+            }
+            abilityActivationPipeline.activate(gameData, player, request.build());
         }
     }
 
@@ -2192,7 +2207,7 @@ public class GameService {
     /** The graveyard activated abilities a card in the given owner's graveyard currently offers. */
     public List<ActivatedAbility> getEffectiveGraveyardAbilities(GameData gameData, Card card, UUID ownerId) {
         synchronized (gameData) {
-            return abilityActivationService.effectiveGraveyardAbilities(gameData, card, ownerId);
+            return activationSources.graveyardAbilities(gameData, card, ownerId);
         }
     }
 

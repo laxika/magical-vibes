@@ -47,6 +47,18 @@ public non-sealed class ActivatedAbility implements Ability {
         return description != null && description.startsWith("Level up ");
     }
 
+    /**
+     * Whether this is a scavenge ability (CR 702.97a), including one granted by another card: its counters are as many
+     * as the power of the card exiled to pay for it, read as the ability is activated.
+     */
+    private boolean scavengeAbility;
+
+    /** Marks this ability as scavenge (CR 702.97a) and returns this ability. */
+    public ActivatedAbility withScavenge() {
+        this.scavengeAbility = true;
+        return this;
+    }
+
     /** Whether this is an unearth ability, including one granted by another card. */
     public boolean isUnearthAbility() {
         return description != null && description.startsWith("Unearth ");
@@ -406,6 +418,7 @@ public non-sealed class ActivatedAbility implements Ability {
         copy.exhaustAbility = this.exhaustAbility;
         copy.powerUpAbility = this.powerUpAbility;
         copy.outlastAbility = this.outlastAbility;
+        copy.scavengeAbility = this.scavengeAbility;
         copy.exilesSourceFromHand = this.exilesSourceFromHand;
         copy.discardSourceAsSpecialAction = this.discardSourceAsSpecialAction;
         copy.revealsSourceFromHand = this.revealsSourceFromHand;

@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.ability;
 
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.h.HauntedDead;
 import com.github.laxika.magicalvibes.cards.s.SalvationColossus;
 import com.github.laxika.magicalvibes.cards.s.SuppressionField;
 import com.github.laxika.magicalvibes.model.AbilityZones;
@@ -7,9 +9,22 @@ import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.model.StackEntryType;
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.amount.Fixed;
+import com.github.laxika.magicalvibes.model.condition.OpponentLostLifeThisTurn;
+import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
+import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.GainLifeEffect;
 import com.github.laxika.magicalvibes.model.effect.PayEnergyCost;
+import com.github.laxika.magicalvibes.model.effect.ReduceActivationCostEffect;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -67,6 +82,28 @@ class ActivationAcrossZonesTest extends BaseCardTest {
     private static Card onceEachTurnCard(AbilityZones zones) {
         return limitedCard(zones, ability -> ability.withMaxActivationsPerTurn(1),
                 "Activate only once each turn.");
+    }
+
+    /** A black creature card with only the graveyard ability {@code ability}. */
+    private static Card graveyardAbilityCard(String name, ActivatedAbility ability) {
+        Card card = new Card();
+        card.setName(name);
+        card.setType(CardType.CREATURE);
+        card.setManaCost("{1}");
+        card.setColor(CardColor.BLACK);
+        card.setPower(2);
+        card.setToughness(2);
+        card.addActivatedAbility(AbilityZones.GRAVEYARD, ability);
+        return card;
+    }
+
+    /** A sorcery card with no abilities. */
+    private static Card sorceryCard(String name) {
+        Card card = new Card();
+        card.setName(name);
+        card.setType(CardType.SORCERY);
+        card.setManaCost("{1}");
+        return card;
     }
 
     private int life() {
@@ -165,6 +202,119 @@ class ActivationAcrossZonesTest extends BaseCardTest {
 
             assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
             assertThat(gd.stack).isEmpty();
+        }
+
+        @Test
+        @DisplayName("An ability's own cost reduction lowers the generic mana it costs from a graveyard")
+        void ownCostReductionLowersGenericMana() {
+            harness.setGraveyard(player1, List.of(graveyardAbilityCard("Test Thrifty Revenant",
+                    new ActivatedAbility(false, "{3}{B}",
+                            List.of(new ReduceActivationCostEffect(new Fixed(2)), new DrawCardEffect()),
+                            "This ability costs {2} less to activate. {3}{B}: Draw a card."))));
+            harness.addMana(player1, ManaColor.BLACK, 1);
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+            harness.activateGraveyardAbility(player1, 0);
+
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+            assertThat(gd.stack).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("A one-card exile cost asks among the matching graveyard cards and exiles the one chosen")
+        void exileCostAsksAmongMatchingCards() {
+            Card source = graveyardAbilityCard("Test Professor", new ActivatedAbility(false, "{1}{B}",
+                    List.of(ExileCardsFromGraveyardCost.oneOf(CardType.INSTANT, CardType.SORCERY),
+                            new DrawCardEffect()),
+                    "{1}{B}, Exile an instant or sorcery card from your graveyard: Draw a card."));
+            Card first = sorceryCard("Test Rift");
+            Card second = sorceryCard("Test Rot");
+            harness.setGraveyard(player1, List.of(source, first, second));
+            harness.addMana(player1, ManaColor.BLACK, 2);
+
+            harness.activateGraveyardAbility(player1, 0);
+
+            PendingInteraction.ActivatedAbilityGraveyardExileCostChoice choice = gd.interaction.activeInteraction(
+                    PendingInteraction.ActivatedAbilityGraveyardExileCostChoice.class);
+            assertThat(choice.cards()).containsExactly(first, second);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);
+
+            harness.handleMultipleCardsChosen(player1, List.of(first.getId()));
+
+            assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(source, second);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+            assertThat(gd.stack).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("An ability that targets a spell puts the spell on the stack as its target")
+        void spellTargetRecordedOnStackEntry() {
+            harness.setGraveyard(player1, List.of(graveyardAbilityCard("Test Echo Revenant",
+                    new ActivatedAbility(false, "{U}",
+                            List.of(new ExileSelfFromGraveyardCost(), CopySpellOrAbilityEffect.target()),
+                            "{U}, Exile this card from your graveyard: Copy target spell."))));
+            Card spell = sorceryCard("Test Spell");
+            gd.stack.add(new StackEntry(StackEntryType.SORCERY_SPELL, spell, player2.getId(), spell.getName(),
+                    List.of()));
+            harness.addMana(player1, ManaColor.BLUE, 1);
+
+            harness.activateGraveyardAbility(player1, 0, spell.getId());
+
+            StackEntry abilityEntry = gd.stack.getLast();
+            assertThat(abilityEntry.getTargetId()).isEqualTo(spell.getId());
+            assertThat(abilityEntry.getTargetZone()).isEqualTo(Zone.STACK);
+        }
+
+        @Test
+        @DisplayName("Nothing is paid until every card a discard cost takes is chosen")
+        void discardCostPaidOnlyOnceEveryCardIsChosen() {
+            harness.setGraveyard(player1, List.of(new HauntedDead()));
+            Card first = new GrizzlyBears();
+            Card second = new GrizzlyBears();
+            harness.setHand(player1, List.of(first, second));
+            harness.addMana(player1, ManaColor.BLACK, 2);
+
+            harness.activateGraveyardAbility(player1, 0);
+            harness.handleCardChosen(player1, 0);
+
+            assertThat(gd.playerHands.get(player1.getId())).containsExactly(first, second);
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);
+            assertThat(gd.interaction.activeInteraction(PendingInteraction.DiscardCostChoice.class).validIndices())
+                    .containsExactly(1);
+
+            harness.handleCardChosen(player1, 1);
+
+            assertThat(gd.playerHands.get(player1.getId())).isEmpty();
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+            assertThat(gd.stack).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("A scavenge ability keeps its activation restrictions as its counters are fixed")
+        void scavengeKeepsItsRestrictions() {
+            harness.setGraveyard(player1, List.of(graveyardAbilityCard("Test Scavenger",
+                    Card.scavengeAbility("{1}").withActivationCondition(new OpponentLostLifeThisTurn(1),
+                            "Activate only if an opponent lost life this turn."))));
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+            Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+
+            assertThatThrownBy(() -> harness.activateGraveyardAbility(player1, 0, bears.getId()))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("opponent lost life");
+            assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(1);
+        }
+
+        @Test
+        @DisplayName("Scavenge puts counters equal to the exiled card's power on the target")
+        void scavengePutsCountersEqualToPower() {
+            harness.setGraveyard(player1, List.of(graveyardAbilityCard("Test Scavenger", Card.scavengeAbility("{1}"))));
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+            Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+
+            harness.activateGraveyardAbility(player1, 0, bears.getId());
+            harness.passBothPriorities();
+
+            assertThat(bears.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         }
 
         @Test

@@ -30,7 +30,7 @@ class GhoulsteedTest extends BaseCardTest {
 
         harness.activateGraveyardAbility(player1, 0);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         Permanent ghoulsteed = findPermanent(player1, "Ghoulsteed");
@@ -69,7 +69,7 @@ class GhoulsteedTest extends BaseCardTest {
 
         harness.activateGraveyardAbility(player1, 0);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
 
         harness.assertNotOnBattlefield(player1, "Ghoulsteed");
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -98,7 +98,7 @@ class GhoulsteedTest extends BaseCardTest {
 
         harness.activateGraveyardAbility(player1, 0);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Ghoulsteed").isTapped()).isTrue();

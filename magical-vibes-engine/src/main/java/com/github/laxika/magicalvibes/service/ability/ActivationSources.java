@@ -9,9 +9,14 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.effect.GrantEffectEffect;
 import com.github.laxika.magicalvibes.model.effect.LibraryNinjutsuEffect;
+import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -21,11 +26,18 @@ import java.util.UUID;
  * (CR 113.6), so an activation reads the card, its controller and its abilities the same way whatever zone it is
  * activated from. A source that is no longer where the request says is refused.
  *
- * <p>Sources resolved here: a spell on the stack (its {@link Zone#STACK} abilities) and a card in its owner's library
- * (its library ninjutsu). The other zones are activated through their own routes in {@link AbilityActivationService}.
+ * <p>Sources resolved here: a card in its owner's graveyard (its {@link Zone#GRAVEYARD} abilities and those granted to
+ * it), a spell on the stack (its {@link Zone#STACK} abilities) and a card in its owner's library (its library
+ * ninjutsu). The other zones are activated through their own routes in {@link AbilityActivationService}.
  */
 @Service
 public class ActivationSources {
+
+    private final GameQueryService gameQueryService;
+
+    public ActivationSources(@Lazy GameQueryService gameQueryService) {
+        this.gameQueryService = gameQueryService;
+    }
 
     /**
      * The object an activation is made from, found in the game.
@@ -51,6 +63,9 @@ public class ActivationSources {
 
         /** The ability at {@code abilityIndex} among {@link #abilities()}. */
         public ActivatedAbility ability(int abilityIndex) {
+            if (abilities.isEmpty() && zone() == Zone.GRAVEYARD) {
+                throw new IllegalStateException("Card has no graveyard activated ability");
+            }
             if (abilityIndex < 0 || abilityIndex >= abilities.size()) {
                 throw new IllegalStateException("Invalid ability index");
             }
@@ -66,6 +81,7 @@ public class ActivationSources {
      */
     public ResolvedSource resolve(GameData gameData, ActivationSource source) {
         return find(gameData, source).orElseThrow(() -> new IllegalStateException(switch (source) {
+            case ActivationSource.InGraveyard ignored -> "That card is no longer in the graveyard";
             case ActivationSource.OnStack ignored -> "That spell is no longer on the stack";
             case ActivationSource.InLibrary ignored -> "That card is no longer in the library";
             default -> "That card is no longer there";
@@ -79,11 +95,47 @@ public class ActivationSources {
      */
     public Optional<ResolvedSource> find(GameData gameData, ActivationSource source) {
         return switch (source) {
+            case ActivationSource.InGraveyard inGraveyard -> findGraveyardCard(gameData, inGraveyard);
             case ActivationSource.OnStack onStack -> findSpell(gameData, onStack);
             case ActivationSource.InLibrary inLibrary -> findLibraryCard(gameData, inLibrary);
             default -> throw new IllegalStateException(
                     "Abilities activated from " + source.zone() + " take their own route");
         };
+    }
+
+    private Optional<ResolvedSource> findGraveyardCard(GameData gameData, ActivationSource.InGraveyard source) {
+        return gameData.playerGraveyards.getOrDefault(source.ownerId(), List.of()).stream()
+                .filter(candidate -> candidate.getId().equals(source.cardId()))
+                .findFirst()
+                .map(card -> new ResolvedSource(source, card, null, null, source.ownerId(), source.ownerId(),
+                        ActivationUseKey.ofCard(gameData, card.getId(), Zone.GRAVEYARD),
+                        graveyardAbilities(gameData, card, source.ownerId())));
+    }
+
+    /**
+     * The activated abilities {@code card} has in {@code ownerId}'s graveyard, as the client lists them: its own
+     * graveyard abilities, then those static effects on the battlefield grant it (Varolz, the Scar-Striped's scavenge).
+     * A card in a graveyard while graveyard cards have lost all abilities, or one that lost all its abilities
+     * perpetually (Patriar's Humiliation), has none.
+     */
+    public List<ActivatedAbility> graveyardAbilities(GameData gameData, Card card, UUID ownerId) {
+        if (gameQueryService.graveyardCardsHaveLostAllAbilities(gameData)
+                || perpetuallyLostAllAbilities(gameData, card)) {
+            return List.of();
+        }
+        List<ActivatedAbility> abilities = new ArrayList<>(card.getActivatedAbilities(Zone.GRAVEYARD));
+        abilities.addAll(gameQueryService.computeGrantedGraveyardAbilitiesForOwnedCard(gameData, ownerId, card));
+        return abilities;
+    }
+
+    /**
+     * Whether the card lost all its abilities perpetually (Patriar's Humiliation). The loss is recorded against the card
+     * identity, so it still holds when the card is in a graveyard.
+     */
+    private static boolean perpetuallyLostAllAbilities(GameData gameData, Card card) {
+        return gameData.perpetualCardBattlefieldEffectGrants.getOrDefault(card.getId(), List.of()).stream()
+                .anyMatch(effect -> effect instanceof GrantEffectEffect grant
+                        && grant.effect() instanceof LosesAllAbilitiesEffect loss && loss.losesEveryAbility());
     }
 
     private static Optional<ResolvedSource> findSpell(GameData gameData, ActivationSource.OnStack source) {

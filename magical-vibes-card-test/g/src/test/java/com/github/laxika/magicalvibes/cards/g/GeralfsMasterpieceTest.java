@@ -43,8 +43,8 @@ class GeralfsMasterpieceTest extends BaseCardTest {
 
         harness.activateGraveyardAbility(player1, 0);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
+        harness.handleCardChosen(player1, 2);
         harness.passBothPriorities();
 
         Permanent masterpiece = findPermanent(player1, "Geralf's Masterpiece");
@@ -102,8 +102,8 @@ class GeralfsMasterpieceTest extends BaseCardTest {
 
         harness.activateGraveyardAbility(player1, 0);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
+        harness.handleCardChosen(player1, 2);
 
         harness.assertNotOnBattlefield(player1, "Geralf's Masterpiece");
         assertThat(gd.playerHands.get(player1.getId())).hasSize(1);
@@ -133,8 +133,8 @@ class GeralfsMasterpieceTest extends BaseCardTest {
 
         harness.activateGraveyardAbility(player1, 0);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
+        harness.handleCardChosen(player1, 2);
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Geralf's Masterpiece").isTapped()).isTrue();

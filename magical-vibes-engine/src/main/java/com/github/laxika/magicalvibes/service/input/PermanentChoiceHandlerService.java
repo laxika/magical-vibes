@@ -103,6 +103,8 @@ public class PermanentChoiceHandlerService {
     private final org.springframework.beans.factory.ObjectProvider<MultiPermanentChoiceHandlerService>
             multiPermanentChoiceHandlerServiceProvider;
     private final org.springframework.beans.factory.ObjectProvider<ChoiceHandlerService> choiceHandlerServiceProvider;
+    private final org.springframework.beans.factory.ObjectProvider<
+            com.github.laxika.magicalvibes.service.ability.AbilityActivationPipeline> abilityActivationPipelineProvider;
     private final org.springframework.beans.factory.ObjectProvider<MayAbilityHandlerService>
             mayAbilityHandlerServiceProvider;
     private final org.springframework.beans.factory.ObjectProvider<
@@ -257,9 +259,9 @@ public class PermanentChoiceHandlerService {
             case GameData.ActivationCostReplay activationReplay -> payAgainAfterDeathReplacements(gameData,
                     () -> activatedAbilityExecutionServiceProvider.getObject()
                             .completeActivationAfterCostSacrificeAnswers(gameData, activationReplay));
-            case GameData.GraveyardAbilityCostReplay graveyardReplay -> payAgainAfterDeathReplacements(gameData,
-                    () -> abilityActivationService.completeGraveyardAbilityAfterCostSacrificeAnswers(
-                            gameData, graveyardReplay));
+            case GameData.ActivationReplay activationReplay -> payAgainAfterDeathReplacements(gameData,
+                    () -> abilityActivationPipelineProvider.getObject().activate(
+                            gameData, activationReplay.player(), activationReplay.request()));
             case GameData.HandAbilityCostReplay handReplay -> payAgainAfterDeathReplacements(gameData,
                     () -> abilityActivationService.completeHandAbilityAfterCostSacrificeAnswers(gameData, handReplay));
             case GameData.SpellCastReplay castReplay -> payAgainAfterDeathReplacements(gameData,
@@ -489,8 +491,8 @@ public class PermanentChoiceHandlerService {
             abilityActivationService.handleOpponentChosenTarget(gameData, player, permanentId, opponentTarget);
         } else if (context instanceof PermanentChoiceContext.ActivatedAbilitySoleOpponentTarget opponentTarget) {
             abilityActivationService.handleSoleOpponentChosenTarget(gameData, player, permanentId, opponentTarget);
-        } else if (context instanceof PermanentChoiceContext.GraveyardAbilityCostChoice graveyardCostChoice) {
-            battlefieldHandler.handleGraveyardAbilityCostChoice(gameData, player, permanentId, graveyardCostChoice);
+        } else if (context instanceof PermanentChoiceContext.PendingActivationCostChoice) {
+            abilityActivationPipelineProvider.getObject().answerPermanentCost(gameData, player, permanentId);
         } else if (context instanceof PermanentChoiceContext.HandAbilityCostChoice handCostChoice) {
             battlefieldHandler.handleHandAbilityCostChoice(gameData, player, permanentId, handCostChoice);
         } else if (context instanceof PermanentChoiceContext.ConniveOrderChoice conniveOrder) {

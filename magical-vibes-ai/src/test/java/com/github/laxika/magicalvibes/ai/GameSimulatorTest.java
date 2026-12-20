@@ -1559,20 +1559,19 @@ class GameSimulatorTest {
 
         assertThat(copy.pendingDepartureBatch).isNull();
         assertThat(copy.pendingDeathReplacementChoiceReplay).isNull();
-        assertThat(copy.pendingActivationCostSacrificeIds).isEmpty();
         assertThat(copy.playerDecks.get(player1.getId()).getFirst().getId()).isEqualTo(zombieCardId);
         assertThat(copy.stack).singleElement()
                 .satisfies(entry -> assertThat(entry.getCard().getId()).isEqualTo(tymaret.getId()));
 
         assertThat(gd.pendingDepartureBatch.awaitingAnswerIds()).containsExactly(zombie.getId());
-        assertThat(gd.pendingActivationCostSacrificeIds).containsExactly(zombie.getId());
+        assertThat(gd.pendingDeathReplacementChoiceReplay).isNotNull();
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(zombie);
         assertThat(gd.stack).isEmpty();
 
         harness.handleListChoice(player1, "Kalitas, Traitor of Ghet");
 
         assertThat(gd.pendingDepartureBatch).isNull();
-        assertThat(gd.pendingActivationCostSacrificeIds).isEmpty();
+        assertThat(gd.pendingDeathReplacementChoiceReplay).isNull();
         assertThat(gd.findExiledCard(zombieCardId)).isNotNull();
         assertThat(gd.stack).hasSize(1);
     }

@@ -1,20 +1,14 @@
 package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
-import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
-import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.GreatestManaValueAmongControlled;
 import com.github.laxika.magicalvibes.model.effect.AnimatePermanentsEffect;
 import com.github.laxika.magicalvibes.model.effect.CrewCost;
-import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
-import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.SetPowerToughnessToAmountEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsCreaturePredicate;
-import com.github.laxika.magicalvibes.model.filter.TargetFilters;
 
 import java.util.List;
 
@@ -33,18 +27,6 @@ public class DodgyJalopy extends Card {
                 List.of(new CrewCost(3), AnimatePermanentsEffect.crew()),
                 "Crew 3"));
 
-        addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(
-                false,
-                "{2}{G}",
-                List.of(
-                        new ExileSelfFromGraveyardCost(),
-                        new PutCountersEffect(
-                                CounterType.PLUS_ONE_PLUS_ONE, greatestCreatureManaValue)),
-                "Scavenge {2}{G} ({2}{G}, Exile this card from your graveyard: Put a number of +1/+1 "
-                        + "counters equal to this card's power on target creature. Scavenge only as a sorcery.)",
-                TargetFilters.creature(),
-                null,
-                null,
-                ActivationTimingRestriction.SORCERY_SPEED));
+        addScavenge("{2}{G}");
     }
 }

@@ -29,16 +29,13 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.TurnStep;
-import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.amount.FixedIfTargetMatches;
 import com.github.laxika.magicalvibes.model.effect.ActivatedAbilitiesOfChosenNameCantBeActivatedEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardManaEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardRandomCardCost;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
-import com.github.laxika.magicalvibes.model.effect.CopySpellOrAbilityEffect;
 import com.github.laxika.magicalvibes.model.effect.CraftMaterialCost;
-import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.ExileSourceEquipmentCost;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -644,29 +641,6 @@ class AbilityActivationServiceTest {
                     org.mockito.ArgumentMatchers.anyList(), org.mockito.ArgumentMatchers.anyList(),
                     org.mockito.ArgumentMatchers.<Card>isNull(), org.mockito.ArgumentMatchers.<Card>isNull(),
                     org.mockito.ArgumentMatchers.anyList());
-        }
-
-        @Test
-        @DisplayName("Graveyard activation cost modifier lowers the generic mana requirement")
-        void graveyardActivationCostReductionLowersManaRequirement() {
-            Card card = createGenericArtifact("Graveyard Cost Reducer");
-            card.addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(
-                    false,
-                    "{3}{B}",
-                    List.of(new ReduceActivationCostEffect(new Fixed(2)), new DrawCardEffect()),
-                    "{3}{B}: Draw a card."
-            ));
-            gameData.playerGraveyards.get(player1Id).add(card);
-            gameData.playerManaPools.get(player1Id).add(ManaColor.BLACK, 1);
-            gameData.playerManaPools.get(player1Id).add(ManaColor.COLORLESS, 1);
-
-            when(gameQueryService.canPlayersActivateGraveyardAbilities(gameData)).thenReturn(true);
-            when(amountEvaluationService.evaluate(eq(gameData), any(), any())).thenReturn(2);
-
-            service.activateGraveyardAbility(gameData, player1, 0, null);
-
-            assertThat(gameData.playerManaPools.get(player1Id).getTotal()).isZero();
-            assertThat(gameData.stack).hasSize(1);
         }
 
         @Test
@@ -1524,50 +1498,6 @@ class AbilityActivationServiceTest {
         }
     }
 
-    @Test
-    @DisplayName("Graveyard ability: a one-card instant-or-sorcery exile cost asks among the matching cards, then resumes")
-    void graveyardAbilityOneCardExileCostPromptsAndResumes() {
-        Card source = createCard("Test Professor", CardType.CREATURE);
-        source.addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(
-                false,
-                "{1}{B}",
-                List.of(ExileCardsFromGraveyardCost.oneOf(CardType.INSTANT, CardType.SORCERY), new DrawCardEffect()),
-                "Exile an instant or sorcery card: Draw a card."
-        ));
-        Card instant = createCard("Test Shock", CardType.INSTANT);
-        Card sorcery = createCard("Test Rift", CardType.SORCERY);
-        gameData.playerGraveyards.get(player1Id).add(source);
-        gameData.playerGraveyards.get(player1Id).add(instant);
-        gameData.playerGraveyards.get(player1Id).add(sorcery);
-        gameData.playerManaPools.get(player1Id).add(ManaColor.BLACK, 1);
-        gameData.playerManaPools.get(player1Id).add(ManaColor.COLORLESS, 1);
-
-        when(gameQueryService.canPlayersActivateGraveyardAbilities(gameData)).thenReturn(true);
-        when(gameQueryService.computeGrantedGraveyardAbilitiesForOwnedCard(gameData, player1Id, source))
-                .thenReturn(List.of());
-        when(predicateEvaluationService.matchesCardPredicate(any(), any(), any(), eq(gameData), eq(player1Id)))
-                .thenAnswer(invocation -> invocation.getArgument(0) != source);
-
-        org.mockito.Mockito.doAnswer(invocation -> {
-            gameData.interaction.beginInteraction(invocation.getArgument(1));
-            return null;
-        }).when(interactionHandlerRegistry).begin(eq(gameData), any(PendingInteraction.class));
-        service.activateGraveyardAbility(gameData, player1, 0, null);
-
-        PendingInteraction.ActivatedAbilityGraveyardExileCostChoice choice = gameData.interaction.activeInteraction(
-                PendingInteraction.ActivatedAbilityGraveyardExileCostChoice.class);
-        assertThat(choice).isNotNull();
-        assertThat(choice.cards()).containsExactly(instant, sorcery);
-        assertThat(choice.minimumCards()).isEqualTo(1);
-        assertThat(choice.maximumCards()).isEqualTo(1);
-
-        service.handleActivatedAbilityGraveyardExileCostChosen(gameData, player1, choice, List.of(instant.getId()));
-
-        assertThat(gameData.playerGraveyards.get(player1Id)).containsExactly(source, sorcery);
-        assertThat(gameData.playerManaPools.get(player1Id).getTotal()).isZero();
-        assertThat(gameData.stack).hasSize(1);
-    }
-
     private Card createCard(String name, CardType type) {
         Card card = new Card();
         card.setName(name);
@@ -1771,41 +1701,6 @@ class AbilityActivationServiceTest {
             service.activateAbility(gameData, player1, 0, null, null, null, null);
 
             assertThat(gameData.activatedAbilityUsesThisGame.get(perm.getId()).get(0)).isEqualTo(1);
-        }
-    }
-
-    @Nested
-    @DisplayName("activateGraveyardAbility")
-    class ActivateGraveyardAbility {
-
-        @Test
-        @DisplayName("Validates and records a graveyard ability's stack-spell target")
-        void validatesAndRecordsStackSpellTarget() {
-            Card source = new Card();
-            source.setName("Graveyard Copier");
-            source.addActivatedAbility(AbilityZones.GRAVEYARD, new ActivatedAbility(
-                    false,
-                    "{U}",
-                    List.of(new ExileSelfFromGraveyardCost(), CopySpellOrAbilityEffect.target()),
-                    "{U}, Exile this card: Copy target spell."));
-            gameData.playerGraveyards.get(player1Id).add(source);
-
-            Card target = new Card();
-            target.setName("Target Spell");
-            target.setType(CardType.SORCERY);
-            StackEntry targetEntry = new StackEntry(
-                    StackEntryType.SORCERY_SPELL, target, player1Id, target.getName(), List.of());
-            gameData.stack.add(targetEntry);
-            gameData.playerManaPools.get(player1Id).add(ManaColor.BLUE, 1);
-            when(gameQueryService.canPlayersActivateGraveyardAbilities(gameData)).thenReturn(true);
-
-            service.activateGraveyardAbility(gameData, player1, 0, null, null, target.getId(), null);
-
-            verify(targetLegalityService).validateSpellTargetOnStack(
-                    gameData, target.getId(), null, player1Id);
-            StackEntry abilityEntry = gameData.stack.getLast();
-            assertThat(abilityEntry.getTargetId()).isEqualTo(target.getId());
-            assertThat(abilityEntry.getTargetZone()).isEqualTo(Zone.STACK);
         }
     }
 

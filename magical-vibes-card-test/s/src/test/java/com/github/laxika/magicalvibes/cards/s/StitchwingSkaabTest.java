@@ -31,7 +31,7 @@ class StitchwingSkaabTest extends BaseCardTest {
 
         harness.activateGraveyardAbility(player1, 0);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         Permanent skaab = findPermanent(player1, "Stitchwing Skaab");
@@ -74,7 +74,7 @@ class StitchwingSkaabTest extends BaseCardTest {
 
         harness.activateGraveyardAbility(player1, 0);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         harness.assertNotOnBattlefield(player1, "Stitchwing Skaab");
@@ -102,10 +102,10 @@ class StitchwingSkaabTest extends BaseCardTest {
 
         harness.activateGraveyardAbility(player1, 0);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.activateGraveyardAbility(player1, 0);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Stitchwing Skaab");

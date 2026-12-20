@@ -238,6 +238,25 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy keeps the activation stopped for a cost choice, and clearing it in the copy keeps the original's")
+    void deepCopyKeepsPendingActivation() {
+        var request = com.github.laxika.magicalvibes.model.ActivationRequest.from(
+                new com.github.laxika.magicalvibes.model.ActivationSource.InGraveyard(player1.getId(), UUID.randomUUID()))
+                .pay(com.github.laxika.magicalvibes.model.CostPayment.handCard(
+                        com.github.laxika.magicalvibes.model.CostKey.ability(0), 0))
+                .build();
+        var pending = new com.github.laxika.magicalvibes.model.PendingActivation(player1.getId(), request,
+                com.github.laxika.magicalvibes.model.CostKey.ability(0));
+        gd.pendingActivation = pending;
+
+        GameData copy = gd.simulationCopy();
+        copy.pendingActivation = null;
+
+        assertThat(gd.simulationCopy().pendingActivation).isEqualTo(pending);
+        assertThat(gd.pendingActivation).isEqualTo(pending);
+    }
+
+    @Test
     @DisplayName("Deep copy keeps the cards waiting to be arranged in a graveyard, independently")
     void deepCopyKeepsSimultaneousGraveyardArrivals() {
         var arrival = new com.github.laxika.magicalvibes.model.SimultaneousGraveyardArrival(

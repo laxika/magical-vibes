@@ -1,14 +1,21 @@
 package com.github.laxika.magicalvibes.service.ability;
 
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
+import com.github.laxika.magicalvibes.model.ActivationRequest;
 import com.github.laxika.magicalvibes.model.ActivationSource;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StackEntryType;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.CostEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
+import com.github.laxika.magicalvibes.model.effect.ExileSelfFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.effect.ReturnTargetCardsFromGraveyardToHandEffect;
+import com.github.laxika.magicalvibes.model.effect.TargetPredicate;
+import com.github.laxika.magicalvibes.model.effect.TargetedGraveyardCardsEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 
 import java.util.ArrayList;
@@ -34,13 +41,19 @@ final class AbilityStackEntryFactory {
     }
 
     /**
-     * The stack entry of {@code ability} of the resolved {@code source}, activated by {@code controllerId}, resolving
-     * {@code effects}. An ability of a spell targets that spell (the spell is the object its effects change).
+     * The stack entry of {@code ability} of the resolved {@code source}, activated by {@code controllerId} as
+     * {@code request} asks with the X {@code xValue}, resolving {@code effects}. An ability of a spell targets that
+     * spell (the spell is the object its effects change). An ability of a card in a graveyard keeps that card's stay
+     * there, for its effects to find it (CR 400.7), and its targets as announced: a group of permanents or players, the
+     * cards in graveyards it targets, a spell, or one permanent or player.
      */
     static StackEntry create(GameData gameData, ActivationSources.ResolvedSource source, UUID controllerId,
-                             ActivatedAbility ability, List<CardEffect> effects) {
+                             ActivatedAbility ability, List<CardEffect> effects, ActivationRequest request,
+                             int xValue) {
         Card card = source.card();
         StackEntry entry = switch (source.source()) {
+            case ActivationSource.InGraveyard ignored ->
+                    graveyardEntry(gameData, card, controllerId, ability, effects, request, xValue);
             case ActivationSource.OnStack ignored -> {
                 StackEntry abilityEntry = entry(card, controllerId, card.getName() + "'s ability", effects,
                         card.getId(), Zone.STACK);
@@ -56,6 +69,67 @@ final class AbilityStackEntryFactory {
         };
         entry.setSourceZone(source.zone());
         return entry;
+    }
+
+    private static StackEntry graveyardEntry(GameData gameData, Card card, UUID controllerId,
+                                             ActivatedAbility ability, List<CardEffect> effects,
+                                             ActivationRequest request, int xValue) {
+        String description = card.getName() + "'s ability";
+        List<CardEffect> entryEffects = new ArrayList<>(effects);
+        boolean targetGroup = announcesTargetGroup(ability);
+        List<UUID> graveyardTargetIds = targetGroup || request.targetZone() != Zone.GRAVEYARD
+                ? List.of() : request.targetIds();
+        StackEntry entry;
+        if (targetGroup) {
+            entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, card, controllerId, description, entryEffects,
+                    xValue, request.targetId(), null, Map.of(), null, List.of(), new ArrayList<>(request.targetIds()));
+        } else if (!graveyardTargetIds.isEmpty()) {
+            // Graveyard-card targets fizzle one by one, as the graveyard handlers find them (CR 608.2b).
+            entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, card, controllerId, description, entryEffects,
+                    xValue, request.targetId(), null, Map.of(), Zone.GRAVEYARD, new ArrayList<>(graveyardTargetIds),
+                    List.of());
+            for (UUID targetId : graveyardTargetIds) {
+                entry.getMixedZoneTargetGraveyardVersions().put(targetId, gameData.graveyardEntryVersion(targetId));
+            }
+        } else if (ability.targetsSpellOnStack(null)) {
+            entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, card, controllerId, description, entryEffects,
+                    xValue, request.targetId(), null, Map.of(), Zone.STACK, List.of(), List.of());
+        } else {
+            entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, card, controllerId, description, entryEffects,
+                    xValue, request.targetId(), Map.of());
+        }
+        entry.setTriggeringCardId(card.getId());
+        entry.setTriggeringCardGraveyardEntryVersion(gameData.graveyardEntryVersion(card.getId()));
+        entry.setSourceGraveyardEntryVersion(gameData.graveyardEntryVersion(card.getId()));
+        if (ability.getEffects().stream().anyMatch(ExileSelfFromGraveyardCost.class::isInstance)
+                && gameData.findExiledCard(card.getId()) != null) {
+            // "Shuffle it into its owner's library" finds the card its cost exiled, in that stay (CR 400.7j).
+            entry.setSourceExileEntryVersion(gameData.exileEntryVersionsOf(List.of(card.getId())).get(card.getId()));
+        }
+        entry.setTargetFilter(ability.getTargetFilter());
+        if (targetGroup) {
+            configureTargets(entry, ability, request.targetIds());
+        }
+        return entry;
+    }
+
+    /**
+     * Whether {@code ability}, activated from a graveyard, announces a group of permanents or players as its targets
+     * (Soul of Shandalar) rather than cards in graveyards or a single target: its targets are then the request's
+     * {@link ActivationRequest#targetIds()}, as a permanent's would be.
+     */
+    static boolean announcesTargetGroup(ActivatedAbility ability) {
+        return !targetsGraveyardCards(ability)
+                && (ability.isMultiTarget() || ability.isXScaledTargets() || ability.getMaxTargets() > 1);
+    }
+
+    private static boolean targetsGraveyardCards(ActivatedAbility ability) {
+        return EffectResolution.targetGraveyardCards(ability.getEffects()) != null
+                || ability.getEffects().stream().anyMatch(effect ->
+                effect instanceof TargetedGraveyardCardsEffect targetCards && !targetCards.targetPlayer()
+                        || effect instanceof ReturnTargetCardsFromGraveyardToHandEffect
+                        || effect instanceof ExileCardsFromGraveyardEffect
+                        || effect.targetSpec().admits(TargetPredicate.Kind.GRAVEYARD_CARD));
     }
 
     private static StackEntry entry(Card card, UUID controllerId, String description, List<CardEffect> effects,

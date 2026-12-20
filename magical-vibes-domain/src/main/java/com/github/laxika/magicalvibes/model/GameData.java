@@ -1121,8 +1121,11 @@ public class GameData {
     public final ForgottenLoreState forgottenLore = new ForgottenLoreState();
 
     public PendingAbilityActivation pendingAbilityActivation;
-    /** A graveyard-activated ability suspended on its "Discard a card" cost choice (Eternalize). */
-    public PendingGraveyardAbilityActivation pendingGraveyardAbilityActivation;
+    /**
+     * An activation from a zone other than the battlefield stopped to ask its player which objects pay one of its
+     * costs (a card in a graveyard: Haunted Dead's discards, Salvage Titan's exiled cards); {@code null} when none is.
+     */
+    public PendingActivation pendingActivation;
     /** Players whose draw redirect (Plagiarize) has already been applied to the draw being resolved (CR 614.5). */
     public final Set<UUID> drawRedirectsAppliedToCurrentDraw = ConcurrentHashMap.newKeySet();
     /**
@@ -2198,7 +2201,7 @@ public class GameData {
     public sealed interface DeathReplacementChoiceReplay
             permits PermanentChoiceReplay, MultiPermanentChoiceReplay, MayAnswerReplay, ListChoiceReplay,
                     ActivationCostReplay, SpellCastReplay, TurnFaceUpReplay,
-                    GraveyardAbilityCostReplay, HandAbilityCostReplay, InteractionAnswerReplay,
+                    ActivationReplay, HandAbilityCostReplay, InteractionAnswerReplay,
                     HandAbilityActivationReplay, AttackDeclarationReplay, BlockDeclarationReplay,
                     ActivationRequestReplay, ManaAbilityLifeCostReplay, MayPaymentReplay,
                     PlotReplay {
@@ -2552,13 +2555,12 @@ public class GameData {
     }
 
     /**
-     * A graveyard card's activated ability stopped right before it sacrifices the permanents chosen for its costs, so
-     * that one of them could have its death replacement chosen first (CR 616.1, CR 601.2h): the arguments to complete
-     * the activation with once every answer is in. The chosen permanents stay in
-     * {@link #pendingActivationCostSacrificeIds}.
+     * An activation made through the activation pipeline stopped before it paid anything, so that the permanents its
+     * costs sacrifice, or the Lich's Duel Mastery its life payment would sacrifice instead, could have their death
+     * replacements chosen first (CR 616.1, CR 601.2h via 602.2b): the request, naming every object its costs take, to
+     * activate again once every answer is in.
      */
-    public record GraveyardAbilityCostReplay(Player player, Card card, ActivatedAbility ability, int xValue,
-                                             UUID targetId, java.util.List<UUID> graveyardTargetIds)
+    public record ActivationReplay(Player player, ActivationRequest request)
             implements DeathReplacementChoiceReplay {
     }
 
@@ -10178,7 +10180,7 @@ public class GameData {
         copy.forgottenLore.pendingChosenCardId = this.forgottenLore.pendingChosenCardId;
         copy.forgottenLore.chosenMode = this.forgottenLore.chosenMode;
         copy.pendingAbilityActivation = this.pendingAbilityActivation; // immutable record
-        copy.pendingGraveyardAbilityActivation = this.pendingGraveyardAbilityActivation; // immutable record
+        copy.pendingActivation = this.pendingActivation; // immutable record
         copy.endTurnRequested = this.endTurnRequested;
         copy.restartTurnRequested = this.restartTurnRequested;
         copy.endStepsThisTurn = this.endStepsThisTurn;

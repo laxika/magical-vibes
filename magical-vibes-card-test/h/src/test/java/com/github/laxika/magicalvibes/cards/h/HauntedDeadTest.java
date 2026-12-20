@@ -53,7 +53,7 @@ class HauntedDeadTest extends BaseCardTest {
 
         harness.activateGraveyardAbility(player1, 0);
         harness.handleCardChosen(player1, 0); // first discard
-        harness.handleCardChosen(player1, 0); // second discard
+        harness.handleCardChosen(player1, 1); // second discard
         harness.passBothPriorities(); // resolve return
         harness.passBothPriorities(); // resolve ETB Spirit token
 
@@ -100,7 +100,7 @@ class HauntedDeadTest extends BaseCardTest {
 
         harness.activateGraveyardAbility(player1, 0);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId()))
@@ -130,7 +130,7 @@ class HauntedDeadTest extends BaseCardTest {
 
         harness.activateGraveyardAbility(player1, 0);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.withAutoStop(TurnStep.END_STEP, () -> {
             harness.passBothPriorities();
             harness.passBothPriorities();
@@ -158,7 +158,7 @@ class HauntedDeadTest extends BaseCardTest {
 
         harness.activateGraveyardAbility(player1, 0);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         harness.setGraveyard(player1, List.of(otherCopy, firstDiscard, secondDiscard));
         harness.setExile(player1, List.of(source));
         harness.passBothPriorities();

@@ -635,10 +635,6 @@ public class PermanentChoiceBattlefieldHandlerService {
         abilityActivationService.completeActivatedAbilityCostChoice(gameData, player, costChoice, permanentId);
     }
 
-    public void handleGraveyardAbilityCostChoice(GameData gameData, Player player, UUID permanentId, PermanentChoiceContext.GraveyardAbilityCostChoice graveyardCostChoice) {
-        abilityActivationService.completeGraveyardAbilityCostChoice(gameData, player, graveyardCostChoice, permanentId);
-    }
-
     public void handleHandAbilityCostChoice(GameData gameData, Player player, UUID permanentId,
                                              PermanentChoiceContext.HandAbilityCostChoice handCostChoice) {
         abilityActivationService.completeHandAbilityCostChoice(gameData, player, handCostChoice, permanentId);

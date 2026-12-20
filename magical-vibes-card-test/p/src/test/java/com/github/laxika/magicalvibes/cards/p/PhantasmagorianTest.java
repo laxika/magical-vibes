@@ -76,7 +76,7 @@ class PhantasmagorianTest extends BaseCardTest {
 
         harness.activateGraveyardAbility(player1, 0);
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.DiscardCostChoice.class);
-        discardThreeCards(player1);
+        discardThreeCardsForGraveyardAbility(player1);
         harness.passBothPriorities();
 
         harness.assertInHand(player1, "Phantasmagorian");
@@ -143,7 +143,7 @@ class PhantasmagorianTest extends BaseCardTest {
         harness.setHand(player1, threeGossamerPhantasms());
 
         harness.activateGraveyardAbility(player1, 0);
-        discardThreeCards(player1);
+        discardThreeCardsForGraveyardAbility(player1);
 
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         assertThat(gd.playerGraveyards.get(player1.getId())).contains(source, other).hasSize(5);
@@ -166,15 +166,15 @@ class PhantasmagorianTest extends BaseCardTest {
         harness.setHand(player1, hand);
 
         harness.activateGraveyardAbility(player1, 0);
-        discardThreeCards(player1);
+        discardThreeCardsForGraveyardAbility(player1);
         harness.activateGraveyardAbility(player1, 0);
-        discardThreeCards(player1);
+        discardThreeCardsForGraveyardAbility(player1);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).contains(source).hasSize(3);
 
         harness.activateGraveyardAbility(player1, 0);
-        discardThreeCards(player1);
+        discardThreeCardsForGraveyardAbility(player1);
         harness.passBothPriorities();
         harness.passBothPriorities();
 
@@ -186,6 +186,13 @@ class PhantasmagorianTest extends BaseCardTest {
         harness.setHand(player2, opponentCards);
         harness.castFromHand(caster, new Phantasmagorian(), "{5}{B}{B}");
         harness.setHand(caster, casterCards);
+    }
+
+    /** Chooses the first three cards in hand, one at a time, for the graveyard ability's discard cost. */
+    private void discardThreeCardsForGraveyardAbility(Player player) {
+        harness.handleCardChosen(player, 0);
+        harness.handleCardChosen(player, 1);
+        harness.handleCardChosen(player, 2);
     }
 
     private void discardThreeCards(Player player) {

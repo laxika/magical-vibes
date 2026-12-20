@@ -221,7 +221,7 @@ class TheGitrogMonsterTest extends BaseCardTest {
 
         harness.activateGraveyardAbility(player1, 0);
         harness.handleCardChosen(player1, 0);
-        harness.handleCardChosen(player1, 0);
+        harness.handleCardChosen(player1, 1);
         resolveAllTriggers();
 
         harness.assertOnBattlefield(player1, "Haunted Dead");

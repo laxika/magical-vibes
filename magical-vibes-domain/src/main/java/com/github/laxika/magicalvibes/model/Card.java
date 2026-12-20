@@ -2710,6 +2710,7 @@ public class Card {
                 "Scavenge " + cost + " (" + cost + ", Exile this card from your graveyard: Put a number of "
                         + "+1/+1 counters equal to this card's power on target creature. Scavenge only as a sorcery.)",
                 TargetFilters.creature(), null, null, ActivationTimingRestriction.SORCERY_SPEED)
+                .withScavenge()
                 .withZones(AbilityZones.GRAVEYARD);
     }
 

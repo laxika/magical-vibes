@@ -1594,21 +1594,11 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
                                       UUID sourcePermanentId, String chapterName, StackEntry triggerRecord)
             implements PermanentChoiceContext {}
 
-    record GraveyardAbilityCostChoice(UUID activatingPlayerId,
-                                      Card graveyardCard,
-                                      int graveyardCardIndex,
-                                      Integer abilityIndex,
-                                      CardEffect costEffect,
-                                      int remaining,
-                                      List<UUID> chosenSoFar) implements PermanentChoiceContext {
-
-        /** Permanents already paid toward this cost, for sequential multi-slot costs
-         *  (e.g. "Sacrifice a Swamp and a Forest"). Empty for count-only costs. */
-        public GraveyardAbilityCostChoice(UUID activatingPlayerId, Card graveyardCard, int graveyardCardIndex,
-                                          Integer abilityIndex, CardEffect costEffect, int remaining) {
-            this(activatingPlayerId, graveyardCard, graveyardCardIndex, abilityIndex, costEffect, remaining, List.of());
-        }
-    }
+    /**
+     * A permanent chosen to pay a cost of the activation {@code GameData.pendingActivation} holds, which asks about
+     * that cost; the activation is made again with the permanent added to the cost's payment.
+     */
+    record PendingActivationCostChoice(UUID activatingPlayerId) implements PermanentChoiceContext {}
 
     record HandAbilityCostChoice(UUID activatingPlayerId,
                                  Card handCard,
