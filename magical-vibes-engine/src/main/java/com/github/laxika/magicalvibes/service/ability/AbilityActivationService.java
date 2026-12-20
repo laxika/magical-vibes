@@ -53,7 +53,6 @@ import com.github.laxika.magicalvibes.model.VirtualManaPool;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.ActivationUseKey;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
-import com.github.laxika.magicalvibes.model.effect.ActivatedAbilitiesOfChosenNameCantBeActivatedEffect;
 import com.github.laxika.magicalvibes.model.effect.ActivatedAbilitiesOfMatchingPermanentsCantBeActivatedEffect;
 import com.github.laxika.magicalvibes.model.effect.ActivationCostModifierEffect;
 import com.github.laxika.magicalvibes.model.effect.AwardAnyColorManaEffect;
@@ -106,7 +105,6 @@ import com.github.laxika.magicalvibes.model.filter.StackEntryManaValueEqualsXPre
 import com.github.laxika.magicalvibes.model.filter.StackEntryPredicateTargetFilter;
 import com.github.laxika.magicalvibes.model.effect.HandRevealCost;
 import com.github.laxika.magicalvibes.model.effect.ImprintedCardXCostEffect;
-import com.github.laxika.magicalvibes.model.effect.LibraryNinjutsuEffect;
 import com.github.laxika.magicalvibes.model.effect.LosesAllAbilitiesEffect;
 import com.github.laxika.magicalvibes.model.effect.ManaProducingEffect;
 import com.github.laxika.magicalvibes.model.effect.MayPayLifeForColorlessManaEffect;
@@ -164,7 +162,6 @@ import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsUnblockedAttackingPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
-import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.replacement.LandManaEvent;
 import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.model.rules.EntryHistory;
@@ -325,6 +322,8 @@ public class AbilityActivationService {
     /** Counts activations against restrictions on an ability's use, in every zone (CR 602.5b). */
     private final ActivationUseLedger activationUseLedger;
 
+    private final ActivationLegality activationLegality;
+
     /** The mana types a land's basic land types make it produce before any replacement applies. */
     private static Set<ManaColor> baseLandManaColors(List<ManaColor> overriddenManaColors,
                                                      Set<ManaColor> intrinsicBasicLandManaColors) {
@@ -395,7 +394,7 @@ public class AbilityActivationService {
         Set<ManaColor> intrinsicBasicLandManaColors = gameQueryService.intrinsicBasicLandManaColors(gameData, permanent);
 
         // Tapping for mana is a {T} mana ability, so a chosen-name lock (Phyrexian Revoker) applies here too.
-        validateNotBlockedByNameLock(gameData, permanent, true);
+        activationLegality.validateNotBlockedByNameLock(gameData, permanent, true);
         if (overriddenManaColors.isEmpty() && intrinsicBasicLandManaColors.isEmpty()) {
             int abilityIndex = tapManaAbilityIndex(gameData, permanent);
             if (abilityIndex < 0) {
@@ -414,7 +413,7 @@ public class AbilityActivationService {
                     .ref(FaceDownVisibility.ref(gameData, permanent)).text(" can't be activated").build());
         }
         validateNotBlockedByStaticAbilityLock(gameData, permanent, true);
-        validateNotBlockedByAbilityLock(gameData, playerId, permanent);
+        activationLegality.validateNotBlockedByAbilityLock(gameData, playerId, permanent);
 
         // The printed mana ability is still an activated ability, so activation taxes (Oppressive Rays) apply.
         int manaAbilityTax = castingCostService.getActivatedAbilityActivationTax(
@@ -1265,59 +1264,6 @@ public class AbilityActivationService {
                 null, null, null, null, new Permanent(card, Zone.COMMAND), null);
     }
 
-    /** Activates an ability printed on a spell while that spell is on the stack. */
-    public void activateStackAbility(GameData gameData, Player player, UUID stackCardId,
-                                     Integer abilityIndex, Integer discardHandCardIndex) {
-        StackEntry sourceEntry = gameData.stack.stream()
-                .filter(entry -> entry.getCard() != null)
-                .filter(entry -> entry.isIdentifiedBy(stackCardId))
-                .filter(entry -> entry.getEntryType() != StackEntryType.ACTIVATED_ABILITY
-                        && entry.getEntryType() != StackEntryType.TRIGGERED_ABILITY)
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("That spell is no longer on the stack"));
-
-        List<ActivatedAbility> abilities = sourceEntry.getCard().getActivatedAbilities(Zone.STACK);
-        int idx = effectiveAbilityIndex(abilityIndex);
-        if (idx < 0 || idx >= abilities.size()) {
-            throw new IllegalStateException("Invalid stack ability index");
-        }
-        ActivatedAbility ability = abilities.get(idx);
-        if (!ability.isActivatableByAnyPlayer()
-                && !player.getId().equals(sourceEntry.getControllerId())) {
-            throw new IllegalStateException("You cannot activate that ability");
-        }
-
-        validateNotProhibited(gameData, player.getId(), sourceEntry.getCard(), ability);
-        validateZoneActivationLimits(gameData, player.getId(), sourceEntry.getCard(), Zone.STACK, abilities, ability,
-                idx);
-
-        HandCardCost discardCost = ability.getEffects().stream()
-                .filter(HandCardCost.class::isInstance)
-                .map(HandCardCost.class::cast)
-                .findFirst()
-                .orElse(null);
-        if (discardCost != null && discardCost.requiredCount(0) != 1) {
-            throw new IllegalStateException("This stack ability requires more than one discard choice");
-        }
-        int activationTax = castingCostService.getActivatedAbilityActivationTax(
-                gameData, player.getId(), new Permanent(sourceEntry.getCard()), ability, isManaAbility(ability));
-        if (activationTax > 0) {
-            payManaCostForSourceCard(gameData, player.getId(), sourceEntry.getCard(), "{0}", 0,
-                    activationTax);
-        }
-        if (discardCost != null) {
-            payDiscardCost(gameData, player, discardCost, discardHandCardIndex, 0, null, sourceEntry.getCard());
-        }
-
-        recordZoneActivationUse(gameData, sourceEntry.getCard(), Zone.STACK, abilities, ability, idx);
-        activatedAbilityExecutionService.completeStackActivationAfterCosts(gameData, player, sourceEntry, ability);
-        flushActivatedAbilityCostTriggers(gameData);
-        gameLogService.append(gameData, GameLog.textCardText(
-                player.getUsername() + " activates ", sourceEntry.getCard(), "'s ability from the stack."));
-        log.info("Game {} - {} activates {}'s stack ability", gameData.id, player.getUsername(),
-                sourceEntry.getCard().getName());
-    }
-
     /** Activates an exile-only ability printed on a card in its owner's exile zone. */
     public void activateExiledAbility(GameData gameData, Player player, UUID exiledCardId,
                                       Integer abilityIndex, Integer xValue, UUID targetId) {
@@ -1388,7 +1334,7 @@ public class AbilityActivationService {
         }
 
         UUID playerId = player.getId();
-        validateNotBlockedByAbilityLock(gameData, playerId, null);
+        activationLegality.validateNotBlockedByAbilityLock(gameData, playerId, null);
 
         List<Card> graveyard = gameData.playerGraveyards.get(playerId);
         if (graveyard == null || graveyardCardIndex < 0 || graveyardCardIndex >= graveyard.size()) {
@@ -1447,11 +1393,11 @@ public class AbilityActivationService {
         // Validate timing restrictions applicable to graveyard abilities (e.g. Raid, activation conditions)
         validateGraveyardTimingRestrictions(gameData, playerId, ability, card);
 
-        validateNotBlockedByNameLock(gameData, card, isManaAbility(ability));
+        activationLegality.validateNotBlockedByNameLock(gameData, card, isManaAbility(ability));
 
-        validateNotBlockedByNonManaAbilityLock(gameData, playerId, ability);
+        activationLegality.validateNotBlockedByNonManaAbilityLock(gameData, playerId, ability);
 
-        validateZoneActivationLimits(gameData, playerId, card, Zone.GRAVEYARD, abilities, listedAbility, idx);
+        activationLegality.validateZoneLimits(gameData, playerId, card, Zone.GRAVEYARD, abilities, listedAbility, idx);
 
         // Identify permanent-choice costs (e.g. return lands to hand)
         List<PermanentChoiceCostHandler> permanentChoiceCosts = ability.getEffects().stream()
@@ -1627,7 +1573,7 @@ public class AbilityActivationService {
             }
         }
         // The mana and energy are paid, and every other cost was checked payable: the activation is made.
-        recordZoneActivationUse(gameData, card, Zone.GRAVEYARD, abilities, listedAbility, idx);
+        activationLegality.recordZoneUse(gameData, card, Zone.GRAVEYARD, abilities, listedAbility, idx);
 
         // Pay the mill-controller cost. Milled cards land on top of the graveyard, leaving the
         // source card (and the ability's own self-return) untouched.
@@ -2128,7 +2074,7 @@ public class AbilityActivationService {
         }
         stackEntry.setTargetFilter(ability.getTargetFilter());
         if (multiTarget) {
-            configureHandAbilityTargets(stackEntry, ability, graveyardTargetIds);
+            AbilityStackEntryFactory.configureTargets(stackEntry, ability, graveyardTargetIds);
         }
         if (hasGraveyardTargets) {
             for (UUID graveyardTargetId : graveyardTargetIds) {
@@ -2233,8 +2179,8 @@ public class AbilityActivationService {
         }
         ActivatedAbility ability = abilities.get(idx);
         if (!ability.isSuspendsSourceFromHand() && !ability.isDiscardSourceAsSpecialAction()) {
-            validateNotBlockedByAbilityLock(gameData, playerId, null);
-            validateNotBlockedByNameLock(gameData, card, isManaAbility(ability));
+            activationLegality.validateNotBlockedByAbilityLock(gameData, playerId, null);
+            activationLegality.validateNotBlockedByNameLock(gameData, card, isManaAbility(ability));
             validateNotBlockedByCyclingRestriction(gameData, ability);
         }
         List<CardEffect> abilityEffects = ability.getEffects();
@@ -2245,7 +2191,7 @@ public class AbilityActivationService {
         }
 
         if (!ability.isSuspendsSourceFromHand() && !ability.isDiscardSourceAsSpecialAction()) {
-            validateNotBlockedByNonManaAbilityLock(gameData, playerId, ability);
+            activationLegality.validateNotBlockedByNonManaAbilityLock(gameData, playerId, ability);
         }
         if (ability.isSuspendsSourceFromHand()) {
             // CR 702.62a, 116.2f: suspend requires that the player could begin to cast the card (CR 601.3), so
@@ -2262,7 +2208,7 @@ public class AbilityActivationService {
         } else {
             validateHandTimingRestriction(gameData, playerId, ability);
         }
-        validateZoneActivationLimits(gameData, playerId, card, Zone.HAND, abilities, ability, idx);
+        activationLegality.validateZoneLimits(gameData, playerId, card, Zone.HAND, abilities, ability, idx);
 
         // Ninjutsu takes its own path: the source card is not discarded (it stays revealed in hand
         // until the ability resolves) and targetId names the attacker returned as a cost, not a
@@ -2386,7 +2332,7 @@ public class AbilityActivationService {
         }
         if (ability.isSuspendsSourceFromHand()) {
             sacrificeChosenCostPermanents(gameData, player, null);
-            recordZoneActivationUse(gameData, card, Zone.HAND, abilities, ability, idx);
+            activationLegality.recordZoneUse(gameData, card, Zone.HAND, abilities, ability, idx);
             hand.remove(handCardIndex);
             exileService.exileCard(gameData, playerId, card);
             int suspendTimeCounters = ability.isSuspendTimeCountersFromX()
@@ -2402,7 +2348,7 @@ public class AbilityActivationService {
             return;
         }
         if (ability.isExilesSourceFromHand()) {
-            recordZoneActivationUse(gameData, card, Zone.HAND, abilities, ability, idx);
+            activationLegality.recordZoneUse(gameData, card, Zone.HAND, abilities, ability, idx);
             hand.remove(handCardIndex);
             exileService.exileCard(gameData, playerId, card);
             gameData.exiledCards.replaceAll(exiled -> exiled.card().getId().equals(card.getId())
@@ -2514,13 +2460,13 @@ public class AbilityActivationService {
                 List.of(),
                 targetIds != null ? targetIds : List.of()
         );
-        configureHandAbilityTargets(stackEntry, ability, targetIds);
+        AbilityStackEntryFactory.configureTargets(stackEntry, ability, targetIds);
         stackEntry.setCyclingAbility(ability.isCyclingAbility());
         if (ability.isSourceStaysInHand()) {
             stackEntry.setSourceHandEntryVersion(gameData.handEntryVersions.getOrDefault(card.getId(), 0L));
         }
         flushActivatedAbilityCostTriggers(gameData);
-        recordZoneActivationUse(gameData, card, Zone.HAND, effectiveHandAbilities(gameData, card, playerId), ability,
+        activationLegality.recordZoneUse(gameData, card, Zone.HAND, effectiveHandAbilities(gameData, card, playerId), ability,
                 abilityIndex);
         int insertionIndex = Math.min(Math.max(stackSizeBeforeCosts, 0), gameData.stack.size());
         if (!ability.isDiscardSourceAsSpecialAction()) {
@@ -2622,11 +2568,11 @@ public class AbilityActivationService {
                 targetIds != null && !ability.isCyclingTriggerTargets() ? targetIds : List.of()
         );
         if (!ability.isCyclingTriggerTargets()) {
-            configureHandAbilityTargets(stackEntry, ability, targetIds);
+            AbilityStackEntryFactory.configureTargets(stackEntry, ability, targetIds);
         }
         stackEntry.setCyclingAbility(ability.isCyclingAbility());
         flushActivatedAbilityCostTriggers(gameData);
-        recordZoneActivationUse(gameData, card, Zone.HAND, effectiveHandAbilities(gameData, card, playerId), ability,
+        activationLegality.recordZoneUse(gameData, card, Zone.HAND, effectiveHandAbilities(gameData, card, playerId), ability,
                 abilityIndex);
         int insertionIndex = Math.min(Math.max(stackSizeBeforeCosts, 0), gameData.stack.size());
         if (!ability.isDiscardSourceAsSpecialAction()) {
@@ -2658,21 +2604,6 @@ public class AbilityActivationService {
             playerInputService.processNextMayAbility(gameData);
         }
         mutationCoordinator.invalidateAllPlayerViews(gameData);
-    }
-
-    private void configureHandAbilityTargets(StackEntry stackEntry, ActivatedAbility ability,
-                                             List<UUID> targetIds) {
-        stackEntry.setTargetFilter(ability.getTargetFilter());
-        if (targetIds != null && !ability.getMultiTargetFilters().isEmpty()) {
-            List<TargetFilter> targetFilters = new ArrayList<>(targetIds.size());
-            for (int i = 0; i < targetIds.size(); i++) {
-                targetFilters.add(i < ability.getMultiTargetFilters().size()
-                        ? ability.getMultiTargetFilters().get(i)
-                        : ability.getTargetFilter());
-            }
-            stackEntry.setTargetFilters(targetFilters);
-        }
-        stackEntry.setMultiTargetConstraint(ability.getMultiTargetConstraint());
     }
 
     /**
@@ -2746,87 +2677,6 @@ public class AbilityActivationService {
         mutationCoordinator.invalidateAllPlayerViews(gameData);
     }
 
-    /** Activates a library-ninjutsu ability after its controller chose an unblocked attacker. */
-    public void activateLibraryNinjutsu(GameData gameData, Player player, Card card,
-                                        String manaCost, UUID ninjaTargetId) {
-        UUID playerId = player.getId();
-        if (ninjaTargetId == null) {
-            throw new IllegalStateException("Library ninjutsu requires an unblocked attacking creature to return");
-        }
-
-        Permanent attacker = gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
-                .filter(permanent -> permanent.getId().equals(ninjaTargetId))
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException(
-                        "Library ninjutsu requires an unblocked attacker you control"));
-        if (!predicateEvaluationService.matchesPermanentPredicate(
-                gameData, attacker, new PermanentIsUnblockedAttackingPredicate())) {
-            throw new IllegalStateException("Library ninjutsu requires an unblocked attacker you control");
-        }
-
-        LibraryNinjutsuEffect resolutionEffect = new LibraryNinjutsuEffect(manaCost, attacker.getAttackTarget());
-        ActivatedAbility libraryNinjutsuAbility = libraryNinjutsuAbility(card, resolutionEffect);
-        validateNotProhibited(gameData, playerId, card, libraryNinjutsuAbility);
-        validateZoneActivationLimits(gameData, playerId, card, Zone.LIBRARY, List.of(libraryNinjutsuAbility),
-                libraryNinjutsuAbility, 0);
-
-        int genericCost = new ManaCost(manaCost).getGenericCost();
-        int ninjutsuReduction = Math.min(
-                castingCostService.getNinjutsuAbilityCostReduction(gameData, playerId), genericCost);
-        payManaCostForSourceCard(gameData, playerId, card, manaCost, 0,
-                -ninjutsuReduction);
-        recordZoneActivationUse(gameData, card, Zone.LIBRARY, List.of(libraryNinjutsuAbility), libraryNinjutsuAbility,
-                0);
-        permanentRemovalService.removePermanentToLibraryShuffled(gameData, attacker);
-
-        StackEntry stackEntry = new StackEntry(
-                StackEntryType.ACTIVATED_ABILITY,
-                card,
-                playerId,
-                card.getName() + "'s library ninjutsu ability",
-                List.<CardEffect>of(resolutionEffect),
-                0,
-                null,
-                null,
-                Map.of(),
-                null,
-                List.of(),
-                List.of()
-        );
-        stackEntry.setSourceZone(Zone.LIBRARY);
-        gameData.stack.add(stackEntry);
-
-        collectHandActivationTriggers(gameData, playerId, stackEntry, libraryNinjutsuAbility);
-        ActionEvents.crimeCommitted(gameData, stackEntry);
-
-        gameLogService.append(gameData, GameLog.textCardText(
-                player.getUsername() + " activates library ninjutsu on ", card, "."));
-        log.info("Game {} - {} activates library ninjutsu on {}", gameData.id, player.getUsername(), card.getName());
-
-        gameData.priorityPassedBy.clear();
-        mutationCoordinator.invalidateAllPlayerViews(gameData);
-    }
-
-    /**
-     * Whether a prohibition stops {@code playerId} from activating the library ninjutsu {@code card} has (CR 602.5),
-     * so a library search offers it only when it may be activated.
-     */
-    public boolean isLibraryNinjutsuProhibited(GameData gameData, UUID playerId, Card card, String manaCost) {
-        try {
-            validateNotProhibited(gameData, playerId, card,
-                    libraryNinjutsuAbility(card, new LibraryNinjutsuEffect(manaCost, null)));
-            return false;
-        } catch (IllegalStateException prohibited) {
-            return true;
-        }
-    }
-
-    /** The library ninjutsu ability of {@code card} that puts {@code resolutionEffect} on the stack. */
-    private static ActivatedAbility libraryNinjutsuAbility(Card card, LibraryNinjutsuEffect resolutionEffect) {
-        return new ActivatedAbility(false, resolutionEffect.manaCost(), List.of(resolutionEffect),
-                card.getName() + "'s library ninjutsu").withNinjutsu();
-    }
-
     /**
      * Resolves the mana produced by a hand-activated mana ability whose source card has just been
      * exiled to pay its cost (Elvish Spirit Guide). A mana ability never uses the stack (CR 605.1a),
@@ -2885,12 +2735,12 @@ public class AbilityActivationService {
             throw new IllegalStateException("Invalid ability index");
         }
         ActivatedAbility ability = abilities.get(idx);
-        validateNotProhibited(gameData, playerId, card, ability);
+        activationLegality.validateNotProhibited(gameData, playerId, card, ability);
         validateNotBlockedByCyclingRestriction(gameData, ability);
         List<CardEffect> abilityEffects = ability.getEffects();
 
         validateHandTimingRestriction(gameData, playerId, ability);
-        validateZoneActivationLimits(gameData, playerId, card, Zone.HAND, abilities, ability, idx);
+        activationLegality.validateZoneLimits(gameData, playerId, card, Zone.HAND, abilities, ability, idx);
 
         // Validate targeting before any cost is paid — an illegal activation rewinds cleanly (CR 601.2c)
         int effectiveXValue = xValue != null ? xValue : 0;
@@ -2948,7 +2798,7 @@ public class AbilityActivationService {
         );
         stackEntry.setCyclingAbility(ability.isCyclingAbility());
         gameData.stack.add(stackEntry);
-        recordZoneActivationUse(gameData, card, Zone.HAND, abilities, ability, idx);
+        activationLegality.recordZoneUse(gameData, card, Zone.HAND, abilities, ability, idx);
         ActionEvents.crimeCommitted(gameData, stackEntry);
         flushActivatedAbilityCostTriggers(gameData);
         collectHandActivationTriggers(gameData, playerId, stackEntry, ability);
@@ -6544,16 +6394,16 @@ public class AbilityActivationService {
         Permanent lockedPermanent = isOnBattlefield(gameData, permanent) ? permanent : null;
 
         // City of Solitude, Grand Abolisher: a lock on every ability, or on abilities of this permanent's types.
-        validateNotBlockedByAbilityLock(gameData, playerId, lockedPermanent);
+        activationLegality.validateNotBlockedByAbilityLock(gameData, playerId, lockedPermanent);
 
         // Pithing Needle check: block non-mana activated abilities of the chosen name
-        validateNotBlockedByPithingNeedle(gameData, permanent, ability);
+        activationLegality.validateNotBlockedByNameLock(gameData, permanent, isManaAbility(ability));
 
         if (lockedPermanent != null) {
             validateNotBlockedByStaticAbilityLock(gameData, permanent, isManaAbility(ability));
         }
 
-        validateNotBlockedByNonManaAbilityLock(gameData, playerId, ability);
+        activationLegality.validateNotBlockedByNonManaAbilityLock(gameData, playerId, ability);
 
         // Activation timing restrictions (e.g. "Activate only during your upkeep")
         validateTimingRestrictions(gameData, playerId, permanent, ability);
@@ -8539,7 +8389,7 @@ public class AbilityActivationService {
     }
 
     /** Pays for an ability of {@code sourceCard}, a card outside the battlefield, as that card's ability. */
-    private void payManaCostForSourceCard(GameData gameData, UUID playerId, Card sourceCard,
+    void payManaCostForSourceCard(GameData gameData, UUID playerId, Card sourceCard,
                                            String abilityCost, int effectiveXValue,
                                            int additionalCost) {
         payManaCost(new ManaCost(abilityCost), gameData, playerId, abilityContext(gameData, playerId,
@@ -8959,7 +8809,8 @@ public class AbilityActivationService {
         }
     }
 
-    private void flushActivatedAbilityCostTriggers(GameData gameData) {
+    /** Puts the abilities the costs of the activation just made triggered on the stack, above it (CR 603.3). */
+    static void flushActivatedAbilityCostTriggers(GameData gameData) {
         if (!gameData.pendingActivatedAbilityCostTriggers.isEmpty()) {
             gameData.stack.addAll(gameData.pendingActivatedAbilityCostTriggers);
             gameData.pendingActivatedAbilityCostTriggers.clear();
@@ -9173,7 +9024,11 @@ public class AbilityActivationService {
         deferActivatedAbilityCostTriggers(gameData, stackBefore);
     }
 
-    private void deferActivatedAbilityCostTriggers(GameData gameData, int stackSizeBeforeCosts) {
+    /**
+     * Moves the abilities a cost's payment put on the stack above {@code stackSizeBeforeCosts} aside, to wait until the
+     * ability is on the stack (CR 603.3).
+     */
+    static void deferActivatedAbilityCostTriggers(GameData gameData, int stackSizeBeforeCosts) {
         if (gameData.stack.size() > stackSizeBeforeCosts) {
             gameData.pendingActivatedAbilityCostTriggers.addAll(
                     new ArrayList<>(gameData.stack.subList(stackSizeBeforeCosts, gameData.stack.size())));
@@ -9240,45 +9095,6 @@ public class AbilityActivationService {
                 permanent.getCard().getActivatedAbilities(printedZone), false, listed, ability, abilityIndex);
     }
 
-    /**
-     * Refuses activating {@code ability} of {@code card}, a card in {@code zone} that isn't a permanent, once a
-     * restriction on its use is reached (CR 602.5b). The card in that zone is the object counted, in its current stay
-     * there (CR 400.7).
-     *
-     * @param listed      the card's abilities in {@code zone} as offered
-     * @param listedIndex the ability's position in {@code listed}
-     */
-    private void validateZoneActivationLimits(GameData gameData, UUID playerId, Card card, Zone zone,
-                                              List<ActivatedAbility> listed, ActivatedAbility ability,
-                                              int listedIndex) {
-        if (!ActivationUseLedger.isLimited(ability)) {
-            return;
-        }
-        activationUseLedger.validate(gameData, playerId, ActivationUseKey.ofCard(gameData, card.getId(), zone),
-                ability, () -> zoneUseIndex(gameData, card, zone, listed, ability, listedIndex),
-                new AmountContext(playerId, null, null, 0, 0, false, null, List.of(), card));
-    }
-
-    /**
-     * Counts an activation of {@code ability} of {@code card} in {@code zone}, as
-     * {@link #validateZoneActivationLimits} reads it. Called once the activation can no longer be refused; the card
-     * may have left the zone paying a cost, and is still counted under the stay it was activated from.
-     */
-    private void recordZoneActivationUse(GameData gameData, Card card, Zone zone, List<ActivatedAbility> listed,
-                                         ActivatedAbility ability, int listedIndex) {
-        if (!ActivationUseLedger.isLimited(ability)) {
-            return;
-        }
-        activationUseLedger.record(gameData, ActivationUseKey.ofCard(gameData, card.getId(), zone), ability,
-                zoneUseIndex(gameData, card, zone, listed, ability, listedIndex));
-    }
-
-    private int zoneUseIndex(GameData gameData, Card card, Zone zone, List<ActivatedAbility> listed,
-                             ActivatedAbility ability, int listedIndex) {
-        return activationUseLedger.useIndex(gameData, card.getId(), card.getActivatedAbilities(zone), false,
-                () -> listed, ability, listedIndex);
-    }
-
     private void recordAbilityActivationUse(GameData gameData, Permanent permanent, int abilityIndex,
                                             ActivatedAbility ability, int xValue) {
         if (gameData.pendingAbilityActivation != null
@@ -9297,10 +9113,6 @@ public class AbilityActivationService {
         }
     }
 
-    private void validateNotBlockedByPithingNeedle(GameData gameData, Permanent permanent, ActivatedAbility ability) {
-        validateNotBlockedByNameLock(gameData, permanent, isManaAbility(ability));
-    }
-
     /**
      * Whether {@code permanent} is on a battlefield, rather than the stand-in an activation builds for a card in exile
      * or the command zone, or for an emblem.
@@ -9308,53 +9120,6 @@ public class AbilityActivationService {
     private static boolean isOnBattlefield(GameData gameData, Permanent permanent) {
         return gameData.playerBattlefields.values().stream()
                 .anyMatch(battlefield -> battlefield.contains(permanent));
-    }
-
-    /**
-     * The prohibitions that stop {@code playerId} from activating {@code ability} of {@code card}, a card that isn't a
-     * permanent (a spell, or a card in a hand or a library), wherever it is (CR 602.5): Sen Triplets, a lock on every
-     * activated ability (City of Solitude; a lock on abilities of permanents of some types doesn't reach a card that
-     * isn't a permanent, CR 109.2), Pithing Needle naming the card, and a lock on abilities that aren't mana abilities
-     * (Abeyance, split second).
-     */
-    private void validateNotProhibited(GameData gameData, UUID playerId, Card card, ActivatedAbility ability) {
-        if (gameData.hasFloatingEffectOnPlayer(playerId, SenTripletsUpkeepEffect.class)) {
-            throw new IllegalStateException("You can't activate abilities this turn");
-        }
-        validateNotBlockedByAbilityLock(gameData, playerId, null);
-        validateNotBlockedByNameLock(gameData, card, isManaAbility(ability));
-        validateNotBlockedByNonManaAbilityLock(gameData, playerId, ability);
-    }
-
-    /**
-     * Abeyance, Hand to Hand, Overwhelming Splendor: a player locked out can't activate abilities that aren't mana
-     * abilities (CR 602.5), loyalty abilities included unless the lock excepts them. {@code ability} is the activated
-     * ability being played, or {@code null} for activations that are never mana or loyalty abilities.
-     */
-    private void validateNotBlockedByNonManaAbilityLock(GameData gameData, UUID playerId, ActivatedAbility ability) {
-        if (ability != null && isManaAbility(ability)) return;
-        if (gameData.stack.stream()
-                .anyMatch(entry -> gameQueryService.hasSplitSecond(gameData, entry))) {
-            throw new IllegalStateException(
-                    "You can't activate abilities that aren't mana abilities while a spell with split second is on the stack");
-        }
-        String refusal = gameQueryService.nonManaAbilityLockRefusal(gameData, playerId,
-                ability != null && ability.getLoyaltyCost() != null);
-        if (refusal != null) {
-            throw new IllegalStateException(refusal);
-        }
-    }
-
-    /**
-     * City of Solitude, Grand Abolisher: a lock on every activated ability, or on the abilities of permanents of
-     * {@code permanent}'s card types, mana abilities included (CR 602.5). {@code permanent} is the source permanent, or
-     * {@code null} for an ability of a card in another zone or of a spell.
-     */
-    private void validateNotBlockedByAbilityLock(GameData gameData, UUID playerId, Permanent permanent) {
-        String refusal = gameQueryService.abilityLockRefusal(gameData, playerId, permanent);
-        if (refusal != null) {
-            throw new IllegalStateException(refusal);
-        }
     }
 
     private void validateNotBlockedByStaticAbilityLock(GameData gameData, Permanent permanent,
@@ -9388,36 +9153,6 @@ public class AbilityActivationService {
                             .ref(FaceDownVisibility.ref(gameData, permanent)).text(" can't be activated (")
                             .ref(FaceDownVisibility.ref(gameData, p)).text(")").build());
                 }
-            }
-        }
-    }
-
-    private void validateNotBlockedByNameLock(GameData gameData, Permanent permanent, boolean manaAbility) {
-        validateNotBlockedByNameLock(gameData, permanent.getCard().getName(),
-                chosenName -> gameQueryService.permanentHasName(gameData, permanent, chosenName), manaAbility);
-    }
-
-    private void validateNotBlockedByNameLock(GameData gameData, Card card, boolean manaAbility) {
-        validateNotBlockedByNameLock(gameData, card.getName(),
-                chosenName -> gameQueryService.cardHasChosenName(gameData, card, chosenName), manaAbility);
-    }
-
-    /** Pithing Needle: a source with the chosen name has either split half's name (CR 709.4a). */
-    private void validateNotBlockedByNameLock(GameData gameData, String cardName,
-                                              java.util.function.Predicate<String> hasName, boolean manaAbility) {
-        for (UUID pid : gameData.playerIds) {
-            for (Permanent p : gameData.playerBattlefields.getOrDefault(pid, List.of())) {
-                if (!hasName.test(p.getChosenName())) continue;
-                if (gameQueryService.hasLostAllAbilities(gameData, p)) continue;
-                var lockEffect = p.getCard().getStaticEffects().stream()
-                        .filter(e -> e instanceof ActivatedAbilitiesOfChosenNameCantBeActivatedEffect)
-                        .map(e -> (ActivatedAbilitiesOfChosenNameCantBeActivatedEffect) e)
-                        .findFirst().orElse(null);
-                if (lockEffect == null) continue;
-                if (manaAbility && !lockEffect.blocksManaAbilities()) continue;
-                throw new GameActionException(GameText.builder()
-                        .text("Activated abilities of " + cardName + " can't be activated (")
-                        .ref(FaceDownVisibility.ref(gameData, p)).text(")").build());
             }
         }
     }

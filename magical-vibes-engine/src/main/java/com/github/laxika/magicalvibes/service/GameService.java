@@ -2,13 +2,15 @@ package com.github.laxika.magicalvibes.service;
 
 import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastRequest;
-import com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CostPayment;
+import com.github.laxika.magicalvibes.model.ActivationRequest;
+import com.github.laxika.magicalvibes.model.ActivationSource;
+import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.ForetellCast;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
@@ -42,7 +44,9 @@ import com.github.laxika.magicalvibes.model.rules.RoomEvent;
 import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
+import com.github.laxika.magicalvibes.service.ability.AbilityActivationPipeline;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
+import com.github.laxika.magicalvibes.service.ability.ActivationLegality;
 import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
@@ -90,6 +94,14 @@ public class GameService {
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.spell.CastSessionService castSessionService;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private AbilityActivationPipeline abilityActivationPipeline;
+
+    @org.springframework.beans.factory.annotation.Autowired
+    @org.springframework.context.annotation.Lazy
+    private ActivationLegality activationLegality;
 
     private final GameQueryService gameQueryService;
 
@@ -300,18 +312,12 @@ public class GameService {
 
     /**
      * Sen Triplets / City of Solitude: a player locked out can't activate any ability, including mana
-     * and sacrifice abilities. The standard activated-ability path is gated in
-     * {@code AbilityActivationService.validateActivationLegality}; this guards the special-action entry
-     * points (mana taps, sacrifice, graveyard/hand abilities) that bypass that check.
+     * and sacrifice abilities ({@link ActivationLegality#validateMayActivateAbilities}). The battlefield route
+     * and {@link AbilityActivationPipeline} ask it themselves; this guards the entry points (mana taps,
+     * sacrifice, graveyard/hand abilities) that don't go through either.
      */
     private void requireCanActivateAbilities(GameData gameData, Player player) {
-        if (gameData.hasFloatingEffectOnPlayer(player.getId(), SenTripletsUpkeepEffect.class)) {
-            throw new IllegalStateException("You can't activate abilities this turn");
-        }
-        String refusal = gameQueryService.abilityLockRefusal(gameData, player.getId(), null);
-        if (refusal != null) {
-            throw new IllegalStateException(refusal);
-        }
+        activationLegality.validateMayActivateAbilities(gameData, player.getId());
     }
 
     /**
@@ -1789,16 +1795,9 @@ public class GameService {
     public void activateEmblemAbility(GameData gameData, Player player, int emblemIndex, Integer abilityIndex,
                                       Integer xValue, UUID targetId, Zone targetZone, List<UUID> targetIds,
                                       Map<UUID, Integer> damageAssignments) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> activateEmblemAbility(gameData, actionPlayer, emblemIndex, abilityIndex, xValue,
-                        targetId, targetZone, targetIds, damageAssignments))) return;
-        synchronized (gameData) {
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            abilityActivationService.activateEmblemAbility(gameData, player, emblemIndex, abilityIndex, xValue,
-                    targetId, targetZone, targetIds, damageAssignments);
-        }
+        activate(gameData, player, ActivationRequest.from(new ActivationSource.OfEmblem(player.getId(), emblemIndex))
+                .abilityIndex(abilityIndex).xValue(xValue).targetId(targetId).targetZone(targetZone)
+                .targetIds(targetIds).damageAssignments(damageAssignments).build());
     }
 
     /**
@@ -2005,41 +2004,41 @@ public class GameService {
     }
 
     public void activateCommandZoneAbility(GameData gameData, Player player, UUID cardId, Integer abilityIndex) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> activateCommandZoneAbility(gameData, actionPlayer, cardId, abilityIndex))) return;
-        synchronized (gameData) {
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            requireCanActivateAbilities(gameData, player);
-            abilityActivationService.activateCommandZoneAbility(gameData, player, cardId, abilityIndex);
-        }
+        activate(gameData, player, ActivationRequest.from(new ActivationSource.InCommandZone(player.getId(), cardId))
+                .abilityIndex(abilityIndex).build());
     }
 
+    /**
+     * Activates the ability of the spell {@code stackCardId} on the stack at {@code abilityIndex}, discarding the card
+     * at {@code discardHandCardIndex} of the activating player's hand for its discard cost, the first of its costs
+     * ({@link CostKey#ability(int)} 0).
+     */
     public void activateStackAbility(GameData gameData, Player player, UUID stackCardId,
                                      Integer abilityIndex, Integer discardHandCardIndex) {
-        Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> activateStackAbility(gameData, actionPlayer, stackCardId, abilityIndex,
-                        discardHandCardIndex))) return;
-        synchronized (gameData) {
-            player = resolveActingPlayer(gameData, player);
-            requirePriority(gameData, player);
-            abilityActivationService.activateStackAbility(gameData, player, stackCardId,
-                    abilityIndex, discardHandCardIndex);
-        }
+        activate(gameData, player, ActivationRequest.from(new ActivationSource.OnStack(stackCardId))
+                .abilityIndex(abilityIndex)
+                .pay(CostPayment.handCard(CostKey.ability(0), discardHandCardIndex))
+                .build());
     }
 
     public void activateExiledAbility(GameData gameData, Player player, UUID exiledCardId,
                                       Integer abilityIndex, Integer xValue, UUID targetId) {
+        activate(gameData, player, ActivationRequest.from(new ActivationSource.InExile(exiledCardId))
+                .abilityIndex(abilityIndex).xValue(xValue).targetId(targetId).build());
+    }
+
+    /**
+     * Activates the ability {@code request} names for {@code player}, who must hold priority; the activation itself is
+     * {@link AbilityActivationPipeline#activate}'s. Activations from the stack, exile, the command zone and emblems
+     * come through here.
+     */
+    public void activate(GameData gameData, Player player, ActivationRequest request) {
         Player actionPlayer = player;
-        if (runAsActionIfNeeded(gameData,
-                () -> activateExiledAbility(gameData, actionPlayer, exiledCardId, abilityIndex, xValue, targetId))) return;
+        if (runAsActionIfNeeded(gameData, () -> activate(gameData, actionPlayer, request))) return;
         synchronized (gameData) {
             player = resolveActingPlayer(gameData, player);
             requirePriority(gameData, player);
-            requireCanActivateAbilities(gameData, player);
-            abilityActivationService.activateExiledAbility(gameData, player, exiledCardId, abilityIndex, xValue, targetId);
+            abilityActivationPipeline.activate(gameData, player, request);
         }
     }
 

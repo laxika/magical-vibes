@@ -85,7 +85,11 @@ import com.github.laxika.magicalvibes.model.trigger.ActivePlayer;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.GameLogService;
-import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
+import com.github.laxika.magicalvibes.service.ability.AbilityActivationPipeline;
+import com.github.laxika.magicalvibes.model.ActivationRequest;
+import com.github.laxika.magicalvibes.model.ActivationSource;
+import com.github.laxika.magicalvibes.model.CostKey;
+import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.LegendRuleService;
@@ -213,7 +217,7 @@ public class LibraryChoiceHandlerService
     private com.github.laxika.magicalvibes.service.effect.LandEquilibriumSupport landEquilibriumSupport;
 
     @Autowired @Lazy
-    private AbilityActivationService abilityActivationService;
+    private AbilityActivationPipeline abilityActivationPipeline;
 
     @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.ExileFreeCastQueueSupport exileFreeCastQueueSupport;
@@ -328,8 +332,8 @@ public class LibraryChoiceHandlerService
             // prohibits activating it (Pithing Needle, CR 602.5); otherwise the found card is simply taken as a
             // plain search result.
             if (!unblockedAttackerIds(gameData, playerId).isEmpty()
-                    && !abilityActivationService.isLibraryNinjutsuProhibited(
-                            gameData, playerId, selectedCard, libraryNinjutsu.manaCost())) {
+                    && !abilityActivationPipeline.isProhibited(gameData, playerId,
+                            new ActivationSource.InLibrary(playerId, selectedCard.getId()), 0)) {
                 handleLibraryNinjutsu(gameData, player, activeSearch, selectedCard, libraryNinjutsu);
                 return;
             }
@@ -2424,8 +2428,10 @@ public class LibraryChoiceHandlerService
                 .findFirst()
                 .orElse(null);
         try {
-            abilityActivationService.activateLibraryNinjutsu(
-                    gameData, player, choice.card(), choice.manaCost(), attackerId);
+            abilityActivationPipeline.activate(gameData, player,
+                    ActivationRequest.from(new ActivationSource.InLibrary(player.getId(), choice.card().getId()))
+                            .pay(CostPayment.permanent(CostKey.ability(0), attackerId))
+                            .build());
         } catch (IllegalStateException exception) {
             List<UUID> attackers = gameData.playerBattlefields.getOrDefault(player.getId(), List.of()).stream()
                     .filter(permanent -> predicateEvaluationService.matchesPermanentPredicate(

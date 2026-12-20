@@ -211,41 +211,6 @@ public class ActivatedAbilityExecutionService {
     private final GameMutationCoordinator mutationCoordinator;
     private final LandManaReplacementService landManaReplacementService;
 
-    /** Puts an ability activated from a spell on the stack. */
-    public void completeStackActivationAfterCosts(GameData gameData, Player player,
-                                                   StackEntry sourceStackEntry,
-                                                   ActivatedAbility ability) {
-        List<CardEffect> snapshotEffects = ability.getEffects().stream()
-                .filter(effect -> !(effect instanceof CostEffect))
-                .toList();
-        StackEntry abilityEntry = new StackEntry(
-                StackEntryType.ACTIVATED_ABILITY,
-                sourceStackEntry.getCard(),
-                player.getId(),
-                sourceStackEntry.getCard().getName() + "'s ability",
-                snapshotEffects,
-                0,
-                sourceStackEntry.getCard().getId(),
-                null,
-                Map.of(),
-                Zone.STACK,
-                List.of(),
-                List.of());
-        abilityEntry.setActivePlayerId(gameData.activePlayerId);
-        abilityEntry.setSourceStackCardId(sourceStackEntry.getCard().getId());
-        abilityEntry.setTargetFilter(ability.getTargetFilter());
-        gameData.stack.add(abilityEntry);
-        targetTriggers.checkBecomesTargetOfAbilityTriggers(gameData);
-        ActionEvents.crimeCommitted(gameData, abilityEntry);
-        // CR 602.2b, CR 601.2i: "whenever [a player] activates an ability" abilities trigger once the ability is
-        // on the stack with its costs paid. A spell isn't a permanent (CR 109.2), so no source permanent is named.
-        spellEvents.activated(gameData, new SpellEvents.Activation(
-                player.getId(), abilityEntry, ability, null, player.getId(), ability.isManaAbility()));
-        stateBasedActionService.performStateBasedActions(gameData);
-        gameData.priorityPassedBy.clear();
-        mutationCoordinator.invalidateAllPlayerViews(gameData);
-    }
-
     /**
      * Sacrifices the source (when the ability has a sacrifice-self cost), every permanent chosen for the ability's
      * other sacrifice costs and the granting Equipment its cost sacrifices ({@code equipment}, or {@code null}) as one

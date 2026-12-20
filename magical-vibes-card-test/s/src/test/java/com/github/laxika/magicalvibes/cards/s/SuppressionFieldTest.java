@@ -5,9 +5,14 @@ import com.github.laxika.magicalvibes.cards.b.BorosGuildmage;
 import com.github.laxika.magicalvibes.cards.b.BorosSignet;
 import com.github.laxika.magicalvibes.cards.f.FiremaneAngel;
 import com.github.laxika.magicalvibes.cards.f.Forest;
+import com.github.laxika.magicalvibes.cards.e.Entomb;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.l.LightningStorm;
+import com.github.laxika.magicalvibes.cards.p.PanglacialShinobi;
 import com.github.laxika.magicalvibes.cards.t.TorrentElemental;
+import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -21,7 +26,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({SuppressionField.class, BorosGuildmage.class, BorosSignet.class, Brainspoil.class,
-        FiremaneAngel.class, Forest.class, LightningStorm.class, TorrentElemental.class})
+        FiremaneAngel.class, Forest.class, LightningStorm.class, TorrentElemental.class, Entomb.class,
+        GrizzlyBears.class, PanglacialShinobi.class})
 class SuppressionFieldTest extends BaseCardTest {
 
     @Test
@@ -95,6 +101,74 @@ class SuppressionFieldTest extends BaseCardTest {
                 .hasMessageContaining("Not enough mana");
         harness.assertInHand(player2, "Forest");
         assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("A stack ability refused for its discard leaves the tax's mana in the pool")
+    void refusedStackAbilityKeepsTheTaxMana() {
+        harness.addToBattlefield(player1, new SuppressionField());
+        LightningStorm storm = new LightningStorm();
+        harness.setHand(player1, List.of(storm));
+        harness.setHand(player2, List.of(new GrizzlyBears()));
+        harness.addMana(player1, ManaColor.RED, 3);
+        harness.castInstant(player1, 0, player2.getId());
+        harness.passPriority(player1);
+        harness.addMana(player2, ManaColor.COLORLESS, 2);
+
+        assertThatThrownBy(() -> harness.activateStackAbility(player2, storm.getId(), 0, 0))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Must discard a land card");
+        assertThat(gd.playerManaPools.get(player2.getId()).getTotal()).isEqualTo(2);
+        harness.assertInHand(player2, "Grizzly Bears");
+        assertThat(gd.stack).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("Taxes library ninjutsu")
+    void taxesLibraryNinjutsu() {
+        PanglacialShinobi shinobi = searchForShinobiWhileAttacking(2);
+
+        harness.handlePermanentChosen(player1, findPermanent(player1, "Grizzly Bears").getId());
+
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();
+        assertThat(gd.stack).anyMatch(entry -> entry.getCard().getId().equals(shinobi.getId()));
+    }
+
+    @Test
+    @DisplayName("Library ninjutsu without the tax's mana is refused and keeps its attacker")
+    void libraryNinjutsuWithoutTheTaxIsRefused() {
+        searchForShinobiWhileAttacking(1);
+        Permanent attacker = findPermanent(player1, "Grizzly Bears");
+
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, attacker.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("Not enough mana");
+        harness.assertOnBattlefield(player1, "Grizzly Bears");
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard().getName().equals("Panglacial Shinobi"));
+    }
+
+    /**
+     * Attacks with a Grizzly Bears, then searches with Entomb for a Panglacial Shinobi under a Suppression Field,
+     * choosing it for library ninjutsu with {1}{U} and {@code extraMana} more to pay with.
+     */
+    private PanglacialShinobi searchForShinobiWhileAttacking(int extraMana) {
+        addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player2, new GrizzlyBears());
+        declareAttackers(List.of(0));
+        harness.addToBattlefield(player2, new SuppressionField());
+        harness.forceStep(TurnStep.DECLARE_BLOCKERS);
+        harness.clearPriorityPassed();
+        PanglacialShinobi shinobi = new PanglacialShinobi();
+        harness.setHand(player1, List.of(new Entomb()));
+        harness.setLibrary(player1, List.of(shinobi, new Forest()));
+        harness.addMana(player1, ManaColor.BLACK, 1);
+        harness.addMana(player1, ManaColor.BLUE, 1);
+        harness.addMana(player1, ManaColor.COLORLESS, 1 + extraMana);
+        harness.castAndResolveInstant(player1, 0);
+
+        List<Card> found = gd.interaction.activeInteraction(PendingInteraction.LibrarySearch.class).params().cards();
+        harness.handleCardChosen(player1, found.stream().map(Card::getId).toList().indexOf(shinobi.getId()));
+        return shinobi;
     }
 
     @Test
