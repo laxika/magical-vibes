@@ -43,10 +43,11 @@ final class AbilityStackEntryFactory {
     /**
      * The stack entry of {@code ability} of the resolved {@code source}, activated by {@code controllerId} as
      * {@code request} asks with the X {@code xValue}, resolving {@code effects}. An ability of a spell targets that
-     * spell (the spell is the object its effects change). An ability of a card in a graveyard keeps that card's stay
-     * there, for its effects to find it (CR 400.7), and its targets as announced: a group of permanents or players, the
-     * cards in graveyards it targets, a spell, or one permanent or player. An ability of a card in a hand has its
-     * targets as announced too, except a cycling ability whose targets belong to its "when you cycle" trigger.
+     * spell (the spell is the object its effects change). An ability of a card in a graveyard, in exile or in the
+     * command zone has its targets as announced: a group of permanents or players, the cards in graveyards it targets,
+     * a spell, or one permanent or player; a card in a graveyard or in exile is kept in that stay, for its effects to
+     * find it (CR 400.7). An ability of a card in a hand has its targets as announced too, except a cycling ability
+     * whose targets belong to its "when you cycle" trigger.
      */
     static StackEntry create(GameData gameData, ActivationSources.ResolvedSource source, UUID controllerId,
                              ActivatedAbility ability, List<CardEffect> effects, ActivationRequest request,
@@ -55,6 +56,14 @@ final class AbilityStackEntryFactory {
         StackEntry entry = switch (source.source()) {
             case ActivationSource.InGraveyard ignored ->
                     graveyardEntry(gameData, card, controllerId, ability, effects, request, xValue);
+            case ActivationSource.InExile ignored -> {
+                StackEntry exileEntry = cardEntry(gameData, card, controllerId, ability, effects, request, xValue);
+                exileEntry.setSourceExileEntryVersion(
+                        gameData.exileEntryVersionsOf(List.of(card.getId())).get(card.getId()));
+                yield exileEntry;
+            }
+            case ActivationSource.InCommandZone ignored ->
+                    cardEntry(gameData, card, controllerId, ability, effects, request, xValue);
             case ActivationSource.OnStack ignored -> {
                 StackEntry abilityEntry = entry(card, controllerId, card.getName() + "'s ability", effects,
                         card.getId(), Zone.STACK);
@@ -77,6 +86,25 @@ final class AbilityStackEntryFactory {
     private static StackEntry graveyardEntry(GameData gameData, Card card, UUID controllerId,
                                              ActivatedAbility ability, List<CardEffect> effects,
                                              ActivationRequest request, int xValue) {
+        StackEntry entry = cardEntry(gameData, card, controllerId, ability, effects, request, xValue);
+        entry.setTriggeringCardId(card.getId());
+        entry.setTriggeringCardGraveyardEntryVersion(gameData.graveyardEntryVersion(card.getId()));
+        entry.setSourceGraveyardEntryVersion(gameData.graveyardEntryVersion(card.getId()));
+        if (ability.getEffects().stream().anyMatch(ExileSelfFromGraveyardCost.class::isInstance)
+                && gameData.findExiledCard(card.getId()) != null) {
+            // "Shuffle it into its owner's library" finds the card its cost exiled, in that stay (CR 400.7j).
+            entry.setSourceExileEntryVersion(gameData.exileEntryVersionsOf(List.of(card.getId())).get(card.getId()));
+        }
+        return entry;
+    }
+
+    /**
+     * The entry of {@code ability} of {@code card}, a card that isn't a permanent, with the targets {@code request}
+     * announces: a group of permanents or players, the cards in graveyards it targets, a spell, or one permanent or
+     * player.
+     */
+    private static StackEntry cardEntry(GameData gameData, Card card, UUID controllerId, ActivatedAbility ability,
+                                        List<CardEffect> effects, ActivationRequest request, int xValue) {
         String description = card.getName() + "'s ability";
         List<CardEffect> entryEffects = new ArrayList<>(effects);
         boolean targetGroup = announcesTargetGroup(ability);
@@ -100,14 +128,6 @@ final class AbilityStackEntryFactory {
         } else {
             entry = new StackEntry(StackEntryType.ACTIVATED_ABILITY, card, controllerId, description, entryEffects,
                     xValue, request.targetId(), Map.of());
-        }
-        entry.setTriggeringCardId(card.getId());
-        entry.setTriggeringCardGraveyardEntryVersion(gameData.graveyardEntryVersion(card.getId()));
-        entry.setSourceGraveyardEntryVersion(gameData.graveyardEntryVersion(card.getId()));
-        if (ability.getEffects().stream().anyMatch(ExileSelfFromGraveyardCost.class::isInstance)
-                && gameData.findExiledCard(card.getId()) != null) {
-            // "Shuffle it into its owner's library" finds the card its cost exiled, in that stay (CR 400.7j).
-            entry.setSourceExileEntryVersion(gameData.exileEntryVersionsOf(List.of(card.getId())).get(card.getId()));
         }
         entry.setTargetFilter(ability.getTargetFilter());
         if (targetGroup) {

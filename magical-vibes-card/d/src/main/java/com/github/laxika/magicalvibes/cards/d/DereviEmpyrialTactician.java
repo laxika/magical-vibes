@@ -1,9 +1,9 @@
 package com.github.laxika.magicalvibes.cards.d;
 
 import com.github.laxika.magicalvibes.cards.CardRegistration;
+import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.condition.SourceCardInCommandZone;
 import com.github.laxika.magicalvibes.model.effect.MayEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsOntoBattlefieldEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -30,14 +30,11 @@ public class DereviEmpyrialTactician extends Card {
                         .withFilter(new PermanentIsCreaturePredicate()),
                 new MayEffect(new TapOrUntapTargetPermanentEffect(), "You may tap or untap that permanent?"));
 
-        addActivatedAbility(new ActivatedAbility(
+        addActivatedAbility(AbilityZones.COMMAND, new ActivatedAbility(
                 false,
                 "{1}{G}{W}{U}",
                 List.of(new PutCardsOntoBattlefieldEffect(Subjects.cardsInYourCommandZone(new CardIsSelfPredicate()))
                         .underControlOf(Subjects.you())),
-                "{1}{G}{W}{U}: Put Derevi onto the battlefield from the command zone."
-        ).withActivationCondition(
-                new SourceCardInCommandZone(),
-                "This ability can only be activated from the command zone."));
+                "{1}{G}{W}{U}: Put Derevi onto the battlefield from the command zone."));
     }
 }

@@ -1243,36 +1243,6 @@ public class AbilityActivationService {
                 null, null, targetIds, damageAssignments, new Permanent(sourceCopy), null);
     }
 
-    /** Activates an ability printed on a card in its controller's command zone. */
-    public void activateCommandZoneAbility(GameData gameData, Player player, UUID cardId, Integer abilityIndex) {
-        List<Card> commandZone = gameData.playerCommandZones.getOrDefault(player.getId(), List.of());
-        Card card = commandZone.stream()
-                .filter(candidate -> candidate.getId().equals(cardId))
-                .findFirst()
-                .orElseThrow(() -> new IllegalStateException("That card is not in your command zone"));
-        activateAbilityInternal(gameData, player, -1, abilityIndex, null, null, null,
-                null, null, null, null, new Permanent(card, Zone.COMMAND), null);
-    }
-
-    /** Activates an exile-only ability printed on a card in its owner's exile zone. */
-    public void activateExiledAbility(GameData gameData, Player player, UUID exiledCardId,
-                                      Integer abilityIndex, Integer xValue, UUID targetId) {
-        ExiledCardEntry exileEntry = gameData.findExiledCard(exiledCardId);
-        if (exileEntry == null || !player.getId().equals(exileEntry.ownerId())) {
-            throw new IllegalStateException("That card is not in your exile zone");
-        }
-        Card card = exileEntry.card();
-        List<ActivatedAbility> exileAbilities = card.getActivatedAbilities(Zone.EXILE);
-        int exileIndex = effectiveAbilityIndex(abilityIndex);
-        if (exileIndex < 0 || exileIndex >= exileAbilities.size()) {
-            throw new IllegalStateException("Card has no exiled activated ability at that index");
-        }
-        Permanent exiledSource = new Permanent(card);
-        int sourceAbilityIndex = printedActivatedAbilities(gameData, exiledSource).indexOf(exileAbilities.get(exileIndex));
-        activateAbilityInternal(gameData, player, -1, sourceAbilityIndex, xValue, targetId, null,
-                null, null, null, null, exiledSource, null);
-    }
-
     private boolean targetsGraveyardCards(ActivatedAbility ability) {
         return EffectResolution.targetGraveyardCards(ability.getEffects()) != null
                 || ability.getEffects().stream().anyMatch(effect ->
@@ -4414,10 +4384,10 @@ public class AbilityActivationService {
      * printed abilities (unless it has lost all abilities, and minus any it has lost individually
      * via "loses this ability"), abilities granted by static effects,
      * and temporary/until-next-turn abilities. The list order defines the {@code abilityIndex}
-     * used by {@code activateAbility}. Printed abilities that function only while the card is in
-     * exile (CR 113.6b) are left out unless the card is in exile, so this list matches the ability
-     * list the client shows for a permanent. Because abilities drop out of this list, activation
-     * limits are counted by {@link ActivationUseLedger#useIndex}, not by the position here.
+     * used by {@code activateAbility}. Printed abilities that function only in another zone (CR 113.6b:
+     * exile, the command zone) are left out, so this list matches the ability list the client shows
+     * for a permanent. Because abilities drop out of this list, activation limits are counted by
+     * {@link ActivationUseLedger#useIndex}, not by the position here.
      */
     public List<ActivatedAbility> getEffectiveActivatedAbilities(GameData gameData, Permanent permanent) {
         GameQueryService.StaticBonus staticBonus = gameQueryService.computeStaticBonus(gameData, permanent);
@@ -4428,36 +4398,22 @@ public class AbilityActivationService {
                 && !staticBonus.losesAllNonManaAbilities()
                 || permanent.isFaceDown()) {
             // Permanent has lost all its own abilities; only static-granted abilities remain
-            abilities = printedActivatedAbilities(gameData, permanent).stream()
+            abilities = permanent.getCard().getActivatedAbilities(Zone.BATTLEFIELD).stream()
                     .filter(ActivatedAbility::isSpecialAction)
                     .collect(Collectors.toCollection(ArrayList::new));
             abilities.addAll(staticBonus.grantedActivatedAbilities());
         } else if (staticBonus.losesAllNonManaAbilities()) {
-            abilities = printedActivatedAbilities(gameData, permanent).stream()
+            abilities = permanent.getCard().getActivatedAbilities(Zone.BATTLEFIELD).stream()
                     .filter(ability -> ability.isSpecialAction() || isManaAbility(ability))
                     .collect(Collectors.toCollection(ArrayList::new));
             abilities.addAll(staticBonus.grantedActivatedAbilities());
         } else {
-            abilities = new ArrayList<>(printedActivatedAbilities(gameData, permanent));
+            abilities = new ArrayList<>(permanent.getCard().getActivatedAbilities(Zone.BATTLEFIELD));
             abilities.addAll(staticBonus.grantedActivatedAbilities());
         }
         abilities.removeIf(ability -> gameData.hasLostActivatedAbility(permanent.getId(), ability));
         abilities.addAll(gameQueryService.missingIntrinsicManaAbilities(gameData, permanent, abilities));
         return abilities;
-    }
-
-    /**
-     * The printed abilities a permanent offers, in printed order: those that function on the battlefield and,
-     * while its card is in exile (a card activated from exile), those that function there (CR 113.6).
-     */
-    private static List<ActivatedAbility> printedActivatedAbilities(GameData gameData, Permanent permanent) {
-        Card card = permanent.getCard();
-        if (card.getActivatedAbilities(Zone.EXILE).isEmpty() || gameData.findExiledCard(card.getId()) == null) {
-            return card.getActivatedAbilities(Zone.BATTLEFIELD);
-        }
-        return card.getActivatedAbilities().stream()
-                .filter(ability -> ability.functionsIn(Zone.BATTLEFIELD) || ability.functionsIn(Zone.EXILE))
-                .toList();
     }
 
     private String effectiveAbilityManaCost(GameData gameData, Permanent permanent, ActivatedAbility ability) {
@@ -4846,8 +4802,8 @@ public class AbilityActivationService {
             throw new IllegalStateException("Power-up abilities can't be activated this turn");
         }
 
-        // The stand-in for a card in exile or the command zone, or for an emblem, isn't a permanent, so a lock on
-        // abilities of permanents (Cursed Totem, Grand Abolisher, detain) doesn't reach it (CR 109.2).
+        // The stand-in for an emblem isn't a permanent, so a lock on abilities of permanents (Cursed Totem, Grand
+        // Abolisher, detain) doesn't reach it (CR 109.2).
         Permanent lockedPermanent = isOnBattlefield(gameData, permanent) ? permanent : null;
 
         // City of Solitude, Grand Abolisher: a lock on every ability, or on abilities of this permanent's types.
@@ -6359,13 +6315,8 @@ public class AbilityActivationService {
         // Compound activation condition (e.g. "Activate only if you control a Desert or there is a
         // Desert card in your graveyard"). Prefer typed helpers above when they alone express the gate.
         if (ability.getActivationCondition() != null) {
-            // Command-zone activations pass a placeholder permanent for the card still in the command zone.
-            boolean fromCommandZone = gameData.playerCommandZones.getOrDefault(playerId, List.of())
-                    .contains(permanent.getCard());
-            ConditionContext conditionContext = fromCommandZone
-                    ? ConditionContext.forCard(permanent.getCard(), playerId)
-                    : ConditionContext.forPermanent(permanent, playerId);
-            if (!conditionEvaluationService.isMet(gameData, ability.getActivationCondition(), conditionContext)) {
+            if (!conditionEvaluationService.isMet(gameData, ability.getActivationCondition(),
+                    ConditionContext.forPermanent(permanent, playerId))) {
                 String message = ability.getActivationConditionDescription();
                 throw new IllegalStateException(message != null ? message : "Activation condition not met");
             }
@@ -6406,8 +6357,12 @@ public class AbilityActivationService {
         }
     }
 
-    void validateGraveyardTimingRestrictions(GameData gameData, UUID playerId, ActivatedAbility ability,
-                                                     Card card) {
+    /**
+     * Refuses activating {@code ability} of {@code card}, a card in a graveyard, in exile or in the command zone, at a
+     * time or in a game state its restrictions don't allow (CR 602.5d): its timing, the cards in hand and permanents it
+     * asks for, raid, and its activation condition, judged for the card.
+     */
+    void validateCardTimingRestrictions(GameData gameData, UUID playerId, ActivatedAbility ability, Card card) {
         validateHandSizeRestrictions(gameData, playerId, ability);
         validateRequiredControlledPermanents(gameData, playerId, ability);
         if (ability.getTimingRestriction() == ActivationTimingRestriction.ONLY_DURING_YOUR_TURN
@@ -6446,8 +6401,8 @@ public class AbilityActivationService {
                 throw new IllegalStateException("This ability can only be activated during an opponent's upkeep");
             }
         }
-        // Graveyard activation gates that need the source card (e.g. Ashen Ghoul's
-        // CardsAboveSelfInGraveyard). Battlefield gates use ConditionContext.forPermanent.
+        // Gates that need the source card (Ashen Ghoul's CardsAboveSelfInGraveyard, Greater Gargadon's
+        // SourceCardSuspended). Battlefield gates use ConditionContext.forPermanent.
         if (ability.getActivationCondition() != null
                 && !conditionEvaluationService.isMet(gameData, ability.getActivationCondition(),
                         ConditionContext.forCard(card, playerId))) {
@@ -7376,8 +7331,8 @@ public class AbilityActivationService {
     }
 
     /**
-     * Refuses activating {@code ability} of a permanent, or of the stand-in for a card in exile or the command zone or
-     * for an emblem, once a restriction on its use is reached (CR 602.5b), and refuses an ability the permanent lost.
+     * Refuses activating {@code ability} of a permanent, or of the stand-in for an emblem, once a restriction on its
+     * use is reached (CR 602.5b), and refuses an ability the permanent lost.
      */
     private void validateActivationLimitPerTurn(GameData gameData, UUID playerId, Permanent permanent, ActivatedAbility ability, int abilityIndex) {
         if (gameData.hasLostActivatedAbility(permanent.getId(), ability)) {
@@ -7389,23 +7344,15 @@ public class AbilityActivationService {
     }
 
     /**
-     * The object whose activations a restriction on {@code permanent}'s abilities counts: the permanent, or for a
-     * stand-in (an activation from exile, the command zone or an emblem builds one) the card in its zone. An emblem is
-     * keyed by its source card and timestamp. A permanent that left the battlefield paying the cost is still itself.
-     * Interim until those zones are activated without a stand-in.
+     * The object whose activations a restriction on {@code permanent}'s abilities counts: the permanent, or for the
+     * stand-in an emblem's activation builds the emblem, keyed by its source card and timestamp. A permanent that left
+     * the battlefield paying the cost is still itself. Interim until emblems are activated without a stand-in.
      */
     private ActivationUseKey useKeyOf(GameData gameData, Permanent permanent) {
         if (isOnBattlefield(gameData, permanent)) {
             return ActivationUseKey.ofPermanent(permanent.getId());
         }
         Card card = permanent.getCard();
-        ExiledCardEntry exiled = gameData.findExiledCard(card.getId());
-        if (exiled != null && exiled.card() == card) {
-            return ActivationUseKey.ofCard(gameData, card.getId(), Zone.EXILE);
-        }
-        if (gameData.playerCommandZones.values().stream().anyMatch(commandZone -> commandZone.contains(card))) {
-            return ActivationUseKey.ofCard(gameData, card.getId(), Zone.COMMAND);
-        }
         List<ActivatedAbility> abilities = card.getActivatedAbilities(Zone.BATTLEFIELD);
         return gameData.emblems.stream()
                 .filter(emblem -> emblem.sourceCard() != null && emblem.sourceCard().getId().equals(card.getId())
@@ -7419,7 +7366,7 @@ public class AbilityActivationService {
     /**
      * The index {@code ability} of {@code permanent} is counted under ({@link ActivationUseLedger#useIndex}): a printed
      * ability by its position among the card's printed battlefield abilities (the index {@code ActivationCount}
-     * names), a stand-in's exile ability by its position among the card's exile abilities.
+     * names).
      */
     private int useIndexOf(GameData gameData, Permanent permanent, ActivatedAbility ability, int abilityIndex) {
         Supplier<List<ActivatedAbility>> listed = () -> getEffectiveActivatedAbilities(gameData, permanent);
@@ -7429,9 +7376,8 @@ public class AbilityActivationService {
                     permanent.getCard().getActivatedAbilities(Zone.BATTLEFIELD), permanent.isTransformed(), listed,
                     ability, abilityIndex);
         }
-        Zone printedZone = key.zone() == Zone.EXILE ? Zone.EXILE : Zone.BATTLEFIELD;
         return activationUseLedger.useIndex(gameData, key.objectId(),
-                permanent.getCard().getActivatedAbilities(printedZone), false, listed, ability, abilityIndex);
+                permanent.getCard().getActivatedAbilities(Zone.BATTLEFIELD), false, listed, ability, abilityIndex);
     }
 
     private void recordAbilityActivationUse(GameData gameData, Permanent permanent, int abilityIndex,
@@ -7452,10 +7398,7 @@ public class AbilityActivationService {
         }
     }
 
-    /**
-     * Whether {@code permanent} is on a battlefield, rather than the stand-in an activation builds for a card in exile
-     * or the command zone, or for an emblem.
-     */
+    /** Whether {@code permanent} is on a battlefield, rather than the stand-in an emblem's activation builds. */
     private static boolean isOnBattlefield(GameData gameData, Permanent permanent) {
         return gameData.playerBattlefields.values().stream()
                 .anyMatch(battlefield -> battlefield.contains(permanent));

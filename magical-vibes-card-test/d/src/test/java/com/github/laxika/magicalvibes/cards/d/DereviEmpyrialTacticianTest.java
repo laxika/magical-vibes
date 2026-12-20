@@ -171,6 +171,33 @@ class DereviEmpyrialTacticianTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("Derevi's command-zone ability isn't offered on the battlefield (CR 113.6m)")
+    void commandZoneAbilityIsNotOfferedOnTheBattlefield() {
+        Permanent derevi = harness.addToBattlefieldAndReturn(player1, derevi());
+
+        assertThat(gs.getEffectiveActivatedAbilities(gd, derevi)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Without its mana the command-zone ability is refused and Derevi stays in the command zone")
+    void commandZoneAbilityNeedsItsMana() {
+        Card derevi = derevi();
+        gd.format = DeckFormat.COMMANDER;
+        gd.makeCommander(player1.getId(), derevi);
+        gd.playerCommandZones.put(player1.getId(), new ArrayList<>(List.of(derevi)));
+        harness.addMana(player1, ManaColor.GREEN, 1);
+        harness.forceActivePlayer(player1);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
+
+        assertThatThrownBy(() -> gs.activateCommandZoneAbility(gd, player1, derevi.getId(), 0))
+                .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.playerCommandZones.get(player1.getId())).containsExactly(derevi);
+        assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
     void opponentsCreatureCombatDamageDoesNotTriggerDerevi() {
         harness.addToBattlefield(player1, derevi());
         Permanent attacker = addCreatureReady(player2, new GrizzlyBears());

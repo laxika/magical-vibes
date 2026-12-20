@@ -1,9 +1,11 @@
 package com.github.laxika.magicalvibes.service.ability;
 
+import com.github.laxika.magicalvibes.cards.g.Gloom;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.h.HauntedDead;
 import com.github.laxika.magicalvibes.cards.s.SalvationColossus;
 import com.github.laxika.magicalvibes.cards.s.SuppressionField;
+import com.github.laxika.magicalvibes.cards.z.ZirdaTheDawnwaker;
 import com.github.laxika.magicalvibes.model.AbilityZones;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardEffect;
 import com.github.laxika.magicalvibes.model.TurnStep;
@@ -107,6 +109,26 @@ class ActivationAcrossZonesTest extends BaseCardTest {
         card.setType(CardType.SORCERY);
         card.setManaCost("{1}");
         return card;
+    }
+
+    /**
+     * A white enchantment card with "{@code manaCost}: You gain 1 life." that works only from {@code zones}; Gloom
+     * taxes the abilities of white enchantments, which are permanents (CR 109.2), not this card's.
+     */
+    private static Card whiteEnchantmentCard(AbilityZones zones, String manaCost) {
+        Card card = new Card();
+        card.setName("Test Pale Charm");
+        card.setType(CardType.ENCHANTMENT);
+        card.setManaCost("{W}");
+        card.setColor(CardColor.WHITE);
+        ActivatedAbility ability = new ActivatedAbility(false, manaCost, List.of(new GainLifeEffect(1)),
+                manaCost + ": You gain 1 life.");
+        card.addActivatedAbility(zones, zones.equals(AbilityZones.HAND) ? ability.withSourceStaysInHand() : ability);
+        return card;
+    }
+
+    private int manaLeft() {
+        return gd.playerManaPools.get(player1.getId()).getTotal();
     }
 
     private int life() {
@@ -370,6 +392,79 @@ class ActivationAcrossZonesTest extends BaseCardTest {
                     .hasMessageContaining("only once each turn");
             assertThat(life()).isEqualTo(22);
         }
+
+        @Test
+        @DisplayName("A tax on abilities of white enchantments doesn't reach a white enchantment card in exile")
+        void permanentTypeTaxDoesNotReachExiledCard() {
+            harness.addToBattlefield(player2, new Gloom());
+            Card card = whiteEnchantmentCard(AbilityZones.EXILE, "{1}");
+            gd.addToExile(player1.getId(), card);
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+            harness.activateExiledAbility(player1, card.getId());
+
+            assertThat(manaLeft()).isZero();
+            harness.passBothPriorities();
+            assertThat(life()).isEqualTo(21);
+        }
+
+        @Test
+        @DisplayName("A tax on every activated ability reaches an ability of a card in exile")
+        void taxOnEveryAbilityReachesExiledCard() {
+            harness.addToBattlefield(player2, new SuppressionField());
+            Card card = whiteEnchantmentCard(AbilityZones.EXILE, "{1}");
+            gd.addToExile(player1.getId(), card);
+            harness.addMana(player1, ManaColor.COLORLESS, 2);
+
+            assertThatThrownBy(() -> harness.activateExiledAbility(player1, card.getId()))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Not enough mana");
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+            harness.activateExiledAbility(player1, card.getId());
+
+            assertThat(manaLeft()).isZero();
+            assertThat(gd.stack).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("Only the card's owner may activate an ability of a card in exile")
+        void onlyOwnerMayActivate() {
+            Card card = whiteEnchantmentCard(AbilityZones.EXILE, "{0}");
+            gd.addToExile(player1.getId(), card);
+
+            assertThatThrownBy(() -> harness.activateExiledAbility(player2, card.getId()))
+                    .isInstanceOf(IllegalStateException.class);
+            assertThat(gd.stack).isEmpty();
+        }
+    }
+
+    @Nested
+    @DisplayName("Command zone")
+    class CommandZone {
+
+        @Test
+        @DisplayName("An ability of a card in the command zone activated only once each turn is refused the second time")
+        void onceEachTurnRefusedSecondTime() {
+            Card card = onceEachTurnCard(AbilityZones.COMMAND);
+            gd.playerCommandZones.put(player1.getId(), new java.util.ArrayList<>(List.of(card)));
+            harness.ensurePriority(player1);
+            gs.activateCommandZoneAbility(gd, player1, card.getId(), 1);
+            harness.passBothPriorities();
+
+            harness.ensurePriority(player1);
+            assertThatThrownBy(() -> gs.activateCommandZoneAbility(gd, player1, card.getId(), 1))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("only once each turn");
+            assertThat(life()).isEqualTo(22);
+        }
+
+        @Test
+        @DisplayName("A command-zone ability isn't among the abilities its card offers on the battlefield")
+        void notOfferedOnTheBattlefield() {
+            Permanent permanent = harness.addToBattlefieldAndReturn(player1, onceEachTurnCard(AbilityZones.COMMAND));
+
+            assertThat(gs.getEffectiveActivatedAbilities(gd, permanent)).isEmpty();
+        }
     }
 
     @Nested
@@ -436,6 +531,33 @@ class ActivationAcrossZonesTest extends BaseCardTest {
             harness.assertInGraveyard(player1, "Test Grave Faerie");
             harness.passBothPriorities();
             assertThat(gd.playerGraveyards.get(player2.getId())).isEmpty();
+        }
+
+        @Test
+        @DisplayName("A tax on abilities of white enchantments doesn't reach a white enchantment card in a hand")
+        void permanentTypeTaxDoesNotReachHandCard() {
+            harness.addToBattlefield(player2, new Gloom());
+            harness.setHand(player1, List.of(whiteEnchantmentCard(AbilityZones.HAND, "{1}")));
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+            harness.activateHandAbility(player1, 0, null);
+
+            assertThat(manaLeft()).isZero();
+            harness.passBothPriorities();
+            assertThat(life()).isEqualTo(21);
+        }
+
+        @Test
+        @DisplayName("A reduction of every ability its player activates reaches a hand ability")
+        void reductionOfEveryAbilityReachesHandCard() {
+            harness.addToBattlefield(player1, new ZirdaTheDawnwaker());
+            harness.setHand(player1, List.of(whiteEnchantmentCard(AbilityZones.HAND, "{3}")));
+            harness.addMana(player1, ManaColor.COLORLESS, 1);
+
+            harness.activateHandAbility(player1, 0, null);
+
+            assertThat(manaLeft()).isZero();
+            assertThat(gd.stack).hasSize(1);
         }
 
         @Test

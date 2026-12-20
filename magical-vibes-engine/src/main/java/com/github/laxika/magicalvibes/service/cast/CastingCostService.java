@@ -81,8 +81,11 @@ import com.github.laxika.magicalvibes.model.effect.RequirePhyrexianPaymentToAtta
 import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.filter.CardTruePredicate;
+import com.github.laxika.magicalvibes.model.filter.CardHasSourceChosenNamePredicate;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
+import com.github.laxika.magicalvibes.model.filter.PermanentHasSourceChosenNamePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentPredicate;
+import com.github.laxika.magicalvibes.model.filter.PermanentTruePredicate;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.AmountContext;
 import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
@@ -1299,6 +1302,25 @@ public class CastingCostService {
     public int getActivatedAbilityActivationTax(GameData gameData, UUID activatingPlayerId,
                                                 Permanent sourcePermanent, ActivatedAbility ability,
                                                 boolean manaAbility) {
+        return activationTax(gameData, activatingPlayerId, ability, manaAbility,
+                (predicate, context, effectSource) ->
+                        predicateEvaluationService.matchesPermanentPredicate(sourcePermanent, predicate, context));
+    }
+
+    /**
+     * Extra generic mana required to activate {@code ability} of {@code card}, a card that isn't a permanent (in a
+     * hand, a graveyard, exile, the command zone or a library, or a spell on the stack). A tax on every activated
+     * ability (Suppression Field, Tithe Taker) or on the abilities of sources with a chosen name (Skyseer's Chariot)
+     * reaches it; a tax on the abilities of permanents of some kind (Gloom's white enchantments) doesn't (CR 109.2).
+     */
+    public int getActivatedAbilityActivationTax(GameData gameData, UUID activatingPlayerId, Card card,
+                                                ActivatedAbility ability, boolean manaAbility) {
+        return activationTax(gameData, activatingPlayerId, ability, manaAbility,
+                (predicate, context, effectSource) -> reachesCardSource(gameData, card, predicate, effectSource));
+    }
+
+    private int activationTax(GameData gameData, UUID activatingPlayerId, ActivatedAbility ability,
+                              boolean manaAbility, AbilitySourceMatcher sourceMatcher) {
         int tax = 0;
         for (GameQueryService.ActiveStaticEffect<ActivatedAbilityCostIncreasingEffect> active
                 : gameQueryService.activeStaticEffects(gameData, ActivatedAbilityCostIncreasingEffect.class)) {
@@ -1307,15 +1329,44 @@ public class CastingCostService {
             ActivatedAbilityCostIncreasingEffect taxEffect = active.effect();
             if (!(ability != null && ability.isSuspendsSourceFromHand())
                     && taxEffect.appliesTo(ability, manaAbility, activatingPlayerId, pid)
-                    && predicateEvaluationService.matchesPermanentPredicate(
-                            sourcePermanent, taxEffect.affectedPermanents(),
+                    && sourceMatcher.matches(taxEffect.affectedPermanents(),
                             FilterContext.of(gameData)
                                     .withSourceCardId(perm.getOriginalCard().getId())
-                                    .withSourceControllerId(pid))) {
+                                    .withSourceControllerId(pid), perm)) {
                 tax += taxEffect.additionalGenericCost();
             }
         }
         return tax;
+    }
+
+    /**
+     * How the source of an ability being activated is judged against the predicate of an effect that changes the cost
+     * of abilities of matching sources.
+     */
+    @FunctionalInterface
+    private interface AbilitySourceMatcher {
+
+        /**
+         * Whether the source matches {@code predicate}, judged in {@code context} for the effect of
+         * {@code effectSource} ({@code null} when the effect has no permanent source on the battlefield).
+         */
+        boolean matches(PermanentPredicate predicate, FilterContext context, Permanent effectSource);
+    }
+
+    /**
+     * Whether {@code card}, a card that isn't a permanent, is a source of the kind {@code predicate} describes, for
+     * the effect of {@code effectSource}: every source, or a source with the name {@code effectSource} chose. A
+     * description of permanents of some kind means permanents on the battlefield only (CR 109.2).
+     */
+    private boolean reachesCardSource(GameData gameData, Card card, PermanentPredicate predicate,
+                                      Permanent effectSource) {
+        return switch (predicate) {
+            case PermanentTruePredicate ignored -> true;
+            case PermanentHasSourceChosenNamePredicate ignored -> effectSource != null
+                    && predicateEvaluationService.matchesCardPredicate(card, new CardHasSourceChosenNamePredicate(),
+                    effectSource.getOriginalCard().getId(), gameData, card.getOwnerId(), effectSource.getId(), null);
+            default -> false;
+        };
     }
 
     /** Returns activated-ability mana taxes grouped by the controller imposing each tax. */
@@ -1429,6 +1480,28 @@ public class CastingCostService {
                                                 Permanent sourcePermanent, ActivatedAbility ability,
                                                 UUID targetId, List<UUID> targetIds,
                                                 int maximumReductionForMinimumOneMana) {
+        return activatedAbilityCostReduction(gameData, activatingPlayerId, ability, targetId, targetIds,
+                maximumReductionForMinimumOneMana, (predicate, context, effectSource) ->
+                        predicateEvaluationService.matchesPermanentPredicate(sourcePermanent, predicate, context));
+    }
+
+    /**
+     * Generic mana removed from the cost of {@code ability} of {@code card}, a card that isn't a permanent, by
+     * controller-scoped reductions, as for a permanent's ability: a reduction of every ability its player activates
+     * (Zirda, the Dawnwaker) or of the abilities of sources with a chosen name reaches it; one of the abilities of
+     * permanents of some kind (Boom Scholar's other permanents you control) doesn't (CR 109.2).
+     */
+    public int getActivatedAbilityCostReduction(GameData gameData, UUID activatingPlayerId, Card card,
+                                                ActivatedAbility ability, int maximumReductionForMinimumOneMana) {
+        return activatedAbilityCostReduction(gameData, activatingPlayerId, ability, null, List.of(),
+                maximumReductionForMinimumOneMana,
+                (predicate, context, effectSource) -> reachesCardSource(gameData, card, predicate, effectSource));
+    }
+
+    private int activatedAbilityCostReduction(GameData gameData, UUID activatingPlayerId, ActivatedAbility ability,
+                                              UUID targetId, List<UUID> targetIds,
+                                              int maximumReductionForMinimumOneMana,
+                                              AbilitySourceMatcher sourceMatcher) {
         if (gameData.playerBattlefields.get(activatingPlayerId) == null) return 0;
 
         int unrestrictedReduction = 0;
@@ -1441,14 +1514,13 @@ public class CastingCostService {
             if (reducer != null
                     && !reducer.appliesSymmetrically()
                     && appliesToActivatedAbilityCostReduction(gameData, reducer, activatingPlayerId,
-                    permanent, sourcePermanent, ability, targetId, targetIds)
-                    && predicateEvaluationService.matchesPermanentPredicate(
-                    sourcePermanent, reducer.affectedPermanents(),
+                    permanent, ability, targetId, targetIds)
+                    && sourceMatcher.matches(reducer.affectedPermanents(),
                     FilterContext.of(gameData)
                             .withSourceCardId(permanent.getOriginalCard().getId())
                             .withSourceControllerId(activatingPlayerId)
                             .withSourcePermanentSnapshot(permanent)
-                            .withSourcePermanentId(permanent.getId()))) {
+                            .withSourcePermanentId(permanent.getId()), permanent)) {
                 int amount = evaluateActivatedAbilityCostReduction(
                         gameData, reducer, permanent, activatingPlayerId);
                 if (reducer.preventsReductionBelowOneMana()) {
@@ -1463,10 +1535,11 @@ public class CastingCostService {
                 if (floating.effect() instanceof ActivatedAbilityCostReducingEffect reducer
                         && java.util.Objects.equals(floating.affectedPlayerId(), activatingPlayerId)
                         && reducer.appliesTo(ability, floating.sourcePermanentId(), targetId, targetIds)
-                        && predicateEvaluationService.matchesPermanentPredicate(
-                        sourcePermanent, reducer.affectedPermanents(),
+                        && sourceMatcher.matches(reducer.affectedPermanents(),
                         FilterContext.of(gameData).withSourceControllerId(floating.controllerId())
-                                .withSourcePermanentId(floating.sourcePermanentId()))) {
+                                .withSourcePermanentId(floating.sourcePermanentId()),
+                        floating.sourcePermanentId() == null ? null
+                                : gameQueryService.findPermanentById(gameData, floating.sourcePermanentId()))) {
                     int amount = evaluateActivatedAbilityCostReduction(
                             gameData, reducer, null, floating.controllerId());
                     if (reducer.preventsReductionBelowOneMana()) {
@@ -1597,7 +1670,7 @@ public class CastingCostService {
                     && reducingEffect.appliesSymmetrically()
                     && (ability == null
                     || appliesToActivatedAbilityCostReduction(gameData, reducingEffect, pid,
-                    perm, sourcePermanent, ability, targetId, targetIds))
+                    perm, ability, targetId, targetIds))
                     && predicateEvaluationService.matchesPermanentPredicate(
                         sourcePermanent, reducingEffect.affectedPermanents(),
                         FilterContext.of(gameData)
@@ -1637,7 +1710,7 @@ public class CastingCostService {
                 if (!(reducer instanceof FirstActivatedAbilityCostReducingEffect first)
                         || first.isUsedThisTurn(gameData, reducingPermanent.getId())
                         || !appliesToActivatedAbilityCostReduction(gameData, reducer, activatingPlayerId,
-                        reducingPermanent, sourcePermanent, ability, targetId, targetIds)) {
+                        reducingPermanent, ability, targetId, targetIds)) {
                     continue;
                 }
                 first.markUsedThisTurn(gameData, reducingPermanent.getId());
@@ -1647,8 +1720,7 @@ public class CastingCostService {
 
     private boolean appliesToActivatedAbilityCostReduction(
             GameData gameData, ActivatedAbilityCostReducingEffect reducer, UUID activatingPlayerId,
-            Permanent reducingPermanent, Permanent sourcePermanent, ActivatedAbility ability,
-            UUID targetId, List<UUID> targetIds) {
+            Permanent reducingPermanent, ActivatedAbility ability, UUID targetId, List<UUID> targetIds) {
         if (!reducer.appliesTo(ability, reducingPermanent.getId(), targetId, targetIds)) {
             return false;
         }

@@ -718,12 +718,21 @@ addActivatedAbility(new ActivatedAbility(
 exile zone is unified and can contain cards owned by different players.
 
 - The ability is read through `Card.getActivatedAbilities(Zone.EXILE)` and exposed through `CardView.exileActivatedAbilities`
-- Activation is routed through `AbilityActivationService.activateExiledAbility()` and the
-  `ACTIVATE_EXILED_ABILITY` message
+- Activation is an `ActivationRequest` from `ActivationSource.InExile` through `AbilityActivationPipeline` (GS
+  `activateExiledAbility`, the `ACTIVATE_EXILED_ABILITY` message, harness `activateExiledAbility`); only the card's owner
+  may activate it, and the card is never a permanent: locks and taxes on abilities of permanents of some type
+  (Cursed Totem, Gloom) don't reach it (CR 109.2), while Suppression Field's tax does. Costs such as Greater Gargadon's
+  sacrifice are paid through the pipeline's cost handlers
 - The source card remains in exile until the ability resolves, so the return effect does nothing if it
   has moved elsewhere in response
 
 Card: `TorrentElemental`
+
+**Command-zone abilities** (Derevi, Empyrial Tactician's "{1}{G}{W}{U}: Put Derevi onto the battlefield from the command
+zone", CR 113.6m) are `addActivatedAbility(AbilityZones.COMMAND, ability)`: read through
+`Card.getActivatedAbilities(Zone.COMMAND)`, never offered on the battlefield, activated by its owner as an
+`ActivationRequest` from `ActivationSource.InCommandZone` (GS / harness `activateCommandZoneAbility`). Don't gate a
+battlefield ability with `SourceCardInCommandZone` instead.
 
 **Targeted graveyard abilities** (e.g. Gryff's Boon "{cost}: Return this card … attached to target creature") use an effect with a non-`NONE` `targetSpec()` plus an optional `TargetFilter` on the `ActivatedAbility`. Activation accepts `targetId` via `activateGraveyardAbility(..., xValue, targetId)` / wire `ActivateGraveyardAbilityRequest.targetId`. The stack entry carries the target and `ability.getTargetFilter()` so illegal targets fizzle on resolution.
 

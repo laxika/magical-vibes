@@ -28,8 +28,10 @@ import java.util.UUID;
  *
  * <p>Sources resolved here: a card in its owner's graveyard (its {@link Zone#GRAVEYARD} abilities and those granted to
  * it), a card in its owner's hand (its {@link Zone#HAND} abilities and those granted to it), a spell on the stack (its
- * {@link Zone#STACK} abilities) and a card in its owner's library (its library ninjutsu). The other zones are
- * activated through their own routes in {@link AbilityActivationService}.
+ * {@link Zone#STACK} abilities), a card in exile (its {@link Zone#EXILE} abilities), a card in its owner's command zone
+ * (its {@link Zone#COMMAND} abilities) and a card in its owner's library (its library ninjutsu). None of them is a
+ * permanent (CR 109.2). Permanents and emblems are activated through their own routes in
+ * {@link AbilityActivationService}.
  */
 @Service
 public class ActivationSources {
@@ -89,6 +91,8 @@ public class ActivationSources {
             case ActivationSource.InHand ignored -> "That card is no longer in its owner's hand";
             case ActivationSource.OnStack ignored -> "That spell is no longer on the stack";
             case ActivationSource.InLibrary ignored -> "That card is no longer in the library";
+            case ActivationSource.InExile ignored -> "That card is no longer in exile";
+            case ActivationSource.InCommandZone ignored -> "That card is no longer in the command zone";
             default -> "That card is no longer there";
         }));
     }
@@ -104,6 +108,8 @@ public class ActivationSources {
             case ActivationSource.InHand inHand -> findHandCard(gameData, inHand);
             case ActivationSource.OnStack onStack -> findSpell(gameData, onStack);
             case ActivationSource.InLibrary inLibrary -> findLibraryCard(gameData, inLibrary);
+            case ActivationSource.InExile inExile -> findExiledCard(gameData, inExile);
+            case ActivationSource.InCommandZone inCommandZone -> findCommandZoneCard(gameData, inCommandZone);
             default -> throw new IllegalStateException(
                     "Abilities activated from " + source.zone() + " take their own route");
         };
@@ -176,6 +182,28 @@ public class ActivationSources {
         return gameData.perpetualCardBattlefieldEffectGrants.getOrDefault(card.getId(), List.of()).stream()
                 .anyMatch(effect -> effect instanceof GrantEffectEffect grant
                         && grant.effect() instanceof LosesAllAbilitiesEffect loss && loss.losesEveryAbility());
+    }
+
+    /**
+     * A card in exile, which its owner may activate the abilities of (it has no controller, CR 602.2): its
+     * {@link Zone#EXILE} abilities (Greater Gargadon, Mister Immortal).
+     */
+    private static Optional<ResolvedSource> findExiledCard(GameData gameData, ActivationSource.InExile source) {
+        return Optional.ofNullable(gameData.findExiledCard(source.cardId()))
+                .map(exiled -> new ResolvedSource(source, exiled.card(), null, null, exiled.ownerId(),
+                        exiled.ownerId(), ActivationUseKey.ofCard(gameData, exiled.card().getId(), Zone.EXILE),
+                        exiled.card().getActivatedAbilities(Zone.EXILE)));
+    }
+
+    /** A card in its owner's command zone, with its {@link Zone#COMMAND} abilities (Derevi, Empyrial Tactician). */
+    private static Optional<ResolvedSource> findCommandZoneCard(GameData gameData,
+                                                                ActivationSource.InCommandZone source) {
+        return gameData.playerCommandZones.getOrDefault(source.ownerId(), List.of()).stream()
+                .filter(candidate -> candidate.getId().equals(source.cardId()))
+                .findFirst()
+                .map(card -> new ResolvedSource(source, card, null, null, source.ownerId(), source.ownerId(),
+                        ActivationUseKey.ofCard(gameData, card.getId(), Zone.COMMAND),
+                        card.getActivatedAbilities(Zone.COMMAND)));
     }
 
     private static Optional<ResolvedSource> findSpell(GameData gameData, ActivationSource.OnStack source) {

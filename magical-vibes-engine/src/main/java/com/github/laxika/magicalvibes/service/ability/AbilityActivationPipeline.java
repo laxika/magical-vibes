@@ -63,11 +63,12 @@ import java.util.UUID;
  * on the stack, above it (CR 603.3). The stack object is built by {@link AbilityStackEntryFactory}.
  *
  * <p>Abilities of cards in graveyards (Magma Phoenix, embalm, scavenge), of cards in hands (cycling, ninjutsu,
- * forecast, channel, Elvish Spirit Guide's mana ability), of a spell on the stack (Lightning Storm) and library
- * ninjutsu (Panglacial Shinobi) are activated here; suspending a card and discarding Circling Vultures, special
- * actions listed among a card's hand abilities, are taken by {@link HandAbilitySteps}. A request naming a card in exile
- * or the command zone or an emblem is handed to its route in {@link AbilityActivationService} after the checks every
- * activation asks of its player (Sen Triplets, City of Solitude); permanents have their own entry points there.
+ * forecast, channel, Elvish Spirit Guide's mana ability), of cards in exile (Greater Gargadon, Mister Immortal), of
+ * cards in the command zone (Derevi, Empyrial Tactician), of a spell on the stack (Lightning Storm) and library
+ * ninjutsu (Panglacial Shinobi) are activated here, none of them as a permanent (CR 109.2); suspending a card and
+ * discarding Circling Vultures, special actions listed among a card's hand abilities, are taken by
+ * {@link HandAbilitySteps}. A request naming an emblem is handed to its route in {@link AbilityActivationService};
+ * permanents have their own entry points there.
  *
  * <p>Each cost other than mana and energy is paid through its {@link CostHandler} with the objects the request names
  * for it under {@link CostKey#ability(int)} at its position among the ability's costs ({@link ActivationCosts}); a
@@ -128,17 +129,8 @@ public class AbilityActivationPipeline {
             }
             case ActivationSource.OnStack ignored -> activateFromZone(gameData, player, request);
             case ActivationSource.InLibrary ignored -> activateFromZone(gameData, player, request);
-            case ActivationSource.InExile exile -> {
-                activationLegality.validateMayActivateAbilities(gameData, player.getId());
-                abilityActivationService.activateExiledAbility(gameData, player, exile.cardId(),
-                        request.abilityIndex(), request.xValue(), request.targetId());
-            }
-            case ActivationSource.InCommandZone command -> {
-                requireOwnObject(player, command.ownerId());
-                activationLegality.validateMayActivateAbilities(gameData, player.getId());
-                abilityActivationService.activateCommandZoneAbility(gameData, player, command.cardId(),
-                        request.abilityIndex());
-            }
+            case ActivationSource.InExile ignored -> activateFromZone(gameData, player, request);
+            case ActivationSource.InCommandZone ignored -> activateFromZone(gameData, player, request);
             case ActivationSource.OfEmblem emblem -> {
                 requireOwnObject(player, emblem.controllerId());
                 abilityActivationService.activateEmblemAbility(gameData, player, emblem.emblemIndex(),
@@ -175,9 +167,9 @@ public class AbilityActivationPipeline {
         }
         activationLegality.validate(gameData, playerId, source, listed, abilityIndex);
         ActivatedAbility ability = asActivated(gameData, source, listed, request);
-        if (source.zone() == Zone.GRAVEYARD) {
-            validateGraveyardTargets(gameData, playerId, source.card(), ability, request);
-            abilityActivationService.validateGraveyardTimingRestrictions(gameData, playerId, ability, source.card());
+        if (activatedFromCardZone(source)) {
+            validateCardTargets(gameData, playerId, source.card(), ability, request);
+            abilityActivationService.validateCardTimingRestrictions(gameData, playerId, ability, source.card());
         } else if (fromHand) {
             handAbilitySteps.validateTiming(gameData, playerId, ability);
             if (!ability.isNinjutsuAbility()) {
@@ -229,7 +221,7 @@ public class AbilityActivationPipeline {
         AbilityActivationService.deferActivatedAbilityCostTriggers(gameData, stackBeforeSourceCost);
         activationLegality.recordUse(gameData, source, listed, abilityIndex);
 
-        if (AbilityActivationService.isManaAbility(ability) && (source.zone() == Zone.GRAVEYARD || fromHand)) {
+        if (AbilityActivationService.isManaAbility(ability) && (activatedFromCardZone(source) || fromHand)) {
             resolveManaAbilityNow(gameData, player, source, ability, xValue);
             return;
         }
@@ -239,6 +231,14 @@ public class AbilityActivationPipeline {
         if (fromHand) {
             handAbilitySteps.afterActivated(gameData, playerId, source.card(), ability, request, xValue, discarded);
         }
+    }
+
+    /**
+     * Whether the ability is of a card in a graveyard, in exile or in the command zone: zones whose abilities announce
+     * their targets and meet their timing restrictions alike.
+     */
+    private static boolean activatedFromCardZone(ActivationSources.ResolvedSource source) {
+        return source.zone() == Zone.GRAVEYARD || source.zone() == Zone.EXILE || source.zone() == Zone.COMMAND;
     }
 
     /**
@@ -330,12 +330,13 @@ public class AbilityActivationPipeline {
     }
 
     /**
-     * Checks the targets {@code request} announces for {@code ability} of {@code card}, a card in a graveyard, before
-     * any cost is paid (CR 601.2c via 602.2b): a group of permanents or players, the cards in graveyards it targets
-     * ({@link ActivationRequest#targetIds()} with {@link Zone#GRAVEYARD}), or its one target (a spell on the stack, a
-     * permanent, a player). A self-exiling ability may target its own card, which is gone once its cost is paid.
+     * Checks the targets {@code request} announces for {@code ability} of {@code card}, a card in a graveyard, in exile
+     * or in the command zone, before any cost is paid (CR 601.2c via 602.2b): a group of permanents or players, the
+     * cards in graveyards it targets ({@link ActivationRequest#targetIds()} with {@link Zone#GRAVEYARD}), or its one
+     * target (a spell on the stack, a permanent, a player). A self-exiling graveyard ability may target its own card,
+     * which is gone once its cost is paid.
      */
-    private void validateGraveyardTargets(GameData gameData, UUID playerId, Card card, ActivatedAbility ability,
+    private void validateCardTargets(GameData gameData, UUID playerId, Card card, ActivatedAbility ability,
                                           ActivationRequest request) {
         List<CardEffect> effects = ability.getEffects();
         if (AbilityStackEntryFactory.announcesTargetGroup(ability)) {
@@ -377,8 +378,8 @@ public class AbilityActivationPipeline {
     }
 
     /**
-     * Resolves {@code ability}, a mana ability of a card in a graveyard (Jack-o'-Lantern) or a hand (Elvish Spirit
-     * Guide), as soon as its costs are paid, without using the stack (CR 605.3b). The abilities its costs and its
+     * Resolves {@code ability}, a mana ability of a card in a graveyard (Jack-o'-Lantern), a hand (Elvish Spirit
+     * Guide), exile or the command zone, as soon as its costs are paid, without using the stack (CR 605.3b). The abilities its costs and its
      * activation trigger wait until a player would next receive priority (CR 603.3).
      */
     private void resolveManaAbilityNow(GameData gameData, Player player, ActivationSources.ResolvedSource source,
@@ -478,26 +479,30 @@ public class AbilityActivationPipeline {
                     player.getUsername() + " activates ", card, "'s ability from their hand."));
         } else {
             gameLogService.append(gameData, GameLog.textCardText(
-                    player.getUsername() + " activates ", card, "'s ability from the " + zoneName(source) + "."));
+                    player.getUsername() + " activates ", card, "'s ability from " + zoneName(source) + "."));
         }
         log.info("Game {} - {} activates {}'s ability from {}", gameData.id, player.getUsername(), card.getName(),
                 source.zone());
     }
 
     private static String zoneName(ActivationSources.ResolvedSource source) {
-        return source.zone().name().toLowerCase(java.util.Locale.ROOT);
+        return switch (source.zone()) {
+            case EXILE -> "exile";
+            case COMMAND -> "the command zone";
+            default -> "the " + source.zone().name().toLowerCase(java.util.Locale.ROOT);
+        };
     }
 
     /**
      * The total cost's change from the activation cost (CR 601.2f): the activation taxes (Suppression Field), less the
      * reductions of an ability of a card in a graveyard (Embalmer's Tools) and its own cost modifiers, and less a
-     * ninjutsu reduction; a reduction takes no more than the generic mana {@code manaCost} has. A tax is judged against
-     * the card as though it were a permanent, as the routes that build a stand-in judge it.
+     * ninjutsu reduction; a reduction takes no more than the generic mana {@code manaCost} has. The card isn't a
+     * permanent, so a tax on the abilities of permanents of some kind doesn't reach it (CR 109.2).
      */
     private int totalCostChange(GameData gameData, UUID playerId, ActivationSources.ResolvedSource source,
                                 ActivatedAbility ability, String manaCost, int xValue) {
-        int tax = castingCostService.getActivatedAbilityActivationTax(gameData, playerId,
-                new Permanent(source.card()), ability, AbilityActivationService.isManaAbility(ability));
+        int tax = castingCostService.getActivatedAbilityActivationTax(gameData, playerId, source.card(), ability,
+                AbilityActivationService.isManaAbility(ability));
         if (manaCost == null) {
             return tax;
         }
@@ -527,8 +532,8 @@ public class AbilityActivationPipeline {
      * The total cost's change from the activation cost of {@code ability} of {@code card}, a card in a hand (CR
      * 601.2f): less a cycling reduction (no more than the generic mana {@code manaCost} has), plus the activation
      * taxes, less the reductions of activated abilities' costs (leaving at least one mana where a reduction says so)
-     * and the ability's own cost modifiers. A tax and a reduction are judged against the card as though it were a
-     * permanent, as the routes that build a stand-in judge them.
+     * and the ability's own cost modifiers. The card isn't a permanent, so a tax or a reduction on the abilities of
+     * permanents of some kind doesn't reach it (CR 109.2).
      *
      * @param manaCost the mana cost paid, or {@code null} when {0} is paid rather than the ability's cost
      */
@@ -540,12 +545,11 @@ public class AbilityActivationPipeline {
                 ? -Math.min(castingCostService.getCyclingAbilityCostReduction(gameData, playerId),
                 new ManaCost(manaCost).getGenericCost())
                 : 0;
-        Permanent standIn = new Permanent(card);
-        change += castingCostService.getActivatedAbilityActivationTax(gameData, playerId, standIn, ability,
+        change += castingCostService.getActivatedAbilityActivationTax(gameData, playerId, card, ability,
                 AbilityActivationService.isManaAbility(ability));
         int total = printed.getManaValue() + xValue * printed.getXSymbolCount();
-        int reduction = castingCostService.getActivatedAbilityCostReduction(gameData, playerId, standIn, ability,
-                null, List.of(), Math.max(0, total + change - 1));
+        int reduction = castingCostService.getActivatedAbilityCostReduction(gameData, playerId, card, ability,
+                Math.max(0, total + change - 1));
         change -= Math.min(reduction, Math.max(0, generic + change));
         AmountContext amountContext = new AmountContext(playerId, null, null, xValue, 0, false, null, List.of(),
                 card);
