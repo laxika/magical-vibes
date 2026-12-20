@@ -80,7 +80,7 @@ class AjaniSleeperAgentTest extends BaseCardTest {
                 null,
                 List.of(first.getId(), second.getId(), third.getId()),
                 Map.of(first.getId(), 1, second.getId(), 1, third.getId(), 1)
-        );
+        , null);
         harness.passBothPriorities();
 
         assertThat(first.getCounters().getOrDefault(CounterType.PLUS_ONE_PLUS_ONE, 0)).isEqualTo(1);
@@ -234,7 +234,7 @@ class AjaniSleeperAgentTest extends BaseCardTest {
 
         harness.ensurePriority(player1);
         gs.activateAbility(gd, player1, 0, 1, null, null, null,
-                List.of(target.getId()), Map.of(target.getId(), 3));
+                List.of(target.getId()), Map.of(target.getId(), 3), null);
         harness.passBothPriorities();
 
         assertThat(target.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
@@ -254,7 +254,7 @@ class AjaniSleeperAgentTest extends BaseCardTest {
 
         harness.ensurePriority(player1);
         assertThatThrownBy(() -> gs.activateAbility(gd, player1, 0, 1, null, null, null,
-                List.of(target.getId()), Map.of(target.getId(), 2)))
+                List.of(target.getId()), Map.of(target.getId(), 2), null))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(ajani.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
@@ -268,7 +268,7 @@ class AjaniSleeperAgentTest extends BaseCardTest {
         Permanent second = harness.addToBattlefieldAndReturn(player1, new AutomaticLibrarian());
         harness.ensurePriority(player1);
         gs.activateAbility(gd, player1, 0, 1, null, null, null,
-                List.of(first.getId(), second.getId()), Map.of(first.getId(), 2, second.getId(), 1));
+                List.of(first.getId(), second.getId()), Map.of(first.getId(), 2, second.getId(), 1), null);
 
         harness.setHand(player2, List.of(new LightningBolt()));
         harness.addMana(player2, ManaColor.RED, 1);

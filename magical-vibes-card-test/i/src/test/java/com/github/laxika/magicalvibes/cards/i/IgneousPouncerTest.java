@@ -59,7 +59,7 @@ class IgneousPouncerTest extends BaseCardTest {
         setupLibrary();
 
         harness.ensurePriority(player1);
-        harness.getGameService().activateHandAbility(gd, player1, 0, 1, null);
+        harness.getGameService().activateHandAbility(gd, player1, 0, 1, null, null);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Igneous Pouncer");
@@ -82,7 +82,7 @@ class IgneousPouncerTest extends BaseCardTest {
         setupLibrary();
 
         harness.ensurePriority(player1);
-        gs.activateHandAbility(gd, player1, 0, 1, null);
+        gs.activateHandAbility(gd, player1, 0, 1, null, null);
         harness.assertInGraveyard(player1, "Igneous Pouncer");
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
         harness.passBothPriorities();
@@ -138,7 +138,7 @@ class IgneousPouncerTest extends BaseCardTest {
 
         for (int abilityIndex = 0; abilityIndex < 2; abilityIndex++) {
             int index = abilityIndex;
-            assertThatThrownBy(() -> gs.activateHandAbility(gd, player1, 0, index, null))
+            assertThatThrownBy(() -> gs.activateHandAbility(gd, player1, 0, index, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Not enough mana");
         }

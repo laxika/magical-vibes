@@ -66,7 +66,7 @@ class JhessianZombiesTest extends BaseCardTest {
         setupLibrary();
 
         harness.ensurePriority(player1);
-        harness.getGameService().activateHandAbility(gd, player1, 0, 1, null);
+        harness.getGameService().activateHandAbility(gd, player1, 0, 1, null, null);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Jhessian Zombies");
@@ -86,7 +86,7 @@ class JhessianZombiesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 2);
         setupLibrary();
         harness.ensurePriority(player1);
-        gs.activateHandAbility(gd, player1, 0, 1, null);
+        gs.activateHandAbility(gd, player1, 0, 1, null, null);
         harness.passBothPriorities();
 
         harness.handleCardChosen(player1, 0);
@@ -106,7 +106,7 @@ class JhessianZombiesTest extends BaseCardTest {
         setupLibrary();
         harness.ensurePriority(player1);
 
-        gs.activateHandAbility(gd, player1, 0, abilityIndex, null);
+        gs.activateHandAbility(gd, player1, 0, abilityIndex, null, null);
 
         harness.assertInGraveyard(player1, "Jhessian Zombies");
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -123,7 +123,7 @@ class JhessianZombiesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.ensurePriority(player1);
 
-        assertThatThrownBy(() -> gs.activateHandAbility(gd, player1, 0, abilityIndex, null))
+        assertThatThrownBy(() -> gs.activateHandAbility(gd, player1, 0, abilityIndex, null, null))
                 .isInstanceOf(IllegalStateException.class);
 
         harness.assertInHand(player1, "Jhessian Zombies");
@@ -138,7 +138,7 @@ class JhessianZombiesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         setupLibrary();
         harness.ensurePriority(player1);
-        gs.activateHandAbility(gd, player1, 0, abilityIndex, null);
+        gs.activateHandAbility(gd, player1, 0, abilityIndex, null, null);
         harness.passBothPriorities();
 
         harness.handleCardChosen(player1, -1);
@@ -156,7 +156,7 @@ class JhessianZombiesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.setLibrary(player1, List.of(new Forest(), new GrizzlyBears()));
         harness.ensurePriority(player1);
-        gs.activateHandAbility(gd, player1, 0, abilityIndex, null);
+        gs.activateHandAbility(gd, player1, 0, abilityIndex, null, null);
 
         harness.passBothPriorities();
 
@@ -173,7 +173,7 @@ class JhessianZombiesTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.setLibrary(player1, List.of());
         harness.ensurePriority(player1);
-        gs.activateHandAbility(gd, player1, 0, abilityIndex, null);
+        gs.activateHandAbility(gd, player1, 0, abilityIndex, null, null);
 
         harness.passBothPriorities();
 

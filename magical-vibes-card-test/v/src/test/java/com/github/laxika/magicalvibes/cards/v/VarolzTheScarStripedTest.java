@@ -257,7 +257,7 @@ class VarolzTheScarStripedTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatThrownBy(() -> gs.activateGraveyardAbility(gd, player1, 0, 0, 3, target.getId()))
+        assertThatThrownBy(() -> gs.activateGraveyardAbility(gd, player1, 0, 0, 3, target.getId(), null))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInGraveyard(player1, "Savageborn Hydra");
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(5);

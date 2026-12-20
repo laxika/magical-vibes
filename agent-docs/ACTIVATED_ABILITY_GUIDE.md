@@ -731,7 +731,7 @@ Card: `TorrentElemental`
 **Command-zone abilities** (Derevi, Empyrial Tactician's "{1}{G}{W}{U}: Put Derevi onto the battlefield from the command
 zone", CR 113.6m) are `addActivatedAbility(AbilityZones.COMMAND, ability)`: read through
 `Card.getActivatedAbilities(Zone.COMMAND)`, never offered on the battlefield, activated by its owner as an
-`ActivationRequest` from `ActivationSource.InCommandZone` (GS / harness `activateCommandZoneAbility`). Don't gate a
+`ActivationRequest` from `ActivationSource.InCommandZone` (`GameService.activate` / harness `activateCommandZoneAbility`). Don't gate a
 battlefield ability with `SourceCardInCommandZone` instead.
 
 **Targeted graveyard abilities** (e.g. Gryff's Boon "{cost}: Return this card … attached to target creature") use an effect with a non-`NONE` `targetSpec()` plus an optional `TargetFilter` on the `ActivatedAbility`. Activation accepts `targetId` via `activateGraveyardAbility(..., xValue, targetId)` / wire `ActivateGraveyardAbilityRequest.targetId`. The stack entry carries the target and `ability.getTargetFilter()` so illegal targets fizzle on resolution.

@@ -59,7 +59,7 @@ class PaleRecluseTest extends BaseCardTest {
         setupLibrary();
 
         harness.ensurePriority(player1);
-        harness.getGameService().activateHandAbility(gd, player1, 0, 1, null);
+        harness.getGameService().activateHandAbility(gd, player1, 0, 1, null, null);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Pale Recluse");
@@ -82,7 +82,7 @@ class PaleRecluseTest extends BaseCardTest {
         setupLibrary();
 
         harness.ensurePriority(player1);
-        gs.activateHandAbility(gd, player1, 0, 1, null);
+        gs.activateHandAbility(gd, player1, 0, 1, null, null);
         harness.passBothPriorities();
         gs.handleInteractionAnswer(gd, player1, new InteractionAnswer.LibraryCardChosen(0));
 
@@ -151,7 +151,7 @@ class PaleRecluseTest extends BaseCardTest {
 
         for (int abilityIndex = 0; abilityIndex < 2; abilityIndex++) {
             int index = abilityIndex;
-            assertThatThrownBy(() -> gs.activateHandAbility(gd, player1, 0, index, null))
+            assertThatThrownBy(() -> gs.activateHandAbility(gd, player1, 0, index, null, null))
                     .isInstanceOf(IllegalStateException.class);
             harness.assertInHand(player1, "Pale Recluse");
             assertThat(gd.playerGraveyards.get(player1.getId())).isEmpty();

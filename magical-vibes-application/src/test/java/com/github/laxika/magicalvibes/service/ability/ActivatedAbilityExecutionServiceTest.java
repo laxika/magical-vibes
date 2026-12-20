@@ -54,7 +54,6 @@ import com.github.laxika.magicalvibes.model.effect.MustBlockSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.PayLifeCost;
 import com.github.laxika.magicalvibes.model.amount.CountScope;
 import com.github.laxika.magicalvibes.model.amount.CardsInHand;
-import com.github.laxika.magicalvibes.model.amount.XValue;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.effect.PutCountersEffect;
 import com.github.laxika.magicalvibes.model.effect.RegenerateEffect;
@@ -1614,8 +1613,8 @@ class ActivatedAbilityExecutionServiceTest {
             ActivatedAbility ability = new ActivatedAbility(false, null, effects,
                     "Sacrifice a creature: Return target creature to its owner's hand.");
 
-            // With the permanent-choice handler flow, completeActivationAfterCosts
-            // is called with markAsNonTargetingForSacCreatureCost=false
+            // With the permanent-choice handler flow, completeActivation
+            // is called with a PaidActivation that targets
             completeAfterCosts(gameData, player1, perm, ability, effects, 0, target.getId(), null, false);
 
             assertThat(gameData.stack).hasSize(1);
@@ -1887,7 +1886,7 @@ class ActivatedAbilityExecutionServiceTest {
     private void completeAfterCosts(GameData gameData, Player player, Permanent permanent, ActivatedAbility ability,
                                     List<CardEffect> abilityEffects, int xValue, UUID targetId, Zone targetZone,
                                     boolean nonTargeting) {
-        service.completeActivationAfterCosts(gameData, player, permanent, ability, abilityEffects, xValue, targetId,
-                targetZone, nonTargeting, null, null, List.of(), List.of(), null, null, List.of());
+        service.completeActivation(gameData, player, permanent, ability, abilityEffects, new PaidActivation(xValue,
+                targetId, targetZone, null, null, nonTargeting, List.of(), List.of(), null, null, List.of()));
     }
 }

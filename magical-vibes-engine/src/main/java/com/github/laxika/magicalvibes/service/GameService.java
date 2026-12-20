@@ -1786,24 +1786,14 @@ public class GameService {
         }
     }
 
+    /**
+     * Activates the ability at {@code abilityIndex} of the permanent at {@code permanentIndex} of the player's
+     * battlefield ({@link AbilityActivationService#findActivationSource}), with its X {@code xValue} and its one
+     * target {@code targetId} in {@code targetZone}.
+     */
     public void activateAbility(GameData gameData, Player player, int permanentIndex, Integer abilityIndex, Integer xValue, UUID targetId, Zone targetZone) {
-        activateAbility(gameData, player, permanentIndex, abilityIndex, xValue, targetId, targetZone, null);
-    }
-
-    public void activateAbility(GameData gameData, Player player, int permanentIndex, Integer abilityIndex, Integer xValue, UUID targetId, Zone targetZone, List<UUID> targetIds) {
-        activateAbility(gameData, player, permanentIndex, abilityIndex, xValue, targetId, targetZone, targetIds, null);
-    }
-
-    public void activateAbility(GameData gameData, Player player, int permanentIndex, Integer abilityIndex, Integer xValue, UUID targetId, Zone targetZone, List<UUID> targetIds, Map<UUID, Integer> damageAssignments) {
-        activateAbility(gameData, player, permanentIndex, abilityIndex, xValue, targetId, targetZone, targetIds, damageAssignments, null);
-    }
-
-    public void activateEmblemAbility(GameData gameData, Player player, int emblemIndex, Integer abilityIndex,
-                                      Integer xValue, UUID targetId, Zone targetZone, List<UUID> targetIds,
-                                      Map<UUID, Integer> damageAssignments) {
-        activate(gameData, player, ActivationRequest.from(new ActivationSource.OfEmblem(player.getId(), emblemIndex))
-                .abilityIndex(abilityIndex).xValue(xValue).targetId(targetId).targetZone(targetZone)
-                .targetIds(targetIds).damageAssignments(damageAssignments).build());
+        activateAbility(gameData, player, permanentIndex, null, abilityIndex, xValue, targetId, targetZone, null, null,
+                null);
     }
 
     /**
@@ -1816,6 +1806,14 @@ public class GameService {
     }
 
     /**
+     * Activates the ability at {@code abilityIndex} of a permanent, as an {@link ActivationRequest} from
+     * {@link ActivationSource.OnBattlefield} through the {@link AbilityActivationPipeline}. A mana ability may be
+     * activated while the player pays for an attack, a block or a "may pay" cost (CR 605.3a); any other activation
+     * needs priority.
+     *
+     * @param permanentIndex    the permanent's index on the player's battlefield
+     *                          ({@link AbilityActivationService#findActivationSource}), when {@code sourcePermanentId}
+     *                          is {@code null}
      * @param sourcePermanentId when non-null, the permanent that owns the ability, looked up by ID instead of
      *                          {@code permanentIndex}; lets a player activate another player's "any player may
      *                          activate" ability unambiguously.
@@ -1827,18 +1825,19 @@ public class GameService {
                         targetId, targetZone, targetIds, damageAssignments, paymentIntent))) return;
         synchronized (gameData) {
             player = resolveActingPlayer(gameData, player);
-            Permanent idSource = null;
+            Permanent source;
             if (sourcePermanentId != null) {
-                idSource = gameQueryService.findPermanentById(gameData, sourcePermanentId);
-                if (idSource == null) {
+                source = gameQueryService.findPermanentById(gameData, sourcePermanentId);
+                if (source == null) {
                     throw new IllegalStateException("Invalid permanent");
                 }
+            } else {
+                source = abilityActivationService.findActivationSource(gameData, player.getId(), permanentIndex,
+                        abilityIndex);
             }
             boolean normalPriorityActivation = !isAttackTaxManaPayment(gameData, player)
                     && !isBlockCostManaPayment(gameData, player) && !isMayCostManaPayment(gameData, player);
-            boolean manaActivation = idSource != null
-                    ? abilityActivationService.isManaAbilityOf(gameData, idSource, abilityIndex)
-                    : abilityActivationService.isManaAbilityAt(gameData, player.getId(), permanentIndex, abilityIndex);
+            boolean manaActivation = abilityActivationService.isManaAbilityOf(gameData, source, abilityIndex);
             if (isAttackTaxManaPayment(gameData, player)) {
                 // CR 508.1i: only mana abilities allowed during attacker declaration
                 if (!manaActivation) {
@@ -1853,18 +1852,19 @@ public class GameService {
                 if (!manaActivation) {
                     throw new IllegalStateException("Only mana abilities can be activated while paying a cost");
                 }
-                if (idSource != null) throw new IllegalStateException("Only mana abilities of lands you control may be activated");
+                if (sourcePermanentId != null) throw new IllegalStateException("Only mana abilities of lands you control may be activated");
                 requireWordOfCommandLandManaSource(gameData, player, permanentIndex);
             } else {
                 requirePriority(gameData, player);
             }
+            if (source == null) {
+                throw new IllegalStateException("Invalid permanent index");
+            }
             Player activatingPlayer = player;
-            Permanent activationSource = idSource;
-            Runnable activation = activationSource != null
-                    ? () -> abilityActivationService.activateAbility(gameData, activatingPlayer,
-                            activationSource, abilityIndex, xValue, targetId, targetZone, targetIds, damageAssignments)
-                    : () -> abilityActivationService.activateAbility(gameData, activatingPlayer,
-                            permanentIndex, abilityIndex, xValue, targetId, targetZone, targetIds, damageAssignments);
+            ActivationRequest request = ActivationRequest.from(new ActivationSource.OnBattlefield(source.getId()))
+                    .abilityIndex(abilityIndex).xValue(xValue).targetId(targetId).targetZone(targetZone)
+                    .targetIds(targetIds).damageAssignments(damageAssignments).build();
+            Runnable activation = () -> abilityActivationPipeline.activate(gameData, activatingPlayer, request);
             int revertableBefore = gameData.revertableManaActivations.size();
             PendingManaActivation parkedBefore = gameData.pendingRevertableManaActivation;
             Card castingSpell = normalPriorityActivation && manaActivation
@@ -2009,24 +2009,10 @@ public class GameService {
         }
     }
 
-    public void activateCommandZoneAbility(GameData gameData, Player player, UUID cardId, Integer abilityIndex) {
-        activate(gameData, player, ActivationRequest.from(new ActivationSource.InCommandZone(player.getId(), cardId))
-                .abilityIndex(abilityIndex).build());
-    }
-
     /**
-     * Activates the ability of the spell {@code stackCardId} on the stack at {@code abilityIndex}, discarding the card
-     * at {@code discardHandCardIndex} of the activating player's hand for its discard cost, the first of its costs
-     * ({@link CostKey#ability(int)} 0).
+     * Activates the ability at {@code abilityIndex} of the card {@code exiledCardId} in exile, with its X
+     * {@code xValue} and its one target {@code targetId}.
      */
-    public void activateStackAbility(GameData gameData, Player player, UUID stackCardId,
-                                     Integer abilityIndex, Integer discardHandCardIndex) {
-        activate(gameData, player, ActivationRequest.from(new ActivationSource.OnStack(stackCardId))
-                .abilityIndex(abilityIndex)
-                .pay(CostPayment.handCard(CostKey.ability(0), discardHandCardIndex))
-                .build());
-    }
-
     public void activateExiledAbility(GameData gameData, Player player, UUID exiledCardId,
                                       Integer abilityIndex, Integer xValue, UUID targetId) {
         activate(gameData, player, ActivationRequest.from(new ActivationSource.InExile(exiledCardId))
@@ -2046,19 +2032,6 @@ public class GameService {
             requirePriority(gameData, player);
             abilityActivationPipeline.activate(gameData, player, request);
         }
-    }
-
-    public void activateGraveyardAbility(GameData gameData, Player player, int graveyardCardIndex, Integer abilityIndex) {
-        activateGraveyardAbility(gameData, player, graveyardCardIndex, abilityIndex, null, null);
-    }
-
-    public void activateGraveyardAbility(GameData gameData, Player player, int graveyardCardIndex, Integer abilityIndex, Integer xValue) {
-        activateGraveyardAbility(gameData, player, graveyardCardIndex, abilityIndex, xValue, null);
-    }
-
-    public void activateGraveyardAbility(GameData gameData, Player player, int graveyardCardIndex, Integer abilityIndex,
-                                         Integer xValue, UUID targetId) {
-        activateGraveyardAbility(gameData, player, graveyardCardIndex, abilityIndex, xValue, targetId, null);
     }
 
     /**
@@ -2088,10 +2061,6 @@ public class GameService {
             }
             abilityActivationPipeline.activate(gameData, player, request.build());
         }
-    }
-
-    public void activateHandAbility(GameData gameData, Player player, int handCardIndex, Integer abilityIndex, UUID targetId) {
-        activateHandAbility(gameData, player, handCardIndex, abilityIndex, targetId, null);
     }
 
     public void activateHandAbility(GameData gameData, Player player, int handCardIndex, Integer abilityIndex, UUID targetId, Integer xValue) {
@@ -2138,11 +2107,6 @@ public class GameService {
                 activation.run();
             }
         }
-    }
-
-    public void activateHandAbilityWithGraveyardTargets(GameData gameData, Player player, int handCardIndex, Integer abilityIndex, List<UUID> graveyardCardIds) {
-        activateHandAbilityWithGraveyardTargets(gameData, player, handCardIndex, abilityIndex, null,
-                graveyardCardIds);
     }
 
     /**

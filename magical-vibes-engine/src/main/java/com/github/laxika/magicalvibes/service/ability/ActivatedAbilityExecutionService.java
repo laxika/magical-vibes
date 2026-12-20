@@ -278,7 +278,7 @@ public class ActivatedAbilityExecutionService {
      * for a sacrifice-self cost, {@code chosenSacrificeIds} (the permanents chosen for its other sacrifice costs), its
      * granting Equipment, the source a mana ability sacrifices as it resolves, and the Lich's Duel Mastery its life
      * payments or a mana ability's life loss would sacrifice instead ({@link #lifeLossSacrifices}). The completion
-     * ({@link #completeActivationAfterCosts}) sacrifices them, consuming the answers.
+     * ({@link #completeActivation}) sacrifices them, consuming the answers.
      *
      * @param xValue            the ability's X once its costs are chosen
      * @param otherLifePayments the life payments its mana cost makes (Phyrexian mana paid with life), each a separate
@@ -323,7 +323,7 @@ public class ActivatedAbilityExecutionService {
     /**
      * The Lich's Duel Mastery sacrifices ({@link LifeSupport#successiveLifeLossSacrifices}) that the activation would
      * make by losing life: {@code otherLifePayments}, each life payment of its costs (paying life is losing it, CR 119.4),
-     * predicted the way {@link #completeActivationAfterCosts} pays them, and a mana ability's untargeted life loss,
+     * predicted the way {@link #completeActivation} pays them, and a mana ability's untargeted life loss,
      * which it resolves there too. Each separate loss uses up a shield before the next one sacrifices.
      */
     private List<DepartureIntent> lifeLossSacrifices(GameData gameData, UUID playerId, Permanent permanent,
@@ -387,41 +387,16 @@ public class ActivatedAbilityExecutionService {
      *       {@link StackEntry} onto the stack for non-mana abilities.</li>
      * </ol>
      *
-     * @param gameData                          the current game state
-     * @param player                            the player activating the ability
-     * @param permanent                         the permanent whose ability is being activated
-     * @param ability                           the activated ability definition
-     * @param abilityEffects                    the full effect list including cost effects
-     * @param effectiveXValue                   the X value (from user input or 0); may be overridden
-     *                                          by charge counter snapshotting
-     * @param targetId                 the chosen target permanent, or {@code null} if none
-     * @param targetZone                        the zone of the target, or {@code null} for battlefield targets
-     * @param markAsNonTargetingForSacCreatureCost if {@code true}, marks the resulting stack entry as
-     *                                          non-targeting (used when the target selection was for a
-     *                                          sacrifice-creature cost, not the ability's actual target)
-     * @param targetIds                         the chosen targets of an ability with several, or {@code null}
-     * @param damageAssignments                 the damage divided among its targets, or {@code null}
-     * @param chosenCostPermanentIds            the permanents its costs chose that its effects refer to
-     * @param sacrificedCardIds                 the cards of the permanents its "any number" sacrifice cost sacrificed
-     * @param discardedCardSnapshot             the card a random discard cost discarded, or {@code null}
-     * @param exiledCostCardSnapshot            the card an exile cost exiled, or {@code null}
-     * @param activatedAbilityExiledCardIds     the cards graveyard exile costs exiled that its effects track
+     * @param gameData       the current game state
+     * @param player         the player activating the ability
+     * @param permanent      the permanent whose ability is being activated
+     * @param ability        the activated ability definition
+     * @param abilityEffects the full effect list including cost effects
+     * @param paid           its X and targets, and what its costs left for its effects; its X may be overridden by
+     *                       charge counter snapshotting
      */
-    public void completeActivationAfterCosts(GameData gameData,
-                                             Player player,
-                                             Permanent permanent,
-                                             ActivatedAbility ability,
-                                             List<CardEffect> abilityEffects,
-                                             int effectiveXValue,
-                                             UUID targetId,
-                                             Zone targetZone,
-                                             boolean markAsNonTargetingForSacCreatureCost,
-                                             List<UUID> targetIds,
-                                             Map<UUID, Integer> damageAssignments,
-                                             List<UUID> chosenCostPermanentIds,
-                                             List<UUID> sacrificedCardIds,
-                                             Card discardedCardSnapshot,
-                                             Card exiledCostCardSnapshot, List<UUID> activatedAbilityExiledCardIds) {
+    public void completeActivation(GameData gameData, Player player, Permanent permanent, ActivatedAbility ability,
+                                   List<CardEffect> abilityEffects, PaidActivation paid) {
         // A mana ability's triggers (of its costs, its mana, its tap) are held unchosen until they go on the stack
         // (CR 603.3, 603.3d).
         boolean manaAbility = AbilityActivationService.isManaAbility(ability, abilityEffects);
@@ -429,10 +404,7 @@ public class ActivatedAbilityExecutionService {
             gameData.manaAbilityActivationDepth++;
         }
         try {
-            payCostsAndActivate(gameData, player, permanent, ability, abilityEffects, effectiveXValue, targetId,
-                    targetZone, markAsNonTargetingForSacCreatureCost, targetIds, damageAssignments,
-                    chosenCostPermanentIds, sacrificedCardIds, discardedCardSnapshot, exiledCostCardSnapshot,
-                    activatedAbilityExiledCardIds);
+            payCostsAndActivate(gameData, player, permanent, ability, abilityEffects, paid);
         } finally {
             if (manaAbility) {
                 gameData.manaAbilityActivationDepth--;
@@ -441,12 +413,18 @@ public class ActivatedAbilityExecutionService {
     }
 
     private void payCostsAndActivate(GameData gameData, Player player, Permanent permanent, ActivatedAbility ability,
-                                     List<CardEffect> abilityEffects, int effectiveXValue, UUID targetId,
-                                     Zone targetZone, boolean markAsNonTargetingForSacCreatureCost,
-                                     List<UUID> targetIds, Map<UUID, Integer> damageAssignments,
-                                     List<UUID> chosenCostPermanentIds, List<UUID> sacrificedCardIds,
-                                     Card discardedCardSnapshot, Card exiledCostCardSnapshot,
-                                     List<UUID> activatedAbilityExiledCardIds) {
+                                     List<CardEffect> abilityEffects, PaidActivation paid) {
+        int effectiveXValue = paid.xValue();
+        UUID targetId = paid.targetId();
+        Zone targetZone = paid.targetZone();
+        List<UUID> targetIds = paid.targetIds();
+        Map<UUID, Integer> damageAssignments = paid.damageAssignments();
+        boolean markAsNonTargetingForSacCreatureCost = paid.nonTargeting();
+        List<UUID> chosenCostPermanentIds = paid.chosenCostPermanentIds();
+        List<UUID> sacrificedCardIds = paid.sacrificedCardIds();
+        Card discardedCardSnapshot = paid.discardedCardSnapshot();
+        Card exiledCostCardSnapshot = paid.exiledCostCardSnapshot();
+        List<UUID> activatedAbilityExiledCardIds = paid.exiledCardIds();
         int pendingTriggersBeforeActivation = gameData.pendingManaAbilityTriggers.size();
         UUID playerId = player.getId();
         List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);

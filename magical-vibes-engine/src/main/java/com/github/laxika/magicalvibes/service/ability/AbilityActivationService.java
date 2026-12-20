@@ -65,7 +65,6 @@ import com.github.laxika.magicalvibes.service.cost.CostHandlerRegistry;
 import com.github.laxika.magicalvibes.service.cost.PermanentMovePaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.ChosenCountersCostHandler;
 import com.github.laxika.magicalvibes.service.cost.ChosenPermanentsCostHandler;
-import com.github.laxika.magicalvibes.service.cost.PermanentSacrificePaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.PermanentTapPaymentSupport;
 import com.github.laxika.magicalvibes.service.cost.SacrificePermanentCostHandler;
 import com.github.laxika.magicalvibes.service.cost.CostObjects;
@@ -148,7 +147,6 @@ import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
-import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
@@ -159,7 +157,6 @@ import com.github.laxika.magicalvibes.service.effect.AnyColorManaChoiceSupport;
 import com.github.laxika.magicalvibes.service.effect.ManaProductionSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RemoveTimeCounterFromExiledCardEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.replacement.mana.LandManaReplacementService;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
 import com.github.laxika.magicalvibes.service.exile.ExileService;
@@ -169,7 +166,6 @@ import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.target.TargetLegalityService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.SpellEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
-import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumMap;
@@ -207,10 +203,6 @@ public class AbilityActivationService {
 
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.state.StateBasedActionService stateBasedActionService;
-
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
     private GameActionAvailabilityService actionAvailabilityService;
 
     /** Makes the activations from other zones again once their cost prompts are answered. */
@@ -226,10 +218,6 @@ public class AbilityActivationService {
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private PermanentMovePaymentSupport permanentMovePaymentSupport;
-    /** The sacrifice costs' payment action, which sacrifices the permanents a card's activation chose. */
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
-    private PermanentSacrificePaymentSupport permanentSacrificePaymentSupport;
     /** The tap costs' payment action, which taps a waterbend's artifacts and creatures. */
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
@@ -251,8 +239,6 @@ public class AbilityActivationService {
 
     private final ActivatedAbilityExecutionService activatedAbilityExecutionService;
 
-    private final org.springframework.beans.factory.ObjectProvider<com.github.laxika.magicalvibes.service.effect.normalfx.TapUntapSupport> tapUntapSupportProvider;
-
     private final PlayerInputService playerInputService;
 
     private final PermanentRemovalService permanentRemovalService;
@@ -260,8 +246,6 @@ public class AbilityActivationService {
     private final com.github.laxika.magicalvibes.service.battlefield.DepartureService departureService;
 
     private final SpellEvents spellEvents;
-    private final TargetTriggers targetTriggers;
-    private final ETBTokenTargetService etbTokenTargetService;
     private final TriggeredAbilityQueueService triggeredAbilityQueueService;
 
     private final ExileService exileService;
@@ -274,9 +258,6 @@ public class AbilityActivationService {
 
 
     private final PermanentCounterSupport permanentCounterSupport;
-
-
-    private final RemoveTimeCounterFromExiledCardEffectHandler removeTimeCounterFromExiledCardEffectHandler;
 
     private final LandManaReplacementService landManaReplacementService;
 
@@ -366,8 +347,7 @@ public class AbilityActivationService {
             if (abilityIndex < 0) {
                 throw new IllegalStateException("Permanent has no tap effects");
             }
-            activateAbilityInternal(gameData, player, permanentIndex, permanent,
-                    requestFor(permanent, abilityIndex, null, null, null, null, null).build());
+            activateAbilityInternal(gameData, player, permanent, requestFor(permanent, abilityIndex).build());
             return;
         }
         if (gameQueryService.isSummoningSickForTapCost(gameData, permanent, playerId)) {
@@ -802,8 +782,7 @@ public class AbilityActivationService {
                 // color choice adds later is spells-only through its choice below.
                 gameData.playerManaPools.get(playerId).producing(
                         ManaProduction.restrictedTo(new ManaRestriction.Spells()),
-                        () -> activateAbilityInternal(gameData, player, -1, land,
-                                requestFor(land, abilityIndex, null, null, null, null, null).build()));
+                        () -> activateAbilityInternal(gameData, player, land, requestFor(land, abilityIndex).build()));
                 if (gameData.interaction.activeInteraction() instanceof PendingInteraction.ColorChoice pending
                         && pending.context() instanceof ChoiceContext.ManaColorChoice colorChoice) {
                     gameData.interaction.clearAwaitingInput();
@@ -1068,40 +1047,11 @@ public class AbilityActivationService {
     }
 
     /**
-     * Activates an activated ability on a permanent, validating all costs and restrictions before placing
-     * the ability on the stack. If a sacrifice cost requires player choice, the method enters an interactive
-     * prompt flow and returns without completing activation.
-     *
-     * @param gameData          the current game state
-     * @param player            the player activating the ability
-     * @param permanentIndex    index of the source permanent on the player's battlefield
-     * @param abilityIndex      index of the ability to activate (defaults to 0 if {@code null})
-     * @param xValue            value for X in the mana cost (defaults to 0 if {@code null})
-     * @param targetId target permanent for the ability, or creature to sacrifice as cost, or {@code null}
-     * @param targetZone        target zone for zone-targeted effects, or {@code null}
-     */
-    public void activateAbility(GameData gameData, Player player, int permanentIndex, Integer abilityIndex, Integer xValue, UUID targetId, Zone targetZone) {
-        activateAbility(gameData, player, permanentIndex, abilityIndex, xValue, targetId, targetZone, null, null);
-    }
-
-    public void activateAbility(GameData gameData, Player player, int permanentIndex, Integer abilityIndex, Integer xValue, UUID targetId, Zone targetZone, List<UUID> targetIds) {
-        activateAbility(gameData, player, permanentIndex, abilityIndex, xValue, targetId, targetZone, targetIds, null);
-    }
-
-    public void activateAbility(GameData gameData, Player player, int permanentIndex, Integer abilityIndex, Integer xValue, UUID targetId, Zone targetZone, List<UUID> targetIds, Map<UUID, Integer> damageAssignments) {
-        Permanent source = resolveActivationSource(gameData, player.getId(), permanentIndex, abilityIndex);
-        if (source == null) {
-            throw new IllegalStateException("Invalid permanent index");
-        }
-        activateAbilityInternal(gameData, player, permanentIndex, source,
-                requestFor(source, abilityIndex, xValue, targetId, targetZone, targetIds, damageAssignments).build());
-    }
-
-    /**
      * Activates the ability {@code request} names of the permanent its {@link ActivationSource.OnBattlefield} names:
-     * one the player controls, or another player's whose ability there any player may activate. The request may name
-     * the cards that pay the ability's costs that name cards ({@link #activateAbilityInternalImpl}); the permanents its
-     * other costs take are chosen as it is activated.
+     * one the player controls, or another player's whose ability there the player may reach
+     * ({@link #requireReachableAbility}). The request may name the objects that pay the ability's costs
+     * ({@link #activateAbilityInternalImpl}); those it doesn't name are chosen as it is activated. Every activation of
+     * a permanent's ability comes through here, from {@link AbilityActivationPipeline#activate}.
      */
     public void activateAbility(GameData gameData, Player player, ActivationRequest request) {
         if (!(request.source() instanceof ActivationSource.OnBattlefield onBattlefield)) {
@@ -1112,31 +1062,12 @@ public class AbilityActivationService {
             throw new IllegalStateException("Invalid permanent");
         }
         requireReachableAbility(gameData, player.getId(), source, request.abilityIndex());
-        activateAbilityInternal(gameData, player, -1, source, request);
+        activateAbilityInternal(gameData, player, source, request);
     }
 
-    /**
-     * Activates an ability on an explicitly identified source permanent, bypassing the index lookup. Used when
-     * the client names the source by ID so an "any player may activate" permanent controlled by another
-     * player cannot be shadowed by the activator's own permanent at the same battlefield index.
-     */
-    public void activateAbility(GameData gameData, Player player, Permanent source, Integer abilityIndex, Integer xValue, UUID targetId, Zone targetZone, List<UUID> targetIds, Map<UUID, Integer> damageAssignments) {
-        requireReachableAbility(gameData, player.getId(), source, abilityIndex);
-        activateAbilityInternal(gameData, player, -1, source,
-                requestFor(source, abilityIndex, xValue, targetId, targetZone, targetIds, damageAssignments).build());
-    }
-
-    /** A request to activate the ability at {@code abilityIndex} of {@code source}, a permanent, naming no cost payment. */
-    private static ActivationRequest.Builder requestFor(Permanent source, Integer abilityIndex, Integer xValue,
-                                                        UUID targetId, Zone targetZone, List<UUID> targetIds,
-                                                        Map<UUID, Integer> damageAssignments) {
-        return ActivationRequest.from(new ActivationSource.OnBattlefield(source.getId()))
-                .abilityIndex(abilityIndex)
-                .xValue(xValue)
-                .targetId(targetId)
-                .targetZone(targetZone)
-                .targetIds(targetIds)
-                .damageAssignments(damageAssignments);
+    /** A request to activate the ability at {@code abilityIndex} of {@code source}, a permanent. */
+    private static ActivationRequest.Builder requestFor(Permanent source, Integer abilityIndex) {
+        return ActivationRequest.from(new ActivationSource.OnBattlefield(source.getId())).abilityIndex(abilityIndex);
     }
 
     /**
@@ -1150,8 +1081,9 @@ public class AbilityActivationService {
     /**
      * Throws unless {@code playerId} can reach the ability at {@code abilityIndex} of {@code source}: every ability
      * of a source the player controls, and on any other permanent only one flagged
-     * {@link ActivatedAbility#isActivatableByAnyPlayer()}. Narrower restrictions on who may activate it (owner only,
-     * opponents only) are checked by the activation itself.
+     * {@link ActivatedAbility#isActivatableByAnyPlayer()} or {@link ActivatedAbility#isActivatableOnlyByOwner()} (its
+     * owner may activate it while another player controls it). Narrower restrictions on who may activate it (owner
+     * only, opponents only) are checked by the activation itself.
      */
     public void requireReachableAbility(GameData gameData, UUID playerId, Permanent source, Integer abilityIndex) {
         if (playerId.equals(gameQueryService.findPermanentController(gameData, source.getId()))) {
@@ -1159,7 +1091,8 @@ public class AbilityActivationService {
         }
         List<ActivatedAbility> abilities = getEffectiveActivatedAbilities(gameData, source);
         int idx = abilityIndex != null ? abilityIndex : 0;
-        if (idx < 0 || idx >= abilities.size() || !abilities.get(idx).isActivatableByAnyPlayer()) {
+        if (idx < 0 || idx >= abilities.size() || !(abilities.get(idx).isActivatableByAnyPlayer()
+                || abilities.get(idx).isActivatableOnlyByOwner())) {
             throw new IllegalStateException("You cannot activate that ability");
         }
     }
@@ -1252,9 +1185,10 @@ public class AbilityActivationService {
         Player activatingPlayer = new Player(context.activatingPlayerId(),
                 gameData.playerIdToName.get(context.activatingPlayerId()));
         List<UUID> targetIds = List.of(context.firstTargetId(), chosenTargetId);
-        activateAbilityInternal(gameData, activatingPlayer, -1, sourcePermanent,
-                requestFor(sourcePermanent, context.abilityIndex(), context.xValue(), context.firstTargetId(),
-                        context.targetZone(), targetIds, null).opponentTargetChosen(true).build());
+        activateAbilityInternal(gameData, activatingPlayer, sourcePermanent,
+                requestFor(sourcePermanent, context.abilityIndex()).xValue(context.xValue())
+                        .targetId(context.firstTargetId()).targetZone(context.targetZone()).targetIds(targetIds)
+                        .opponentTargetChosen(true).build());
     }
 
     /**
@@ -1272,9 +1206,10 @@ public class AbilityActivationService {
         }
         Player activatingPlayer = new Player(context.activatingPlayerId(),
                 gameData.playerIdToName.get(context.activatingPlayerId()));
-        activateAbilityInternal(gameData, activatingPlayer, -1, sourcePermanent,
-                requestFor(sourcePermanent, context.abilityIndex(), context.xValue(), chosenTargetId,
-                        context.targetZone(), null, null).opponentTargetChosen(true).build());
+        activateAbilityInternal(gameData, activatingPlayer, sourcePermanent,
+                requestFor(sourcePermanent, context.abilityIndex()).xValue(context.xValue())
+                        .targetId(chosenTargetId).targetZone(context.targetZone())
+                        .opponentTargetChosen(true).build());
     }
 
     /**
@@ -1570,15 +1505,14 @@ public class AbilityActivationService {
     }
 
     /**
-     * Activates the ability {@code request} names of {@code source}, a permanent;
-     * {@code permanentIndex} is its index on the battlefield the client named it on, or -1 when it was named by id.
-     * Whatever cost sacrifices it chose are dropped when the activation fails.
+     * Activates the ability {@code request} names of {@code source}, a permanent. Whatever cost sacrifices it chose
+     * are dropped when the activation fails.
      */
-    private void activateAbilityInternal(GameData gameData, Player player, int permanentIndex, Permanent source,
+    private void activateAbilityInternal(GameData gameData, Player player, Permanent source,
                                          ActivationRequest request) {
         int pendingCostSacrificesBefore = gameData.pendingActivationCostSacrificeIds.size();
         try {
-            activateAbilityInternalImpl(gameData, player, permanentIndex, source, request);
+            activateAbilityInternalImpl(gameData, player, source, request);
         } catch (RuntimeException e) {
             // A failed activation sacrifices nothing it had chosen.
             List<UUID> pending = gameData.pendingActivationCostSacrificeIds;
@@ -1587,6 +1521,20 @@ public class AbilityActivationService {
             }
             throw e;
         }
+    }
+
+    /**
+     * The index of {@code permanent} on its controller's battlefield, which an ability's "blocking this" target
+     * restriction reads, or -1 when it isn't on the battlefield.
+     */
+    private static int battlefieldIndexOf(GameData gameData, Permanent permanent) {
+        for (List<Permanent> battlefield : gameData.playerBattlefields.values()) {
+            int index = battlefield.indexOf(permanent);
+            if (index >= 0) {
+                return index;
+            }
+        }
+        return -1;
     }
 
     /** What an activation that has paid or logged nothing yet leaves unchanged: its log, mana pool, life and stack. */
@@ -1654,8 +1602,8 @@ public class AbilityActivationService {
      * {@link AbilityActivationPipeline}. Every such cost is chosen and checked before any cost is paid (CR 601.2h via
      * 602.2b).
      */
-    private void activateAbilityInternalImpl(GameData gameData, Player player, int permanentIndex,
-                                             Permanent permanent, ActivationRequest request) {
+    private void activateAbilityInternalImpl(GameData gameData, Player player, Permanent permanent,
+                                             ActivationRequest request) {
         Integer abilityIndex = request.abilityIndex();
         Integer xValue = request.xValue();
         UUID targetId = request.targetId();
@@ -1668,6 +1616,7 @@ public class AbilityActivationService {
         gameData.trackingActivationLifePaid = true;
 
         UUID playerId = player.getId();
+        int permanentIndex = battlefieldIndexOf(gameData, permanent);
         ActivationStartState activationStart = ActivationStartState.of(gameData, playerId);
         List<ActivatedAbility> abilities = getEffectiveActivatedAbilities(gameData, permanent);
         if (abilities.isEmpty()) {
@@ -2875,15 +2824,15 @@ public class AbilityActivationService {
                 && !EffectResolution.needsTarget(activationEffects, List.of(), false, false)
                 && (targetIds == null || targetIds.isEmpty());
         int stackSizeBeforeCompleting = gameData.stack.size();
-        completeActivationAndRecord(gameData, player, permanent, ability, activationEffects, effectiveXValue,
-                targetId, targetZone, nonTargeting, effectiveIndex, targetIds, damageAssignments,
-                chosenCostPermanentIds, sacrificedCardIds, discardedCardSnapshot,
-                paidExiledCardSnapshot != null ? paidExiledCardSnapshot
-                        : exiledTopCardSnapshot != null ? exiledTopCardSnapshot
-                        : exiledGraveyardCardSnapshot != null ? exiledGraveyardCardSnapshot
-                        : exiledSpellCardSnapshot != null ? exiledSpellCardSnapshot
-                        : trackedExiledCardSnapshot(activationEffects, permanent),
-                activatedAbilityExiledCardIds);
+        Card exiledCostCardSnapshot = paidExiledCardSnapshot != null ? paidExiledCardSnapshot
+                : exiledTopCardSnapshot != null ? exiledTopCardSnapshot
+                : exiledGraveyardCardSnapshot != null ? exiledGraveyardCardSnapshot
+                : exiledSpellCardSnapshot != null ? exiledSpellCardSnapshot
+                : trackedExiledCardSnapshot(activationEffects, permanent);
+        completeActivationAndRecord(gameData, player, permanent, ability, activationEffects, effectiveIndex,
+                new PaidActivation(effectiveXValue, targetId, targetZone, targetIds, damageAssignments, nonTargeting,
+                        chosenCostPermanentIds, sacrificedCardIds, discardedCardSnapshot, exiledCostCardSnapshot,
+                        activatedAbilityExiledCardIds));
         if (!cardsMilledAsCost.isEmpty()) {
             for (int i = stackSizeBeforeCompleting; i < gameData.stack.size(); i++) {
                 StackEntry activated = gameData.stack.get(i);
@@ -3081,10 +3030,13 @@ public class AbilityActivationService {
      * permanent they control). If it doesn't resolve there, the ability may be one that
      * "any player may activate" (e.g. Oona's Prowler): the index is then interpreted against every
      * other player's battlefield, and only a permanent whose ability at {@code abilityIndex} is
-     * flagged {@link ActivatedAbility#isActivatableByAnyPlayer()} is accepted. Returns {@code null}
-     * if nothing legal is found.
+     * flagged {@link ActivatedAbility#isActivatableByAnyPlayer()} or
+     * {@link ActivatedAbility#isActivatableOnlyByOwner()} is accepted. Returns {@code null} if nothing legal is found.
+     * The client names a permanent by this index; the activation itself names it by id
+     * ({@link ActivationSource.OnBattlefield}).
      */
-    private Permanent resolveActivationSource(GameData gameData, UUID activatorId, int permanentIndex, Integer abilityIndex) {
+    public Permanent findActivationSource(GameData gameData, UUID activatorId, int permanentIndex,
+                                          Integer abilityIndex) {
         int idx = abilityIndex != null ? abilityIndex : 0;
         List<Permanent> own = gameData.playerBattlefields.get(activatorId);
         Permanent ownCandidate = null;
@@ -5547,20 +5499,14 @@ public class AbilityActivationService {
      * sacrifices and puts the ability on the stack.
      */
     private void completeActivationAndRecord(GameData gameData, Player player, Permanent permanent,
-                                             ActivatedAbility ability, List<CardEffect> abilityEffects, int xValue,
-                                             UUID targetId, Zone targetZone, boolean nonTargeting, int abilityIndex,
-                                             List<UUID> targetIds, Map<UUID, Integer> damageAssignments,
-                                             List<UUID> chosenCostPermanentIds, List<UUID> sacrificedCardIds,
-                                             Card discardedCardSnapshot, Card exiledCostCardSnapshot,
-                                             List<UUID> activatedAbilityExiledCardIds) {
+                                             ActivatedAbility ability, List<CardEffect> abilityEffects,
+                                             int abilityIndex, PaidActivation paid) {
         revealChosenPlayerAsCost(gameData, player, permanent, ability, abilityEffects);
-        recordAbilityActivationUse(gameData, permanent, abilityIndex, ability, xValue);
+        recordAbilityActivationUse(gameData, permanent, abilityIndex, ability, paid.xValue());
         castingCostService.recordActivatedAbilityCostReductionUse(
-                gameData, player.getId(), permanent, ability, targetId, targetIds);
-        activatedAbilityExecutionService.completeActivationAfterCosts(
-                gameData, player, permanent, ability, abilityEffects, xValue, targetId, targetZone, nonTargeting,
-                targetIds, damageAssignments, chosenCostPermanentIds, sacrificedCardIds, discardedCardSnapshot,
-                exiledCostCardSnapshot, activatedAbilityExiledCardIds);
+                gameData, player.getId(), permanent, ability, paid.targetId(), paid.targetIds());
+        activatedAbilityExecutionService.completeActivation(gameData, player, permanent, ability, abilityEffects,
+                paid);
     }
 
     /**
@@ -5802,17 +5748,15 @@ public class AbilityActivationService {
         return gameQueryService.getOverriddenLandManaColor(gameData, permanent);
     }
 
+    /**
+     * Whether the ability at {@code abilityIndex} of {@code perm} is a mana ability ({@link #isManaAbility}); a
+     * permanent that is {@code null} or has no activated ability has none.
+     *
+     * @throws IllegalStateException when {@code perm} has no ability at {@code abilityIndex}
+     */
     public boolean isManaAbilityOf(GameData gameData, Permanent perm, Integer abilityIndex) {
         if (perm == null || getEffectiveActivatedAbilities(gameData, perm).isEmpty()) return false;
         return isManaAbility(resolveAbility(gameData, perm, abilityIndex));
-    }
-
-    public boolean isManaAbilityAt(GameData gameData, UUID playerId, int permanentIndex, Integer abilityIndex) {
-        Permanent perm = resolveActivationSource(gameData, playerId, permanentIndex, abilityIndex);
-        if (perm == null) return false;
-        if (getEffectiveActivatedAbilities(gameData, perm).isEmpty()) return false;
-        ActivatedAbility ability = resolveAbility(gameData, perm, abilityIndex);
-        return isManaAbility(ability);
     }
 
     /**

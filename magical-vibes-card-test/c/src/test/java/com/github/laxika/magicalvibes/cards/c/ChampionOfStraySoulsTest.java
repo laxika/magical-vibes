@@ -31,7 +31,7 @@ class ChampionOfStraySoulsTest extends BaseCardTest {
         addManaForFirstAbility();
 
         gs.activateAbility(gd, player1, indexOf(champion), 0, 2, null, Zone.GRAVEYARD,
-                List.of(firstTarget.getId(), secondTarget.getId()));
+                List.of(firstTarget.getId(), secondTarget.getId()), null, null);
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(firstSacrifice, secondSacrifice);
 
         harness.passBothPriorities();
@@ -52,7 +52,7 @@ class ChampionOfStraySoulsTest extends BaseCardTest {
         addManaForFirstAbility();
 
         assertThatThrownBy(() -> gs.activateAbility(gd, player1, indexOf(champion), 0, 2, null,
-                Zone.GRAVEYARD, List.of(firstTarget.getId(), secondTarget.getId())))
+                Zone.GRAVEYARD, List.of(firstTarget.getId(), secondTarget.getId()), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(champion, otherCreature);
     }
@@ -84,7 +84,7 @@ class ChampionOfStraySoulsTest extends BaseCardTest {
         addManaForFirstAbility();
 
         assertThatThrownBy(() -> gs.activateAbility(gd, player1, indexOf(champion), 0, 2, null,
-                Zone.GRAVEYARD, List.of(target.getId())))
+                Zone.GRAVEYARD, List.of(target.getId()), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerBattlefields.get(player1.getId()))
                 .contains(champion, firstSacrifice, secondSacrifice);
@@ -114,7 +114,7 @@ class ChampionOfStraySoulsTest extends BaseCardTest {
         addManaForFirstAbility();
 
         assertThatThrownBy(() -> gs.activateAbility(gd, player1, indexOf(champion), 0, 1, null,
-                Zone.GRAVEYARD, List.of(sacrifice.getCard().getId())))
+                Zone.GRAVEYARD, List.of(sacrifice.getCard().getId()), null, null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(champion, sacrifice);
     }
@@ -129,7 +129,7 @@ class ChampionOfStraySoulsTest extends BaseCardTest {
         addManaForFirstAbility();
 
         assertThatThrownBy(() -> gs.activateAbility(gd, player1, indexOf(champion), 0, 1, null,
-                Zone.GRAVEYARD, List.of(opponentTarget.getId())))
+                Zone.GRAVEYARD, List.of(opponentTarget.getId()), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -143,7 +143,7 @@ class ChampionOfStraySoulsTest extends BaseCardTest {
         addManaForFirstAbility();
 
         assertThatThrownBy(() -> gs.activateAbility(gd, player1, indexOf(champion), 0, 2, null,
-                Zone.GRAVEYARD, List.of(target.getId(), target.getId())))
+                Zone.GRAVEYARD, List.of(target.getId(), target.getId()), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -158,7 +158,7 @@ class ChampionOfStraySoulsTest extends BaseCardTest {
         addManaForFirstAbility();
 
         gs.activateAbility(gd, player1, indexOf(champion), 0, 2, null, Zone.GRAVEYARD,
-                List.of(removedTarget.getId(), remainingTarget.getId()));
+                List.of(removedTarget.getId(), remainingTarget.getId()), null, null);
         gd.playerGraveyards.get(player1.getId()).remove(removedTarget);
         harness.setExile(player1, List.of(removedTarget));
         harness.passBothPriorities();
@@ -181,7 +181,7 @@ class ChampionOfStraySoulsTest extends BaseCardTest {
         addManaForFirstAbility();
 
         assertThatThrownBy(() -> gs.activateAbility(gd, player1, indexOf(champion), 0, 1, null,
-                Zone.GRAVEYARD, List.of(target.getId())))
+                Zone.GRAVEYARD, List.of(target.getId()), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -230,7 +230,7 @@ class ChampionOfStraySoulsTest extends BaseCardTest {
         addManaForFirstAbility();
 
         assertThatThrownBy(() -> gs.activateAbility(gd, player1, indexOf(champion), 0, 1, null,
-                Zone.GRAVEYARD, List.of(artifact.getId())))
+                Zone.GRAVEYARD, List.of(artifact.getId()), null, null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -244,7 +244,7 @@ class ChampionOfStraySoulsTest extends BaseCardTest {
         addManaForFirstAbility();
 
         gs.activateAbility(gd, player1, indexOf(champion), 0, 1, null,
-                Zone.GRAVEYARD, List.of(target.getId()));
+                Zone.GRAVEYARD, List.of(target.getId()), null, null);
         harness.handlePermanentChosen(player1, chosen.getId());
         harness.passBothPriorities();
 

@@ -59,7 +59,7 @@ class ValleyRannetTest extends BaseCardTest {
         setupLibrary();
 
         harness.ensurePriority(player1);
-        harness.getGameService().activateHandAbility(gd, player1, 0, 1, null);
+        harness.getGameService().activateHandAbility(gd, player1, 0, 1, null, null);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Valley Rannet");
@@ -82,7 +82,7 @@ class ValleyRannetTest extends BaseCardTest {
         setupLibrary();
 
         harness.ensurePriority(player1);
-        gs.activateHandAbility(gd, player1, 0, 1, null);
+        gs.activateHandAbility(gd, player1, 0, 1, null, null);
 
         harness.assertInGraveyard(player1, "Valley Rannet");
         assertThat(gd.playerHands.get(player1.getId())).isEmpty();
@@ -123,7 +123,7 @@ class ValleyRannetTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new Mountain(), new Swamp(), new GrizzlyBears()));
 
         harness.ensurePriority(player1);
-        gs.activateHandAbility(gd, player1, 0, 1, null);
+        gs.activateHandAbility(gd, player1, 0, 1, null, null);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Valley Rannet");
@@ -141,7 +141,7 @@ class ValleyRannetTest extends BaseCardTest {
 
         for (int abilityIndex = 0; abilityIndex < 2; abilityIndex++) {
             int index = abilityIndex;
-            assertThatThrownBy(() -> gs.activateHandAbility(gd, player1, 0, index, null))
+            assertThatThrownBy(() -> gs.activateHandAbility(gd, player1, 0, index, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Not enough mana");
         }

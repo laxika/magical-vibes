@@ -81,7 +81,7 @@ class CircuitMenderTest extends BaseCardTest {
         int lifeBefore = gd.getLife(player2.getId());
         harness.ensurePriority(player1);
 
-        gs.activateHandAbility(gd, player1, 0, 1, mender.getId());
+        gs.activateHandAbility(gd, player1, 0, 1, mender.getId(), null);
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Circuit Mender");

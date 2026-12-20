@@ -76,7 +76,7 @@ class DereviEmpyrialTacticianTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        gs.activateCommandZoneAbility(gd, player1, derevi.getId(), 0);
+        harness.activateCommandZoneAbility(player1, derevi.getId(), 0);
         harness.passBothPriorities();
 
         assertThat(gd.playerCommandZones.get(player1.getId())).isEmpty();
@@ -144,7 +144,7 @@ class DereviEmpyrialTacticianTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        gs.activateCommandZoneAbility(gd, player1, derevi.getId(), 0);
+        harness.activateCommandZoneAbility(player1, derevi.getId(), 0);
         harness.passBothPriorities();
         assertThat(gd.interaction.activeInteraction()).isInstanceOf(PendingInteraction.PermanentChoice.class);
         harness.handlePermanentChosen(player1, target.getId());
@@ -190,7 +190,7 @@ class DereviEmpyrialTacticianTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        assertThatThrownBy(() -> gs.activateCommandZoneAbility(gd, player1, derevi.getId(), 0))
+        assertThatThrownBy(() -> harness.activateCommandZoneAbility(player1, derevi.getId(), 0))
                 .isInstanceOf(IllegalStateException.class);
 
         assertThat(gd.playerCommandZones.get(player1.getId())).containsExactly(derevi);
@@ -222,7 +222,7 @@ class DereviEmpyrialTacticianTest extends BaseCardTest {
         harness.forceStep(TurnStep.PRECOMBAT_MAIN);
         harness.clearPriorityPassed();
 
-        gs.activateCommandZoneAbility(gd, player1, derevi.getId(), 0);
+        harness.activateCommandZoneAbility(player1, derevi.getId(), 0);
         harness.passBothPriorities();
 
         assertThat(findPermanent(player1, "Derevi, Empyrial Tactician").isCommander()).isTrue();

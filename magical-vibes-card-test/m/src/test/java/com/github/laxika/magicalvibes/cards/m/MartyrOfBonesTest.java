@@ -259,6 +259,6 @@ class MartyrOfBonesTest extends BaseCardTest {
     private void activate(Permanent martyr, int xValue, List<UUID> targetIds) {
         harness.forceActivePlayer(player1);
         int permanentIndex = gd.playerBattlefields.get(player1.getId()).indexOf(martyr);
-        gs.activateAbility(gd, player1, permanentIndex, 0, xValue, null, Zone.GRAVEYARD, targetIds);
+        gs.activateAbility(gd, player1, permanentIndex, 0, xValue, null, Zone.GRAVEYARD, targetIds, null, null);
     }
 }

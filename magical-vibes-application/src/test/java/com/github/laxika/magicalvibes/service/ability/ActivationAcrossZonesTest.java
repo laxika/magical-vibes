@@ -505,11 +505,11 @@ class ActivationAcrossZonesTest extends BaseCardTest {
             Card card = onceEachTurnCard(AbilityZones.COMMAND);
             gd.playerCommandZones.put(player1.getId(), new java.util.ArrayList<>(List.of(card)));
             harness.ensurePriority(player1);
-            gs.activateCommandZoneAbility(gd, player1, card.getId(), 1);
+            harness.activateCommandZoneAbility(player1, card.getId(), 1);
             harness.passBothPriorities();
 
             harness.ensurePriority(player1);
-            assertThatThrownBy(() -> gs.activateCommandZoneAbility(gd, player1, card.getId(), 1))
+            assertThatThrownBy(() -> harness.activateCommandZoneAbility(player1, card.getId(), 1))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("only once each turn");
             assertThat(life()).isEqualTo(22);

@@ -44,7 +44,7 @@ class ColossalSkyturtleTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.ensurePriority(player1);
 
-        gs.activateHandAbility(gd, player1, 0, 1, target.getId());
+        gs.activateHandAbility(gd, player1, 0, 1, target.getId(), null);
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player2.getId())).contains(target.getCard());
@@ -61,7 +61,7 @@ class ColossalSkyturtleTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
         harness.ensurePriority(player1);
 
-        assertThatThrownBy(() -> gs.activateHandAbility(gd, player1, 0, 1, target.getId()))
+        assertThatThrownBy(() -> gs.activateHandAbility(gd, player1, 0, 1, target.getId(), null))
                 .isInstanceOf(IllegalStateException.class);
     }
 

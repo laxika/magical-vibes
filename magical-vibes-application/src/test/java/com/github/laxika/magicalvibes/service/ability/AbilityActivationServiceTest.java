@@ -9,6 +9,9 @@ import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import com.github.laxika.magicalvibes.model.GameLog;
 
+import com.github.laxika.magicalvibes.model.ActivationRequest;
+import com.github.laxika.magicalvibes.model.ActivationSource;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.ActivationTimingRestriction;
 import com.github.laxika.magicalvibes.model.Card;
@@ -114,8 +117,6 @@ class AbilityActivationServiceTest {
     @Mock private PermanentRemovalService permanentRemovalService;
     @Mock private SpellEvents spellEvents;
     @Mock private com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService triggeredAbilityQueueService;
-    @Mock private com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers targetTriggers;
-    @Mock private com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService etbTokenTargetService;
     @Mock private ExileService exileService;
     @Mock private AmountEvaluationService amountEvaluationService;
     @Mock private PredicateEvaluationService predicateEvaluationService;
@@ -124,7 +125,6 @@ class AbilityActivationServiceTest {
     @Mock private LandManaReplacementService landManaReplacementService;
     @Mock private ManaAbilityManaSupport manaAbilityManaSupport;
     @Mock private com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport permanentCounterSupport;
-    @Mock private com.github.laxika.magicalvibes.service.state.StateBasedActionService stateBasedActionService;
     @Mock private com.github.laxika.magicalvibes.service.target.ValidTargetService validTargetService;
     @Mock private com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService conditionEvaluationService;
 
@@ -179,9 +179,6 @@ class AbilityActivationServiceTest {
         gameData.activePlayerId = player1Id;
         gameData.currentStep = TurnStep.PRECOMBAT_MAIN;
 
-        // StateBasedActionService is a lazy field-injected collaborator, which @InjectMocks skips.
-        org.springframework.test.util.ReflectionTestUtils.setField(service, "stateBasedActionService",
-                stateBasedActionService);
         // The real cost handlers pay hand and graveyard costs through the mocked zone services.
         org.springframework.test.util.ReflectionTestUtils.setField(service, "costHandlerRegistry",
                 com.github.laxika.magicalvibes.testutil.TestCostHandlers.registry(graveyardService, exileService,
@@ -246,7 +243,7 @@ class AbilityActivationServiceTest {
         gameData.combatPhasesThisTurn = 2;
         when(gameQueryService.computeStaticBonus(gameData, permanent)).thenReturn(EMPTY_BONUS);
 
-        assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+        assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("before attackers");
     }
@@ -466,7 +463,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, 2, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, 2, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("graveyard");
 
@@ -487,7 +484,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("not an activation cost");
         }
@@ -501,7 +498,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("already tapped");
         }
@@ -517,7 +514,7 @@ class AbilityActivationServiceTest {
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
             when(gameQueryService.isSummoningSickForTapCost(gameData, perm, player1Id)).thenReturn(true);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("summoning sickness");
         }
@@ -536,7 +533,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("waterbend");
             assertThat(perm.isTapped()).isFalse();
@@ -551,7 +548,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Not enough mana");
         }
@@ -565,13 +562,13 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            service.activateAbility(gameData, player1, 0, null, null, null, null);
+            activate(player1, 0, null, null, null, null);
 
-            verify(activatedAbilityExecutionService).completeActivationAfterCosts(
-                    eq(gameData), eq(player1), eq(perm), any(), any(), eq(0), eq(null), eq(null), eq(true), any(), any(),
-                    org.mockito.ArgumentMatchers.anyList(), org.mockito.ArgumentMatchers.anyList(),
-                    org.mockito.ArgumentMatchers.<Card>isNull(), org.mockito.ArgumentMatchers.<Card>isNull(),
-                    org.mockito.ArgumentMatchers.anyList());
+            verify(activatedAbilityExecutionService).completeActivation(
+                    eq(gameData), eq(player1), eq(perm), any(), any(),
+                    org.mockito.ArgumentMatchers.<PaidActivation>argThat(paid -> paid.xValue() == 0
+                            && paid.targetId() == null && paid.targetZone() == null && paid.nonTargeting()
+                            && paid.discardedCardSnapshot() == null && paid.exiledCostCardSnapshot() == null));
         }
 
         @Test
@@ -592,16 +589,14 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, 2, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, 2, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Not enough life");
 
             assertThat(gameData.playerManaPools.get(player1Id).getTotal()).isEqualTo(3);
-            verify(activatedAbilityExecutionService, times(0)).completeActivationAfterCosts(
-                    any(), any(), any(), any(), any(), anyInt(), any(), any(), anyBoolean(), any(), any(),
-                    org.mockito.ArgumentMatchers.anyList(), org.mockito.ArgumentMatchers.anyList(),
-                    org.mockito.ArgumentMatchers.<Card>isNull(), org.mockito.ArgumentMatchers.<Card>isNull(),
-                    org.mockito.ArgumentMatchers.anyList());
+            verify(activatedAbilityExecutionService, times(0)).completeActivation(
+                    any(), any(), any(), any(), any(),
+                    any(PaidActivation.class));
         }
 
         @Test
@@ -622,16 +617,14 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, 0, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, 0, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Not enough life");
 
             assertThat(gameData.playerManaPools.get(player1Id).getTotal()).isEqualTo(1);
-            verify(activatedAbilityExecutionService, times(0)).completeActivationAfterCosts(
-                    any(), any(), any(), any(), any(), anyInt(), any(), any(), anyBoolean(), any(), any(),
-                    org.mockito.ArgumentMatchers.anyList(), org.mockito.ArgumentMatchers.anyList(),
-                    org.mockito.ArgumentMatchers.<Card>isNull(), org.mockito.ArgumentMatchers.<Card>isNull(),
-                    org.mockito.ArgumentMatchers.anyList());
+            verify(activatedAbilityExecutionService, times(0)).completeActivation(
+                    any(), any(), any(), any(), any(),
+                    any(PaidActivation.class));
         }
 
         @Test
@@ -651,14 +644,14 @@ class AbilityActivationServiceTest {
             when(amountEvaluationService.evaluate(eq(gameData), any(), any())).thenReturn(2);
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            service.activateAbility(gameData, player1, 0, null, null, null, null);
+            activate(player1, 0, null, null, null, null);
 
             assertThat(gameData.playerManaPools.get(player1Id).getTotal()).isZero();
-            verify(activatedAbilityExecutionService).completeActivationAfterCosts(
-                    eq(gameData), eq(player1), eq(perm), any(), any(), eq(0), eq(null), eq(null), eq(true), any(), any(),
-                    org.mockito.ArgumentMatchers.anyList(), org.mockito.ArgumentMatchers.anyList(),
-                    org.mockito.ArgumentMatchers.<Card>isNull(), org.mockito.ArgumentMatchers.<Card>isNull(),
-                    org.mockito.ArgumentMatchers.anyList());
+            verify(activatedAbilityExecutionService).completeActivation(
+                    eq(gameData), eq(player1), eq(perm), any(), any(),
+                    org.mockito.ArgumentMatchers.<PaidActivation>argThat(paid -> paid.xValue() == 0
+                            && paid.targetId() == null && paid.targetZone() == null && paid.nonTargeting()
+                            && paid.discardedCardSnapshot() == null && paid.exiledCostCardSnapshot() == null));
         }
 
         @Test
@@ -709,7 +702,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("no activated ability");
         }
@@ -722,7 +715,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, 99, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, 99, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Invalid ability index");
         }
@@ -743,7 +736,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            service.activateAbility(gameData, player1, 0, null, null, null, null);
+            activate(player1, 0, null, null, null, null);
 
             assertThat(gameData.playerHands.get(player1Id)).isEmpty();
             // Each is discarded through the discard action, so madness applies (CR 702.35a).
@@ -759,7 +752,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("2 cards");
             assertThat(gameData.playerHands.get(player1Id)).hasSize(1);
@@ -784,7 +777,7 @@ class AbilityActivationServiceTest {
             gameData.currentStep = TurnStep.BEGINNING_OF_COMBAT;
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("sorcery speed");
 
@@ -803,7 +796,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("sorcery speed");
         }
@@ -819,7 +812,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("main phase");
         }
@@ -838,7 +831,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("stack is empty");
         }
@@ -854,13 +847,13 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            service.activateAbility(gameData, player1, 0, null, null, null, null);
+            activate(player1, 0, null, null, null, null);
 
-            verify(activatedAbilityExecutionService).completeActivationAfterCosts(
-                    eq(gameData), eq(player1), eq(perm), any(), any(), eq(0), eq(null), eq(null), eq(true), any(), any(),
-                    org.mockito.ArgumentMatchers.anyList(), org.mockito.ArgumentMatchers.anyList(),
-                    org.mockito.ArgumentMatchers.<Card>isNull(), org.mockito.ArgumentMatchers.<Card>isNull(),
-                    org.mockito.ArgumentMatchers.anyList());
+            verify(activatedAbilityExecutionService).completeActivation(
+                    eq(gameData), eq(player1), eq(perm), any(), any(),
+                    org.mockito.ArgumentMatchers.<PaidActivation>argThat(paid -> paid.xValue() == 0
+                            && paid.targetId() == null && paid.targetZone() == null && paid.nonTargeting()
+                            && paid.discardedCardSnapshot() == null && paid.exiledCostCardSnapshot() == null));
         }
 
         @Test
@@ -874,7 +867,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("upkeep");
         }
@@ -890,7 +883,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("upkeep");
         }
@@ -907,13 +900,13 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            service.activateAbility(gameData, player1, 0, null, null, null, null);
+            activate(player1, 0, null, null, null, null);
 
-            verify(activatedAbilityExecutionService).completeActivationAfterCosts(
-                    eq(gameData), eq(player1), eq(perm), any(), any(), eq(0), eq(null), eq(null), eq(true), any(), any(),
-                    org.mockito.ArgumentMatchers.anyList(), org.mockito.ArgumentMatchers.anyList(),
-                    org.mockito.ArgumentMatchers.<Card>isNull(), org.mockito.ArgumentMatchers.<Card>isNull(),
-                    org.mockito.ArgumentMatchers.anyList());
+            verify(activatedAbilityExecutionService).completeActivation(
+                    eq(gameData), eq(player1), eq(perm), any(), any(),
+                    org.mockito.ArgumentMatchers.<PaidActivation>argThat(paid -> paid.xValue() == 0
+                            && paid.targetId() == null && paid.targetZone() == null && paid.nonTargeting()
+                            && paid.discardedCardSnapshot() == null && paid.exiledCostCardSnapshot() == null));
         }
 
         @Test
@@ -928,7 +921,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("before the end step");
         }
@@ -942,7 +935,7 @@ class AbilityActivationServiceTest {
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
             when(gameQueryService.isCovenMet(gameData, player1Id)).thenReturn(false);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("different powers");
         }
@@ -956,13 +949,13 @@ class AbilityActivationServiceTest {
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
             when(gameQueryService.isCovenMet(gameData, player1Id)).thenReturn(true);
 
-            service.activateAbility(gameData, player1, 0, null, null, null, null);
+            activate(player1, 0, null, null, null, null);
 
-            verify(activatedAbilityExecutionService).completeActivationAfterCosts(
-                    eq(gameData), eq(player1), eq(perm), any(), any(), eq(0), eq(null), eq(null), eq(true), any(), any(),
-                    org.mockito.ArgumentMatchers.anyList(), org.mockito.ArgumentMatchers.anyList(),
-                    org.mockito.ArgumentMatchers.<Card>isNull(), org.mockito.ArgumentMatchers.<Card>isNull(),
-                    org.mockito.ArgumentMatchers.anyList());
+            verify(activatedAbilityExecutionService).completeActivation(
+                    eq(gameData), eq(player1), eq(perm), any(), any(),
+                    org.mockito.ArgumentMatchers.<PaidActivation>argThat(paid -> paid.xValue() == 0
+                            && paid.targetId() == null && paid.targetZone() == null && paid.nonTargeting()
+                            && paid.discardedCardSnapshot() == null && paid.exiledCostCardSnapshot() == null));
         }
 
         @Test
@@ -974,7 +967,7 @@ class AbilityActivationServiceTest {
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
             when(gameQueryService.isMetalcraftMet(gameData, player1Id)).thenReturn(false);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("three or more artifacts");
         }
@@ -988,13 +981,13 @@ class AbilityActivationServiceTest {
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
             when(gameQueryService.isMetalcraftMet(gameData, player1Id)).thenReturn(true);
 
-            service.activateAbility(gameData, player1, 0, null, null, null, null);
+            activate(player1, 0, null, null, null, null);
 
-            verify(activatedAbilityExecutionService).completeActivationAfterCosts(
-                    eq(gameData), eq(player1), eq(perm), any(), any(), eq(0), eq(null), eq(null), eq(true), any(), any(),
-                    org.mockito.ArgumentMatchers.anyList(), org.mockito.ArgumentMatchers.anyList(),
-                    org.mockito.ArgumentMatchers.<Card>isNull(), org.mockito.ArgumentMatchers.<Card>isNull(),
-                    org.mockito.ArgumentMatchers.anyList());
+            verify(activatedAbilityExecutionService).completeActivation(
+                    eq(gameData), eq(player1), eq(perm), any(), any(),
+                    org.mockito.ArgumentMatchers.<PaidActivation>argThat(paid -> paid.xValue() == 0
+                            && paid.targetId() == null && paid.targetZone() == null && paid.nonTargeting()
+                            && paid.discardedCardSnapshot() == null && paid.exiledCostCardSnapshot() == null));
         }
 
         @Test
@@ -1006,7 +999,7 @@ class AbilityActivationServiceTest {
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
             when(gameQueryService.getEffectivePower(gameData, perm)).thenReturn(2);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("power is 4 or greater");
         }
@@ -1020,13 +1013,13 @@ class AbilityActivationServiceTest {
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
             when(gameQueryService.getEffectivePower(gameData, perm)).thenReturn(5);
 
-            service.activateAbility(gameData, player1, 0, null, null, null, null);
+            activate(player1, 0, null, null, null, null);
 
-            verify(activatedAbilityExecutionService).completeActivationAfterCosts(
-                    eq(gameData), eq(player1), eq(perm), any(), any(), eq(0), eq(null), eq(null), eq(true), any(), any(),
-                    org.mockito.ArgumentMatchers.anyList(), org.mockito.ArgumentMatchers.anyList(),
-                    org.mockito.ArgumentMatchers.<Card>isNull(), org.mockito.ArgumentMatchers.<Card>isNull(),
-                    org.mockito.ArgumentMatchers.anyList());
+            verify(activatedAbilityExecutionService).completeActivation(
+                    eq(gameData), eq(player1), eq(perm), any(), any(),
+                    org.mockito.ArgumentMatchers.<PaidActivation>argThat(paid -> paid.xValue() == 0
+                            && paid.targetId() == null && paid.targetZone() == null && paid.nonTargeting()
+                            && paid.discardedCardSnapshot() == null && paid.exiledCostCardSnapshot() == null));
         }
     }
 
@@ -1050,7 +1043,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Loyalty abilities");
         }
@@ -1068,7 +1061,7 @@ class AbilityActivationServiceTest {
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
             when(gameQueryService.isPlaneswalkerLoyaltyAbilityLocked(gameData, perm)).thenReturn(true);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("can't be activated");
         }
@@ -1085,7 +1078,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("main phase");
         }
@@ -1104,7 +1097,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("stack is empty");
         }
@@ -1122,7 +1115,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("one loyalty ability");
         }
@@ -1139,7 +1132,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Not enough loyalty counters");
         }
@@ -1159,7 +1152,7 @@ class AbilityActivationServiceTest {
                     .when(targetLegalityService).validateActivatedAbilityTargeting(
                             any(), any(), any(), any(), any(), any(), any(), anyInt());
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Invalid target");
 
@@ -1181,7 +1174,7 @@ class AbilityActivationServiceTest {
             // No counter-placement replacement (Vorinclex): the +1 cost places exactly one counter.
             when(gameQueryService.replaceCounters(gameData, perm, CounterType.LOYALTY, 1, player1Id)).thenReturn(1);
 
-            service.activateAbility(gameData, player1, 0, null, null, null, null);
+            activate(player1, 0, null, null, null, null);
 
             // +1 loyalty cost
             assertThat(perm.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
@@ -1207,7 +1200,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("can't be activated")
                     .hasMessageContaining("Pithing Needle");
@@ -1244,13 +1237,13 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            service.activateAbility(gameData, player1, 0, null, null, null, null);
+            activate(player1, 0, null, null, null, null);
 
-            verify(activatedAbilityExecutionService).completeActivationAfterCosts(
-                    eq(gameData), eq(player1), eq(perm), any(), any(), eq(0), eq(null), eq(null), eq(true), any(), any(),
-                    org.mockito.ArgumentMatchers.anyList(), org.mockito.ArgumentMatchers.anyList(),
-                    org.mockito.ArgumentMatchers.<Card>isNull(), org.mockito.ArgumentMatchers.<Card>isNull(),
-                    org.mockito.ArgumentMatchers.anyList());
+            verify(activatedAbilityExecutionService).completeActivation(
+                    eq(gameData), eq(player1), eq(perm), any(), any(),
+                    org.mockito.ArgumentMatchers.<PaidActivation>argThat(paid -> paid.xValue() == 0
+                            && paid.targetId() == null && paid.targetZone() == null && paid.nonTargeting()
+                            && paid.discardedCardSnapshot() == null && paid.exiledCostCardSnapshot() == null));
         }
 
         @Test
@@ -1268,7 +1261,7 @@ class AbilityActivationServiceTest {
                             && matcher.test(EnchantedPermanentCantActivateAbilitiesEffect.includingManaAbilities()))))
                     .thenReturn(true);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("can't be activated");
         }
@@ -1300,7 +1293,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Not enough counters to remove");
         }
@@ -1314,7 +1307,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            service.activateAbility(gameData, player1, 0, null, null, null, null);
+            activate(player1, 0, null, null, null, null);
 
             assertThat(perm.getCounterCount(CounterType.CHARGE)).isEqualTo(2);
         }
@@ -1328,7 +1321,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Not enough counters to remove");
         }
@@ -1343,7 +1336,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            service.activateAbility(gameData, player1, 0, null, null, null, null);
+            activate(player1, 0, null, null, null, null);
 
             verify(interactionHandlerRegistry).begin(eq(gameData), argThat(interaction ->
                     interaction instanceof PendingInteraction.ColorChoice choice
@@ -1377,7 +1370,7 @@ class AbilityActivationServiceTest {
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
             when(gameQueryService.findPermanentById(gameData, perm.getId())).thenReturn(perm);
 
-            service.activateAbility(gameData, player1, 0, null, 2, null, null);
+            activate(player1, 0, null, 2, null, null);
 
             verify(interactionHandlerRegistry).begin(eq(gameData), argThat(interaction ->
                     interaction instanceof PendingInteraction.ColorChoice choice
@@ -1398,7 +1391,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            service.activateAbility(gameData, player1, 0, null, null, null, null);
+            activate(player1, 0, null, null, null, null);
 
             assertThat(perm.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(2);
         }
@@ -1423,7 +1416,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            service.activateAbility(gameData, player1, 0, null, null, null, null);
+            activate(player1, 0, null, null, null, null);
 
             assertThat(perm.getCounterCount(CounterType.BRICK)).isEqualTo(2);
         }
@@ -1446,7 +1439,7 @@ class AbilityActivationServiceTest {
             when(gameQueryService.computeStaticBonus(gameData, creature)).thenReturn(EMPTY_BONUS);
             when(gameQueryService.findPermanentById(gameData, aura.getId())).thenReturn(aura);
 
-            service.activateAbility(gameData, player1, 0, null, null, null, null);
+            activate(player1, 0, null, null, null, null);
 
             assertThat(aura.getCounterCount(CounterType.TASK)).isEqualTo(1);
         }
@@ -1484,7 +1477,7 @@ class AbilityActivationServiceTest {
             when(gameQueryService.canChooseToSacrificeForCosts(eq(gameData), eq(husk), any())).thenReturn(true);
             when(gameQueryService.findPermanentById(gameData, husk.getId())).thenReturn(husk);
 
-            service.activateAbility(gameData, player1, 0, null, null, null, null);
+            activate(player1, 0, null, null, null, null);
 
             // The only creature is chosen without a prompt; the activation's completion sacrifices it.
             verify(playerInputService, never()).beginPermanentChoice(any(), any(), any(), anyString());
@@ -1511,7 +1504,7 @@ class AbilityActivationServiceTest {
             when(gameQueryService.canChooseToSacrificeForCosts(eq(gameData), eq(husk), any())).thenReturn(true);
             when(gameQueryService.canChooseToSacrificeForCosts(eq(gameData), eq(bears), any())).thenReturn(true);
 
-            service.activateAbility(gameData, player1, 0, null, null, null, null);
+            activate(player1, 0, null, null, null, null);
 
             verify(playerInputService).beginPermanentChoice(eq(gameData), eq(player1Id), any(), eq("Choose a permanent to sacrifice (a creature)."));
             verify(mutationCoordinator).invalidateAllPlayerViews(gameData);
@@ -1530,7 +1523,7 @@ class AbilityActivationServiceTest {
             // No creatures on P1's battlefield — only a non-creature artifact
             when(gameQueryService.computeStaticBonus(gameData, artifact)).thenReturn(EMPTY_BONUS);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("No permanent to sacrifice matching: a creature");
         }
@@ -1552,7 +1545,7 @@ class AbilityActivationServiceTest {
             when(gameQueryService.computeStaticBonus(gameData, artifact)).thenReturn(EMPTY_BONUS);
 
             // getValidChoiceIds only checks player1's battlefield, so opponent's creature is invisible
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("No permanent to sacrifice matching: a creature");
         }
@@ -1570,7 +1563,7 @@ class AbilityActivationServiceTest {
             when(gameQueryService.computeStaticBonus(gameData, husk)).thenReturn(EMPTY_BONUS);
             when(gameQueryService.canSacrificeCreaturesForCosts(gameData)).thenReturn(false);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("Players can't sacrifice creatures to activate abilities");
         }
@@ -1599,10 +1592,10 @@ class AbilityActivationServiceTest {
             gameData.playerManaPools.get(player1Id).add(ManaColor.COLORLESS);
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            service.activateAbility(gameData, player1, 0, null, null, null, null);
+            activate(player1, 0, null, null, null, null);
 
             verify(activatedAbilityExecutionService).performSpecialAction(eq(gameData), eq(player1), eq(perm), any());
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("only once each turn");
             assertThat(gameData.playerManaPools.get(player1Id).getTotal()).isEqualTo(1);
@@ -1621,7 +1614,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("only once each turn");
         }
@@ -1639,7 +1632,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThatThrownBy(() -> service.activateAbility(gameData, player1, 0, null, null, null, null))
+            assertThatThrownBy(() -> activate(player1, 0, null, null, null, null))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessageContaining("only once");
         }
@@ -1652,7 +1645,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            service.activateAbility(gameData, player1, 0, null, null, null, null);
+            activate(player1, 0, null, null, null, null);
 
             assertThat(gameData.activatedAbilityUsesThisGame.get(perm.getId()).get(0)).isEqualTo(1);
         }
@@ -1723,6 +1716,17 @@ class AbilityActivationServiceTest {
             assertThatThrownBy(() -> service.requireReachableAbility(gameData, player2Id, permanent, 1))
                     .isInstanceOf(IllegalStateException.class)
                     .hasMessage("You cannot activate that ability");
+        }
+
+        @Test
+        @DisplayName("The owner reaches an owner-only ability of a permanent another player controls")
+        void ownerReachesOwnerOnlyAbilityOfStolenPermanent() {
+            Permanent permanent = permanentWithAbilities(player2Id,
+                    new ActivatedAbility(false, null, List.of(), "owner-only ability").withActivatableOnlyByOwner());
+            gameData.stolenCreatures.put(permanent.getId(), player1Id);
+
+            assertThatCode(() -> service.requireReachableAbility(gameData, player1Id, permanent, 0))
+                    .doesNotThrowAnyException();
         }
 
         @Test
@@ -1959,12 +1963,8 @@ class AbilityActivationServiceTest {
         }
     }
 
-    // =========================================================================
-    // isManaAbilityAt
-    // =========================================================================
-
     @Nested
-    @DisplayName("isManaAbilityAt")
+    @DisplayName("isManaAbilityOf the permanent findActivationSource finds at a battlefield index")
     class IsManaAbilityAt {
 
         @Test
@@ -1981,7 +1981,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThat(service.isManaAbilityAt(gameData, player1Id, 0, 0)).isTrue();
+            assertThat(isManaAbilityAt(player1Id, 0, 0)).isTrue();
         }
 
         @Test
@@ -2000,7 +2000,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThat(service.isManaAbilityAt(gameData, player1Id, 0, 0)).isFalse();
+            assertThat(isManaAbilityAt(player1Id, 0, 0)).isFalse();
         }
 
         @Test
@@ -2020,7 +2020,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThat(service.isManaAbilityAt(gameData, player1Id, 0, 0)).isTrue();
+            assertThat(isManaAbilityAt(player1Id, 0, 0)).isTrue();
         }
 
         @Test
@@ -2037,7 +2037,7 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThat(service.isManaAbilityAt(gameData, player1Id, 0, 0)).isFalse();
+            assertThat(isManaAbilityAt(player1Id, 0, 0)).isFalse();
         }
 
         @Test
@@ -2057,26 +2057,26 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThat(service.isManaAbilityAt(gameData, player1Id, 0, 0)).isFalse();
+            assertThat(isManaAbilityAt(player1Id, 0, 0)).isFalse();
         }
 
         @Test
         @DisplayName("Returns false for null battlefield")
         void falseForNullBattlefield() {
             UUID unknownId = UUID.randomUUID();
-            assertThat(service.isManaAbilityAt(gameData, unknownId, 0, 0)).isFalse();
+            assertThat(isManaAbilityAt(unknownId, 0, 0)).isFalse();
         }
 
         @Test
         @DisplayName("Returns false for negative permanent index")
         void falseForNegativePermanentIndex() {
-            assertThat(service.isManaAbilityAt(gameData, player1Id, -1, 0)).isFalse();
+            assertThat(isManaAbilityAt(player1Id, -1, 0)).isFalse();
         }
 
         @Test
         @DisplayName("Returns false for out-of-bounds permanent index")
         void falseForOutOfBoundsPermanentIndex() {
-            assertThat(service.isManaAbilityAt(gameData, player1Id, 999, 0)).isFalse();
+            assertThat(isManaAbilityAt(player1Id, 999, 0)).isFalse();
         }
 
         @Test
@@ -2092,7 +2092,7 @@ class AbilityActivationServiceTest {
             Permanent permanent = addReadyPermanent(player1Id, card);
             when(gameQueryService.computeStaticBonus(gameData, permanent)).thenReturn(EMPTY_BONUS);
 
-            assertThat(service.isManaAbilityAt(gameData, player1Id, 0, null)).isTrue();
+            assertThat(isManaAbilityAt(player1Id, 0, null)).isTrue();
         }
 
         @Test
@@ -2114,8 +2114,8 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThat(service.isManaAbilityAt(gameData, player1Id, 0, 0)).isFalse();
-            assertThat(service.isManaAbilityAt(gameData, player1Id, 0, 1)).isTrue();
+            assertThat(isManaAbilityAt(player1Id, 0, 0)).isFalse();
+            assertThat(isManaAbilityAt(player1Id, 0, 1)).isTrue();
         }
 
         @Test
@@ -2133,13 +2133,35 @@ class AbilityActivationServiceTest {
 
             when(gameQueryService.computeStaticBonus(gameData, perm)).thenReturn(EMPTY_BONUS);
 
-            assertThat(service.isManaAbilityAt(gameData, player1Id, 0, 0)).isFalse();
+            assertThat(isManaAbilityAt(player1Id, 0, 0)).isFalse();
         }
     }
 
     // =========================================================================
     // Helper methods
     // =========================================================================
+
+    /**
+     * Activates the ability at {@code abilityIndex} of the permanent at {@code permanentIndex} of {@code player}'s
+     * battlefield, as GameService does for the client: the index names the permanent, the request names it by id.
+     */
+    private void activate(Player player, int permanentIndex, Integer abilityIndex, Integer xValue, UUID targetId,
+                          Zone targetZone) {
+        Permanent source = service.findActivationSource(gameData, player.getId(), permanentIndex, abilityIndex);
+        if (source == null) {
+            throw new IllegalStateException("Invalid permanent index");
+        }
+        lenient().when(gameQueryService.findPermanentById(gameData, source.getId())).thenReturn(source);
+        service.activateAbility(gameData, player, ActivationRequest.from(
+                        new ActivationSource.OnBattlefield(source.getId()))
+                .abilityIndex(abilityIndex).xValue(xValue).targetId(targetId).targetZone(targetZone).build());
+    }
+
+    /** Whether the ability at {@code abilityIndex} of the permanent the client names at {@code permanentIndex} is a mana ability. */
+    private boolean isManaAbilityAt(UUID playerId, int permanentIndex, Integer abilityIndex) {
+        return service.isManaAbilityOf(gameData,
+                service.findActivationSource(gameData, playerId, permanentIndex, abilityIndex), abilityIndex);
+    }
 
     private Permanent addReadyPermanent(UUID playerId, Card card) {
         Permanent perm = new Permanent(card);

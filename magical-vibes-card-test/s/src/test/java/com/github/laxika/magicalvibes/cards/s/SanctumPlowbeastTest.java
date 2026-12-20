@@ -63,7 +63,7 @@ class SanctumPlowbeastTest extends BaseCardTest {
         setupLibrary();
 
         harness.ensurePriority(player1);
-        harness.getGameService().activateHandAbility(gd, player1, 0, 1, null);
+        harness.getGameService().activateHandAbility(gd, player1, 0, 1, null, null);
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Sanctum Plowbeast");
@@ -170,7 +170,7 @@ class SanctumPlowbeastTest extends BaseCardTest {
 
     private void activateCycling(int abilityIndex) {
         harness.ensurePriority(player1);
-        gs.activateHandAbility(gd, player1, 0, abilityIndex, null);
+        gs.activateHandAbility(gd, player1, 0, abilityIndex, null, null);
     }
 
     private void setupLibrary() {

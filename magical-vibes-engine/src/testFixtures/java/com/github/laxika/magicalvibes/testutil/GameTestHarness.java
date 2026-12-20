@@ -14,6 +14,8 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CostAction;
+import com.github.laxika.magicalvibes.model.ActivationRequest;
+import com.github.laxika.magicalvibes.model.ActivationSource;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.model.CastSource;
@@ -2834,12 +2836,23 @@ public class GameTestHarness {
 
     public void activateEmblemAbility(Player player, int emblemIndex, int abilityIndex, Integer xValue, UUID targetId) {
         ensurePriority(player);
-        gameService.activateEmblemAbility(gameData, player, emblemIndex, abilityIndex, xValue, targetId, null, null, null);
+        gameService.activate(gameData, player, ActivationRequest.from(new ActivationSource.OfEmblem(player.getId(), emblemIndex))
+                .abilityIndex(abilityIndex).xValue(xValue).targetId(targetId).build());
+    }
+
+    /** Activates the ability at {@code abilityIndex} of the card {@code cardId} in the player's command zone. */
+    public void activateCommandZoneAbility(Player player, UUID cardId, int abilityIndex) {
+        ensurePriority(player);
+        gameService.activate(gameData, player, ActivationRequest.from(
+                new ActivationSource.InCommandZone(player.getId(), cardId)).abilityIndex(abilityIndex).build());
     }
 
     public void activateStackAbility(Player player, UUID stackCardId, int abilityIndex, int discardHandCardIndex) {
         ensurePriority(player);
-        gameService.activateStackAbility(gameData, player, stackCardId, abilityIndex, discardHandCardIndex);
+        gameService.activate(gameData, player, ActivationRequest.from(new ActivationSource.OnStack(stackCardId))
+                .abilityIndex(abilityIndex)
+                .pay(CostPayment.handCard(CostKey.ability(0), discardHandCardIndex))
+                .build());
     }
 
     /** Activates a mana ability the way the client does while paying for something. */
@@ -2856,23 +2869,24 @@ public class GameTestHarness {
 
     public void activateAbilityWithDamageAssignments(Player player, int permanentIndex, int abilityIndex, Integer xValue, Map<UUID, Integer> damageAssignments) {
         ensurePriority(player);
-        gameService.activateAbility(gameData, player, permanentIndex, abilityIndex, xValue, null, null, null, damageAssignments);
+        gameService.activateAbility(gameData, player, permanentIndex, abilityIndex, xValue, null, null, null, damageAssignments, null);
     }
 
     public void activateAbilityWithMultiTargets(Player player, int permanentIndex, int abilityIndex, List<UUID> targetIds) {
         ensurePriority(player);
-        gameService.activateAbility(gameData, player, permanentIndex, abilityIndex, null, null, null, targetIds);
+        gameService.activateAbility(gameData, player, permanentIndex, abilityIndex, null, null, null, targetIds, null, null);
     }
 
     /** Activates a multi-target ability paying {@code xValue} for its {X} cost (Runed Arch). */
     public void activateAbilityWithMultiTargets(Player player, int permanentIndex, int abilityIndex, Integer xValue, List<UUID> targetIds) {
         ensurePriority(player);
-        gameService.activateAbility(gameData, player, permanentIndex, abilityIndex, xValue, null, null, targetIds);
+        gameService.activateAbility(gameData, player, permanentIndex, abilityIndex, xValue, null, null, targetIds, null, null);
     }
 
     public void activateAbilityWithGraveyardTargets(Player player, int permanentIndex, int abilityIndex, List<UUID> graveyardCardIds) {
         ensurePriority(player);
-        gameService.activateAbility(gameData, player, permanentIndex, abilityIndex, null, null, Zone.GRAVEYARD, graveyardCardIds);
+        gameService.activateAbility(gameData, player, permanentIndex, abilityIndex, null, null, Zone.GRAVEYARD, graveyardCardIds,
+                null, null);
     }
 
     /** Activates a graveyard ability whose targets are cards in the player's graveyard (Soul of Innistrad). */
@@ -2895,27 +2909,27 @@ public class GameTestHarness {
 
     public void activateGraveyardAbility(Player player, int graveyardCardIndex) {
         ensurePriority(player);
-        gameService.activateGraveyardAbility(gameData, player, graveyardCardIndex, 0);
+        gameService.activateGraveyardAbility(gameData, player, graveyardCardIndex, 0, null, null, null);
     }
 
     public void activateGraveyardAbility(Player player, int graveyardCardIndex, int abilityIndex) {
         ensurePriority(player);
-        gameService.activateGraveyardAbility(gameData, player, graveyardCardIndex, abilityIndex);
+        gameService.activateGraveyardAbility(gameData, player, graveyardCardIndex, abilityIndex, null, null, null);
     }
 
     public void activateGraveyardAbility(Player player, int graveyardCardIndex, int abilityIndex, int xValue) {
         ensurePriority(player);
-        gameService.activateGraveyardAbility(gameData, player, graveyardCardIndex, abilityIndex, xValue);
+        gameService.activateGraveyardAbility(gameData, player, graveyardCardIndex, abilityIndex, xValue, null, null);
     }
 
     public void activateGraveyardAbility(Player player, int graveyardCardIndex, UUID targetId) {
         ensurePriority(player);
-        gameService.activateGraveyardAbility(gameData, player, graveyardCardIndex, 0, null, targetId);
+        gameService.activateGraveyardAbility(gameData, player, graveyardCardIndex, 0, null, targetId, null);
     }
 
     public void activateGraveyardAbility(Player player, int graveyardCardIndex, int abilityIndex, UUID targetId) {
         ensurePriority(player);
-        gameService.activateGraveyardAbility(gameData, player, graveyardCardIndex, abilityIndex, null, targetId);
+        gameService.activateGraveyardAbility(gameData, player, graveyardCardIndex, abilityIndex, null, targetId, null);
     }
 
     public void activateExileAbility(Player player, UUID cardId) {
@@ -2927,7 +2941,7 @@ public class GameTestHarness {
         if (!isPayingMayCost(player)) {
             ensurePriority(player);
         }
-        gameService.activateHandAbility(gameData, player, handCardIndex, 0, targetId);
+        gameService.activateHandAbility(gameData, player, handCardIndex, 0, targetId, null);
     }
 
     public void activateHandAbility(Player player, int handCardIndex, UUID targetId, int xValue) {
@@ -2947,7 +2961,7 @@ public class GameTestHarness {
 
     public void activateHandAbilityWithGraveyardTargets(Player player, int handCardIndex, List<UUID> graveyardCardIds) {
         ensurePriority(player);
-        gameService.activateHandAbilityWithGraveyardTargets(gameData, player, handCardIndex, 0, graveyardCardIds);
+        gameService.activateHandAbilityWithGraveyardTargets(gameData, player, handCardIndex, 0, null, graveyardCardIds);
     }
 
     public void activateHandAbilityWithGraveyardTargets(Player player, int handCardIndex, int xValue,

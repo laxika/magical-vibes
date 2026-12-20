@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.service.effect.normalfx;
 
+import com.github.laxika.magicalvibes.model.ActivationRequest;
+import com.github.laxika.magicalvibes.model.ActivationSource;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -141,7 +143,8 @@ public class DrainTargetPlayersLandManaEffectHandler implements NormalEffectHand
         gameData.pendingInteractions.addLast(continuation);
         var player = new com.github.laxika.magicalvibes.model.Player(playerId,
                 gameData.playerIdToName.get(playerId));
-        abilityActivationService.activateAbility(gameData, player, permanentIndex, abilityIndex, null, null, null);
+        abilityActivationService.activateAbility(gameData, player,
+                ActivationRequest.from(new ActivationSource.OnBattlefield(landId)).abilityIndex(abilityIndex).build());
         if (!gameData.interaction.isAwaitingInput()) {
             gameData.pendingInteractions.remove(continuation);
             continueDrain(gameData, entry, playerId, remainingLandIds, delayedColorless);

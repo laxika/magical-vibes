@@ -35,7 +35,7 @@ class AjaniMentorOfHeroesTest extends BaseCardTest {
         harness.getGameService().activateAbility(
                 gd, player1, 0, 0, null, null, null,
                 List.of(first.getId(), second.getId()),
-                Map.of(first.getId(), 2, second.getId(), 1));
+                Map.of(first.getId(), 2, second.getId(), 1), null);
         harness.passBothPriorities();
 
         assertThat(ajani.getCounterCount(CounterType.LOYALTY)).isEqualTo(5);
@@ -53,7 +53,7 @@ class AjaniMentorOfHeroesTest extends BaseCardTest {
         assertThatThrownBy(() -> harness.getGameService().activateAbility(
                 gd, player1, 0, 0, null, null, null,
                 List.of(opponentCreature.getId()),
-                Map.of(opponentCreature.getId(), 3)))
+                Map.of(opponentCreature.getId(), 3), null))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -106,7 +106,7 @@ class AjaniMentorOfHeroesTest extends BaseCardTest {
         Permanent creature = harness.addToBattlefieldAndReturn(player1, new GoldenHind());
         harness.ensurePriority(player1);
         gs.activateAbility(gd, player1, 0, 0, null, null, null,
-                List.of(creature.getId()), Map.of(creature.getId(), 3));
+                List.of(creature.getId()), Map.of(creature.getId(), 3), null);
         harness.passBothPriorities();
 
         assertThat(creature.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
@@ -120,7 +120,7 @@ class AjaniMentorOfHeroesTest extends BaseCardTest {
         harness.ensurePriority(player1);
         gs.activateAbility(gd, player1, 0, 0, null, null, null,
                 List.of(first.getId(), second.getId()),
-                Map.of(first.getId(), 2, second.getId(), 1));
+                Map.of(first.getId(), 2, second.getId(), 1), null);
 
         gd.playerBattlefields.get(player1.getId()).remove(first);
         gd.playerBattlefields.get(player2.getId()).add(first);
@@ -152,7 +152,7 @@ class AjaniMentorOfHeroesTest extends BaseCardTest {
         harness.ensurePriority(player1);
         gs.activateAbility(gd, player1, 0, 0, null, null, null,
                 List.of(first.getId(), second.getId()),
-                Map.of(first.getId(), 2, second.getId(), 1));
+                Map.of(first.getId(), 2, second.getId(), 1), null);
 
         gd.playerBattlefields.get(player1.getId()).remove(first);
         gd.playerGraveyards.get(player1.getId()).add(first.getCard());
@@ -170,7 +170,7 @@ class AjaniMentorOfHeroesTest extends BaseCardTest {
         harness.ensurePriority(player1);
         gs.activateAbility(gd, player1, 0, 0, null, null, null,
                 List.of(first.getId(), second.getId(), third.getId()),
-                Map.of(first.getId(), 1, second.getId(), 1, third.getId(), 1));
+                Map.of(first.getId(), 1, second.getId(), 1, third.getId(), 1), null);
         harness.passBothPriorities();
 
         for (Permanent creature : List.of(first, second, third)) {
@@ -185,7 +185,7 @@ class AjaniMentorOfHeroesTest extends BaseCardTest {
         harness.ensurePriority(player1);
 
         assertThatThrownBy(() -> gs.activateAbility(gd, player1, 0, 0, null, null, null,
-                List.of(creature.getId()), Map.of(creature.getId(), 2)))
+                List.of(creature.getId()), Map.of(creature.getId(), 2), null))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(ajani.getCounterCount(CounterType.LOYALTY)).isEqualTo(4);
         assertThat(gd.stack).isEmpty();
