@@ -73,6 +73,32 @@ class CostPaymentTest {
         }
 
         @Test
+        @DisplayName("Cards named by id fill their own slot, and a payment without them names none")
+        void cardIdsFillTheirSlot() {
+            CostPayment one = CostPayment.card(CostKey.ability(0), FIRST);
+            CostPayment several = CostPayment.cardIds(CostKey.ability(1), List.of(FIRST, SECOND));
+
+            assertThat(one.cardIds()).containsExactly(FIRST);
+            assertThat(one.cardId()).isEqualTo(FIRST);
+            assertThat(one.isEmpty()).isFalse();
+            assertThat(several.cardId()).isNull();
+            assertThat(CostPayment.of(CostKey.ability(0), null, null, null, List.of(FIRST))).isEqualTo(one);
+            assertThat(new CostPayment(IMPOSED, null, null, null, null).cardIds()).isEmpty();
+            assertThat(CostPayment.permanent(IMPOSED, FIRST).cardIds()).isEmpty();
+            assertThat(CostPayment.card(CostKey.ability(0), null)).isNull();
+            assertThat(CostPayment.cardIds(CostKey.ability(0), null)).isNull();
+        }
+
+        @Test
+        @DisplayName("Adding to a payment joins the cards named by id too")
+        void addingJoinsCardIds() {
+            CostKey exile = CostKey.ability(0);
+
+            assertThat(CostPayment.adding(List.of(CostPayment.card(exile, FIRST)), CostPayment.card(exile, SECOND)))
+                    .containsExactly(CostPayment.cardIds(exile, List.of(FIRST, SECOND)));
+        }
+
+        @Test
         @DisplayName("A factory given nothing to name returns no payment")
         void factoriesReturnNullForNull() {
             assertThat(CostPayment.permanent(IMPOSED, null)).isNull();
@@ -251,6 +277,27 @@ class CostPaymentTest {
             assertThatThrownBy(() -> CostPayment.handCard(kicker, 0).requireFits(Takes.ANY, Takes.NONE, Takes.ANY))
                     .isInstanceOf(IllegalArgumentException.class)
                     .hasMessage("The cost KICKER 0 takes no hand card");
+        }
+
+        @Test
+        @DisplayName("A cast's check refuses cards named by id, which no cast cost takes")
+        void castCheckRefusesCardIds() {
+            CostPayment payment = CostPayment.cardIds(kicker, List.of(FIRST));
+
+            assertThatThrownBy(() -> payment.requireFits(Takes.ANY, Takes.ANY, Takes.ANY))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessage("The cost KICKER 0 takes no card named by id");
+        }
+
+        @Test
+        @DisplayName("A cost that takes cards by id admits as many as it takes")
+        void requireFitsChecksCardIds() {
+            CostPayment payment = CostPayment.cardIds(CostKey.ability(0), List.of(FIRST, SECOND));
+
+            payment.requireFits(Takes.NONE, Takes.NONE, Takes.NONE, Takes.ANY);
+            assertThatThrownBy(() -> payment.requireFits(Takes.NONE, Takes.NONE, Takes.NONE, Takes.ONE))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessage("The cost ABILITY 0 takes one card named by id, not 2");
         }
 
         @Test

@@ -6,11 +6,11 @@ import java.util.Comparator;
 import java.util.Map;
 
 /**
- * One cost of a cast, named by where the card or the way it is cast puts it: the cost {@link Group} it belongs to, its
- * position {@code part} within that group, and for an "[A] or [B]" cost the side {@code alternative} chosen (its
- * position among the sides), or -1 for a cost that offers no such choice. The engine lists the keys a cast may pay
- * and what each takes, the card view publishes them, and a {@link CostPayment} names the objects the cost it keys
- * takes, announced with the cast (CR 601.2b).
+ * One cost of a cast or an activation, named by where the card, the way it is cast or the ability puts it: the cost
+ * {@link Group} it belongs to, its position {@code part} within that group, and for an "[A] or [B]" cost the side
+ * {@code alternative} chosen (its position among the sides), or -1 for a cost that offers no such choice. The engine
+ * lists the keys a cast may pay and what each takes, the card view publishes them, and a {@link CostPayment} names the
+ * objects the cost it keys takes, announced with the cast (CR 601.2b) or the activation (CR 602.2b).
  *
  * <p>An {@link Group#ALTERNATIVE} part counts within the alternative cost the cast pays: the one the request names
  * ({@code alternativeCostId}), else the only one a cast forced onto an alternative cost can pay; a spell is cast for one
@@ -66,7 +66,10 @@ public record CostKey(Group group, int part, int alternative) {
          */
         PERMISSION,
 
-        /** The costs a permanent on the battlefield imposes on the spell, such as a sacrifice tax (Drought). */
+        /**
+         * The costs a permanent on the battlefield imposes on the spell or ability: a sacrifice tax (Drought), then,
+         * for an ability, the additional costs a permanent adds to activating it.
+         */
         IMPOSED,
 
         /**
@@ -82,7 +85,14 @@ public record CostKey(Group group, int part, int alternative) {
          * The cards revealed from hand to splice onto the spell, then the permanents their splice costs take, one part
          * per kind of payment (CR 702.47a).
          */
-        SPLICE
+        SPLICE,
+
+        /**
+         * The activated ability's own costs other than its mana cost, each at its position among the ability's costs
+         * (CR 602.2b, 601.2b): what it discards, sacrifices, taps, exiles, reveals or removes counters from; the sides
+         * of an "[A] or [B]" cost under its position, each with its {@code alternative}. A cast has none.
+         */
+        ABILITY
     }
 
     public CostKey {
@@ -135,6 +145,11 @@ public record CostKey(Group group, int part, int alternative) {
      */
     public static CostKey repeated(int part) {
         return of(Group.REPEATED, part);
+    }
+
+    /** The cost at position {@code part} of the activated ability's own costs ({@link Group#ABILITY}). */
+    public static CostKey ability(int part) {
+        return of(Group.ABILITY, part);
     }
 
     /** The side {@code alternative} of the "[A] or [B]" cost at position {@code part} of {@code group}. */

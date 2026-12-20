@@ -79,7 +79,7 @@ export enum MessageType {
 
 /** The group a {@link CostKey}'s part counts within; the server's `CostKey.Group`. */
 export type CostKeyGroup = 'ADDITIONAL' | 'KICKER' | 'BUYBACK' | 'REPEATED' | 'ALTERNATIVE' | 'PERMISSION' | 'IMPOSED'
-  | 'CASUALTY' | 'CONSPIRE' | 'SPLICE';
+  | 'CASUALTY' | 'CONSPIRE' | 'SPLICE' | 'ABILITY';
 
 /**
  * One cost of a cast, as the server lists it on the card view (`CostPartView.key`). `alternative` is the side of an

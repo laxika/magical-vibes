@@ -10,17 +10,20 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The objects a cast names to pay one of its costs, announced with the cast (CR 601.2b): the permanents it
- * sacrifices, taps, returns or removes counters from, the hand cards it discards, reveals or exiles, and the graveyard
- * cards it exiles. {@link #key()} says which cost: the {@link CostKey} of one cost the engine lists for the cast. A
- * request holds its payments in one list, at most one per cost ({@link #normalize}), and a cost's payer reads the
- * entry of its cost ({@link #find}, {@link #findOrEmpty}).
+ * The objects a cast or an activation names to pay one of its costs, announced with it (CR 601.2b, 602.2b): the
+ * permanents it sacrifices, taps, returns or removes counters from, the hand cards it discards, reveals or exiles, the
+ * graveyard cards it exiles, and the cards it names by id where an index can't name them. {@link #key()} says which
+ * cost: the {@link CostKey} of one cost the engine lists for the cast or the ability. A request holds its payments in
+ * one list, at most one per cost ({@link #normalize}), and a cost's payer reads the entry of its cost ({@link #find},
+ * {@link #findOrEmpty}).
  *
- * <p>A payment is checked against what its cost takes when the cast is validated, before anything is paid
- * (CR 601.2h), since only the cast knows its costs.
+ * <p>A payment is checked against what its cost takes when the cast or activation is validated, before anything is
+ * paid (CR 601.2h), since only the cast or the ability knows its costs.
  *
  * <p>A graveyard index on a cast from a graveyard counts that graveyard without the card being cast, which has left
- * it by the time the cost is paid (CR 601.2a). The lists are unmodifiable copies, and a {@code null} list is empty.
+ * it by the time the cost is paid (CR 601.2a). {@code cardIds} name cards in any player's graveyard, in exile, in a
+ * library or a spell on the stack, which a cost takes and an index into the payer's own hand or graveyard can't name;
+ * no cast cost takes them. The lists are unmodifiable copies, and a {@code null} list is empty.
  *
  * <p>The factories that take one list or one object return {@code null} when given {@code null}, and a request
  * builder's {@code pay(null)} names nothing. A payment naming no object is an announcement: keyed to a side of an
@@ -31,25 +34,43 @@ import java.util.UUID;
  * (CR 601.2h).
  */
 public record CostPayment(CostKey key, List<UUID> permanentIds, List<Integer> handCardIndices,
-                          List<Integer> graveyardCardIndices) {
+                          List<Integer> graveyardCardIndices, List<UUID> cardIds) {
 
     public CostPayment {
         Objects.requireNonNull(key, "key");
         permanentIds = copyOrEmpty(permanentIds);
         handCardIndices = copyOrEmpty(handCardIndices);
         graveyardCardIndices = copyOrEmpty(graveyardCardIndices);
+        cardIds = copyOrEmpty(cardIds);
+    }
+
+    /** A payment naming no card by id, as every cast's payment is. */
+    public CostPayment(CostKey key, List<UUID> permanentIds, List<Integer> handCardIndices,
+                       List<Integer> graveyardCardIndices) {
+        this(key, permanentIds, handCardIndices, graveyardCardIndices, List.of());
     }
 
     /**
      * Refuses this payment unless it names only what its cost takes: {@code permanents}, {@code handCards} and
-     * {@code graveyardCards} for each kind of object.
+     * {@code graveyardCards} for each kind of object, and no card by id.
      *
      * @throws IllegalArgumentException naming the cost and the kind of object that doesn't fit
      */
     public void requireFits(Takes permanents, Takes handCards, Takes graveyardCards) {
+        requireFits(permanents, handCards, graveyardCards, Takes.NONE);
+    }
+
+    /**
+     * Refuses this payment unless it names only what its cost takes: {@code permanents}, {@code handCards},
+     * {@code graveyardCards} and {@code cards} named by id for each kind of object.
+     *
+     * @throws IllegalArgumentException naming the cost and the kind of object that doesn't fit
+     */
+    public void requireFits(Takes permanents, Takes handCards, Takes graveyardCards, Takes cards) {
         requireTakes(permanents, permanentIds.size(), "permanent");
         requireTakes(handCards, handCardIndices.size(), "hand card");
         requireTakes(graveyardCards, graveyardCardIndices.size(), "graveyard card");
+        requireTakes(cards, cardIds.size(), "card named by id");
     }
 
     /** A payment of {@code key} naming these objects. */
@@ -89,6 +110,22 @@ public record CostPayment(CostKey key, List<UUID> permanentIds, List<Integer> ha
                 : new CostPayment(key, List.of(), List.of(), graveyardCardIndices);
     }
 
+    /** A payment of {@code key} naming these objects, and {@code cardIds} by id. */
+    public static CostPayment of(CostKey key, List<UUID> permanentIds, List<Integer> handCardIndices,
+                                 List<Integer> graveyardCardIndices, List<UUID> cardIds) {
+        return new CostPayment(key, permanentIds, handCardIndices, graveyardCardIndices, cardIds);
+    }
+
+    /** A payment of {@code key} naming the one card {@code cardId} by id, or {@code null} when it is null. */
+    public static CostPayment card(CostKey key, UUID cardId) {
+        return cardId == null ? null : new CostPayment(key, List.of(), List.of(), List.of(), List.of(cardId));
+    }
+
+    /** A payment of {@code key} naming {@code cardIds} by id, or {@code null} when the list is null. */
+    public static CostPayment cardIds(CostKey key, List<UUID> cardIds) {
+        return cardIds == null ? null : new CostPayment(key, List.of(), List.of(), List.of(), cardIds);
+    }
+
     /**
      * The one permanent named, or {@code null} when none or several are; several only for a cost that takes any
      * number.
@@ -105,9 +142,18 @@ public record CostPayment(CostKey key, List<UUID> permanentIds, List<Integer> ha
         return handCardIndices.size() == 1 ? handCardIndices.getFirst() : null;
     }
 
+    /**
+     * The one card named by id, or {@code null} when none or several are; several only for a cost that takes any
+     * number.
+     */
+    public UUID cardId() {
+        return cardIds.size() == 1 ? cardIds.getFirst() : null;
+    }
+
     /** Whether no object is named. */
     public boolean isEmpty() {
-        return permanentIds.isEmpty() && handCardIndices.isEmpty() && graveyardCardIndices.isEmpty();
+        return permanentIds.isEmpty() && handCardIndices.isEmpty() && graveyardCardIndices.isEmpty()
+                && cardIds.isEmpty();
     }
 
     /**
@@ -176,7 +222,7 @@ public record CostPayment(CostKey key, List<UUID> permanentIds, List<Integer> ha
      * {@code payments} with {@code payment}'s objects added to the entry paying the same cost, or with it added after
      * the others when none does; unchanged when {@code payment} is {@code null}. A request builder names a cost's
      * permanents and its cards this way, one call each; whether the joined objects fit the cost is checked when the
-     * cast is validated.
+     * cast or activation is validated.
      */
     public static List<CostPayment> adding(List<CostPayment> payments, CostPayment payment) {
         if (payment == null) {
@@ -188,7 +234,8 @@ public record CostPayment(CostKey key, List<UUID> permanentIds, List<Integer> ha
         }
         return with(payments, new CostPayment(payment.key(), concat(existing.permanentIds, payment.permanentIds),
                 concat(existing.handCardIndices, payment.handCardIndices),
-                concat(existing.graveyardCardIndices, payment.graveyardCardIndices)));
+                concat(existing.graveyardCardIndices, payment.graveyardCardIndices),
+                concat(existing.cardIds, payment.cardIds)));
     }
 
     private void requireTakes(Takes takes, int count, String kind) {
