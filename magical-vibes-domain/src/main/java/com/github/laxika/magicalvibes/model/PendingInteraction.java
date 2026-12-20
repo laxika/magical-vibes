@@ -1053,10 +1053,8 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     }
 
     /** Choice of a spell to exile as an activated-ability cost. */
-    record ExileInstantOrSorcerySpellCostChoice(UUID playerId, UUID sourcePermanentId,
-                                                int abilityIndex, int xValue,
-                                                java.util.List<UUID> validCardIds,
-                                                boolean anySpell, UUID targetId, Zone targetZone)
+    record ExileInstantOrSorcerySpellCostChoice(UUID playerId, java.util.List<UUID> validCardIds,
+                                                boolean anySpell)
             implements PendingInteraction {
 
         public ExileInstantOrSorcerySpellCostChoice {
@@ -1075,15 +1073,10 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     }
 
     /** Choice of a card exiled with a permanent to put into its owner's graveyard as a cost. */
-    record PutCardExiledWithSourceIntoGraveyardCostChoice(
-            UUID playerId, UUID sourcePermanentId, int abilityIndex, int xValue,
-            UUID targetId, Zone targetZone, java.util.List<UUID> targetIds,
-            java.util.Map<UUID, Integer> damageAssignments, java.util.List<UUID> validCardIds)
+    record PutCardExiledWithSourceIntoGraveyardCostChoice(UUID playerId, java.util.List<UUID> validCardIds)
             implements PendingInteraction {
 
         public PutCardExiledWithSourceIntoGraveyardCostChoice {
-            targetIds = targetIds == null ? null : java.util.List.copyOf(targetIds);
-            damageAssignments = damageAssignments == null ? null : java.util.Map.copyOf(damageAssignments);
             validCardIds = java.util.List.copyOf(validCardIds);
         }
 
@@ -1099,15 +1092,10 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     }
 
     /** Choice of an opponent-owned exiled card to put into its owner's graveyard as a cost. */
-    record PutOpponentOwnedExiledCardIntoGraveyardCostChoice(
-            UUID playerId, UUID sourcePermanentId, int abilityIndex, int xValue,
-            UUID targetId, Zone targetZone, java.util.List<UUID> targetIds,
-            java.util.Map<UUID, Integer> damageAssignments, java.util.List<UUID> validCardIds)
+    record PutOpponentOwnedExiledCardIntoGraveyardCostChoice(UUID playerId, java.util.List<UUID> validCardIds)
             implements PendingInteraction {
 
         public PutOpponentOwnedExiledCardIntoGraveyardCostChoice {
-            targetIds = targetIds == null ? null : java.util.List.copyOf(targetIds);
-            damageAssignments = damageAssignments == null ? null : java.util.Map.copyOf(damageAssignments);
             validCardIds = java.util.List.copyOf(validCardIds);
         }
 
@@ -1315,14 +1303,11 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         }
     }
 
-    record ActivatedAbilityRevealContext(UUID sourcePermanentId, int abilityIndex, int xValue, int cardCount,
-                                         UUID targetId, Zone targetZone, java.util.List<UUID> targetIds,
-                                         java.util.Map<UUID, Integer> damageAssignments) {
-
-        public ActivatedAbilityRevealContext {
-            targetIds = targetIds != null ? java.util.List.copyOf(targetIds) : java.util.List.of();
-            damageAssignments = damageAssignments != null ? java.util.Map.copyOf(damageAssignments) : java.util.Map.of();
-        }
+    /**
+     * Marks a hand reveal as an activated ability's cost: the activation waiting in {@code GameData.pendingActivation}
+     * takes the cards revealed, {@code cardCount} of them.
+     */
+    record ActivatedAbilityRevealContext(int cardCount) {
     }
 
     record DuplicateManaValueRevealContext(CreateTokenEffect token, int maxCount) {
@@ -2242,11 +2227,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     }
 
     /** Chooses a permanent or suspended card from which to remove a time counter as a cost. */
-    record RemoveTimeCounterCostChoice(
-            UUID playerId,
-            java.util.List<UUID> validCardIds,
-            PermanentChoiceContext.ActivatedAbilityCostChoice context,
-            String prompt) implements PendingInteraction {
+    record RemoveTimeCounterCostChoice(UUID playerId, java.util.List<UUID> validCardIds, String prompt) implements PendingInteraction {
 
         public RemoveTimeCounterCostChoice {
             validCardIds = java.util.List.copyOf(validCardIds);
@@ -2987,9 +2968,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * Select cards from one or more graveyards as an activated ability cost. The selected count
      * may become the ability's X value; the cards are held in this record until the cost is paid.
      */
-    record ActivatedAbilityGraveyardExileCostChoice(UUID playerId, UUID sourcePermanentId,
-                                                     int abilityIndex, UUID targetId, Zone targetZone,
-                                                     java.util.List<Card> cards, String prompt,
+    record ActivatedAbilityGraveyardExileCostChoice(UUID playerId, java.util.List<Card> cards, String prompt,
                                                      int minimumCards, int maximumCards,
                                                      boolean singleGraveyard)
             implements PendingInteraction {
@@ -3017,23 +2996,16 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * Selects the artifact exiled as the material for a craft activation. The prompt names the crafting permanent as
      * {@link GameText}, rendered for the player it is sent to (CR 708.5, 708.6).
      */
-    record CraftMaterialChoice(UUID playerId, UUID sourcePermanentId, int abilityIndex, int xValue,
-                               UUID targetId, Zone targetZone, java.util.List<UUID> targetIds,
-                               java.util.Map<UUID, Integer> damageAssignments, java.util.List<Card> cards,
-                               int minimumCards, int maximumCards, GameText prompt) implements PendingInteraction {
+    record CraftMaterialChoice(UUID playerId, java.util.List<Card> cards, int minimumCards, int maximumCards,
+                               GameText prompt) implements PendingInteraction {
 
         /** A choice whose prompt names no object. */
-        public CraftMaterialChoice(UUID playerId, UUID sourcePermanentId, int abilityIndex, int xValue,
-                                   UUID targetId, Zone targetZone, java.util.List<UUID> targetIds,
-                                   java.util.Map<UUID, Integer> damageAssignments, java.util.List<Card> cards,
-                                   int minimumCards, int maximumCards, String prompt) {
-            this(playerId, sourcePermanentId, abilityIndex, xValue, targetId, targetZone, targetIds, damageAssignments,
-                    cards, minimumCards, maximumCards, plainText(prompt));
+        public CraftMaterialChoice(UUID playerId, java.util.List<Card> cards, int minimumCards, int maximumCards,
+                                   String prompt) {
+            this(playerId, cards, minimumCards, maximumCards, plainText(prompt));
         }
 
         public CraftMaterialChoice {
-            targetIds = targetIds == null ? java.util.List.of() : java.util.List.copyOf(targetIds);
-            damageAssignments = damageAssignments == null ? java.util.Map.of() : java.util.Map.copyOf(damageAssignments);
             cards = java.util.List.copyOf(cards);
         }
 
@@ -3053,10 +3025,7 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
     }
 
     /** Select cards to put on the bottom of the controller's library as an activation cost. */
-    record ActivatedAbilityGraveyardLibraryCostChoice(UUID playerId, UUID sourcePermanentId,
-                                                       int abilityIndex, int xValue,
-                                                       UUID targetId, Zone targetZone,
-                                                       java.util.List<Card> cards, String prompt,
+    record ActivatedAbilityGraveyardLibraryCostChoice(UUID playerId, java.util.List<Card> cards, String prompt,
                                                        int minimumCards, int maximumCards)
             implements PendingInteraction {
 

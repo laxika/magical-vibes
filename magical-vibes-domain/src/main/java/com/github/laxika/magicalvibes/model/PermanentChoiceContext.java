@@ -453,8 +453,9 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record AnyPlayerPaymentPick(UUID playerId) implements PermanentChoiceContext {}
 
     /**
-     * A permanent chosen to pay {@code costEffect}, a cost of {@code sourcePermanentId}'s ability whose activation
-     * {@code GameData.pendingActivation} holds; the activation is made again with the permanent added to the cost's
+     * A permanent chosen to pay {@code costEffect}, a cost of an ability whose activation
+     * {@code GameData.pendingActivation} holds, of the permanent {@code sourcePermanentId} ({@code null} for an
+     * ability of a card in another zone); the activation is made again with the permanent added to the cost's
      * payment. {@code remaining} is how much of the cost is left to choose; at zero or less the cost is paid and its
      * payer may choose more (crew's creatures, CR 702.122a) or themselves to stop.
      */
@@ -1537,12 +1538,6 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
     record SagaChapterGraveyardTarget(Card sourceCard, UUID controllerId, List<CardEffect> effects,
                                       UUID sourcePermanentId, String chapterName, StackEntry triggerRecord)
             implements PermanentChoiceContext {}
-
-    /**
-     * A permanent chosen to pay a cost of the activation {@code GameData.pendingActivation} holds, which asks about
-     * that cost; the activation is made again with the permanent added to the cost's payment.
-     */
-    record PendingActivationCostChoice(UUID activatingPlayerId) implements PermanentChoiceContext {}
 
     /**
      * Spell-cast trigger that needs to target a card in a graveyard (e.g. Teshar, Ancestor's Apostle).

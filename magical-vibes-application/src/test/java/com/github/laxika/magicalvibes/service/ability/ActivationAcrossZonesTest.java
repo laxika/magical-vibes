@@ -297,12 +297,12 @@ class ActivationAcrossZonesTest extends BaseCardTest {
 
             harness.activateGraveyardAbility(player1, 0);
 
-            PendingInteraction.ActivatedAbilityGraveyardExileCostChoice choice = gd.interaction.activeInteraction(
-                    PendingInteraction.ActivatedAbilityGraveyardExileCostChoice.class);
-            assertThat(choice.cards()).containsExactly(first, second);
+            PendingInteraction.GraveyardExileCostChoice choice = gd.interaction.activeInteraction(
+                    PendingInteraction.GraveyardExileCostChoice.class);
+            assertThat(choice.validIndices()).containsExactly(1, 2);
             assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);
 
-            harness.handleMultipleCardsChosen(player1, List.of(first.getId()));
+            harness.handleGraveyardCardChosen(player1, 1);
 
             assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(source, second);
             assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isZero();

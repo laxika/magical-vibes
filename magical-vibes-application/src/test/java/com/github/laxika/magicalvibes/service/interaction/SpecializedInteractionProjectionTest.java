@@ -210,8 +210,7 @@ class SpecializedInteractionProjectionTest {
 
         InteractionPromptMessage message = prompt(
                 new PendingInteraction.ActivatedAbilityGraveyardExileCostChoice(
-                        controllerId, UUID.randomUUID(), 0, null, null,
-                        List.of(first, second, third), "Choose two cards.", 2, 2, false));
+                        controllerId, List.of(first, second, third), "Choose two cards.", 2, 2, false));
 
         assertThat(message.shape()).isEqualTo(InteractionShape.MULTI_CARD_PICK);
         assertThat(message.minCount()).isEqualTo(2);
@@ -292,8 +291,7 @@ class SpecializedInteractionProjectionTest {
         List<PendingInteraction> choices = List.of(
                 new PendingInteraction.ImprovisationCapstoneCastChoice(controllerId, ids, 1),
                 new PendingInteraction.ExiledCardMayPlayChoice(controllerId, ids),
-                new PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice(
-                        controllerId, UUID.randomUUID(), 0, 0, null, null, List.of(), java.util.Map.of(), ids),
+                new PendingInteraction.PutCardExiledWithSourceIntoGraveyardCostChoice(controllerId, ids),
                 new PendingInteraction.SuspendedCardTimeCounterChoice(controllerId, ids, 1, "Source"),
                 new PendingInteraction.BrilliantUltimatumPlayChoice(controllerId, ids, 1),
                 new PendingInteraction.BrilliantUltimatumPileSeparationChoice(controllerId, ids));

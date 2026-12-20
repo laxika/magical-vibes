@@ -503,8 +503,6 @@ public class PermanentChoiceHandlerService {
             abilityActivationService.handleOpponentChosenTarget(gameData, player, permanentId, opponentTarget);
         } else if (context instanceof PermanentChoiceContext.ActivatedAbilitySoleOpponentTarget opponentTarget) {
             abilityActivationService.handleSoleOpponentChosenTarget(gameData, player, permanentId, opponentTarget);
-        } else if (context instanceof PermanentChoiceContext.PendingActivationCostChoice) {
-            abilityActivationPipelineProvider.getObject().answerPermanentCost(gameData, player, permanentId);
         } else if (context instanceof PermanentChoiceContext.ConniveOrderChoice conniveOrder) {
             drawDiscardAndConniveEffectHandler.completeOrderChoice(gameData, permanentId, conniveOrder);
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);

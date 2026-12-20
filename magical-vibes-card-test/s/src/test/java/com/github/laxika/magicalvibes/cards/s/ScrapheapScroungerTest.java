@@ -26,6 +26,7 @@ class ScrapheapScroungerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateGraveyardAbility(player1, 1);
+        harness.handleGraveyardCardChosen(player1, 0);
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Scrapheap Scrounger");
@@ -77,6 +78,7 @@ class ScrapheapScroungerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateGraveyardAbility(player1, 0);
+        harness.handleGraveyardCardChosen(player1, 1);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(payment);
         assertThat(gd.playerGraveyards.get(player1.getId())).containsExactly(source);
@@ -135,8 +137,9 @@ class ScrapheapScroungerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         harness.activateGraveyardAbility(player1, 0);
-        harness.handleMultipleCardsChosen(player1, List.of(firstPayment.getId()));
+        harness.handleGraveyardCardChosen(player1, 1);
         harness.activateGraveyardAbility(player1, 0);
+        harness.handleGraveyardCardChosen(player1, 1);
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Scrapheap Scrounger");
         assertThat(gd.stack).hasSize(1);

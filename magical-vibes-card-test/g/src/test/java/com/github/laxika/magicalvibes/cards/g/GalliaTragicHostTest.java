@@ -27,6 +27,7 @@ class GalliaTragicHostTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
         harness.activateGraveyardAbility(player1, 1);
+        harness.handleGraveyardCardChosen(player1, 0);
         harness.passBothPriorities();
 
         Permanent returned = gd.playerBattlefields.get(player1.getId()).stream()

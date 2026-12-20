@@ -74,9 +74,9 @@ import java.util.function.UnaryOperator;
  * <p>Each cost other than mana is paid through its {@link CostHandler} with the objects the request names
  * for it under {@link CostKey#ability(int)} at its position among the ability's costs ({@link ActivationCosts}); a
  * cost whose objects the request doesn't name is chosen first, asking the player when there is a choice, and the
- * answer ({@link #answerHandCardCost}, {@link #answerGraveyardCardCost}, {@link #answerPermanentCost},
- * {@link #answerCost}) makes the activation again with them. A permanent's activation that stops for the cards its
- * costs name is held and made again the same way. A ninjutsu ability's attacker is its one cost beyond mana, at position 0.
+ * answer ({@link #answerHandCardCost}, {@link #answerPermanentCost}, {@link #answerCost}) makes the activation again
+ * with them. A permanent's activation chooses its costs' objects through the same {@link ActivationCosts} and is held
+ * and made again the same way. A ninjutsu ability's attacker is its one cost beyond mana, at position 0.
  */
 @Slf4j
 @Service
@@ -173,7 +173,12 @@ public class AbilityActivationPipeline {
 
         boolean zeroRatherThanCost = paysZeroRatherThanCost(gameData, playerId, ability, request);
         List<CostEffect> costs = zeroRatherThanCost ? List.of() : ActivationCosts.costsOf(ability);
-        requireListedPayments(request, ability.isNinjutsuAbility() ? 1 : costs.size());
+        List<ActivationCosts.KeyedCost> keyedCosts = ActivationCosts.keyed(costs);
+        if (ability.isNinjutsuAbility()) {
+            requireNinjutsuPayment(request);
+        } else {
+            ActivationCosts.requireListedPayments(request, keyedCosts);
+        }
         CostContext costContext = CostContext.activation(gameData, player, source.card(), null).withAbility(ability);
         activationCosts.requirePayable(costContext, ability, costs, request.x());
         String manaCost = zeroRatherThanCost ? null : ability.getManaCost();
@@ -185,11 +190,10 @@ public class AbilityActivationPipeline {
             abilityActivationService.validateManaCostForSourceCard(gameData, playerId, source.card(),
                     manaCost != null ? manaCost : "{0}", request.x(), costChange);
         }
-        request = activationCosts.chooseObjects(costContext, costs, request);
-        if (request == null) {
+        List<CostObjects> costObjects = activationCosts.chooseObjects(costContext, keyedCosts, request, request.x());
+        if (costObjects == null) {
             return;
         }
-        List<CostObjects> costObjects = activationCosts.validate(costContext, costs, request);
         Permanent attacker = ability.isNinjutsuAbility()
                 ? ninjutsuAttacker(gameData, playerId, source, ability, request.payment(CostKey.ability(0))) : null;
         if (activationCosts.askDeparturesFirst(costContext, costs, costObjects, request)) {
@@ -319,13 +323,18 @@ public class AbilityActivationPipeline {
     }
 
     /**
-     * Completes the activation {@link GameData#pendingActivation} holds with the graveyard cards {@code cardIds},
-     * chosen for its graveyard-card cost, and makes it again.
+     * Refuses the objects {@code payment} names, given the key of the cost the activation
+     * {@link GameData#pendingActivation} holds waits on, unless they pay that cost; checked before the prompt is
+     * cleared, so a rejected answer leaves it standing.
      */
-    public void answerGraveyardCardCost(GameData gameData, Player player, List<UUID> cardIds) {
+    public void requireAnswerPays(GameData gameData, Player player, Function<CostKey, CostPayment> payment) {
         PendingActivation pending = pendingActivationOf(gameData, player);
-        gameData.interaction.clearAwaitingInput();
-        continueWith(gameData, player, pending, CostPayment.cardIds(pending.costKey(), cardIds));
+        ActivationSources.ResolvedSource source = activationSources.resolve(gameData, pending.request().source());
+        ActivatedAbility ability = source.ability(pending.request().abilityIndex());
+        CostContext context = CostContext.activation(gameData, player, source.card(),
+                source.permanent() == null ? null : source.permanent().getId()).withAbility(ability);
+        activationCosts.requireAnswerPays(context, ActivationCosts.keyed(ActivationCosts.costsOf(ability)),
+                pending.costKey(), payment.apply(pending.costKey()), pending.request().x());
     }
 
     /**
@@ -510,11 +519,11 @@ public class AbilityActivationPipeline {
         return change;
     }
 
-    /** Refuses a payment for a cost the ability doesn't have: one under a key other than its first {@code costs}. */
-    private static void requireListedPayments(ActivationRequest request, int costs) {
+    /** Refuses a payment for a ninjutsu ability other than its attacker's, at position 0. */
+    private static void requireNinjutsuPayment(ActivationRequest request) {
         for (CostPayment payment : request.costPayments()) {
             CostKey key = payment.key();
-            if (key.group() != CostKey.Group.ABILITY || key.part() >= costs || key.choosesAlternative()) {
+            if (!key.equals(CostKey.ability(0))) {
                 throw new IllegalStateException("That ability has no cost " + key);
             }
         }

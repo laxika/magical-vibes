@@ -139,8 +139,7 @@ class SpecializedInteractionAiStrategiesTest {
     void exileProcessingCostChoosesOneCard() throws Exception {
         UUID first = UUID.randomUUID();
         var interaction = new PendingInteraction.PutOpponentOwnedExiledCardIntoGraveyardCostChoice(
-                aiPlayerId, UUID.randomUUID(), 0, 0, null, null, List.of(), java.util.Map.of(),
-                List.of(first, UUID.randomUUID()));
+                aiPlayerId, List.of(first, UUID.randomUUID()));
         AiInteractionStrategies.forInteraction(interaction).answer(interaction, context);
         assertThat(capturedAnswer()).isEqualTo(new InteractionAnswer.CardsChosen(List.of(first)));
     }
@@ -333,8 +332,7 @@ class SpecializedInteractionAiStrategiesTest {
 
         new ActivatedAbilityGraveyardExileCostChoiceAiStrategy().answer(
                 new PendingInteraction.ActivatedAbilityGraveyardExileCostChoice(
-                        aiPlayerId, UUID.randomUUID(), 0, UUID.randomUUID(), null,
-                        List.of(expensive, firstCheap, secondCheap),
+                        aiPlayerId, List.of(expensive, firstCheap, secondCheap),
                         "Choose cards to exile.", 0, 2, false),
                 context);
 
@@ -350,8 +348,7 @@ class SpecializedInteractionAiStrategiesTest {
 
         new CraftMaterialChoiceAiStrategy().answer(
                 new PendingInteraction.CraftMaterialChoice(
-                        aiPlayerId, UUID.randomUUID(), 0, 0, null, null, List.of(),
-                        java.util.Map.of(), List.of(first, second), 1, 1,
+                        aiPlayerId, List.of(first, second), 1, 1,
                         "Choose an artifact to exile."),
                 context);
 

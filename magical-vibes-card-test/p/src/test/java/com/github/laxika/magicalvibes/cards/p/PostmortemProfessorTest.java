@@ -53,7 +53,7 @@ class PostmortemProfessorTest extends BaseCardTest {
     }
 
     @Test
-    @DisplayName("Exiling the only instant from the graveyard, with no choice to make, returns the professor")
+    @DisplayName("Exiling the only instant from the graveyard returns the professor")
     void exilesInstantAndReturnsToBattlefield() {
         PostmortemProfessor professor = new PostmortemProfessor();
         QuickStudy instant = new QuickStudy();
@@ -62,8 +62,8 @@ class PostmortemProfessorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateGraveyardAbility(player1, 0);
+        harness.handleGraveyardCardChosen(player1, 1);
 
-        assertThat(gd.interaction.activeInteraction()).isNull();
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(instant);
 
         harness.passBothPriorities();
@@ -95,6 +95,7 @@ class PostmortemProfessorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
         harness.activateGraveyardAbility(player1, 0);
+        harness.handleGraveyardCardChosen(player1, 2);
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(sorcery);
         harness.assertNotOnBattlefield(player1, "Postmortem Professor");
@@ -148,11 +149,12 @@ class PostmortemProfessorTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         harness.activateGraveyardAbility(player1, 0);
-        PendingInteraction.ActivatedAbilityGraveyardExileCostChoice choice = gd.interaction.activeInteraction(
-                PendingInteraction.ActivatedAbilityGraveyardExileCostChoice.class);
-        assertThat(choice.cards()).containsExactly(instant, sorcery);
-        harness.handleMultipleCardsChosen(player1, List.of(instant.getId()));
+        PendingInteraction.GraveyardExileCostChoice choice = gd.interaction.activeInteraction(
+                PendingInteraction.GraveyardExileCostChoice.class);
+        assertThat(choice.validIndices()).containsExactly(1, 2);
+        harness.handleGraveyardCardChosen(player1, 1);
         harness.activateGraveyardAbility(player1, 0);
+        harness.handleGraveyardCardChosen(player1, 1);
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(instant, sorcery);
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Postmortem Professor");
