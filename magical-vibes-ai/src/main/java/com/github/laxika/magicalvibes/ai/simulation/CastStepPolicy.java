@@ -4,8 +4,8 @@ import com.github.laxika.magicalvibes.ai.AiCastPayment;
 import com.github.laxika.magicalvibes.ai.AiManaManager;
 import com.github.laxika.magicalvibes.ai.GrantSubjectShapes;
 import com.github.laxika.magicalvibes.ai.SizeGatedRemovalPump;
-import com.github.laxika.magicalvibes.ai.SpellEvaluator;
 import com.github.laxika.magicalvibes.ai.StaticBoostReading;
+import com.github.laxika.magicalvibes.ai.cost.AiCostPlanner;
 import com.github.laxika.magicalvibes.ai.TargetPolarity;
 import com.github.laxika.magicalvibes.ai.TargetPolarityClassifier;
 import com.github.laxika.magicalvibes.model.Card;
@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.ManaPaymentIntent;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
-import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.AddManaOnEnchantedLandTapEffect;
@@ -27,6 +26,7 @@ import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.GameService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
+import com.github.laxika.magicalvibes.service.spell.StoppedCastQuestion;
 import com.github.laxika.magicalvibes.service.trigger.WatchedAbilities;
 
 import java.util.ArrayList;
@@ -41,7 +41,7 @@ import static com.github.laxika.magicalvibes.service.ActingSeat.senderFor;
 /**
  * The simulator's answers to the cast-session questions no search decides: every step of a cast the simulated
  * opponent makes, and the mechanical steps of the MCTS player's own casts (its costs, Phyrexian mana, convoke and
- * payment). It also ranks a spell's legal targets, which orders the MCTS player's target branches and picks the
+ * payment), the costs by {@link AiCostPlanner}. It also ranks a spell's legal targets, which orders the MCTS player's target branches and picks the
  * opponent's target. Every answer is taken from the question's own legal options.
  */
 final class CastStepPolicy {
@@ -49,18 +49,19 @@ final class CastStepPolicy {
     private final GameService gameService;
     private final GameQueryService gameQueryService;
     private final AiCastPayment castPayment;
-    private final SpellEvaluator spellEvaluator;
     private final TargetPolarityClassifier polarityClassifier;
     private final SizeGatedRemovalPump sizeGatedRemovalPump;
+    private final AiCostPlanner costPlanner;
 
     CastStepPolicy(GameService gameService, GameQueryService gameQueryService, AiCastPayment castPayment,
-                   SpellEvaluator spellEvaluator, TargetPolarityClassifier polarityClassifier, SizeGatedRemovalPump sizeGatedRemovalPump) {
+                   TargetPolarityClassifier polarityClassifier, SizeGatedRemovalPump sizeGatedRemovalPump,
+                   AiCostPlanner costPlanner) {
         this.gameService = gameService;
         this.gameQueryService = gameQueryService;
         this.castPayment = castPayment;
-        this.spellEvaluator = spellEvaluator;
         this.polarityClassifier = polarityClassifier;
         this.sizeGatedRemovalPump = sizeGatedRemovalPump;
+        this.costPlanner = costPlanner;
     }
 
     /**
@@ -94,6 +95,11 @@ final class CastStepPolicy {
 
     private InteractionAnswer chooseAnswer(GameData gameData, Player player, CastStepPrompt prompt) {
         UUID playerId = player.getId();
+        InteractionAnswer cost = costPlanner.answer(gameData, playerId, StoppedCastQuestion.of(gameData),
+                prompt.interaction());
+        if (cost != null) {
+            return cost;
+        }
         return switch (prompt.interaction()) {
             case PendingInteraction.ColorChoice choice
                     when choice.context() instanceof ChoiceContext.CastStepChoice step
@@ -115,30 +121,14 @@ final class CastStepPolicy {
                 List<UUID> ranked = rankTargets(gameData, playerId, prompt.spell(), List.copyOf(choice.validIds()));
                 yield ranked.isEmpty() ? null : new InteractionAnswer.PermanentChosen(ranked.getFirst());
             }
-            case PendingInteraction.PermanentChoice choice when (choice.context() != null ? choice.context()
-                    : gameData.interaction.permanentChoiceContext()) instanceof PermanentChoiceContext.CastCostChoice -> {
-                List<UUID> cheapest = cheapestFirst(gameData, playerId, List.copyOf(choice.validIds()));
-                yield cheapest.isEmpty() ? null : new InteractionAnswer.PermanentChosen(cheapest.getFirst());
+            case PendingInteraction.MultiPermanentChoice choice
+                    when choice.context() instanceof MultiPermanentChoiceContext.FreeCastTargetGroup group -> {
+                List<UUID> candidates = allIds(choice);
+                yield new InteractionAnswer.PermanentsChosen(targetSet(rankTargets(gameData, playerId,
+                        prompt.spell(), candidates), candidates, group.minTargets(),
+                        Math.min(choice.maxCount(), Math.max(1, group.minTargets()))));
             }
-            case PendingInteraction.MultiPermanentChoice choice -> multiPick(gameData, playerId, prompt, choice);
             default -> null;
-        };
-    }
-
-    private InteractionAnswer multiPick(GameData gameData, UUID playerId, CastStepPrompt prompt,
-                                        PendingInteraction.MultiPermanentChoice choice) {
-        List<UUID> candidates = allIds(choice);
-        return switch (choice.context()) {
-            case MultiPermanentChoiceContext.FreeCastTargetGroup group -> new InteractionAnswer.PermanentsChosen(
-                    targetSet(rankTargets(gameData, playerId, prompt.spell(), candidates), candidates,
-                            group.minTargets(), Math.min(choice.maxCount(), Math.max(1, group.minTargets()))));
-            // The fewest creatures the cast needs tapped, which the step names itself (CR 702.51a).
-            case MultiPermanentChoiceContext.CastStepConvoke convoke ->
-                    new InteractionAnswer.PermanentsChosen(convoke.fewest());
-            case MultiPermanentChoiceContext.CastStepCosts costs when !costs.forage() ->
-                    new InteractionAnswer.PermanentsChosen(cheapestPayment(gameData, playerId, candidates,
-                            costs.minimum(), costs.minimumTotalPower()));
-            case null, default -> null;
         };
     }
 
@@ -153,51 +143,6 @@ final class CastStepPolicy {
             if (!chosen.contains(candidate)) chosen.add(candidate);
         }
         return chosen;
-    }
-
-    /**
-     * The fewest objects that pay a cost, cheapest first: {@code minimum} of them, more only while their total power
-     * is short of {@code minimumTotalPower} (teamwork). An optional cost is declined.
-     */
-    private List<UUID> cheapestPayment(GameData gameData, UUID playerId, List<UUID> candidates, int minimum,
-                                       int minimumTotalPower) {
-        List<UUID> chosen = new ArrayList<>();
-        int power = 0;
-        for (UUID id : cheapestFirst(gameData, playerId, candidates)) {
-            if (chosen.size() >= minimum && power >= minimumTotalPower) {
-                break;
-            }
-            chosen.add(id);
-            Permanent permanent = gameQueryService.findPermanentById(gameData, id);
-            if (permanent != null) {
-                power += gameQueryService.getEffectivePower(gameData, permanent);
-            }
-        }
-        return chosen;
-    }
-
-    /** {@code ids} ordered cheapest to give up first: tokens and small permanents, low-value cards. */
-    List<UUID> cheapestFirst(GameData gameData, UUID playerId, List<UUID> ids) {
-        return ids.stream().sorted(Comparator.comparingDouble(id -> costValue(gameData, playerId, id))).toList();
-    }
-
-    private double costValue(GameData gameData, UUID playerId, UUID id) {
-        Permanent permanent = gameQueryService.findPermanentById(gameData, id);
-        if (permanent != null) {
-            double value = gameQueryService.getPermanentManaValue(gameData, permanent);
-            if (gameQueryService.isCreature(gameData, permanent)) {
-                value += gameQueryService.getEffectivePower(gameData, permanent)
-                        + gameQueryService.getEffectiveToughness(gameData, permanent);
-            }
-            return permanent.getCard().isToken() ? value - 0.5 : value;
-        }
-        for (Card card : gameData.playerHands.getOrDefault(playerId, List.of())) {
-            if (card.getId().equals(id)) {
-                return spellEvaluator.estimateSpellValue(gameData, card, playerId);
-            }
-        }
-        Card graveyardCard = gameQueryService.findCardInGraveyardById(gameData, id);
-        return graveyardCard == null ? 0 : gameData.manaValueOf(graveyardCard);
     }
 
     /** The keys of a list question its asker may choose: none greyed out, none naming hidden state. */

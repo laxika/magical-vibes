@@ -1,0 +1,328 @@
+package com.github.laxika.magicalvibes.ai.cost;
+
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CostAction;
+import com.github.laxika.magicalvibes.model.CostKey;
+import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
+import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.model.effect.BeholdAndExileCost;
+import com.github.laxika.magicalvibes.model.effect.ForageCost;
+import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
+import com.github.laxika.magicalvibes.model.effect.TapAnyNumberOfPermanentsCost;
+import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.cast.CastingCostService;
+import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
+import com.github.laxika.magicalvibes.service.spell.CastCosts;
+import com.github.laxika.magicalvibes.service.spell.CostCandidates;
+import com.github.laxika.magicalvibes.service.spell.StoppedCastQuestion;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * Chooses what an AI's cast pays its costs with: the objects a cost takes, always picked from the candidates and
+ * bounds the engine offers for it ({@link CostCandidates}, or the cast session's own prompt for it), never judged for
+ * legality here (CR 601.2b, 601.2h). One strategy for every AI and the simulator:
+ *
+ * <ul>
+ *   <li>a cost that must be paid takes as few objects as its bounds allow, the least valuable first: permanents by
+ *       mana value plus power and toughness (a token a little less), hand cards by
+ *       {@link CostValuation#handCardValue}, graveyard cards by mana value; a plain behold reveals a hand card before
+ *       it names a permanent, as revealing gives nothing up;</li>
+ *   <li>a cost its caster may decline is paid only when {@link CostValuation#worthPaying} says so: tapping or returning
+ *       any number of permanents then takes all of them, teamwork the least valuable creatures that reach its power,
+ *       evidence the cheapest cards that reach its total mana value (CR 701.59a);</li>
+ *   <li>a forage exiles its three cheapest graveyard cards when it can, else sacrifices a Food (CR 701.61a); convoke
+ *       taps the fewest creatures the cast names itself (CR 702.51a); delve exiles the fewest cards the mana needs, the
+ *       lowest mana value first (CR 702.66a).</li>
+ * </ul>
+ *
+ * Stateless and deterministic: ties keep the order the engine offers the candidates in.
+ */
+public final class AiCostPlanner {
+
+    private final GameQueryService gameQueryService;
+    private final CastingCostService castingCostService;
+    private final CostValuation valuation;
+
+    public AiCostPlanner(GameQueryService gameQueryService, CastingCostService castingCostService,
+                         CostValuation valuation) {
+        this.gameQueryService = gameQueryService;
+        this.castingCostService = castingCostService;
+        this.valuation = valuation;
+    }
+
+    /**
+     * The objects {@code playerId} names for {@code part}, a cost of their cast of {@code spell}: ids of its permanents,
+     * cards or cards in exile, an empty list for a declined optional cost, or {@code null} when the candidates can't
+     * pay it.
+     */
+    public List<UUID> choose(GameData gameData, UUID playerId, Card spell, CostCandidates part) {
+        Object cost = costRecord(gameData, playerId, spell, part.key());
+        if (cost instanceof ForageCost || part.action() == CostAction.FORAGE) {
+            return forage(gameData, part);
+        }
+        if (part.minimum() == 0 && !valuation.worthPaying(gameData, playerId, spell, part, cost)) {
+            return List.of();
+        }
+        if (part.minimumTotalManaValue() != null) {
+            return evidence(gameData, part);
+        }
+        if (part.minimum() == 0 && scalesWithCount(cost)) {
+            return part.objectIds().stream().limit(part.maximum()).toList();
+        }
+        List<UUID> ranked = cost instanceof BeholdAndExileCost || part.action() != CostAction.BEHOLD
+                ? cheapestFirst(gameData, playerId, part)
+                : handCardsFirst(gameData, playerId, part);
+        return fewest(gameData, ranked, part);
+    }
+
+    /**
+     * {@code playerId}'s answer to {@code asked}, the prompt of {@code question} for a cost of their cast: the objects
+     * {@link #choose} picks from the ones it offers, or for convoke the fewest it names itself. {@code null} when the
+     * prompt asks no cost, or none this planner answers.
+     */
+    public InteractionAnswer answer(GameData gameData, UUID playerId, StoppedCastQuestion question,
+                                    PendingInteraction asked) {
+        if (question == null) {
+            return null;
+        }
+        Card spell = question.spell(gameData);
+        return switch (asked) {
+            case PendingInteraction.MultiPermanentChoice choice
+                    when choice.context() instanceof MultiPermanentChoiceContext.CastStepConvoke convoke ->
+                    new InteractionAnswer.PermanentsChosen(convoke.fewest());
+            case PendingInteraction.MultiPermanentChoice choice
+                    when choice.context() instanceof MultiPermanentChoiceContext.CastStepCosts costs -> {
+                List<UUID> offered = new ArrayList<>(choice.validIds() == null ? List.of() : choice.validIds());
+                if (choice.validCardIds() != null) {
+                    offered.addAll(choice.validCardIds());
+                }
+                CostCandidates part = offered(gameData, playerId, spell, costs.key(), offered, costs.minimum(),
+                        choice.maxCount(), costs.minimumTotalPower());
+                List<UUID> chosen = costs.forage() ? forage(gameData, part) : choose(gameData, playerId, spell, part);
+                yield chosen == null ? null : new InteractionAnswer.PermanentsChosen(chosen);
+            }
+            case PendingInteraction.PermanentChoice choice when (choice.context() != null ? choice.context()
+                    : gameData.interaction.permanentChoiceContext())
+                    instanceof PermanentChoiceContext.CastCostChoice cost -> {
+                List<UUID> chosen = choose(gameData, playerId, spell, offered(gameData, playerId, spell, cost.key(),
+                        List.copyOf(choice.validIds()), 1, 1, 0));
+                yield chosen == null || chosen.isEmpty() ? null : new InteractionAnswer.PermanentChosen(chosen.getFirst());
+            }
+            case PendingInteraction.MultiGraveyardChoice choice
+                    when gameData.graveyardTargetOperation.castCostCards != null ->
+                    answerCostCards(gameData, playerId, spell, choice,
+                            gameData.graveyardTargetOperation.castCostCards);
+            case PendingInteraction.DiscardChoice discard when discard.followUp().castCostReplay() != null ->
+                    discardCost(gameData, playerId, discard);
+            default -> null;
+        };
+    }
+
+    /**
+     * Whether {@code cost} taps or returns any number of permanents: its spell counts them (Burn at the Stake, Infernal
+     * Harvest), so a paid one takes all it may.
+     */
+    static boolean scalesWithCount(Object cost) {
+        return cost instanceof TapAnyNumberOfPermanentsCost
+                || cost instanceof ReturnPermanentToHandCost returned && returned.anyNumber();
+    }
+
+    private InteractionAnswer answerCostCards(GameData gameData, UUID playerId, Card spell,
+                                              PendingInteraction.MultiGraveyardChoice choice,
+                                              GraveyardTargetOperationState.CastCostCards costCards) {
+        CostAction action = actionOf(gameData, playerId, spell, costCards.key(),
+                costCards.zone() == Zone.HAND ? CostAction.DISCARD : CostAction.EXILE_FROM_GRAVEYARD);
+        CostCandidates part = new CostCandidates(costCards.key(), action, List.of(), choice.cards(),
+                costCards.zone(), List.of(), List.of(), choice.minCount(), choice.maxCount(), 0,
+                choice.minimumTotalManaValue(), choice.prompt().renderPublic());
+        List<UUID> chosen = choose(gameData, playerId, spell, part);
+        return chosen == null ? null : new InteractionAnswer.CardsChosen(chosen);
+    }
+
+    private InteractionAnswer discardCost(GameData gameData, UUID playerId, PendingInteraction.DiscardChoice discard) {
+        List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
+        return discard.validIndices().stream()
+                .filter(index -> index >= 0 && index < hand.size())
+                .min(Comparator.comparingDouble(index -> valuation.handCardValue(gameData, playerId, hand.get(index))))
+                .map(InteractionAnswer.CardIndexChosen::new)
+                .orElse(null);
+    }
+
+    /**
+     * The candidates a prompt offers for the cost keyed {@code key}, sorted into {@code playerId}'s permanents, the
+     * cards of their hand or graveyard, and cards in exile.
+     */
+    private CostCandidates offered(GameData gameData, UUID playerId, Card spell, CostKey key, List<UUID> ids,
+                                   int minimum, int maximum, int minimumTotalPower) {
+        List<UUID> permanents = new ArrayList<>();
+        List<Card> cards = new ArrayList<>();
+        List<UUID> exiled = new ArrayList<>();
+        Zone cardZone = null;
+        for (UUID id : ids) {
+            if (gameQueryService.findPermanentById(gameData, id) != null) {
+                permanents.add(id);
+                continue;
+            }
+            Card inHand = find(gameData.playerHands.getOrDefault(playerId, List.of()), id);
+            Card card = inHand != null ? inHand : find(gameData.playerGraveyards.getOrDefault(playerId, List.of()), id);
+            if (card == null) {
+                exiled.add(id);
+                continue;
+            }
+            cards.add(card);
+            cardZone = cardZone != null ? cardZone : inHand != null ? Zone.HAND : Zone.GRAVEYARD;
+        }
+        return new CostCandidates(key, actionOf(gameData, playerId, spell, key, CostAction.SACRIFICE), permanents,
+                cards, cardZone, exiled, List.of(), minimum, maximum, minimumTotalPower, null, "");
+    }
+
+    /** What {@code spell}'s cost keyed {@code key} does, {@code otherwise} when it isn't one of its additional costs. */
+    private CostAction actionOf(GameData gameData, UUID playerId, Card spell, CostKey key, CostAction otherwise) {
+        CastCosts.PayableCost part = payableCost(gameData, playerId, spell, key);
+        return part == null ? otherwise : part.action();
+    }
+
+    private static Card find(List<Card> cards, UUID id) {
+        for (Card card : cards) {
+            if (card.getId().equals(id)) {
+                return card;
+            }
+        }
+        return null;
+    }
+
+    /** The cost record of {@code spell}'s additional cost keyed {@code key}, {@code null} when it has none. */
+    private Object costRecord(GameData gameData, UUID playerId, Card spell, CostKey key) {
+        CastCosts.PayableCost part = payableCost(gameData, playerId, spell, key);
+        return part == null ? null : part.cost();
+    }
+
+    private CastCosts.PayableCost payableCost(GameData gameData, UUID playerId, Card spell, CostKey key) {
+        if (spell == null || key == null) {
+            return null;
+        }
+        for (CastCosts.PayableCost part : castingCostService.additionalCostParts(gameData, playerId, spell)) {
+            if (part.key().equals(key)) {
+                return part;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The first {@code part.minimum()} of {@code ranked}, more while the creatures chosen are short of its total power
+     * (teamwork); {@code null} when they can't reach its bounds, or an empty list when the cost may be declined.
+     */
+    private List<UUID> fewest(GameData gameData, List<UUID> ranked, CostCandidates part) {
+        List<UUID> chosen = new ArrayList<>();
+        int power = 0;
+        for (UUID id : ranked) {
+            if (chosen.size() >= part.minimum() && power >= part.minimumTotalPower() || chosen.size() >= part.maximum()) {
+                break;
+            }
+            chosen.add(id);
+            Permanent permanent = gameQueryService.findPermanentById(gameData, id);
+            if (permanent != null) {
+                power += gameQueryService.getEffectivePower(gameData, permanent);
+            }
+        }
+        if (chosen.size() < part.minimum() || power < part.minimumTotalPower()) {
+            return part.minimum() == 0 ? List.of() : null;
+        }
+        return List.copyOf(chosen);
+    }
+
+    /**
+     * Evidence (CR 701.59a): the cheapest graveyard cards until their total mana value reaches the cost's, then the
+     * cheapest of those the total doesn't need dropped; {@code null} (or none, when it may be declined) when every card
+     * offered falls short.
+     */
+    private static List<UUID> evidence(GameData gameData, CostCandidates part) {
+        int minimumTotal = part.minimumTotalManaValue();
+        List<Card> cheapestFirst = part.cards().stream().sorted(Comparator.comparingInt(gameData::manaValueOf)).toList();
+        List<Card> chosen = new ArrayList<>();
+        int total = 0;
+        for (Card card : cheapestFirst) {
+            if (total >= minimumTotal && chosen.size() >= part.minimum()) {
+                break;
+            }
+            chosen.add(card);
+            total += gameData.manaValueOf(card);
+        }
+        if (total < minimumTotal) {
+            return part.minimum() == 0 ? List.of() : null;
+        }
+        for (int i = 0; i < chosen.size() && chosen.size() > Math.max(1, part.minimum()); ) {
+            int without = total - gameData.manaValueOf(chosen.get(i));
+            if (without >= minimumTotal) {
+                total = without;
+                chosen.remove(i);
+            } else {
+                i++;
+            }
+        }
+        return chosen.stream().map(Card::getId).toList();
+    }
+
+    /** A forage (CR 701.61a): its three cheapest graveyard cards when it offers three, else its cheapest Food. */
+    private List<UUID> forage(GameData gameData, CostCandidates part) {
+        if (part.cards().size() >= ForageCost.GRAVEYARD_CARD_COUNT) {
+            return part.cards().stream().sorted(Comparator.comparingInt(gameData::manaValueOf))
+                    .limit(ForageCost.GRAVEYARD_CARD_COUNT).map(Card::getId).toList();
+        }
+        return part.permanents().stream()
+                .min(Comparator.comparingDouble(id -> permanentValue(gameData, id)))
+                .map(List::of).orElse(null);
+    }
+
+    /** Every candidate of {@code part}, the least valuable to give up first. */
+    private List<UUID> cheapestFirst(GameData gameData, UUID playerId, CostCandidates part) {
+        List<Valued> valued = new ArrayList<>();
+        part.permanents().forEach(id -> valued.add(new Valued(id, permanentValue(gameData, id))));
+        part.cards().forEach(card -> valued.add(new Valued(card.getId(), cardValue(gameData, playerId, card,
+                part.cardZone()))));
+        part.exiledCards().forEach(id -> valued.add(new Valued(id, 0)));
+        return valued.stream().sorted(Comparator.comparingDouble(Valued::value)).map(Valued::id).toList();
+    }
+
+    /** A plain behold's candidates: its hand cards, the least valuable first, then its permanents, likewise. */
+    private List<UUID> handCardsFirst(GameData gameData, UUID playerId, CostCandidates part) {
+        List<UUID> ranked = new ArrayList<>(part.cards().stream()
+                .sorted(Comparator.comparingDouble(card -> cardValue(gameData, playerId, card, part.cardZone())))
+                .map(Card::getId).toList());
+        ranked.addAll(part.permanents().stream()
+                .sorted(Comparator.comparingDouble(id -> permanentValue(gameData, id))).toList());
+        ranked.addAll(part.exiledCards());
+        return ranked;
+    }
+
+    private double cardValue(GameData gameData, UUID playerId, Card card, Zone zone) {
+        return zone == Zone.HAND ? valuation.handCardValue(gameData, playerId, card) : gameData.manaValueOf(card);
+    }
+
+    /** What giving up a permanent costs: its mana value, plus power and toughness for a creature, a token a little less. */
+    private double permanentValue(GameData gameData, UUID id) {
+        Permanent permanent = gameQueryService.findPermanentById(gameData, id);
+        if (permanent == null) {
+            return 0;
+        }
+        double value = gameQueryService.getPermanentManaValue(gameData, permanent);
+        if (gameQueryService.isCreature(gameData, permanent)) {
+            value += gameQueryService.getEffectivePower(gameData, permanent)
+                    + gameQueryService.getEffectiveToughness(gameData, permanent);
+        }
+        return permanent.getCard().isToken() ? value - 0.5 : value;
+    }
+
+    private record Valued(UUID id, double value) {
+    }
+}

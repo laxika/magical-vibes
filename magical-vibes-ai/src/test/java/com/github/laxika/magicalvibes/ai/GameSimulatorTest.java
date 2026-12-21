@@ -5,6 +5,13 @@ import com.github.laxika.magicalvibes.ai.simulation.GameSimulator;
 import com.github.laxika.magicalvibes.ai.simulation.HeadlessSimulationContext;
 import com.github.laxika.magicalvibes.ai.simulation.SimulationAction;
 import com.github.laxika.magicalvibes.cards.a.AbandonHope;
+import com.github.laxika.magicalvibes.cards.f.FeedTheCycle;
+import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.cards.b.BurnAtTheStake;
+import com.github.laxika.magicalvibes.cards.t.TreasureCruise;
+import com.github.laxika.magicalvibes.cards.e.ExtractAConfession;
+import com.github.laxika.magicalvibes.cards.m.MarchOfSwirlingMist;
 import com.github.laxika.magicalvibes.cards.a.AirElemental;
 import com.github.laxika.magicalvibes.cards.a.ArabaMothrider;
 import com.github.laxika.magicalvibes.cards.a.ArmoredAscension;
@@ -1654,5 +1661,145 @@ class GameSimulatorTest {
         assertThat(gd.pendingDeathReplacementChoiceReplay).isNull();
         assertThat(gd.findExiledCard(zombieCardId)).isNotNull();
         assertThat(gd.stack).hasSize(1);
+    }
+
+    @Nested
+    @DisplayName("Cast costs answered by the cost planner")
+    class CastCostAnswers {
+
+        @Test
+        @DisplayName("A March exiles no hand card when its mana pays the whole cost")
+        void marchExilesNoHandCardWhenManaPays() {
+            AirElemental first = new AirElemental();
+            AirElemental second = new AirElemental();
+            Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            harness.setHand(player1, List.of(new MarchOfSwirlingMist(), first, second));
+            harness.addMana(player1, ManaColor.BLUE, 2);
+            setUpMainPhase(player1);
+
+            GameData copy = beginCastOnCopy(0);
+            answer(copy, new SimulationAction.AnswerCastStep(CastStep.X, new InteractionAnswer.NumberChosen(1)));
+            answer(copy, new SimulationAction.AnswerCastStep(CastStep.TARGETS,
+                    new InteractionAnswer.PermanentChosen(bears.getId())));
+
+            assertThat(copy.playerHands.get(player1.getId())).extracting(Card::getId)
+                    .containsExactly(first.getId(), second.getId());
+            assertThat(copy.stack).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("Optional evidence exiles the cheapest cards reaching its total, not the whole graveyard")
+        void evidenceExilesTheCheapestCardsReachingItsTotal() {
+            ShivanDragon dragon = new ShivanDragon();
+            GrizzlyBears firstBears = new GrizzlyBears();
+            GrizzlyBears secondBears = new GrizzlyBears();
+            GrizzlyBears thirdBears = new GrizzlyBears();
+            EliteVanguard vanguard = new EliteVanguard();
+            harness.setHand(player1, List.of(new ExtractAConfession()));
+            harness.setGraveyard(player1, List.of(dragon, firstBears, secondBears, thirdBears, vanguard));
+            harness.addMana(player1, ManaColor.BLACK, 3);
+            setUpMainPhase(player1);
+
+            GameData copy = beginCastOnCopy(0);
+
+            assertThat(copy.playerGraveyards.get(player1.getId())).extracting(Card::getId)
+                    .containsExactlyInAnyOrder(dragon.getId(), vanguard.getId());
+            assertThat(copy.stack).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("A discard cost discards the least valuable hand cards, not the first ones in hand")
+        void discardCostDiscardsTheLeastValuableCards() {
+            ShivanDragon dragon = new ShivanDragon();
+            SerraAngel angel = new SerraAngel();
+            GrizzlyBears firstBears = new GrizzlyBears();
+            GrizzlyBears secondBears = new GrizzlyBears();
+            harness.setHand(player1, List.of(new CatharticReunion(), dragon, angel, firstBears, secondBears));
+            harness.addMana(player1, ManaColor.RED, 2);
+            setUpMainPhase(player1);
+
+            GameData copy = beginCastOnCopy(0);
+
+            assertThat(copy.playerHands.get(player1.getId())).extracting(Card::getId)
+                    .containsExactly(dragon.getId(), angel.getId());
+            assertThat(copy.stack).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("Delve exiles only the cards the mana needs, the lowest mana value first")
+        void delveExilesTheFewestCheapestCards() {
+            ShivanDragon dragon = new ShivanDragon();
+            GrizzlyBears firstBears = new GrizzlyBears();
+            GrizzlyBears secondBears = new GrizzlyBears();
+            GrizzlyBears thirdBears = new GrizzlyBears();
+            EliteVanguard vanguard = new EliteVanguard();
+            harness.setHand(player1, List.of(new TreasureCruise()));
+            harness.setGraveyard(player1, List.of(dragon, firstBears, secondBears, thirdBears, vanguard));
+            harness.addMana(player1, ManaColor.BLUE, 5);
+            setUpMainPhase(player1);
+
+            GameData copy = beginCastOnCopy(0);
+
+            assertThat(copy.playerGraveyards.get(player1.getId())).extracting(Card::getId)
+                    .containsExactlyInAnyOrder(dragon.getId(), thirdBears.getId());
+            assertThat(copy.stack).hasSize(1);
+        }
+
+        @Test
+        @DisplayName("A forage offered Foods and graveyard cards exiles the three cheapest cards")
+        void forageExilesTheThreeCheapestGraveyardCards() {
+            addFood(player1);
+            addFood(player1);
+            Permanent target = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
+            ShivanDragon dragon = new ShivanDragon();
+            GrizzlyBears bears = new GrizzlyBears();
+            EliteVanguard vanguard = new EliteVanguard();
+            SerraAngel angel = new SerraAngel();
+            harness.setGraveyard(player1, List.of(dragon, bears, vanguard, angel));
+            harness.setHand(player1, List.of(new FeedTheCycle()));
+            harness.addMana(player1, ManaColor.BLACK, 2);
+            setUpMainPhase(player1);
+
+            GameData copy = beginCastOnCopy(0);
+            answer(copy, new SimulationAction.AnswerCastStep(CastStep.TARGETS,
+                    new InteractionAnswer.PermanentChosen(target.getId())));
+
+            assertThat(copy.playerGraveyards.get(player1.getId())).extracting(Card::getId)
+                    .containsExactly(dragon.getId());
+            assertThat(copy.stack).hasSize(1);
+        }
+
+        private void addFood(Player player) {
+            Card food = new Card();
+            food.setName("Food");
+            food.setType(CardType.ARTIFACT);
+            food.setManaCost("");
+            food.setToken(true);
+            food.setSubtypes(List.of(CardSubtype.FOOD));
+            harness.addToBattlefieldAndReturn(player, food);
+        }
+
+        @Test
+        @DisplayName("A cost tapping any number of creatures taps all of them")
+        void tapAnyNumberCostTapsEveryCreature() {
+            Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            Permanent second = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+            harness.setHand(player1, List.of(new BurnAtTheStake()));
+            harness.addMana(player1, ManaColor.RED, 5);
+            setUpMainPhase(player1);
+
+            GameData copy = beginCastOnCopy(0);
+            if (!targetActions(copy).isEmpty()) {
+                answer(copy, new SimulationAction.AnswerCastStep(CastStep.TARGETS,
+                        new InteractionAnswer.PermanentChosen(player2.getId())));
+            }
+
+            assertThat(copy.stack).singleElement()
+                    .satisfies(entry -> assertThat(entry.getXValue()).isEqualTo(2));
+            assertThat(copy.playerBattlefields.get(player1.getId()))
+                    .filteredOn(permanent -> permanent.getId().equals(first.getId())
+                            || permanent.getId().equals(second.getId()))
+                    .allMatch(Permanent::isTapped);
+        }
     }
 }

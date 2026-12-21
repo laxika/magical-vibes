@@ -1,5 +1,7 @@
 package com.github.laxika.magicalvibes.ai.simulation;
 
+import com.github.laxika.magicalvibes.ai.cost.AiCostPlanner;
+import com.github.laxika.magicalvibes.ai.cost.CostValuation;
 import com.github.laxika.magicalvibes.model.effect.DealDamageEffect;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.ai.interaction.ReplacementOrderChoice;
@@ -165,7 +167,8 @@ public class GameSimulator {
         this.castStepPolicy = new CastStepPolicy(gameService, gameQueryService,
                 new AiCastPayment(manaManager, castingCostService,
                         actionAvailabilityService.additionalSpellCostService(), false),
-                spellEvaluator, polarityClassifier, sizeGatedRemovalPump);
+                polarityClassifier, sizeGatedRemovalPump,
+                new AiCostPlanner(gameQueryService, castingCostService, CostValuation.byValue(spellEvaluator)));
     }
 
 

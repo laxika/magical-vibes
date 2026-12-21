@@ -1,0 +1,272 @@
+package com.github.laxika.magicalvibes.ai.cost;
+
+import com.github.laxika.magicalvibes.ai.BoardEvaluator;
+import com.github.laxika.magicalvibes.ai.SpellEvaluator;
+import com.github.laxika.magicalvibes.cards.b.BeastMode;
+import com.github.laxika.magicalvibes.cards.b.BurnAtTheStake;
+import com.github.laxika.magicalvibes.cards.c.CatharticReunion;
+import com.github.laxika.magicalvibes.cards.e.EliteVanguard;
+import com.github.laxika.magicalvibes.cards.e.ExtractAConfession;
+import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.i.InfernalHarvest;
+import com.github.laxika.magicalvibes.cards.m.MarchOfSwirlingMist;
+import com.github.laxika.magicalvibes.cards.s.SerraAngel;
+import com.github.laxika.magicalvibes.cards.s.ShivanDragon;
+import com.github.laxika.magicalvibes.cards.s.Swamp;
+import com.github.laxika.magicalvibes.cards.t.TreasureCruise;
+import com.github.laxika.magicalvibes.cards.v.Vivisection;
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CostAction;
+import com.github.laxika.magicalvibes.model.CostKey;
+import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.ManaColor;
+import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.Zone;
+import com.github.laxika.magicalvibes.service.spell.CastCosts;
+import com.github.laxika.magicalvibes.service.spell.CostCandidates;
+import com.github.laxika.magicalvibes.testutil.GameTestHarness;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+@Tag("scryfall")
+class AiCostPlannerTest {
+
+    /** A key none of the spells under test has, so the planner judges the cost by its candidates alone. */
+    private static final CostKey UNKNOWN_KEY = CostKey.of(CostKey.Group.ADDITIONAL, 9);
+
+    private GameTestHarness harness;
+    private GameData gd;
+    private Player player1;
+    private AiCostPlanner planner;
+
+    @BeforeEach
+    void setUp() {
+        harness = new GameTestHarness();
+        harness.skipMulligan();
+        gd = harness.getGameData();
+        player1 = harness.getPlayer1();
+        planner = plannerValuing(Map.of());
+    }
+
+    @Test
+    @DisplayName("A single sacrifice takes the least valuable creature")
+    void singleSacrificeTakesTheLeastValuableCreature() {
+        harness.addToBattlefieldAndReturn(player1, new SerraAngel());
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Card vivisection = castFromHand(new Vivisection());
+
+        assertThat(choose(vivisection)).containsExactly(bears.getId());
+    }
+
+    @Test
+    @DisplayName("A cost tapping any number of creatures taps every untapped one")
+    void tapAnyNumberTapsEveryCreature() {
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new SerraAngel());
+        Card burn = castFromHand(new BurnAtTheStake());
+
+        assertThat(choose(burn)).containsExactlyInAnyOrder(first.getId(), second.getId());
+    }
+
+    @Test
+    @DisplayName("A cost returning any number of Swamps returns every one")
+    void returnAnyNumberReturnsEverySwamp() {
+        Permanent first = harness.addToBattlefieldAndReturn(player1, new Swamp());
+        Permanent second = harness.addToBattlefieldAndReturn(player1, new Swamp());
+        Card harvest = castFromHand(new InfernalHarvest());
+
+        assertThat(choose(harvest)).containsExactlyInAnyOrder(first.getId(), second.getId());
+    }
+
+    @Test
+    @DisplayName("Teamwork taps the least valuable creature reaching its power")
+    void teamworkTapsTheCheapestCreatureReachingItsPower() {
+        harness.addToBattlefieldAndReturn(player1, new SerraAngel());
+        Permanent vanguard = harness.addToBattlefieldAndReturn(player1, new EliteVanguard());
+        Card beastMode = castFromHand(new BeastMode());
+
+        assertThat(choose(beastMode)).containsExactly(vanguard.getId());
+    }
+
+    @Test
+    @DisplayName("A teamwork-like cost whose power the creatures can't reach is declined")
+    void unreachablePowerIsDeclined() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        CostCandidates part = new CostCandidates(UNKNOWN_KEY, CostAction.TAP, List.of(bears.getId()), List.of(),
+                null, List.of(), List.of(), 0, Integer.MAX_VALUE, 5, null, "");
+
+        assertThat(planner.choose(gd, player1.getId(), new GrizzlyBears(), part)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("An optional sacrifice with nothing scaling with it is declined")
+    void optionalSacrificeIsDeclined() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        CostCandidates part = CostCandidates.ofPermanents(UNKNOWN_KEY, CostAction.SACRIFICE, List.of(bears.getId()),
+                0, 1, "");
+
+        assertThat(planner.choose(gd, player1.getId(), new GrizzlyBears(), part)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A cost needing more objects than are offered can't be paid")
+    void tooFewCandidatesCantPay() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        CostCandidates part = CostCandidates.ofPermanents(UNKNOWN_KEY, CostAction.SACRIFICE, List.of(bears.getId()),
+                2, 2, "");
+
+        assertThat(planner.choose(gd, player1.getId(), new GrizzlyBears(), part)).isNull();
+    }
+
+    @Test
+    @DisplayName("Evidence exiles the cheapest graveyard cards reaching its total mana value")
+    void evidenceExilesTheCheapestCardsReachingItsTotal() {
+        GrizzlyBears firstBears = new GrizzlyBears();
+        GrizzlyBears secondBears = new GrizzlyBears();
+        GrizzlyBears thirdBears = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(new ShivanDragon(), firstBears, secondBears, thirdBears,
+                new EliteVanguard()));
+        Card confession = castFromHand(new ExtractAConfession());
+
+        assertThat(choose(confession))
+                .containsExactlyInAnyOrder(firstBears.getId(), secondBears.getId(), thirdBears.getId());
+    }
+
+    @Test
+    @DisplayName("A discard cost discards the hand cards its valuation rates lowest")
+    void discardCostDiscardsTheLowestValuedCards() {
+        GrizzlyBears bears = new GrizzlyBears();
+        SerraAngel angel = new SerraAngel();
+        EliteVanguard vanguard = new EliteVanguard();
+        Card reunion = new CatharticReunion();
+        harness.setHand(player1, List.of(reunion, bears, angel, vanguard));
+        planner = plannerValuing(Map.of(bears.getId(), 5.0, angel.getId(), 1.0, vanguard.getId(), 2.0));
+
+        assertThat(choose(reunion)).containsExactly(angel.getId(), vanguard.getId());
+    }
+
+    @Test
+    @DisplayName("A March exiles no hand card when the mana needs no reduction")
+    void marchExilesNothingWhenNotNeeded() {
+        harness.addMana(player1, ManaColor.BLUE, 3);
+        Card march = castFromHand(new MarchOfSwirlingMist());
+        harness.setHand(player1, List.of(march, new SerraAngel()));
+
+        assertThat(choose(march)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("A hand exile the mana needs takes the lowest-valued hand cards, as few as it must")
+    void handExileTakesTheFewestLowestValuedCards() {
+        SerraAngel angel = new SerraAngel();
+        GrizzlyBears bears = new GrizzlyBears();
+        CostCandidates part = CostCandidates.ofCards(UNKNOWN_KEY, CostAction.EXILE_FROM_HAND, Zone.HAND,
+                List.of(angel, bears), 1, Integer.MAX_VALUE, "");
+        planner = plannerValuing(Map.of(angel.getId(), 4.0, bears.getId(), 1.0));
+
+        assertThat(planner.choose(gd, player1.getId(), new MarchOfSwirlingMist(), part))
+                .containsExactly(bears.getId());
+    }
+
+    @Test
+    @DisplayName("Delve exiles only the cards the mana needs, the lowest mana value first")
+    void delveExilesTheFewestCheapestCards() {
+        GrizzlyBears firstBears = new GrizzlyBears();
+        GrizzlyBears secondBears = new GrizzlyBears();
+        EliteVanguard vanguard = new EliteVanguard();
+        harness.setGraveyard(player1, List.of(new ShivanDragon(), firstBears, secondBears, new GrizzlyBears(),
+                vanguard));
+        harness.addMana(player1, ManaColor.BLUE, 5);
+        Card cruise = castFromHand(new TreasureCruise());
+
+        assertThat(choose(cruise)).containsExactly(vanguard.getId(), firstBears.getId(), secondBears.getId());
+    }
+
+    @Test
+    @DisplayName("A forage exiles the three cheapest graveyard cards when it can")
+    void forageExilesTheThreeCheapestCards() {
+        Permanent food = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        ShivanDragon dragon = new ShivanDragon();
+        GrizzlyBears bears = new GrizzlyBears();
+        EliteVanguard vanguard = new EliteVanguard();
+        SerraAngel angel = new SerraAngel();
+        CostCandidates part = new CostCandidates(UNKNOWN_KEY, CostAction.FORAGE, List.of(food.getId()),
+                List.of(dragon, bears, vanguard, angel), Zone.GRAVEYARD, List.of(), List.of(), 1, 3, 0, null, "");
+
+        assertThat(planner.choose(gd, player1.getId(), new GrizzlyBears(), part))
+                .containsExactly(vanguard.getId(), bears.getId(), angel.getId());
+    }
+
+    @Test
+    @DisplayName("A forage with fewer than three graveyard cards sacrifices a Food")
+    void forageWithoutThreeCardsSacrificesAFood() {
+        Permanent food = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        CostCandidates part = new CostCandidates(UNKNOWN_KEY, CostAction.FORAGE, List.of(food.getId()),
+                List.of(new GrizzlyBears()), Zone.GRAVEYARD, List.of(), List.of(), 1, 3, 0, null, "");
+
+        assertThat(planner.choose(gd, player1.getId(), new GrizzlyBears(), part)).containsExactly(food.getId());
+    }
+
+    @Test
+    @DisplayName("A plain behold reveals a hand card before naming a permanent")
+    void beholdRevealsAHandCardFirst() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        SerraAngel angel = new SerraAngel();
+        CostCandidates part = new CostCandidates(UNKNOWN_KEY, CostAction.BEHOLD, List.of(bears.getId()),
+                List.of(angel), Zone.HAND, List.of(), List.of(), 1, 1, 0, null, "");
+
+        assertThat(planner.choose(gd, player1.getId(), new GrizzlyBears(), part)).containsExactly(angel.getId());
+    }
+
+    @Test
+    @DisplayName("Answers nothing when no cast is stopped")
+    void answersNothingWithoutAStoppedCast() {
+        assertThat(planner.answer(gd, player1.getId(), null, null)).isNull();
+    }
+
+    /** {@code card} put into player 1's hand, as the card their cast casts. */
+    private Card castFromHand(Card card) {
+        harness.setHand(player1, List.of(card));
+        return card;
+    }
+
+    /** The objects the planner names for the first cost of player 1's cast of {@code spell}, in their hand. */
+    private List<UUID> choose(Card spell) {
+        List<CostCandidates> parts = harness.getCastingCostService().costCandidates(gd, player1.getId(),
+                spell.getId(), new CastCosts.CastChoices(null, null, false, false), 0);
+        assertThat(parts).isNotEmpty();
+        return planner.choose(gd, player1.getId(), spell, parts.getFirst());
+    }
+
+    /**
+     * A planner judging costs by the default valuation, hand cards valued from {@code handValues} where they are named
+     * there.
+     */
+    private AiCostPlanner plannerValuing(Map<UUID, Double> handValues) {
+        CostValuation defaults = CostValuation.byValue(new SpellEvaluator(harness.getGameQueryService(),
+                new BoardEvaluator(harness.getGameQueryService())));
+        CostValuation valuation = new CostValuation() {
+            @Override
+            public double handCardValue(GameData gameData, UUID playerId, Card card) {
+                Double value = handValues.get(card.getId());
+                return value != null ? value : defaults.handCardValue(gameData, playerId, card);
+            }
+
+            @Override
+            public boolean worthPaying(GameData gameData, UUID playerId, Card spell, CostCandidates part,
+                                       Object cost) {
+                return defaults.worthPaying(gameData, playerId, spell, part, cost);
+            }
+        };
+        return new AiCostPlanner(harness.getGameQueryService(), harness.getCastingCostService(), valuation);
+    }
+}
