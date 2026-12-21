@@ -57,6 +57,28 @@ class GameLogTest {
         }
     }
 
+    @Nested
+    @DisplayName("Appending a list of cards")
+    class AppendingCards {
+
+        @Test
+        @DisplayName("Each card becomes a card segment, separated by commas")
+        void cardsAreSeparatedByCommas() {
+            GameLogEntry line = GameLog.builder().text("Returns ")
+                    .cards(java.util.List.of(card("Shock"), card("Opt"), card("Duress"))).text(".").build();
+
+            assertThat(line.plainText()).isEqualTo("Returns Shock, Opt, Duress.");
+        }
+
+        @Test
+        @DisplayName("No cards append nothing")
+        void noCardsAppendNothing() {
+            GameLogEntry line = GameLog.builder().text("Returns").cards(java.util.List.of()).build();
+
+            assertThat(line.plainText()).isEqualTo("Returns");
+        }
+    }
+
     private static Card card(String name) {
         Card card = new Card();
         card.setName(name);

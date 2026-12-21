@@ -146,7 +146,7 @@ another verb needs the same lock-and-begin step before it accepts an anchored du
 - A hand choice is shown to its chooser alone and its log names no card; a prompt over exiled cards masks a face-down card from a
   player who may not look at it, under its hidden id (`FaceDownVisibility.exiledCardIdShownTo`); a name prompt offers only the catalog's names and names of cards the chooser can know, a
   permanent judged by its own cards' types, not a copy's (CR 201.4a; `PlayerInputService.cardNamesOfferedTo`, checked by
-  `ChoiceHandlerService.isCardNameAllowed`); the AI answers from what it can know.
+  `CardNameContinuation.isCardNameAllowed`); the AI answers from what it can know.
 - **The public log says only what the card's text makes public** (owner's decision 2026-11-23; CR 400.2). The game log is one list every
   player gets (`GameLogService` emits to all players; `GameLogEntry` has no audience), so nothing is logged for one player: the owner's
   hand shows the card. A conjure of a card the text names may name it; a random pick (a random spellbook card, a random library card,

@@ -112,7 +112,7 @@ class CardImmutabilityArchTest {
             "FlipCoinOnEnterEffectHandler", // as-enters P/T and keywords on a fresh runtime copy
             "BronzeTabletAnteExchangeEffectHandler", // changes owner on a fresh runtime copy of the exiled card
             "CreateEmblemEffectHandler", // assembles and freezes the fresh emblem source card
-            "ChoiceHandlerService", // as-enters P/T form on a fresh runtime copy
+            "EnterChoiceContinuation", // as-enters P/T form on a fresh runtime copy
             "PreEntryChoiceSupport", // effective-subtype snapshot of a devoured creature on a fresh copy
             "PermanentChoiceBattlefieldHandlerService", // effective-characteristics snapshot of a sacrificed permanent on a fresh copy
             "SpellTriggers", // chosen-X mana cost on a fresh runtime copy of the spell

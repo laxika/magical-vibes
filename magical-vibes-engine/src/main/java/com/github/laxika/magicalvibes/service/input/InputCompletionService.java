@@ -104,6 +104,9 @@ public class InputCompletionService {
     @Autowired
     @Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.TokenCopySupport tokenCopySupport;
+    @Autowired
+    @Lazy
+    private com.github.laxika.magicalvibes.service.MulliganService mulliganService;
 
     /**
      * Ends an answered choice the way its continuation named: runs the epilogue {@code epilogue} stands for, or
@@ -118,8 +121,22 @@ public class InputCompletionService {
             case PUBLISH_STATE -> publishStateAfterInput(gameData);
             case WITHOUT_RESUMING_PARKED -> sbaThenAutoPassWithoutResumingParkedResolution(gameData);
             case DEATH_REPLAY_OR_SBA -> completeDeathReplayOrSba(gameData);
+            case START_GAME -> continueStartGameAfterChoice(gameData);
             case NONE -> {
             }
+        }
+    }
+
+    /**
+     * Ends an answer given while the game starts, before the first turn (a pregame "as the game begins" choice such
+     * as a Legacy word, a Secret Mission or a pregame creature type): asks the next queued pregame "you may", and when
+     * nothing more is asked or awaited, goes on starting the game. A pregame answer has no resolution to resume and no
+     * priority to pass.
+     */
+    public void continueStartGameAfterChoice(GameData gameData) {
+        playerInputService.processNextMayAbility(gameData);
+        if (gameData.pendingMayAbilities.isEmpty() && !gameData.interaction.isAwaitingInput()) {
+            mulliganService.continueStartGame(gameData);
         }
     }
 

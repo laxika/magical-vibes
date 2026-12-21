@@ -610,6 +610,7 @@ class InputCompletionServiceTest {
         lenient().doNothing().when(ending).publishStateAfterInput(gameData);
         lenient().doNothing().when(ending).sbaThenAutoPassWithoutResumingParkedResolution(gameData);
         lenient().doNothing().when(ending).completeDeathReplayOrSba(gameData);
+        lenient().doNothing().when(ending).continueStartGameAfterChoice(gameData);
 
         ending.end(gameData, epilogue);
 
@@ -624,6 +625,7 @@ class InputCompletionServiceTest {
             case PUBLISH_STATE -> verify(ending).publishStateAfterInput(gameData);
             case WITHOUT_RESUMING_PARKED -> verify(ending).sbaThenAutoPassWithoutResumingParkedResolution(gameData);
             case DEATH_REPLAY_OR_SBA -> verify(ending).completeDeathReplayOrSba(gameData);
+            case START_GAME -> verify(ending).continueStartGameAfterChoice(gameData);
             case NONE -> {
             }
         }
@@ -663,6 +665,33 @@ class InputCompletionServiceTest {
 
         verify(ending, org.mockito.Mockito.times(2)).sbaProcessMayAbilitiesThenAutoPass(gameData);
         verifyNoInteractions(permanentChoices);
+    }
+
+    @Test
+    @DisplayName("A pregame answer asks the next pregame \"you may\" and goes on starting the game when nothing is left")
+    void startGameContinuesStartingTheGameWhenNothingIsPending() {
+        var mulligans = mock(com.github.laxika.magicalvibes.service.MulliganService.class);
+        ReflectionTestUtils.setField(service, "mulliganService", mulligans);
+
+        service.continueStartGameAfterChoice(gameData);
+
+        verify(playerInputService).processNextMayAbility(gameData);
+        verify(mulligans).continueStartGame(gameData);
+    }
+
+    @Test
+    @DisplayName("A pregame answer waits to start the game while another pregame \"you may\" is asked")
+    void startGameWaitsWhileAnotherPregameChoiceIsAsked() {
+        var mulligans = mock(com.github.laxika.magicalvibes.service.MulliganService.class);
+        ReflectionTestUtils.setField(service, "mulliganService", mulligans);
+        gameData.pendingMayAbilities.add(new com.github.laxika.magicalvibes.model.PendingMayAbility(
+                namedCard("Pregame"), playerId, List.of(),
+                com.github.laxika.magicalvibes.model.text.GameText.plain("Reveal it?")));
+
+        service.continueStartGameAfterChoice(gameData);
+
+        verify(playerInputService).processNextMayAbility(gameData);
+        verifyNoInteractions(mulligans);
     }
 
     private void mutate(Runnable operation) {

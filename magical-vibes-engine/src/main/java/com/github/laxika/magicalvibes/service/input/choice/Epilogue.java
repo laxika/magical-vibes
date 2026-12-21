@@ -61,6 +61,14 @@ public enum Epilogue {
     DEATH_REPLAY_OR_SBA,
 
     /**
+     * {@link InputCompletionService#continueStartGameAfterChoice}: asks the next queued pregame "you may", then goes on
+     * starting the game when nothing more is asked or awaited. Only for a choice made as the game begins, before the
+     * first turn (a Legacy word, a Secret Mission, a pregame creature type), where no resolution is parked and no
+     * priority is passed.
+     */
+    START_GAME,
+
+    /**
      * Nothing: the continuation handed the answer to a pipeline that ends itself (a cast or activation made again
      * with the answer) or began the next prompt and ended it there.
      */

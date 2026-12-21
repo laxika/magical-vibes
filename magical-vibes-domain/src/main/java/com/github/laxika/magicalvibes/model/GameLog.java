@@ -162,6 +162,17 @@ public final class GameLog {
             return this;
         }
 
+        /** Appends each of {@code cards} as {@link #card(Card)} does, separated by {@code ", "}. */
+        public Builder cards(List<Card> cards) {
+            for (int i = 0; i < cards.size(); i++) {
+                if (i > 0) {
+                    text(", ");
+                }
+                card(cards.get(i));
+            }
+            return this;
+        }
+
         /** Appends {@code ref} as {@link #text(GameText)} appends a reference. */
         public Builder ref(GameText.ObjectRef ref) {
             return text(GameText.of(ref));

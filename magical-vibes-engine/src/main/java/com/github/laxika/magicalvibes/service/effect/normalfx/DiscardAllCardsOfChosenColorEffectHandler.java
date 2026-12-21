@@ -11,7 +11,7 @@ import org.springframework.stereotype.Component;
 /**
  * Resolves {@link DiscardAllCardsOfChosenColorEffect} (Persecute): pauses to let the controller
  * choose a color; the actual reveal-and-discard runs in
- * {@code ChoiceHandlerService.handleDiscardChosenColorChoice} once the color is picked.
+ * {@code ChosenColorEffectContinuation} once the color is picked.
  */
 @Component
 @RequiredArgsConstructor
