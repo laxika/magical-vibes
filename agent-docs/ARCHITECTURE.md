@@ -64,8 +64,10 @@ application → engine, websocket, ai (config @Imports)
   burn-to-face fills one in itself) and paid and sent by `sendPlannedCast` / `executeSpellCast`; the permanents its
   costs take are named per cost key by `planPermanentCostPayments`, the hand and graveyard cards (discards,
   graveyard exiles, evidence, delve, a March's hand exile) by `planCostCardIndices`, and a behold, a chosen creature or
-  exiled card and a chosen creature type through `costCandidatesFor` (all the AI's `AiCostPlanner` over the engine's
-  `CastingCostService.costCandidates`). MCTS simulation
+  exiled card and a chosen creature type through `costCandidatesFor`, and a cost-reduction sacrifice (Torgaar) by
+  `selectCostReductionPlan` (all the AI's `AiCostPlanner` over the engine's `CastingCostService.costCandidates`);
+  convoke creatures are the engine's `CastingCostService.convokeCandidates` (`fewest` when it pays what the AI still
+  owes, else a prefix of its candidates) in `selectConvokeCreatureIds`. MCTS simulation
   is in `ai/simulation`; it casts through the engine's cast session (`SimulationAction.BeginCast`), branching on the
   answers to a cast's face, modes, cost way, kicker, buyback, X and targets (`AnswerCastStep`, taken from each prompt's
   legal options) and answering its other steps by `CastStepPolicy`, which takes the objects a cost pays with from

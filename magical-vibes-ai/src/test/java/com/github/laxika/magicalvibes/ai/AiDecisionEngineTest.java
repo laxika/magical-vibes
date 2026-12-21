@@ -72,11 +72,13 @@ import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.Slagstorm;
 import com.github.laxika.magicalvibes.cards.s.SteelSabotage;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
+import com.github.laxika.magicalvibes.cards.t.TorgaarFamineIncarnate;
 import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.cards.u.UnburialRites;
 import com.github.laxika.magicalvibes.cards.u.Unbury;
 import com.github.laxika.magicalvibes.cards.v.Vivisection;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.CardColor;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
@@ -119,6 +121,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.EnumSet;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -3621,6 +3624,81 @@ class AiDecisionEngineTest {
                     .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Champion of the Path"));
             assertThat(gd.playerBattlefields.get(aiPlayer.getId())).contains(onBattlefield);
             assertThat(gd.exiledCards).extracting(exiled -> exiled.card()).containsExactly(inHand);
+        }
+    }
+
+    @Nested
+    @DisplayName("Convoke creatures and cost-reduction sacrifices, picked from the engine's candidates")
+    class PlannedConvokeAndReduction {
+
+        @Test
+        @CardUsed({GrizzlyBears.class, Island.class})
+        @DisplayName("Convokes with creatures that can be chosen, not one that can't be chosen")
+        void convokeSkipsCreatureThatCantBeChosen() {
+            giveAiPriority();
+            giveAiIslands(2);
+            GrizzlyBears unchoosable = new GrizzlyBears();
+            unchoosable.addStaticEffect(new CantBeChosenEffect());
+            Permanent guarded = new Permanent(unchoosable);
+            Permanent first = new Permanent(new GrizzlyBears());
+            Permanent second = new Permanent(new GrizzlyBears());
+            gd.playerBattlefields.get(aiPlayer.getId()).addAll(List.of(guarded, first, second));
+            Card convokeSpell = new Card();
+            convokeSpell.setName("Convoke Test Creature");
+            convokeSpell.setType(CardType.CREATURE);
+            convokeSpell.setManaCost("{3}{U}");
+            convokeSpell.setPower(4);
+            convokeSpell.setToughness(4);
+            convokeSpell.setKeywords(EnumSet.of(Keyword.CONVOKE));
+            harness.setHand(aiPlayer, List.of(convokeSpell));
+
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(convokeSpell));
+            assertThat(guarded.isTapped()).isFalse();
+            assertThat(first.isTapped()).isTrue();
+            assertThat(second.isTapped()).isTrue();
+        }
+
+        @Test
+        @CardUsed({TorgaarFamineIncarnate.class, LlanowarElves.class, GrizzlyBears.class})
+        @DisplayName("Sacrifices a creature that can be chosen for Torgaar's cost reduction, not one that can't be chosen")
+        void reductionSacrificeSkipsCreatureThatCantBeChosen() {
+            giveAiPriority();
+            LlanowarElves unchoosable = new LlanowarElves();
+            unchoosable.addStaticEffect(new CantBeChosenEffect());
+            Permanent guarded = new Permanent(unchoosable);
+            Permanent bears = new Permanent(new GrizzlyBears());
+            gd.playerBattlefields.get(aiPlayer.getId()).addAll(List.of(guarded, bears));
+            harness.addMana(aiPlayer, ManaColor.BLACK, 2);
+            harness.addMana(aiPlayer, ManaColor.COLORLESS, 4);
+            TorgaarFamineIncarnate torgaar = new TorgaarFamineIncarnate();
+            harness.setHand(aiPlayer, List.of(torgaar));
+
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(torgaar));
+            assertThat(gd.playerBattlefields.get(aiPlayer.getId())).contains(guarded).doesNotContain(bears);
+        }
+
+        @Test
+        @CardUsed({TorgaarFamineIncarnate.class, LlanowarElves.class, GrizzlyBears.class})
+        @DisplayName("Sacrifices only as many of the cheapest creatures as Torgaar's mana still needs")
+        void reductionSacrificeTakesTheFewestCheapestCreatures() {
+            giveAiPriority();
+            Permanent elves = new Permanent(new LlanowarElves());
+            elves.setSummoningSick(true);
+            Permanent bears = new Permanent(new GrizzlyBears());
+            gd.playerBattlefields.get(aiPlayer.getId()).addAll(List.of(bears, elves));
+            harness.addMana(aiPlayer, ManaColor.BLACK, 2);
+            harness.addMana(aiPlayer, ManaColor.COLORLESS, 4);
+            TorgaarFamineIncarnate torgaar = new TorgaarFamineIncarnate();
+            harness.setHand(aiPlayer, List.of(torgaar));
+
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(torgaar));
+            assertThat(gd.playerBattlefields.get(aiPlayer.getId())).contains(bears).doesNotContain(elves);
         }
     }
 }

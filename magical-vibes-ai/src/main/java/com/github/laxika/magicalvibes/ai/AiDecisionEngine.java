@@ -18,6 +18,7 @@ import com.github.laxika.magicalvibes.service.spell.CostCandidates;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.service.ActingSeat;
+import com.github.laxika.magicalvibes.service.spell.CastCostQuestions;
 import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.Card;
@@ -5062,9 +5063,10 @@ public abstract class AiDecisionEngine {
     }
 
     /**
-     * Selects the smallest set of controlled creatures that makes an optional creature-sacrifice
-     * cost reduction payable. Returns an empty plan for ordinary spells and null when even all
-     * available creatures cannot make the spell payable.
+     * Selects the fewest creatures to sacrifice for an optional creature-sacrifice cost reduction (Torgaar) that make
+     * the spell payable with {@code pool}: picked by {@link #costPlanner} from the creatures the engine lets the cast
+     * sacrifice for it ({@link CastingCostService#costCandidates}), the cheapest first. Returns an empty plan for
+     * ordinary spells and null when even all of those creatures cannot make the spell payable.
      */
     protected CostReductionPlan selectCostReductionPlan(
             GameData gameData, Card card, Integer xValue, int targetingTax, int delveReduction,
@@ -5085,19 +5087,12 @@ public abstract class AiDecisionEngine {
         int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card)
                 + targetingTax - delveReduction;
         ManaCost cost = effectiveManaCost(gameData, card, manaCost);
-        List<Permanent> creatures = gameData.playerBattlefields
-                .getOrDefault(aiPlayer.getId(), List.of())
-                .stream()
-                .filter(permanent -> gameQueryService.isCreature(gameData, permanent))
-                .sorted(Comparator.comparingInt(permanent ->
-                        gameQueryService.getEffectivePower(gameData, permanent)
-                                + gameQueryService.getEffectiveToughness(gameData, permanent)))
-                .toList();
-        boolean sacrificeAllowed = gameQueryService.canSacrificeCreaturesForCosts(gameData);
         Integer paidX = paidXValue(card, xValue);
         int effectiveXValue = paidX != null ? paidX : 0;
+        CostCandidates sacrifices = reductionSacrificeCandidates(gameData, card, effectiveXValue);
+        int available = sacrifices == null ? 0 : sacrifices.permanents().size();
         ManaSpendContext context = spellContext(gameData, pool, card, effectiveXValue);
-        for (int count = 0; count <= creatures.size(); count++) {
+        for (int count = 0; count <= available; count++) {
             int reduction = count * reductionEffect.reductionPerCreature();
             int remainingModifier = costModifier - reduction;
             boolean canPay = cost.hasX()
@@ -5107,10 +5102,28 @@ public abstract class AiDecisionEngine {
                     || cost.canPayCreatureOnly(pool, context, remainingModifier))
                     && (!card.isRequiresBasicLandMana()
                     || cost.canPayBasicLandOnly(pool, context, effectiveXValue, remainingModifier))) {
-                if (count == 0 || sacrificeAllowed) {
-                    return new CostReductionPlan(
-                            creatures.subList(0, count).stream().map(Permanent::getId).toList(), reduction);
+                if (count == 0) {
+                    return CostReductionPlan.none();
                 }
+                List<UUID> chosen = costPlanner().choose(gameData, aiPlayer.getId(), card, taking(sacrifices, count));
+                return chosen == null ? null : new CostReductionPlan(chosen, reduction);
+            }
+        }
+        return null;
+    }
+
+    /**
+     * The creatures the engine lets the AI's cast of {@code card}, with X {@code xValue}, sacrifice for its
+     * creature-sacrifice cost reduction (those it could sacrifice for a cost and choose); null when it offers none.
+     */
+    private CostCandidates reductionSacrificeCandidates(GameData gameData, Card card, int xValue) {
+        UUID playerId = aiPlayer.getId();
+        AiCostPlanner planner = costPlanner();
+        for (CostCandidates part : castingCostService.costCandidates(gameData, playerId, card.getId(),
+                new CastCosts.CastChoices(null, null, false, false), xValue)) {
+            if (planner.costRecord(gameData, playerId, card, part.key())
+                    instanceof SacrificeCreaturesForCostReductionEffect) {
+                return part;
             }
         }
         return null;
@@ -5301,9 +5314,13 @@ public abstract class AiDecisionEngine {
     }
 
     /**
-     * Selects the smallest prefix of the player's untapped creatures or artifacts that lets the
-     * spell's remaining mana cost be paid with the current mana pool and convoke or improvise.
-     * Mana is tapped first so permanents that also produce mana cannot be announced for both costs.
+     * Selects the creatures or artifacts to tap for convoke or improvise that let the spell's remaining mana cost be
+     * paid with the current mana pool. Mana is tapped first so permanents that also produce mana cannot be announced
+     * for both costs. For convoke the AI takes the fewest creatures the engine names for the cast
+     * ({@link CastingCostService#convokeCandidates}) when they pay what this AI still owes (its targeting tax and
+     * delve included); otherwise it takes the smallest prefix of the engine's candidates, then of its untapped
+     * artifacts for improvise, that pays it, dropping the ones the payment doesn't need. Only permanents the engine
+     * lets the cast tap are named: untapped, free to tap and choosable (CR 702.51a, 702.126a).
      *
      * @return the selected permanent IDs, an empty list when no assistance is needed, or
      * {@code null} when the current state cannot pay the cost with any legal selection
@@ -5326,32 +5343,49 @@ public abstract class AiDecisionEngine {
         Integer paidX = paidXValue(card, xValue);
         int additionalGenericCost = costModifier
                 + (cost.hasX() && paidX != null ? paidX : 0) - delveReduction;
-        List<ManaColor> contributions = new ArrayList<>();
         ManaSpendContext context = spellContext(gameData, pool, card, cost.hasX() && paidX != null ? paidX : 0);
-        if (cost.canPayWithConvoke(pool, context, additionalGenericCost, contributions)) {
+        if (cost.canPayWithConvoke(pool, context, additionalGenericCost, new ArrayList<>())) {
             return List.of();
         }
 
-        List<Permanent> battlefield = gameData.playerBattlefields.get(aiPlayer.getId());
-        if (battlefield == null) {
-            return null;
-        }
-
-        List<UUID> selectedIds = new ArrayList<>();
         boolean canConvoke = card.getKeywords().contains(Keyword.CONVOKE)
                 || hasGrantedConvokeAbility(gameData, card);
         boolean canImprovise = card.getKeywords().contains(Keyword.IMPROVISE);
-        for (Permanent permanent : battlefield) {
-            if (permanent.isTapped()) {
-                continue;
+        List<UUID> candidates = new ArrayList<>();
+        if (canConvoke) {
+            CastCostQuestions.ConvokeCandidates convoke = castingCostService.convokeCandidates(gameData,
+                    aiPlayer.getId(), card.getId(), new CastCosts.CastChoices(null, null, false, false),
+                    paidX != null ? paidX : 0);
+            if (convoke != null) {
+                if (!canImprovise) {
+                    List<UUID> fewest = new ArrayList<>(convoke.fewest());
+                    List<ManaColor> contributions = new ArrayList<>(fewest.stream()
+                            .map(id -> convokeManaColor(gameData, gameQueryService.findPermanentById(gameData, id)))
+                            .toList());
+                    if (cost.canPayWithConvoke(pool, context, additionalGenericCost, contributions)) {
+                        dropRedundantConvokeSources(cost, pool, context, additionalGenericCost, fewest, contributions);
+                        return List.copyOf(fewest);
+                    }
+                }
+                candidates.addAll(convoke.candidates());
             }
-            boolean isCreature = gameQueryService.isCreature(gameData, permanent);
-            boolean isArtifact = gameQueryService.isArtifact(gameData, permanent);
-            if ((!canConvoke || !isCreature) && (!canImprovise || !isArtifact)) {
-                continue;
-            }
-            selectedIds.add(permanent.getId());
-            contributions.add(canConvoke && isCreature ? convokeManaColor(gameData, permanent) : null);
+        }
+        if (canImprovise) {
+            gameData.playerBattlefields.getOrDefault(aiPlayer.getId(), List.of()).stream()
+                    .filter(permanent -> !permanent.isTapped() && !permanent.isTapRestrictedUnlessAttacking()
+                            && gameQueryService.isArtifact(gameData, permanent)
+                            && !gameQueryService.cantBeChosen(gameData, permanent)
+                            && !candidates.contains(permanent.getId()))
+                    .forEach(permanent -> candidates.add(permanent.getId()));
+        }
+
+        List<UUID> selectedIds = new ArrayList<>();
+        List<ManaColor> contributions = new ArrayList<>();
+        for (UUID id : candidates) {
+            Permanent permanent = gameQueryService.findPermanentById(gameData, id);
+            selectedIds.add(id);
+            contributions.add(canConvoke && gameQueryService.isCreature(gameData, permanent)
+                    ? convokeManaColor(gameData, permanent) : null);
             if (cost.canPayWithConvoke(pool, context, additionalGenericCost, contributions)) {
                 dropRedundantConvokeSources(cost, pool, context, additionalGenericCost, selectedIds, contributions);
                 return List.copyOf(selectedIds);
