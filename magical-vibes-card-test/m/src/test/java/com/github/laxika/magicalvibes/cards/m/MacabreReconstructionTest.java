@@ -76,13 +76,22 @@ class MacabreReconstructionTest extends BaseCardTest {
     @Test
     @DisplayName("Does not reduce the cost for a creature card already in the graveyard")
     void doesNotReduceCostForCreatureCardAlreadyInGraveyard() {
-        harness.setGraveyard(player1, List.of(new GrizzlyBears()));
-        harness.setHand(player1, List.of(new MacabreReconstruction()));
+        Card bears = new GrizzlyBears();
+        harness.setGraveyard(player1, List.of(bears));
+        Card reconstruction = new MacabreReconstruction();
+        harness.setHand(player1, List.of(reconstruction));
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        assertThatThrownBy(() -> harness.castSorcery(player1, 0, 0))
+        harness.castSorcery(player1, 0, 0);
+        // The total cost is determined and paid only after the targets are chosen (CR 601.2c, 601.2f-h); the full
+        // {3}{B} can't be paid with two mana, so the cast fails there.
+        assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1, List.of(bears.getId())))
                 .isInstanceOf(IllegalStateException.class);
+
+        assertThat(gd.stack).noneMatch(entry -> entry.getCard().getId().equals(reconstruction.getId()));
+        assertThat(gd.playerHands.get(player1.getId())).extracting(Card::getId).contains(reconstruction.getId());
+        assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(2);
     }
 
     @Test

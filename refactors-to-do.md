@@ -52,43 +52,6 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 78. Every `GameService` action repeats its guards by hand; a controlled player can still act
-
-**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (availability)
-
-**Problem.** `GameService` (2,331 lines, 97 public methods) wraps every action in the same ceremony: 59
-`runAsActionIfNeeded`, 62 `synchronized (gameData)`, 43 `resolveActingPlayer`, 40 `requirePriority`. About 15 cast variants
-(`playCardWithEvoke/Prowl/Morph/AlternateCost/Overload/Conspire/Splice`, `playModalXCard`, …) differ only in one
-`CastRequest` flag; `PlayCardRequestDispatchService` already routes requests to them. The rule "the controller acts for
-the controlled seat" is re-derived in at least 9 places: `GameService.resolveActingPlayer`, `GameViewProjectionFactory`
-(three times, plus the whole list of availability calls repeated for the controlled seat), `PlanechaseViewService`,
-`GameMessageHandler` (three times), `ReconnectionService`, `GameEventProjectionSubscriber` and `FaceDownVisibility`.
-
-**Why it matters.** `requireNotControlledByAnotherPlayer` runs on only 14 actions, all of them spell casts. While
-Mindslaver controls a player, `resolveActingPlayer` remaps only the controller's messages. Nothing blocks the controlled
-player's own `activateAbility`, `passPriority`, `tapPermanent`, `playGraveyardLand`, `castCommander`, `foretellCard` or
-`unlockRoomDoor`, or graveyard, hand, exile and stack abilities. CR 724.5 gives all those decisions to the controller.
-`MindslaverTest` covers only casting and flashback.
-
-**Proposed direction.** One `act(gameData, player, guards, action)` helper that applies declared guards (priority, not
-controlled, can activate) and computes an `ActingSeat` once. The view, the planechase view, the web handler and
-reconnection consume that same `ActingSeat`. Collapse the cast variants into `playCard(CastRequest)` and keep thin
-adapters in the test fixtures, since tests call the variants heavily. Estimated 600–900 lines removed.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 78: one guarded action pipeline in GameService and one acting-seat resolver. Read AGENTS.md
-and agent-docs/ARCHITECTURE.md (thread safety). First write failing tests: while a player is controlled by Mindslaver,
-their own activateAbility, passPriority and tapPermanent calls are refused (CR 724.5). Tabulate GameService's public
-actions and which guards each applies, then propose the act(...) helper, the guard set and ActingSeat, and show me before
-changing call sites. Migrate the actions, then point GameViewProjectionFactory, PlanechaseViewService, GameMessageHandler,
-ReconnectionService, GameEventProjectionSubscriber and FaceDownVisibility at ActingSeat. Collapse the cast variants into
-playCard(CastRequest), keeping test-fixture adapters. Run only the touched test classes by FQCN. Don't commit.
-```
-
----
-
 ## 79. The AI re-implements cost choices and targeting instead of asking the engine
 
 **Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (AI)

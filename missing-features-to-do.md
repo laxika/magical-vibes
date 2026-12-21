@@ -301,6 +301,92 @@ Run only touched tests and tsc. Don't commit.
 
 ---
 
+## 124. The client shows a controller only the controlled player's hand for the whole controlled turn
+
+**Status:** open · **Found:** 2026-12-21, refactors entry 78 (decision D1)
+
+**Failing tests:** none; the engine accepts every cast and activation below, but the client can't send them.
+
+**What the rules require.** A player who controls another player keeps making their own decisions (CR 724.8), and makes
+the controlled player's decisions only while that player is the one deciding (CR 724.5). The engine does this
+(`ActingSeat.of`). The view does not: `GameViewProjectionFactory` reads `ActingSeat.viewSeat`, which names the
+controlled player for the whole control, and `game.component.ts` swaps `hand` and `opponentHand` whenever
+`GameStateMessage.mindControlledPlayerId` is set. The swap happens for both clients, the controlled player's too. So
+the controller can't cast their own instants or activate their own abilities from the UI during the controlled turn,
+and the controlled player's client shows the controller's hand as theirs.
+
+**Why it's large.** It needs a wire change and a frontend change together. The server sends a per-viewer
+`actingForPlayerId`, and the lists follow the moment-level seat. The client swaps hands only for the controller, and
+offers its own cards while it holds priority itself. Switching the server alone would make a click on hand card i cast
+the controller's own card i while the controlled hand is shown.
+
+**Prompt to start it:**
+
+```
+Do missing-features-to-do.md entry 124: show a controller their own and the controlled player's options at the right
+moments (CR 724.5, 724.8). Add a per-viewer acting-seat field to GameStateMessage, compute the availability lists for
+ActingSeat.of(gd, viewer).seatId() instead of ActingSeat.viewSeat, and make game.component.ts swap hand/opponentHand
+only for the controller and only while it acts for the controlled seat; the controlled player's client must not swap.
+Read AGENTS.md, agent-docs/ARCHITECTURE.md (view immutability) first; verify CR numbers with get_rule. Add server
+tests (GameViewProjectionFactoryControlTest) and frontend specs. Run only touched tests and tsc. Don't commit.
+```
+
+---
+
+## 125. A human player can't cast a spell for its overload cost
+
+**Status:** open · **Found:** 2026-12-21, refactors entry 78 (decision D7)
+
+**Failing tests:** none; card tests overload through `TestCasts.playCardWithOverload`, which builds a
+`CastRequest` with `overloaded(true)`.
+
+**What the rules require.** Overload is an alternative cost; a spell cast for it changes its text, so "target"
+becomes "each" (CR 702.96a), and it needs no targets (CR 702.96b). The engine models it with `CastRequest.overloaded`, but nothing on the wire sets
+that flag: `PlayCardRequest` has no overload field, `PlayCardRequestDispatchService` never sets it, and overload isn't
+one of the `HandAlternativeCost` sources a client can name. The AI doesn't overload either.
+
+**Why it's large.** It needs a wire field or a `HandAlternativeCost` source for overload, the dispatch, the
+availability offer, a client choice and the AI's cast enumeration.
+
+**Prompt to start it:**
+
+```
+Do missing-features-to-do.md entry 125: let a client (and the AI) cast a spell for its overload cost (CR 702.96a).
+Prefer offering overload as a HandAlternativeCost the client names with alternativeCostId, mapped in
+PlayCardRequestDispatchService to CastRequest.overloaded(true); publish it in the card view; add the client choice.
+Read AGENTS.md, agent-docs/ARCHITECTURE.md and agent-docs/architecture/casting-stack.md first; verify CR numbers with
+get_rule. Add PlayCardRequestDispatchServiceTest cases and an overload card test through the request route, plus
+frontend specs. Run only touched tests and tsc. Don't commit.
+```
+
+---
+
+## 126. A controller is asked to choose a card from outside the game for the player they control
+
+**Status:** open · **Found:** 2026-12-21, refactors entry 78 (decision D8)
+
+**Failing tests:** none.
+
+**What the rules require.** Information about cards outside the game is visible only to the controlled player, not to
+their controller (CR 724.4). Mindslaver's ruling: "If an effect instructs that player to choose a card from outside
+the game, you can't have that player choose any card." Today a wish-style prompt of the controlled player goes to the
+controller (`ActingSeat.decisionRecipient`), who sees the outside-the-game cards and picks one.
+
+**Why it's large.** Each outside-the-game choice (wishes, sideboard lookups) must recognise control and choose
+nothing, without the controller seeing the cards; prompts are built in several handlers.
+
+**Prompt to start it:**
+
+```
+Do missing-features-to-do.md entry 126: while another player controls the chooser, an effect telling the controlled
+player to choose a card from outside the game chooses nothing and shows the controller no outside-the-game cards
+(CR 724.4; Mindslaver ruling). Find every outside-the-game choice (grep the wish effects and sideboard prompts), check
+ActingSeat.controllerOf at prompt time, and add card tests (a wish cast for the controlled player under Mindslaver).
+Read AGENTS.md first; verify CR numbers with get_rule. Run only touched tests. Don't commit.
+```
+
+---
+
 <!--
 Template — copy everything between the lines, give it the next number, and append above.
 

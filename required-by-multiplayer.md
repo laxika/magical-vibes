@@ -398,3 +398,19 @@ the nearest opponent is the same either way, so it can't show.
 
 **Needs.** Keep the direction in `ScopedChoices` like the other linked choices. Test: in a three-player game, a permanent
 that becomes a copy of Mystic Barrier doesn't restrict attacks by the earlier copy's direction.
+
+## 29. Only one player can be controlled at a time, and Two-Headed Giant control doesn't take the whole team
+
+**Found:** 2026-12-21, refactors entry 78
+
+**Problem.** `GameData.playerControl()` returns the newest begun `ControlPlayerEffect`, and `ActingSeat`
+(`controlledPlayer`, `controllerOf`, `decisionRecipient`, `viewSeat`) is built on that one lookup. With three or more
+players, different players can be controlled at once by different controllers, and only one of them would be honoured.
+Mindslaver's ruling says that in a Two-Headed Giant game, gaining control of a player gains control of each player on
+that team; nothing models that. `GameViewProjectionFactory`'s `opponentHand` and Sen Triplets indices also assume the
+first opponent.
+
+**Needs.** A control relation per controlled player (and per team in Two-Headed Giant) that `ActingSeat` reads. Test:
+in a three-player game, player A controls B while C controls A on its own turn, and each message is routed to the
+right seat.
+
