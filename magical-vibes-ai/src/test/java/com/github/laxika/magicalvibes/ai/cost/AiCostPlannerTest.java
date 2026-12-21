@@ -1,5 +1,11 @@
 package com.github.laxika.magicalvibes.ai.cost;
 
+import com.github.laxika.magicalvibes.cards.a.AirElemental;
+import com.github.laxika.magicalvibes.cards.c.CallerOfTheHunt;
+import com.github.laxika.magicalvibes.cards.c.ChampionOfThePath;
+import com.github.laxika.magicalvibes.cards.c.CloseEncounter;
+import com.github.laxika.magicalvibes.cards.l.LlanowarElves;
+import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.ai.BoardEvaluator;
 import com.github.laxika.magicalvibes.ai.SpellEvaluator;
 import com.github.laxika.magicalvibes.cards.b.BeastMode;
@@ -226,6 +232,45 @@ class AiCostPlannerTest {
                 List.of(angel), Zone.HAND, List.of(), List.of(), 1, 1, 0, null, "");
 
         assertThat(planner.choose(gd, player1.getId(), new GrizzlyBears(), part)).containsExactly(angel.getId());
+    }
+
+    @Test
+    @DisplayName("A behold that exiles takes a hand card before a permanent that stays on the battlefield")
+    void beholdAndExileTakesAHandCardFirst() {
+        harness.addToBattlefieldAndReturn(player1, new AirElemental());
+        ChampionOfThePath champion = new ChampionOfThePath();
+        AirElemental inHand = new AirElemental();
+        harness.setHand(player1, List.of(champion, inHand));
+        CostCandidates offered = harness.getCastingCostService().costCandidates(gd, player1.getId(),
+                champion.getId(), new CastCosts.CastChoices(null, null, false, false), 0).getFirst();
+        CostCandidates part = new CostCandidates(offered.key(), offered.action(), offered.permanents(),
+                List.of(inHand), offered.cardZone(), List.of(), List.of(), 1, 1, 0, null, "");
+
+        assertThat(planner.choose(gd, player1.getId(), champion, part)).containsExactly(inHand.getId());
+    }
+
+    @Test
+    @DisplayName("A cost whose spell reads the chosen creature's power takes the greatest power")
+    void chosenPowerCostTakesTheGreatestPower() {
+        harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Permanent elemental = harness.addToBattlefieldAndReturn(player1, new AirElemental());
+        Card closeEncounter = castFromHand(new CloseEncounter());
+
+        assertThat(choose(closeEncounter)).containsExactly(elemental.getId());
+    }
+
+    @Test
+    @DisplayName("A creature type choice names the type most of its caster's creatures have, not the board's most common")
+    void creatureTypeChoiceNamesTheMostCommonOwnType() {
+        harness.addToBattlefieldAndReturn(player1, new LlanowarElves());
+        harness.addToBattlefieldAndReturn(harness.getPlayer2(), new EliteVanguard());
+        harness.addToBattlefieldAndReturn(harness.getPlayer2(), new EliteVanguard());
+        Card caller = castFromHand(new CallerOfTheHunt());
+        List<CostCandidates> parts = harness.getCastingCostService().costCandidates(gd, player1.getId(),
+                caller.getId(), new CastCosts.CastChoices(null, null, false, false), 0);
+
+        assertThat(parts.getFirst().creatureTypes().getFirst()).isEqualTo(CardSubtype.HUMAN);
+        assertThat(planner.chooseCreatureType(gd, player1.getId(), parts.getFirst())).isEqualTo(CardSubtype.ELF);
     }
 
     @Test

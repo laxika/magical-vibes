@@ -62,8 +62,9 @@ application → engine, websocket, ai (config @Imports)
   `AiGameActions` calls `GameService`; an AI seat is never a transport consumer. Every live hand cast (Easy,
   Medium, Hard) is planned by `AiDecisionEngine.buildSpellCastingPlan` into a `SpellCastingPlan` (Hard's
   burn-to-face fills one in itself) and paid and sent by `sendPlannedCast` / `executeSpellCast`; the permanents its
-  costs take are named per cost key by `planPermanentCostPayments`, and the hand and graveyard cards (discards,
-  graveyard exiles, evidence, delve) by `planCostCardIndices` (both the AI's `AiCostPlanner` over the engine's
+  costs take are named per cost key by `planPermanentCostPayments`, the hand and graveyard cards (discards,
+  graveyard exiles, evidence, delve, a March's hand exile) by `planCostCardIndices`, and a behold, a chosen creature or
+  exiled card and a chosen creature type through `costCandidatesFor` (all the AI's `AiCostPlanner` over the engine's
   `CastingCostService.costCandidates`). MCTS simulation
   is in `ai/simulation`; it casts through the engine's cast session (`SimulationAction.BeginCast`), branching on the
   answers to a cast's face, modes, cost way, kicker, buyback, X and targets (`AnswerCastStep`, taken from each prompt's

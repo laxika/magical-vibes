@@ -77,6 +77,16 @@ import com.github.laxika.magicalvibes.cards.u.UnburialRites;
 import com.github.laxika.magicalvibes.cards.u.Unbury;
 import com.github.laxika.magicalvibes.cards.v.Vivisection;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardColor;
+import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.effect.ExileCardFromHandCost;
+import com.github.laxika.magicalvibes.model.filter.CardColorPredicate;
+import com.github.laxika.magicalvibes.cards.s.SphinxOfMagosi;
+import com.github.laxika.magicalvibes.cards.c.CloseEncounter;
+import com.github.laxika.magicalvibes.cards.m.MonstrousEmergence;
+import com.github.laxika.magicalvibes.cards.c.CallerOfTheHunt;
+import com.github.laxika.magicalvibes.cards.c.ChampionOfThePath;
+import com.github.laxika.magicalvibes.cards.h.HillGiant;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.ManaColor;
@@ -3482,6 +3492,135 @@ class AiDecisionEngineTest {
             assertThat(gd.stack).singleElement()
                     .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Skaab Ruinator"));
             assertThat(gd.playerGraveyards.get(aiPlayer.getId())).containsExactly(angel);
+        }
+    }
+
+    @Nested
+    @DisplayName("Hand cards and chosen objects a cast names, picked from the engine's candidates")
+    class PlannedHandExileAndChoices {
+
+        /** A {4}{U} 3/3 creature that may exile any number of blue hand cards, each taking {2} off its cost. */
+        private Card marchCreature() {
+            Card card = new Card();
+            card.setName("March Creature");
+            card.setType(CardType.CREATURE);
+            card.setManaCost("{4}{U}");
+            card.setColor(CardColor.BLUE);
+            card.setPower(3);
+            card.setToughness(3);
+            card.addCastingCost(ExileCardFromHandCost.anyNumber(new CardColorPredicate(CardColor.BLUE), 2));
+            return card;
+        }
+
+        @Test
+        @CardUsed({SphinxOfMagosi.class, AirElemental.class, Island.class})
+        @DisplayName("Exiles the fewest, least valuable blue hand cards a hand exile reduction needs for the mana")
+        void handExileReductionExilesTheFewestLeastValuableCards() {
+            giveAiPriority();
+            giveAiIslands(3);
+            Card march = marchCreature();
+            SphinxOfMagosi sphinx = new SphinxOfMagosi();
+            AirElemental airElemental = new AirElemental();
+            harness.setHand(aiPlayer, List.of(march, sphinx, airElemental));
+
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(march));
+            assertThat(gd.playerHands.get(aiPlayer.getId())).containsExactly(sphinx);
+            assertThat(gd.exiledCards).extracting(exiled -> exiled.card()).containsExactly(airElemental);
+        }
+
+        @Test
+        @CardUsed({SphinxOfMagosi.class, Island.class})
+        @DisplayName("Exiles no hand card for a hand exile reduction when its mana pays the whole cost")
+        void handExileReductionExilesNothingWhenManaPays() {
+            giveAiPriority();
+            giveAiIslands(5);
+            Card march = marchCreature();
+            SphinxOfMagosi sphinx = new SphinxOfMagosi();
+            harness.setHand(aiPlayer, List.of(march, sphinx));
+
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(march));
+            assertThat(gd.playerHands.get(aiPlayer.getId())).containsExactly(sphinx);
+            assertThat(gd.exiledCards).isEmpty();
+        }
+
+        @Test
+        @CardUsed({CloseEncounter.class, AirElemental.class, GrizzlyBears.class, Forest.class})
+        @DisplayName("Chooses the greatest-power creature that can be chosen for Close Encounter's additional cost")
+        void creatureOrWarpedChoiceSkipsCreatureThatCantBeChosen() {
+            giveAiPriority();
+            addUntappedLand(aiPlayer, Forest.class);
+            addUntappedLand(aiPlayer, Forest.class);
+            AirElemental unchoosable = new AirElemental();
+            unchoosable.addStaticEffect(new CantBeChosenEffect());
+            gd.playerBattlefields.get(aiPlayer.getId()).add(new Permanent(unchoosable));
+            harness.addToBattlefield(aiPlayer, new GrizzlyBears());
+            Permanent target = harness.addToBattlefieldAndReturn(human, new GrizzlyBears());
+            harness.setHand(aiPlayer, List.of(new CloseEncounter()));
+
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+            harness.passBothPriorities();
+
+            assertThat(gd.playerBattlefields.get(human.getId())).doesNotContain(target);
+        }
+
+        @Test
+        @CardUsed({MonstrousEmergence.class, AirElemental.class, GrizzlyBears.class, HillGiant.class, Forest.class})
+        @DisplayName("Reveals the greatest-power creature for Monstrous Emergence rather than the first creature it controls")
+        void creatureOrRevealedCardChoiceTakesTheGreatestPower() {
+            giveAiPriority();
+            addUntappedLand(aiPlayer, Forest.class);
+            addUntappedLand(aiPlayer, Forest.class);
+            harness.addToBattlefield(aiPlayer, new GrizzlyBears());
+            Permanent target = harness.addToBattlefieldAndReturn(human, new HillGiant());
+            harness.setHand(aiPlayer, List.of(new MonstrousEmergence(), new AirElemental()));
+
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+            harness.passBothPriorities();
+
+            assertThat(gd.playerBattlefields.get(human.getId())).doesNotContain(target);
+        }
+
+        @Test
+        @CardUsed({CallerOfTheHunt.class, LlanowarElves.class, Forest.class})
+        @DisplayName("Chooses the creature type most of its creatures have for a choose-a-creature-type cost")
+        void creatureTypeCostChoosesTheMostCommonOwnType() {
+            giveAiPriority();
+            for (int i = 0; i < 3; i++) {
+                addUntappedLand(aiPlayer, Forest.class);
+            }
+            harness.addToBattlefield(aiPlayer, new LlanowarElves());
+            harness.addToBattlefield(aiPlayer, new LlanowarElves());
+            CallerOfTheHunt caller = new CallerOfTheHunt();
+            harness.setHand(aiPlayer, List.of(caller));
+
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getCard()).isSameAs(caller);
+                assertThat(entry.getBeholdChosenSubtype()).isEqualTo(CardSubtype.ELF);
+            });
+        }
+
+        @Test
+        @CardUsed({ChampionOfThePath.class, AirElemental.class, Mountain.class})
+        @DisplayName("Beholds and exiles an Elemental card from its hand before an Elemental it controls")
+        void beholdAndExileTakesAHandCardBeforeAPermanent() {
+            giveAiPriority();
+            giveAiMountains(4);
+            Permanent onBattlefield = harness.addToBattlefieldAndReturn(aiPlayer, new AirElemental());
+            AirElemental inHand = new AirElemental();
+            harness.setHand(aiPlayer, List.of(new ChampionOfThePath(), inHand));
+
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(gd.stack).singleElement()
+                    .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Champion of the Path"));
+            assertThat(gd.playerBattlefields.get(aiPlayer.getId())).contains(onBattlefield);
+            assertThat(gd.exiledCards).extracting(exiled -> exiled.card()).containsExactly(inHand);
         }
     }
 }

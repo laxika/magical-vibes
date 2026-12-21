@@ -4,13 +4,17 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.BeholdAndExileCost;
+import com.github.laxika.magicalvibes.model.CardSubtype;
+import com.github.laxika.magicalvibes.model.ExiledCardEntry;
+import com.github.laxika.magicalvibes.model.effect.ChooseCreatureOrRevealCreatureCardCost;
+import com.github.laxika.magicalvibes.model.effect.ChooseCreatureOrWarpedCardCost;
 import com.github.laxika.magicalvibes.model.effect.ForageCost;
 import com.github.laxika.magicalvibes.model.effect.ReturnPermanentToHandCost;
 import com.github.laxika.magicalvibes.model.effect.TapAnyNumberOfPermanentsCost;
@@ -34,8 +38,12 @@ import java.util.UUID;
  * <ul>
  *   <li>a cost that must be paid takes as few objects as its bounds allow, the least valuable first: permanents by
  *       mana value plus power and toughness (a token a little less), hand cards by
- *       {@link CostValuation#handCardValue}, graveyard cards by mana value; a plain behold reveals a hand card before
- *       it names a permanent, as revealing gives nothing up;</li>
+ *       {@link CostValuation#handCardValue}, graveyard cards by mana value; a behold takes a hand card before it names
+ *       a permanent, which stays on the battlefield (CR 701.4a);</li>
+ *   <li>a cost whose spell reads the power of the creature it chooses or reveals (Close Encounter, Monstrous
+ *       Emergence) takes the greatest power;</li>
+ *   <li>a creature type choice names the type most of its caster's creatures have
+ *       ({@link #chooseCreatureType});</li>
  *   <li>a cost its caster may decline is paid only when {@link CostValuation#worthPaying} says so: tapping or returning
  *       any number of permanents then takes all of them, teamwork the least valuable creatures that reach its power,
  *       evidence the cheapest cards that reach its total mana value (CR 701.59a);</li>
@@ -82,11 +90,33 @@ public final class AiCostPlanner {
         if (part.minimum() == 0 && scalesWithCount(cost)) {
             return part.objectIds().stream().limit(part.maximum()).toList();
         }
-        List<UUID> ranked = cost instanceof BeholdAndExileCost || part.action() != CostAction.BEHOLD
-                ? cheapestFirst(gameData, playerId, part)
-                : handCardsFirst(gameData, playerId, part);
+        List<UUID> ranked = readsChosenPower(cost) ? greatestPowerFirst(gameData, part)
+                : part.action() == CostAction.BEHOLD ? handCardsFirst(gameData, playerId, part)
+                : cheapestFirst(gameData, playerId, part);
         List<UUID> chosen = fewest(gameData, ranked, part);
         return chosen == null && optional ? List.of() : chosen;
+    }
+
+    /**
+     * The creature type {@code playerId} names for {@code part}, a creature type choice of their cast: of the types it
+     * offers, the one most of the creatures they control have, ties going to the type the engine offers first (that of
+     * the most creatures on the battlefield); {@code null} when it offers none.
+     */
+    public CardSubtype chooseCreatureType(GameData gameData, UUID playerId, CostCandidates part) {
+        List<Permanent> creatures = gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
+                .filter(permanent -> gameQueryService.isCreature(gameData, permanent)).toList();
+        CardSubtype best = null;
+        long bestCount = -1;
+        for (CardSubtype type : part.creatureTypes()) {
+            long count = creatures.stream().filter(creature -> gameQueryService
+                    .effectiveCreatureSubtypes(gameData, creature).contains(type)
+                    || gameQueryService.hasKeyword(gameData, creature, Keyword.CHANGELING)).count();
+            if (count > bestCount) {
+                best = type;
+                bestCount = count;
+            }
+        }
+        return best;
     }
 
     /**
@@ -205,10 +235,23 @@ public final class AiCostPlanner {
         return null;
     }
 
-    /** The cost record of {@code spell}'s additional cost keyed {@code key}, {@code null} when it has none. */
-    private Object costRecord(GameData gameData, UUID playerId, Card spell, CostKey key) {
+    /**
+     * The cost record of {@code spell}'s additional cost keyed {@code key}: that of its part, or for a choice no part
+     * lists ({@link com.github.laxika.magicalvibes.service.spell.CastCostQuestions#costChoices}) the casting cost at
+     * the key's position; {@code null} when it has none.
+     */
+    public Object costRecord(GameData gameData, UUID playerId, Card spell, CostKey key) {
         CastCosts.PayableCost part = payableCost(gameData, playerId, spell, key);
-        return part == null ? null : part.cost();
+        if (part != null) {
+            return part.cost();
+        }
+        return spell != null && key != null && key.group() == CostKey.Group.ADDITIONAL && !key.choosesAlternative()
+                && key.part() < spell.getCastingCosts().size() ? spell.getCastingCosts().get(key.part()) : null;
+    }
+
+    /** Whether {@code cost} chooses a creature or creature card whose power its spell reads. */
+    private static boolean readsChosenPower(Object cost) {
+        return cost instanceof ChooseCreatureOrRevealCreatureCardCost || cost instanceof ChooseCreatureOrWarpedCardCost;
     }
 
     private CastCosts.PayableCost payableCost(GameData gameData, UUID playerId, Card spell, CostKey key) {
@@ -299,7 +342,26 @@ public final class AiCostPlanner {
         return valued.stream().sorted(Comparator.comparingDouble(Valued::value)).map(Valued::id).toList();
     }
 
-    /** A plain behold's candidates: its hand cards, the least valuable first, then its permanents, likewise. */
+    /** Every candidate of {@code part}, the greatest power first: a permanent's as it is, a card's as printed. */
+    private List<UUID> greatestPowerFirst(GameData gameData, CostCandidates part) {
+        List<Valued> valued = new ArrayList<>();
+        part.permanents().forEach(id -> {
+            Permanent permanent = gameQueryService.findPermanentById(gameData, id);
+            valued.add(new Valued(id, permanent == null ? 0 : gameQueryService.getEffectivePower(gameData, permanent)));
+        });
+        part.cards().forEach(card -> valued.add(new Valued(card.getId(), printedPower(card))));
+        part.exiledCards().forEach(id -> {
+            ExiledCardEntry exiled = gameData.findExiledCard(id);
+            valued.add(new Valued(id, exiled == null ? 0 : printedPower(exiled.card())));
+        });
+        return valued.stream().sorted(Comparator.comparingDouble(Valued::value).reversed()).map(Valued::id).toList();
+    }
+
+    private static int printedPower(Card card) {
+        return card.getPower() == null ? 0 : card.getPower();
+    }
+
+    /** A behold's candidates: its hand cards, the least valuable first, then its permanents, likewise. */
     private List<UUID> handCardsFirst(GameData gameData, UUID playerId, CostCandidates part) {
         List<UUID> ranked = new ArrayList<>(part.cards().stream()
                 .sorted(Comparator.comparingDouble(card -> cardValue(gameData, playerId, card, part.cardZone())))
