@@ -53,6 +53,14 @@ public enum Epilogue {
     WITHOUT_RESUMING_PARKED,
 
     /**
+     * {@link InputCompletionService#completeDeathReplayOrSba}: when a death replacement was chosen for an effect or a
+     * choice answer stopped to ask about it (CR 616.1) and nothing more is asked first, completes that effect or
+     * answer again; otherwise {@link #SBA_MAY_THEN_AUTO_PASS}. Only for answers to a death or destruction replacement
+     * question.
+     */
+    DEATH_REPLAY_OR_SBA,
+
+    /**
      * Nothing: the continuation handed the answer to a pipeline that ends itself (a cast or activation made again
      * with the answer) or began the next prompt and ended it there.
      */

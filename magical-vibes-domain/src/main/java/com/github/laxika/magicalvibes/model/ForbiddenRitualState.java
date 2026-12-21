@@ -8,7 +8,7 @@ package com.github.laxika.magicalvibes.model;
  * {@code rerunCurrentEffectAfterInteraction}). The optional repeat is a separate
  * {@code PendingInteraction.ForbiddenRitualRepeatChoice}.
  */
-public class ForbiddenRitualState {
+public class ForbiddenRitualState implements ChosenModeHolder {
 
     /** Whether a flow is in progress (guards fresh initialization). */
     public boolean active;
@@ -35,5 +35,10 @@ public class ForbiddenRitualState {
         lifeLoss = 0;
         chosenMode = null;
         repeatAccepted = false;
+    }
+
+    @Override
+    public void recordChosenMode(String mode) {
+        chosenMode = mode;
     }
 }

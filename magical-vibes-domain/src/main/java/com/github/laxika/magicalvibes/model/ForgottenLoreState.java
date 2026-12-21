@@ -8,7 +8,7 @@ import java.util.UUID;
  * Progress state for Forgotten Lore-style effects' "target opponent chooses a card in your
  * graveyard; you may pay to repeat, excluding cards already chosen" loop.
  */
-public class ForgottenLoreState {
+public class ForgottenLoreState implements ChosenModeHolder {
 
     public boolean active;
     /** Cards the opponent has already chosen this resolution; they can't be chosen again. */
@@ -26,5 +26,10 @@ public class ForgottenLoreState {
         lastChosenCardId = null;
         pendingChosenCardId = null;
         chosenMode = null;
+    }
+
+    @Override
+    public void recordChosenMode(String mode) {
+        chosenMode = mode;
     }
 }

@@ -145,28 +145,22 @@ public class ChoiceHandlerService {
     @Autowired @Lazy
     private PermanentChoiceHandlerService permanentChoiceHandlerService;
     @Autowired @Lazy
-    private com.github.laxika.magicalvibes.service.StackResolutionService stackResolutionService;
-    @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.trigger.StackedModalTriggerService stackedModalTriggerService;
     @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.trigger.StackedDividedDamageTriggerService stackedDividedDamageTriggerService;
 
     private final LibraryRevealSupport libraryRevealSupport;
     private final org.springframework.beans.factory.ObjectProvider<com.github.laxika.magicalvibes.service.effect.normalfx.VentureIntoDungeonEffectHandler> ventureHandlerProvider;
-    private final org.springframework.beans.factory.ObjectProvider<com.github.laxika.magicalvibes.service.GameService> gameServiceProvider;
     private final org.springframework.beans.factory.ObjectProvider<com.github.laxika.magicalvibes.service.spell.CastSessionService> castSessionServiceProvider;
 
     private final GameQueryService gameQueryService;
     private final ResolutionCostPaymentService resolutionCostPaymentService;
     @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService permanentRemovalService;
-    @Autowired @Lazy
-    private com.github.laxika.magicalvibes.service.battlefield.DepartureService departureService;
     private final WarpWorldService warpWorldService;
     private final BattlefieldEntryService battlefieldEntryService;
     private final ExileAndReturnTransformedService exileAndReturnTransformedService;
     private final GameLogService gameLogService;
-    private final com.github.laxika.magicalvibes.service.DrawService drawService;
     private final com.github.laxika.magicalvibes.service.CardRevealService cardRevealService;
     private final PlayerInputService playerInputService;
     private final InputCompletionService inputCompletionService;
@@ -179,9 +173,6 @@ public class ChoiceHandlerService {
     private com.github.laxika.magicalvibes.service.combat.CombatDamageService combatDamageService;
     private final com.github.laxika.magicalvibes.service.state.StateBasedActionService stateBasedActionService;
     private final LegendRuleService legendRuleService;
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.battlefield.CreaturePositioningSupport creaturePositioningSupport;
     private final EffectResolutionService effectResolutionService;
     private final com.github.laxika.magicalvibes.service.graveyard.GraveyardService graveyardService;
     private final com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService etbTokenTargetService;
@@ -232,21 +223,10 @@ public class ChoiceHandlerService {
     private DestructionSupport destructionSupport;
 
     @Autowired @Lazy
-    private com.github.laxika.magicalvibes.service.effect.normalfx.PutCountersEffectHandler
-            counterPlacementHandler;
-
-    @Autowired @Lazy
     private AbilityActivationService abilityActivationService;
 
     @Autowired @Lazy
-    private com.github.laxika.magicalvibes.service.effect.normalfx.DrainTargetPlayersLandManaEffectHandler
-            landManaDrainHandler;
-
-    @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.spell.SpellCastingService spellCastingService;
-
-    @Autowired @Lazy
-    private com.github.laxika.magicalvibes.service.battlefield.MutationSupport mutationSupport;
 
     @Autowired @Lazy
     private ReplacementOrderService replacementOrderService;
@@ -304,41 +284,10 @@ public class ChoiceHandlerService {
                     && named.nonbasicLandOnly() ? "nonbasic land " : "";
             throw new IllegalArgumentException("Invalid " + qualifier + "card name: " + colorName);
         }
-        if (colorChoice.context() instanceof ChoiceContext.LandManaDrainAbilityChoice choice) {
-            int optionIndex = colorChoice.keys().indexOf(colorName);
-            if (optionIndex < 0) throw new IllegalArgumentException("Invalid mana ability");
-            gameData.interaction.clearAwaitingInput();
-            landManaDrainHandler.activateLandAbility(gameData, choice.entry(), choice.playerId(), choice.landId(),
-                    choice.abilityIndices().get(optionIndex), choice.remainingLandIds(), choice.delayedColorless());
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
         if (colorChoice.context() instanceof ChoiceContext.CastCounterTypeChoice choice) {
             if (!colorChoice.keys().contains(colorName)) throw new IllegalArgumentException("Invalid counter type");
             gameData.interaction.clearAwaitingInput();
             spellCastingService.completeCastCounterTypeChoice(gameData, choice, colorName);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.CreaturePreventionLifeGainChoice choice) {
-            if (!colorChoice.keys().contains(colorName)) {
-                throw new IllegalArgumentException("Invalid prevention effect");
-            }
-            gameData.interaction.clearAwaitingInput();
-            lifeSupport.applyGainLife(gameData, UUID.fromString(colorName), choice.preventedDamage(),
-                    "prevented damage");
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.MutateOrderChoice choice) {
-            if (!colorChoice.keys().contains(colorName)) {
-                throw new IllegalArgumentException("Invalid mutate placement");
-            }
-            if (!mutationSupport.canMerge(gameData, choice.entry())) {
-                throw new IllegalStateException("The creature being mutated is no longer on the battlefield");
-            }
-            gameData.interaction.clearAwaitingInput();
-            mutationSupport.merge(gameData, choice.entry(), "TOP".equals(colorName));
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.ActivatedAbilityForageCostChoice) {
@@ -346,15 +295,6 @@ public class ChoiceHandlerService {
                 throw new IllegalArgumentException("Invalid forage payment choice");
             }
             abilityActivationService.handleForageCostChosen(gameData, player, "Sacrifice a Food".equals(colorName));
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.ResolvingSpellReplacementChoice choice) {
-            if (!colorChoice.keys().contains(colorName)) {
-                throw new IllegalArgumentException("Invalid resolving spell replacement choice");
-            }
-            gameData.interaction.clearAwaitingInput();
-            stackResolutionService.resolveResolvingSpellReplacementChoice(gameData, choice, colorName);
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.HeldCardsZoneChoice choice) {
@@ -424,33 +364,6 @@ public class ChoiceHandlerService {
             } else {
                 inputCompletionService.publishStateAfterInput(gameData);
             }
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.DeathExileReplacementChoice choice) {
-            if (!colorChoice.keys().contains(colorName)) {
-                throw new IllegalArgumentException("Invalid replacement effect");
-            }
-            gameData.interaction.clearAwaitingInput();
-            if (choice.inDepartureBatch()) {
-                departureService.recordReplacementAnswer(gameData, choice.permanentId(), choice.options(), colorName);
-            } else {
-                permanentRemovalService.resolveDeathExileReplacementChoice(gameData, choice, colorName);
-            }
-            if (gameData.pendingDeathReplacementChoiceReplay != null
-                    && !permanentRemovalService.awaitsDeathReplacementChoiceBeforeRerun(gameData)) {
-                permanentChoiceHandlerService.completeChoiceAgainAfterDeathReplacements(gameData);
-                return;
-            }
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.CounterReplacementOrder order) {
-            if (!colorChoice.keys().contains(colorName)) {
-                throw new IllegalArgumentException("Invalid counter replacement effect");
-            }
-            gameData.interaction.clearAwaitingInput();
-            counterPlacementHandler.resolveReplacementOrder(gameData, order, colorName);
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
             return;
         }
 
@@ -535,19 +448,6 @@ public class ChoiceHandlerService {
             return;
         }
 
-        if (colorChoice.context() instanceof ChoiceContext.DrawReplacementSourceChoice choice) {
-            UUID sourceId = choice.sourcePermanentIds().get(colorName);
-            if (sourceId == null || !colorChoice.keys().contains(colorName)) {
-                throw new IllegalArgumentException("Invalid choice: " + colorName);
-            }
-            if (!drawService.canResolveChosenDrawReplacementSource(gameData, choice.playerId(), sourceId)) {
-                throw new IllegalStateException("That draw replacement is no longer available");
-            }
-            gameData.interaction.clearAwaitingInput();
-            drawService.resolveChosenDrawReplacementSource(gameData, choice.playerId(), sourceId);
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
 
         if (colorChoice.context() instanceof ChoiceContext.VentureChoice choice) {
             ventureHandlerProvider.getObject().completeChoice(gameData, choice, colorName);
@@ -555,78 +455,13 @@ public class ChoiceHandlerService {
             return;
         }
 
-        if (colorChoice.context() instanceof ChoiceContext.TurnFaceUpCostChoice choice) {
-            if (!colorChoice.keys().contains(colorName)) {
-                throw new IllegalArgumentException("Invalid face-up payment method");
-            }
-            if (!canTurnFaceUp(gameData, player.getId(), choice.permanentId())) {
-                throw new IllegalStateException("Permanent is no longer controlled by the player");
-            }
-            gameData.interaction.clearAwaitingInput();
-            gameServiceProvider.getObject().completeTurnFaceUpCostChoice(
-                    gameData, player, choice.permanentId(), colorName.equals("Morph cost"));
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
 
-        if (colorChoice.context() instanceof ChoiceContext.RegenerationShieldChoice choice) {
-            if (!choice.shields().containsKey(colorName)) {
-                throw new IllegalArgumentException("Invalid regeneration shield");
-            }
-            gameData.interaction.clearAwaitingInput();
-            departureService.recordDestructionAnswer(gameData, choice.permanentId(), choice.shields().get(colorName));
-            if (gameData.pendingDeathReplacementChoiceReplay != null
-                    && !permanentRemovalService.awaitsDeathReplacementChoiceBeforeRerun(gameData)) {
-                permanentChoiceHandlerService.completeChoiceAgainAfterDeathReplacements(gameData);
-                return;
-            }
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
 
         if (colorChoice.context() instanceof ChoiceContext.TriggeredModalChoice
                 && !colorChoice.keys().contains(colorName)) {
             throw new IllegalArgumentException("Invalid mode: " + colorName);
         }
 
-        if (colorChoice.context() instanceof ChoiceContext.TappedEntryStateChoice ctx) {
-            if (!colorChoice.keys().contains(colorName)) {
-                throw new IllegalArgumentException("Invalid tapped entry state");
-            }
-            gameData.interaction.clearAwaitingInput();
-            var request = ctx.request();
-            request.permanent().setChosenTappedEntryState("Tapped".equals(colorName));
-            libraryChoiceHandlerService.completeTappedEntryStateChoice(gameData, request);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.EntryCounterReplacementOrder order) {
-            if (!colorChoice.keys().contains(colorName)) {
-                throw new IllegalArgumentException("Invalid counter replacement effect");
-            }
-            gameData.interaction.clearAwaitingInput();
-            libraryChoiceHandlerService.completeEntryCounterReplacementOrder(gameData, order, colorName);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.EnterAsCopyOrderChoice ctx) {
-            int index = colorChoice.keys().indexOf(colorName);
-            if (index < 0) {
-                throw new IllegalArgumentException("Invalid enter-as-a-copy effect");
-            }
-            gameData.interaction.clearAwaitingInput();
-            var request = ctx.request();
-            request.permanent().setChosenEnterAsCopySourceId(ctx.sourceIds().get(index));
-            libraryChoiceHandlerService.completeTappedEntryStateChoice(gameData, request);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.CreaturePositionChoice ctx) {
-            var request = creaturePositioningSupport.completeChoice(gameData, ctx, colorName);
-            if (request != null) {
-                libraryChoiceHandlerService.completeTappedEntryStateChoice(gameData, request);
-            } else if (!gameData.interaction.isAwaitingInput()) {
-                inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
-            }
-            return;
-        }
         if (colorChoice.context() instanceof ChoiceContext.UnlockRoomDoorChoice ctx) {
             unlockControlledRoomDoorEffectHandler.completeChoice(gameData, colorName, ctx);
             return;
@@ -638,15 +473,6 @@ public class ChoiceHandlerService {
             } else {
                 inputCompletionService.publishStateAfterInput(gameData);
             }
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.CappedCounterAmountChoice) {
-            if (!colorChoice.keys().contains(colorName)) {
-                throw new IllegalArgumentException("Invalid counter amount: " + colorName);
-            }
-            gameData.chosenXValue = Integer.parseInt(colorName);
-            gameData.interaction.clearAwaitingInput();
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
             return;
         }
 
@@ -1149,30 +975,6 @@ public class ChoiceHandlerService {
                     new GameData.ListChoiceReplay(colorChoice, colorName));
             return;
         }
-        if (colorChoice.context() instanceof ChoiceContext.TormentPenaltyChoice ctx) {
-            handleTormentPenaltyChoice(gameData, player, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.ForbiddenRitualPenaltyChoice ctx) {
-            handleForbiddenRitualPenaltyChoice(gameData, player, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.EachPlayerSacrificeOrDiscardChoice ctx) {
-            handleEachPlayerSacrificeOrDiscardChoice(gameData, player, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.VillainousChoice ctx) {
-            handleVillainousChoice(gameData, player, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.WintersChillPaymentChoice ctx) {
-            handleWintersChillPaymentChoice(gameData, player, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.ForgottenLorePaymentChoice ctx) {
-            handleForgottenLorePaymentChoice(gameData, player, colorName, ctx);
-            return;
-        }
         if (!colorChoice.keys().contains(colorName)) {
             throw new IllegalArgumentException("Invalid color choice: " + colorName);
         }
@@ -1223,18 +1025,6 @@ public class ChoiceHandlerService {
         stateBasedActionService.performStateBasedActions(gameData);
 
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    /**
-     * Whether {@code playerId} can still turn the face-down permanent {@code permanentId} face up: they control it, it is
-     * still face down and nothing stops it turning face up. Checked before a face-up payment choice is cleared, so an
-     * answer the board has overtaken leaves the choice awaited.
-     */
-    private boolean canTurnFaceUp(GameData gameData, UUID playerId, UUID permanentId) {
-        List<Permanent> battlefield = gameData.playerBattlefields.get(playerId);
-        Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
-        return battlefield != null && permanent != null && battlefield.contains(permanent) && permanent.isFaceDown()
-                && !gameQueryService.isTurnFaceUpPrevented(gameData, permanent);
     }
 
     /**
@@ -3889,142 +3679,6 @@ public class ChoiceHandlerService {
 
         becomeColorsEffectHandler.apply(gameData, ctx.targetIds(), ctx.sourceCardName(),
                 player.getId(), new LinkedHashSet<>(chosen), ctx.duration());
-
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    /**
-     * Torment of Hailfire: the affected opponent picked one of the pruned penalty options. Record the
-     * choice on {@link GameData#torment} and resume the paused spell, which re-runs
-     * {@code TormentOfHailfireEffectHandler} to apply the choice (a sacrifice/discard sub-choice, or
-     * an inline life loss) and advance to the next opponent.
-     */
-    private void handleTormentPenaltyChoice(GameData gameData, Player player, String chosen,
-            ChoiceContext.TormentPenaltyChoice ctx) {
-        PendingInteraction.ColorChoice active =
-                gameData.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
-        if (active == null || !active.keys().contains(chosen)) {
-            throw new IllegalArgumentException("Invalid Torment of Hailfire choice: " + chosen);
-        }
-
-        gameData.interaction.clearAwaitingInput();
-        gameData.torment.chosenMode = chosen;
-
-        gameLogService.append(gameData, GameLog.text(
-                player.getUsername() + " chooses \"" + chosen + "\" for " + ctx.sourceCardName() + "."));
-        log.info("Game {} - {} chooses {} for {}", gameData.id, player.getUsername(), chosen, ctx.sourceCardName());
-
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    /**
-     * Forbidden Ritual: the targeted opponent picked one of the pruned penalty options. Record the
-     * choice on {@link GameData#forbiddenRitual} and resume the paused spell, which re-runs
-     * {@code ForbiddenRitualEffectHandler} to apply the choice.
-     */
-    private void handleForbiddenRitualPenaltyChoice(GameData gameData, Player player, String chosen,
-            ChoiceContext.ForbiddenRitualPenaltyChoice ctx) {
-        PendingInteraction.ColorChoice active =
-                gameData.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
-        if (active == null || !active.keys().contains(chosen)) {
-            throw new IllegalArgumentException("Invalid Forbidden Ritual choice: " + chosen);
-        }
-
-        gameData.interaction.clearAwaitingInput();
-        gameData.forbiddenRitual.chosenMode = chosen;
-
-        gameLogService.append(gameData, GameLog.text(
-                player.getUsername() + " chooses \"" + chosen + "\" for " + ctx.sourceCardName() + "."));
-        log.info("Game {} - {} chooses {} for {}", gameData.id, player.getUsername(), chosen, ctx.sourceCardName());
-
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    /** Records an each-player discard-or-sacrifice choice and resumes its parked effect. */
-    private void handleEachPlayerSacrificeOrDiscardChoice(GameData gameData, Player player,
-            String chosen, ChoiceContext.EachPlayerSacrificeOrDiscardChoice ctx) {
-        PendingInteraction.ColorChoice active =
-                gameData.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
-        if (active == null || !active.keys().contains(chosen)) {
-            throw new IllegalArgumentException("Invalid discard-or-sacrifice choice: " + chosen);
-        }
-
-        gameData.interaction.clearAwaitingInput();
-        gameData.eumidianWastewaker.chosenMode = chosen;
-
-        gameLogService.append(gameData, GameLog.text(
-                player.getUsername() + " chooses \"" + chosen + "\" for " + ctx.sourceCardName() + "."));
-        log.info("Game {} - {} chooses {} for {}", gameData.id, player.getUsername(), chosen,
-                ctx.sourceCardName());
-
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    /** Records Dr. Eggman's villainous choice and resumes its parked resolution. */
-    private void handleVillainousChoice(GameData gameData, Player player, String chosen,
-            ChoiceContext.VillainousChoice ctx) {
-        PendingInteraction.ColorChoice active =
-                gameData.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
-        if (active == null || !active.keys().contains(chosen)) {
-            throw new IllegalArgumentException("Invalid villainous choice: " + chosen);
-        }
-
-        gameData.interaction.clearAwaitingInput();
-        gameData.villainousChoice.chosenMode = chosen;
-
-        gameLogService.append(gameData, GameLog.text(
-                player.getUsername() + " chooses \"" + chosen + "\" for " + ctx.sourceCardName() + "."));
-        log.info("Game {} - {} chooses {} for {}", gameData.id, player.getUsername(), chosen,
-                ctx.sourceCardName());
-
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    /**
-     * Winter's Chill: the creature's controller picked pay {2}, pay {1}, or pay nothing. Record the
-     * choice on {@link GameData#wintersChill} and resume so {@code WintersChillEffectHandler} applies
-     * it and advances to the next target.
-     */
-    private void handleWintersChillPaymentChoice(GameData gameData, Player player, String chosen,
-            ChoiceContext.WintersChillPaymentChoice ctx) {
-        PendingInteraction.ColorChoice active =
-                gameData.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
-        if (active == null || !active.keys().contains(chosen)) {
-            throw new IllegalArgumentException("Invalid Winter's Chill choice: " + chosen);
-        }
-
-        gameData.interaction.clearAwaitingInput();
-        gameData.wintersChill.chosenMode = chosen;
-
-        gameLogService.append(gameData, GameLog.text(
-                player.getUsername() + " chooses \"" + chosen + "\" for " + ctx.sourceCardName() + "."));
-        log.info("Game {} - {} chooses {} for Winter's Chill target {}",
-                gameData.id, player.getUsername(), chosen, ctx.targetPermanentId());
-
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    /**
-     * Forgotten Lore or Shrouded Lore: the controller chose whether to pay and repeat the process. Record the
-     * choice on {@link GameData#forgottenLore} and resume so {@code ForgottenLoreEffectHandler}
-     * either charges the mana and prompts the opponent again, or ends the loop.
-     */
-    private void handleForgottenLorePaymentChoice(GameData gameData, Player player, String chosen,
-            ChoiceContext.ForgottenLorePaymentChoice ctx) {
-        PendingInteraction.ColorChoice active =
-                gameData.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
-        if (active == null || !active.keys().contains(chosen)
-                || (!ChoiceContext.ForgottenLorePaymentChoice.payOption(ctx.repeatManaCost()).equals(chosen)
-                && !ChoiceContext.ForgottenLorePaymentChoice.DECLINE.equals(chosen))) {
-            throw new IllegalArgumentException("Invalid Forgotten Lore choice: " + chosen);
-        }
-
-        gameData.interaction.clearAwaitingInput();
-        gameData.forgottenLore.chosenMode = chosen;
-
-        gameLogService.append(gameData, GameLog.text(
-                player.getUsername() + " chooses \"" + chosen + "\" for " + ctx.sourceCardName() + "."));
-        log.info("Game {} - {} chooses {} for {}", gameData.id, player.getUsername(), chosen, ctx.sourceCardName());
 
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }

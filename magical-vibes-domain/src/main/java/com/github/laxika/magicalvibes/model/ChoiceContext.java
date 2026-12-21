@@ -2207,7 +2207,7 @@ public sealed interface ChoiceContext {
      * permanent", "discard a card", or "lose N life" for one iteration of the effect. The offered
      * options are pruned to what the player can actually do (life is always offered); the "lose life"
      * label is dynamic ({@code "Lose N life"}), so a chosen value that is neither {@link #SACRIFICE}
-     * nor {@link #DISCARD} means the life-loss outcome. Answered via {@code handleListChoice}.
+     * nor {@link #DISCARD} means the life-loss outcome. Answered by {@code ChosenModeContinuation}.
      */
     record TormentPenaltyChoice(UUID affectedPlayerId, String sourceCardName) implements ChoiceContext {
 
@@ -2228,8 +2228,8 @@ public sealed interface ChoiceContext {
      * card", or "lose N life" for one cycle. Offered options are pruned to what the player can do
      * (life is always offered); lands are legal sacrifices (unlike {@link TormentPenaltyChoice}).
      * The "lose life" label is dynamic ({@code "Lose N life"}), so a chosen value that is neither
-     * {@link #SACRIFICE} nor {@link #DISCARD} means the life-loss outcome. Answered via
-     * {@code handleListChoice}.
+     * {@link #SACRIFICE} nor {@link #DISCARD} means the life-loss outcome. Answered by
+     * {@code ChosenModeContinuation}.
      */
     record ForbiddenRitualPenaltyChoice(UUID affectedPlayerId, String sourceCardName) implements ChoiceContext {
 
@@ -2260,8 +2260,8 @@ public sealed interface ChoiceContext {
     /**
      * Winter's Chill: the controller of {@code targetPermanentId} chooses pay {2}, pay {1}, or pay
      * nothing for that attacking creature. Offered options are pruned to what the player can
-     * afford from their mana pool; "Pay nothing" is always offered. Answered via
-     * {@code handleListChoice}.
+     * afford from their mana pool; "Pay nothing" is always offered. Answered by
+     * {@code ChosenModeContinuation}.
      */
     record WintersChillPaymentChoice(UUID affectedPlayerId, UUID targetPermanentId, String sourceCardName)
             implements ChoiceContext {
@@ -2275,7 +2275,7 @@ public sealed interface ChoiceContext {
      * Forgotten Lore and Shrouded Lore: after the targeted opponent has chosen a card in the
      * controller's graveyard, the controller chooses whether to pay the configured mana cost and
      * repeat the process. Only offered when the controller can afford it and at least one unchosen
-     * card remains. Answered via {@code handleListChoice}.
+     * card remains. Answered by {@code ChosenModeContinuation}.
      */
     record ForgottenLorePaymentChoice(UUID affectedPlayerId, String sourceCardName, String repeatManaCost)
             implements ChoiceContext {

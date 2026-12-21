@@ -609,6 +609,7 @@ class InputCompletionServiceTest {
         lenient().doNothing().when(ending).sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
         lenient().doNothing().when(ending).publishStateAfterInput(gameData);
         lenient().doNothing().when(ending).sbaThenAutoPassWithoutResumingParkedResolution(gameData);
+        lenient().doNothing().when(ending).completeDeathReplayOrSba(gameData);
 
         ending.end(gameData, epilogue);
 
@@ -622,10 +623,46 @@ class InputCompletionServiceTest {
                     verify(ending).sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
             case PUBLISH_STATE -> verify(ending).publishStateAfterInput(gameData);
             case WITHOUT_RESUMING_PARKED -> verify(ending).sbaThenAutoPassWithoutResumingParkedResolution(gameData);
+            case DEATH_REPLAY_OR_SBA -> verify(ending).completeDeathReplayOrSba(gameData);
             case NONE -> {
             }
         }
         verifyNoMoreInteractions(ending);
+    }
+
+    @Test
+    @DisplayName("A death replacement answer completes the stopped choice again when nothing else is asked first")
+    void deathReplayOrSbaReplaysTheStoppedChoice() {
+        var removal = mock(com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService.class);
+        var permanentChoices = mock(PermanentChoiceHandlerService.class);
+        ReflectionTestUtils.setField(service, "permanentRemovalService", removal);
+        ReflectionTestUtils.setField(service, "permanentChoiceHandlerService", permanentChoices);
+        InputCompletionService ending = spy(service);
+        gameData.pendingDeathReplacementChoiceReplay = new GameData.MayPaymentReplay(null, null);
+
+        ending.completeDeathReplayOrSba(gameData);
+
+        verify(permanentChoices).completeChoiceAgainAfterDeathReplacements(gameData);
+        verify(ending, never()).sbaProcessMayAbilitiesThenAutoPass(gameData);
+    }
+
+    @Test
+    @DisplayName("A death replacement answer checks state-based actions when no replay is due or another question comes first")
+    void deathReplayOrSbaFallsBackToStateBasedActions() {
+        var removal = mock(com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService.class);
+        var permanentChoices = mock(PermanentChoiceHandlerService.class);
+        ReflectionTestUtils.setField(service, "permanentRemovalService", removal);
+        ReflectionTestUtils.setField(service, "permanentChoiceHandlerService", permanentChoices);
+        InputCompletionService ending = spy(service);
+        doNothing().when(ending).sbaProcessMayAbilitiesThenAutoPass(gameData);
+
+        ending.completeDeathReplayOrSba(gameData);
+        gameData.pendingDeathReplacementChoiceReplay = new GameData.MayPaymentReplay(null, null);
+        org.mockito.Mockito.when(removal.awaitsDeathReplacementChoiceBeforeRerun(gameData)).thenReturn(true);
+        ending.completeDeathReplayOrSba(gameData);
+
+        verify(ending, org.mockito.Mockito.times(2)).sbaProcessMayAbilitiesThenAutoPass(gameData);
+        verifyNoInteractions(permanentChoices);
     }
 
     private void mutate(Runnable operation) {

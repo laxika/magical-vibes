@@ -37,7 +37,7 @@ import org.springframework.stereotype.Component;
  * <p>Both halves pause resolution: the graveyard pick completes in
  * {@code GraveyardChoiceHandlerService.handleGraveyardCardChosen} (via
  * {@code graveyardTargetOperation.resolutionTimeForgottenLoreResume}, which only records the card),
- * the payment pick in {@code ChoiceHandlerService.handleForgottenLorePaymentChoice}. Both resume
+ * the payment pick in {@code ChosenModeContinuation}. Both resume
  * this same effect through {@link GameData#rerunCurrentEffectAfterInteraction}.
  */
 @Component

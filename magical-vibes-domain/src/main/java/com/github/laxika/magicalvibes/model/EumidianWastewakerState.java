@@ -11,7 +11,7 @@ import java.util.UUID;
  * sacrificed (the discards wait in {@link GameData#deferredDiscardSelections}), and, once everything is done
  * together, the cards of the sacrificed permanents and the land cards counted so far.
  */
-public class EumidianWastewakerState {
+public class EumidianWastewakerState implements ChosenModeHolder {
 
     public boolean active;
     public UUID currentPlayerId;
@@ -34,5 +34,10 @@ public class EumidianWastewakerState {
         sacrificing = false;
         sacrificedCardIds.clear();
         landCardsPutIntoGraveyard = 0;
+    }
+
+    @Override
+    public void recordChosenMode(String mode) {
+        chosenMode = mode;
     }
 }

@@ -70,15 +70,26 @@ public class CreaturePositioningSupport {
         }
     }
 
+    /**
+     * Refuses {@code answer} to {@code choice} unless it is one of the offered positions and the creature to
+     * position is still there (held in its entry, or on the battlefield). Changes nothing.
+     */
+    public void validateChoice(GameData gameData, ChoiceContext.CreaturePositionChoice choice, String answer) {
+        if (choice.options().indexOf(answer) < 0) throw new IllegalArgumentException("Invalid creature position");
+        if (positionedPermanent(gameData, choice) == null) {
+            throw new IllegalStateException("The creature is no longer on the battlefield");
+        }
+    }
+
+    /**
+     * Records the position {@code answer} picks, an answer {@link #validateChoice} accepted, after the prompt was
+     * cleared. A creature already on the battlefield moves there now and the next creature waiting for a position is
+     * asked; an entering creature's held entry is returned for its caller to go on with ({@code null} otherwise).
+     */
     public BattlefieldEntryRequest completeChoice(GameData gameData, ChoiceContext.CreaturePositionChoice choice,
                                                   String answer) {
-        int position = choice.options().indexOf(answer);
-        if (position < 0) throw new IllegalArgumentException("Invalid creature position");
-        Permanent permanent = choice.request() == null
-                ? gameQueryService.findPermanentById(gameData, choice.permanentId()) : choice.request().permanent();
-        if (permanent == null) throw new IllegalStateException("The creature is no longer on the battlefield");
-        gameData.interaction.clearAwaitingInput();
-        permanent.setChosenCreaturePosition(position);
+        Permanent permanent = positionedPermanent(gameData, choice);
+        permanent.setChosenCreaturePosition(choice.options().indexOf(answer));
         permanent.setCreaturePositionPending(false);
         if (choice.request() == null) {
             UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
@@ -86,6 +97,11 @@ public class CreaturePositioningSupport {
             beginNextControlChoice(gameData);
         }
         return choice.request();
+    }
+
+    private Permanent positionedPermanent(GameData gameData, ChoiceContext.CreaturePositionChoice choice) {
+        return choice.request() == null
+                ? gameQueryService.findPermanentById(gameData, choice.permanentId()) : choice.request().permanent();
     }
 
     public void applyChosenPosition(GameData gameData, UUID controllerId, Permanent permanent) {

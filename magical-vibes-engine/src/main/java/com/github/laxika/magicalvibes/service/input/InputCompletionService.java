@@ -94,6 +94,12 @@ public class InputCompletionService {
     private com.github.laxika.magicalvibes.service.PermanentAuctionService permanentAuctionService;
     @Autowired
     @Lazy
+    private com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService permanentRemovalService;
+    @Autowired
+    @Lazy
+    private PermanentChoiceHandlerService permanentChoiceHandlerService;
+    @Autowired
+    @Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.CopySupport copySupport;
     @Autowired
     @Lazy
@@ -111,9 +117,24 @@ public class InputCompletionService {
             case SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES -> sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
             case PUBLISH_STATE -> publishStateAfterInput(gameData);
             case WITHOUT_RESUMING_PARKED -> sbaThenAutoPassWithoutResumingParkedResolution(gameData);
+            case DEATH_REPLAY_OR_SBA -> completeDeathReplayOrSba(gameData);
             case NONE -> {
             }
         }
+    }
+
+    /**
+     * Ends an answer to a death or destruction replacement question: when an effect or a choice answer stopped to ask
+     * it (CR 616.1) and no other such question is asked before it goes on, completes that effect or answer again;
+     * otherwise {@link #sbaProcessMayAbilitiesThenAutoPass}.
+     */
+    public void completeDeathReplayOrSba(GameData gameData) {
+        if (gameData.pendingDeathReplacementChoiceReplay != null
+                && !permanentRemovalService.awaitsDeathReplacementChoiceBeforeRerun(gameData)) {
+            permanentChoiceHandlerService.completeChoiceAgainAfterDeathReplacements(gameData);
+            return;
+        }
+        sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 
     /**

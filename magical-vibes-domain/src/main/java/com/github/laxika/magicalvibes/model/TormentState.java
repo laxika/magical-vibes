@@ -14,7 +14,7 @@ import java.util.UUID;
  * a time by {@code TormentOfHailfireEffectHandler}, which re-runs on each penalty choice and on each
  * discard/sacrifice sub-choice completion (via {@code rerunCurrentEffectAfterInteraction}).
  */
-public class TormentState {
+public class TormentState implements ChosenModeHolder {
 
     /** Whether a flow is in progress (guards fresh initialization). */
     public boolean active;
@@ -54,5 +54,10 @@ public class TormentState {
         remaining.clear();
         currentOpponentId = null;
         chosenMode = null;
+    }
+
+    @Override
+    public void recordChosenMode(String mode) {
+        chosenMode = mode;
     }
 }

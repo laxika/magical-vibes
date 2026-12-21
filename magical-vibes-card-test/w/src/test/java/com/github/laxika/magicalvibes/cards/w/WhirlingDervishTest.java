@@ -208,6 +208,9 @@ class WhirlingDervishTest extends BaseCardTest {
     void protectionFromBlackPreventsTargeting() {
         Permanent dervish = addDervish(player1);
 
+        harness.forceActivePlayer(player2);
+        harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+        harness.clearPriorityPassed();
         harness.setHand(player2, List.of(new DemonicTorment()));
         harness.addMana(player2, ManaColor.COLORLESS, 2);
         harness.addMana(player2, ManaColor.BLACK, 1);

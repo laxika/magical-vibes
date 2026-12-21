@@ -1,7 +1,7 @@
 package com.github.laxika.magicalvibes.model;
 
 /** Progress state for a sequential villainous choice. */
-public class VillainousChoiceState {
+public class VillainousChoiceState implements ChosenModeHolder {
 
     public boolean active;
     /** Number of additional repetitions still owed by a villainous-choice replacement. */
@@ -18,5 +18,10 @@ public class VillainousChoiceState {
         waitingForDiscard = false;
         waitingForControllerMay = false;
         waitingForCardChoice = false;
+    }
+
+    @Override
+    public void recordChosenMode(String mode) {
+        chosenMode = mode;
     }
 }
