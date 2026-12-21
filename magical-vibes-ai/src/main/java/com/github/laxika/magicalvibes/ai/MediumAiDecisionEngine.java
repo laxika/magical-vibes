@@ -29,6 +29,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -111,6 +112,8 @@ public class MediumAiDecisionEngine extends AiDecisionEngine {
 
         ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
 
+        Set<UUID> legalCastIds = legalHandCastIds(gameData, virtualPool);
+
         // Evaluate all castable spells using SpellEvaluator
         record CastCandidate(int index, double value) {}
         List<CastCandidate> candidates = new ArrayList<>();
@@ -121,7 +124,7 @@ public class MediumAiDecisionEngine extends AiDecisionEngine {
             if (card.hasType(CardType.INSTANT)) continue;
             if (gameData.baseManaCostOf(card) == null) continue;
 
-            if (!isSpellCastable(gameData, card, virtualPool)) {
+            if (!isSpellCastable(gameData, card, virtualPool, legalCastIds)) {
                 continue;
             }
 
@@ -160,6 +163,8 @@ public class MediumAiDecisionEngine extends AiDecisionEngine {
         if (hand == null) return false;
 
         ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
+
+        Set<UUID> legalCastIds = legalHandCastIds(gameData, virtualPool);
         boolean isOpponentsTurn = !aiPlayer.getId().equals(gameData.activePlayerId);
         TurnStep step = gameData.currentStep;
 
@@ -171,7 +176,7 @@ public class MediumAiDecisionEngine extends AiDecisionEngine {
             if (!card.hasType(CardType.INSTANT)) continue;
             if (gameData.baseManaCostOf(card) == null) continue;
             if (EffectResolution.needsSpellTarget(card)) continue; // Can't target spells on stack
-            if (!isSpellCastable(gameData, card, virtualPool)) continue;
+            if (!isSpellCastable(gameData, card, virtualPool, legalCastIds)) continue;
 
             InstantCategory category = InstantCategoryClassifier.classify(card);
             if (!isGoodTiming(category, step, isOpponentsTurn)) continue;

@@ -12,6 +12,7 @@ import com.github.laxika.magicalvibes.ai.simulation.MCTSEngine;
 import com.github.laxika.magicalvibes.ai.simulation.SimulationAction;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.ai.cost.CostValuation;
+import com.github.laxika.magicalvibes.service.cast.CastOption;
 import com.github.laxika.magicalvibes.service.spell.CostCandidates;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
@@ -193,38 +194,20 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
     // ===== Smart Land Selection =====
 
     /**
-     * When multiple lands are in hand, picks the land that maximizes the total
-     * value of castable spells this turn. Ties are broken by color coverage —
-     * how many colored mana requirements in hand the land helps satisfy.
+     * When the engine lets the AI play more than one land in hand ({@link #legalLandPlays}), picks the land that
+     * maximizes the total value of castable spells this turn. Ties are broken by color coverage — how many colored
+     * mana requirements in hand the land helps satisfy.
      */
     @Override
     protected boolean tryPlayLand(GameData gameData) {
-        int landsPlayed = gameData.landDropsUsedThisTurn(aiPlayer.getId());
-        if (landsPlayed >= gameQueryService.getMaxLandsThisTurn(gameData, aiPlayer.getId())) {
+        List<CastOption> landPlays = legalLandPlays(gameData);
+        if (landPlays.isEmpty()) {
             return false;
         }
-
+        if (landPlays.size() == 1) {
+            return playLand(gameData, landPlays.getFirst());
+        }
         List<Card> hand = gameData.playerHands.get(aiPlayer.getId());
-        if (hand == null) {
-            return false;
-        }
-
-        // Collect all land indices in hand
-        List<Integer> landIndices = new ArrayList<>();
-        for (int i = 0; i < hand.size(); i++) {
-            if (hand.get(i).hasType(CardType.LAND)) {
-                landIndices.add(i);
-            }
-        }
-
-        if (landIndices.isEmpty()) {
-            return false;
-        }
-
-        // If only one land, play it directly
-        if (landIndices.size() == 1) {
-            return super.tryPlayLand(gameData);
-        }
 
         // Multiple lands: evaluate which one enables the most valuable spells
         VirtualManaPool basePool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
@@ -237,12 +220,12 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             }
         }
 
-        int bestLandIndex = landIndices.getFirst();
+        CastOption bestLandPlay = landPlays.getFirst();
         double bestSpellValue = -1;
         int bestColorCoverage = -1;
 
-        for (int landIdx : landIndices) {
-            Card landCard = hand.get(landIdx);
+        for (CastOption landPlay : landPlays) {
+            Card landCard = hand.get(landPlay.index());
 
             // Build hypothetical pool with this land's mana added
             VirtualManaPool hypotheticalPool = new VirtualManaPool(basePool);
@@ -263,24 +246,14 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
                     || (spellValue == bestSpellValue && colorCoverage > bestColorCoverage)) {
                 bestSpellValue = spellValue;
                 bestColorCoverage = colorCoverage;
-                bestLandIndex = landIdx;
+                bestLandPlay = landPlay;
             }
         }
 
-        Card landCard = hand.get(bestLandIndex);
-        log.info("AI (Hard): Playing land {} (best of {} options, spell value={}, coverage={}) in game {}",
-                landCard.getName(), landIndices.size(),
+        log.info("AI (Hard): Picked land {} (best of {} options, spell value={}, coverage={}) in game {}",
+                hand.get(bestLandPlay.index()).getName(), landPlays.size(),
                 String.format("%.1f", bestSpellValue), bestColorCoverage, gameId);
-        final int idx = bestLandIndex;
-        send(() -> gameActions.handlePlayCard(
-                PlayCardRequest.forCard(idx).build()));
-        // Identity check: hand size alone is unreliable because landfall/ETB triggers
-        // can add cards to hand (e.g. "draw a card" effects), masking a successful play.
-        if (hand.contains(landCard)) {
-            log.warn("AI: Land play failed silently in game {}", gameId);
-            return false;
-        }
-        return true;
+        return playLand(gameData, bestLandPlay);
     }
 
     /**
@@ -1221,12 +1194,14 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
 
         ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
 
+        Set<UUID> legalCastIds = legalHandCastIds(gameData, virtualPool);
+
         // Count castable spells (excludes instant-speed cards — those use timing evaluation)
         int castableCount = 0;
         for (Card card : hand) {
             if (card.hasType(CardType.LAND) || isInstantSpeedCard(card)) continue;
             if (gameData.baseManaCostOf(card) == null) continue;
-            if (!isSpellCastable(gameData, card, virtualPool)) continue;
+            if (!isSpellCastable(gameData, card, virtualPool, legalCastIds)) continue;
             // For X spells whose permanent target has a mana-value constraint (e.g. Entrancing
             // Melody or Dominate), verify valid targets exist for the affordable maxX. Without this check,
             // MCTS would wastefully simulate the spell when no targets can be hit.
@@ -1342,6 +1317,8 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
 
         ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
 
+        Set<UUID> legalCastIds = legalHandCastIds(gameData, virtualPool);
+
         record CastCandidate(int index, double value, int effectiveCost) {}
         List<CastCandidate> candidates = new ArrayList<>();
 
@@ -1350,7 +1327,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             if (card.hasType(CardType.LAND)) continue;
             if (isInstantSpeedCard(card)) continue;
             if (gameData.baseManaCostOf(card) == null) continue;
-            if (!isSpellCastable(gameData, card, virtualPool)) continue;
+            if (!isSpellCastable(gameData, card, virtualPool, legalCastIds)) continue;
 
             double value = spellEvaluator.estimateSpellValue(gameData, card, aiPlayer.getId());
             if (value > 0) {
@@ -1440,6 +1417,8 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         if (hand == null) return false;
 
         ManaPool virtualPool = decisionContext.virtualManaPool();
+
+        Set<UUID> legalCastIds = legalHandCastIds(gameData, virtualPool);
         boolean isOpponentsTurn = !aiPlayer.getId().equals(gameData.activePlayerId);
         TurnStep step = gameData.currentStep;
 
@@ -1450,7 +1429,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             Card card = hand.get(i);
             if (!isInstantSpeedCard(card)) continue;
             if (gameData.baseManaCostOf(card) == null) continue;
-            if (!isSpellCastable(gameData, card, virtualPool)) continue;
+            if (!isSpellCastable(gameData, card, virtualPool, legalCastIds)) continue;
 
             InstantCategory category = card.hasType(CardType.INSTANT)
                     ? InstantCategoryClassifier.classify(card)
@@ -2698,9 +2677,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
             if (outcome == CastOutcome.NOT_SENT) {
                 continue;
             }
-            // Identity check: hand size alone is unreliable because ETB/cast triggers
-            // can add cards back to hand, masking a successful cast.
-            if (hand.contains(burnCard)) {
+            if (!plannedCastStarted(gameData, plan)) {
                 log.warn("AI (Hard): Burn-to-face lethal cast failed in game {}", gameId);
                 return false;
             }

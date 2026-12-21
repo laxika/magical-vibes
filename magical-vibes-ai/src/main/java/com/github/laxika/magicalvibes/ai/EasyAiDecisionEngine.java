@@ -33,6 +33,7 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -104,6 +105,8 @@ public class EasyAiDecisionEngine extends AiDecisionEngine {
 
         ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
 
+        Set<UUID> legalCastIds = legalHandCastIds(gameData, virtualPool);
+
         // Score and sort castable spells
         List<int[]> castableSpells = new ArrayList<>();
         for (int i = 0; i < hand.size(); i++) {
@@ -118,7 +121,7 @@ public class EasyAiDecisionEngine extends AiDecisionEngine {
                 continue;
             }
 
-            if (!isSpellCastable(gameData, card, virtualPool)) {
+            if (!isSpellCastable(gameData, card, virtualPool, legalCastIds)) {
                 continue;
             }
             int score = scoreCard(gameData, card);
@@ -155,13 +158,15 @@ public class EasyAiDecisionEngine extends AiDecisionEngine {
 
         ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
 
+        Set<UUID> legalCastIds = legalHandCastIds(gameData, virtualPool);
+
         List<int[]> castableInstants = new ArrayList<>();
         for (int i = 0; i < hand.size(); i++) {
             Card card = hand.get(i);
             if (!card.hasType(CardType.INSTANT)) continue;
             if (gameData.baseManaCostOf(card) == null) continue;
             if (EffectResolution.needsSpellTarget(card)) continue; // Can't target spells on stack
-            if (!isSpellCastable(gameData, card, virtualPool)) continue;
+            if (!isSpellCastable(gameData, card, virtualPool, legalCastIds)) continue;
             int score = scoreCard(gameData, card);
             if (score > 0) {
                 castableInstants.add(new int[]{i, score});

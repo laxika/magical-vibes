@@ -26,6 +26,7 @@ import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
+import com.github.laxika.magicalvibes.service.cast.CastOption;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.PotentialManaService;
 import com.github.laxika.magicalvibes.service.effect.cost.AdditionalSpellCostService;
@@ -44,6 +45,8 @@ import static org.mockito.ArgumentMatchers.anyInt;
  * castability check ({@code isSpellCastable}), so the mock-wired AI unit tests stay meaningful
  * without pulling in the full engine stack (harness-based tests use the real engine):
  * <ul>
+ *   <li>{@link GameActionAvailabilityService#legalHandCasts} — derived from the hand and the
+ *       {@code isCardPlayable} answer ({@link #installLegalHandCasts}).</li>
  *   <li>{@link GameActionAvailabilityService#isCardPlayable} — plain affordability against the passed pool
  *       plus the test's stubbed cast-cost modifier, and the creature-mana requirement; and
  *       {@link GameActionAvailabilityService#isCardPlayableFrom}, the same answer for a named zone.</li>
@@ -160,7 +163,35 @@ final class AiTestPlayabilityStub {
                 .thenReturn(true);
         Mockito.lenient().when(actionAvailabilityService.potentialManaService())
                 .thenReturn(new PotentialManaService(gameQueryService, abilityActivationService));
+        installLegalHandCasts(actionAvailabilityService);
         runQueryScopesInline(gameQueryService);
+    }
+
+    /**
+     * Answers {@link GameActionAvailabilityService#legalHandCasts} from the hand and the suite's own
+     * {@code isCardPlayable} answer: every land in that hand as a land play (the AI checks its land drops itself), and
+     * every other card the mock calls playable with the pool as a cast of its front face.
+     */
+    static void installLegalHandCasts(GameActionAvailabilityService actionAvailabilityService) {
+        Mockito.lenient().when(actionAvailabilityService.legalHandCasts(
+                        any(GameData.class), any(UUID.class), any(UUID.class), any(ManaPool.class)))
+                .thenAnswer(inv -> {
+                    GameData gameData = inv.getArgument(0);
+                    UUID playerId = inv.getArgument(1);
+                    UUID handOwnerId = inv.getArgument(2);
+                    ManaPool pool = inv.getArgument(3);
+                    List<Card> hand = gameData.playerHands.getOrDefault(handOwnerId, List.of());
+                    List<CastOption> options = new java.util.ArrayList<>();
+                    for (int i = 0; i < hand.size(); i++) {
+                        Card card = hand.get(i);
+                        boolean land = card.hasType(CardType.LAND);
+                        if (land || actionAvailabilityService.isCardPlayable(gameData, playerId, card, pool, 0)) {
+                            options.add(new CastOption(Zone.HAND, handOwnerId, card.getId(), i,
+                                    CastOption.Face.FRONT, CastOption.Route.ZONE_CAST, land));
+                        }
+                    }
+                    return options;
+                });
     }
 
     /**

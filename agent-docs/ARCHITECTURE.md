@@ -59,8 +59,12 @@ application → engine, websocket, ai (config @Imports)
 - **`magical-vibes-websocket`**: `WebSocketSessionManager`, `WebSocketHandler`.
   `WebSocketConnection` turns typed outbound messages into JSON as it writes them.
 - **`magical-vibes-ai`**: computer opponents. `AiDecisionEngine` reads live `GameData` and
-  `AiGameActions` calls `GameService`; an AI seat is never a transport consumer. Every live hand cast (Easy,
-  Medium, Hard) is planned by `AiDecisionEngine.buildSpellCastingPlan` into a `SpellCastingPlan` (Hard's
+  `AiGameActions` calls `GameService`; an AI seat is never a transport consumer. The AI picks its land plays and
+  hand-cast candidates from the engine's `GameActionAvailabilityService.legalHandCasts` (`legalLandPlays`,
+  `legalHandCastIds`), and after sending a cast or land play checks it with one helper, `castStarted` (the card left
+  its zone, or the cast stopped for a question, `StoppedCastQuestion`). Every live hand or command-zone cast (Easy,
+  Medium, Hard, a commander, a Sen Triplets hand) is planned by `AiDecisionEngine.buildSpellCastingPlan` /
+  `buildCommanderCastingPlan` into a `SpellCastingPlan` (Hard's
   burn-to-face fills one in itself) and paid and sent by `sendPlannedCast` / `executeSpellCast`; the permanents its
   costs take are named per cost key by `planPermanentCostPayments`, the hand and graveyard cards (discards,
   graveyard exiles, evidence, delve, a March's hand exile) by `planCostCardIndices`, and a behold, a chosen creature or

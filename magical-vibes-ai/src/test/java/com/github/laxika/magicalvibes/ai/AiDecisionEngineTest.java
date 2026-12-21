@@ -44,6 +44,10 @@ import com.github.laxika.magicalvibes.cards.b.Blaze;
 import com.github.laxika.magicalvibes.cards.b.BorrowedHostility;
 import com.github.laxika.magicalvibes.cards.b.BerserkersOfBloodRidge;
 import com.github.laxika.magicalvibes.cards.c.CrypticCommand;
+import com.github.laxika.magicalvibes.cards.c.CorneredMarket;
+import com.github.laxika.magicalvibes.cards.b.BonecrusherGiant;
+import com.github.laxika.magicalvibes.cards.r.RagingGoblin;
+import com.github.laxika.magicalvibes.cards.e.EvolvingWilds;
 import com.github.laxika.magicalvibes.cards.d.DuelingGrounds;
 import com.github.laxika.magicalvibes.cards.g.GoblinPiker;
 import com.github.laxika.magicalvibes.cards.g.Guile;
@@ -3817,6 +3821,105 @@ class AiDecisionEngineTest {
                     throw new AssertionError("Prompt left unanswered: " + active);
                 }
             }
+        }
+    }
+
+    /**
+     * Land plays and hand casts picked from the engine's legal casts, and the one check that a sent cast started.
+     */
+    @Nested
+    @DisplayName("Legal casts and the cast-started check")
+    class LegalCastsAndCastStarted {
+
+        @Test
+        @CardUsed({CorneredMarket.class, EvolvingWilds.class, Plains.class})
+        @DisplayName("Plays a legal land when the first land in hand can't be played")
+        void playsLegalLandWhenFirstLandCantBePlayed() {
+            giveAiPriority();
+            harness.addToBattlefield(aiPlayer, new CorneredMarket());
+            harness.addToBattlefield(aiPlayer, new EvolvingWilds());
+            Plains plains = new Plains();
+            harness.setHand(aiPlayer, List.of(new EvolvingWilds(), plains));
+
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(gd.playerHands.get(aiPlayer.getId())).doesNotContain(plains);
+            assertThat(gd.playerBattlefields.get(aiPlayer.getId()))
+                    .anySatisfy(permanent -> assertThat(permanent.getCard()).isSameAs(plains));
+        }
+
+        @Test
+        @CardUsed({BonecrusherGiant.class, RagingGoblin.class, Mountain.class})
+        @DisplayName("Passes over a card it could cast only as its Adventure and casts another spell")
+        void skipsCardCastableOnlyAsAdventure() {
+            giveAiPriority();
+            giveAiMountains(2);
+            RagingGoblin goblin = new RagingGoblin();
+            harness.setHand(aiPlayer, List.of(new BonecrusherGiant(), goblin));
+
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(goblin));
+        }
+
+        @Test
+        @CardUsed({Shock.class})
+        @DisplayName("A cast stopped at one of its steps, its card back in hand, counts as started")
+        void castStoppedAtAStepCountsAsStarted() {
+            giveAiPriority();
+            Shock shock = new Shock();
+            harness.setHand(aiPlayer, List.of(shock));
+            harness.addMana(aiPlayer, ManaColor.RED, 1);
+
+            new PlayCardRequestDispatchService(harness.getGameService())
+                    .beginCast(gd, aiPlayer, BeginCastRequest.fromHand(0));
+
+            assertThat(gd.playerHands.get(aiPlayer.getId())).contains(shock);
+            assertThat(ai.castStarted(gd, com.github.laxika.magicalvibes.model.Zone.HAND, aiPlayer.getId(),
+                    shock.getId())).isTrue();
+        }
+
+        @Test
+        @CardUsed({Shock.class})
+        @DisplayName("A card still in hand with no cast of it stopped has not started a cast")
+        void cardStillInHandHasNotStartedACast() {
+            giveAiPriority();
+            Shock shock = new Shock();
+            harness.setHand(aiPlayer, List.of(shock));
+
+            assertThat(ai.castStarted(gd, com.github.laxika.magicalvibes.model.Zone.HAND, aiPlayer.getId(),
+                    shock.getId())).isFalse();
+        }
+
+        @Test
+        @CardUsed({GrizzlyBears.class, Island.class})
+        @DisplayName("Casts a convoke commander, tapping creatures for the mana its lands don't make")
+        void castsConvokeCommander() {
+            giveAiPriority();
+            harness.setHand(aiPlayer, List.of());
+            gd.format = DeckFormat.COMMANDER;
+            giveAiIslands(2);
+            Permanent first = new Permanent(new GrizzlyBears());
+            Permanent second = new Permanent(new GrizzlyBears());
+            gd.playerBattlefields.get(aiPlayer.getId()).addAll(List.of(first, second));
+            Card commander = new Card();
+            commander.setName("Convoke Test Commander");
+            commander.setType(CardType.CREATURE);
+            commander.setManaCost("{3}{U}");
+            commander.setPower(4);
+            commander.setToughness(4);
+            commander.setKeywords(EnumSet.of(Keyword.CONVOKE));
+            commander.setOwnerId(aiPlayer.getId());
+            commander.freeze();
+            gd.makeCommander(aiPlayer.getId(), commander);
+            gd.playerCommandZones.put(aiPlayer.getId(), new ArrayList<>(List.of(commander)));
+
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(gd.playerCommandZones.get(aiPlayer.getId())).isEmpty();
+            assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(commander));
+            assertThat(first.isTapped()).isTrue();
+            assertThat(second.isTapped()).isTrue();
         }
     }
 }
