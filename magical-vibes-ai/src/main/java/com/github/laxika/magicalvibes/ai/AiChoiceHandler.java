@@ -39,6 +39,11 @@ class AiChoiceHandler {
 
     // ===== Card Choice (discard) =====
 
+    /**
+     * Answers a choice of a card in hand, for an effect's discard: the card of highest mana value. A discard a cast's
+     * cost asks for never reaches here; the decision engine's cost planner answers it first
+     * ({@code AiDecisionEngine#answerCastCost}).
+     */
     void handleCardChoice(GameData gameData) {
         if (!(gameData.interaction.activeInteraction() instanceof PendingInteraction.HandChoice cardChoice)) {
             return;

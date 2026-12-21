@@ -72,7 +72,8 @@ application → engine, websocket, ai (config @Imports)
   answers to a cast's face, modes, cost way, kicker, buyback, X and targets (`AnswerCastStep`, taken from each prompt's
   legal options) and answering its other steps by `CastStepPolicy`, which takes the objects a cost pays with from
   `ai.cost.AiCostPlanner` (one strategy over the engine's own candidates and bounds, `CostCandidates`, with a
-  per-AI `CostValuation` hook). `AiCastPayment` pays a cast's payment step and
+  per-AI `CostValuation` hook); the live AI answers the same cost prompts through it too
+  (`AiDecisionEngine.answerCastCost`). `AiCastPayment` pays a cast's payment step and
   Phyrexian mana for both the live AI and the simulator. The AI judges a mana payment as the engine does: `AiManaManager` takes what
   it pays for (`ManaPaidFor`) and strategies build contexts with `AiGameActions.manaSpendContext`.
 - **`magical-vibes-webservice`**: `GameMessageHandler` adapts wire messages to `GameService`

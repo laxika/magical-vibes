@@ -1,5 +1,11 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
+import com.github.laxika.magicalvibes.networking.message.BeginCastRequest;
+import com.github.laxika.magicalvibes.service.PlayCardRequestDispatchService;
+import com.github.laxika.magicalvibes.cards.b.BeastMode;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
@@ -3699,6 +3705,118 @@ class AiDecisionEngineTest {
 
             assertThat(gd.stack).singleElement().satisfies(entry -> assertThat(entry.getCard()).isSameAs(torgaar));
             assertThat(gd.playerBattlefields.get(aiPlayer.getId())).contains(bears).doesNotContain(elves);
+        }
+    }
+
+    /**
+     * Cost prompts the engine asks the AI while it casts — a cast session's cost steps and the object a stopped cast's
+     * unnamed cost takes — answered by the AI's cost planner.
+     */
+    @Nested
+    @DisplayName("Cast cost prompts")
+    class CastCostPrompts {
+
+        @Test
+        @CardUsed({BeastMode.class, GrizzlyBears.class})
+        @DisplayName("Pays optional teamwork when asked, tapping a creature for its bonus")
+        void paysOptionalTeamwork() {
+            giveAiPriority();
+            Permanent tapper = new Permanent(new GrizzlyBears());
+            Permanent target = new Permanent(new GrizzlyBears());
+            gd.playerBattlefields.get(aiPlayer.getId()).addAll(List.of(tapper, target));
+            harness.addMana(aiPlayer, ManaColor.GREEN, 3);
+            harness.setHand(aiPlayer, List.of(new BeastMode()));
+
+            beginCastAnsweredByAi(target.getId());
+
+            assertThat(gd.stack).hasSize(1);
+            assertThat(tapper.isTapped() || target.isTapped()).isTrue();
+        }
+
+        @Test
+        @CardUsed({BurnAtTheStake.class, GrizzlyBears.class})
+        @DisplayName("Taps every creature it may for a cost tapping any number of creatures")
+        void tapsEveryCreatureForAnyNumberTapCost() {
+            giveAiPriority();
+            Permanent first = new Permanent(new GrizzlyBears());
+            Permanent second = new Permanent(new GrizzlyBears());
+            gd.playerBattlefields.get(aiPlayer.getId()).addAll(List.of(first, second));
+            harness.addMana(aiPlayer, ManaColor.RED, 5);
+            harness.setHand(aiPlayer, List.of(new BurnAtTheStake()));
+
+            beginCastAnsweredByAi(human.getId());
+
+            assertThat(gd.stack).hasSize(1);
+            assertThat(first.isTapped()).isTrue();
+            assertThat(second.isTapped()).isTrue();
+        }
+
+        @Test
+        @CardUsed({TreasureCruise.class, ShivanDragon.class, GrizzlyBears.class, EliteVanguard.class})
+        @DisplayName("Delve exiles only the cards the mana needs, the lowest mana value first")
+        void delveExilesTheFewestCheapestCards() {
+            giveAiPriority();
+            ShivanDragon dragon = new ShivanDragon();
+            GrizzlyBears firstBears = new GrizzlyBears();
+            GrizzlyBears secondBears = new GrizzlyBears();
+            GrizzlyBears thirdBears = new GrizzlyBears();
+            EliteVanguard vanguard = new EliteVanguard();
+            harness.setHand(aiPlayer, List.of(new TreasureCruise()));
+            harness.setGraveyard(aiPlayer, List.of(dragon, firstBears, secondBears, thirdBears, vanguard));
+            harness.addMana(aiPlayer, ManaColor.BLUE, 5);
+
+            beginCastAnsweredByAi(null);
+
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.playerGraveyards.get(aiPlayer.getId())).extracting(Card::getId)
+                    .containsExactlyInAnyOrder(dragon.getId(), thirdBears.getId());
+        }
+
+        @Test
+        @CardUsed({TormentingVoice.class, ShivanDragon.class, GrizzlyBears.class})
+        @DisplayName("The Easy AI discards its least valuable card for a discard cost, not its highest mana value")
+        void easyDiscardsLeastValuableCardForCost() {
+            giveAiPriority();
+            ShivanDragon dragon = new ShivanDragon();
+            GrizzlyBears bears = new GrizzlyBears();
+            TormentingVoice voice = new TormentingVoice();
+            harness.setHand(aiPlayer, List.of(voice, dragon, bears));
+            harness.addMana(aiPlayer, ManaColor.RED, 2);
+            GameData.SpellCastReplay cast = new GameData.SpellCastReplay(aiPlayer,
+                    com.github.laxika.magicalvibes.model.CastRequest.forCard(0).build(), voice.getId(),
+                    null, null, null, null, null, false, null);
+            com.github.laxika.magicalvibes.model.CostKey key = harness.getCastingCostService()
+                    .additionalCostParts(gd, aiPlayer.getId(), voice).getFirst().key();
+            gd.interaction.beginInteraction(new PendingInteraction.DiscardChoice(aiPlayer.getId(), List.of(1, 2), 1,
+                    com.github.laxika.magicalvibes.model.DiscardFollowUp.castCostChoice(cast, key),
+                    "Choose a card to discard to cast Tormenting Voice.", null, null, false));
+
+            ai.handleEvent(AiDecisionKind.INTERACTION);
+
+            assertThat(gd.playerGraveyards.get(aiPlayer.getId())).extracting(Card::getId).contains(bears.getId())
+                    .doesNotContain(dragon.getId());
+        }
+
+        /**
+         * Begins the cast of the AI's first hand card through the cast session and lets the AI answer every prompt
+         * it asks, save a target step, answered with {@code targetId}.
+         */
+        private void beginCastAnsweredByAi(UUID targetId) {
+            new PlayCardRequestDispatchService(harness.getGameService())
+                    .beginCast(gd, aiPlayer, BeginCastRequest.fromHand(0));
+            for (int prompts = 0; prompts < 8 && gd.interaction.activeInteraction() != null; prompts++) {
+                PendingInteraction active = gd.interaction.activeInteraction();
+                if (targetId != null && active instanceof PendingInteraction.PermanentChoice choice
+                        && choice.context() instanceof PermanentChoiceContext.CastStepTargets) {
+                    harness.getGameService().handleInteractionAnswer(gd, aiPlayer,
+                            new InteractionAnswer.PermanentChosen(targetId));
+                } else {
+                    ai.handleEvent(AiDecisionKind.INTERACTION);
+                }
+                if (gd.interaction.activeInteraction() == active) {
+                    throw new AssertionError("Prompt left unanswered: " + active);
+                }
+            }
         }
     }
 }

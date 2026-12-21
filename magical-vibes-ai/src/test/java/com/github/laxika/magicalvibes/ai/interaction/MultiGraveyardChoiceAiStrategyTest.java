@@ -1,12 +1,8 @@
 package com.github.laxika.magicalvibes.ai.interaction;
 
-import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.CostKey;
-import com.github.laxika.magicalvibes.model.CastStep;
 import com.github.laxika.magicalvibes.ai.AiGameActions;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.GraveyardTargetOperationState;
 import com.github.laxika.magicalvibes.model.MultiTargetConstraint;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -155,39 +151,6 @@ class MultiGraveyardChoiceAiStrategyTest {
                 aiPlayerId, List.of(cheap, expensive), 1, "Choose a card.", 1), context());
 
         assertChosen(expensive.getId());
-    }
-
-    @Test
-    @DisplayName("Paying a cast's additional cost with cards, the AI gives up as few as it must, the least valuable")
-    void castCostCardsGivesUpTheFewestLeastValuable() throws Exception {
-        Card expensive = cardWithManaValue(5);
-        Card cheap = cardWithManaValue(1);
-        Card middling = cardWithManaValue(3);
-        gameData.graveyardTargetOperation.effects = new ArrayList<>();
-        gameData.graveyardTargetOperation.castCostCards = new GraveyardTargetOperationState.CastCostCards(null,
-                CostKey.additional(0), CastStep.COSTS, Zone.GRAVEYARD);
-
-        strategy.answer(new PendingInteraction.MultiGraveyardChoice(
-                aiPlayerId, List.of(expensive, cheap, middling), 3, "Choose at least one card.", 1), context());
-
-        assertChosen(cheap.getId());
-    }
-
-    @Test
-    @DisplayName("Collecting evidence, the AI exiles its cheapest cards reaching the total, dropping any it doesn't need")
-    void evidenceReachesItsTotalWithTheCheapestCards() throws Exception {
-        Card five = cardWithManaValue(5);
-        Card one = cardWithManaValue(1);
-        Card three = cardWithManaValue(3);
-        Card two = cardWithManaValue(2);
-        gameData.graveyardTargetOperation.effects = new ArrayList<>();
-        gameData.graveyardTargetOperation.castCostCards = new GraveyardTargetOperationState.CastCostCards(null,
-                CostKey.additional(0), CastStep.COSTS, Zone.GRAVEYARD);
-
-        strategy.answer(new PendingInteraction.MultiGraveyardChoice(aiPlayerId, List.of(five, one, three, two), 4,
-                "Collect evidence 4.", 1, 4, null, null), context());
-
-        assertChosen(two.getId(), three.getId());
     }
 
     @Test

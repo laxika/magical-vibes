@@ -21,7 +21,9 @@ import java.util.UUID;
  *
  * <p>Sacrifice costs on activated abilities additionally avoid sacrificing the ability's
  * source while other legal fodder remains (keep Viscera Seer online to sac the rest).
- * Crew and saddle costs stop tapping creatures as soon as the required power is met.
+ * Crew and saddle costs stop tapping creatures as soon as the required power is met. The object a stopped cast's
+ * unnamed cost takes is chosen by the decision engine's cost planner before this strategy is asked
+ * ({@code AiDecisionEngine#answerCastCost}).
  */
 @Slf4j
 class PermanentChoiceAiStrategy implements AiInteractionStrategy<PendingInteraction.PermanentChoice> {

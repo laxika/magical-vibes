@@ -15,6 +15,7 @@ import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.ai.cost.AiCostPlanner;
 import com.github.laxika.magicalvibes.ai.cost.CostValuation;
 import com.github.laxika.magicalvibes.service.spell.CostCandidates;
+import com.github.laxika.magicalvibes.service.spell.StoppedCastQuestion;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
 import com.github.laxika.magicalvibes.service.ActingSeat;
@@ -764,6 +765,9 @@ public abstract class AiDecisionEngine {
      * {@code AiChoiceHandler.handleActiveInteraction}.
      */
     protected void handleInteractionPrompt(GameData gameData) {
+        if (answerCastCost(gameData)) {
+            return;
+        }
         switch (gameData.interaction.activeInteraction()) {
             case PendingInteraction.HandChoice ignored -> handleCardChoice(gameData);
             case PendingInteraction.ColorChoice choice -> {
@@ -783,6 +787,27 @@ public abstract class AiDecisionEngine {
                 }
             }
         }
+    }
+
+    /**
+     * Answers a prompt for a cost of a cast this AI, or a player it controls, is making — a cast session's cost, convoke
+     * or delve step, or the object a stopped cast's unnamed cost takes (CR 601.2b, 601.2h) — with what its
+     * {@link #costPlanner} picks from the objects the prompt offers. Returns false, answering nothing, for any other
+     * prompt or one the planner can't answer.
+     */
+    protected boolean answerCastCost(GameData gameData) {
+        PendingInteraction active = gameData.interaction.activeInteraction();
+        if (active == null || !isAuthorizedFor(gameData, active)) {
+            return false;
+        }
+        InteractionAnswer answer = costPlanner().answer(gameData, active.decidingPlayerId(),
+                StoppedCastQuestion.of(gameData), active);
+        if (answer == null) {
+            return false;
+        }
+        log.info("AI: Answering a cast cost prompt with {} in game {}", answer, gameId);
+        send(() -> gameActions.answerInteraction(answer));
+        return true;
     }
 
     /**
