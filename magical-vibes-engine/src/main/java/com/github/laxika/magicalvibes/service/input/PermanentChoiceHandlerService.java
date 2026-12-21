@@ -29,14 +29,6 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class PermanentChoiceHandlerService {
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.trigger.StackedModalTriggerService stackedModalTriggerService;
-
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.battlefield.GraveyardTargetingService graveyardTargetingService;
-
     private final LibraryChoiceHandlerService libraryChoiceHandlerService;
 
     private final PermanentChoiceTriggerHandlerService triggerHandler;
@@ -373,14 +365,6 @@ public class PermanentChoiceHandlerService {
             abilityActivationService.handleOpponentChosenTarget(gameData, player, permanentId, opponentTarget);
         } else if (context instanceof PermanentChoiceContext.ActivatedAbilitySoleOpponentTarget opponentTarget) {
             abilityActivationService.handleSoleOpponentChosenTarget(gameData, player, permanentId, opponentTarget);
-        } else if (context instanceof PermanentChoiceContext.ChooseOpponentToChooseTriggerTarget chooser) {
-            triggerHandler.handleChooseOpponentToChooseTriggerTarget(gameData, permanentId, chooser);
-        } else if (context instanceof PermanentChoiceContext.CopyPermanentTargetedBySpell) {
-            triggerHandler.handleCopyPermanentTargetedBySpell(gameData, permanentId);
-        } else if (context instanceof PermanentChoiceContext.RandomOpponentDamageChoice randomDamage) {
-            triggerHandler.handleRandomOpponentDamageChoice(gameData, permanentId, randomDamage);
-        } else if (context instanceof PermanentChoiceContext.ResolvingModalTarget rmt) {
-            triggerHandler.handleResolvingModalTarget(gameData, permanentId, rmt);
         } else if (context instanceof PermanentChoiceContext.CastCostChoice castCost) {
             spellCastingServiceProvider.getObject().completeCastCostChoice(gameData, castCost.cast(),
                     castCost.key(), permanentId, null);
@@ -388,30 +372,6 @@ public class PermanentChoiceHandlerService {
             spellHandler.handleCastStepTarget(gameData, permanentId, cst);
         } else if (context instanceof PermanentChoiceContext.FreeCastTargets freeCastTargets) {
             spellHandler.handleFreeCastTarget(gameData, permanentId, freeCastTargets);
-        } else if (context instanceof PermanentChoiceContext.TargetPlayerGraveyardCardsTrigger playerTarget) {
-            graveyardTargetingService.chooseTargetPlayersGraveyardCards(gameData, permanentId, playerTarget);
-        } else if (context instanceof PermanentChoiceContext.AttackTriggerTarget att) {
-            triggerHandler.handleAttackTrigger(gameData, permanentId, att);
-        } else if (context instanceof PermanentChoiceContext.EntersTriggerTarget ett) {
-            triggerHandler.handleEntersTrigger(gameData, permanentId, ett);
-        } else if (context instanceof PermanentChoiceContext.StackedModalTriggerTarget stackedModalTarget) {
-            stackedModalTriggerService.handleTargetChosen(gameData, permanentId, stackedModalTarget);
-        } else if (context instanceof PermanentChoiceContext.ModeChoosingOpponent modeChoosingOpponent) {
-            stackedModalTriggerService.handleModeChooserChosen(gameData, permanentId, modeChoosingOpponent);
-        } else if (context instanceof PermanentChoiceContext.DayNightTransformAttachment dnta) {
-            triggerHandler.handleDayNightTransformAttachment(gameData, permanentId, dnta);
-        } else if (context instanceof PermanentChoiceContext.PucasMischiefOwnTarget pmot) {
-            triggerHandler.handlePucasMischiefOwnTarget(gameData, permanentId, pmot);
-        } else if (context instanceof PermanentChoiceContext.PucasMischiefOpponentTarget pmot) {
-            triggerHandler.handlePucasMischiefOpponentTarget(gameData, permanentId, pmot);
-        } else if (context instanceof PermanentChoiceContext.ETBSpellTargetTrigger etbStt) {
-            triggerHandler.handleETBSpellTargetTrigger(gameData, permanentId, etbStt);
-        } else if (context instanceof PermanentChoiceContext.ETBTokenMultiTargetTrigger etbMtt) {
-            triggerHandler.handleETBTokenMultiTargetTrigger(gameData, permanentId, etbMtt);
-        } else if (context instanceof PermanentChoiceContext.SagaChapterTarget sct) {
-            triggerHandler.handleSagaChapterTarget(gameData, permanentId, sct);
-        } else if (context instanceof PermanentChoiceContext.SagaChapterPlayerTarget scpt) {
-            triggerHandler.handleSagaChapterPlayerTarget(gameData, permanentId, scpt);
         } else if (context instanceof PermanentChoiceContext.ManaAbilityAddToChosenPlayer manaChosen) {
             battlefieldHandler.handleManaAbilityAddToChosenPlayer(gameData, permanentId, manaChosen);
         } else if (gameData.interaction.pendingAuraCard() != null) {

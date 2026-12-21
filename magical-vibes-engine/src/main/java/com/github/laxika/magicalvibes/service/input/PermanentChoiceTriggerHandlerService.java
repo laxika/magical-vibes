@@ -1,28 +1,19 @@
 package com.github.laxika.magicalvibes.service.input;
 
-import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
-import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
-import com.github.laxika.magicalvibes.model.SagaChapterTargetGroup;
-import com.github.laxika.magicalvibes.model.StackEntry;
-import com.github.laxika.magicalvibes.model.Zone;
-import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
-import com.github.laxika.magicalvibes.model.effect.ExchangeControlOfTargetPermanentsEffect;
-import com.github.laxika.magicalvibes.model.effect.OptionalTargetEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
-import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
-import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
+import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
+import com.github.laxika.magicalvibes.service.input.choice.TriggerTargetQueueSupport;
+import com.github.laxika.magicalvibes.service.input.choice.TriggerTargetQueueSupport.TriggerTargetQueue;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
-import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -31,24 +22,22 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
- * Handles permanent choice contexts related to triggered ability targeting.
- *
- * <p>Covers spell-target triggers, discard triggers, death triggers,
- * may-ability triggers, attack triggers, emblem triggers, and upkeep copy triggers.
+ * What the answers to a triggered ability's target choices share between the single-permanent continuation
+ * ({@code TriggerTargetChoiceContinuation}) and the multi-permanent choices: the message for a refused target, the
+ * attack-trigger and multi-target enters queues that follow an answer, and the multi-permanent target answers
+ * themselves, which end through their {@link Epilogue}.
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class PermanentChoiceTriggerHandlerService {
 
-    private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
     private final TriggeredAbilityQueueService triggeredAbilityQueueService;
-    private final PlayerInputService playerInputService;
-    private final TurnProgressionService turnProgressionService;
     private final EffectResolutionService effectResolutionService;
     private final InputCompletionService inputCompletionService;
     private final ETBTokenTargetService etbTokenTargetService;
+    private final TriggerTargetQueueSupport queueSupport;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.target.TargetLegalityService targetLegalityService;
@@ -93,164 +82,15 @@ public class PermanentChoiceTriggerHandlerService {
     }
 
     /**
-     * Completes {@code context}: {@code opponentId}, one of the ability controller's opponents, chooses its target,
-     * which is prompted next.
+     * What follows an attack trigger's target choice: the next queued attack trigger target choice, then a queued
+     * multi-target enters ability, then {@link Epilogue#MAY_THEN_AUTO_PASS}.
      */
-    public void handleChooseOpponentToChooseTriggerTarget(GameData gameData, UUID opponentId,
-            PermanentChoiceContext.ChooseOpponentToChooseTriggerTarget context) {
-        PermanentChoiceContext.AttackTriggerTarget target = context.target();
-        if (opponentId == null || opponentId.equals(target.controllerId())
-                || !gameData.orderedPlayerIds.contains(opponentId)) {
-            return;
-        }
-        gameData.queueInteractionFirst(target.withChoosingPlayer(opponentId));
-        triggeredAbilityQueueService.processNextAttackTriggerTarget(gameData);
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+    public Epilogue continueAfterAttackTrigger(GameData gameData) {
+        return queueSupport.continueQueuedChoices(gameData, false, Epilogue.MAY_THEN_AUTO_PASS,
+                TriggerTargetQueue.ATTACK_TRIGGER, TriggerTargetQueue.ETB_TOKEN_MULTI_TARGET);
     }
 
-    public void handleCopyPermanentTargetedBySpell(GameData gameData, UUID permanentId) {
-        StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
-        if (pendingEntry == null) {
-            throw new IllegalStateException("No pending effect resolution for permanent choice");
-        }
-
-        pendingEntry.setTargetId(permanentId);
-        gameData.rerunCurrentEffectAfterInteraction = false;
-        effectResolutionService.resolveEffectsFrom(gameData, pendingEntry, gameData.pendingEffectResolutionIndex);
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    private boolean hasOptionalSingleTarget(Card card, List<CardEffect> effects) {
-        if (effects.stream().anyMatch(effect -> effect instanceof OptionalTargetEffect
-                || effect.hasOptionalTarget())) {
-            return true;
-        }
-        return card.getTargetGroups().stream()
-                .filter(target -> effects.stream().anyMatch(effect -> isBoundToTargetGroup(card, effect, target.getIndex())))
-                .anyMatch(target -> target.getMinTargets() == 0 && target.getMaxTargets() == 1);
-    }
-
-    /** Whether the effect belongs to the card's target group. */
-    private static boolean isBoundToTargetGroup(Card card, CardEffect effect, int targetIndex) {
-        return card.getEffectTargetIndex(effect) == targetIndex;
-    }
-
-    public void handleRandomOpponentDamageChoice(GameData gameData, UUID permanentId,
-                                                  PermanentChoiceContext.RandomOpponentDamageChoice choice) {
-        StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
-        if (pendingEntry == null) {
-            return;
-        }
-
-        pendingEntry.setTargetId(permanentId);
-        gameLogService.append(gameData, GameLog.builder().text(choice.sourceCard().getName() + " chooses ")
-                .text(getTargetDisplayName(gameData, permanentId)).text(".").build());
-        effectResolutionService.resolveEffectsFrom(
-                gameData, pendingEntry, gameData.pendingEffectResolutionIndex);
-        if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        }
-    }
-
-    public void handleResolvingModalTarget(GameData gameData, UUID permanentId,
-                                            PermanentChoiceContext.ResolvingModalTarget context) {
-        StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
-        if (pendingEntry == null) {
-            throw new IllegalStateException("Modal target choice has no parked resolution");
-        }
-
-        pendingEntry.setTargetId(permanentId);
-        Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
-        if (gameData.playerIds.contains(permanentId)) {
-            gameLogService.append(gameData, GameLog.builder().card(context.sourceCard())
-                    .text("'s ability targets " + gameData.playerIdToName.get(permanentId) + ".").build());
-        } else if (target != null) {
-            gameLogService.append(gameData, GameLog.cardTextCard(context.sourceCard(), "'s ability targets ",
-                    target.getCard(), "."));
-        }
-
-        effectResolutionService.resolveEffectsFrom(gameData, pendingEntry, gameData.pendingEffectResolutionIndex);
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleAttackTrigger(GameData gameData, UUID permanentId, PermanentChoiceContext.AttackTriggerTarget att) {
-        finishParkedTarget(gameData, permanentId, att);
-        continueAfterAttackTrigger(gameData);
-    }
-
-    /**
-     * Finishes an ability the stack door parked for its target ({@code TriggeredAbilityStackService.finishParked}): the
-     * chosen permanent, player, or graveyard or exiled card, or no target when its controller declined an optional one.
-     * A target that no longer exists leaves the ability with no legal target, and it is removed (CR 603.3d).
-     */
-    private void finishParkedTarget(GameData gameData, UUID chosenId, PermanentChoiceContext.AttackTriggerTarget att) {
-        Permanent target = gameQueryService.findPermanentById(gameData, chosenId);
-        boolean exiledCard = target == null && gameQueryService.findCardInExileById(gameData, chosenId) != null;
-        boolean player = target == null && gameData.playerIdToName.containsKey(chosenId);
-        boolean graveyardCard = target == null && !exiledCard && !player
-                && gameQueryService.findCardInGraveyardById(gameData, chosenId) != null;
-        boolean spell = target == null && !exiledCard && !player && !graveyardCard
-                && gameData.stack.stream().anyMatch(stacked -> stacked.isIdentifiedBy(chosenId));
-        boolean declined = player && chosenId.equals(att.controllerId())
-                && triggeredAbilityQueueService.isOptionalSingleTarget(att.sourceCard(), att.effects());
-        if (declined) {
-            triggeredAbilityStackService.finishParked(gameData, att.triggerRecord(), entry -> {
-                entry.replaceEffectsToResolve(att.effects());
-                entry.setTargetId(null);
-                entry.setNonTargeting(false);
-            });
-            gameLogService.append(gameData, GameLog.cardThen(att.sourceCard(), "'s ability targets nothing."));
-            return;
-        }
-        if (target == null && !player && !exiledCard && !graveyardCard && !spell) {
-            gameLogService.append(gameData, GameLog.cardThen(att.sourceCard(), "'s ability has no valid target."));
-            return;
-        }
-        TargetFilter targetFilter = exiledCard || graveyardCard || spell ? null
-                : triggeredAbilityQueueService.targetFilterOf(att);
-        triggeredAbilityStackService.finishParked(gameData, att.triggerRecord(), entry -> {
-            entry.replaceEffectsToResolve(att.effects());
-            entry.setTargetId(chosenId);
-            entry.setNonTargeting(false);
-            entry.setTargetZone(null);
-            if (exiledCard || graveyardCard) {
-                entry.setTargetZone(graveyardCard ? Zone.GRAVEYARD : Zone.EXILE);
-            } else if (spell) {
-                entry.setTargetZone(Zone.STACK);
-            } else if (targetFilter != null) {
-                entry.setTargetFilter(targetFilter);
-            }
-        });
-        gameLogService.append(gameData, GameLog.builder().card(att.sourceCard())
-                .text("'s ability targets ").text(getTargetDisplayName(gameData, chosenId)).text(".").build());
-    }
-
-    /** What follows an attack trigger's target choice: the next queued target choice, then the may abilities. */
-    private void continueAfterAttackTrigger(GameData gameData) {
-        if (gameData.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)) {
-            triggeredAbilityQueueService.processNextAttackTriggerTarget(gameData);
-            return;
-        }
-
-        if (gameData.hasPendingInteraction(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class)) {
-            etbTokenTargetService.processNextETBTokenMultiTargetTrigger(gameData);
-            if (gameData.interaction.isAwaitingInput()) {
-                return;
-            }
-        }
-
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
+    /** Finishes an attack trigger the stack door parked for several targets with {@code targetIds}. */
     public void handleAttackTrigger(GameData gameData, List<UUID> targetIds,
                                      MultiPermanentChoiceContext.AttackTriggerTargets context) {
         PermanentChoiceContext.AttackTriggerTarget att = context.pending();
@@ -262,193 +102,15 @@ public class PermanentChoiceTriggerHandlerService {
         });
         gameLogService.append(gameData, GameLog.builder().card(att.sourceCard()).text("'s ability targets "
                 + targetIds.size() + " permanent" + (targetIds.size() == 1 ? "" : "s") + ".").build());
-        continueAfterAttackTrigger(gameData);
-    }
-
-    public void handleEntersTrigger(GameData gameData, UUID permanentId, PermanentChoiceContext.EntersTriggerTarget ett) {
-        Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
-        boolean isExiledCardTarget = target == null
-                && gameQueryService.findCardInExileById(gameData, permanentId) != null;
-        boolean isPlayerTarget = target == null && gameData.playerIdToName.containsKey(permanentId);
-        boolean declined = hasOptionalSingleTarget(ett.sourceCard(), ett.effects())
-                && isPlayerTarget
-                && permanentId.equals(ett.controllerId());
-        if (target != null || isPlayerTarget || isExiledCardTarget) {
-            // The chosen mode's target: the ability the stack door parked for its mode goes on the stack with it.
-            triggeredAbilityStackService.finishParked(gameData, ett.triggerRecord(), ett.sourceCard(), entry -> {
-                entry.replaceEffectsToResolve(ett.effects());
-                entry.setNonTargeting(false);
-                entry.setTargetId(declined ? null : permanentId);
-                entry.setTargetZone(isExiledCardTarget ? Zone.EXILE : null);
-            });
-            if (declined) {
-                gameLogService.append(gameData, GameLog.cardThen(ett.sourceCard(), "'s ability targets nothing."));
-            } else {
-                GameText targetName = getTargetDisplayName(gameData, permanentId);
-                gameLogService.append(gameData, GameLog.builder().card(ett.sourceCard())
-                        .text("'s ability targets ").text(targetName).text(".").build());
-            }
-        } else {
-            gameLogService.append(gameData, GameLog.cardThen(ett.sourceCard(), "'s ability has no valid target."));
-        }
-
-        if (gameData.hasPendingInteraction(PermanentChoiceContext.EntersTriggerTarget.class)) {
-            triggeredAbilityQueueService.processNextEntersTriggerTarget(gameData);
-            return;
-        }
-
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handlePucasMischiefOwnTarget(GameData gameData, UUID permanentId,
-                                             PermanentChoiceContext.PucasMischiefOwnTarget pmot) {
-        // Step 1 complete: nonland permanent you control chosen. Collect opponent nonland permanents
-        // with mana value <= the chosen permanent's for step 2.
-        Permanent ownTarget = gameQueryService.findPermanentById(gameData, permanentId);
-        int ownManaValue = ownTarget != null ? gameQueryService.getPermanentManaValue(gameData, ownTarget) : 0;
-        ExchangeControlOfTargetPermanentsEffect exchange = pmot.effects().stream()
-                .map(effect -> effect instanceof com.github.laxika.magicalvibes.model.effect.MayEffect may
-                        ? may.wrapped() : effect)
-                .filter(ExchangeControlOfTargetPermanentsEffect.class::isInstance)
-                .map(ExchangeControlOfTargetPermanentsEffect.class::cast)
-                .findFirst().orElse(null);
-
-        List<UUID> validOpponentTargets = new ArrayList<>();
-        for (UUID pid : gameData.orderedPlayerIds) {
-            if (pid.equals(pmot.controllerId())) continue;
-            List<Permanent> bf = gameData.playerBattlefields.get(pid);
-            if (bf == null) continue;
-            for (Permanent p : bf) {
-                if ((exchange != null && exchange.requireOpponentPowerNotGreater()
-                        ? ownTarget != null && gameQueryService.isCreature(gameData, p)
-                                && gameQueryService.getEffectivePower(gameData, p)
-                                <= gameQueryService.getEffectivePower(gameData, ownTarget)
-                        : !p.getCard().hasType(CardType.LAND)
-                                && gameQueryService.getPermanentManaValue(gameData, p) <= ownManaValue)
-                        && targetLegalityService.checkTriggeredPermanentTargetableReason(
-                                gameData, p, pmot.sourceCard(), pmot.controllerId()).isEmpty()
-                        && !gameQueryService.cantBeChosen(gameData, p)) {
-                    validOpponentTargets.add(p.getId());
-                }
-            }
-        }
-
-        if (validOpponentTargets.isEmpty()) {
-            // No legal opponent permanent — the trigger does nothing (should not happen after
-            // the step-1 pre-filter, but guarded for safety).
-            log.info("Game {} - {} has no legal opponent target", gameData.id, pmot.sourceCard().getName());
-            continueAfterPucasMischief(gameData);
-            return;
-        }
-
-        gameData.interaction.setPermanentChoiceContext(new PermanentChoiceContext.PucasMischiefOpponentTarget(
-                pmot.sourceCard(), pmot.controllerId(), pmot.effects(), pmot.sourcePermanentId(), permanentId,
-                pmot.triggerRecord()));
-        playerInputService.beginPermanentChoice(gameData, pmot.controllerId(), validOpponentTargets,
-                pmot.sourceCard().getName()
-                        + " — Choose a nonland permanent an opponent controls with equal or lesser mana value.");
-
-        log.info("Game {} - {} upkeep trigger awaiting opponent target selection",
-                gameData.id, pmot.sourceCard().getName());
-    }
-
-    public void handlePucasMischiefOpponentTarget(GameData gameData, UUID permanentId,
-                                                  PermanentChoiceContext.PucasMischiefOpponentTarget pmot) {
-        // Step 2 complete: build the stack entry with both targets. The MayEffect wrapper carried in
-        // effects() prompts the "you may" at resolution (CR 603.5), then the exchange resolves.
-        List<UUID> targetIds = new ArrayList<>(List.of(pmot.ownTargetId(), permanentId));
-        triggeredAbilityStackService.finishParked(gameData, pmot.triggerRecord(), entry -> {
-            entry.setNonTargeting(false);
-            entry.setTargetId(null);
-            entry.chooseTargetIds(targetIds);
-        });
-
-        Permanent ownTarget = gameQueryService.findPermanentById(gameData, pmot.ownTargetId());
-        Permanent opponentTarget = gameQueryService.findPermanentById(gameData, permanentId);
-        GameText ownName = ownTarget != null ? GameText.of(FaceDownVisibility.ref(gameData, ownTarget))
-                : GameText.plain(pmot.ownTargetId().toString());
-        GameText oppName = opponentTarget != null ? GameText.of(FaceDownVisibility.ref(gameData, opponentTarget))
-                : GameText.plain(permanentId.toString());
-        
-        gameLogService.append(gameData, GameLog.builder().card(pmot.sourceCard()).text("'s ability targets ")
-                .text(ownName).text(" and ").text(oppName).text(".").build());
-        log.info("Game {} - {} upkeep trigger targets {} and {}",
-                gameData.id, pmot.sourceCard().getName(), ownName, oppName);
-
-        continueAfterPucasMischief(gameData);
-    }
-
-    void continueAfterPucasMischief(GameData gameData) {
-        if (gameData.hasPendingInteraction(PermanentChoiceContext.PucasMischiefOwnTarget.class)) {
-            turnProgressionService.processNextPucasMischiefTarget(gameData);
-            return;
-        }
-
-        if (!gameData.pendingMayAbilities.isEmpty()) {
-            playerInputService.processNextMayAbility(gameData);
-            return;
-        }
-
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleETBSpellTargetTrigger(GameData gameData, UUID cardId, PermanentChoiceContext.ETBSpellTargetTrigger etbStt) {
-        Permanent targetPermanent = gameQueryService.findPermanentById(gameData, cardId);
-        GameText targetName = targetPermanent == null ? GameText.empty()
-                : GameText.of(FaceDownVisibility.ref(gameData, targetPermanent));
-        Zone targetZone = targetPermanent == null ? Zone.STACK : null;
-        if (targetPermanent == null) {
-            for (StackEntry se : gameData.stack) {
-                if (se.isIdentifiedBy(cardId)) {
-                    targetName = GameText.of(FaceDownVisibility.ref(gameData, se));
-                    break;
-                }
-            }
-        }
-
-        // The chosen mode's spell target: the ability the stack door parked for its mode goes on the stack with it.
-        triggeredAbilityStackService.finishParked(gameData, etbStt.triggerRecord(), etbStt.sourceCard(), entry -> {
-            entry.replaceEffectsToResolve(etbStt.effects());
-            entry.setNonTargeting(false);
-            entry.setTargetId(cardId);
-            entry.setTargetZone(targetZone);
-        });
-        gameLogService.append(gameData, GameLog.builder().card(etbStt.sourceCard()).text("'s ETB ability targets ")
-                .text(targetName).text(".").build());
-        log.info("Game {} - {} ETB spell-target trigger targets {}", gameData.id, etbStt.sourceCard().getName(), targetName);
-
-        if (gameData.hasPendingInteraction(PermanentChoiceContext.ETBSpellTargetTrigger.class)) {
-            etbTokenTargetService.processNextETBSpellTargetTrigger(gameData);
-            return;
-        }
-
-        if (!gameData.pendingMayAbilities.isEmpty()) {
-            playerInputService.processNextMayAbility(gameData);
-            return;
-        }
-
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleETBTokenMultiTargetTrigger(GameData gameData, UUID chosenId,
-                                                   PermanentChoiceContext.ETBTokenMultiTargetTrigger etbMtt) {
-        int chosenInGroup = etbMtt.chosenInCurrentGroup();
-        int groupMin = etbTokenTargetService.effectiveMinTargets(gameData, etbMtt);
-
-        // Once the group's minimum has been met, a response equal to the controller's own
-        // player ID means "stop adding targets in this group" — unless the controller is itself a
-        // legal target for the group, in which case it targets them.
-        boolean groupDone = chosenInGroup >= groupMin
-                && chosenId.equals(etbMtt.controllerId())
-                && etbTokenTargetService.controllerChoiceStopsGroup(gameData, etbMtt);
-        advanceETBTokenMultiTargetTrigger(gameData, etbMtt, groupDone ? null : chosenId);
+        inputCompletionService.end(gameData, continueAfterAttackTrigger(gameData));
     }
 
     /**
      * Adds {@code chosenId} to the current target group of a multi-target ETB trigger, or ends the
-     * group when it is {@code null}, then prompts for the next slot or puts the ability on the stack.
+     * group when it is {@code null}, then prompts for the next slot or puts the ability on the stack. Returns how the
+     * answer ends: nothing when a prompt was begun, else the queues and epilogue that follow it.
      */
-    private void advanceETBTokenMultiTargetTrigger(GameData gameData,
+    public Epilogue advanceETBTokenMultiTargetTrigger(GameData gameData,
                                                    PermanentChoiceContext.ETBTokenMultiTargetTrigger etbMtt,
                                                    UUID chosenId) {
         int groupIdx = etbMtt.currentGroupIndex();
@@ -472,8 +134,8 @@ public class PermanentChoiceTriggerHandlerService {
             updatedChosen.add(chosenId);
             nextGroupIdx = groupIdx;
             nextChosenInGroup = chosenInGroup + 1;
-            GameText targetName = getTargetDisplayName(gameData, chosenId);
-            
+            GameText targetName = queueSupport.targetDisplayName(gameData, chosenId);
+
             gameLogService.append(gameData, GameLog.builder().card(etbMtt.sourceCard())
                     .text("'s ETB ability — target " + (groupIdx + 1) + ": ").text(targetName).text(".").build());
             log.info("Game {} - {} ETB multi-target trigger chose {} (group {} slot {})",
@@ -489,7 +151,7 @@ public class PermanentChoiceTriggerHandlerService {
         etbTokenTargetService.processNextETBTokenMultiTargetTrigger(gameData);
 
         if (gameData.interaction.isAwaitingInput()) {
-            return;
+            return Epilogue.NONE;
         }
 
         if (etbMtt.resumePendingMayResolution()) {
@@ -498,25 +160,14 @@ public class PermanentChoiceTriggerHandlerService {
                 effectResolutionService.resolveEffectsFrom(
                         gameData, gameData.pendingEffectResolutionEntry, gameData.pendingEffectResolutionIndex);
             }
-            if (!gameData.interaction.isAwaitingInput()) {
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-            }
-            return;
+            return gameData.interaction.isAwaitingInput() ? Epilogue.NONE : Epilogue.SBA_MAY_THEN_AUTO_PASS;
         }
 
-        if (gameData.hasPendingInteraction(PermanentChoiceContext.ETBSpellTargetTrigger.class)) {
-            etbTokenTargetService.processNextETBSpellTargetTrigger(gameData);
-            return;
-        }
-
-        if (!gameData.pendingMayAbilities.isEmpty()) {
-            playerInputService.processNextMayAbility(gameData);
-            return;
-        }
-
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+        return queueSupport.continueQueuedChoices(gameData, true, Epilogue.MAY_THEN_AUTO_PASS,
+                TriggerTargetQueue.ETB_SPELL_TARGET);
     }
 
+    /** Completes a multi-target enters ability's player target group with {@code targets}. */
     public void handleEtbPlayerTargetGroup(GameData gameData, List<UUID> targets,
             MultiPermanentChoiceContext.EtbPlayerTargetGroup context) {
         var pending = context.pending();
@@ -524,174 +175,21 @@ public class PermanentChoiceTriggerHandlerService {
         chosen.addAll(targets);
         var completedGroup = pending.withProgress(chosen, pending.currentGroupIndex(),
                 pending.chosenInCurrentGroup() + targets.size(), pending.groupSizes());
-        advanceETBTokenMultiTargetTrigger(gameData, completedGroup, null);
+        inputCompletionService.end(gameData, advanceETBTokenMultiTargetTrigger(gameData, completedGroup, null));
     }
 
+    /** Completes a multi-target enters ability's graveyard card target group with {@code targets} (none ends it). */
     public void handleEtbGraveyardCardTargetGroup(GameData gameData, List<UUID> targets,
             MultiPermanentChoiceContext.EtbGraveyardCardTargetGroup context) {
         var pending = context.pending();
         if (targets.isEmpty()) {
-            advanceETBTokenMultiTargetTrigger(gameData, pending, null);
+            inputCompletionService.end(gameData, advanceETBTokenMultiTargetTrigger(gameData, pending, null));
             return;
         }
         List<UUID> chosen = new ArrayList<>(pending.chosenTargetsSoFar());
         chosen.addAll(targets);
         var completedGroup = pending.withProgress(chosen, pending.currentGroupIndex(),
                 pending.chosenInCurrentGroup() + targets.size(), pending.groupSizes());
-        advanceETBTokenMultiTargetTrigger(gameData, completedGroup, null);
+        inputCompletionService.end(gameData, advanceETBTokenMultiTargetTrigger(gameData, completedGroup, null));
     }
-
-    public void handleDayNightTransformAttachment(GameData gameData, UUID chosenId,
-            PermanentChoiceContext.DayNightTransformAttachment dnta) {
-        Permanent permanent = gameQueryService.findPermanentById(gameData, dnta.permanentId());
-        if (permanent != null && permanent.getCard().isAura() && permanent.getCard().isEnchantPlayer()) {
-            permanent.setAttachedTo(chosenId);
-            permanent.setTimestamp(gameData.nextTimestamp());
-            gameLogService.append(gameData, GameLog.builder().card(permanent.getCard()).text(" attaches to ")
-                    .text(getTargetDisplayName(gameData, chosenId)).text(".").build());
-        }
-
-        if (gameData.hasPendingInteraction(PermanentChoiceContext.DayNightTransformAttachment.class)) {
-            triggeredAbilityQueueService.processNextDayNightTriggerTarget(gameData);
-            triggeredAbilityQueueService.beginStackDoorChoices(gameData);
-            return;
-        }
-
-        if (!gameData.pendingMayAbilities.isEmpty()) {
-            playerInputService.processNextMayAbility(gameData);
-            return;
-        }
-
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleSagaChapterTarget(GameData gameData, UUID chosenId, PermanentChoiceContext.SagaChapterTarget sct) {
-        if (!sct.targetGroups().isEmpty()) {
-            handleSagaChapterMultiTarget(gameData, chosenId, sct);
-            return;
-        }
-
-        // If the player chose their own player ID, it means "skip" (up to one — chose zero)
-        boolean skipped = gameData.playerIdToName.containsKey(chosenId)
-                && chosenId.equals(sct.controllerId());
-
-        Permanent target = skipped ? null : gameQueryService.findPermanentById(gameData, chosenId);
-        if (skipped || target == null) {
-            // "Up to one" declined, or the target no longer exists: the ability goes on the stack with no target.
-            triggeredAbilityStackService.finishParked(gameData, sct.triggerRecord(), entry -> entry.setNonTargeting(false));
-            gameLogService.append(gameData, GameLog.builder().card(sct.sourceCard()).text("'s chapter "
-                    + sct.chapterName() + (skipped ? " targets no creature." : " target no longer exists.")).build());
-        } else {
-            TargetFilter chapterFilter = sct.targetFilters().isEmpty() ? null : sct.targetFilters().iterator().next();
-            triggeredAbilityStackService.finishParked(gameData, sct.triggerRecord(), entry -> {
-                entry.setTargetId(chosenId);
-                entry.setNonTargeting(false);
-                if (chapterFilter != null) {
-                    entry.setTargetFilter(chapterFilter);
-                }
-            });
-            GameText targetName = getTargetDisplayName(gameData, chosenId);
-            gameLogService.append(gameData, GameLog.builder().card(sct.sourceCard())
-                    .text("'s chapter " + sct.chapterName() + " targets ").text(targetName).text(".").build());
-            log.info("Game {} - {} chapter {} targets {}", gameData.id, sct.sourceCard().getName(), sct.chapterName(),
-                    targetName);
-        }
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-
-        if (gameData.hasPendingInteraction(PermanentChoiceContext.SagaChapterTarget.class)) {
-            triggeredAbilityQueueService.processNextSagaChapterTarget(gameData);
-            return;
-        }
-
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleSagaChapterPlayerTarget(GameData gameData, UUID chosenId,
-                                               PermanentChoiceContext.SagaChapterPlayerTarget scpt) {
-        triggeredAbilityStackService.finishParked(gameData, scpt.triggerRecord(), entry -> {
-            entry.setTargetId(chosenId);
-            entry.setNonTargeting(false);
-        });
-
-        gameLogService.append(gameData, GameLog.builder().card(scpt.sourceCard())
-                .text("'s chapter " + scpt.chapterName() + " targets "
-                        + gameData.playerIdToName.get(chosenId) + ".").build());
-        log.info("Game {} - {} chapter {} targets player {}", gameData.id,
-                scpt.sourceCard().getName(), scpt.chapterName(), gameData.playerIdToName.get(chosenId));
-
-        if (gameData.hasPendingInteraction(PermanentChoiceContext.SagaChapterPlayerTarget.class)) {
-            triggeredAbilityQueueService.processNextSagaChapterPlayerTarget(gameData);
-            return;
-        }
-        if (gameData.hasPendingInteraction(PermanentChoiceContext.SagaChapterTarget.class)) {
-            triggeredAbilityQueueService.processNextSagaChapterTarget(gameData);
-            return;
-        }
-
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    private void handleSagaChapterMultiTarget(GameData gameData, UUID chosenId,
-                                               PermanentChoiceContext.SagaChapterTarget sct) {
-        SagaChapterTargetGroup group = sct.targetGroups().get(sct.currentGroupIndex());
-        boolean skipped = group.minTargets() == 0
-                && gameData.playerIdToName.containsKey(chosenId)
-                && chosenId.equals(sct.controllerId());
-        List<UUID> chosenTargets = new ArrayList<>(sct.chosenTargetsSoFar());
-        if (!skipped) {
-            chosenTargets.add(chosenId);
-        }
-
-        boolean repeatVariableLastGroup = !skipped
-                && sct.targetGroups().size() == 1
-                && chosenTargets.size() < group.maxTargets();
-
-        gameData.pollPendingInteraction(PermanentChoiceContext.SagaChapterTarget.class);
-        gameData.queueInteractionFirst(sct.withProgress(chosenTargets,
-                repeatVariableLastGroup ? sct.currentGroupIndex() : sct.currentGroupIndex() + 1,
-                repeatVariableLastGroup
-                        ? sct.completedGroupTargetCounts()
-                        : sct.closeCurrentGroup(chosenTargets.size())));
-        triggeredAbilityQueueService.processNextSagaChapterTarget(gameData);
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-        if (gameData.hasPendingInteraction(PermanentChoiceContext.SagaChapterTarget.class)) {
-            triggeredAbilityQueueService.processNextSagaChapterTarget(gameData);
-            return;
-        }
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    /**
-     * The target {@code targetId} as the log names it: a face-down one, or a card exiled face down, only to the players
-     * who may look at it (CR 708.5, 406.3).
-     */
-    private GameText getTargetDisplayName(GameData gameData, UUID targetId) {
-        String playerName = gameData.playerIdToName.get(targetId);
-        if (playerName != null) return GameText.plain(playerName);
-
-        for (StackEntry se : gameData.stack) {
-            if (se.isIdentifiedBy(targetId)) return GameText.of(FaceDownVisibility.descriptionRef(gameData, se));
-        }
-
-        for (UUID pid : gameData.orderedPlayerIds) {
-            List<Permanent> battlefield = gameData.playerBattlefields.get(pid);
-            if (battlefield == null) continue;
-            for (Permanent p : battlefield) {
-                if (p.getId().equals(targetId)) return GameText.of(FaceDownVisibility.ref(gameData, p));
-            }
-        }
-
-        Card graveyardCard = gameQueryService.findCardInGraveyardById(gameData, targetId);
-        if (graveyardCard != null) return GameText.plain(graveyardCard.getName());
-
-        Card exiledCard = gameQueryService.findCardInExileById(gameData, targetId);
-        if (exiledCard != null) return GameText.of(FaceDownVisibility.exiledRef(gameData, exiledCard.getId()));
-
-        return GameText.plain(targetId.toString());
-    }
-
 }

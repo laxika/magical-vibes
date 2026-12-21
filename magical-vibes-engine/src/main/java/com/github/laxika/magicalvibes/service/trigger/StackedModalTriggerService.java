@@ -28,7 +28,6 @@ import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
@@ -64,7 +63,6 @@ public class StackedModalTriggerService {
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
-    private final InputCompletionService inputCompletionService;
     private final ConditionEvaluationService conditionEvaluationService;
     private final ValidTargetService validTargetService;
     private final PredicateEvaluationService predicateEvaluationService;
@@ -74,7 +72,6 @@ public class StackedModalTriggerService {
                                       GameLogService gameLogService,
                                       @Lazy PlayerInputService playerInputService,
                                       @Lazy InteractionHandlerRegistry interactionHandlerRegistry,
-                                      @Lazy InputCompletionService inputCompletionService,
                                       @Lazy ConditionEvaluationService conditionEvaluationService,
                                       @Lazy ValidTargetService validTargetService,
                                       @Lazy PredicateEvaluationService predicateEvaluationService) {
@@ -83,7 +80,6 @@ public class StackedModalTriggerService {
         this.gameLogService = gameLogService;
         this.playerInputService = playerInputService;
         this.interactionHandlerRegistry = interactionHandlerRegistry;
-        this.inputCompletionService = inputCompletionService;
         this.conditionEvaluationService = conditionEvaluationService;
         this.validTargetService = validTargetService;
         this.predicateEvaluationService = predicateEvaluationService;
@@ -210,7 +206,7 @@ public class StackedModalTriggerService {
     }
 
     /** Records the target chosen for the announced mode on its stack entry. */
-    public void handleTargetChosen(GameData gameData, UUID targetId,
+    public void recordTargetChosen(GameData gameData, UUID targetId,
                                    PermanentChoiceContext.StackedModalTriggerTarget ctx) {
         StackEntry entry = findEntry(gameData, ctx.stackEntryId());
         if (entry != null) {
@@ -234,26 +230,20 @@ public class StackedModalTriggerService {
             gameLogService.append(gameData, GameLog.builder().card(ctx.sourceCard()).text("'s ability targets ")
                     .text(targetName).text(".").build());
         }
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
     /**
      * Records {@code opponentId} as the opponent who chooses the mode of the spell {@code ctx} names (its controller's
      * pick among several, CR 700.2e); the mode choice follows before anyone gets priority.
      */
-    public void handleModeChooserChosen(GameData gameData, UUID opponentId,
-                                        PermanentChoiceContext.ModeChoosingOpponent ctx) {
-        if (!ctx.opponentIds().contains(opponentId)) {
-            throw new IllegalStateException("Invalid player choice");
-        }
-        gameData.interaction.clearAwaitingInput();
+    public void recordModeChooser(GameData gameData, UUID opponentId,
+                                  PermanentChoiceContext.ModeChoosingOpponent ctx) {
         StackEntry entry = findEntry(gameData, ctx.stackEntryId());
         if (entry != null) {
             entry.setModeChooserId(opponentId);
             gameLogService.append(gameData, GameLog.cardThen(entry.getCard(), ": "
                     + gameData.playerIdToName.get(opponentId) + " chooses its mode."));
         }
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
     /**

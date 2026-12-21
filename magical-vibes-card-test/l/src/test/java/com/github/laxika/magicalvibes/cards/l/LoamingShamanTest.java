@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.cards.l;
 
 import com.github.laxika.magicalvibes.cards.a.AquastrandSpider;
 import com.github.laxika.magicalvibes.cards.a.AuroraEidolon;
+import com.github.laxika.magicalvibes.cards.p.Panharmonicon;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.testutil.BaseCardTest;
@@ -13,7 +14,7 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-@CardUsed({LoamingShaman.class, AquastrandSpider.class, AuroraEidolon.class})
+@CardUsed({LoamingShaman.class, AquastrandSpider.class, AuroraEidolon.class, Panharmonicon.class})
 class LoamingShamanTest extends BaseCardTest {
 
     private void castShaman() {
@@ -102,6 +103,26 @@ class LoamingShamanTest extends BaseCardTest {
         assertThat(gd.stack).hasSize(1);
         harness.passBothPriorities();
         harness.assertOnBattlefield(player1, "Loaming Shaman");
+    }
+
+    @Test
+    @DisplayName("The second trigger's player choice follows when the first targets a player with no graveyard cards")
+    void secondTriggerAskedAfterEmptyGraveyardTarget() {
+        harness.addToBattlefield(player1, new Panharmonicon());
+        Card spider = new AquastrandSpider();
+        harness.setGraveyard(player1, List.of(spider));
+
+        castShaman();
+        harness.handlePermanentChosen(player1, player2.getId());
+
+        PendingInteraction.PermanentChoice second =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        assertThat(second).isNotNull();
+        harness.handlePermanentChosen(player1, player1.getId());
+        PendingInteraction.MultiGraveyardChoice cards =
+                gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
+        assertThat(cards).isNotNull();
+        assertThat(cards.validCardIds()).containsExactly(spider.getId());
     }
 
     @Test
