@@ -60,8 +60,7 @@ class IngeniousMasteryTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
         harness.ensurePriority(player1);
 
-        assertThatThrownBy(() -> harness.getGameService()
-                .playCardWithAlternateCost(gd, player1, 0, 3, null, null, List.of()))
+        assertThatThrownBy(() -> casts.playCardWithAlternateCost(player1, 0, 3, null, null, List.of()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
         assertThat(gd.playerManaPools.get(player1.getId()).getTotal()).isEqualTo(6);

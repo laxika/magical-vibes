@@ -60,7 +60,7 @@ class ExpansionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         int handBefore = gd.playerHands.get(player1.getId()).size();
 
-        gs.playModalXCard(gd, player1, 0, 1, 3, null, List.of(player2.getId(), player1.getId()));
+        casts.playModalXCard(player1, 0, 1, 3, null, List.of(player2.getId(), player1.getId()));
         harness.passBothPriorities();
 
         harness.assertLife(player2, 17);
@@ -77,8 +77,7 @@ class ExpansionTest extends BaseCardTest {
 
         var creature = harness.addToBattlefieldAndReturn(player2, new GrizzlyBears());
 
-        assertThatThrownBy(() -> gs.playModalXCard(
-                gd, player1, 0, 1, 3, null, List.of(player2.getId(), creature.getId())))
+        assertThatThrownBy(() -> casts.playModalXCard(player1, 0, 1, 3, null, List.of(player2.getId(), creature.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -145,7 +144,7 @@ class ExpansionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        gs.playModalXCard(gd, player1, 0, 1, 2, null, List.of(player2.getId(), player2.getId()));
+        casts.playModalXCard(player1, 0, 1, 2, null, List.of(player2.getId(), player2.getId()));
         harness.passBothPriorities();
 
         harness.assertLife(player2, 18);
@@ -160,7 +159,7 @@ class ExpansionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.RED, 2);
 
-        gs.playModalXCard(gd, player1, 0, 1, 0, null, List.of(player2.getId(), player1.getId()));
+        casts.playModalXCard(player1, 0, 1, 0, null, List.of(player2.getId(), player1.getId()));
         harness.passBothPriorities();
 
         harness.assertLife(player2, 20);
@@ -177,7 +176,7 @@ class ExpansionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        gs.playModalXCard(gd, player1, 0, 1, 2, null, List.of(creature.getId(), player1.getId()));
+        casts.playModalXCard(player1, 0, 1, 2, null, List.of(creature.getId(), player1.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(creature);
         harness.passBothPriorities();
 
@@ -192,7 +191,7 @@ class ExpansionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 4);
         harness.addMana(player1, ManaColor.RED, 2);
 
-        gs.playModalXCard(gd, player1, 0, 1, 0, null, List.of(player2.getId(), player1.getId()));
+        casts.playModalXCard(player1, 0, 1, 0, null, List.of(player2.getId(), player1.getId()));
         harness.castInstant(player1, 0, 0, explosion.getId());
         harness.passBothPriorities();
         harness.handleMayAbilityChosen(player1, false);
@@ -213,7 +212,7 @@ class ExpansionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 1);
 
-        gs.playModalXCard(gd, player1, 0, 1, 1, null, List.of(player2.getId(), player1.getId()));
+        casts.playModalXCard(player1, 0, 1, 1, null, List.of(player2.getId(), player1.getId()));
 
         assertThatThrownBy(() -> harness.castInstant(player1, 0, 0, explosion.getId()))
                 .isInstanceOf(IllegalStateException.class);
@@ -241,7 +240,7 @@ class ExpansionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        gs.playModalXCard(gd, player1, 0, 1, 2, null, List.of(creature.getId(), player1.getId()));
+        casts.playModalXCard(player1, 0, 1, 2, null, List.of(creature.getId(), player1.getId()));
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player2, "Grizzly Bears");

@@ -61,8 +61,7 @@ class RealitySpasmTest extends BaseCardTest {
         harness.setHand(player1, List.of(new RealitySpasm()));
         harness.addMana(player1, ManaColor.BLUE, 4);
 
-        assertThatThrownBy(() -> gs.playModalXCard(
-                gd, player1, 0, 0, 2, null, List.of(permanent.getId())))
+        assertThatThrownBy(() -> casts.playModalXCard(player1, 0, 0, 2, null, List.of(permanent.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -94,7 +93,7 @@ class RealitySpasmTest extends BaseCardTest {
         Permanent permanent = addPermanent();
         harness.setHand(player1, List.of(new RealitySpasm()));
         harness.addMana(player1, ManaColor.BLUE, 4);
-        assertThatThrownBy(() -> gs.playModalXCard(gd, player1, 0, 0, 2, null,
+        assertThatThrownBy(() -> casts.playModalXCard(player1, 0, 0, 2, null,
                 List.of(permanent.getId(), permanent.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -122,7 +121,7 @@ class RealitySpasmTest extends BaseCardTest {
                 .mapToObj(i -> addPermanent()).toList();
         harness.setHand(player1, List.of(new RealitySpasm()));
         harness.addMana(player1, ManaColor.BLUE, 103);
-        assertThatThrownBy(() -> gs.playModalXCard(gd, player1, 0, 0, 101, null,
+        assertThatThrownBy(() -> casts.playModalXCard(player1, 0, 0, 101, null,
                 targets.stream().map(Permanent::getId).toList()))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -142,7 +141,7 @@ class RealitySpasmTest extends BaseCardTest {
         Permanent second = addPermanent();
         harness.setHand(player1, List.of(new RealitySpasm()));
         harness.addMana(player1, ManaColor.BLUE, 3);
-        assertThatThrownBy(() -> gs.playModalXCard(gd, player1, 0, 1, 1, null,
+        assertThatThrownBy(() -> casts.playModalXCard(player1, 0, 1, 1, null,
                 List.of(first.getId(), second.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -153,7 +152,7 @@ class RealitySpasmTest extends BaseCardTest {
         Permanent second = addPermanent();
         harness.setHand(player1, List.of(new RealitySpasm()));
         harness.addMana(player1, ManaColor.BLUE, 4);
-        gs.playModalXCard(gd, player1, 0, 0, 2, null,
+        casts.playModalXCard(player1, 0, 0, 2, null,
                 List.of(first.getId(), second.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(first);
         gd.playerGraveyards.get(player2.getId()).add(first.getCard());
@@ -170,7 +169,7 @@ class RealitySpasmTest extends BaseCardTest {
         second.tap();
         harness.setHand(player1, List.of(new RealitySpasm()));
         harness.addMana(player1, ManaColor.BLUE, 4);
-        gs.playModalXCard(gd, player1, 0, 1, 2, null,
+        casts.playModalXCard(player1, 0, 1, 2, null,
                 List.of(first.getId(), second.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(first);
         gd.playerGraveyards.get(player2.getId()).add(first.getCard());
@@ -186,7 +185,7 @@ class RealitySpasmTest extends BaseCardTest {
     private void cast(int mode, int xValue, List<java.util.UUID> targetIds) {
         harness.setHand(player1, List.of(new RealitySpasm()));
         harness.addMana(player1, ManaColor.BLUE, xValue + 2);
-        gs.playModalXCard(gd, player1, 0, mode, xValue, null, targetIds);
+        casts.playModalXCard(player1, 0, mode, xValue, null, targetIds);
         harness.passBothPriorities();
     }
 }

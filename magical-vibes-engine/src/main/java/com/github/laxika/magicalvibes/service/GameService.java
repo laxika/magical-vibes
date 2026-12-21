@@ -1,6 +1,5 @@
 package com.github.laxika.magicalvibes.service;
 
-import com.github.laxika.magicalvibes.model.CastCostChoices;
 import com.github.laxika.magicalvibes.model.CastRequest;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.Card;
@@ -81,7 +80,6 @@ import java.util.function.Consumer;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
-
 
 @Slf4j
 @Service
@@ -801,38 +799,6 @@ public class GameService {
         act(gameData, player, PRIORITY_DECISION, actor -> spellCastingService.playCard(gameData, actor, request));
     }
 
-    /**
-     * Casts a modal spell that also has an {@code {X}} cost: {@code xValue} selects the mode while
-     * {@code modalXValue} carries the real X paid (e.g. Alabaster Potion).
-     */
-    public void playModalXCard(GameData gameData, Player player, int cardIndex, int modeIndex, int modalXValue, UUID targetId) {
-        playModalXCard(gameData, player, cardIndex, modeIndex, modalXValue, targetId, List.of());
-    }
-
-    /**
-     * Casts a modal {@code {X}} spell with an optional graveyard/spell {@code targetId} and
-     * permanent/player {@code targetIds} (e.g. Profane Command's choose-two + X).
-     * {@code modeIndex} is a 0-based mode for choose-one, or a negative bitmask from
-     * {@link com.github.laxika.magicalvibes.model.effect.ChooseOneEffect#encodeModeSelection}.
-     */
-    public void playModalXCard(GameData gameData, Player player, int cardIndex, int modeIndex, int modalXValue,
-                               UUID targetId, List<UUID> targetIds) {
-        playModalXCard(gameData, player, cardIndex, modeIndex, modalXValue, targetId, targetIds, null);
-    }
-
-    /**
-     * Casts a modal {@code {X}} spell with divided-damage assignments in addition to its ordinary
-     * permanent/player target list.
-     */
-    public void playModalXCard(GameData gameData, Player player, int cardIndex, int modeIndex, int modalXValue,
-                               UUID targetId, List<UUID> targetIds, Map<UUID, Integer> damageAssignments) {
-        act(gameData, player, PRIORITY_DECISION, actor -> {
-            spellCastingService.playCard(gameData, actor, CastRequest.forCard(cardIndex).xValue(modeIndex)
-                    .targetId(targetId).damageAssignments(damageAssignments).targetIds(targetIds)
-                    .modalXValue(modalXValue).build());
-        });
-    }
-
     /** Casts the card at {@code graveyardCardIndex} of the player's graveyard with X, one target and nothing else. */
     public void playFlashbackSpell(GameData gameData, Player player, int graveyardCardIndex, Integer xValue,
                                    UUID targetId) {
@@ -862,100 +828,12 @@ public class GameService {
                 actor -> spellCastingService.playGraveyardLand(gameData, actor, graveyardCardId, xValue));
     }
 
-    public void playCardWithEvoke(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
-                                  Map<UUID, Integer> damageAssignments, List<UUID> targetIds) {
-        act(gameData, player, PRIORITY_DECISION, actor -> {
-            spellCastingService.playCardWithEvoke(gameData, actor, cardIndex, xValue, targetId, damageAssignments,
-                    targetIds != null ? targetIds : List.of());
-        });
-    }
-
-    public void playCardWithProwl(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
-                                  Map<UUID, Integer> damageAssignments, List<UUID> targetIds) {
-        act(gameData, player, PRIORITY_DECISION, actor -> {
-            spellCastingService.playCardWithProwl(gameData, actor, cardIndex, xValue, targetId, damageAssignments,
-                    targetIds != null ? targetIds : List.of());
-        });
-    }
-
-    /**
-     * Casts a card for an alternative cost that carries no cast-request payload and nothing to
-     * choose (e.g. Spinning Darkness's "exile the top three black cards of your graveyard").
-     */
-    public void playCardWithAlternateCost(GameData gameData, Player player, int cardIndex, Integer xValue,
-                                          UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds) {
-        act(gameData, player, PRIORITY_DECISION, actor -> {
-            spellCastingService.playCardWithAlternateCost(gameData, actor, cardIndex, xValue, targetId,
-                    damageAssignments, targetIds != null ? targetIds : List.of());
-        });
-    }
-
     /**
      * Plots the card at {@code cardIndex} of {@code player}'s hand (CR 116.2k): a special action, so it announces no
      * costs or targets.
      */
     public void plotCard(GameData gameData, Player player, int cardIndex) {
         act(gameData, player, PRIORITY_DECISION, actor -> spellCastingService.plotCard(gameData, actor, cardIndex));
-    }
-
-    public void playCardWithAdventure(GameData gameData, Player player, int cardIndex, Integer xValue,
-                                      UUID targetId, Map<UUID, Integer> damageAssignments,
-                                      List<UUID> targetIds) {
-        playAdventureCard(gameData, player, cardIndex, xValue, targetId, targetIds, damageAssignments, null);
-    }
-
-    public void playAdventureCard(GameData gameData, Player player, int cardIndex, Integer xValue,
-                                  UUID targetId, List<UUID> targetIds) {
-        playAdventureCard(gameData, player, cardIndex, xValue, targetId, targetIds, null, null);
-    }
-
-    /**
-     * Casts the hand card at {@code cardIndex} as its Adventure (CR 716.3) through the fullest {@code playCard}, the
-     * route a client's cast request takes, naming only its targets, X and the objects {@code costPayments} name for
-     * its costs, each keyed to its part.
-     */
-    public void playAdventureCard(GameData gameData, Player player, int cardIndex, Integer xValue,
-                                  UUID targetId, List<UUID> targetIds,
-                                  Map<UUID, Integer> damageAssignments, List<CostPayment> costPayments) {
-        playCard(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue).targetId(targetId)
-                .damageAssignments(damageAssignments).targetIds(targetIds).costPayments(costPayments)
-                .adventure(true).build());
-    }
-
-    public void playAdventureCardFromGraveyard(GameData gameData, Player player, int cardIndex,
-                                                Integer xValue, UUID targetId, List<UUID> targetIds,
-                                                Map<UUID, Integer> damageAssignments) {
-        playAdventureCardFromGraveyard(gameData, player, cardIndex, xValue, targetId, targetIds, damageAssignments,
-                CastCostChoices.NONE);
-    }
-
-    /**
-     * As the overload without {@code costChoices}, the cast also announcing the kicker and the payments of a
-     * repeatable cost the Adventure has, and the objects they name, in {@code costChoices} (CR 601.2b). The Adventure
-     * is cast from the graveyard as any graveyard cast is ({@link SpellCastingService#playFlashbackSpell}), its
-     * characteristics alone checked against the permission it uses (CR 716.3a).
-     */
-    public void playAdventureCardFromGraveyard(GameData gameData, Player player, int cardIndex,
-                                                Integer xValue, UUID targetId, List<UUID> targetIds,
-                                                Map<UUID, Integer> damageAssignments, CastCostChoices costChoices) {
-        playAdventureCardFromGraveyard(gameData, player, cardIndex, xValue, targetId, targetIds, damageAssignments,
-                costChoices, List.of());
-    }
-
-    /**
-     * As the overload without {@code costPayments}, the cast also naming the objects the costs of the permission it
-     * is cast through take, each keyed to its part ({@code CostKey.permission}, CR 601.2b).
-     */
-    public void playAdventureCardFromGraveyard(GameData gameData, Player player, int cardIndex,
-                                                Integer xValue, UUID targetId, List<UUID> targetIds,
-                                                Map<UUID, Integer> damageAssignments, CastCostChoices costChoices,
-                                                List<CostPayment> costPayments) {
-        act(gameData, player, PRIORITY_DECISION, actor -> {
-            spellCastingService.playFlashbackSpell(gameData, actor, CastRequest.forCard(cardIndex).xValue(xValue)
-                    .targetId(targetId).targetIds(targetIds).damageAssignments(damageAssignments)
-                    .costPayments(costPayments)
-                    .costChoices(costChoices != null ? costChoices : CastCostChoices.NONE).adventure(true).build());
-        });
     }
 
     public void playCardWithMorph(GameData gameData, Player player, int cardIndex, Integer xValue,
@@ -1408,38 +1286,6 @@ public class GameService {
 
     private String morphRevealLabel(RevealCardsFromHandCastingCost cost) {
         return cost.label() != null ? cost.label() + " card" : "a card";
-    }
-
-    /** Casts a card for its overload cost (CR 702.96a). Overloaded spells never take targets (CR 702.96b). */
-    public void playCardWithOverload(GameData gameData, Player player, int cardIndex, Integer xValue) {
-        act(gameData, player, PRIORITY_DECISION,
-                actor -> spellCastingService.playCardWithOverload(gameData, actor, cardIndex, xValue));
-    }
-
-    public void playCardWithConspire(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
-                                     Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> conspireCreatureIds) {
-        act(gameData, player, PRIORITY_DECISION, actor -> {
-            spellCastingService.playCardWithConspire(gameData, actor, cardIndex, xValue, targetId, damageAssignments,
-                    targetIds != null ? targetIds : List.of(), conspireCreatureIds != null ? conspireCreatureIds : List.of());
-        });
-    }
-
-    public void playCardWithSplice(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
-                                   Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
-                                   List<Integer> spliceHandCardIndices) {
-        playCardWithSplice(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds,
-                spliceHandCardIndices, List.of());
-    }
-
-    public void playCardWithSplice(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
-                                   Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
-                                   List<Integer> spliceHandCardIndices, List<UUID> splicePermanentIds) {
-        act(gameData, player, PRIORITY_DECISION, actor -> {
-            spellCastingService.playCardWithSplice(gameData, actor, cardIndex, xValue, targetId, damageAssignments,
-                    targetIds != null ? targetIds : List.of(),
-                    spliceHandCardIndices != null ? spliceHandCardIndices : List.of(),
-                    splicePermanentIds != null ? splicePermanentIds : List.of());
-        });
     }
 
     /**
@@ -2188,6 +2034,4 @@ public class GameService {
                 || answer instanceof InteractionAnswer.CombatDamageAssigned;
     }
 }
-
-
 

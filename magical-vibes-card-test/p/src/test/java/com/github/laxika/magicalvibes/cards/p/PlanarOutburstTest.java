@@ -45,7 +45,7 @@ class PlanarOutburstTest extends BaseCardTest {
         harness.setHand(player1, List.of(new PlanarOutburst()));
         harness.addMana(player1, ManaColor.WHITE, 3);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null, List.of(land.getId()));
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of(land.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).doesNotContain(ownCreature);
@@ -66,8 +66,7 @@ class PlanarOutburstTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 3);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        assertThatThrownBy(() -> gs.playCardWithAlternateCost(
-                gd, player1, 0, 0, null, null, List.of()))
+        assertThatThrownBy(() -> casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("additional targets");
     }
@@ -79,8 +78,7 @@ class PlanarOutburstTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 3);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        assertThatThrownBy(() -> gs.playCardWithAlternateCost(
-                gd, player1, 0, 0, null, null, List.of(opponentLand.getId())))
+        assertThatThrownBy(() -> casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of(opponentLand.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -90,7 +88,7 @@ class PlanarOutburstTest extends BaseCardTest {
         harness.setHand(player1, List.of(new PlanarOutburst()));
         harness.addMana(player1, ManaColor.WHITE, 3);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null, List.of(land.getId()));
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of(land.getId()));
         harness.passBothPriorities();
 
         Permanent creature = harness.addToBattlefieldAndReturn(player2, new BroodhunterWurm());
@@ -112,7 +110,7 @@ class PlanarOutburstTest extends BaseCardTest {
             harness.setHand(player1, List.of(new PlanarOutburst()));
             harness.addMana(player1, ManaColor.WHITE, 3);
             harness.addMana(player1, ManaColor.COLORLESS, 5);
-            gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null, List.of(land.getId()));
+            casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of(land.getId()));
             harness.passBothPriorities();
         }
 
@@ -131,7 +129,7 @@ class PlanarOutburstTest extends BaseCardTest {
         harness.setHand(player1, List.of(new PlanarOutburst()));
         harness.addMana(player1, ManaColor.WHITE, 3);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null, List.of(land.getId()));
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of(land.getId()));
 
         gd.playerBattlefields.get(player1.getId()).remove(land);
         harness.passBothPriorities();

@@ -46,7 +46,7 @@ class RisingMiasmaTest extends BaseCardTest {
         harness.setHand(player1, List.of(new RisingMiasma()));
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null, List.of(land.getId()));
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of(land.getId()));
         harness.passBothPriorities();
 
         assertThat(land.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(3);
@@ -64,8 +64,7 @@ class RisingMiasmaTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        assertThatThrownBy(() -> gs.playCardWithAlternateCost(
-                gd, player1, 0, 0, null, null, List.of()))
+        assertThatThrownBy(() -> casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("additional targets");
     }
@@ -78,8 +77,7 @@ class RisingMiasmaTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        assertThatThrownBy(() -> gs.playCardWithAlternateCost(
-                gd, player1, 0, 0, null, null, List.of(opponentLand.getId())))
+        assertThatThrownBy(() -> casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of(opponentLand.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -125,10 +123,10 @@ class RisingMiasmaTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 4);
         harness.addMana(player1, ManaColor.COLORLESS, 10);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null, List.of(land.getId()));
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of(land.getId()));
         harness.passBothPriorities();
         Permanent victim = harness.addToBattlefieldAndReturn(player2, new CoralhelmGuide());
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null, List.of(land.getId()));
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of(land.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player1.getId())).contains(land);
@@ -157,7 +155,7 @@ class RisingMiasmaTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
         harness.addMana(player2, ManaColor.COLORLESS, 7);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null, List.of(land.getId()));
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of(land.getId()));
         harness.castInstant(player2, 0, land.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();

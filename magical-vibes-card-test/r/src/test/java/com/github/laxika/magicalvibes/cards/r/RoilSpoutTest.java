@@ -54,7 +54,7 @@ class RoilSpoutTest extends BaseCardTest {
         harness.setHand(player1, List.of(new RoilSpout()));
         addAwakenMana();
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null,
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null,
                 List.of(creature.getId(), land.getId()));
         harness.passBothPriorities();
 
@@ -75,8 +75,7 @@ class RoilSpoutTest extends BaseCardTest {
         harness.setHand(player1, List.of(new RoilSpout()));
         addAwakenMana();
 
-        assertThatThrownBy(() -> gs.playCardWithAlternateCost(
-                gd, player1, 0, 0, null, null, List.of(creature.getId())))
+        assertThatThrownBy(() -> casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of(creature.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("additional targets");
     }

@@ -222,7 +222,7 @@ class FireballTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, redMana);
 
         gs.castForAlternativeCost(gd, HandAlternativeCost.perpetual(0, redCost).id(),
-                () -> gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null,
+                () -> casts.playCardWithAlternateCost(player1, 0, 0, null, null,
                         List.of(player1.getId(), player2.getId())));
     }
 

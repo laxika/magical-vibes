@@ -48,7 +48,7 @@ class LanternFlareTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 3, target.getId(), null, List.of());
+        casts.playCardWithAlternateCost(player1, 0, 3, target.getId(), null, List.of());
         harness.passBothPriorities();
 
         harness.assertLife(player1, 13);
@@ -174,7 +174,7 @@ class LanternFlareTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 3, target.getId(), null, List.of());
+        casts.playCardWithAlternateCost(player1, 0, 3, target.getId(), null, List.of());
         harness.passBothPriorities();
 
         harness.assertLife(player1, 13);
@@ -200,8 +200,7 @@ class LanternFlareTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatThrownBy(() -> gs.playCardWithAlternateCost(
-                gd, player1, 0, 3, player2.getId(), null, List.of()))
+        assertThatThrownBy(() -> casts.playCardWithAlternateCost(player1, 0, 3, player2.getId(), null, List.of()))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(gd.stack).isEmpty();
     }

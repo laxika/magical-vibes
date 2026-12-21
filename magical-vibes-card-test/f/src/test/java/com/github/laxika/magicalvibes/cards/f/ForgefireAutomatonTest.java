@@ -61,7 +61,7 @@ class ForgefireAutomatonTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null, List.of());
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of());
         harness.passBothPriorities();
         advanceToUpkeep(player1);
 

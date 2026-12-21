@@ -24,7 +24,7 @@ class DoomsdayConfluenceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 7);
 
         int modes = ChooseOneEffect.encodeRepeatedModeSelectionInRange(0, Integer.MAX_VALUE, 3, 1, 1, 2);
-        gs.playModalXCard(gd, player1, 0, modes, 3, null, List.of());
+        casts.playModalXCard(player1, 0, modes, 3, null, List.of());
         harness.passBothPriorities();
         harness.handleCardChosen(player2, 0);
 
@@ -41,7 +41,7 @@ class DoomsdayConfluenceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 3);
 
         int modes = ChooseOneEffect.encodeRepeatedModeSelectionInRange(0, Integer.MAX_VALUE, 3, 0);
-        gs.playModalXCard(gd, player1, 0, modes, 1, null, List.of());
+        casts.playModalXCard(player1, 0, modes, 1, null, List.of());
         harness.passBothPriorities();
 
         harness.assertNotOnBattlefield(player1, "Grizzly Bears");
@@ -55,7 +55,7 @@ class DoomsdayConfluenceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 7);
 
         int modes = ChooseOneEffect.encodeRepeatedModeSelectionInRange(0, Integer.MAX_VALUE, 3, 1, 2);
-        assertThatThrownBy(() -> gs.playModalXCard(gd, player1, 0, modes, 3, null, List.of()))
+        assertThatThrownBy(() -> casts.playModalXCard(player1, 0, modes, 3, null, List.of()))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -66,7 +66,7 @@ class DoomsdayConfluenceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 1);
 
         int modes = ChooseOneEffect.encodeRepeatedModeSelectionInRange(0, Integer.MAX_VALUE, 3);
-        gs.playModalXCard(gd, player1, 0, modes, 0, null, List.of());
+        casts.playModalXCard(player1, 0, modes, 0, null, List.of());
         harness.passBothPriorities();
 
         assertThat(countPermanents(player1, "Dalek")).isZero();
@@ -80,7 +80,7 @@ class DoomsdayConfluenceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 6);
 
         int tokenMode = ChooseOneEffect.encodeRepeatedModeSelectionInRange(0, Integer.MAX_VALUE, 3, 1);
-        gs.playModalXCard(gd, player1, 0, tokenMode, 1, null, List.of());
+        casts.playModalXCard(player1, 0, tokenMode, 1, null, List.of());
         harness.passBothPriorities();
 
         var dalek = findPermanent(player1, "Dalek");
@@ -89,7 +89,7 @@ class DoomsdayConfluenceTest extends BaseCardTest {
         assertThat(gqs.hasKeyword(gd, dalek, Keyword.MENACE)).isTrue();
 
         int sacrificeMode = ChooseOneEffect.encodeRepeatedModeSelectionInRange(0, Integer.MAX_VALUE, 3, 0);
-        gs.playModalXCard(gd, player1, 0, sacrificeMode, 1, null, List.of());
+        casts.playModalXCard(player1, 0, sacrificeMode, 1, null, List.of());
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Dalek");
@@ -102,7 +102,7 @@ class DoomsdayConfluenceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 7);
 
         int modes = ChooseOneEffect.encodeRepeatedModeSelectionInRange(0, Integer.MAX_VALUE, 3, 1, 2, 2);
-        gs.playModalXCard(gd, player1, 0, modes, 3, null, List.of());
+        casts.playModalXCard(player1, 0, modes, 3, null, List.of());
         harness.passBothPriorities();
         harness.handleCardChosen(player2, 0);
 
@@ -120,7 +120,7 @@ class DoomsdayConfluenceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLACK, 5);
 
         int modes = ChooseOneEffect.encodeRepeatedModeSelectionInRange(0, Integer.MAX_VALUE, 3, 2, 1);
-        gs.playModalXCard(gd, player1, 0, modes, 2, null, List.of());
+        casts.playModalXCard(player1, 0, modes, 2, null, List.of());
         harness.passBothPriorities();
 
         long daleksBeforeDiscard = countPermanents(player1, "Dalek");

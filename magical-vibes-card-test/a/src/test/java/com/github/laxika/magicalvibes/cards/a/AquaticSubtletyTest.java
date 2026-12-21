@@ -47,8 +47,7 @@ class AquaticSubtletyTest extends BaseCardTest {
         assertThat(gd.playerHands.get(player1.getId())).containsExactly(remainingNonblue, firstBlue, secondBlue);
         assertThat(gd.playerDecks.get(player1.getId())).containsExactly(firstBottom, secondBottom);
 
-        assertThatThrownBy(() -> harness.getGameService().playCardWithAlternateCost(
-                gd, player1, 0, 0, null, null, List.of()))
+        assertThatThrownBy(() -> casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of()))
                 .isInstanceOf(IllegalStateException.class);
     }
 

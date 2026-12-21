@@ -180,7 +180,7 @@ class BatteryBearerTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player1, ManaColor.GREEN, 1);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null, List.of());
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of());
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getEntryType()).isEqualTo(StackEntryType.ARTIFACT_SPELL);

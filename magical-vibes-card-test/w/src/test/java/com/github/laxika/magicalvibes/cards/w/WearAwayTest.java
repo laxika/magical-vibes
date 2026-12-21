@@ -75,7 +75,7 @@ class WearAwayTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
         UUID targetId = harness.getPermanentId(player2, "Sensei's Divining Top");
-        gs.playCardWithSplice(gd, player1, 0, 0, null, null,
+        casts.playCardWithSplice(player1, 0, 0, null, null,
                 List.of(targetId, targetId), List.of(1));
         harness.passBothPriorities();
 
@@ -97,7 +97,7 @@ class WearAwayTest extends BaseCardTest {
 
         UUID hostTarget = harness.getPermanentId(player1, "Sensei's Divining Top");
         UUID spliceTarget = harness.getPermanentId(player2, "Honden of Cleansing Fire");
-        gs.playCardWithSplice(gd, player1, 0, 0, null, null,
+        casts.playCardWithSplice(player1, 0, 0, null, null,
                 List.of(hostTarget, spliceTarget), List.of(1));
         harness.passBothPriorities();
 
@@ -121,7 +121,7 @@ class WearAwayTest extends BaseCardTest {
 
         UUID hostTarget = harness.getPermanentId(player2, "Sensei's Divining Top");
         UUID spliceTarget = harness.getPermanentId(player2, "Wandering Ones");
-        assertThatThrownBy(() -> gs.playCardWithSplice(gd, player1, 0, 0, null, null,
+        assertThatThrownBy(() -> casts.playCardWithSplice(player1, 0, 0, null, null,
                 List.of(hostTarget, spliceTarget), List.of(1)))
                 .isInstanceOf(IllegalStateException.class);
 

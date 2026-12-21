@@ -129,7 +129,7 @@ class HenzieToolboxTorreTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 3, null, null, List.of());
+        casts.playCardWithAlternateCost(player1, 0, 3, null, null, List.of());
         resolveAllTriggers();
 
         Permanent elemental = findPermanent(player1, "Ivy Elemental");

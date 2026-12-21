@@ -42,7 +42,7 @@ class CoastalDiscoveryTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null, List.of(land.getId()));
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of(land.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(2);
@@ -61,8 +61,7 @@ class CoastalDiscoveryTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        assertThatThrownBy(() -> gs.playCardWithAlternateCost(
-                gd, player1, 0, 0, null, null, List.of()))
+        assertThatThrownBy(() -> casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("additional targets");
     }
@@ -90,7 +89,7 @@ class CoastalDiscoveryTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null, List.of(land.getId()));
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of(land.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(land);
         harness.passBothPriorities();
 
@@ -107,7 +106,7 @@ class CoastalDiscoveryTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null, List.of(land.getId()));
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of(land.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(land);
         gd.playerBattlefields.get(player2.getId()).add(land);
         harness.passBothPriorities();
@@ -126,8 +125,7 @@ class CoastalDiscoveryTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        assertThatThrownBy(() -> gs.playCardWithAlternateCost(
-                gd, player1, 0, 0, null, null, List.of(land.getId())))
+        assertThatThrownBy(() -> casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of(land.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -140,7 +138,7 @@ class CoastalDiscoveryTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null, List.of(land.getId()));
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of(land.getId()));
         harness.passBothPriorities();
         harness.passUntilWithNoAttackers(player2, TurnStep.PRECOMBAT_MAIN);
 
@@ -161,9 +159,9 @@ class CoastalDiscoveryTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 10);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null, List.of(land.getId()));
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of(land.getId()));
         harness.passBothPriorities();
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null, List.of(land.getId()));
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of(land.getId()));
         harness.passBothPriorities();
 
         assertThat(gd.playerHands.get(player1.getId())).hasSize(4);

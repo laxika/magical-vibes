@@ -111,7 +111,7 @@ class ShiftingBordersTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
-        gs.playCardWithSplice(gd, player1, 0, 0, null, null,
+        casts.playCardWithSplice(player1, 0, 0, null, null,
                 List.of(ownFirst.getId(), opponentFirst.getId(), ownSecond.getId(), opponentSecond.getId()),
                 List.of(1));
         harness.passBothPriorities();
@@ -152,7 +152,7 @@ class ShiftingBordersTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
-        gs.playCardWithSplice(gd, player1, 0, 0, null, null,
+        casts.playCardWithSplice(player1, 0, 0, null, null,
                 List.of(ownFirst.getId(), opponentFirst.getId(), ownSecond.getId(), opponentSecond.getId()),
                 List.of(1));
         gd.playerBattlefields.get(player2.getId()).remove(opponentFirst);

@@ -72,7 +72,7 @@ class BorrowedGraceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
         gs.castForAlternativeCost(gd, HandAlternativeCost.perpetual(0, redCost).id(),
-                () -> gs.playCardWithAlternateCost(gd, player1, 0,
+                () -> casts.playCardWithAlternateCost(player1, 0,
                         ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}), null, null, List.of()));
 
         assertThat(gd.stack).hasSize(1);

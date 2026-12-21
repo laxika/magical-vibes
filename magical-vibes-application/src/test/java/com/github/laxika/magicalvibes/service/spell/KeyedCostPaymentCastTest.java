@@ -119,7 +119,7 @@ class KeyedCostPaymentCastTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(new BonecrusherGiant()));
         harness.addMana(player1, ManaColor.RED, 2);
 
-        gs.playAdventureCardFromGraveyard(gd, player1, 0, 0, player2.getId(), List.of(), null,
+        casts.playAdventureCardFromGraveyard(player1, 0, 0, player2.getId(), List.of(), null,
                 CastCostChoices.NONE, List.of(CostPayment.permanent(CostKey.permission(0), creature.getId())));
 
         assertThat(gd.stack).singleElement().satisfies(entry ->

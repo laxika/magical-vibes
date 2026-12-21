@@ -39,7 +39,7 @@ class RushOfIceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null,
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null,
                 List.of(creature.getId(), land.getId()));
         harness.passBothPriorities();
 
@@ -62,8 +62,7 @@ class RushOfIceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        assertThatThrownBy(() -> gs.playCardWithAlternateCost(
-                gd, player1, 0, 0, creature.getId(), null, List.of()))
+        assertThatThrownBy(() -> casts.playCardWithAlternateCost(player1, 0, 0, creature.getId(), null, List.of()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("additional targets");
     }
@@ -113,7 +112,7 @@ class RushOfIceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null,
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null,
                 List.of(creature.getId(), land.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(creature);
         gd.playerGraveyards.get(player2.getId()).add(creature.getCard());
@@ -136,7 +135,7 @@ class RushOfIceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null,
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null,
                 List.of(creature.getId(), land.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(land);
         gd.playerGraveyards.get(player1.getId()).add(land.getCard());
@@ -157,8 +156,7 @@ class RushOfIceTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        assertThatThrownBy(() -> gs.playCardWithAlternateCost(
-                gd, player1, 0, 0, null, null, List.of(creature.getId(), land.getId())))
+        assertThatThrownBy(() -> casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of(creature.getId(), land.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 }

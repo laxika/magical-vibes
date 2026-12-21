@@ -43,7 +43,7 @@ class IshgardTheHolySeeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        gs.playCardWithAdventure(gd, player1, 0, 0, null, null, List.of());
+        casts.playCardWithAdventure(player1, 0, 0, null, null, List.of());
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getCard()).isInstanceOf(FaithAndGrief.class);
 
@@ -75,7 +75,7 @@ class IshgardTheHolySeeTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        gs.playCardWithAdventure(gd, player1, 0, 0, null, null, List.of());
+        casts.playCardWithAdventure(player1, 0, 0, null, null, List.of());
 
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
@@ -121,7 +121,7 @@ class IshgardTheHolySeeTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(artifact));
         harness.addMana(player1, ManaColor.WHITE, 5);
 
-        gs.playCardWithAdventure(gd, player1, 0, 0, null, null, List.of());
+        casts.playCardWithAdventure(player1, 0, 0, null, null, List.of());
         harness.handleMultipleCardsChosen(player1, List.of());
         harness.passBothPriorities();
 
@@ -141,7 +141,7 @@ class IshgardTheHolySeeTest extends BaseCardTest {
         harness.setGraveyard(player2, List.of(opponentArtifact));
         harness.addMana(player1, ManaColor.WHITE, 5);
 
-        gs.playCardWithAdventure(gd, player1, 0, 0, null, null, List.of());
+        casts.playCardWithAdventure(player1, 0, 0, null, null, List.of());
         PendingInteraction.MultiGraveyardChoice choice =
                 gd.interaction.activeInteraction(PendingInteraction.MultiGraveyardChoice.class);
         assertThat(choice.cards()).containsExactly(enchantment);
@@ -165,7 +165,7 @@ class IshgardTheHolySeeTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(first, second, third));
         harness.addMana(player1, ManaColor.WHITE, 5);
 
-        gs.playCardWithAdventure(gd, player1, 0, 0, null, null, List.of());
+        casts.playCardWithAdventure(player1, 0, 0, null, null, List.of());
         assertThatThrownBy(() -> harness.handleMultipleCardsChosen(player1,
                 List.of(first.getId(), second.getId(), third.getId())))
                 .isInstanceOf(IllegalStateException.class);
@@ -188,7 +188,7 @@ class IshgardTheHolySeeTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(artifact, enchantment));
         harness.addMana(player1, ManaColor.WHITE, 5);
 
-        gs.playCardWithAdventure(gd, player1, 0, 0, null, null, List.of());
+        casts.playCardWithAdventure(player1, 0, 0, null, null, List.of());
         harness.handleMultipleCardsChosen(player1, List.of(artifact.getId(), enchantment.getId()));
         harness.setGraveyard(player1, List.of(enchantment));
         harness.setExile(player1, List.of(artifact));
@@ -207,7 +207,7 @@ class IshgardTheHolySeeTest extends BaseCardTest {
         harness.setGraveyard(player1, List.of(artifact));
         harness.addMana(player1, ManaColor.WHITE, 5);
 
-        gs.playCardWithAdventure(gd, player1, 0, 0, null, null, List.of());
+        casts.playCardWithAdventure(player1, 0, 0, null, null, List.of());
         harness.handleMultipleCardsChosen(player1, List.of(artifact.getId()));
         harness.setGraveyard(player1, List.of());
         harness.setExile(player1, List.of(artifact));

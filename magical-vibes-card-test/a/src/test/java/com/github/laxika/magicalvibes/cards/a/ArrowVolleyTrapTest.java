@@ -166,6 +166,6 @@ class ArrowVolleyTrapTest extends BaseCardTest {
     }
 
     private void castWithAlternateCost(Map<UUID, Integer> damageAssignments) {
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, damageAssignments, List.of());
+        casts.playCardWithAlternateCost(player1, 0, 0, null, damageAssignments, List.of());
     }
 }

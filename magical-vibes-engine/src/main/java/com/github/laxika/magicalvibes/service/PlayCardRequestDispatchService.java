@@ -174,9 +174,10 @@ public class PlayCardRequestDispatchService {
                         .adventure(true).openSteps(openSteps(true, false)).build());
                 return;
             }
-            gameService.playAdventureCardFromGraveyard(gameData, player, request.cardIndex(), request.xValue(),
-                    request.targetId(), listOrEmpty(request.targetIds()), request.damageAssignments(),
-                    costChoices(request), request.costPayments());
+            gameService.playFlashbackSpell(gameData, player, CastRequest.forCard(request.cardIndex())
+                    .xValue(request.xValue()).targetId(request.targetId()).targetIds(listOrEmpty(request.targetIds()))
+                    .damageAssignments(request.damageAssignments()).costPayments(request.costPayments())
+                    .costChoices(costChoices(request)).adventure(true).build());
             return;
         }
         if (Boolean.TRUE.equals(request.adventure()) && !Boolean.TRUE.equals(request.fromLibraryTop())) {

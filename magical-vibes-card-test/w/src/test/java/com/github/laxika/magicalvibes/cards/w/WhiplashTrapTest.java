@@ -38,7 +38,7 @@ class WhiplashTrapTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WhiplashTrap()));
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null,
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null,
                 List.of(firstCreature.getId(), secondCreature.getId()));
         harness.passBothPriorities();
 
@@ -54,7 +54,7 @@ class WhiplashTrapTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WhiplashTrap()));
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        assertThatThrownBy(() -> gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null,
+        assertThatThrownBy(() -> casts.playCardWithAlternateCost(player1, 0, 0, null, null,
                 List.of(firstCreature.getId(), secondCreature.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -132,7 +132,7 @@ class WhiplashTrapTest extends BaseCardTest {
         harness.setHand(player1, List.of(new WhiplashTrap()));
         harness.addMana(player1, ManaColor.BLUE, 1);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null,
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null,
                 List.of(opposingCreature.getId(), ownCreature.getId()));
         harness.passBothPriorities();
 

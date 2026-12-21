@@ -295,7 +295,7 @@ class KessDissidentMageTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         prepareMainPhase(player1);
 
-        assertThatThrownBy(() -> gs.playAdventureCardFromGraveyard(gd, player1, 0, null, null, List.of(), null,
+        assertThatThrownBy(() -> casts.playAdventureCardFromGraveyard(player1, 0, null, null, List.of(), null,
                 CastCostChoices.paying(true, List.of())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("has no kicker");
@@ -320,7 +320,7 @@ class KessDissidentMageTest extends BaseCardTest {
         prepareMainPhase(player1);
 
         // Swift End costs {1}{B}{B}; only Fist of Suns' {W}{U}{B}{R}{G}, which the cast doesn't name, is affordable.
-        assertThatThrownBy(() -> gs.playAdventureCardFromGraveyard(gd, player1, 0, null,
+        assertThatThrownBy(() -> casts.playAdventureCardFromGraveyard(player1, 0, null,
                 harness.getPermanentId(player2, "Grizzly Bears"), List.of(), null))
                 .isInstanceOf(IllegalStateException.class);
 

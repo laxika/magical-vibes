@@ -53,8 +53,7 @@ class FatedClashTest extends BaseCardTest {
         blocker.setBlocking(true);
         blocker.addBlockingTargetId(opponentTarget.getId());
 
-        harness.getGameService().playCardWithAlternateCost(
-                gd, player1, 0, 0, null, null, List.of(ownTarget.getId(), opponentTarget.getId()));
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of(ownTarget.getId(), opponentTarget.getId()));
         harness.passBothPriorities();
 
         harness.assertOnBattlefield(player1, "Grizzly Bears");

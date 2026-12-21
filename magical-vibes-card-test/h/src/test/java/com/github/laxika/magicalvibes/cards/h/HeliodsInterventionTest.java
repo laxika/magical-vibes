@@ -32,7 +32,7 @@ class HeliodsInterventionTest extends BaseCardTest {
         harness.setHand(player1, List.of(new HeliodsIntervention()));
         harness.addMana(player1, ManaColor.WHITE, 4);
 
-        gs.playModalXCard(gd, player1, 0, 0, 2, null, List.of(artifact.getId(), enchantment.getId()));
+        casts.playModalXCard(player1, 0, 0, 2, null, List.of(artifact.getId(), enchantment.getId()));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player2, "Ornithopter");
@@ -69,8 +69,7 @@ class HeliodsInterventionTest extends BaseCardTest {
         harness.setHand(player1, List.of(new HeliodsIntervention()));
         harness.addMana(player1, ManaColor.WHITE, 4);
 
-        assertThatThrownBy(() -> gs.playModalXCard(
-                gd, player1, 0, 0, 2, null, List.of(artifact.getId())))
+        assertThatThrownBy(() -> casts.playModalXCard(player1, 0, 0, 2, null, List.of(artifact.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -81,8 +80,7 @@ class HeliodsInterventionTest extends BaseCardTest {
         harness.setHand(player1, List.of(new HeliodsIntervention()));
         harness.addMana(player1, ManaColor.WHITE, 3);
 
-        assertThatThrownBy(() -> gs.playModalXCard(
-                gd, player1, 0, 0, 1, null, List.of(creature.getId())))
+        assertThatThrownBy(() -> casts.playModalXCard(player1, 0, 0, 1, null, List.of(creature.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -145,8 +143,7 @@ class HeliodsInterventionTest extends BaseCardTest {
         harness.setHand(player1, List.of(new HeliodsIntervention()));
         harness.addMana(player1, ManaColor.WHITE, 4);
 
-        assertThatThrownBy(() -> gs.playModalXCard(
-                gd, player1, 0, 0, 2, null, List.of(artifact.getId(), artifact.getId())))
+        assertThatThrownBy(() -> casts.playModalXCard(player1, 0, 0, 2, null, List.of(artifact.getId(), artifact.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -158,7 +155,7 @@ class HeliodsInterventionTest extends BaseCardTest {
         harness.setHand(player1, List.of(new HeliodsIntervention()));
         harness.addMana(player1, ManaColor.WHITE, 103);
 
-        gs.playModalXCard(gd, player1, 0, 0, 101, null, targets);
+        casts.playModalXCard(player1, 0, 0, 101, null, targets);
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).isEmpty();
@@ -174,7 +171,7 @@ class HeliodsInterventionTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 4);
         harness.addMana(player2, ManaColor.WHITE, 2);
 
-        gs.playModalXCard(gd, player1, 0, 0, 2, null, List.of(artifact.getId(), enchantment.getId()));
+        casts.playModalXCard(player1, 0, 0, 2, null, List.of(artifact.getId(), enchantment.getId()));
         harness.castInstant(player2, 0, artifact.getId());
         harness.passBothPriorities();
         harness.passBothPriorities();

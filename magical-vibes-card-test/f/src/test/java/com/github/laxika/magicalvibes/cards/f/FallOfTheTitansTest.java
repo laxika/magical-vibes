@@ -77,7 +77,7 @@ class FallOfTheTitansTest extends BaseCardTest {
         harness.castAndResolveInstant(player1, 0, player2.getId());
 
         harness.ensurePriority(player1);
-        gs.playCardWithAlternateCost(gd, player1, 0, 3, null, null,
+        casts.playCardWithAlternateCost(player1, 0, 3, null, null,
                 List.of(creature.getId(), player2.getId()));
         harness.passBothPriorities();
 
@@ -94,7 +94,7 @@ class FallOfTheTitansTest extends BaseCardTest {
         harness.castInstant(player1, 0, player2.getId());
 
         harness.ensurePriority(player1);
-        gs.playCardWithAlternateCost(gd, player1, 0, 2, null, null, List.of(player2.getId()));
+        casts.playCardWithAlternateCost(player1, 0, 2, null, null, List.of(player2.getId()));
         harness.passBothPriorities();
         harness.assertLife(player2, 18);
         harness.passBothPriorities();

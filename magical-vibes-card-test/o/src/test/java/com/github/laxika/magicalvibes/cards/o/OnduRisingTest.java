@@ -58,7 +58,7 @@ class OnduRisingTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null, List.of(land.getId()));
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of(land.getId()));
         harness.passBothPriorities();
 
         assertThat(land.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isEqualTo(4);
@@ -76,8 +76,7 @@ class OnduRisingTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        assertThatThrownBy(() -> gs.playCardWithAlternateCost(
-                gd, player1, 0, 0, null, null, List.of()))
+        assertThatThrownBy(() -> casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("additional targets");
     }
@@ -119,7 +118,7 @@ class OnduRisingTest extends BaseCardTest {
         harness.setHand(player1, List.of(new OnduRising()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null, List.of(land.getId()));
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of(land.getId()));
         harness.passBothPriorities();
 
         declareAttackers(List.of(0));
@@ -144,7 +143,7 @@ class OnduRisingTest extends BaseCardTest {
         harness.setHand(player1, List.of(new OnduRising()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null, List.of(land.getId()));
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of(land.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(land);
         harness.passBothPriorities();
 

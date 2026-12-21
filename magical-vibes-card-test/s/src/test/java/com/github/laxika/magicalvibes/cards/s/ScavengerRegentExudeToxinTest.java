@@ -35,7 +35,7 @@ class ScavengerRegentExudeToxinTest extends BaseCardTest {
         harness.setHand(player1, List.of(card));
         harness.addMana(player1, ManaColor.BLACK, 4);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 2, null, null, List.of());
+        casts.playCardWithAlternateCost(player1, 0, 2, null, null, List.of());
         harness.passBothPriorities();
 
         assertThat(gqs.getEffectivePower(gd, ownCreature)).isEqualTo(ownPower - 2);
@@ -72,7 +72,7 @@ class ScavengerRegentExudeToxinTest extends BaseCardTest {
         harness.setLibrary(player1, List.of(new HillGiant()));
         harness.addMana(player1, ManaColor.BLACK, 2);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null, List.of());
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerDecks.get(player1.getId())).hasSize(2);
@@ -88,7 +88,7 @@ class ScavengerRegentExudeToxinTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ScavengerRegentExudeToxin()));
         harness.addMana(player1, ManaColor.BLACK, 5);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 3, null, null, List.of());
+        casts.playCardWithAlternateCost(player1, 0, 3, null, null, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.playerBattlefields.get(player2.getId())).doesNotContain(creature).contains(dragon);
@@ -104,7 +104,7 @@ class ScavengerRegentExudeToxinTest extends BaseCardTest {
         harness.setHand(player1, List.of(new ScavengerRegentExudeToxin()));
         harness.addMana(player1, ManaColor.BLACK, 3);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 1, null, null, List.of());
+        casts.playCardWithAlternateCost(player1, 0, 1, null, null, List.of());
         harness.passBothPriorities();
         Permanent laterCreature = harness.addToBattlefieldAndReturn(player2, new HillGiant());
 

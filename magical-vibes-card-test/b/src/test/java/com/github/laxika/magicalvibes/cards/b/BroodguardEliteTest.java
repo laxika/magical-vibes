@@ -65,7 +65,7 @@ class BroodguardEliteTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 2, null, null, List.of());
+        casts.playCardWithAlternateCost(player1, 0, 2, null, null, List.of());
         harness.passBothPriorities();
 
         Permanent elite = findPermanent(player1, "Broodguard Elite");
@@ -109,7 +109,7 @@ class BroodguardEliteTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 2);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 2, null, null, List.of());
+        casts.playCardWithAlternateCost(player1, 0, 2, null, null, List.of());
         harness.passBothPriorities();
         harness.forceStep(TurnStep.POSTCOMBAT_MAIN);
         harness.clearPriorityPassed();

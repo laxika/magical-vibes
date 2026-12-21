@@ -106,7 +106,7 @@ class DirgurIslandDragonTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.ensurePriority(player1);
 
-        assertThatThrownBy(() -> gs.playCardWithAlternateCost(gd, player1, 0, 0,
+        assertThatThrownBy(() -> casts.playCardWithAlternateCost(player1, 0, 0,
                 null, null, List.of(first.getId(), second.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -118,7 +118,7 @@ class DirgurIslandDragonTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 2);
         harness.ensurePriority(player1);
 
-        assertThatThrownBy(() -> gs.playCardWithAlternateCost(gd, player1, 0, 0,
+        assertThatThrownBy(() -> casts.playCardWithAlternateCost(player1, 0, 0,
                 null, null, List.of(artifact.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }

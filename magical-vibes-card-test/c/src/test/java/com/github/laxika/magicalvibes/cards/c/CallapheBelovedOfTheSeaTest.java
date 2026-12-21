@@ -93,7 +93,7 @@ class CallapheBelovedOfTheSeaTest extends BaseCardTest {
         Permanent omen = harness.addToBattlefieldAndReturn(player1, new OmenOfTheSea());
         prepareOpponentCast(new HeliodsIntervention(), ManaColor.WHITE, 5);
 
-        assertThatThrownBy(() -> gs.playModalXCard(gd, player2, 0, 0, 2, null,
+        assertThatThrownBy(() -> casts.playModalXCard(player2, 0, 0, 2, null,
                 List.of(callaphe.getId(), omen.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("Not enough mana");
@@ -105,7 +105,7 @@ class CallapheBelovedOfTheSeaTest extends BaseCardTest {
         Permanent callaphe = addCallaphe();
         prepareOpponentCast(new HeliodsIntervention(), ManaColor.WHITE, 4);
 
-        gs.playModalXCard(gd, player2, 0, 0, 1, null, List.of(callaphe.getId()));
+        casts.playModalXCard(player2, 0, 0, 1, null, List.of(callaphe.getId()));
         harness.passBothPriorities();
 
         harness.assertInGraveyard(player1, "Callaphe, Beloved of the Sea");

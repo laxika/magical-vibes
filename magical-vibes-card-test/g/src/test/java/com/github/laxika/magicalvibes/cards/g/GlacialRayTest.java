@@ -96,7 +96,7 @@ class GlacialRayTest extends BaseCardTest {
         harness.setLife(player2, 20);
 
         harness.ensurePriority(player1);
-        gs.playCardWithSplice(gd, player1, 0, 0, null, null,
+        casts.playCardWithSplice(player1, 0, 0, null, null,
                 List.of(player2.getId(), player1.getId()), List.of(1));
         harness.passBothPriorities();
 

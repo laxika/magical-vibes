@@ -95,7 +95,7 @@ class KiorasDismissalTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
 
         gs.castForAlternativeCost(gd, HandAlternativeCost.perpetual(0, redCost).id(),
-                () -> gs.playCardWithAlternateCost(gd, player1, 0, null, null, null, targetIds));
+                () -> casts.playCardWithAlternateCost(player1, 0, null, null, null, targetIds));
     }
 
     @Test

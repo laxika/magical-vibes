@@ -44,7 +44,7 @@ class PartTheWaterveilTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 3);
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null, List.of(land.getId()));
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of(land.getId()));
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
 
         assertThat(gd.extraTurns).containsExactly(player1.getId());
@@ -65,8 +65,7 @@ class PartTheWaterveilTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 3);
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
-        assertThatThrownBy(() -> gs.playCardWithAlternateCost(
-                gd, player1, 0, 0, null, null, List.of()))
+        assertThatThrownBy(() -> casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of()))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("additional targets");
     }
@@ -89,8 +88,7 @@ class PartTheWaterveilTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 3);
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
-        assertThatThrownBy(() -> gs.playCardWithAlternateCost(
-                gd, player1, 0, 0, null, null, List.of(land.getId())))
+        assertThatThrownBy(() -> casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of(land.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
 
@@ -102,7 +100,7 @@ class PartTheWaterveilTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 3);
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null, List.of(land.getId()));
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of(land.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(land);
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
 
@@ -119,7 +117,7 @@ class PartTheWaterveilTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.BLUE, 3);
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null, List.of(land.getId()));
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of(land.getId()));
         harness.withAutoStop(TurnStep.PRECOMBAT_MAIN, harness::passBothPriorities);
         harness.passUntilWithNoAttackers(player1, TurnStep.POSTCOMBAT_MAIN);
         harness.passUntil(player1, TurnStep.PRECOMBAT_MAIN);

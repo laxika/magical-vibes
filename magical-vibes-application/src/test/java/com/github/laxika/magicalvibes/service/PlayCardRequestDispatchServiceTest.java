@@ -30,9 +30,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 
@@ -602,8 +600,8 @@ class PlayCardRequestDispatchServiceTest {
         ArgumentCaptor<Runnable> cast = ArgumentCaptor.forClass(Runnable.class);
         verify(gameService).castThroughGraveyardPermission(eq(gameData), eq("play-permission"), cast.capture());
         cast.getValue().run();
-        verify(gameService).playAdventureCardFromGraveyard(eq(gameData), eq(player), eq(1), isNull(), isNull(),
-                eq(List.of()), isNull(), any(), eq(List.of()));
+        verify(gameService).playFlashbackSpell(gameData, player, CastRequest.forCard(1).targetIds(List.of())
+                .costChoices(CastCostChoices.NONE).adventure(true).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -774,8 +772,8 @@ class PlayCardRequestDispatchServiceTest {
 
         dispatchService.dispatch(gameData, player, request);
 
-        verify(gameService).playAdventureCardFromGraveyard(eq(gameData), eq(player), eq(1), isNull(), isNull(),
-                eq(List.of()), isNull(), eq(CastCostChoices.paying(true, List.of())), eq(List.of()));
+        verify(gameService).playFlashbackSpell(gameData, player, CastRequest.forCard(1).targetIds(List.of())
+                .costChoices(CastCostChoices.paying(true, List.of())).adventure(true).build());
         verifyNoMoreInteractions(gameService);
     }
 
@@ -925,8 +923,8 @@ class PlayCardRequestDispatchServiceTest {
         dispatchService.dispatch(gameData, player,
                 PlayCardRequest.forCard(1).fromGraveyard(true).adventure(true).pay(keyed).build());
 
-        verify(gameService).playAdventureCardFromGraveyard(eq(gameData), eq(player), eq(1), isNull(), isNull(),
-                eq(List.of()), isNull(), any(), eq(List.of(keyed)));
+        verify(gameService).playFlashbackSpell(gameData, player, CastRequest.forCard(1).targetIds(List.of())
+                .costPayments(List.of(keyed)).costChoices(CastCostChoices.NONE).adventure(true).build());
         verifyNoMoreInteractions(gameService);
     }
 

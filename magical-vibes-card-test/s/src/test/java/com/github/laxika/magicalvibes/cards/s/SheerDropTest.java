@@ -55,7 +55,7 @@ class SheerDropTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null,
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null,
                 List.of(target.getId(), land.getId()));
         harness.passBothPriorities();
 
@@ -77,8 +77,7 @@ class SheerDropTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        assertThatThrownBy(() -> gs.playCardWithAlternateCost(
-                gd, player1, 0, 0, null, null, List.of(target.getId())))
+        assertThatThrownBy(() -> casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of(target.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("additional targets");
     }
@@ -121,7 +120,7 @@ class SheerDropTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null,
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null,
                 List.of(target.getId(), land.getId()));
         target.untap();
         harness.passBothPriorities();
@@ -141,7 +140,7 @@ class SheerDropTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        assertThatThrownBy(() -> gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null,
+        assertThatThrownBy(() -> casts.playCardWithAlternateCost(player1, 0, 0, null, null,
                 List.of(target.getId(), land.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -156,7 +155,7 @@ class SheerDropTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
         harness.setHand(player2, List.of());
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null,
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null,
                 List.of(target.getId(), land.getId()));
         harness.passBothPriorities();
         harness.passUntilWithNoAttackers(player1, TurnStep.UPKEEP);
@@ -177,7 +176,7 @@ class SheerDropTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null,
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null,
                 List.of(target.getId(), land.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(land);
         gd.playerHands.get(player1.getId()).add(land.getCard());
@@ -197,7 +196,7 @@ class SheerDropTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 5);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null,
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null,
                 List.of(target.getId(), land.getId()));
         target.untap();
         gd.playerBattlefields.get(player1.getId()).remove(land);
@@ -218,12 +217,12 @@ class SheerDropTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 10);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null,
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null,
                 List.of(target.getId(), land.getId()));
         harness.passBothPriorities();
         land.tap();
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null,
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null,
                 List.of(land.getId(), land.getId()));
         harness.passBothPriorities();
 

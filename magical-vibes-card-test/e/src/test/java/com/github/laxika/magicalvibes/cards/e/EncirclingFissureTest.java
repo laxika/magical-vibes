@@ -39,7 +39,7 @@ class EncirclingFissureTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null,
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null,
                 List.of(player2.getId(), land.getId()));
         harness.passBothPriorities();
 
@@ -58,7 +58,7 @@ class EncirclingFissureTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
 
-        assertThatThrownBy(() -> gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null,
+        assertThatThrownBy(() -> casts.playCardWithAlternateCost(player1, 0, 0, null, null,
                 List.of(player2.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("additional targets");
@@ -169,7 +169,7 @@ class EncirclingFissureTest extends BaseCardTest {
         harness.setHand(player1, List.of(new EncirclingFissure()));
         harness.addMana(player1, ManaColor.WHITE, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 4);
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null,
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null,
                 List.of(player2.getId(), land.getId()));
     }
 }

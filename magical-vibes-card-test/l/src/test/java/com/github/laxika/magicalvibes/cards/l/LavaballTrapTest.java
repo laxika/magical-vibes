@@ -52,7 +52,7 @@ class LavaballTrapTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null,
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null,
                 List.of(firstLand.getId(), secondLand.getId()));
         harness.passBothPriorities();
 
@@ -70,7 +70,7 @@ class LavaballTrapTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatThrownBy(() -> gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null,
+        assertThatThrownBy(() -> casts.playCardWithAlternateCost(player1, 0, 0, null, null,
                 List.of(ownLand.getId(), opponentLand.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -151,7 +151,7 @@ class LavaballTrapTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 2);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatThrownBy(() -> gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null,
+        assertThatThrownBy(() -> casts.playCardWithAlternateCost(player1, 0, 0, null, null,
                 List.of(firstLand.getId(), secondLand.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }

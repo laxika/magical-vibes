@@ -53,7 +53,7 @@ class ScatterToTheWindsTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         harness.passPriority(player1);
-        gs.playCardWithAlternateCost(gd, player2, 0, 0, null, null,
+        casts.playCardWithAlternateCost(player2, 0, 0, null, null,
                 List.of(invoker.getId(), land.getId()));
         harness.passBothPriorities();
 
@@ -82,7 +82,7 @@ class ScatterToTheWindsTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passPriority(player1);
 
-        assertThatThrownBy(() -> gs.playCardWithAlternateCost(gd, player2, 0, 0, null, null,
+        assertThatThrownBy(() -> casts.playCardWithAlternateCost(player2, 0, 0, null, null,
                 List.of(invoker.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("additional targets");
@@ -100,7 +100,7 @@ class ScatterToTheWindsTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         harness.passPriority(player1);
-        gs.playCardWithAlternateCost(gd, player2, 0, 0, null, null,
+        casts.playCardWithAlternateCost(player2, 0, 0, null, null,
                 List.of(invoker.getId(), land.getId()));
         harness.castAndResolveInstant(player1, 0, invoker.getId());
         harness.passBothPriorities();
@@ -124,7 +124,7 @@ class ScatterToTheWindsTest extends BaseCardTest {
 
         harness.castCreature(player1, 0);
         harness.passPriority(player1);
-        gs.playCardWithAlternateCost(gd, player2, 0, 0, null, null,
+        casts.playCardWithAlternateCost(player2, 0, 0, null, null,
                 List.of(invoker.getId(), land.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(land);
         harness.passBothPriorities();
@@ -149,7 +149,7 @@ class ScatterToTheWindsTest extends BaseCardTest {
 
             harness.castCreature(player1, 0);
             harness.passPriority(player1);
-            gs.playCardWithAlternateCost(gd, player2, 0, 0, null, null,
+            casts.playCardWithAlternateCost(player2, 0, 0, null, null,
                     List.of(invoker.getId(), land.getId()));
             harness.passBothPriorities();
         }
@@ -172,7 +172,7 @@ class ScatterToTheWindsTest extends BaseCardTest {
         harness.castCreature(player1, 0);
         harness.passPriority(player1);
 
-        assertThatThrownBy(() -> gs.playCardWithAlternateCost(gd, player2, 0, 0, null, null,
+        assertThatThrownBy(() -> casts.playCardWithAlternateCost(player2, 0, 0, null, null,
                 List.of(invoker.getId(), land.getId())))
                 .isInstanceOf(IllegalStateException.class);
         assertThat(land.getCounterCount(CounterType.PLUS_ONE_PLUS_ONE)).isZero();

@@ -58,7 +58,7 @@ class IllithidHarvesterTest extends BaseCardTest {
         harness.setHand(player1, List.of(card));
         harness.addMana(player1, ManaColor.BLUE, 4);
 
-        gs.playAdventureCard(gd, player1, 0, 2, null, List.of(first.getId(), second.getId()));
+        casts.playAdventureCard(player1, 0, 2, null, List.of(first.getId(), second.getId()));
         harness.passBothPriorities();
 
         assertThat(first.isTapped()).isTrue();

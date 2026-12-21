@@ -39,7 +39,7 @@ class EarthenArmsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null,
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null,
                 List.of(target.getId(), land.getId()));
         harness.passBothPriorities();
 
@@ -61,7 +61,7 @@ class EarthenArmsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
-        assertThatThrownBy(() -> gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null,
+        assertThatThrownBy(() -> casts.playCardWithAlternateCost(player1, 0, 0, null, null,
                 List.of(target.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("additional targets");
@@ -75,7 +75,7 @@ class EarthenArmsTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.GREEN, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 6);
 
-        assertThatThrownBy(() -> gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null,
+        assertThatThrownBy(() -> casts.playCardWithAlternateCost(player1, 0, 0, null, null,
                 List.of(target.getId(), opponentLand.getId())))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("land you control");
@@ -99,7 +99,7 @@ class EarthenArmsTest extends BaseCardTest {
         harness.setHand(player1, List.of(new EarthenArms()));
         harness.addMana(player1, ManaColor.GREEN, 7);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null,
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null,
                 List.of(land.getId(), land.getId()));
         harness.passBothPriorities();
 
@@ -118,7 +118,7 @@ class EarthenArmsTest extends BaseCardTest {
         harness.setHand(player1, List.of(new EarthenArms()));
         harness.addMana(player1, ManaColor.GREEN, 7);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null,
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null,
                 List.of(target.getId(), land.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(target);
         harness.passBothPriorities();
@@ -135,7 +135,7 @@ class EarthenArmsTest extends BaseCardTest {
         harness.setHand(player1, List.of(new EarthenArms()));
         harness.addMana(player1, ManaColor.GREEN, 7);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null,
+        casts.playCardWithAlternateCost(player1, 0, 0, null, null,
                 List.of(target.getId(), land.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(land);
         harness.passBothPriorities();

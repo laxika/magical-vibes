@@ -48,8 +48,7 @@ class KlauthsWillTest extends BaseCardTest {
         harness.setHand(player1, List.of(new KlauthsWill()));
         addMana(1);
 
-        assertThatThrownBy(() -> gs.playModalXCard(
-                gd, player1, 0, ChooseOneEffect.encodeModeSelection(1, 2, new int[]{1}),
+        assertThatThrownBy(() -> casts.playModalXCard(player1, 0, ChooseOneEffect.encodeModeSelection(1, 2, new int[]{1}),
                 1, null, List.of(creature.getId())))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -71,8 +70,7 @@ class KlauthsWillTest extends BaseCardTest {
         harness.setHand(player1, List.of(new KlauthsWill()));
         addMana(2);
 
-        assertThatThrownBy(() -> gs.playModalXCard(
-                gd, player1, 0, ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}), 2,
+        assertThatThrownBy(() -> casts.playModalXCard(player1, 0, ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}), 2,
                 null, List.of()))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -121,7 +119,7 @@ class KlauthsWillTest extends BaseCardTest {
         harness.setHand(player1, List.of(new KlauthsWill()));
         addMana(1);
 
-        assertThatThrownBy(() -> gs.playModalXCard(gd, player1, 0,
+        assertThatThrownBy(() -> casts.playModalXCard(player1, 0,
                 ChooseOneEffect.encodeModeSelection(1, 2, new int[]{1}), 1, null,
                 List.of(artifact.getId(), enchantment.getId())))
                 .isInstanceOf(IllegalStateException.class);
@@ -135,7 +133,7 @@ class KlauthsWillTest extends BaseCardTest {
         harness.setHand(player1, List.of(new KlauthsWill()));
         addMana(2);
 
-        assertThatThrownBy(() -> gs.playModalXCard(gd, player1, 0,
+        assertThatThrownBy(() -> casts.playModalXCard(player1, 0,
                 ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}), 2, null, List.of()))
                 .isInstanceOf(IllegalStateException.class);
     }
@@ -147,7 +145,7 @@ class KlauthsWillTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new Ornithopter());
         harness.setHand(player1, List.of(new KlauthsWill()));
         addMana(2);
-        gs.playModalXCard(gd, player1, 0,
+        casts.playModalXCard(player1, 0,
                 ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}), 2, null,
                 List.of(artifact.getId()));
         gd.playerBattlefields.get(player1.getId()).remove(commander);
@@ -178,7 +176,7 @@ class KlauthsWillTest extends BaseCardTest {
         Permanent artifact = harness.addToBattlefieldAndReturn(player2, new Ornithopter());
         harness.setHand(player1, List.of(new KlauthsWill()));
         addMana(2);
-        gs.playModalXCard(gd, player1, 0,
+        casts.playModalXCard(player1, 0,
                 ChooseOneEffect.encodeModeSelection(1, 2, new int[]{0, 1}), 2, null,
                 List.of(artifact.getId()));
         gd.playerBattlefields.get(player2.getId()).remove(artifact);

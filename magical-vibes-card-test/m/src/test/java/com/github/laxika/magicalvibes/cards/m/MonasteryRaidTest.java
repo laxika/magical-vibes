@@ -51,7 +51,7 @@ class MonasteryRaidTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 3, null, null, List.of());
+        casts.playCardWithAlternateCost(player1, 0, 3, null, null, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId()))
@@ -103,8 +103,7 @@ class MonasteryRaidTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        assertThatThrownBy(() -> gs.playCardWithAlternateCost(
-                gd, player1, 0, 3, null, null, List.of()))
+        assertThatThrownBy(() -> casts.playCardWithAlternateCost(player1, 0, 3, null, null, List.of()))
                 .isInstanceOf(IllegalStateException.class);
         harness.assertInHand(player1, "Monastery Raid");
         assertThat(gd.stack).isEmpty();
@@ -120,7 +119,7 @@ class MonasteryRaidTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.RED, 1);
         harness.addMana(player1, ManaColor.COLORLESS, 3);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 3, null, null, List.of());
+        casts.playCardWithAlternateCost(player1, 0, 3, null, null, List.of());
         harness.passBothPriorities();
 
         assertThat(gd.getPlayerExiledCards(player1.getId())).containsExactly(onlyCard);
@@ -228,7 +227,7 @@ class MonasteryRaidTest extends BaseCardTest {
         harness.addMana(player1, ManaColor.COLORLESS, 3);
         harness.addMana(player2, ManaColor.RED, 2);
 
-        gs.playCardWithAlternateCost(gd, player1, 0, 3, null, null, List.of());
+        casts.playCardWithAlternateCost(player1, 0, 3, null, null, List.of());
         harness.passPriority(player1);
         harness.castInstant(player2, 0, raid.getId());
         harness.passBothPriorities();

@@ -253,7 +253,7 @@ class EsikaGodOfTheTreeTest extends BaseCardTest {
             harness.setHand(player1, List.of(new EsikaGodOfTheTree()));
             harness.ensurePriority(player1);
 
-            gs.playCardWithAlternateCost(gd, player1, 0, 1, null, null, List.of());
+            casts.playCardWithAlternateCost(player1, 0, 1, null, null, List.of());
 
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("The Prismatic Bridge");
@@ -268,7 +268,7 @@ class EsikaGodOfTheTreeTest extends BaseCardTest {
             harness.setHand(player1, List.of(new EsikaGodOfTheTree()));
             harness.ensurePriority(player1);
 
-            assertThatThrownBy(() -> gs.playCardWithAlternateCost(gd, player1, 0, 0, null, null, List.of()))
+            assertThatThrownBy(() -> casts.playCardWithAlternateCost(player1, 0, 0, null, null, List.of()))
                     .isInstanceOf(IllegalStateException.class);
             assertThat(gd.stack).isEmpty();
             harness.assertLife(player1, 20);
