@@ -4,16 +4,13 @@ import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.networking.message.DeclareAttackersRequest;
 import com.github.laxika.magicalvibes.networking.message.DeclareBlockersRequest;
-import com.github.laxika.magicalvibes.networking.message.PassPriorityRequest;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
@@ -29,7 +26,6 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -37,7 +33,7 @@ import java.util.UUID;
  * combat search to make smarter decisions than the base AiDecisionEngine.
  */
 @Slf4j
-public class MediumAiDecisionEngine extends AiDecisionEngine {
+public class MediumAiDecisionEngine extends ScoredAiDecisionEngine {
 
     private final BoardEvaluator boardEvaluator;
     private final SpellEvaluator spellEvaluator;
@@ -75,131 +71,22 @@ public class MediumAiDecisionEngine extends AiDecisionEngine {
         this.combatSimulator = new CombatSimulator(gameQueryService, blockLegalityService, boardEvaluator);
     }
 
+    /** Medium scores a hand card by {@link SpellEvaluator#estimateSpellValue}. */
     @Override
-    protected void handleGameState(GameData gameData) {
-        if (!hasPriority(gameData)) {
-            return;
-        }
-
-        boolean isMainPhase = gameData.currentStep == TurnStep.PRECOMBAT_MAIN
-                || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN;
-        boolean isActivePlayer = aiPlayer.getId().equals(gameData.activePlayerId);
-
-        if (isMainPhase && isActivePlayer && gameData.stack.isEmpty()) {
-            if (tryPlayLand(gameData)) {
-                return;
-            }
-
-            if (tryCastSpell(gameData)) {
-                return;
-            }
-        }
-
-        // Try casting instants based on timing heuristics
-        if (tryCastInstantWithTiming(gameData)) {
-            return;
-        }
-
-        // Pass priority
-        send(() -> gameActions.handlePassPriority(new PassPriorityRequest()));
+    protected double scoreHandCast(GameData gameData, Card card) {
+        return spellEvaluator.estimateSpellValue(gameData, card, aiPlayer.getId());
     }
-
-    protected boolean tryCastSpell(GameData gameData) {
-        List<Card> hand = gameData.playerHands.get(aiPlayer.getId());
-        if (hand == null) {
-            return false;
-        }
-
-        ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
-
-        Set<UUID> legalCastIds = legalHandCastIds(gameData, virtualPool);
-
-        // Evaluate all castable spells using SpellEvaluator
-        record CastCandidate(int index, double value) {}
-        List<CastCandidate> candidates = new ArrayList<>();
-
-        for (int i = 0; i < hand.size(); i++) {
-            Card card = hand.get(i);
-            if (card.hasType(CardType.LAND)) continue;
-            if (card.hasType(CardType.INSTANT)) continue;
-            if (gameData.baseManaCostOf(card) == null) continue;
-
-            if (!isSpellCastable(gameData, card, virtualPool, legalCastIds)) {
-                continue;
-            }
-
-            double value = spellEvaluator.estimateSpellValue(gameData, card, aiPlayer.getId());
-            if (value > 0) {
-                candidates.add(new CastCandidate(i, value));
-            }
-        }
-
-        if (candidates.isEmpty()) {
-            return false;
-        }
-
-        // Cast the highest-value spell
-        candidates.sort(Comparator.comparingDouble(CastCandidate::value).reversed());
-        CastCandidate best = candidates.getFirst();
-        SpellCastingPlan plan = buildSpellCastingPlan(gameData, best.index, null, false);
-        if (plan == null) {
-            return false;
-        }
-        log.info("AI (Medium): Casting {}{} (value={}) in game {}", plan.card().getName(),
-                plan.xValue() != null ? " (X=" + plan.xValue() + ")" : "",
-                String.format("%.1f", best.value), gameId);
-        return executeSpellCast(gameData, plan, "AI (Medium)");
-    }
-
-    // ===== Instant Casting with Timing Heuristics =====
 
     /**
-     * Tries to cast the best instant at the right timing. Classifies each instant
-     * by category and only casts when the current game state matches the ideal window.
-     * Falls back to casting any instant during main phase if no sorceries were cast.
+     * Whether now is the ideal window for the instant's {@link InstantCategory}: removal in the opponent's combat,
+     * burn, card draw and flash creatures at the opponent's end step, combat tricks in the AI's own blocks or damage
+     * step, anything else in a main phase or the opponent's end step, and never a counterspell.
      */
-    private boolean tryCastInstantWithTiming(GameData gameData) {
-        List<Card> hand = gameData.playerHands.get(aiPlayer.getId());
-        if (hand == null) return false;
-
-        ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
-
-        Set<UUID> legalCastIds = legalHandCastIds(gameData, virtualPool);
+    @Override
+    protected boolean instantWindowOpen(GameData gameData, Card card) {
         boolean isOpponentsTurn = !aiPlayer.getId().equals(gameData.activePlayerId);
         TurnStep step = gameData.currentStep;
-
-        record CastCandidate(int index, double value) {}
-        List<CastCandidate> candidates = new ArrayList<>();
-
-        for (int i = 0; i < hand.size(); i++) {
-            Card card = hand.get(i);
-            if (!card.hasType(CardType.INSTANT)) continue;
-            if (gameData.baseManaCostOf(card) == null) continue;
-            if (EffectResolution.needsSpellTarget(card)) continue; // Can't target spells on stack
-            if (!isSpellCastable(gameData, card, virtualPool, legalCastIds)) continue;
-
-            InstantCategory category = InstantCategoryClassifier.classify(card);
-            if (!isGoodTiming(category, step, isOpponentsTurn)) continue;
-
-            double value = spellEvaluator.estimateSpellValue(gameData, card, aiPlayer.getId());
-            if (value > 0) {
-                candidates.add(new CastCandidate(i, value));
-            }
-        }
-
-        if (candidates.isEmpty()) return false;
-
-        candidates.sort(Comparator.comparingDouble(CastCandidate::value).reversed());
-        CastCandidate best = candidates.getFirst();
-        return castInstantAtIndex(gameData, hand, best.index, best.value);
-    }
-
-    /**
-     * Determines whether the current game state is a good time to cast an instant
-     * of the given category.
-     */
-    private boolean isGoodTiming(InstantCategory category, TurnStep step, boolean isOpponentsTurn) {
-        return switch (category) {
+        return switch (InstantCategoryClassifier.classify(card)) {
             case REMOVAL -> isOpponentsTurn
                     && (step == TurnStep.BEGINNING_OF_COMBAT
                     || step == TurnStep.DECLARE_ATTACKERS
@@ -215,19 +102,9 @@ public class MediumAiDecisionEngine extends AiDecisionEngine {
         };
     }
 
-    /**
-     * Casts the instant at the given hand index. Shared by timing-based and
-     * fallback instant casting paths.
-     */
-    private boolean castInstantAtIndex(GameData gameData, List<Card> hand, int cardIndex, double value) {
-        SpellCastingPlan plan = buildSpellCastingPlan(gameData, cardIndex, null, false);
-        if (plan == null) {
-            return false;
-        }
-        log.info("AI (Medium): Casting instant {}{} (value={}) in game {}", plan.card().getName(),
-                plan.xValue() != null ? " (X=" + plan.xValue() + ")" : "",
-                String.format("%.1f", value), gameId);
-        return executeInstantCast(gameData, plan, "AI (Medium)");
+    @Override
+    protected String logLabel() {
+        return "AI (Medium)";
     }
 
     @Override

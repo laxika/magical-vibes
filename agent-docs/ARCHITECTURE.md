@@ -62,7 +62,9 @@ application → engine, websocket, ai (config @Imports)
   `AiGameActions` calls `GameService`; an AI seat is never a transport consumer. The AI picks its land plays and
   hand-cast candidates from the engine's `GameActionAvailabilityService.legalHandCasts` (`legalLandPlays`,
   `legalHandCastIds`), and after sending a cast or land play checks it with one helper, `castStarted` (the card left
-  its zone, or the cast stopped for a question, `StoppedCastQuestion`). Every live hand or command-zone cast (Easy,
+  its zone, or the cast stopped for a question, `StoppedCastQuestion`). Easy and Medium share one priority flow,
+  `ScoredAiDecisionEngine` (land, best-scored sorcery-speed cast, best-scored instant, pass), and supply only
+  `scoreHandCast` and `instantWindowOpen`. Every live hand or command-zone cast (Easy,
   Medium, Hard, a commander, a Sen Triplets hand) is planned by `AiDecisionEngine.buildSpellCastingPlan` /
   `buildCommanderCastingPlan` into a `SpellCastingPlan` (Hard's
   burn-to-face fills one in itself) and paid and sent by `sendPlannedCast` / `executeSpellCast`; the permanents its

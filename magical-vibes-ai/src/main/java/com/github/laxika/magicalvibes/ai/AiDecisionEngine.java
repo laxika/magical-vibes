@@ -3484,25 +3484,6 @@ public abstract class AiDecisionEngine {
         return true;
     }
 
-    /**
-     * {@link #executeSpellCast} for the instant paths of the Easy and Medium AIs, which log a silent failure in one
-     * short line ({@code "<logLabel>: Instant cast failed silently"}) that the fuzz log watcher doesn't treat as a
-     * legality disagreement.
-     *
-     * @return true if the spell was cast or a mana ability opened a decision window
-     */
-    protected boolean executeInstantCast(GameData gameData, SpellCastingPlan plan, String logLabel) {
-        CastOutcome outcome = sendPlannedCast(gameData, plan, true);
-        if (outcome != CastOutcome.SENT) {
-            return outcome == CastOutcome.PAUSED;
-        }
-        if (!plannedCastStarted(gameData, plan)) {
-            log.warn("{}: Instant cast failed silently in game {}", logLabel, gameId);
-            return false;
-        }
-        return true;
-    }
-
     /** {@link #castStarted} for the cast {@code plan} sent, from the zone it names. */
     protected boolean plannedCastStarted(GameData gameData, SpellCastingPlan plan) {
         UUID ownerId = plan.handOwnerId() != null && !plan.commandCast() ? plan.handOwnerId() : aiPlayer.getId();

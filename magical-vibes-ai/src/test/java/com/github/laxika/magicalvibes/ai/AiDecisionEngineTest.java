@@ -1982,7 +1982,7 @@ class AiDecisionEngineTest {
         // Mana pool is empty A?€�t AI must tap Plains
         assertThat(gd.playerManaPools.get(aiPlayer.getId()).getTotal()).isZero();
 
-        // Only an instant in hand A?€�t Easy AI falls through to tryCastInstant
+        // Only an instant in hand A?€�t Easy AI falls through to its instant path
         harness.setHand(aiPlayer, List.of(new HolyDay()));
 
         ai.handleEvent(AiDecisionKind.GAME_STATE);

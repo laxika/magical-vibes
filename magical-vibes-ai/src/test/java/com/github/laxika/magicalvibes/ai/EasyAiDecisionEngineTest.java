@@ -4149,7 +4149,7 @@ class EasyAiDecisionEngineTest {
         @Test
         @DisplayName("Easy AI does not cast instant when targeting tax makes it unaffordable")
         void doesNotCastInstantWhenTargetingTaxMakesUnaffordable() {
-            // Set up on opponent's turn outside main phase so tryCastInstant is triggered
+            // Set up on opponent's turn outside main phase so the instant path is triggered
             testHarness.forceActivePlayer(human);
             testHarness.forceStep(TurnStep.POSTCOMBAT_MAIN);
             testHarness.clearPriorityPassed();

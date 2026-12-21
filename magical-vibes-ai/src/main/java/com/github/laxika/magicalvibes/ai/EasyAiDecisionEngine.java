@@ -2,17 +2,13 @@ package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
-import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Keyword;
-import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.TurnStep;
 import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.networking.message.DeclareAttackersRequest;
 import com.github.laxika.magicalvibes.networking.message.DeclareBlockersRequest;
-import com.github.laxika.magicalvibes.networking.message.PassPriorityRequest;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
@@ -33,14 +29,14 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 /**
- * Easy difficulty AI. Uses simple heuristics for spell casting, combat, and scoring.
+ * Easy difficulty AI. Casts from hand by a flat card score, instants in any window, and uses simple combat
+ * heuristics.
  */
 @Slf4j
-public class EasyAiDecisionEngine extends AiDecisionEngine {
+public class EasyAiDecisionEngine extends ScoredAiDecisionEngine {
 
     public EasyAiDecisionEngine(UUID gameId, Player aiPlayer, GameRegistry gameRegistry,
                                 GameService gameService, GameQueryService gameQueryService,
@@ -51,7 +47,11 @@ public class EasyAiDecisionEngine extends AiDecisionEngine {
                                 CastingPermissionService castingPermissionService,
                                 TargetValidationService targetValidationService,
                                 TargetLegalityService targetLegalityService) {
-        super(gameId, aiPlayer, gameRegistry, gameService, gameQueryService, blockLegalityService, combatAttackService, actionAvailabilityService, castingCostService, castingPermissionService, targetValidationService, targetLegalityService);
+        this(gameId, aiPlayer, gameRegistry,
+                new AiGameActions(gameId, aiPlayer, gameService, gameRegistry),
+                gameQueryService, blockLegalityService, combatAttackService,
+                actionAvailabilityService, castingCostService, castingPermissionService,
+                targetValidationService, targetLegalityService);
     }
 
     public EasyAiDecisionEngine(UUID gameId, Player aiPlayer, GameRegistry gameRegistry,
@@ -66,129 +66,24 @@ public class EasyAiDecisionEngine extends AiDecisionEngine {
         super(gameId, aiPlayer, gameRegistry, gameActions, gameQueryService, blockLegalityService, combatAttackService, actionAvailabilityService, castingCostService, castingPermissionService, targetValidationService, targetLegalityService);
     }
 
-    // ===== Priority / Main Phase =====
-
+    /** Easy casts an instant in any priority window. */
     @Override
-    protected void handleGameState(GameData gameData) {
-        if (!hasPriority(gameData)) {
-            return;
-        }
-
-        boolean isMainPhase = gameData.currentStep == TurnStep.PRECOMBAT_MAIN
-                || gameData.currentStep == TurnStep.POSTCOMBAT_MAIN;
-        boolean isActivePlayer = aiPlayer.getId().equals(gameData.activePlayerId);
-
-        if (isMainPhase && isActivePlayer && gameData.stack.isEmpty()) {
-            if (tryPlayLand(gameData)) {
-                return;
-            }
-
-            if (tryCastSpell(gameData)) {
-                return;
-            }
-        }
-
-        // Try casting an instant outside main phase (any priority window)
-        if (tryCastInstant(gameData)) {
-            return;
-        }
-
-        // Pass priority
-        send(() -> gameActions.handlePassPriority(new PassPriorityRequest()));
+    protected boolean instantWindowOpen(GameData gameData, Card card) {
+        return true;
     }
 
-    protected boolean tryCastSpell(GameData gameData) {
-        List<Card> hand = gameData.playerHands.get(aiPlayer.getId());
-        if (hand == null) {
-            return false;
-        }
-
-        ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
-
-        Set<UUID> legalCastIds = legalHandCastIds(gameData, virtualPool);
-
-        // Score and sort castable spells
-        List<int[]> castableSpells = new ArrayList<>();
-        for (int i = 0; i < hand.size(); i++) {
-            Card card = hand.get(i);
-            if (card.hasType(CardType.LAND)) {
-                continue;
-            }
-            if (card.hasType(CardType.INSTANT)) {
-                continue;
-            }
-            if (gameData.baseManaCostOf(card) == null) {
-                continue;
-            }
-
-            if (!isSpellCastable(gameData, card, virtualPool, legalCastIds)) {
-                continue;
-            }
-            int score = scoreCard(gameData, card);
-            if (score > 0) {
-                castableSpells.add(new int[]{i, score});
-            }
-        }
-
-        if (castableSpells.isEmpty()) {
-            return false;
-        }
-
-        // Cast the highest-scored spell
-        castableSpells.sort((a, b) -> Integer.compare(b[1], a[1]));
-        int cardIndex = castableSpells.get(0)[0];
-        SpellCastingPlan plan = buildSpellCastingPlan(gameData, cardIndex, null, false);
-        if (plan == null) {
-            return false;
-        }
-        log.info("AI: Casting {}{} in game {}", plan.card().getName(),
-                plan.xValue() != null ? " (X=" + plan.xValue() + ")" : "", gameId);
-        return executeSpellCast(gameData, plan, "AI (Easy)");
+    @Override
+    protected String logLabel() {
+        return "AI (Easy)";
     }
 
     /**
-     * Tries to cast the highest-scored instant from hand. Used outside the main
-     * phase so the Easy AI doesn't sit on instants forever.
+     * Easy's flat score: ten per mana value, plus power, toughness and a few combat keywords for a creature, or a
+     * bonus for an enchantment. A sweeper that doesn't kill more of the opponent's creatures than the AI's, or a
+     * "can't block this turn" spell with no creature to attack, scores zero.
      */
-    private boolean tryCastInstant(GameData gameData) {
-        List<Card> hand = gameData.playerHands.get(aiPlayer.getId());
-        if (hand == null) {
-            return false;
-        }
-
-        ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
-
-        Set<UUID> legalCastIds = legalHandCastIds(gameData, virtualPool);
-
-        List<int[]> castableInstants = new ArrayList<>();
-        for (int i = 0; i < hand.size(); i++) {
-            Card card = hand.get(i);
-            if (!card.hasType(CardType.INSTANT)) continue;
-            if (gameData.baseManaCostOf(card) == null) continue;
-            if (EffectResolution.needsSpellTarget(card)) continue; // Can't target spells on stack
-            if (!isSpellCastable(gameData, card, virtualPool, legalCastIds)) continue;
-            int score = scoreCard(gameData, card);
-            if (score > 0) {
-                castableInstants.add(new int[]{i, score});
-            }
-        }
-
-        if (castableInstants.isEmpty()) {
-            return false;
-        }
-
-        castableInstants.sort((a, b) -> Integer.compare(b[1], a[1]));
-        int cardIndex = castableInstants.get(0)[0];
-        SpellCastingPlan plan = buildSpellCastingPlan(gameData, cardIndex, null, false);
-        if (plan == null) {
-            return false;
-        }
-        log.info("AI: Casting instant {}{} in game {}", plan.card().getName(),
-                plan.xValue() != null ? " (X=" + plan.xValue() + ")" : "", gameId);
-        return executeInstantCast(gameData, plan, "AI");
-    }
-
-    protected int scoreCard(GameData gameData, Card card) {
+    @Override
+    protected double scoreHandCast(GameData gameData, Card card) {
         int score = gameData.manaValueOf(card) * 10;
 
         if (card.hasType(CardType.CREATURE)) {
@@ -247,8 +142,6 @@ public class EasyAiDecisionEngine extends AiDecisionEngine {
 
         return score;
     }
-
-    // ===== Combat =====
 
     @Override
     protected void handleAttackers(GameData gameData) {
@@ -483,8 +376,6 @@ public class EasyAiDecisionEngine extends AiDecisionEngine {
     private boolean hasMustBeBlockedIfAble(GameData gameData, Permanent attacker) {
         return !gameQueryService.mustBeBlockedRequirements(gameData, attacker).isEmpty();
     }
-
-    // ===== Combat Helpers =====
 
     private Permanent findBestBlocker(GameData gameData, Permanent attacker, List<Permanent> opponentField) {
         Permanent best = null;
