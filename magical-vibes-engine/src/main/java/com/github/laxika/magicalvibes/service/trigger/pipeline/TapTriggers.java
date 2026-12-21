@@ -495,7 +495,7 @@ public class TapTriggers {
 
     /**
      * Holds the ability at the stack door until the tapped permanent's own mana choice settles the produced mana
-     * ({@code ChoiceHandlerService.resolveProducedManaTriggers} resolves a triggered mana ability then, and
+     * ({@code ManaChoiceSupport.resolveProducedManaTriggers} resolves a triggered mana ability then, and
      * {@link #putResolvedProducedManaTrigger} puts a targeted ability on the stack).
      */
     private boolean hold(GameData gameData, Source source, UUID tappingPlayerId, UUID tappedPermanentId,
