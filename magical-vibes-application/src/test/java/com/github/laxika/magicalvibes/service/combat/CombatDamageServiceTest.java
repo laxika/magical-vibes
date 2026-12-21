@@ -524,6 +524,68 @@ class CombatDamageServiceTest {
     // ===== Unblocked Damage =====
 
     @Nested
+    @DisplayName("Shared prevention recipient pick")
+    class SharedPreventionRecipientPickTest {
+
+        private UUID damageSourceId;
+        private UUID preventionSourceId;
+        private UUID recipientA;
+        private UUID recipientB;
+        private Map<UUID, Integer> allocations;
+        private com.github.laxika.magicalvibes.model.ChoiceContext.CombatSharedDamagePreventionChoice choice;
+
+        @BeforeEach
+        void setUpChoice() {
+            damageSourceId = UUID.randomUUID();
+            preventionSourceId = UUID.randomUUID();
+            recipientA = UUID.randomUUID();
+            recipientB = UUID.randomUUID();
+            allocations = new java.util.HashMap<>();
+            allocations.put(recipientA, 1);
+            gameData.combatSharedDamagePreventionAllocations.put(damageSourceId,
+                    new java.util.HashMap<>(Map.of(preventionSourceId, allocations)));
+            choice = new com.github.laxika.magicalvibes.model.ChoiceContext.CombatSharedDamagePreventionChoice(
+                    preventionSourceId, damageSourceId, player1Id, 1, List.of(recipientA, recipientB),
+                    Map.of(recipientA, 1, recipientB, 2));
+        }
+
+        @Test
+        @DisplayName("A recipient still dealt more damage than it is shielded from is accepted, changing nothing")
+        void acceptsRecipientWithDamageLeft() {
+            assertThat(combatDamageService.checkSharedCombatPreventionChoice(gameData, choice, recipientB.toString()))
+                    .isEqualTo(recipientB);
+            assertThat(allocations).containsOnly(Map.entry(recipientA, 1));
+        }
+
+        @Test
+        @DisplayName("A key that names none of the recipients is refused")
+        void refusesKeyThatIsNoRecipient() {
+            assertThatThrownBy(() -> combatDamageService.checkSharedCombatPreventionChoice(
+                    gameData, choice, UUID.randomUUID().toString()))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessage("Invalid prevention recipient");
+        }
+
+        @Test
+        @DisplayName("A recipient already shielded from all the damage it is dealt is refused")
+        void refusesFullyShieldedRecipient() {
+            assertThatThrownBy(() -> combatDamageService.checkSharedCombatPreventionChoice(
+                    gameData, choice, recipientA.toString()))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessage("Invalid prevention recipient");
+            assertThat(allocations).containsOnly(Map.entry(recipientA, 1));
+        }
+
+        @Test
+        @DisplayName("The last point recorded completes the pick")
+        void lastPointCompletesThePick() {
+            assertThat(combatDamageService.completeSharedCombatPreventionChoice(
+                    gameData, choice, recipientB.toString())).isTrue();
+            assertThat(allocations).containsEntry(recipientB, 1);
+        }
+    }
+
+    @Nested
     @DisplayName("Unblocked Damage")
     class UnblockedDamageTest {
 

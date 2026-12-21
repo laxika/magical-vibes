@@ -418,7 +418,6 @@ public class CoinFlipService {
                 + tails + " tails. Choose the result to keep; the others are ignored.";
     }
 
-    /** Records the result {@code playerId} keeps for the recorded flip at {@code coinIndex}. */
     /**
      * Whether the result of the coin recorded at {@code coinIndex} is still waiting to be chosen, so an answer
      * choosing it can be applied ({@link #chooseResult}).
@@ -428,6 +427,7 @@ public class CoinFlipService {
                 && gameData.recordedCoinFlips.get(coinIndex).awaitsChoice();
     }
 
+    /** Records the result the flipping player keeps for the recorded flip at {@code coinIndex}. */
     public void chooseResult(GameData gameData, int coinIndex, boolean heads) {
         RecordedCoinFlip flip = gameData.recordedCoinFlips.get(coinIndex);
         if (!flip.awaitsChoice()) {

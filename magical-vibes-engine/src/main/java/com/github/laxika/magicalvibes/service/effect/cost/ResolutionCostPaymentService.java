@@ -1439,15 +1439,12 @@ public class ResolutionCostPaymentService {
      * Completes one pick of a {@link ChoiceContext.ResolutionCostCounterRemoval}: while more are to be removed the next
      * pick is asked; with the last one every counter picked is removed together through the cost's handler. Returns
      * whether the payment is complete, after which the caller ends through the epilogue that resumes the asking
-     * resolution.
+     * resolution. {@code option} is one of the offered keys, already checked, and the pick's prompt is already
+     * cleared.
      */
     public boolean completeCounterRemoval(GameData gameData, String option,
                                           ChoiceContext.ResolutionCostCounterRemoval context) {
         ChoiceContext.CounterSelection selection = context.permanentOptions().get(option);
-        if (selection == null) {
-            throw new IllegalArgumentException("Invalid permanent choice: " + option);
-        }
-        gameData.interaction.clearAwaitingInput();
         List<ChoiceContext.CounterSelection> picked = new ArrayList<>(context.picked());
         picked.add(selection);
         int remaining = context.remaining() - 1;

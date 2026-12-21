@@ -398,20 +398,34 @@ public class CombatDamageService {
                 .text(" (" + (choice.recipients().indexOf(recipientId) + 1) + ")").build();
     }
 
-    /** Records one point of a shared prevention effect before combat damage is dealt; {@code key} is a recipient id. */
-    public boolean completeSharedCombatPreventionChoice(GameData gameData,
+    /**
+     * The recipient {@code key} names for one point of a shared prevention effect, refusing (by throwing, changing
+     * nothing) a key that names none of the choice's recipients or one already shielded from all the damage it is
+     * dealt.
+     */
+    public UUID checkSharedCombatPreventionChoice(GameData gameData,
             com.github.laxika.magicalvibes.model.ChoiceContext.CombatSharedDamagePreventionChoice choice,
             String key) {
         UUID recipientId = choice.recipients().stream()
                 .filter(id -> id.toString().equals(key))
                 .findFirst().orElseThrow(() -> new IllegalArgumentException("Invalid prevention recipient"));
-        Map<UUID, Integer> allocations = gameData.combatSharedDamagePreventionAllocations
-                .get(choice.damageSourceId()).get(choice.preventionSourceId());
-        if (!choice.recipients().contains(recipientId)
-                || allocations.getOrDefault(recipientId, 0) >= choice.damage().get(recipientId)) {
+        if (sharedPreventionAllocations(gameData, choice).getOrDefault(recipientId, 0)
+                >= choice.damage().get(recipientId)) {
             throw new IllegalArgumentException("Invalid prevention recipient");
         }
-        allocations.merge(recipientId, 1, Integer::sum);
+        return recipientId;
+    }
+
+    /**
+     * Records one point of a shared prevention effect before combat damage is dealt; {@code key} is a recipient id
+     * {@link #checkSharedCombatPreventionChoice} accepts. Returns whether every point is recorded, else asks for the
+     * next one.
+     */
+    public boolean completeSharedCombatPreventionChoice(GameData gameData,
+            com.github.laxika.magicalvibes.model.ChoiceContext.CombatSharedDamagePreventionChoice choice,
+            String key) {
+        UUID recipientId = checkSharedCombatPreventionChoice(gameData, choice, key);
+        sharedPreventionAllocations(gameData, choice).merge(recipientId, 1, Integer::sum);
         if (choice.remaining() > 1) {
             beginSharedCombatPreventionChoice(gameData,
                     new com.github.laxika.magicalvibes.model.ChoiceContext.CombatSharedDamagePreventionChoice(
@@ -420,6 +434,12 @@ public class CombatDamageService {
             return false;
         }
         return true;
+    }
+
+    private static Map<UUID, Integer> sharedPreventionAllocations(GameData gameData,
+            com.github.laxika.magicalvibes.model.ChoiceContext.CombatSharedDamagePreventionChoice choice) {
+        return gameData.combatSharedDamagePreventionAllocations
+                .get(choice.damageSourceId()).get(choice.preventionSourceId());
     }
 
     private boolean parkOptionalDamageChoices(GameData gameData, CombatDamageState state,

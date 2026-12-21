@@ -18,13 +18,9 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.PlayerCounterType;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.LegacyWordSupport;
-import com.github.laxika.magicalvibes.model.ManaColor;
-import com.github.laxika.magicalvibes.model.ManaPool;
-import com.github.laxika.magicalvibes.model.ManaProvenance;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.effect.DiscardToTopOfLibraryInsteadEffect;
@@ -32,11 +28,6 @@ import com.github.laxika.magicalvibes.model.PendingSphinxAmbassadorChoice;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
-import com.github.laxika.magicalvibes.model.replacement.DamageEvent;
-import com.github.laxika.magicalvibes.model.replacement.LandManaEvent;
-import com.github.laxika.magicalvibes.model.replacement.LifeGainEvent;
-import com.github.laxika.magicalvibes.model.replacement.MillEvent;
-import com.github.laxika.magicalvibes.model.replacement.ReplacementEvent;
 import com.github.laxika.magicalvibes.model.replacement.TokenCreationEvent;
 import com.github.laxika.magicalvibes.model.PowerToughnessForm;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -66,7 +57,6 @@ import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicat
 import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
-import com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.MulliganService;
@@ -83,12 +73,10 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport
 import com.github.laxika.magicalvibes.service.effect.normalfx.EachPlayerChoosesPlanarModeEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GrantBasicLandTypeToTargetEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LibraryRevealSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.TimeTravelService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ToymakersTrapEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.turnup.TurnFaceUpCopyService;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import com.github.laxika.magicalvibes.service.replacement.ReplacementOrderService;
-import com.github.laxika.magicalvibes.service.effect.replacement.mana.LandManaReplacementService;
 import com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
@@ -99,15 +87,13 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import com.github.laxika.magicalvibes.service.input.choice.ChoiceContinuationRegistry;
-import com.github.laxika.magicalvibes.service.input.choice.ChosenManaContinuation;
-import com.github.laxika.magicalvibes.service.input.choice.ManaColorChoiceContinuation;
+import com.github.laxika.magicalvibes.service.input.choice.ReplacementEffectOrderContinuation;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 import com.github.laxika.magicalvibes.model.effect.GrantProtectionFromColorUntilEndOfTurnEffect;
-import com.github.laxika.magicalvibes.model.text.ChoiceOption;
 
 @Slf4j
 @Service
@@ -137,7 +123,6 @@ public class ChoiceHandlerService {
     private final org.springframework.beans.factory.ObjectProvider<com.github.laxika.magicalvibes.service.spell.CastSessionService> castSessionServiceProvider;
 
     private final GameQueryService gameQueryService;
-    private final ResolutionCostPaymentService resolutionCostPaymentService;
     @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService permanentRemovalService;
     private final WarpWorldService warpWorldService;
@@ -148,12 +133,7 @@ public class ChoiceHandlerService {
     private final PlayerInputService playerInputService;
     private final InputCompletionService inputCompletionService;
     private final ChoiceContinuationRegistry choiceContinuationRegistry;
-    private final com.github.laxika.magicalvibes.service.graveyard.GraveyardArrangementService
-            graveyardArrangementService;
     private final TurnProgressionService turnProgressionService;
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.combat.CombatDamageService combatDamageService;
     private final com.github.laxika.magicalvibes.service.state.StateBasedActionService stateBasedActionService;
     private final LegendRuleService legendRuleService;
     private final EffectResolutionService effectResolutionService;
@@ -168,12 +148,6 @@ public class ChoiceHandlerService {
     private final com.github.laxika.magicalvibes.service.effect.normalfx.PlayerInteractionSupport playerInteractionSupport;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport damageSupport;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.PermanentControlSupport permanentControlSupport;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.TokenCopySupport tokenCopySupport;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport permanentCounterSupport;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.RemoveUpToCountersFromAllPermanentsEffectHandler
-            removeUpToCountersFromAllPermanentsEffectHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.RemoveTimeCounterFromExiledCardEffectHandler removeTimeCounterFromExiledCardEffectHandler;
-    private final TimeTravelService timeTravelService;
     private final ToymakersTrapEffectHandler toymakersTrapEffectHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.PhaseOutChosenTypeSupport phaseOutChosenTypeSupport;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.RedistributePlayerLifeTotalsSupport redistributePlayerLifeTotalsSupport;
@@ -194,8 +168,6 @@ public class ChoiceHandlerService {
 
     @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.battlefield.SagaChapterService sagaChapterService;
-    @Autowired @Lazy
-    private com.github.laxika.magicalvibes.service.effect.normalfx.CoinFlipService coinFlipService;
 
     @Autowired @Lazy
     private LibraryChoiceHandlerService libraryChoiceHandlerService;
@@ -213,17 +185,7 @@ public class ChoiceHandlerService {
     private ReplacementOrderService replacementOrderService;
 
     @Autowired @Lazy
-    private com.github.laxika.magicalvibes.service.effect.entryfx.FlipCoinOnEnterEffectHandler
-            flipCoinOnEnterEffectHandler;
-
-    @Autowired @Lazy
-    private LandManaReplacementService landManaReplacementService;
-
-    @Autowired @Lazy
-    private ChosenManaContinuation chosenManaContinuation;
-
-    @Autowired @Lazy
-    private ManaColorChoiceContinuation manaColorChoiceContinuation;
+    private ReplacementEffectOrderContinuation replacementEffectOrderContinuation;
 
     /**
      * Whether {@code context} asks the player to choose (name) a card name, so a static "the name
@@ -232,20 +194,6 @@ public class ChoiceHandlerService {
      */
     public static boolean isCardNameChoice(ChoiceContext context) {
         return context != null && context.acceptsUnlistedKey();
-    }
-
-    /**
-     * A trigger-order option ("2: Name ...") numbered {@code number} instead. An option that reads as its key is
-     * renumbered as plain text; one that names an object keeps its key and references.
-     */
-    static ChoiceOption renumberedTriggerOption(ChoiceOption option, int number) {
-        List<GameText.Segment> segments = new ArrayList<>(option.label().segments());
-        if (!segments.isEmpty() && segments.getFirst() instanceof GameText.Plain first
-                && first.value().contains(": ")) {
-            segments.set(0, new GameText.Plain(number + ": " + first.value().substring(first.value().indexOf(": ") + 2)));
-        }
-        GameText label = new GameText(segments);
-        return option.readsAsKey() ? ChoiceOption.plain(label.renderPublic()) : new ChoiceOption(option.key(), label);
     }
 
     public void handleListChoice(GameData gameData, Player player, String colorName) {
@@ -288,71 +236,6 @@ public class ChoiceHandlerService {
             libraryChoiceHandlerService.completeHeldCardsZoneChoice(gameData, player, choice, colorName);
             return;
         }
-        if (colorChoice.context() instanceof ChoiceContext.PermanentReplacementOrder order) {
-            int selected = colorChoice.keys().indexOf(colorName);
-            if (selected < 0) throw new IllegalArgumentException("Invalid permanent replacement choice");
-            StackEntry entry = gameData.pendingEffectResolutionEntry;
-            int index = gameData.pendingEffectResolutionIndex;
-            var effect = (com.github.laxika.magicalvibes.model.effect.ExileEachTargetPermanentThenRevealUntilSharedCardTypeEffect)
-                    entry.getEffectsToResolve().get(index);
-            entry.replaceEffectToResolve(index,
-                    new com.github.laxika.magicalvibes.model.effect.ExileEachTargetPermanentThenRevealUntilSharedCardTypeEffect(
-                            effect.remaining(), order.permanentIds().get(selected)));
-            gameData.interaction.clearAwaitingInput();
-            gameData.rerunCurrentEffectAfterInteraction = false;
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.CombatDamageAssignmentModeChoice choice) {
-            if (!player.getId().equals(choice.controllerId()) || !colorChoice.keys().contains(colorName)) {
-                throw new IllegalArgumentException("Invalid combat damage assignment choice");
-            }
-            gameData.interaction.clearAwaitingInput();
-            gameData.combatDamageAssignmentModeChoices.put(choice.creatureId(),
-                    ChoiceContext.CombatDamageAssignmentModeChoice.TOUGHNESS.equals(colorName)
-                            ? com.github.laxika.magicalvibes.model.effect.CombatDamageAssignmentMode.TOUGHNESS
-                            : com.github.laxika.magicalvibes.model.effect.CombatDamageAssignmentMode.MANA_VALUE);
-            turnProgressionService.handleCombatResult(combatDamageService.resolveCombatDamage(gameData), gameData);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.CombatSharedDamagePreventionChoice choice) {
-            if (!colorChoice.keys().contains(colorName)) {
-                throw new IllegalArgumentException("Invalid prevention recipient");
-            }
-            gameData.interaction.clearAwaitingInput();
-            if (combatDamageService.completeSharedCombatPreventionChoice(gameData, choice, colorName)) {
-                turnProgressionService.handleCombatResult(combatDamageService.resolveCombatDamage(gameData), gameData);
-            }
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.ReplacementEffectOrder order
-                && order.event() instanceof DamageEvent) {
-            if (!colorChoice.keys().contains(colorName)) {
-                throw new IllegalArgumentException("Invalid replacement effect");
-            }
-            gameData.interaction.clearAwaitingInput();
-            damageSupport.answerReplacementOrder(gameData, order, colorName);
-            if (((DamageEvent) order.event()).combat()) {
-                // The damage step deals its damage, then checks state-based actions, once every event is done.
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            } else {
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-            }
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.ReplacementEffectOrder order) {
-            if (!colorChoice.keys().contains(colorName)) {
-                throw new IllegalArgumentException("Invalid replacement effect");
-            }
-            gameData.interaction.clearAwaitingInput();
-            if (replacementOrderService.answer(gameData, order, colorName)
-                    instanceof ReplacementOrderService.Outcome.Completed<?> completed) {
-                finishReplacementEvent(gameData, player, completed.event());
-            } else {
-                inputCompletionService.publishStateAfterInput(gameData);
-            }
-            return;
-        }
 
         if (colorChoice.context() instanceof ChoiceContext.AdditionalVoteChoice offer) {
             handleAdditionalVoteChoice(gameData, player, colorName, offer);
@@ -364,85 +247,11 @@ public class ChoiceHandlerService {
             return;
         }
 
-        if (colorChoice.context() instanceof ChoiceContext.TriggerOrder order) {
-            int index = colorChoice.keys().indexOf(colorName);
-            if (index < 0) {
-                throw new IllegalArgumentException("Invalid trigger order choice");
-            }
-            List<UUID> remaining = new ArrayList<>(order.remainingIds());
-            List<UUID> ordered = new ArrayList<>(order.orderedIds());
-            ordered.add(remaining.remove(index));
-            // The options the prompt was opened with (a trigger's, or a spell copy's with its target), renumbered.
-            List<ChoiceOption> rest = new ArrayList<>(colorChoice.choices());
-            rest.remove(index);
-            gameData.interaction.clearAwaitingInput();
-            if (remaining.size() > 1) {
-                List<ChoiceOption> options = java.util.stream.IntStream.range(0, remaining.size())
-                        .mapToObj(i -> renumberedTriggerOption(rest.get(i), i + 1)).toList();
-                interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                        player.getId(), null, null,
-                        new ChoiceContext.TriggerOrder(remaining, ordered), options,
-                        GameText.plain("Choose the next object to put on the stack.")));
-                return;
-            }
-            ordered.addAll(remaining);
-            Map<UUID, StackEntry> entries = gameData.stack.stream()
-                    .filter(entry -> ordered.contains(entry.getTargetableId()))
-                    .collect(java.util.stream.Collectors.toMap(StackEntry::getTargetableId, entry -> entry));
-            int stackIndex = 0;
-            for (int i = 0; i < gameData.stack.size(); i++) {
-                if (entries.containsKey(gameData.stack.get(i).getTargetableId())) {
-                    gameData.stack.set(i, entries.get(ordered.get(stackIndex++)));
-                }
-            }
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-
-        if (colorChoice.context() instanceof ChoiceContext.GraveyardArrangement arrangement) {
-            if (graveyardArrangementService.answer(gameData, player.getId(), arrangement,
-                    colorChoice.keys().indexOf(colorName))) {
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            }
-            return;
-        }
-
-        if (colorChoice.context() instanceof ChoiceContext.CoinFlipResultChoice choice) {
-            if (!colorChoice.keys().contains(colorName)) {
-                throw new IllegalArgumentException("Invalid coin flip result: " + colorName);
-            }
-            if (!coinFlipService.canChooseResult(gameData, choice.coinIndex())) {
-                throw new IllegalStateException("That coin flip's result was already chosen");
-            }
-            gameData.interaction.clearAwaitingInput();
-            coinFlipService.chooseResult(gameData, choice.coinIndex(),
-                    ChoiceContext.CoinFlipResultChoice.HEADS.equals(colorName));
-            if (coinFlipService.beginNextResultChoice(gameData)) {
-                return;
-            }
-            // Every kept result is chosen: the stopped answer is completed again, or the stopped effect resolves
-            // again, with them.
-            if (coinFlipService.completeAgainAfterResultChoices(gameData)) {
-                return;
-            }
-            gameData.rerunCurrentEffectAfterInteraction = false;
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-
-        if (colorChoice.context() instanceof ChoiceContext.EntryCoinFlipResultChoice choice) {
-            handleEntryCoinFlipResultChoice(gameData, player, colorName, colorChoice, choice);
-            return;
-        }
-
-
         if (colorChoice.context() instanceof ChoiceContext.VentureChoice choice) {
             ventureHandlerProvider.getObject().completeChoice(gameData, choice, colorName);
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
             return;
         }
-
-
 
         if (colorChoice.context() instanceof ChoiceContext.TriggeredModalChoice
                 && !colorChoice.keys().contains(colorName)) {
@@ -451,15 +260,6 @@ public class ChoiceHandlerService {
 
         if (colorChoice.context() instanceof ChoiceContext.UnlockRoomDoorChoice ctx) {
             unlockControlledRoomDoorEffectHandler.completeChoice(gameData, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.ResolutionCostCounterRemoval ctx) {
-            // A counter removed for a ransom; the asking resolution resumes once the last one is (CR 118.12).
-            if (resolutionCostPaymentService.completeCounterRemoval(gameData, colorName, ctx)) {
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-            } else {
-                inputCompletionService.publishStateAfterInput(gameData);
-            }
             return;
         }
 
@@ -642,10 +442,6 @@ public class ChoiceHandlerService {
             handleAsEntersCounterTypeChoice(gameData, player, colorName, ctx);
             return;
         }
-        if (colorChoice.context() instanceof ChoiceContext.MoveCountersAmountChoice ctx) {
-            handleMoveCountersAmountChoice(gameData, player, colorName, ctx);
-            return;
-        }
         if (colorChoice.context() instanceof ChoiceContext.PrimalClayFormChoice ctx) {
             handlePrimalClayFormChoice(gameData, player, colorName, ctx);
             return;
@@ -692,47 +488,6 @@ public class ChoiceHandlerService {
         }
         if (colorChoice.context() instanceof ChoiceContext.TargetPlayerNameCardRevealTopChoice ctx) {
             handleTargetPlayerNameCardRevealTopChoice(gameData, player, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.AdjustCounterKindChoice ctx) {
-            handleAdjustCounterKindChoice(gameData, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.AdjustChosenCounterTypeChoice ctx) {
-            handleAdjustChosenCounterTypeChoice(gameData, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.AdjustChosenCounterActionChoice ctx) {
-            handleAdjustChosenCounterActionChoice(gameData, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.TimeTravelActionChoice ctx) {
-            timeTravelService.handleChoice(gameData, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.AddAnotherCounterTypeChoice ctx) {
-            handleAddAnotherCounterTypeChoice(gameData, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context()
-                instanceof ChoiceContext.AddAnotherCounterTypeOnEachNonSagaPermanentChoice ctx) {
-            handleAddAnotherCounterTypeOnEachNonSagaPermanentChoice(gameData, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.ChooseCounterForEachControlledCounterKindChoice ctx) {
-            handleChooseCounterForEachControlledCounterKindChoice(gameData, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.CreateTokenCounterChoice ctx) {
-            handleCreateTokenCounterChoice(gameData, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.RemoveOneCounterChoice ctx) {
-            handleRemoveOneCounterChoice(gameData, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.MoveOneCounterChoice ctx) {
-            handleMoveOneCounterChoice(gameData, colorName, ctx);
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.ActivationCounterKindChoice ctx) {
@@ -916,62 +671,6 @@ public class ChoiceHandlerService {
                     .handleMultiplePermanentsChosen(gameData, player, offer.selectedIds());
         } else {
             handleListChoice(gameData, player, offer.answer());
-        }
-    }
-
-    /** Lets an event whose replacement effects were ordered by its player actually happen. */
-    private void finishReplacementEvent(GameData gameData, Player player, ReplacementEvent event) {
-        switch (event) {
-            case LandManaEvent mana -> {
-                ManaColor color = landManaReplacementService.finishAfterChoice(gameData, mana);
-                if (color == null) {
-                    inputCompletionService.publishStateAfterInput(gameData);
-                    return;
-                }
-                if (mana.restriction() != null) {
-                    ManaPool pool = gameData.playerManaPools.get(mana.playerId());
-                    ManaProvenance provenance = landManaReplacementService.provenanceOf(gameData, mana);
-                    pool.producing(mana.manaProduction(),
-                            () -> mana.restriction().applyTo(pool, color, mana.amount(), provenance));
-                    inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-                } else if (mana.spellOnly()) {
-                    inputCompletionService.end(gameData, chosenManaContinuation.addSpellOnlyMana(gameData, player,
-                            color.name(), new ChoiceContext.SpellOnlyManaColorChoice(mana.playerId(),
-                                    landManaReplacementService.provenanceOf(gameData, mana), mana.amount(),
-                                    false).withReplacementsApplied().withRiders(mana.riders())));
-                } else {
-                    ChoiceContext.ManaColorChoice production = mana.production().toBuilder()
-                            .amount(mana.amount()).replacementsApplied(true).riders(mana.riders()).build();
-                    manaColorChoiceContinuation.checkChosenColor(gameData, production, color.name());
-                    inputCompletionService.end(gameData,
-                            manaColorChoiceContinuation.addChosenMana(gameData, player, production, color.name()));
-                }
-            }
-            case LifeGainEvent gain -> {
-                lifeSupport.completeGainLife(gameData, gain);
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-            }
-            case MillEvent mill -> {
-                graveyardService.completeMillAfterReplacementOrder(gameData, mill);
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-            }
-            case TokenCreationEvent tokens -> {
-                StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
-                if (tokens.copyBatch() != null) {
-                    tokenCopySupport.createCopiesAfterReplacementOrder(gameData, tokens);
-                } else if (pendingEntry != null && gameData.rerunCurrentEffectAfterInteraction) {
-                    // The creating effect waits to be resolved again: it creates the ordered tokens itself and goes on
-                    // with what it does with them, as it would have had the creation not waited (CR 608.2c).
-                    gameData.orderedTokenCreation = tokens;
-                } else {
-                    List<UUID> createdIds = permanentControlSupport.applyCreateTokenAfterReplacementOrder(gameData, tokens);
-                    if (pendingEntry != null) {
-                        pendingEntry.getCreatedPermanentIds().addAll(createdIds);
-                    }
-                }
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-            }
-            case DamageEvent damage -> throw new IllegalStateException("Damage finishes in DamageSupport");
         }
     }
 
@@ -1526,317 +1225,6 @@ public class ChoiceHandlerService {
     }
 
     /**
-     * Quarry Hauler: apply the controller's add/remove decision to the first remaining counter kind
-     * on the target, then re-prompt for the next kind (if any) or resume the paused ETB resolution.
-     * ADD routes through {@link PermanentCounterSupport#placeCounterOnPermanent} so counter-specific
-     * behaviour (+1/+1 triggers, -1/-1 prevention/watchers, saga chapters) is preserved; REMOVE decrements and
-     * raises the removal's events (vanishing, the last counter of a kind). State-based actions are checked once all kinds are done (a lethal -1/-1 or a
-     * planeswalker at 0 loyalty resolves only after the whole ability finishes).
-     */
-    private void handleAdjustCounterKindChoice(GameData gameData, String choice,
-            ChoiceContext.AdjustCounterKindChoice ctx) {
-        if (!ChoiceContext.AdjustCounterKindChoice.OPTIONS.contains(choice)) {
-            throw new IllegalArgumentException("Invalid counter adjustment: " + choice);
-        }
-
-        gameData.interaction.clearAwaitingInput();
-
-        List<CounterType> remaining = new ArrayList<>(ctx.remainingKinds());
-        CounterType kind = remaining.removeFirst();
-
-        Permanent target = gameQueryService.findPermanentById(gameData, ctx.targetId());
-        if (target != null) {
-            if (ChoiceContext.AdjustCounterKindChoice.ADD.equals(choice)) {
-                // The paused ETB trigger is the counter source (used for logging / saga chapters).
-                StackEntry sourceEntry = gameData.pendingEffectResolutionEntry;
-                permanentCounterSupport.placeCounterOnPermanent(gameData, sourceEntry, target, kind, 1);
-            } else {
-                int current = target.getCounterCount(kind);
-                if (gameQueryService.removableCounterCount(gameData, target, kind) > 0) {
-                    target.setCounterCount(kind, current - 1);
-                    // The last time counter's removal triggers vanishing's sacrifice (CR 702.63a), and the
-                    // removal is seen by "when you remove the last [kind] counter" abilities.
-                    permanentCounterSupport.checkLastTimeCounterRemoved(gameData, target, kind, current);
-                    permanentCounterSupport.notifyLastCounterRemoved(gameData, target, kind, 1, ctx.controllerId());
-                    gameData.reportCountersRemoved(target);
-                    String label = kind.name().toLowerCase().replace('_', ' ');
-                    gameLogService.append(gameData, GameLog.builder().text(ctx.source())
-                            .text(" removes a " + label + " counter from ").card(target.getCard()).text(".").build());
-                    log.info("Game {} - {} removes a {} counter from {}", gameData.id,
-                            ctx.source().renderPublic(), kind, target.getCard().getName());
-                }
-            }
-        }
-
-        // Still a kind left (and the target survived) — prompt for it before finishing.
-        if (target != null && !remaining.isEmpty()) {
-            playerInputService.beginAdjustCounterKindChoice(gameData, ctx.controllerId(), ctx.targetId(),
-                    ctx.source(), remaining);
-            inputCompletionService.publishStateAfterInput(gameData);
-            return;
-        }
-
-        stateBasedActionService.performStateBasedActions(gameData);
-
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    private void handleAdjustChosenCounterTypeChoice(GameData gameData, String choice,
-            ChoiceContext.AdjustChosenCounterTypeChoice ctx) {
-        if (!ctx.options().contains(choice)) {
-            throw new IllegalArgumentException("Invalid counter type: " + choice);
-        }
-
-        CounterType counterType = ctx.counterTypes().stream()
-                .filter(type -> ChoiceContext.AdjustChosenCounterTypeChoice.counterLabel(type).equals(choice))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Unknown counter type: " + choice));
-        gameData.interaction.clearAwaitingInput();
-        playerInputService.beginAdjustChosenCounterActionChoice(
-                gameData, ctx.controllerId(), ctx.targetId(), ctx.targetZone(),
-                ctx.sourceCardName(), counterType, ctx.optional());
-        inputCompletionService.publishStateAfterInput(gameData);
-    }
-
-    private void handleAdjustChosenCounterActionChoice(GameData gameData, String choice,
-            ChoiceContext.AdjustChosenCounterActionChoice ctx) {
-        if (!ctx.options().contains(choice)) {
-            throw new IllegalArgumentException("Invalid counter adjustment: " + choice);
-        }
-
-        gameData.interaction.clearAwaitingInput();
-        if (ChoiceContext.AdjustChosenCounterActionChoice.SKIP.equals(choice)) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-        if (ctx.targetZone() == Zone.EXILE) {
-            if (ChoiceContext.AdjustChosenCounterActionChoice.ADD.equals(choice)) {
-                if (gameData.findExiledCard(ctx.targetId()) != null
-                        && gameData.exiledCardHasCounter(ctx.targetId(), CounterType.TIME)) {
-                    gameData.addExiledCardCounters(ctx.targetId(), CounterType.TIME, 1);
-                }
-            } else {
-                removeTimeCounterFromExiledCardEffectHandler.removeTimeCounter(gameData, ctx.targetId(),
-                        gameData.pendingEffectResolutionEntry == null
-                                ? null : gameData.pendingEffectResolutionEntry.getControllerId());
-            }
-        } else {
-            Permanent target = gameQueryService.findPermanentById(gameData, ctx.targetId());
-            if (target != null) {
-                if (ChoiceContext.AdjustChosenCounterActionChoice.ADD.equals(choice)) {
-                    permanentCounterSupport.placeCounterOnPermanent(
-                            gameData, gameData.pendingEffectResolutionEntry, target, ctx.counterType(), 1);
-                } else if (gameQueryService.removableCounterCount(gameData, target, ctx.counterType()) > 0) {
-                    int previousCount = target.getCounterCount(ctx.counterType());
-                    target.setCounterCount(ctx.counterType(), previousCount - 1);
-                    permanentCounterSupport.checkLastTimeCounterRemoved(gameData, target, ctx.counterType(),
-                            previousCount);
-                    permanentCounterSupport.notifyLastCounterRemoved(gameData, target, ctx.counterType(),
-                            1, gameData.pendingEffectResolutionEntry == null ? null
-                                    : gameData.pendingEffectResolutionEntry.getControllerId());
-                    gameData.reportCountersRemoved(target);
-                }
-            }
-        }
-
-        stateBasedActionService.performStateBasedActions(gameData);
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    /** Animation Module: add one counter of the selected kind to the target. */
-    private void handleAddAnotherCounterTypeChoice(GameData gameData, String choice,
-            ChoiceContext.AddAnotherCounterTypeChoice ctx) {
-        if (!ctx.options().contains(choice)) {
-            throw new IllegalArgumentException("Invalid counter type: " + choice);
-        }
-
-        gameData.interaction.clearAwaitingInput();
-        PlayerCounterType playerCounterType = ctx.playerCounterTypes().stream()
-                .filter(kind -> ChoiceContext.AddAnotherCounterTypeChoice.playerCounterLabel(kind).equals(choice))
-                .findFirst()
-                .orElse(null);
-        if (playerCounterType != null) {
-            lifeSupport.givePlayerCounters(gameData, ctx.targetId(), playerCounterType, 1, ctx.sourceCardName(),
-                    gameData.pendingEffectResolutionEntry != null
-                            ? gameData.pendingEffectResolutionEntry.getControllerId()
-                            : gameData.currentlyResolvingControllerId);
-        } else {
-            CounterType counterType = ctx.counterTypes().stream()
-                    .filter(type -> ChoiceContext.AddAnotherCounterTypeChoice.counterLabel(type).equals(choice))
-                    .findFirst()
-                    .orElseThrow(() -> new IllegalArgumentException("Unknown counter type: " + choice));
-            StackEntry entry = gameData.pendingEffectResolutionEntry;
-            Permanent target = gameQueryService.findPermanentById(gameData, ctx.targetId());
-            if (target != null) {
-                permanentCounterSupport.placeCounterOnPermanent(gameData, entry, target, counterType, 1);
-            }
-        }
-
-        stateBasedActionService.performStateBasedActions(gameData);
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    private void handleAddAnotherCounterTypeOnEachNonSagaPermanentChoice(
-            GameData gameData, String choice,
-            ChoiceContext.AddAnotherCounterTypeOnEachNonSagaPermanentChoice ctx) {
-        if (!ctx.options().contains(choice)) {
-            throw new IllegalArgumentException("Invalid counter type: " + choice);
-        }
-
-        gameData.interaction.clearAwaitingInput();
-        if (!ChoiceContext.AddAnotherCounterTypeOnEachNonSagaPermanentChoice.SKIP.equals(choice)) {
-            CounterType counterType = ctx.counterTypes().stream()
-                    .filter(type -> ChoiceContext.AddAnotherCounterTypeOnEachNonSagaPermanentChoice
-                            .counterLabel(type).equals(choice))
-                    .findFirst()
-                    .orElseThrow(() -> new IllegalArgumentException("Unknown counter type: " + choice));
-            Permanent target = gameQueryService.findPermanentById(gameData, ctx.targetId());
-            if (target != null) {
-                permanentCounterSupport.placeCounterOnPermanent(
-                        gameData, gameData.pendingEffectResolutionEntry, target, counterType, 1);
-            }
-        }
-
-        beginNextAddAnotherCounterTypeOnEachNonSagaPermanentChoice(gameData, ctx);
-    }
-
-    private void beginNextAddAnotherCounterTypeOnEachNonSagaPermanentChoice(
-            GameData gameData,
-            ChoiceContext.AddAnotherCounterTypeOnEachNonSagaPermanentChoice ctx) {
-        List<UUID> remainingTargetIds = new ArrayList<>(ctx.remainingTargetIds());
-        while (!remainingTargetIds.isEmpty()) {
-            UUID targetId = remainingTargetIds.removeFirst();
-            Permanent target = gameQueryService.findPermanentById(gameData, targetId);
-            if (target == null) {
-                continue;
-            }
-
-            List<CounterType> counterTypes = new ArrayList<>();
-            for (CounterType counterType : CounterType.values()) {
-                if (counterType != CounterType.ANY && counterType != CounterType.SILVER
-                        && target.getCounterCount(counterType) > 0) {
-                    counterTypes.add(counterType);
-                }
-            }
-            if (counterTypes.isEmpty()) {
-                continue;
-            }
-
-            playerInputService.beginAddAnotherCounterTypeOnEachNonSagaPermanentChoice(
-                    gameData, ctx.controllerId(), targetId, ctx.sourceCardName(),
-                    remainingTargetIds, counterTypes);
-            return;
-        }
-
-        stateBasedActionService.performStateBasedActions(gameData);
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    private void handleChooseCounterForEachControlledCounterKindChoice(GameData gameData, String choice,
-            ChoiceContext.ChooseCounterForEachControlledCounterKindChoice ctx) {
-        if (!ctx.options().contains(choice)) {
-            throw new IllegalArgumentException("Invalid counter choice: " + choice);
-        }
-
-        gameData.interaction.clearAwaitingInput();
-        Permanent source = gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId());
-        if (source != null && !ChoiceContext.ChooseCounterForEachControlledCounterKindChoice.SKIP.equals(choice)) {
-            CounterType counterType = ChoiceContext.ChooseCounterForEachControlledCounterKindChoice
-                    .counterLabel(CounterType.PLUS_ONE_PLUS_ONE).equals(choice)
-                    ? CounterType.PLUS_ONE_PLUS_ONE
-                    : ctx.currentKind();
-            permanentCounterSupport.placeCounterOnPermanent(
-                    gameData, gameData.pendingEffectResolutionEntry, source, counterType, 1);
-        }
-
-        List<CounterType> remaining = new ArrayList<>(ctx.remainingKinds());
-        remaining.removeFirst();
-        if (source != null && !remaining.isEmpty()) {
-            playerInputService.beginChooseCounterForEachControlledCounterKindChoice(
-                    gameData, ctx.controllerId(), ctx.sourcePermanentId(), ctx.sourceCardName(), remaining);
-            inputCompletionService.publishStateAfterInput(gameData);
-            return;
-        }
-
-        stateBasedActionService.performStateBasedActions(gameData);
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    private void handleCreateTokenCounterChoice(GameData gameData, String choice,
-            ChoiceContext.CreateTokenCounterChoice ctx) {
-        if (!ctx.options().contains(choice)) {
-            throw new IllegalArgumentException("Invalid token counter type: " + choice);
-        }
-
-        gameData.interaction.clearAwaitingInput();
-        CounterType counterType = ctx.counterTypes().stream()
-                .filter(type -> ChoiceContext.CreateTokenCounterChoice.counterLabel(type).equals(choice))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Unknown token counter type: " + choice));
-        Permanent token = gameQueryService.findPermanentById(gameData, ctx.tokenId());
-        if (token != null) {
-            StackEntry entry = gameData.pendingEffectResolutionEntry;
-            if (entry == null) {
-                entry = new StackEntry(ctx.sourceCard(), ctx.controllerId());
-            }
-            permanentCounterSupport.placeCounterOnPermanent(gameData, entry, token, counterType, 1);
-        }
-
-        if (!ctx.remainingTokenIds().isEmpty()) {
-            playerInputService.beginCreateTokenCounterChoice(
-                    gameData, ctx.controllerId(), ctx.sourceCard(), ctx.remainingTokenIds(), ctx.counterTypes());
-            return;
-        }
-
-        stateBasedActionService.performStateBasedActions(gameData);
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    private void handleRemoveOneCounterChoice(GameData gameData, String choice,
-            ChoiceContext.RemoveOneCounterChoice ctx) {
-        if (!ctx.options().contains(choice)) {
-            throw new IllegalArgumentException("Invalid counter choice: " + choice);
-        }
-
-        CounterType counterType = ctx.counterTypes().stream()
-                .filter(type -> ChoiceContext.RemoveOneCounterChoice.counterLabel(type).equals(choice))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Unknown counter type: " + choice));
-        gameData.interaction.clearAwaitingInput();
-        Permanent target = gameQueryService.findPermanentById(gameData, ctx.targetId());
-        if (target != null
-                && (!ctx.requireControl()
-                || ctx.controllerId().equals(gameQueryService.findPermanentController(gameData, ctx.targetId())))
-                && target.getCounterCount(counterType) > 0) {
-            permanentCounterSupport.removeCounterFromPermanent(gameData, target, counterType, 1);
-            if (gameData.pendingEffectResolutionEntry != null) {
-                gameData.pendingEffectResolutionEntry.setEventValue(1);
-            }
-        }
-
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    private void handleMoveOneCounterChoice(GameData gameData, String choice,
-            ChoiceContext.MoveOneCounterChoice ctx) {
-        if (!ctx.options().contains(choice)) {
-            throw new IllegalArgumentException("Invalid counter choice: " + choice);
-        }
-
-        CounterType counterType = ctx.counterTypes().stream()
-                .filter(type -> ChoiceContext.RemoveOneCounterChoice.counterLabel(type).equals(choice))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Unknown counter type: " + choice));
-        gameData.interaction.clearAwaitingInput();
-        Permanent source = gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId());
-        Permanent target = gameQueryService.findPermanentById(gameData, ctx.targetId());
-        permanentCounterSupport.moveCounters(gameData, gameData.pendingEffectResolutionEntry, source, target,
-                counterType, 1);
-
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    /**
      * A modal ("choose one") triggered ability's mode pick, made as the ability resolves. The chosen
      * mode's effects are spliced into the ability's paused resolution (right where the
      * {@link ChooseOneEffect} sat) and resolved in order via the shared pause/resume machinery — so
@@ -2311,7 +1699,8 @@ public class ChoiceHandlerService {
                 .jinnieFayEvent(ctx.event(), JinnieFayTokenReplacementEffect.CAT_OPTION.equals(choice));
         if (replacementOrderService.run(gameData, event)
                 instanceof ReplacementOrderService.Outcome.Completed<TokenCreationEvent> completed) {
-            finishReplacementEvent(gameData, player, completed.event());
+            inputCompletionService.end(gameData,
+                    replacementEffectOrderContinuation.finishEvent(gameData, player, completed.event()));
         } else {
             inputCompletionService.publishStateAfterInput(gameData);
         }
@@ -2477,35 +1866,6 @@ public class ChoiceHandlerService {
         }
         throw new IllegalStateException("Not a list choice that asks death replacements first: "
                 + replay.choice().context());
-    }
-
-    /**
-     * Krark's Thumb: keeps the chosen result of the coin flipped as {@code ctx.permanentId()} entered, which fixes its
-     * form, then processes the enter abilities that waited for it.
-     */
-    private void handleEntryCoinFlipResultChoice(GameData gameData, Player player, String result,
-                                                 PendingInteraction.ColorChoice colorChoice,
-                                                 ChoiceContext.EntryCoinFlipResultChoice ctx) {
-        if (!player.getId().equals(colorChoice.playerId())) {
-            throw new IllegalStateException("Not your turn to choose");
-        }
-        if (!colorChoice.keys().contains(result)) {
-            throw new IllegalArgumentException("Invalid coin flip result: " + result);
-        }
-        gameData.interaction.clearAwaitingInput();
-
-        Permanent perm = gameQueryService.findPermanentById(gameData, ctx.permanentId());
-        if (perm != null) {
-            flipCoinOnEnterEffectHandler.keepResult(gameData, ctx.controllerId(), perm,
-                    ChoiceContext.CoinFlipResultChoice.HEADS.equals(result));
-        }
-        battlefieldEntryService.processCreatureETBEffects(gameData, ctx.controllerId(), ctx.card(), ctx.targetId(),
-                ctx.wasCastFromHand(), ctx.etbMode(), ctx.xValue(), ctx.kicked(), ctx.targetIds(),
-                ctx.repeatedAdditionalCosts(), ctx.convokeCreatureIds());
-
-        if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        }
     }
 
     private void handleSubtypeChoice(GameData gameData, Player player, String subtypeName, ChoiceContext.SubtypeChoice ctx) {
@@ -2972,29 +2332,6 @@ public class ChoiceHandlerService {
             return;
         }
         preEntryChoiceSupport.resumeEntry(gameData, ctx.entryRequest());
-    }
-
-    /**
-     * "Move any number of counters" / "remove any number of counters from among": applies the answer to the asked
-     * slot, then asks the next one or puts what was moved (see {@code PermanentCounterSupport.answerCounterMove}) or
-     * removes what was chosen (a removal slot, {@code RemoveUpToCountersFromAllPermanentsEffectHandler.answer}).
-     */
-    private void handleMoveCountersAmountChoice(GameData gameData, Player player, String numberName,
-                                                ChoiceContext.MoveCountersAmountChoice ctx) {
-        int chosen = Integer.parseInt(numberName);
-        if (ctx.removal()) {
-            removeUpToCountersFromAllPermanentsEffectHandler.checkAnswer(gameData, ctx, chosen);
-        }
-        gameData.interaction.clearAwaitingInput();
-        boolean askedAgain = ctx.removal()
-                ? removeUpToCountersFromAllPermanentsEffectHandler.answer(gameData,
-                gameData.pendingEffectResolutionEntry, player.getId(), ctx, chosen)
-                : permanentCounterSupport.answerCounterMove(gameData, gameData.pendingEffectResolutionEntry,
-                player.getId(), ctx, chosen);
-        if (askedAgain) {
-            return;
-        }
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
     private void handlePrimalClayFormChoice(GameData gameData, Player player, String formName, ChoiceContext.PrimalClayFormChoice ctx) {

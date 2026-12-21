@@ -104,21 +104,15 @@ public class GraveyardArrangementService {
 
     /**
      * Records {@code index} (of the remaining cards' labels) as the next card put into the graveyard and asks for the
-     * next one, or, with one card left, puts the cards in the chosen order into the positions they hold.
+     * next one, or, with one card left, puts the cards in the chosen order into the positions they hold. The answer
+     * is the owner's pick of one of the offered labels, already checked and cleared.
      *
      * @return true when the arrangement is complete, false when the next card is asked for
      */
     public boolean answer(GameData gameData, UUID playerId, ChoiceContext.GraveyardArrangement arrangement, int index) {
-        if (!playerId.equals(arrangement.ownerId())) {
-            throw new IllegalStateException("Not your graveyard to arrange");
-        }
-        if (index < 0 || index >= arrangement.remainingIds().size()) {
-            throw new IllegalArgumentException("Invalid graveyard arrangement choice");
-        }
         List<UUID> remaining = new ArrayList<>(arrangement.remainingIds());
         List<UUID> ordered = new ArrayList<>(arrangement.orderedIds());
         ordered.add(remaining.remove(index));
-        gameData.interaction.clearAwaitingInput();
         List<Card> graveyard = gameData.playerGraveyards.get(arrangement.ownerId());
         if (remaining.size() > 1) {
             List<Card> remainingCards = remaining.stream().map(id -> findCard(graveyard, id)).toList();

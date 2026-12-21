@@ -7,7 +7,6 @@ import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -26,7 +25,6 @@ public class TimeTravelService {
     private final PermanentCounterSupport permanentCounterSupport;
     private final RemoveTimeCounterFromExiledCardEffectHandler removeTimeCounterHandler;
     private final PlayerInputService playerInputService;
-    private final InputCompletionService inputCompletionService;
 
     public void begin(GameData gameData, StackEntry entry, int times) {
         List<ChoiceContext.TimeTravelTarget> targets = eligibleTargets(gameData, entry.getControllerId());
@@ -36,13 +34,14 @@ public class TimeTravelService {
         }
     }
 
-    public void handleChoice(GameData gameData, String choice,
-                             ChoiceContext.TimeTravelActionChoice context) {
-        if (!ChoiceContext.TimeTravelActionChoice.OPTIONS.contains(choice)) {
-            throw new IllegalArgumentException("Invalid time-travel action: " + choice);
-        }
-
-        gameData.interaction.clearAwaitingInput();
+    /**
+     * Records the answered action ({@link ChoiceContext.TimeTravelActionChoice#OPTIONS}) for the current object and
+     * asks about the next one; after the last, every chosen counter change is made, and the next time travel of a
+     * repeated one begins. The answer's prompt is already cleared.
+     *
+     * @return whether another object's action is asked
+     */
+    public boolean completeChoice(GameData gameData, String choice, ChoiceContext.TimeTravelActionChoice context) {
         List<ChoiceContext.TimeTravelTargetChoice> choices = new ArrayList<>(context.choicesSoFar());
         if (!ChoiceContext.TimeTravelActionChoice.SKIP.equals(choice)) {
             choices.add(new ChoiceContext.TimeTravelTargetChoice(context.target(), choice));
@@ -52,7 +51,7 @@ public class TimeTravelService {
         if (nextTargetIndex < context.targets().size()) {
             beginChoice(gameData, context.controllerId(), context.sourceCardName(), context.targets(),
                     nextTargetIndex, context.remainingTravels(), choices);
-            return;
+            return true;
         }
 
         // CR 701.56a: time travel chooses every object first and then adds or removes its counter, so
@@ -66,11 +65,10 @@ public class TimeTravelService {
             if (!nextTargets.isEmpty()) {
                 beginChoice(gameData, context.controllerId(), context.sourceCardName(), nextTargets,
                         0, context.remainingTravels() - 1, List.of());
-                return;
+                return true;
             }
         }
-
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        return false;
     }
 
     private void beginChoice(GameData gameData, UUID controllerId, String sourceCardName,
