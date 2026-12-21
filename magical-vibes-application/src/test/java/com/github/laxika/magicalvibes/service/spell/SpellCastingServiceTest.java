@@ -885,6 +885,56 @@ class SpellCastingServiceTest {
         assertThat(gd.playerManaPools.get(player1Id).getTotal()).isZero();
     }
 
+    @Test
+    @DisplayName("A cast naming its own way pays the card's own alternative cost instead of casting its Adventure")
+    void namedWayForcedAlternativeCostPaysTheCardsOwnCost() {
+        Card front = setUpAdventurerInHand();
+        front.addCastingOption(new AlternateHandCast(List.of(new ManaCastingCost("{1}{R}"))));
+
+        svc.playCard(gd, player1, CastRequest.forCard(0).forceAlternateCost(true).namedWay(true).build());
+
+        assertThat(gd.stack).singleElement().satisfies(entry -> {
+            assertThat(entry.isCastWithAdventure()).isFalse();
+            assertThat(entry.getCard().getName()).isEqualTo("Test Creature");
+        });
+        assertThat(gd.playerManaPools.get(player1Id).getTotal()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("A splice cast request reveals the named hand cards and is made only that way")
+    void spliceCastRequestRevealsTheNamedCards() {
+        Card host = createInstant("Arcane Host", "{1}");
+        host.setSubtypes(List.of(CardSubtype.ARCANE));
+        Card spliced = createInstant("Spliced Spell", "{1}");
+        spliced.addStaticEffect(new SpliceEffect(CardSubtype.ARCANE, "{1}"));
+        setHand(player1Id, List.of(host, spliced));
+
+        CastRequest request = svc.spliceCastRequest(gd, player1Id, 0, List.of(1), List.of()).build();
+
+        assertThat(request.cardIndex()).isZero();
+        assertThat(request.namedWay()).isTrue();
+        assertThat(request.payment(CastCosts.SPLICE_REVEAL).handCardIndices()).containsExactly(1);
+    }
+
+    @Test
+    @DisplayName("A conspire cast request names every creature for the card's one conspire instance")
+    void conspireCastRequestNamesCreaturesForItsInstance() {
+        Card spell = createInstant("Conspirer", "{R}");
+        spell.setKeywords(Set.of(Keyword.CONSPIRE));
+        setHand(player1Id, List.of(spell));
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+        UUID extra = UUID.randomUUID();
+
+        CastRequest request = svc.conspireCastRequest(gd, player1Id, 0, List.of(first, second, extra)).build();
+
+        assertThat(request.namedWay()).isTrue();
+        assertThat(request.costPayments()).singleElement().satisfies(payment -> {
+            assertThat(payment.key()).isEqualTo(CostKey.of(CostKey.Group.CONSPIRE, 0));
+            assertThat(payment.permanentIds()).containsExactly(first, second, extra);
+        });
+    }
+
     private Card setUpAdventurerInHand() {
         Card front = createCreature("Test Creature", "{4}{R}");
         Card adventure = createSorcery("Test Adventure", "{2}{R}");

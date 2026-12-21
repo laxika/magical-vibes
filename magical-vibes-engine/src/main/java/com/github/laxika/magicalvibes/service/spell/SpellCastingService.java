@@ -2056,9 +2056,14 @@ public class SpellCastingService {
      * {@link CastRequest#adventure()} (CR 716.3). A request forced onto an alternative cost that names none casts an
      * adventurer card as its Adventure too, as a cast request names that cast that way, and an Omen card as its Omen
      * or plots it; one that already names the Adventure pays an alternative cost of the Adventure's instead (CR 118.9).
-     * A spell whose targets opponents choose stops for their choices first (CR 601.2c).
+     * A spell whose targets opponents choose stops for their choices first (CR 601.2c). A request naming its own way of
+     * casting ({@link CastRequest#namedWay()}) is cast only that way, through neither of those routes.
      */
     public void playCard(GameData gameData, Player player, CastRequest request) {
+        if (request.namedWay()) {
+            playNamedHandCast(gameData, player, request);
+            return;
+        }
         int cardIndex = request.cardIndex();
         List<Card> hand = gameData.castingSourceCards(player.getId());
         Card attempted = hand != null && cardIndex >= 0 && cardIndex < hand.size()
@@ -2119,20 +2124,34 @@ public class SpellCastingService {
     public void playCardWithSplice(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
                                    Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
                                    List<Integer> spliceHandCardIndices, List<UUID> spliceCostPermanentIds) {
-        CastRequest.Builder request = CastRequest.forCard(cardIndex).xValue(xValue).targetId(targetId)
-                .damageAssignments(damageAssignments).targetIds(targetIds)
+        playCard(gameData, player, spliceCastRequest(gameData, player.getId(), cardIndex, spliceHandCardIndices,
+                spliceCostPermanentIds).xValue(xValue).targetId(targetId).damageAssignments(damageAssignments)
+                .targetIds(targetIds).build());
+    }
+
+    /**
+     * A request casting the hand card at {@code cardIndex} of {@code playerId}'s hand with splice (CR 702.47a), made
+     * only that way ({@link CastRequest#namedWay()}): it reveals the hand cards at {@code spliceHandCardIndices} and
+     * pays their splice costs with {@code spliceCostPermanentIds}, in the order those costs take them, each named under
+     * the {@code SPLICE} part of the host's costs that does what its cost does ({@link CastCosts#splicePayments}).
+     * The caller adds the cast's X, targets and damage assignments.
+     */
+    public CastRequest.Builder spliceCastRequest(GameData gameData, UUID playerId, int cardIndex,
+                                                 List<Integer> spliceHandCardIndices,
+                                                 List<UUID> spliceCostPermanentIds) {
+        CastRequest.Builder request = CastRequest.forCard(cardIndex).namedWay(true)
                 .pay(CostPayment.handCards(CastCosts.SPLICE_REVEAL, spliceHandCardIndices));
-        List<Card> hand = gameData.playerHands.getOrDefault(player.getId(), List.of());
+        List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
         Card host = cardIndex >= 0 && cardIndex < hand.size() ? hand.get(cardIndex) : null;
         if (host != null && spliceHandCardIndices != null) {
             List<SpliceEffect> spliced = spliceHandCardIndices.stream()
                     .filter(index -> index != null && index >= 0 && index < hand.size())
                     .map(index -> findMatchingSpliceEffect(hand.get(index), host))
                     .filter(Objects::nonNull).toList();
-            CastCosts.splicePayments(castCosts.imposedAndKeywordCosts(gameData, player.getId(), host, Zone.HAND),
+            CastCosts.splicePayments(castCosts.imposedAndKeywordCosts(gameData, playerId, host, Zone.HAND),
                     spliced, spliceCostPermanentIds).forEach(request::pay);
         }
-        playNamedHandCast(gameData, player, request.build());
+        return request;
     }
 
     /**
@@ -2143,14 +2162,16 @@ public class SpellCastingService {
      */
     public void playCardWithEvoke(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
                                   Map<UUID, Integer> damageAssignments, List<UUID> targetIds) {
-        playNamedHandCast(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue).targetId(targetId)
-                .damageAssignments(damageAssignments).targetIds(targetIds).forceAlternateCost(true).build());
+        playCard(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue).targetId(targetId)
+                .damageAssignments(damageAssignments).targetIds(targetIds).forceAlternateCost(true).namedWay(true)
+                .build());
     }
 
     /**
      * Casts {@code request} through {@link #playCardInternal} alone, for a cast that names its own way of casting
-     * (splice, evoke, prowl, overload, conspire) and none of the forced-alternative or opponent-chosen-target
-     * routes of {@link #playCard(GameData, Player, CastRequest)}; a failed cast puts the card back where it was.
+     * ({@link CastRequest#namedWay()}: splice, evoke, prowl, overload, conspire) and none of the forced-alternative or
+     * opponent-chosen-target routes of {@link #playCard(GameData, Player, CastRequest)}; a failed cast puts the card
+     * back where it was.
      */
     private void playNamedHandCast(GameData gameData, Player player, CastRequest request) {
         int cardIndex = request.cardIndex();
@@ -2641,8 +2662,9 @@ public class SpellCastingService {
      */
     public void playCardWithProwl(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
                                   Map<UUID, Integer> damageAssignments, List<UUID> targetIds) {
-        playNamedHandCast(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue).targetId(targetId)
-                .damageAssignments(damageAssignments).targetIds(targetIds).forceAlternateCost(true).build());
+        playCard(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue).targetId(targetId)
+                .damageAssignments(damageAssignments).targetIds(targetIds).forceAlternateCost(true).namedWay(true)
+                .build());
     }
 
     /**
@@ -2652,8 +2674,8 @@ public class SpellCastingService {
      * spell takes no targets at all, so no {@code targetId} is accepted here.
      */
     public void playCardWithOverload(GameData gameData, Player player, int cardIndex, Integer xValue) {
-        playNamedHandCast(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue).damageAssignments(Map.of())
-                .forceAlternateCost(true).overloaded(true).build());
+        playCard(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue).damageAssignments(Map.of())
+                .forceAlternateCost(true).overloaded(true).namedWay(true).build());
     }
 
     /**
@@ -2666,12 +2688,24 @@ public class SpellCastingService {
      */
     public void playCardWithConspire(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
                                      Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> conspireCreatureIds) {
-        CastRequest.Builder request = CastRequest.forCard(cardIndex).xValue(xValue).targetId(targetId)
-                .damageAssignments(damageAssignments).targetIds(targetIds);
+        playCard(gameData, player, conspireCastRequest(gameData, player.getId(), cardIndex, conspireCreatureIds)
+                .xValue(xValue).targetId(targetId).damageAssignments(damageAssignments).targetIds(targetIds).build());
+    }
+
+    /**
+     * A request casting the hand card at {@code cardIndex} of {@code playerId}'s hand paying its conspire costs
+     * (CR 702.78a), made only that way ({@link CastRequest#namedWay()}): {@code conspireCreatureIds} name the creatures
+     * tapped in pairs, one pair per instance in the order of the card's {@code CONSPIRE} parts, any creatures past the
+     * last instance's pair named for that instance, for the cast to refuse. The caller adds the cast's X, targets and
+     * damage assignments.
+     */
+    public CastRequest.Builder conspireCastRequest(GameData gameData, UUID playerId, int cardIndex,
+                                                   List<UUID> conspireCreatureIds) {
+        CastRequest.Builder request = CastRequest.forCard(cardIndex).namedWay(true);
         List<UUID> creatures = conspireCreatureIds == null ? List.of() : conspireCreatureIds;
-        List<Card> hand = gameData.playerHands.getOrDefault(player.getId(), List.of());
+        List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of());
         long instances = cardIndex >= 0 && cardIndex < hand.size()
-                ? castCosts.imposedAndKeywordCosts(gameData, player.getId(), hand.get(cardIndex), Zone.HAND).stream()
+                ? castCosts.imposedAndKeywordCosts(gameData, playerId, hand.get(cardIndex), Zone.HAND).stream()
                 .filter(part -> part.key().group() == CostKey.Group.CONSPIRE).count() : 0;
         int lastInstance = (int) Math.max(0, instances - 1);
         for (int instance = 0; 2 * instance < creatures.size() && instance <= lastInstance; instance++) {
@@ -2679,7 +2713,7 @@ public class SpellCastingService {
             request.pay(CostPayment.permanents(CostKey.of(CostKey.Group.CONSPIRE, instance),
                     creatures.subList(2 * instance, end)));
         }
-        playNamedHandCast(gameData, player, request.build());
+        return request;
     }
 
     private static void restoreAttemptedCardAfterFailedCast(GameData gameData, List<Card> hand,

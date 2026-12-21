@@ -59,6 +59,8 @@ public abstract class BaseCardTest {
     protected AttackLegalityService als;
     protected BlockLegalityService bls;
     protected GameData gd;
+    /** Casts made in one of the named ways, each built as one cast request ({@link TestCasts}). */
+    protected TestCasts casts;
 
     @BeforeEach
     void setUp(TestInfo testInfo) {
@@ -77,6 +79,7 @@ public abstract class BaseCardTest {
         als = harness.getAttackLegalityService();
         bls = harness.getBlockLegalityService();
         gd = harness.getGameData();
+        casts = harness.casts();
         harness.skipMulligan();
         harness.clearMessages();
 

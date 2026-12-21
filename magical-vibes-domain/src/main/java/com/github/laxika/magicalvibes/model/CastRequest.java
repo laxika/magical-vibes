@@ -32,7 +32,10 @@ import java.util.UUID;
  * alternative cost when the cast names none (evoke, prowl, warp), whose {@link CostKey.Group#ALTERNATIVE} parts its
  * payments then name; {@code adventure} as its Adventure (CR 716.3);
  * {@code overloaded} for its overload cost (CR 702.96a); {@code castFaceDown} face down (CR 708.4);
- * {@code flashforwardCast} for a cast from exile its flashforward cost permits.
+ * {@code flashforwardCast} for a cast from exile its flashforward cost permits; {@code namedWay} marks a cast from hand
+ * that names its own way of casting (evoke, prowl, overload, conspire, splice), made as named: a forced alternative cost
+ * then pays the card's own alternative cost rather than casting an Adventure or an Omen or plotting the card, and
+ * targets are the ones the request names, with no opponent asked to choose them.
  *
  * <p>How its costs are paid: {@code convokeCreatureIds} tap for convoke, {@code phyrexianLifeCount} Phyrexian symbols
  * are paid with life, {@code waterbendPaid} pays an optional waterbend cost ({@code null}: when the request names a
@@ -55,7 +58,7 @@ import java.util.UUID;
 public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalXValue, UUID targetId,
                           List<UUID> targetIds, Map<UUID, Integer> damageAssignments,
                           boolean forceAlternateCost, boolean adventure, boolean overloaded, boolean castFaceDown,
-                          boolean flashforwardCast, UUID libraryOwnerId, List<UUID> convokeCreatureIds,
+                          boolean flashforwardCast, boolean namedWay, UUID libraryOwnerId, List<UUID> convokeCreatureIds,
                           Integer phyrexianLifeCount, Boolean waterbendPaid, boolean kicked,
                           List<String> repeatedAdditionalCosts, boolean buyback, CardSubtype beholdChosenSubtype,
                           CardSubtype chosenCreatureType, UUID chosenAdditionalCostObjectId, boolean giftPromised, CardType chosenGraveyardType,
@@ -142,6 +145,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
         private boolean overloaded;
         private boolean castFaceDown;
         private boolean flashforwardCast;
+        private boolean namedWay;
         private UUID libraryOwnerId;
         private List<UUID> convokeCreatureIds = List.of();
         private Integer phyrexianLifeCount;
@@ -175,6 +179,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
             overloaded = request.overloaded;
             castFaceDown = request.castFaceDown;
             flashforwardCast = request.flashforwardCast;
+            namedWay = request.namedWay;
             libraryOwnerId = request.libraryOwnerId;
             convokeCreatureIds = request.convokeCreatureIds;
             phyrexianLifeCount = request.phyrexianLifeCount;
@@ -246,6 +251,15 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
 
         public Builder castFaceDown(boolean castFaceDown) {
             this.castFaceDown = castFaceDown;
+            return this;
+        }
+
+        /**
+         * Marks the cast as one naming its own way of casting from hand (evoke, prowl, overload, conspire, splice),
+         * made only that way; see {@link CastRequest}.
+         */
+        public Builder namedWay(boolean namedWay) {
+            this.namedWay = namedWay;
             return this;
         }
 
@@ -361,7 +375,7 @@ public record CastRequest(int cardIndex, UUID cardId, int xValue, Integer modalX
 
         public CastRequest build() {
             return new CastRequest(cardIndex, cardId, xValue, modalXValue, targetId, targetIds, damageAssignments,
-                    forceAlternateCost, adventure, overloaded, castFaceDown, flashforwardCast,
+                    forceAlternateCost, adventure, overloaded, castFaceDown, flashforwardCast, namedWay,
                     libraryOwnerId, convokeCreatureIds, phyrexianLifeCount, waterbendPaid, kicked,
                     repeatedAdditionalCosts, buyback, beholdChosenSubtype, chosenCreatureType,
                     chosenAdditionalCostObjectId, giftPromised, chosenGraveyardType,

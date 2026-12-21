@@ -230,6 +230,7 @@ public class GameTestHarness {
     private final DeclaredEtbTargets declaredEtbTargets;
     private final DeclaredDivisions declaredDivisions;
     private final RulesEventRecorder rulesEventRecorder;
+    private final TestCasts casts;
 
     public GameTestHarness() {
         initServices();
@@ -296,6 +297,7 @@ public class GameTestHarness {
                 GameTestEngineContext.get().getBean(ETBTokenTargetService.class), List.of(player1, player2));
         this.declaredDivisions = new DeclaredDivisions(gameData, gameService, List.of(player1, player2));
         this.rulesEventRecorder = RulesEventRecorder.attach(gameData);
+        this.casts = new TestCasts(gameService, spellCastingService, gameData);
     }
 
     /** The recorder watching this game: the rules events it emits, and the triggered abilities it hands the ledger. */
@@ -1271,14 +1273,13 @@ public class GameTestHarness {
         Card card = handCard(player, cardIndex);
         CostPayment sacrifice = ownCost(player, card == null ? null : card.getBackFaceCard(),
                 CastCosts.AdditionalSlot.PERMANENT, listOf(sacrificePermanentId), null, null);
-        gameService.playAdventureCard(gameData, player, cardIndex, xValue, targetId, targetIds, damageAssignments,
+        casts.playAdventureCard(player, cardIndex, xValue, targetId, targetIds, damageAssignments,
                 sacrifice == null ? List.of() : List.of(sacrifice));
     }
 
     public void castAdventureFromGraveyard(Player player, int graveyardCardIndex) {
         ensurePriority(player);
-        gameService.playAdventureCardFromGraveyard(gameData, player, graveyardCardIndex, 0, null,
-                List.of(), null);
+        casts.playAdventureCardFromGraveyard(player, graveyardCardIndex, 0, null, List.of(), null);
     }
 
     /** Plots the card at {@code cardIndex} of the player's hand, a special action (CR 116.2k). */
@@ -1340,7 +1341,7 @@ public class GameTestHarness {
     public void castWithAlternateCost(Player player, int cardIndex, List<UUID> alternateCostPermanentIds) {
         ensurePriority(player);
         if (alternateCostPermanentIds == null || alternateCostPermanentIds.isEmpty()) {
-            gameService.playCardWithAlternateCost(gameData, player, cardIndex, 0, null, null, List.of());
+            casts.playCardWithAlternateCost(player, cardIndex, 0, null, null, List.of());
         } else {
             CastRequest.Builder cast = CastRequest.forCard(cardIndex).forceAlternateCost(true);
             payAlternativeCostPermanents(cast, player, cardIndex, alternateCostPermanentIds);
@@ -1442,8 +1443,7 @@ public class GameTestHarness {
                                              List<UUID> alternateCostPermanentIds) {
         castHandCard(player, cardIndex, targetId, null, 0, false, (castTargetId, castTargetIds) -> {
             if (alternateCostPermanentIds == null || alternateCostPermanentIds.isEmpty()) {
-                gameService.playCardWithAlternateCost(gameData, player, cardIndex, 0, castTargetId, null,
-                        castTargetIds);
+                casts.playCardWithAlternateCost(player, cardIndex, 0, castTargetId, null, castTargetIds);
             } else {
                 CastRequest.Builder cast = CastRequest.forCard(cardIndex).targetId(castTargetId)
                         .targetIds(castTargetIds).forceAlternateCost(true);
@@ -1455,12 +1455,12 @@ public class GameTestHarness {
 
     public void castCreatureWithEvoke(Player player, int cardIndex, UUID targetId) {
         castPermanentFromHand(player, cardIndex, targetId, null, 0, false, (castTargetId, castTargetIds) ->
-                gameService.playCardWithEvoke(gameData, player, cardIndex, 0, castTargetId, null, castTargetIds));
+                casts.playCardWithEvoke(player, cardIndex, 0, castTargetId, null, castTargetIds));
     }
 
     public void castWithProwl(Player player, int cardIndex, UUID targetId) {
         castHandCard(player, cardIndex, targetId, null, 0, false, (castTargetId, castTargetIds) ->
-                gameService.playCardWithProwl(gameData, player, cardIndex, 0, castTargetId, null, castTargetIds));
+                casts.playCardWithProwl(player, cardIndex, 0, castTargetId, null, castTargetIds));
     }
 
     /**
@@ -1469,8 +1469,7 @@ public class GameTestHarness {
      */
     public void castWithAlternateCost(Player player, int cardIndex, UUID targetId) {
         castHandCard(player, cardIndex, targetId, null, 0, false, (castTargetId, castTargetIds) ->
-                gameService.playCardWithAlternateCost(gameData, player, cardIndex, 0, castTargetId, null,
-                        castTargetIds));
+                casts.playCardWithAlternateCost(player, cardIndex, 0, castTargetId, null, castTargetIds));
     }
 
     /** Casts a spell for its overload cost (CR 702.96a). Overloaded spells take no targets. */
@@ -1481,7 +1480,7 @@ public class GameTestHarness {
     /** Overload cast of an {X} spell (e.g. Street Spasm's overload {X}{X}{R}{R}). */
     public void castWithOverload(Player player, int cardIndex, int xValue) {
         ensurePriority(player);
-        gameService.playCardWithOverload(gameData, player, cardIndex, xValue);
+        casts.playCardWithOverload(player, cardIndex, xValue);
     }
 
     /**
@@ -2014,7 +2013,7 @@ public class GameTestHarness {
      */
     public void castModalInstantForX(Player player, int cardIndex, int modeIndex, int xValue, UUID targetId) {
         ensurePriority(player);
-        gameService.playModalXCard(gameData, player, cardIndex, modeIndex, xValue, targetId);
+        casts.playModalXCard(player, cardIndex, modeIndex, xValue, targetId);
     }
 
     /**
@@ -2034,7 +2033,7 @@ public class GameTestHarness {
                                               int[] modeIndices, int xValue, UUID targetId,
                                               List<UUID> targetIds) {
         ensurePriority(player);
-        gameService.playModalXCard(gameData, player, cardIndex,
+        casts.playModalXCard(player, cardIndex,
                 ChooseOneEffect.encodeModeSelection(choicesRequired, modeIndices),
                 xValue, targetId, targetIds);
     }
@@ -2044,7 +2043,7 @@ public class GameTestHarness {
                                                                   int[] modeIndices, int xValue,
                                                                   Map<UUID, Integer> damageAssignments) {
         ensurePriority(player);
-        gameService.playModalXCard(gameData, player, cardIndex,
+        casts.playModalXCard(player, cardIndex,
                 ChooseOneEffect.encodeModeSelection(choicesRequired, modeIndices),
                 xValue, null, List.of(), damageAssignments);
     }
@@ -2056,7 +2055,7 @@ public class GameTestHarness {
     public void castModalSorceryWithModesForX(Player player, int cardIndex, int choicesMin, int choicesMax,
                                               int[] modeIndices, int xValue, List<UUID> targetIds) {
         ensurePriority(player);
-        gameService.playModalXCard(gameData, player, cardIndex,
+        casts.playModalXCard(player, cardIndex,
                 ChooseOneEffect.encodeModeSelection(choicesMin, choicesMax, modeIndices),
                 xValue, null, targetIds);
     }
@@ -2255,7 +2254,7 @@ public class GameTestHarness {
 
     public void castWithConspire(Player player, int cardIndex, UUID targetId, List<UUID> conspireCreatureIds) {
         ensurePriority(player);
-        gameService.playCardWithConspire(gameData, player, cardIndex, 0, targetId, null, List.of(), conspireCreatureIds);
+        casts.playCardWithConspire(player, cardIndex, 0, targetId, null, List.of(), conspireCreatureIds);
     }
 
     public void castWithCasualty(Player player, int cardIndex, UUID targetId, List<UUID> casualtyCreatureIds) {
@@ -2288,8 +2287,8 @@ public class GameTestHarness {
     public void castWithSplice(Player player, int cardIndex, UUID targetId, List<Integer> spliceHandCardIndices,
                                List<UUID> spliceCostPermanentIds) {
         ensurePriority(player);
-        gameService.playCardWithSplice(gameData, player, cardIndex, 0, targetId, null, List.of(),
-                spliceHandCardIndices, spliceCostPermanentIds);
+        casts.playCardWithSplice(player, cardIndex, 0, targetId, null, List.of(), spliceHandCardIndices,
+                spliceCostPermanentIds);
     }
 
     /**
@@ -2299,8 +2298,7 @@ public class GameTestHarness {
     public void castWithSpliceTargets(Player player, int cardIndex, List<UUID> targetIds,
                                       List<Integer> spliceHandCardIndices) {
         ensurePriority(player);
-        gameService.playCardWithSplice(gameData, player, cardIndex, 0, null, null, targetIds,
-                spliceHandCardIndices, List.of());
+        casts.playCardWithSplice(player, cardIndex, 0, null, null, targetIds, spliceHandCardIndices, List.of());
     }
 
     public void castFromLibraryTop(Player player) {
@@ -3092,12 +3090,13 @@ public class GameTestHarness {
     }
 
     /**
-     * Who sends a decision {@code seat} is to make: the player controlling {@code seat} when another player does
-     * (CR 724.5; the engine refuses the controlled player's own decisions), otherwise {@code seat} themselves.
+     * Who sends a decision {@code seat} is to make: {@link ActingSeat#senderFor} — the player controlling {@code seat}
+     * when the controller's message would now decide for {@code seat} (CR 724.5; the engine refuses the controlled
+     * player's own decisions), otherwise {@code seat} themselves — as this harness's own player object.
      */
     public Player senderFor(Player seat) {
-        UUID controllerId = ActingSeat.controllerOf(gameData, seat.getId());
-        return controllerId == null ? seat : playerById(controllerId);
+        UUID senderId = ActingSeat.senderFor(gameData, seat).getId();
+        return senderId.equals(seat.getId()) ? seat : playerById(senderId);
     }
 
     private Player playerById(UUID playerId) {
@@ -3675,6 +3674,11 @@ public class GameTestHarness {
 
     public SpellCastingService getSpellCastingService() {
         return spellCastingService;
+    }
+
+    /** This game's named-way casts, each built as one cast request ({@link TestCasts}). */
+    public TestCasts casts() {
+        return casts;
     }
 
     public CombatAttackService getCombatAttackService() {
