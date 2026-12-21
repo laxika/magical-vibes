@@ -45,12 +45,17 @@ public class PutKeywordCountersOnControlledCreaturesThenPutPlusOneCountersOnSour
         beginCounterPlacement(gameData, entry, matchingCounterTypes, 0);
     }
 
+    /** Refuses an answer when no resolution waits for the creature choice. */
+    public void checkChoice(GameData gameData) {
+        if (gameData.pendingEffectResolutionEntry == null) {
+            throw new IllegalStateException("No effect is waiting for a creature choice");
+        }
+    }
+
+    /** Puts the counter on the chosen creature, an answer {@link #checkChoice} accepted, and asks the next one. */
     public void completeChoice(GameData gameData, UUID chosenPermanentId,
                                PermanentChoiceContext.KathrilKeywordCounterChoice context) {
         StackEntry entry = gameData.pendingEffectResolutionEntry;
-        if (entry == null) {
-            throw new IllegalStateException("No effect is waiting for a creature choice");
-        }
 
         int placed = 0;
         Permanent chosen = gameQueryService.findPermanentById(gameData, chosenPermanentId);

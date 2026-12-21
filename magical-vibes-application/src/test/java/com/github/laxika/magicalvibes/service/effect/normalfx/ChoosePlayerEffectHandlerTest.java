@@ -58,7 +58,7 @@ class ChoosePlayerEffectHandlerTest {
     }
 
     @Test
-    @DisplayName("With several players the controller is asked, and only an offered player can be recorded")
+    @DisplayName("With several players the controller is asked, and the answer is recorded")
     void asksAndRecordsAnOfferedPlayer() {
         when(subjectResolutionService.players(gameData, entry, effect, effect.players()))
                 .thenReturn(List.of(firstId, secondId));
@@ -71,8 +71,6 @@ class ChoosePlayerEffectHandlerTest {
 
         var context = (PermanentChoiceContext.RecordChosenPlayer) gameData.interaction.permanentChoiceContext();
         gameData.pendingEffectResolutionEntry = entry;
-        assertThatThrownBy(() -> handler.completeChoice(gameData, controllerId, context))
-                .isInstanceOf(IllegalStateException.class);
         handler.completeChoice(gameData, secondId, context);
 
         assertThat(entry.getResolutionResults().outcome(StepKind.CHOOSE).playerIds()).containsExactly(secondId);
@@ -141,13 +139,25 @@ class ChoosePlayerEffectHandlerTest {
         verify(playerInputService).beginPlayerChoice(eq(gameData), eq(controllerId),
                 eq(List.of(controllerId, secondId)), any(GameText.class));
         var context = (PermanentChoiceContext.ChosenWithTargetsPlayer) gameData.interaction.permanentChoiceContext();
-        assertThatThrownBy(() -> handler.completeChosenWithTargets(gameData, firstId, context))
-                .isInstanceOf(IllegalStateException.class);
+        handler.checkChosenWithTargets(context);
 
         handler.completeChosenWithTargets(gameData, secondId, context);
 
         assertThat(entry.getEffectsToResolve()).containsExactly(withTargets.fixedTo(secondId));
         verify(gameLogService).append(eq(gameData), any());
+    }
+
+    @Test
+    @DisplayName("An answer to a choice made with the targets is refused once the choice left the ability")
+    void choiceWithTargetsRefusedOnceGone() {
+        ChoosePlayerEffect withTargets = new ChoosePlayerEffect(Subjects.eachPlayer(), "a player").chosenWithTargets();
+        entry = new StackEntry(entry.getCard(), controllerId);
+        var context = new PermanentChoiceContext.ChosenWithTargetsPlayer(entry, withTargets,
+                List.of(controllerId, secondId));
+
+        assertThatThrownBy(() -> handler.checkChosenWithTargets(context))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("The choice is no longer part of the ability");
     }
 
     @Test

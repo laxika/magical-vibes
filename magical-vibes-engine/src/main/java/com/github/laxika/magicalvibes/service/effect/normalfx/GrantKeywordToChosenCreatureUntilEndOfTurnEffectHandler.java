@@ -81,8 +81,11 @@ public class GrantKeywordToChosenCreatureUntilEndOfTurnEffectHandler implements 
         log.info("Game {} - {} gains {} (chosen creature)", gameData.id, target.getCard().getName(), e.keyword());
     }
 
-    public void completeChoice(GameData gameData, UUID chosenPermanentId,
-                               PermanentChoiceContext.ChooseOwnCreatureGrantKeyword context) {
+    /**
+     * Refuses {@code chosenPermanentId} as the answer when no resolution waits for it or it is no longer a creature
+     * the resolving ability's controller controls.
+     */
+    public void checkChoice(GameData gameData, UUID chosenPermanentId) {
         StackEntry entry = gameData.pendingEffectResolutionEntry;
         if (entry == null) {
             throw new IllegalStateException("No effect is waiting for a creature choice");
@@ -93,6 +96,13 @@ public class GrantKeywordToChosenCreatureUntilEndOfTurnEffectHandler implements 
                 || !entry.getControllerId().equals(gameQueryService.findPermanentController(gameData, chosenPermanentId))) {
             throw new IllegalStateException("Choose a creature you control");
         }
+    }
+
+    /** Grants the keyword to the chosen creature, an answer {@link #checkChoice} accepted. */
+    public void completeChoice(GameData gameData, UUID chosenPermanentId,
+                               PermanentChoiceContext.ChooseOwnCreatureGrantKeyword context) {
+        StackEntry entry = gameData.pendingEffectResolutionEntry;
+        Permanent target = gameQueryService.findPermanentById(gameData, chosenPermanentId);
         applyEffect(gameData, entry, target, context.keyword());
         gameLogService.append(gameData, GameLog.cardThen(target.getCard(),
                 " gains " + formatKeyword(context.keyword()) + " until end of turn."));

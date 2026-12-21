@@ -450,14 +450,30 @@ class ValueChoiceContinuationsTest {
     class Enter {
 
         private EnterChoiceContinuation continuation;
+        private TurnFaceUpCopyService turnFaceUpCopyService;
 
         @BeforeEach
         void setUp() {
+            turnFaceUpCopyService = mock(TurnFaceUpCopyService.class);
             continuation = new EnterChoiceContinuation(gameQueryService, gameLogService, playerInputService,
                     mock(BattlefieldEntryService.class), mock(BattlefieldEntryBatchSupport.class),
                     mock(PreEntryChoiceSupport.class), mock(LegendRuleService.class),
                     mock(ExileAndReturnTransformedService.class), mock(SagaChapterService.class),
-                    mock(TurnFaceUpCopyService.class));
+                    turnFaceUpCopyService);
+        }
+
+        @Test
+        @DisplayName("A form chosen as the permanent turns face up finishes turning it up, keeping priority passes")
+        void formForTurningFaceUp() {
+            Permanent permanent = new Permanent(card("Shapeshifter"));
+            when(gameQueryService.findPermanentById(gameData, permanent.getId())).thenReturn(permanent);
+            var context = new ChoiceContext.PowerToughnessFormChoice(permanent.getId(),
+                    List.of(new PowerToughnessForm("3/3", 3, 3)), true);
+
+            Epilogue ending = continuation.apply(gameData, alice, context, answer(context, "3/3"));
+
+            verify(turnFaceUpCopyService).finishTurnFaceUp(gameData, alice.getId(), permanent.getId());
+            assertThat(ending).isEqualTo(Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
         }
 
         @Test

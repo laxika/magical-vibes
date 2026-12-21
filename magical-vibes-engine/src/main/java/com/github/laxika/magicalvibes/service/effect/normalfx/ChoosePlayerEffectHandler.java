@@ -112,17 +112,21 @@ public class ChoosePlayerEffectHandler implements NormalEffectHandlerBean {
         }
     }
 
-    /** The answer to a choice made with the targets: fixes it on the entry, then asks the next one. */
-    public void completeChosenWithTargets(GameData gameData, UUID playerId,
-                                          PermanentChoiceContext.ChosenWithTargetsPlayer context) {
-        if (!context.playerIds().contains(playerId)) {
-            throw new IllegalStateException("Invalid player choice");
-        }
-        StackEntry entry = context.entry();
-        int index = entry.getEffectsToResolve().indexOf(context.effect());
-        if (index < 0) {
+    /** Refuses an answer to a choice made with the targets once that choice is no longer part of the ability. */
+    public void checkChosenWithTargets(PermanentChoiceContext.ChosenWithTargetsPlayer context) {
+        if (!context.entry().getEffectsToResolve().contains(context.effect())) {
             throw new IllegalStateException("The choice is no longer part of the ability");
         }
+    }
+
+    /**
+     * The answer to a choice made with the targets, which {@link #checkChosenWithTargets} accepted: fixes it on the
+     * entry, then asks the next one.
+     */
+    public void completeChosenWithTargets(GameData gameData, UUID playerId,
+                                          PermanentChoiceContext.ChosenWithTargetsPlayer context) {
+        StackEntry entry = context.entry();
+        int index = entry.getEffectsToResolve().indexOf(context.effect());
         entry.replaceEffectToResolve(index, context.effect().fixedTo(playerId));
         gameLogService.append(gameData, GameLog.cardThen(entry.getCard(),
                 ": " + gameData.playerIdToName.get(playerId) + " is chosen."));
@@ -131,9 +135,6 @@ public class ChoosePlayerEffectHandler implements NormalEffectHandlerBean {
 
     /** The answer to the choice. */
     public void completeChoice(GameData gameData, UUID playerId, PermanentChoiceContext.RecordChosenPlayer context) {
-        if (!context.playerIds().contains(playerId)) {
-            throw new IllegalStateException("Invalid player choice");
-        }
         record(gameData, gameData.pendingEffectResolutionEntry, playerId);
     }
 

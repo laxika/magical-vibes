@@ -12,7 +12,6 @@ import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import org.springframework.stereotype.Component;
 
@@ -26,7 +25,6 @@ public class RemoveAllMireCountersFromChosenLandEffectHandler implements NormalE
 
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
-    private final InputCompletionService inputCompletionService;
     private final PermanentCounterSupport permanentCounterSupport;
     private final PlayerInputService playerInputService;
     private final PredicateEvaluationService predicateEvaluationService;
@@ -34,13 +32,11 @@ public class RemoveAllMireCountersFromChosenLandEffectHandler implements NormalE
     public RemoveAllMireCountersFromChosenLandEffectHandler(
             GameQueryService gameQueryService,
             GameLogService gameLogService,
-            InputCompletionService inputCompletionService,
             PermanentCounterSupport permanentCounterSupport,
             PlayerInputService playerInputService,
             PredicateEvaluationService predicateEvaluationService) {
         this.gameQueryService = gameQueryService;
         this.gameLogService = gameLogService;
-        this.inputCompletionService = inputCompletionService;
         this.permanentCounterSupport = permanentCounterSupport;
         this.playerInputService = playerInputService;
         this.predicateEvaluationService = predicateEvaluationService;
@@ -66,7 +62,7 @@ public class RemoveAllMireCountersFromChosenLandEffectHandler implements NormalE
                 new PermanentChoiceContext.CyclopeanTombUpkeepLandChoice(
                         cleanup.delayedActionId(), cleanup.permanentFilter());
         if (eligibleIds.size() == 1) {
-            completeChoice(gameData, entry, eligibleIds.getFirst(), context, false);
+            completeChoice(gameData, entry, eligibleIds.getFirst(), context);
             return;
         }
 
@@ -74,22 +70,22 @@ public class RemoveAllMireCountersFromChosenLandEffectHandler implements NormalE
                 entry.getCard().getName() + "'s delayed ability — Choose a land.");
     }
 
+    /**
+     * Removes every mire counter from the chosen tracked land for the parked resolution; nothing happens when no
+     * resolution is parked or the land no longer qualifies. The caller ends the answer.
+     */
     public void completeChoice(GameData gameData, UUID permanentId,
                                PermanentChoiceContext.CyclopeanTombUpkeepLandChoice context) {
-        completeChoice(gameData, gameData.pendingEffectResolutionEntry, permanentId, context, true);
+        completeChoice(gameData, gameData.pendingEffectResolutionEntry, permanentId, context);
     }
 
     private void completeChoice(GameData gameData, StackEntry entry, UUID permanentId,
-                                PermanentChoiceContext.CyclopeanTombUpkeepLandChoice context,
-                                boolean resumeAfterChoice) {
+                                PermanentChoiceContext.CyclopeanTombUpkeepLandChoice context) {
         Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
         if (entry == null || target == null
                 || !gameQueryService.isLand(gameData, target)
                 || !predicateEvaluationService.matchesPermanentPredicate(
                         gameData, target, context.permanentFilter())) {
-            if (resumeAfterChoice) {
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-            }
             return;
         }
 
@@ -100,10 +96,6 @@ public class RemoveAllMireCountersFromChosenLandEffectHandler implements NormalE
             gameLogService.append(gameData, GameLog.builder().text("All mire counters are removed from ")
                     .ref(FaceDownVisibility.ref(gameData, target)).text(".").build());
             gameData.markCyclopeanTombLandRemoved(context.delayedActionId(), target.getId());
-        }
-
-        if (resumeAfterChoice) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
         }
     }
 

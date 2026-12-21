@@ -106,8 +106,18 @@ public class MeldWithNamedCreatureEffectHandler implements NormalEffectHandlerBe
         meld(gameData, source, partners.getFirst(), controllerId, e);
     }
 
+    /** Refuses the chosen meld partner once it is gone while the melding permanent is still there. */
+    public void checkMeldPartnerChoice(GameData gameData, UUID partnerId,
+                                       PermanentChoiceContext.MeldPartnerChoice context) {
+        if (gameQueryService.findPermanentById(gameData, context.sourcePermanentId()) != null
+                && gameQueryService.findPermanentById(gameData, partnerId) == null) {
+            throw new IllegalStateException("Chosen meld partner no longer exists");
+        }
+    }
+
     /**
-     * Completes a meld whose partner the controller chose from several eligible permanents.
+     * Completes a meld whose partner the controller chose from several eligible permanents, an answer
+     * {@link #checkMeldPartnerChoice} accepted.
      */
     public void completeMeldPartnerChoice(GameData gameData, UUID partnerId,
                                           PermanentChoiceContext.MeldPartnerChoice context) {
@@ -115,11 +125,8 @@ public class MeldWithNamedCreatureEffectHandler implements NormalEffectHandlerBe
         if (source == null) {
             return;
         }
-        Permanent partner = gameQueryService.findPermanentById(gameData, partnerId);
-        if (partner == null) {
-            throw new IllegalStateException("Chosen meld partner no longer exists");
-        }
-        meld(gameData, source, partner, context.controllerId(), context.effect());
+        meld(gameData, source, gameQueryService.findPermanentById(gameData, partnerId), context.controllerId(),
+                context.effect());
     }
 
     private void meld(GameData gameData, Permanent source, Permanent partner, UUID controllerId,

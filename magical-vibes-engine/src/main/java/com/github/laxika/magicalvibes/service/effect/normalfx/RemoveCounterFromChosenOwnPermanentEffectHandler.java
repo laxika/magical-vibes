@@ -10,7 +10,6 @@ import com.github.laxika.magicalvibes.model.effect.RemoveCounterFromChosenOwnPer
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -24,7 +23,6 @@ import java.util.UUID;
 public class RemoveCounterFromChosenOwnPermanentEffectHandler implements NormalEffectHandlerBean {
 
     private final GameQueryService gameQueryService;
-    private final InputCompletionService inputCompletionService;
     private final PermanentCounterSupport permanentCounterSupport;
     private final PlayerInputService playerInputService;
     private final PredicateEvaluationService predicateEvaluationService;
@@ -61,7 +59,7 @@ public class RemoveCounterFromChosenOwnPermanentEffectHandler implements NormalE
         PermanentChoiceContext.RemoveCounterFromChosenOwnPermanent context =
                 new PermanentChoiceContext.RemoveCounterFromChosenOwnPermanent(removeEffect.permanentFilter());
         if (eligibleIds.size() == 1) {
-            completeChoice(gameData, entry, eligibleIds.getFirst(), context, false);
+            completeChoice(gameData, entry, eligibleIds.getFirst(), context);
             return;
         }
 
@@ -69,14 +67,17 @@ public class RemoveCounterFromChosenOwnPermanentEffectHandler implements NormalE
                 "Choose a creature or planeswalker to remove a counter from.");
     }
 
+    /**
+     * Removes a counter from the chosen permanent for the parked resolution, asking which kind when it has several;
+     * nothing happens when no resolution is parked or the permanent no longer qualifies. The caller ends the answer.
+     */
     public void completeChoice(GameData gameData, UUID permanentId,
                                PermanentChoiceContext.RemoveCounterFromChosenOwnPermanent context) {
-        completeChoice(gameData, gameData.pendingEffectResolutionEntry, permanentId, context, true);
+        completeChoice(gameData, gameData.pendingEffectResolutionEntry, permanentId, context);
     }
 
     private void completeChoice(GameData gameData, StackEntry entry, UUID permanentId,
-                                PermanentChoiceContext.RemoveCounterFromChosenOwnPermanent context,
-                                boolean resumeAfterChoice) {
+                                PermanentChoiceContext.RemoveCounterFromChosenOwnPermanent context) {
         if (entry == null) {
             return;
         }
@@ -85,30 +86,21 @@ public class RemoveCounterFromChosenOwnPermanentEffectHandler implements NormalE
                 || !entry.getControllerId().equals(gameQueryService.findPermanentController(gameData, permanentId))
                 || !predicateEvaluationService.matchesPermanentPredicate(
                         target, context.permanentFilter(), filterContext(gameData, entry, entry.getControllerId()))) {
-            resumeIfNeeded(gameData, resumeAfterChoice);
             return;
         }
 
         entry.setChosenPermanentId(target.getId());
         List<CounterType> counterTypes = gameQueryService.removableCounterKinds(gameData, target, 1);
         if (counterTypes.isEmpty()) {
-            resumeIfNeeded(gameData, resumeAfterChoice);
             return;
         }
         if (counterTypes.size() == 1) {
             removeCounter(gameData, entry, target, counterTypes.getFirst());
-            resumeIfNeeded(gameData, resumeAfterChoice);
             return;
         }
 
         playerInputService.beginRemoveOneCounterChoice(gameData, entry.getControllerId(), target.getId(),
                 entry.getCard().getName(), counterTypes);
-    }
-
-    private void resumeIfNeeded(GameData gameData, boolean resumeAfterChoice) {
-        if (resumeAfterChoice) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-        }
     }
 
     private void removeCounter(GameData gameData, StackEntry entry, Permanent target, CounterType counterType) {

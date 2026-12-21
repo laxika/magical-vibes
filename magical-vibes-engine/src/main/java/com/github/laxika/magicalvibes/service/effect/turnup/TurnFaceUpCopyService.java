@@ -25,7 +25,6 @@ import com.github.laxika.magicalvibes.service.effect.ConditionEvaluationService;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
-import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import com.github.laxika.magicalvibes.model.TriggeredAbility;
 import com.github.laxika.magicalvibes.model.rules.PermanentChange;
 import com.github.laxika.magicalvibes.model.rules.PermanentChangeEvent;
@@ -45,7 +44,6 @@ public class TurnFaceUpCopyService {
     private final PlayerInputService playerInputService;
     private final PermanentCopierService permanentCopierService;
     private final GameLogService gameLogService;
-    private final TurnProgressionService turnProgressionService;
     private final ConditionEvaluationService conditionEvaluationService;
     private final PermanentCounterSupport permanentCounterSupport;
     private final AmountEvaluationService amountEvaluationService;
@@ -69,7 +67,7 @@ public class TurnFaceUpCopyService {
         if (prepareChoice(gameData, permanent, controllerId, false)) {
             return;
         }
-        finishTurnFaceUp(gameData, controllerId, permanent.getId(), false);
+        finishTurnFaceUp(gameData, controllerId, permanent.getId());
     }
 
     /**
@@ -127,7 +125,7 @@ public class TurnFaceUpCopyService {
 
     /**
      * Completes the choice {@link #prepareChoice} began with {@code chosenId}; {@code paidTurnFaceUpCost} says whether
-     * the turn-face-up cost was paid.
+     * the turn-face-up cost was paid. Nothing happens when the permanent is gone. The caller ends the answer.
      */
     public void completeChoice(GameData gameData, UUID sourcePermanentId, UUID controllerId, UUID chosenId,
                                boolean paidTurnFaceUpCost) {
@@ -164,12 +162,11 @@ public class TurnFaceUpCopyService {
         finishTurnFaceUp(gameData, controllerId, sourcePermanentId);
     }
 
+    /**
+     * Logs that the permanent {@code sourcePermanentId} is turned face up and fires that event, once its copy or form
+     * choice is made; nothing happens when it is gone. The caller ends the answer.
+     */
     public void finishTurnFaceUp(GameData gameData, UUID controllerId, UUID sourcePermanentId) {
-        finishTurnFaceUp(gameData, controllerId, sourcePermanentId, true);
-    }
-
-    private void finishTurnFaceUp(GameData gameData, UUID controllerId, UUID sourcePermanentId,
-                                  boolean resolveAutoPass) {
         Permanent source = gameQueryService.findPermanentById(gameData, sourcePermanentId);
         if (source == null) {
             return;
@@ -177,9 +174,6 @@ public class TurnFaceUpCopyService {
 
         gameLogService.append(gameData, GameLog.cardThen(source.getCard(), " is turned face up."));
         turnedFaceUp(gameData, source, controllerId, 0);
-        if (resolveAutoPass) {
-            turnProgressionService.resolveAutoPass(gameData);
-        }
     }
 
     /**

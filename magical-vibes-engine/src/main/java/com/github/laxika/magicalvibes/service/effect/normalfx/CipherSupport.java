@@ -14,11 +14,9 @@ import com.github.laxika.magicalvibes.model.filter.CardIdSetPredicate;
 import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -26,24 +24,18 @@ public class CipherSupport {
 
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
-    private final InputCompletionService inputCompletionService;
 
-    public CipherSupport(
-            GameQueryService gameQueryService,
-            GameLogService gameLogService,
-            @Lazy InputCompletionService inputCompletionService
-    ) {
+    public CipherSupport(GameQueryService gameQueryService, GameLogService gameLogService) {
         this.gameQueryService = gameQueryService;
         this.gameLogService = gameLogService;
-        this.inputCompletionService = inputCompletionService;
     }
 
+    /** Encodes the parked cipher spell on the chosen creature, if it still can be; the caller ends the answer. */
     public void encode(GameData gameData, UUID creatureId) {
         StackEntry entry = gameData.pendingEffectResolutionEntry;
         Permanent creature = gameQueryService.findPermanentById(gameData, creatureId);
         if (entry == null || entry.isCopy() || creature == null
                 || !gameQueryService.isCreature(gameData, creature)) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
             return;
         }
 
@@ -65,7 +57,5 @@ public class CipherSupport {
                 .card(creature.getCard())
                 .text(".")
                 .build());
-
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 }

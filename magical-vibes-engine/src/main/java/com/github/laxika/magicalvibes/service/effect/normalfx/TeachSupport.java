@@ -13,10 +13,8 @@ import com.github.laxika.magicalvibes.model.effect.TeachCastCopyEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Component;
 
 @Component
@@ -24,31 +22,24 @@ public class TeachSupport {
 
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
-    private final InputCompletionService inputCompletionService;
 
-    public TeachSupport(GameQueryService gameQueryService,
-                        GameLogService gameLogService,
-                        @Lazy InputCompletionService inputCompletionService) {
+    public TeachSupport(GameQueryService gameQueryService, GameLogService gameLogService) {
         this.gameQueryService = gameQueryService;
         this.gameLogService = gameLogService;
-        this.inputCompletionService = inputCompletionService;
     }
 
+    /** Teaches the parked spell on the chosen creature; the caller ends the answer. */
     public void teach(GameData gameData, UUID creatureId) {
         teach(gameData, gameData.pendingEffectResolutionEntry, creatureId,
-                gameData.pendingEffectResolutionIndex, true);
+                gameData.pendingEffectResolutionIndex);
     }
 
     public void teachWithoutChoice(GameData gameData, StackEntry entry, int resumeIndex) {
-        teach(gameData, entry, null, resumeIndex, false);
+        teach(gameData, entry, null, resumeIndex);
     }
 
-    private void teach(GameData gameData, StackEntry entry, UUID creatureId,
-                       int resumeIndex, boolean resume) {
+    private void teach(GameData gameData, StackEntry entry, UUID creatureId, int resumeIndex) {
         if (entry == null || entry.isCopy()) {
-            if (resume) {
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-            }
             return;
         }
 
@@ -86,8 +77,5 @@ public class TeachSupport {
         }
 
         entry.insertEffectsToResolve(resumeIndex, List.of(new ExileSpellEffect()));
-        if (resume) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        }
     }
 }

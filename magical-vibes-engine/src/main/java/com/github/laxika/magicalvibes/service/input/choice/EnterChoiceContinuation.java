@@ -280,7 +280,7 @@ public class EnterChoiceContinuation implements ListChoiceContinuation<ChoiceCon
 
         if (ctx.turnFaceUp() && perm != null) {
             turnFaceUpCopyService.finishTurnFaceUp(gameData, player.getId(), perm.getId());
-            return Epilogue.NONE;
+            return Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES;
         }
         // The form is chosen as the creature enters, so its enter abilities and "whenever another creature enters"
         // triggers run only once the form is set (the as-enters path returned early).

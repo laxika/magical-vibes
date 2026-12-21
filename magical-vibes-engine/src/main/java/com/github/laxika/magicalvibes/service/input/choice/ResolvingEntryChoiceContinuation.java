@@ -1,0 +1,64 @@
+package com.github.laxika.magicalvibes.service.input.choice;
+
+import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.CardType;
+import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.service.input.PlayerInputService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+/**
+ * A permanent or player chosen for the resolving stack entry to use as it goes on, without targeting it: the chosen
+ * permanent a later effect of the entry refers to, or Backdraft's player and the sorcery of theirs whose damage it
+ * uses (asked only when they cast more than one this turn). The choice is recorded on the parked entry, which then
+ * resumes ({@link Epilogue#MAY_THEN_AUTO_PASS}). A resolution must still be parked for it, else the answer is refused
+ * and the prompt stays.
+ */
+@Component
+@RequiredArgsConstructor
+public class ResolvingEntryChoiceContinuation implements PermanentChoiceContinuation<PermanentChoiceContext> {
+
+    private final PlayerInputService playerInputService;
+
+    @Override
+    public Set<Class<? extends PermanentChoiceContext>> contextTypes() {
+        return Set.of(PermanentChoiceContext.ChosenPermanentReference.class,
+                PermanentChoiceContext.BackdraftPlayerChoice.class,
+                PermanentChoiceContext.BackdraftSorceryChoice.class);
+    }
+
+    @Override
+    public void validate(GameData gameData, Player player, PermanentChoiceContext context, UUID chosenId) {
+        if (gameData.pendingEffectResolutionEntry == null) {
+            throw new IllegalStateException("No effect is waiting for this choice");
+        }
+    }
+
+    @Override
+    public Epilogue apply(GameData gameData, Player player, PermanentChoiceContext context, UUID chosenId) {
+        StackEntry entry = gameData.pendingEffectResolutionEntry;
+        if (context instanceof PermanentChoiceContext.BackdraftPlayerChoice) {
+            entry.setTargetId(chosenId);
+            List<UUID> sorceries = gameData.getSpellsCastThisTurn(chosenId).stream()
+                    .filter(card -> card.hasType(CardType.SORCERY))
+                    .map(Card::getId).distinct().toList();
+            if (sorceries.size() > 1) {
+                playerInputService.beginPermanentChoice(gameData, player.getId(), sorceries,
+                        new PermanentChoiceContext.BackdraftSorceryChoice(),
+                        "Backdraft — Choose the sorcery whose damage to use.");
+                return Epilogue.NONE;
+            }
+            entry.setChosenPermanentId(sorceries.getFirst());
+            return Epilogue.MAY_THEN_AUTO_PASS;
+        }
+        entry.setChosenPermanentId(chosenId);
+        return Epilogue.MAY_THEN_AUTO_PASS;
+    }
+}

@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({CircleOfProtectionRed.class, BalduvianBarbarians.class, BalduvianBears.class, CentaurArcher.class,
         GlacialCrevasses.class, GhostlyFlame.class, Incinerate.class, OrcishCannoneers.class})
@@ -51,6 +52,26 @@ class CircleOfProtectionRedTest extends BaseCardTest {
 
         assertThat(gd.shields(PlayerSourceNextDamageShield.class))
                 .anyMatch(s -> s.playerId().equals(player1.getId()) && s.sourceId().equals(redSource.getId()));
+    }
+
+    @Test
+    @DisplayName("A chosen source that is gone before the answer is refused and the choice stays awaited")
+    void goneSourceIsRefused() {
+        addReadyCircle(player1);
+        Permanent redSource = addReadyRedCreature(player2);
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.activateAbility(player1, 0, null, null);
+        harness.passBothPriorities();
+        PendingInteraction.PermanentChoice prompt =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        gd.playerBattlefields.get(player2.getId()).remove(redSource);
+
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, redSource.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Chosen source no longer exists");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isSameAs(prompt);
+        assertThat(gd.shields(PlayerSourceNextDamageShield.class)).isEmpty();
     }
 
     @Test

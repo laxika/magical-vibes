@@ -20,12 +20,8 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
-import com.github.laxika.magicalvibes.service.combat.attack.AttackLegalityService;
 import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.DemonstrateEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RevealUntilCardPredicateRestOnBottomRandomEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseAttackTargetsForCreatedTokensEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.TokenCopySupport;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import java.util.ArrayList;
@@ -47,7 +43,6 @@ import org.springframework.stereotype.Service;
 public class PermanentChoiceTriggerHandlerService {
 
     private final GameQueryService gameQueryService;
-    private final AttackLegalityService attackLegalityService;
     private final GameLogService gameLogService;
     private final TriggeredAbilityQueueService triggeredAbilityQueueService;
     private final PlayerInputService playerInputService;
@@ -55,9 +50,6 @@ public class PermanentChoiceTriggerHandlerService {
     private final EffectResolutionService effectResolutionService;
     private final InputCompletionService inputCompletionService;
     private final ETBTokenTargetService etbTokenTargetService;
-    private final DemonstrateEffectHandler demonstrateEffectHandler;
-    private final TokenCopySupport tokenCopySupport;
-    private final RevealUntilCardPredicateRestOnBottomRandomEffectHandler revealUntilCardHandler;
     private final ChooseAttackTargetsForCreatedTokensEffectHandler createdTokenAttackTargetsHandler;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
@@ -100,12 +92,6 @@ public class PermanentChoiceTriggerHandlerService {
         }
         String message = "Invalid permanent: " + chosenId;
         return restriction == null ? message : message + ". " + restriction;
-    }
-
-    public void handleDemonstrateOpponentChoice(GameData gameData, UUID opponentId,
-                                                 PermanentChoiceContext.DemonstrateOpponentChoice context) {
-        demonstrateEffectHandler.completeOpponentChoice(gameData, opponentId, context);
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
     /**
@@ -281,12 +267,6 @@ public class PermanentChoiceTriggerHandlerService {
         continueAfterAttackTrigger(gameData);
     }
 
-    public void handlePreparedOpponentTokenCopiesAttacking(GameData gameData, UUID attackTargetId,
-            PermanentChoiceContext.PreparedOpponentTokenCopiesAttacking context) {
-        tokenCopySupport.completeOpponentAttackTargetChoice(gameData, attackTargetId, context);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
     public void handleTokenAttackTargetChoice(GameData gameData, UUID attackTargetId,
             PermanentChoiceContext.TokenAttackTargetChoice context) {
         Permanent token = gameQueryService.findPermanentById(gameData, context.tokenIds().getFirst());
@@ -297,60 +277,6 @@ public class PermanentChoiceTriggerHandlerService {
         if (createdTokenAttackTargetsHandler.chooseAttackTargets(gameData, context.controllerId(), remaining,
                 context.side())) {
             return;
-        }
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handlePreparedTokenCopyAttachment(GameData gameData, UUID attachmentId,
-            PermanentChoiceContext.PreparedTokenCopyAttachments context) {
-        tokenCopySupport.completeTokenCopyAttachmentChoice(gameData, attachmentId, context);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleRevealUntilCardPredicateAttackTarget(
-            GameData gameData, UUID attackTargetId,
-            PermanentChoiceContext.RevealUntilCardPredicateAttackTarget context) {
-        revealUntilCardHandler.completeAttackTargetChoice(gameData, attackTargetId, context);
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleChosenPermanentAttackTarget(GameData gameData, UUID attackTargetId,
-                                                   PermanentChoiceContext.ChosenPermanentAttackTarget context) {
-        Permanent permanent = gameQueryService.findPermanentById(gameData, context.permanentId());
-        boolean legalForRestrictedChoice = context.requiredAttackingPlayerId() == null
-                || currentAttackTargetIds(gameData, context.requiredAttackingPlayerId()).contains(attackTargetId);
-        if (permanent != null && gameQueryService.isCreature(gameData, permanent) && legalForRestrictedChoice) {
-            permanent.enterAttacking(true);
-            permanent.setAttackedOrBlockedSinceLastUpkeep(true);
-            permanent.setAttackTarget(attackTargetId);
-        }
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    private java.util.Set<UUID> currentAttackTargetIds(GameData gameData, UUID attackingPlayerId) {
-        java.util.Set<UUID> attackTargetIds = new java.util.LinkedHashSet<>();
-        for (Permanent permanent : gameData.playerBattlefields.getOrDefault(attackingPlayerId, List.of())) {
-            if (permanent.isAttacking() && permanent.getAttackTarget() != null) {
-                attackTargetIds.add(permanent.getAttackTarget());
-            }
-        }
-        return attackTargetIds;
-    }
-
-    public void handleReselectAttackingCreatureTarget(GameData gameData, UUID attackTargetId,
-                                                       PermanentChoiceContext.ReselectAttackingCreatureTarget context) {
-        Permanent attacker = gameQueryService.findPermanentById(gameData, context.permanentId());
-        UUID attackerControllerId = attacker == null
-                ? null : gameQueryService.findPermanentController(gameData, attacker.getId());
-        boolean validTarget = attackerControllerId != null
-                && attackTargetId != null
-                && !attackerControllerId.equals(attackTargetId)
-                && attackLegalityService.getValidReselectionTargetIds(gameData, attackerControllerId)
-                .contains(attackTargetId);
-        if (attacker != null && attacker.isAttacking()
-                && gameQueryService.isCreature(gameData, attacker) && validTarget) {
-            attacker.setAttackTarget(attackTargetId);
-            attacker.setAttackTargetReselected(true);
         }
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }

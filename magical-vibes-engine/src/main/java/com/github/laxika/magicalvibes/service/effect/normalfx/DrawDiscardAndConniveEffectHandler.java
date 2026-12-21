@@ -95,9 +95,6 @@ public class DrawDiscardAndConniveEffectHandler implements NormalEffectHandlerBe
 
     /** The chosen permanent connives first, then the rest one at a time. */
     public void completeOrderChoice(GameData gameData, UUID chosenId, PermanentChoiceContext.ConniveOrderChoice choice) {
-        if (!choice.conniverIds().contains(chosenId)) {
-            throw new IllegalStateException("Invalid creature to connive");
-        }
         conniveNextThenTheRest(choice.resolvingEntry(), choice.amount(), choice.conniverIds(), chosenId);
     }
 

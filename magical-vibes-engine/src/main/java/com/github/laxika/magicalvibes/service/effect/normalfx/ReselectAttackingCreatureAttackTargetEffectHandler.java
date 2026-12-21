@@ -21,7 +21,7 @@ import java.util.UUID;
  * Offers the new attack targets of {@link ReselectAttackingCreatureAttackTargetEffect}: the players and permanents
  * {@code AttackLegalityService.getValidReselectionTargetIds} allows (every attack requirement, restriction and cost
  * ignored), in turn order. The answer is checked again and applied by
- * {@code PermanentChoiceTriggerHandlerService.handleReselectAttackingCreatureTarget}.
+ * {@code ChosenPermanentActionContinuation}.
  */
 @Component
 @RequiredArgsConstructor

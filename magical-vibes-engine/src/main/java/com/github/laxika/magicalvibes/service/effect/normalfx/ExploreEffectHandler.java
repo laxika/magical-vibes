@@ -217,9 +217,6 @@ public class ExploreEffectHandler implements NormalEffectHandlerBean {
 
     /** Explores the chosen permanent first, then repeats the choice for the rest. */
     public void completeOrderChoice(GameData gameData, UUID chosenId, PermanentChoiceContext.ExploreOrderChoice choice) {
-        if (!choice.candidateIds().contains(chosenId)) {
-            throw new IllegalStateException("Invalid creature to explore");
-        }
         StackEntry entry = choice.resolvingEntry();
         List<UUID> rest = choice.candidateIds().stream().filter(id -> !id.equals(chosenId)).toList();
         List<CardEffect> steps = new ArrayList<>();

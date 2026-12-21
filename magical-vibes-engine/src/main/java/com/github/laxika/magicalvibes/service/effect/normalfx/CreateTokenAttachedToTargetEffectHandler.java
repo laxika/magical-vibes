@@ -118,8 +118,11 @@ public class CreateTokenAttachedToTargetEffectHandler implements NormalEffectHan
         return resolve(gameData, entry, e, candidates, entry.getCreatedPermanentIds().size());
     }
 
-    /** Attaches the token of the effect waiting in {@code context} to the chosen {@code chosenPermanentId}. */
-    public void completeTriggeringPermanentChoice(
+    /**
+     * Refuses {@code chosenPermanentId} as the answer when no resolution waits for it or it is no longer one of the
+     * creatures that entered.
+     */
+    public void checkTriggeringPermanentChoice(
             GameData gameData, UUID chosenPermanentId,
             PermanentChoiceContext.CreateTokenAttachedToOneOfTriggeringPermanents context) {
         StackEntry entry = gameData.pendingEffectResolutionEntry;
@@ -129,6 +132,16 @@ public class CreateTokenAttachedToTargetEffectHandler implements NormalEffectHan
         if (!triggeringCandidates(gameData, entry, context.effect()).contains(chosenPermanentId)) {
             throw new IllegalStateException("Choose one of the creatures that entered");
         }
+    }
+
+    /**
+     * Attaches the token of the effect waiting in {@code context} to the chosen {@code chosenPermanentId}, an answer
+     * {@link #checkTriggeringPermanentChoice} accepted.
+     */
+    public void completeTriggeringPermanentChoice(
+            GameData gameData, UUID chosenPermanentId,
+            PermanentChoiceContext.CreateTokenAttachedToOneOfTriggeringPermanents context) {
+        StackEntry entry = gameData.pendingEffectResolutionEntry;
         int createdBefore = entry.getCreatedPermanentIds().size();
         if (resolve(gameData, entry, context.effect(), List.of(chosenPermanentId), createdBefore)) {
             recordCreated(gameData, entry, createdBefore);

@@ -1,7 +1,6 @@
 package com.github.laxika.magicalvibes.service.input;
 
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
@@ -12,24 +11,10 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.ChosenOpponentSupp
 import com.github.laxika.magicalvibes.service.effect.normalfx.CelestialJudgmentEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.BendOrBreakEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DawnbreakReclaimerEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenCopyOfChosenCreatureEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.GrantKeywordToChosenCreatureUntilEndOfTurnEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PutKeywordCountersOnControlledCreaturesThenPutPlusOneCountersOnSourceEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.MemoriesReturningEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.DrawDiscardAndConniveEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExploreEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ChangeTargetOfTargetSpellToSourceEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.TurnOwnCreatureFaceUpEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ReturnCardFromGraveyardToHandOfOpponentsChoiceEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RemoveCounterFromChosenOwnPermanentEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RemoveAllMireCountersFromChosenLandEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenAttachedToTargetEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.EachFightsADifferentOneEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ReturnAurasFromGraveyardAttachedToCreaturesEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RedHerringExchangeEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.RingTemptsYouEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ToymakersTrapEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ZndrsplatsJudgmentEffectHandler;
 import com.github.laxika.magicalvibes.service.battlefield.DeathReplacementChoicePending;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
@@ -55,7 +40,6 @@ public class PermanentChoiceHandlerService {
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.trigger.StackedModalTriggerService stackedModalTriggerService;
 
-    private final PlayerInputService playerInputService;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.battlefield.GraveyardTargetingService graveyardTargetingService;
@@ -69,38 +53,18 @@ public class PermanentChoiceHandlerService {
     private final AbilityActivationService abilityActivationService;
     private final BendOrBreakEffectHandler bendOrBreakEffectHandler;
     private final DawnbreakReclaimerEffectHandler dawnbreakReclaimerEffectHandler;
-    private final GrantKeywordToChosenCreatureUntilEndOfTurnEffectHandler grantChosenCreatureKeywordEffectHandler;
-    private final PutKeywordCountersOnControlledCreaturesThenPutPlusOneCountersOnSourceEffectHandler
-            kathrilEffectHandler;
-    private final CreateTokenAttachedToTargetEffectHandler createTokenAttachedToTargetEffectHandler;
-    private final EachFightsADifferentOneEffectHandler eachFightsADifferentOneEffectHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenCopyOfTargetPermanentEffectHandler
-            createTokenCopyOfTargetPermanentEffectHandler;
     private final MemoriesReturningEffectHandler memoriesReturningEffectHandler;
     private final ChosenOpponentSupport chosenOpponentSupport;
-    private final TurnOwnCreatureFaceUpEffectHandler turnOwnCreatureFaceUpEffectHandler;
-    private final ChangeTargetOfTargetSpellToSourceEffectHandler changeTargetOfTargetSpellToSourceEffectHandler;
-    private final ExploreEffectHandler exploreEffectHandler;
-    private final DrawDiscardAndConniveEffectHandler drawDiscardAndConniveEffectHandler;
     private final InputCompletionService inputCompletionService;
     private final ChoiceContinuationRegistry choiceContinuationRegistry;
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService resolutionCostPaymentService;
     private final ReturnCardFromGraveyardToHandOfOpponentsChoiceEffectHandler
             returnCardFromGraveyardToHandOfOpponentsChoiceEffectHandler;
-    private final RemoveCounterFromChosenOwnPermanentEffectHandler removeCounterFromChosenOwnPermanentEffectHandler;
-    private final RemoveAllMireCountersFromChosenLandEffectHandler removeAllMireCountersFromChosenLandEffectHandler;
     private final ReturnAurasFromGraveyardAttachedToCreaturesEffectHandler
             returnAurasFromGraveyardAttachedToCreaturesEffectHandler;
-    private final RedHerringExchangeEffectHandler redHerringExchangeEffectHandler;
-    private final RingTemptsYouEffectHandler ringTemptsYouEffectHandler;
     private final MayEffectHandlerRegistry mayEffectHandlerRegistry;
     private final ToymakersTrapEffectHandler toymakersTrapEffectHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.InventoryManagementEffectHandler
             inventoryManagementEffectHandler;
-    private final CreateTokenCopyOfChosenCreatureEffectHandler esixCreatureCopyHandler;
-    private final ZndrsplatsJudgmentEffectHandler zndrsplatsJudgmentEffectHandler;
     private final CelestialJudgmentEffectHandler celestialJudgmentEffectHandler;
     private final org.springframework.beans.factory.ObjectProvider<MultiPermanentChoiceHandlerService>
             multiPermanentChoiceHandlerServiceProvider;
@@ -420,18 +384,6 @@ public class PermanentChoiceHandlerService {
             libraryChoiceHandlerService.completeLibraryNinjutsuChoice(gameData, player, permanentId, libraryNinjutsu);
         } else if (context instanceof PermanentChoiceContext.AuraEntryBatchChoice auraEntry) {
             battlefieldHandler.handleAuraEntryBatchChoice(gameData, permanentId, auraEntry);
-        } else if (context instanceof PermanentChoiceContext.CloneCopy) {
-            battlefieldHandler.handleCloneCopy(gameData, permanentId);
-        } else if (context instanceof PermanentChoiceContext.TurnFaceUpCopy turnFaceUpCopy) {
-            battlefieldHandler.handleTurnFaceUpCopy(gameData, permanentId, turnFaceUpCopy);
-        } else if (context instanceof PermanentChoiceContext.CipherEncode) {
-            battlefieldHandler.handleCipherEncode(gameData, permanentId);
-        } else if (context instanceof PermanentChoiceContext.Teach) {
-            battlefieldHandler.handleTeach(gameData, permanentId);
-        } else if (context instanceof PermanentChoiceContext.AttachEquipmentToCreature attachEquip) {
-            battlefieldHandler.handleAttachEquipmentToCreature(gameData, permanentId, attachEquip);
-        } else if (context instanceof PermanentChoiceContext.AttachSacrificedEquipmentToTarget attachEquip) {
-            battlefieldHandler.handleAttachSacrificedEquipmentToTarget(gameData, permanentId, attachEquip);
         } else if (context instanceof PermanentChoiceContext.InventoryManagementAttachment attachmentChoice) {
             inventoryManagementEffectHandler.completeCreatureChoice(gameData, permanentId, attachmentChoice);
         } else if (context instanceof PermanentChoiceContext.PermanentAuctionAuraHost auctionHost) {
@@ -439,28 +391,14 @@ public class PermanentChoiceHandlerService {
         } else if (context instanceof PermanentChoiceContext.AttachReturnedAuraToCreature attachAura) {
             returnAurasFromGraveyardAttachedToCreaturesEffectHandler.completeCreatureChoice(
                     gameData, permanentId, attachAura);
-        } else if (context instanceof PermanentChoiceContext.AttachTargetAuraToAnotherPermanentOfSameType attachAura) {
-            battlefieldHandler.handleAttachTargetAuraToAnotherPermanentOfSameType(gameData, permanentId, attachAura);
         } else if (context instanceof PermanentChoiceContext.LegendRule legendRule) {
             battlefieldHandler.handleLegendRule(gameData, playerId, permanentId, legendRule);
-        } else if (context instanceof PermanentChoiceContext.CannibalizeChoice cannibalize) {
-            battlefieldHandler.handleCannibalizeChoice(gameData, permanentId, cannibalize);
-        } else if (context instanceof PermanentChoiceContext.PutCounterOnEitherTarget counterChoice) {
-            battlefieldHandler.handlePutCounterOnEitherTarget(gameData, permanentId, counterChoice);
         } else if (context instanceof PermanentChoiceContext.LandEquilibriumSacrifice landEquilibrium) {
             battlefieldHandler.handleLandEquilibriumSacrifice(gameData, permanentId, landEquilibrium);
         } else if (context instanceof PermanentChoiceContext.TormentSacrifice tormentSacrifice) {
             battlefieldHandler.handleTormentSacrifice(gameData, permanentId, tormentSacrifice);
-        } else if (context instanceof PermanentChoiceContext.EumidianWastewakerSacrifice wastewakerSacrifice) {
-            battlefieldHandler.handleEumidianWastewakerSacrifice(gameData, permanentId, wastewakerSacrifice);
-        } else if (context instanceof PermanentChoiceContext.LossReplacementChoice lossReplacement) {
-            battlefieldHandler.handleLossReplacementChoice(gameData, permanentId, lossReplacement);
         } else if (context instanceof PermanentChoiceContext.DestroyChosenCreature destroyChosenCreature) {
             battlefieldHandler.handleDestroyChosenCreature(gameData, permanentId, destroyChosenCreature);
-        } else if (context instanceof PermanentChoiceContext.MeldPartnerChoice meldChoice) {
-            battlefieldHandler.handleMeldPartnerChoice(gameData, permanentId, meldChoice);
-        } else if (context instanceof PermanentChoiceContext.BalduvianWarlordChoosesAttacker chooseAttacker) {
-            battlefieldHandler.handleBalduvianWarlordChoosesAttacker(gameData, permanentId, chooseAttacker);
         } else if (context instanceof PermanentChoiceContext.ChooseOpponentGainsControlOfSource chooseOpponent) {
             battlefieldHandler.handleChooseOpponentGainsControlOfSource(gameData, permanentId, chooseOpponent);
         } else if (context instanceof PermanentChoiceContext.ToymakersTrapOpponentChoice chooseOpponent) {
@@ -485,16 +423,6 @@ public class PermanentChoiceHandlerService {
         } else if (context instanceof PermanentChoiceContext.MausoleumTurnkeyOpponentChoice mausoleumTurnkeyChoice) {
             returnCardFromGraveyardToHandOfOpponentsChoiceEffectHandler.completeOpponentChoice(
                     gameData, permanentId, mausoleumTurnkeyChoice);
-        } else if (context instanceof PermanentChoiceContext.ChosenPermanentCopyChoice copyChoice) {
-            battlefieldHandler.handleChosenPermanentCopyChoice(gameData, permanentId, copyChoice);
-        } else if (context instanceof PermanentChoiceContext.ExploreOrderChoice exploreOrder) {
-            exploreEffectHandler.completeOrderChoice(gameData, permanentId, exploreOrder);
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-        } else if (context instanceof PermanentChoiceContext.ChangeSpellTargetToSource changeTarget) {
-            changeTargetOfTargetSpellToSourceEffectHandler.completeChoice(gameData, permanentId, changeTarget);
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-        } else if (context instanceof PermanentChoiceContext.GainControlOfDefendingPlayerCreatureAndAttack gainControl) {
-            battlefieldHandler.handleGainControlOfDefendingPlayerCreatureAndAttack(gameData, permanentId, gainControl);
         } else if (context instanceof PermanentChoiceContext.ActivatedAbilityCostChoice) {
             if (permanentId.equals(playerId)) {
                 abilityActivationPipelineProvider.getObject().closeCost(gameData, player);
@@ -505,98 +433,24 @@ public class PermanentChoiceHandlerService {
             abilityActivationService.handleOpponentChosenTarget(gameData, player, permanentId, opponentTarget);
         } else if (context instanceof PermanentChoiceContext.ActivatedAbilitySoleOpponentTarget opponentTarget) {
             abilityActivationService.handleSoleOpponentChosenTarget(gameData, player, permanentId, opponentTarget);
-        } else if (context instanceof PermanentChoiceContext.ConniveOrderChoice conniveOrder) {
-            drawDiscardAndConniveEffectHandler.completeOrderChoice(gameData, permanentId, conniveOrder);
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-        } else if (context instanceof PermanentChoiceContext.ChosenPermanentReference) {
-            gameData.pendingEffectResolutionEntry.setChosenPermanentId(permanentId);
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
         } else if (context instanceof PermanentChoiceContext.RecordChosenPermanents chosen) {
             battlefieldHandler.handleRecordChosenPermanents(gameData, permanentId, chosen);
-        } else if (context instanceof PermanentChoiceContext.RecordChosenDamageSource chosen) {
-            battlefieldHandler.handleRecordChosenDamageSource(gameData, permanentId, chosen);
-        } else if (context instanceof PermanentChoiceContext.RecordChosenPlayer chosen) {
-            battlefieldHandler.handleRecordChosenPlayer(gameData, permanentId, chosen);
-        } else if (context instanceof PermanentChoiceContext.ChosenWithTargetsPlayer chosen) {
-            battlefieldHandler.handleChosenWithTargetsPlayer(gameData, permanentId, chosen);
-        } else if (context instanceof PermanentChoiceContext.BackdraftPlayerChoice) {
-            gameData.pendingEffectResolutionEntry.setTargetId(permanentId);
-            var sorceries = gameData.getSpellsCastThisTurn(permanentId).stream()
-                    .filter(card -> card.hasType(CardType.SORCERY))
-                    .map(card -> card.getId()).distinct().toList();
-            if (sorceries.size() > 1) {
-                playerInputService.beginPermanentChoice(gameData, player.getId(), sorceries,
-                        new PermanentChoiceContext.BackdraftSorceryChoice(),
-                        "Backdraft — Choose the sorcery whose damage to use.");
-            } else {
-                gameData.pendingEffectResolutionEntry.setChosenPermanentId(sorceries.getFirst());
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            }
-        } else if (context instanceof PermanentChoiceContext.BackdraftSorceryChoice) {
-            gameData.pendingEffectResolutionEntry.setChosenPermanentId(permanentId);
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-        } else if (context instanceof PermanentChoiceContext.ZndrsplatsJudgmentCreatureChoice judgmentChoice) {
-            zndrsplatsJudgmentEffectHandler.completeCreatureChoice(gameData, permanentId, judgmentChoice);
-            if (!gameData.interaction.isAwaitingInput()) {
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            }
-        } else if (context instanceof PermanentChoiceContext.BounceCreature bounceCreature) {
-            battlefieldHandler.handleBounceCreature(gameData, permanentId, bounceCreature);
         } else if (context instanceof PermanentChoiceContext.SacrificePermanentToEnter sacToEnter) {
             battlefieldHandler.handleSacrificePermanentToEnter(gameData, permanentId, sacToEnter);
         } else if (context instanceof PermanentChoiceContext.LandCasualty landCasualty) {
             battlefieldHandler.handleLandCasualty(gameData, permanentId, landCasualty);
-        } else if (context instanceof PermanentChoiceContext.ChampionCreature championCreature) {
-            battlefieldHandler.handleChampionCreature(gameData, permanentId, championCreature);
-        } else if (context instanceof PermanentChoiceContext.Populate populate) {
-            battlefieldHandler.handlePopulate(gameData, permanentId, populate);
-        } else if (context instanceof PermanentChoiceContext.EsixCreatureChoice esixChoice) {
-            esixCreatureCopyHandler.completeChoice(gameData, permanentId, esixChoice);
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        } else if (context instanceof PermanentChoiceContext.PutControlledCreatureOnTopOfLibrary putOnTop) {
-            battlefieldHandler.handlePutControlledCreatureOnTopOfLibrary(gameData, permanentId, putOnTop);
-        } else if (context instanceof PermanentChoiceContext.DemonstrateOpponentChoice demonstrate) {
-            triggerHandler.handleDemonstrateOpponentChoice(gameData, permanentId, demonstrate);
-        } else if (context instanceof PermanentChoiceContext.SoulbondChoosePartner soulbondChoose) {
-            battlefieldHandler.handleSoulbondChoosePartner(gameData, permanentId, soulbondChoose);
         } else if (context instanceof PermanentChoiceContext.SpellRetarget retarget) {
             spellHandler.handleSpellRetarget(gameData, permanentId, retarget);
-        } else if (context instanceof PermanentChoiceContext.RedHerringExchange exchange) {
-            redHerringExchangeEffectHandler.completeChoice(gameData, permanentId, exchange);
-            if (!gameData.interaction.isAwaitingInput()) {
-                inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            }
         } else if (context instanceof PermanentChoiceContext.PsychicBattleRetarget retarget) {
             spellHandler.handlePsychicBattleRetarget(gameData, permanentId, retarget);
         } else if (context instanceof PermanentChoiceContext.ChooseOpponentToChooseTriggerTarget chooser) {
             triggerHandler.handleChooseOpponentToChooseTriggerTarget(gameData, permanentId, chooser);
         } else if (context instanceof PermanentChoiceContext.CopyPermanentTargetedBySpell) {
             triggerHandler.handleCopyPermanentTargetedBySpell(gameData, permanentId);
-        } else if (context instanceof PermanentChoiceContext.PreventDamageSourceChoice preventSource) {
-            battlefieldHandler.handlePreventDamageSourceChoice(gameData, permanentId, preventSource);
-        } else if (context instanceof PermanentChoiceContext.GuardDogsPermanentChoice) {
-            battlefieldHandler.handleGuardDogsPermanentChoice(gameData, permanentId);
-        } else if (context instanceof PermanentChoiceContext.RedirectCreatureDamageSourceChoice redirectCreatureSource) {
-            battlefieldHandler.handleRedirectCreatureDamageSourceChoice(gameData, permanentId, redirectCreatureSource);
-        } else if (context instanceof PermanentChoiceContext.PreventDamageToTargetFromSourceChoice preventTargetSource) {
-            battlefieldHandler.handlePreventDamageToTargetFromSourceChoice(gameData, permanentId, preventTargetSource);
-        } else if (context instanceof PermanentChoiceContext.PreventNextDamageFromSourceChoice preventNextSource) {
-            battlefieldHandler.handlePreventNextDamageFromSourceChoice(gameData, permanentId, preventNextSource);
-        } else if (context instanceof PermanentChoiceContext.PreventNextCombatDamageFromUnblockedCreatureChoice forcefield) {
-            battlefieldHandler.handlePreventNextCombatDamageFromUnblockedCreatureChoice(gameData, permanentId, forcefield);
-        } else if (context instanceof PermanentChoiceContext.PreventNextDamageFromSourceToAnyTargetChoice preventNextAnyTarget) {
-            battlefieldHandler.handlePreventNextDamageFromSourceToAnyTargetChoice(gameData, permanentId, preventNextAnyTarget);
-        } else if (context instanceof PermanentChoiceContext.PreventNextDamageFromSourceToPermanentChoice preventNextPermanent) {
-            battlefieldHandler.handlePreventNextDamageFromSourceToPermanentChoice(gameData, permanentId, preventNextPermanent);
-        } else if (context instanceof PermanentChoiceContext.PreventNextDamageFromSourceToYouAndYourCreaturesChoice preventNextYouAndCreatures) {
-            battlefieldHandler.handlePreventNextDamageFromSourceToYouAndYourCreaturesChoice(gameData, permanentId, preventNextYouAndCreatures);
         } else if (context instanceof PermanentChoiceContext.RandomOpponentDamageChoice randomDamage) {
             triggerHandler.handleRandomOpponentDamageChoice(gameData, permanentId, randomDamage);
         } else if (context instanceof PermanentChoiceContext.ResolvingModalTarget rmt) {
             triggerHandler.handleResolvingModalTarget(gameData, permanentId, rmt);
-        } else if (context instanceof PermanentChoiceContext.AnyPlayerPaymentPick pick) {
-            resolutionCostPaymentService.completePick(gameData, pick.playerId(), java.util.List.of(permanentId));
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
         } else if (context instanceof PermanentChoiceContext.CastCostChoice castCost) {
             spellCastingServiceProvider.getObject().completeCastCostChoice(gameData, castCost.cast(),
                     castCost.key(), permanentId, null);
@@ -614,24 +468,12 @@ public class PermanentChoiceHandlerService {
             triggerHandler.handleAttackTrigger(gameData, permanentId, att);
         } else if (context instanceof PermanentChoiceContext.TokenAttackTargetChoice tokenAttack) {
             triggerHandler.handleTokenAttackTargetChoice(gameData, permanentId, tokenAttack);
-        } else if (context instanceof PermanentChoiceContext.PreparedTokenCopyAttachments tokenCopies) {
-            triggerHandler.handlePreparedTokenCopyAttachment(gameData, permanentId, tokenCopies);
-        } else if (context instanceof PermanentChoiceContext.PreparedOpponentTokenCopiesAttacking tokenCopies) {
-            triggerHandler.handlePreparedOpponentTokenCopiesAttacking(gameData, permanentId, tokenCopies);
-        } else if (context instanceof PermanentChoiceContext.RevealUntilCardPredicateAttackTarget revealAttack) {
-            triggerHandler.handleRevealUntilCardPredicateAttackTarget(gameData, permanentId, revealAttack);
-        } else if (context instanceof PermanentChoiceContext.ChosenPermanentAttackTarget chosenAttackTarget) {
-            triggerHandler.handleChosenPermanentAttackTarget(gameData, permanentId, chosenAttackTarget);
-        } else if (context instanceof PermanentChoiceContext.ReselectAttackingCreatureTarget reselectAttackTarget) {
-            triggerHandler.handleReselectAttackingCreatureTarget(gameData, permanentId, reselectAttackTarget);
         } else if (context instanceof PermanentChoiceContext.EntersTriggerTarget ett) {
             triggerHandler.handleEntersTrigger(gameData, permanentId, ett);
         } else if (context instanceof PermanentChoiceContext.StackedModalTriggerTarget stackedModalTarget) {
             stackedModalTriggerService.handleTargetChosen(gameData, permanentId, stackedModalTarget);
         } else if (context instanceof PermanentChoiceContext.ModeChoosingOpponent modeChoosingOpponent) {
             stackedModalTriggerService.handleModeChooserChosen(gameData, permanentId, modeChoosingOpponent);
-        } else if (context instanceof PermanentChoiceContext.CyclopeanTombUpkeepLandChoice cyclopean) {
-            removeAllMireCountersFromChosenLandEffectHandler.completeChoice(gameData, permanentId, cyclopean);
         } else if (context instanceof PermanentChoiceContext.DayNightTransformAttachment dnta) {
             triggerHandler.handleDayNightTransformAttachment(gameData, permanentId, dnta);
         } else if (context instanceof PermanentChoiceContext.PucasMischiefOwnTarget pmot) {
@@ -658,8 +500,6 @@ public class PermanentChoiceHandlerService {
             battlefieldHandler.handleChooseNonlandPermanentAsEnter(gameData, permanentId, ncpae);
         } else if (context instanceof PermanentChoiceContext.ChooseEquipmentToAttachAsEnter equipmentChoice) {
             battlefieldHandler.handleChooseEquipmentToAttachAsEnter(gameData, permanentId, equipmentChoice);
-        } else if (context instanceof PermanentChoiceContext.BlightCreatureChoice blight) {
-            battlefieldHandler.handleBlightCreatureChoice(gameData, permanentId, blight);
         } else if (context instanceof PermanentChoiceContext.ResolutionCostPayment payment) {
             battlefieldHandler.handleResolutionCostPayment(gameData, permanentId, payment);
         } else if (context instanceof PermanentChoiceContext.ManaAbilityAddToChosenPlayer manaChosen) {
@@ -670,29 +510,6 @@ public class PermanentChoiceHandlerService {
             dawnbreakReclaimerEffectHandler.completeOpponentChoice(gameData, permanentId);
         } else if (context instanceof PermanentChoiceContext.CuratorOpponentChoice) {
             battlefieldHandler.handleCuratorOpponentChoice(gameData, permanentId);
-        } else if (context instanceof PermanentChoiceContext.ChooseOwnCreatureGrantKeyword grantKeyword) {
-            grantChosenCreatureKeywordEffectHandler.completeChoice(gameData, permanentId, grantKeyword);
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-        } else if (context instanceof PermanentChoiceContext.KathrilKeywordCounterChoice kathrilChoice) {
-            kathrilEffectHandler.completeChoice(gameData, permanentId, kathrilChoice);
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-        } else if (context instanceof PermanentChoiceContext.RingBearerChoice ringBearerChoice) {
-            ringTemptsYouEffectHandler.completeChoice(gameData, permanentId, ringBearerChoice);
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-        } else if (context instanceof PermanentChoiceContext.CreateTokenCopyOfOneOfTriggeringPermanents) {
-            createTokenCopyOfTargetPermanentEffectHandler.completeTriggeringPermanentChoice(gameData, permanentId);
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-        } else if (context instanceof PermanentChoiceContext.FightPairing pairing) {
-            eachFightsADifferentOneEffectHandler.completePairing(gameData, permanentId, pairing);
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-        } else if (context instanceof PermanentChoiceContext.CreateTokenAttachedToOneOfTriggeringPermanents attach) {
-            createTokenAttachedToTargetEffectHandler.completeTriggeringPermanentChoice(gameData, permanentId, attach);
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-        } else if (context instanceof PermanentChoiceContext.RemoveCounterFromChosenOwnPermanent removeCounter) {
-            removeCounterFromChosenOwnPermanentEffectHandler.completeChoice(gameData, permanentId, removeCounter);
-        } else if (context instanceof PermanentChoiceContext.TurnOwnCreatureFaceUp faceUp) {
-            turnOwnCreatureFaceUpEffectHandler.completeChoice(gameData, permanentId, faceUp.creaturesOnly());
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
         } else if (gameData.interaction.pendingAuraCard() != null) {
             battlefieldHandler.handlePendingAuraPlacement(gameData, playerId, permanentId);
         } else {

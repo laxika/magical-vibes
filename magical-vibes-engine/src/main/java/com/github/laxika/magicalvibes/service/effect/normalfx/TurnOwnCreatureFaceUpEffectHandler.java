@@ -50,7 +50,11 @@ public class TurnOwnCreatureFaceUpEffectHandler implements NormalEffectHandlerBe
                         : "Choose a face-down permanent you control to turn face up.");
     }
 
-    public void completeChoice(GameData gameData, UUID chosenPermanentId, boolean creaturesOnly) {
+    /**
+     * Refuses {@code chosenPermanentId} as the answer when no resolution waits for it or it is no longer a face-down
+     * permanent (creature, when {@code creaturesOnly}) the resolving ability's controller controls.
+     */
+    public void checkChoice(GameData gameData, UUID chosenPermanentId, boolean creaturesOnly) {
         StackEntry entry = gameData.pendingEffectResolutionEntry;
         if (entry == null) {
             throw new IllegalStateException("No effect is waiting for a creature choice");
@@ -64,6 +68,11 @@ public class TurnOwnCreatureFaceUpEffectHandler implements NormalEffectHandlerBe
                         gameQueryService.findPermanentController(gameData, chosenPermanentId))) {
             throw new IllegalStateException("Choose a face-down permanent you control");
         }
+    }
+
+    /** Turns the chosen permanent face up, an answer {@link #checkChoice} accepted. */
+    public void completeChoice(GameData gameData, UUID chosenPermanentId, boolean creaturesOnly) {
+        Permanent target = gameQueryService.findPermanentById(gameData, chosenPermanentId);
         turnFaceUp(gameData, target, creaturesOnly);
     }
 

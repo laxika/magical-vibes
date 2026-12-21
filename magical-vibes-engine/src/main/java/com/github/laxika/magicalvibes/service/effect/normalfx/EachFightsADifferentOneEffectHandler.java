@@ -57,12 +57,6 @@ public class EachFightsADifferentOneEffectHandler implements NormalEffectHandler
     /** The controller's answer to {@code context}: {@code chosenId} is paired with the creature it was asked for. */
     public void completePairing(GameData gameData, UUID chosenId, PermanentChoiceContext.FightPairing context) {
         StackEntry entry = gameData.pendingEffectResolutionEntry;
-        if (entry == null) {
-            throw new IllegalStateException("No effect is waiting for a fight pairing");
-        }
-        if (!context.candidates().contains(chosenId)) {
-            throw new IllegalStateException("Choose one of the offered creatures");
-        }
         List<UUID> pairedFighters = new ArrayList<>(context.pairedFighters());
         List<UUID> pairedOpponents = new ArrayList<>(context.pairedOpponents());
         pairedFighters.add(context.choosingFighter() ? chosenId : context.askedFor());

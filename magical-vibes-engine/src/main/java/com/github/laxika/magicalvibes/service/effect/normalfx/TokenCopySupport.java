@@ -802,14 +802,27 @@ public class TokenCopySupport {
                 tokenControllerId, effect, expandedAttackTargets, explicitAttackTargets, afterEntry);
     }
 
-    /** Continues a restricted player-or-planeswalker choice for each prepared myriad token. */
+    /**
+     * Refuses {@code chosenTarget} for the next prepared myriad token once it is no longer that token's opponent or a
+     * planeswalker they control.
+     */
+    public void checkOpponentAttackTargetChoice(GameData gameData, UUID chosenTarget,
+                                                PermanentChoiceContext.PreparedOpponentTokenCopiesAttacking context) {
+        int index = context.chosenAttackTargets().size();
+        if (index < context.tokenOpponents().size() && !attackTargetOptions(gameData, context.controllerId(),
+                context.tokenOpponents().get(index)).contains(chosenTarget)) {
+            throw new IllegalStateException("The token must attack that opponent or a planeswalker they control");
+        }
+    }
+
+    /**
+     * Continues a restricted player-or-planeswalker choice for each prepared myriad token, with an answer
+     * {@link #checkOpponentAttackTargetChoice} accepted.
+     */
     public void completeOpponentAttackTargetChoice(GameData gameData, UUID chosenTarget,
                                                    PermanentChoiceContext.PreparedOpponentTokenCopiesAttacking context) {
         int index = context.chosenAttackTargets().size();
         if (index >= context.tokenOpponents().size()) return;
-        UUID opponentId = context.tokenOpponents().get(index);
-        boolean legal = attackTargetOptions(gameData, context.controllerId(), opponentId).contains(chosenTarget);
-        if (!legal) throw new IllegalStateException("The token must attack that opponent or a planeswalker they control");
         List<UUID> chosenTargets = new ArrayList<>(context.chosenAttackTargets());
         chosenTargets.add(chosenTarget);
         continueOpponentAttackTargetChoices(gameData,

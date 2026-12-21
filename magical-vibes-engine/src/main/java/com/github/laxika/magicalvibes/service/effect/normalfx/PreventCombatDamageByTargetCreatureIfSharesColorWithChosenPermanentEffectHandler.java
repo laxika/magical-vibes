@@ -54,17 +54,23 @@ public class PreventCombatDamageByTargetCreatureIfSharesColorWithChosenPermanent
                 "Choose a permanent you control.");
     }
 
-    public void completeChoice(GameData gameData, UUID chosenPermanentId) {
+    /**
+     * Refuses {@code chosenPermanentId} as the answer when the resolution no longer waits for it or its controller
+     * isn't the ability's controller any more.
+     */
+    public void checkChoice(GameData gameData, UUID chosenPermanentId) {
         StackEntry entry = gameData.pendingEffectResolutionEntry;
         if (entry == null) {
             throw new IllegalStateException("Guard Dogs resolution is no longer pending");
         }
-
-        UUID controllerId = entry.getControllerId();
-        if (!controllerId.equals(gameQueryService.findPermanentController(gameData, chosenPermanentId))) {
+        if (!entry.getControllerId().equals(gameQueryService.findPermanentController(gameData, chosenPermanentId))) {
             throw new IllegalStateException("Chosen permanent is not controlled by the ability's controller");
         }
+    }
 
+    /** Records the chosen permanent, an answer {@link #checkChoice} accepted, and prevents if the colours overlap. */
+    public void completeChoice(GameData gameData, UUID chosenPermanentId) {
+        StackEntry entry = gameData.pendingEffectResolutionEntry;
         entry.setChosenPermanentId(chosenPermanentId);
         applyIfColorsOverlap(gameData, entry, chosenPermanentId);
     }

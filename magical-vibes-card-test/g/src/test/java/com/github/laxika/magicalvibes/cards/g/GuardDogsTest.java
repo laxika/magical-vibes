@@ -45,6 +45,28 @@ class GuardDogsTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A chosen permanent that changed controller before the answer is refused and the choice stays awaited")
+    void chosenPermanentThatChangedControllerIsRefused() {
+        Permanent guardDogs = addCreatureReady(player1, new GuardDogs());
+        Permanent chosen = addCreatureReady(player1, new AuroraGriffin());
+        Permanent attacker = addCreatureReady(player2, new AuroraGriffin());
+
+        addAbilityMana(player1);
+        harness.activateAbility(player1, gd.playerBattlefields.get(player1.getId()).indexOf(guardDogs), null,
+                attacker.getId());
+        harness.passBothPriorities();
+        PendingInteraction.PermanentChoice prompt =
+                gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
+        gd.playerBattlefields.get(player1.getId()).remove(chosen);
+        gd.playerBattlefields.get(player2.getId()).add(chosen);
+
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, chosen.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("not controlled by the ability's controller");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isSameAs(prompt);
+    }
+
+    @Test
     @DisplayName("Does not prevent combat damage when the chosen permanent and target have no color in common")
     void doesNotPreventCombatDamageWhenColorsDoNotShare() {
         Permanent guardDogs = addCreatureReady(player1, new GuardDogs());

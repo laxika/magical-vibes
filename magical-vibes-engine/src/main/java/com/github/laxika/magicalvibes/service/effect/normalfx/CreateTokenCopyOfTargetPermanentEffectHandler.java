@@ -270,21 +270,36 @@ public class CreateTokenCopyOfTargetPermanentEffectHandler implements NormalEffe
                 .orElse(List.of());
     }
 
-    /** Copies the creature chosen from the group that triggered the paused ability. */
-    public void completeTriggeringPermanentChoice(GameData gameData, UUID chosenPermanentId) {
+    /**
+     * Refuses {@code chosenPermanentId} as the answer when no resolution waits for it or it is no longer one of the
+     * creatures that triggered the paused ability.
+     */
+    public void checkTriggeringPermanentChoice(GameData gameData, UUID chosenPermanentId) {
         StackEntry entry = gameData.pendingEffectResolutionEntry;
         if (entry == null) {
             throw new IllegalStateException("No effect is waiting for a creature choice");
         }
-        CreateTokenCopyOfTargetPermanentEffect copyEffect = measurePowerToughness(gameData, entry,
+        if (!triggeringPermanentIds(gameData, entry, waitingCopyEffect(gameData, entry)).contains(chosenPermanentId)
+                || gameQueryService.findPermanentById(gameData, chosenPermanentId) == null) {
+            throw new IllegalStateException("Choose a creature that entered");
+        }
+    }
+
+    private CreateTokenCopyOfTargetPermanentEffect waitingCopyEffect(GameData gameData, StackEntry entry) {
+        return measurePowerToughness(gameData, entry,
                 entry.getEffectsToResolve().stream()
                         .filter(CreateTokenCopyOfTargetPermanentEffect.class::isInstance)
                         .map(CreateTokenCopyOfTargetPermanentEffect.class::cast)
                         .findFirst().orElseThrow());
-        if (!triggeringPermanentIds(gameData, entry, copyEffect).contains(chosenPermanentId)
-                || gameQueryService.findPermanentById(gameData, chosenPermanentId) == null) {
-            throw new IllegalStateException("Choose a creature that entered");
-        }
+    }
+
+    /**
+     * Copies the creature chosen from the group that triggered the paused ability, an answer
+     * {@link #checkTriggeringPermanentChoice} accepted.
+     */
+    public void completeTriggeringPermanentChoice(GameData gameData, UUID chosenPermanentId) {
+        StackEntry entry = gameData.pendingEffectResolutionEntry;
+        CreateTokenCopyOfTargetPermanentEffect copyEffect = waitingCopyEffect(gameData, entry);
         Permanent sourcePermanent = entry.getSourcePermanentId() == null
                 ? null : gameQueryService.findPermanentById(gameData, entry.getSourcePermanentId());
         int copyCount = amountEvaluationService.evaluate(
