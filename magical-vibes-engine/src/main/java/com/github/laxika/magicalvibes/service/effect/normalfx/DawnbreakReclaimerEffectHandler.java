@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.model.filter.CardPredicate;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
-import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import java.util.ArrayList;
@@ -36,7 +35,6 @@ public class DawnbreakReclaimerEffectHandler implements NormalEffectHandlerBean 
     private final GraveyardReturnSupport graveyardReturnSupport;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final PlayerInputService playerInputService;
-    private final InputCompletionService inputCompletionService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -125,10 +123,9 @@ public class DawnbreakReclaimerEffectHandler implements NormalEffectHandlerBean 
                 entry.getCard().getName() + " — choose an opponent to choose a creature card in your graveyard.");
     }
 
-    /** Completes the controller's opponent choice and resumes the parked ability. */
+    /** Records the controller's opponent choice; the parked ability resumes with it when the answer ends. */
     public void completeOpponentChoice(GameData gameData, UUID opponentId) {
         gameData.graveyardTargetOperation.dawnbreakReclaimerChosenOpponentId = opponentId;
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
     private void chooseOpponentCard(GameData gameData, StackEntry entry, Card card) {

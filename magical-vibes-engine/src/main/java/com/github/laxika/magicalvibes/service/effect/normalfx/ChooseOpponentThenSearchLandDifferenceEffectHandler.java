@@ -67,13 +67,21 @@ public class ChooseOpponentThenSearchLandDifferenceEffectHandler implements Norm
                 entry.getCard().getName() + " — choose an opponent who controls more lands than you.");
     }
 
-    public void completeChoice(GameData gameData, UUID chosenOpponentId,
-                               PermanentChoiceContext.ChooseOpponentThenSearchLandDifference context) {
+    /**
+     * Refuses {@code chosenOpponentId} unless a resolution is parked for the choice and the opponent still controls
+     * more lands than the controller. Changes nothing, so a refused answer leaves the prompt waiting.
+     */
+    public void checkChoice(GameData gameData, UUID chosenOpponentId,
+                            PermanentChoiceContext.ChooseOpponentThenSearchLandDifference context) {
         if (gameData.pendingEffectResolutionEntry == null
                 || !eligibleOpponents(gameData, context.controllerId()).contains(chosenOpponentId)) {
             throw new IllegalStateException("Invalid opponent choice");
         }
+    }
 
+    /** The controller's answer, already checked with {@link #checkChoice}: the search for the land difference. */
+    public void completeChoice(GameData gameData, UUID chosenOpponentId,
+                               PermanentChoiceContext.ChooseOpponentThenSearchLandDifference context) {
         beginSearch(gameData, context.controllerId(), chosenOpponentId, context.subtype(),
                 context.sourceCardName());
     }

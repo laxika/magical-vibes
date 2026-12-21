@@ -318,7 +318,7 @@ public class MayAbilityHandlerService {
             // Advance past this "may choose new targets" effect (the stored index points at the
             // MayEffect for re-run) so any following effects on the same spell continue after the
             // retarget completes — e.g. Wild Ricochet's "Then copy that spell." The entry is kept
-            // so the retarget-completion path (handleSpellRetarget / the decline branch) resumes
+            // so the retarget-completion path (SpellTargetChoiceContinuation / the decline branch) resumes
             // the remaining effects. For a standalone Redirect the resumed index is past the end,
             // so it is a harmless no-op.
             if (gameData.pendingEffectResolutionEntry != null) {

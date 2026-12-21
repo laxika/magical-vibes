@@ -19,7 +19,6 @@ import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService
 import com.github.laxika.magicalvibes.service.battlefield.DelayedPermanentActions;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
-import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -43,7 +42,6 @@ public class ReturnAurasFromGraveyardAttachedToCreaturesEffectHandler implements
     private final PermanentRemovalService permanentRemovalService;
     private final GameLogService gameLogService;
     private final PlayerInputService playerInputService;
-    private final InputCompletionService inputCompletionService;
 
     @Override
     public Class<? extends CardEffect> handledEffect() {
@@ -74,6 +72,10 @@ public class ReturnAurasFromGraveyardAttachedToCreaturesEffectHandler implements
         continueWithNextAura(gameData, interaction.playerId(), selected, List.of(), List.of());
     }
 
+    /**
+     * The creature chosen for one returned Aura: noted when still legal, then the next Aura's creature is asked for,
+     * or every noted Aura returns attached. The caller ends the answer.
+     */
     public void completeCreatureChoice(GameData gameData, UUID targetId,
                                        PermanentChoiceContext.AttachReturnedAuraToCreature context) {
         Card auraCard = findGraveyardCard(gameData, context.controllerId(), context.auraCardId());
@@ -87,9 +89,6 @@ public class ReturnAurasFromGraveyardAttachedToCreaturesEffectHandler implements
         }
         continueWithNextAura(gameData, context.controllerId(), context.remainingAuraCardIds(),
                 placedAuras, placedCreatures);
-        if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        }
     }
 
     /**

@@ -21,7 +21,6 @@ import com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService;
 import com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseAttackTargetsForCreatedTokensEffectHandler;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import java.util.ArrayList;
@@ -50,7 +49,6 @@ public class PermanentChoiceTriggerHandlerService {
     private final EffectResolutionService effectResolutionService;
     private final InputCompletionService inputCompletionService;
     private final ETBTokenTargetService etbTokenTargetService;
-    private final ChooseAttackTargetsForCreatedTokensEffectHandler createdTokenAttackTargetsHandler;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.target.TargetLegalityService targetLegalityService;
@@ -265,20 +263,6 @@ public class PermanentChoiceTriggerHandlerService {
         gameLogService.append(gameData, GameLog.builder().card(att.sourceCard()).text("'s ability targets "
                 + targetIds.size() + " permanent" + (targetIds.size() == 1 ? "" : "s") + ".").build());
         continueAfterAttackTrigger(gameData);
-    }
-
-    public void handleTokenAttackTargetChoice(GameData gameData, UUID attackTargetId,
-            PermanentChoiceContext.TokenAttackTargetChoice context) {
-        Permanent token = gameQueryService.findPermanentById(gameData, context.tokenIds().getFirst());
-        if (token != null) {
-            token.setAttackTarget(attackTargetId);
-        }
-        List<UUID> remaining = context.tokenIds().subList(1, context.tokenIds().size());
-        if (createdTokenAttackTargetsHandler.chooseAttackTargets(gameData, context.controllerId(), remaining,
-                context.side())) {
-            return;
-        }
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 
     public void handleEntersTrigger(GameData gameData, UUID permanentId, PermanentChoiceContext.EntersTriggerTarget ett) {

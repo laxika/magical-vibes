@@ -1118,9 +1118,9 @@ public class ResolutionCostPaymentService {
 
     /**
      * Completes a {@link PermanentChoiceContext.ResolutionCostPayment}: {@code payerId} chose {@code permanentId} to
-     * pay the cost (a blight's creature). The counters are put by the payer through the counter action on the resolving
-     * entry; how many it ends up with doesn't matter, the cost is paid (CR 118.12). The caller ends through the
-     * epilogue, which resumes the asking resolution.
+     * pay the cost (a blight's creature), already checked with {@link #checkPermanentChoice}. The counters are put by
+     * the payer through the counter action on the resolving entry; how many it ends up with doesn't matter, the cost is
+     * paid (CR 118.12). The caller ends through the epilogue, which resumes the asking resolution.
      */
     public void completePermanentChoice(GameData gameData, UUID payerId, UUID permanentId,
                                         PermanentChoiceContext.ResolutionCostPayment context) {
@@ -1140,16 +1140,34 @@ public class ResolutionCostPaymentService {
             completeOpponentPayment(gameData, payerId, permanentId, context);
             return;
         }
+        PutCounterOnControlledCreatureCost blight = (PutCounterOnControlledCreatureCost) context.cost();
+        CostContext blightContext = sacrificeContext(gameData, payerId, context.sourceCard(),
+                gameData.pendingEffectResolutionEntry);
+        costHandlers().handlerFor(blight).pay(blightContext, blight, 0, CostObjects.permanents(List.of(permanentId)));
+    }
+
+    /**
+     * Refuses {@code permanentId} as {@code payerId}'s answer to a {@link PermanentChoiceContext.ResolutionCostPayment}
+     * when the cost is one no permanent choice pays, or a blight's creature that can't be blighted now. Changes
+     * nothing, so a refused answer leaves the prompt waiting.
+     */
+    public void checkPermanentChoice(GameData gameData, UUID payerId, UUID permanentId,
+                                     PermanentChoiceContext.ResolutionCostPayment context) {
+        if (context.cost() instanceof TapMultiplePermanentsCost || context.cost() instanceof ReturnPermanentToHandCost
+                || context.cost() instanceof GainControlOfPermanentsCost
+                || context.cost() instanceof OpponentCreatesTokensCost
+                || context.cost() instanceof OpponentGainsLifeCost) {
+            return;
+        }
         if (!(context.cost() instanceof PutCounterOnControlledCreatureCost blight)) {
             throw new IllegalStateException("No permanent choice pays " + context.cost());
         }
         CostContext blightContext = sacrificeContext(gameData, payerId, context.sourceCard(),
                 gameData.pendingEffectResolutionEntry);
-        CostHandler<PutCounterOnControlledCreatureCost> handler = costHandlers().handlerFor(blight);
-        if (!handler.candidates(blightContext, blight, 0).permanentIds().contains(permanentId)) {
+        if (!costHandlers().handlerFor(blight).candidates(blightContext, blight, 0).permanentIds()
+                .contains(permanentId)) {
             throw new IllegalStateException("That creature can't be blighted");
         }
-        handler.pay(blightContext, blight, 0, CostObjects.permanents(List.of(permanentId)));
     }
 
     /**

@@ -1,11 +1,8 @@
 package com.github.laxika.magicalvibes.service.input;
 
-import com.github.laxika.magicalvibes.model.LinkedChoice;
-import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 
 import com.github.laxika.magicalvibes.model.Card;
-import com.github.laxika.magicalvibes.model.CardPileDisposition;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
@@ -17,7 +14,6 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Keyword;
 import com.github.laxika.magicalvibes.model.ManaColor;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
-import com.github.laxika.magicalvibes.model.PendingPileSeparation;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -39,20 +35,16 @@ import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.WarpWorldService;
 import com.github.laxika.magicalvibes.service.aura.AuraAttachmentService;
 import com.github.laxika.magicalvibes.service.battlefield.AsEntersPlayerChoiceSupport;
-import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryBatchSupport;
 import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService;
 import com.github.laxika.magicalvibes.service.battlefield.CreatureControlService;
 import com.github.laxika.magicalvibes.service.battlefield.DelayedPermanentActions;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalService;
-import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.effect.LandEquilibriumSupport;
 import com.github.laxika.magicalvibes.service.effect.ReflexiveAbilitySupport;
-import com.github.laxika.magicalvibes.service.effect.entryfx.UpgradeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ExileSelfAndReturnUnderOpponentControlEffectHandler;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService;
@@ -81,8 +73,6 @@ public class PermanentChoiceBattlefieldHandlerService {
     private com.github.laxika.magicalvibes.service.trigger.pipeline.TriggeredAbilityStackService
             triggeredAbilityStackService;
 
-    private final DurationClock durationClock;
-
     private final InputCompletionService inputCompletionService;
 
     private final GameQueryService gameQueryService;
@@ -97,23 +87,7 @@ public class PermanentChoiceBattlefieldHandlerService {
 
     private final GameLogService gameLogService;
 
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.trigger.pipeline.AttachmentTriggers attachmentTriggers;
-
     private final PermanentRemovalService permanentRemovalService;
-
-    private final UpgradeSupport upgradeSupport;
-
-    private final PlayerInputService playerInputService;
-
-    private final BattlefieldEntryBatchSupport battlefieldEntryBatchSupport;
-
-    public void handleAuraEntryBatchChoice(GameData gameData, UUID permanentId,
-                                           PermanentChoiceContext.AuraEntryBatchChoice choice) {
-        battlefieldEntryBatchSupport.completeChoice(gameData, permanentId, choice);
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
 
     private final CreatureControlService creatureControlService;
 
@@ -127,27 +101,7 @@ public class PermanentChoiceBattlefieldHandlerService {
 
     private final com.github.laxika.magicalvibes.service.effect.normalfx.MaySacrificeForCounterSupport maySacrificeForCounterSupport;
 
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.JuxtaposeSupport juxtaposeSupport;
-
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport permanentCounterSupport;
-
-    @org.springframework.beans.factory.annotation.Autowired
-    @org.springframework.context.annotation.Lazy
-    private com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService resolutionCostPaymentService;
-
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.ChooseOpponentGainsControlOfSourceEffectHandler chooseOpponentGainsControlOfSourceEffectHandler;
-
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.ChooseOpponentForTargetingRelayEffectHandler chooseOpponentForTargetingRelayEffectHandler;
-
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.ChooseOpponentThenSearchLandDifferenceEffectHandler chooseOpponentThenSearchLandDifferenceEffectHandler;
-
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.TapAndChooseOpponentGainsControlOfSourceAndMatchingPermanentsEffectHandler tapAndChooseOpponentGainsControlHandler;
-
-    private final ExileSelfAndReturnUnderOpponentControlEffectHandler exileSelfAndReturnUnderOpponentControlHandler;
-
     private final InteractionHandlerRegistry interactionHandlerRegistry;
-
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.ChoosePermanentsEffectHandler choosePermanentsEffectHandler;
 
     /**
      * Valleymaker's mana ability: the activating player has chosen {@code chosenPlayerId} as the
@@ -252,79 +206,6 @@ public class PermanentChoiceBattlefieldHandlerService {
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 
-    /**
-     * The payer chose the permanent that pays a resolution-time cost (an "unless" ransom's blight); the asking
-     * resolution then resumes with the choice to pay made (CR 118.12).
-     */
-    public void handleResolutionCostPayment(GameData gameData, UUID permanentId,
-                                            PermanentChoiceContext.ResolutionCostPayment context) {
-        resolutionCostPaymentService.completePermanentChoice(gameData, context.payerId(), permanentId, context);
-        if (gameData.interaction.isAwaitingInput()) {
-            // The cost's next pick (a tap cost one permanent at a time).
-            inputCompletionService.publishStateAfterInput(gameData);
-            return;
-        }
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleChooseOpponentGainsControlOfSource(GameData gameData, UUID playerId,
-            PermanentChoiceContext.ChooseOpponentGainsControlOfSource context) {
-        chooseOpponentGainsControlOfSourceEffectHandler.completeChoice(gameData, playerId, context);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleChooseOpponentForTargetingRelay(GameData gameData, UUID playerId,
-            PermanentChoiceContext.ChooseOpponentForTargetingRelay context) {
-        chooseOpponentForTargetingRelayEffectHandler.completeChoice(gameData, playerId, context);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleChooseOpponentThenSearchLandDifference(GameData gameData, UUID playerId,
-            PermanentChoiceContext.ChooseOpponentThenSearchLandDifference context) {
-        chooseOpponentThenSearchLandDifferenceEffectHandler.completeChoice(gameData, playerId, context);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleTapAndChooseOpponentGainsControl(GameData gameData, UUID playerId,
-            PermanentChoiceContext.ChooseOpponentGainsControlOfSourceAndMatchingPermanents context) {
-        tapAndChooseOpponentGainsControlHandler.completeChoice(gameData, playerId, context);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleChooseOpponentForSelfFlicker(GameData gameData, UUID playerId,
-            PermanentChoiceContext.ChooseOpponentForSelfFlicker context) {
-        exileSelfAndReturnUnderOpponentControlHandler.completeChoice(gameData, playerId, context);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleChooseOpponentForSubtype(GameData gameData, UUID opponentId,
-            PermanentChoiceContext.ChooseOpponentForSubtype context) {
-        if (gameData.playerIds.contains(opponentId) && !opponentId.equals(context.controllerId())) {
-            playerInputService.beginSubtypeChoice(gameData, opponentId, context.permanentId(),
-                    context.allowedSubtypes(), context.landPlay());
-        }
-    }
-
-    public void handleCuratorOpponentChoice(GameData gameData, UUID opponentId) {
-        PendingPileSeparation state = gameData.pollPendingInteraction(PendingPileSeparation.class);
-        if (state == null) {
-            throw new IllegalStateException("No pending pile separation opponent choice");
-        }
-
-        gameData.queueInteraction(new PendingPileSeparation(state.controllerId(), opponentId,
-                state.cards(), state.cardOwners(), state.pile1Ids(), state.pile2Ids(),
-                state.disposition(), state.controllerChoosesPile()));
-        if (state.disposition() == CardPileDisposition.HAND_WITH_FACE_DOWN_PILE) {
-            playerInputService.beginMultiGraveyardChoice(gameData, state.controllerId(), state.cards(),
-                    state.cards().size(),
-                    "Look at the cards and select cards for the face-up pile (unselected cards form the face-down pile).");
-            return;
-        }
-        UUID separatorId = state.controllerChoosesPile() ? opponentId : state.controllerId();
-        playerInputService.beginMultiGraveyardChoice(gameData, separatorId, state.cards(), state.cards().size(),
-                "Separate the revealed cards into two piles. Select cards for Pile 1 (unselected form Pile 2).");
-    }
-
     public void handleLandEquilibriumSacrifice(
             GameData gameData, UUID permanentId, PermanentChoiceContext.LandEquilibriumSacrifice context) {
         Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
@@ -368,72 +249,6 @@ public class PermanentChoiceBattlefieldHandlerService {
         }
 
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    public void handleRecordChosenPermanents(GameData gameData, UUID permanentId,
-            PermanentChoiceContext.RecordChosenPermanents context) {
-        if (choosePermanentsEffectHandler.completeSingleChoice(gameData, permanentId, context)) {
-            inputCompletionService.publishStateAfterInput(gameData);
-            return;
-        }
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    /**
-     * "If this land would enter, sacrifice an untapped [land] instead. If you do, put it onto the
-     * battlefield. If you don't, put it into its owner's graveyard." (Balduvian Trading Post.)
-     * The controller's own player id is offered as the decline option.
-     */
-    public void handleSacrificePermanentToEnter(GameData gameData, UUID permanentId,
-                                                 PermanentChoiceContext.SacrificePermanentToEnter context) {
-        boolean declined = context.controllerId().equals(permanentId);
-        if (!declined) {
-            Permanent sacrifice = gameQueryService.findPermanentById(gameData, permanentId);
-            if (sacrifice == null) {
-                throw new IllegalStateException("Target permanent no longer exists");
-            }
-            destructionSupport.sacrificeAndLog(gameData, sacrifice, context.controllerId());
-            permanentRemovalService.removeOrphanedAuras(gameData);
-        }
-
-        battlefieldEntryService.completeSacrificePermanentToEnter(
-                gameData, context.controllerId(), context.enteringPermanent(), !declined);
-
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    /** Completes a land casualty choice. Declining simply lets the original land enter; paying
-     *  creates the copy through the land's conditional ETB effect. */
-    public void handleLandCasualty(GameData gameData, UUID permanentId,
-                                   PermanentChoiceContext.LandCasualty context) {
-        boolean declined = context.controllerId().equals(permanentId);
-        if (!declined) {
-            Permanent sacrifice = gameQueryService.findPermanentById(gameData, permanentId);
-            if (sacrifice == null) {
-                throw new IllegalStateException("Target permanent no longer exists");
-            }
-            destructionSupport.sacrificeAndLog(gameData, sacrifice, context.controllerId());
-            permanentRemovalService.removeOrphanedAuras(gameData);
-        }
-
-        boolean batchEntry = gameData.pendingBattlefieldEntryRequests.containsKey(
-                context.enteringPermanent().getOriginalCard().getId());
-        battlefieldEntryService.completeLandCasualtyToEnter(
-                gameData, context.controllerId(), context.enteringPermanent(), !declined);
-        boolean landEntered = !gameData.interaction.isAwaitingInput()
-                || gameData.playerBattlefields.getOrDefault(context.controllerId(), List.of())
-                .contains(context.enteringPermanent());
-        if (!batchEntry && !gameData.interaction.isAwaitingInput()) {
-            battlefieldEntryService.processLandETBEffects(
-                    gameData, context.controllerId(), context.enteringPermanent().getCard());
-        }
-        if (!batchEntry && landEntered) {
-            ActionEvents.landPlayed(
-                    gameData, context.controllerId(), context.enteringPermanent().getCard());
-        }
-        if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        }
     }
 
     public void handleChampionDeclined(GameData gameData, PermanentChoiceContext.ChampionCreature context) {
@@ -600,82 +415,6 @@ public class PermanentChoiceBattlefieldHandlerService {
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 
-        public void handleJuxtaposeTieBreak(GameData gameData, UUID permanentId,
-                                        PermanentChoiceContext.JuxtaposeTieBreak context) {
-        juxtaposeSupport.handleTieBreakChosen(gameData, permanentId, context);
-    }
-
-    public void handleChooseCreatureAsEnter(GameData gameData, UUID chosenCreatureId,
-                                             PermanentChoiceContext.ChooseCreatureAsEnter context) {
-        Permanent entering = gameQueryService.findPermanentById(gameData, context.enteringPermanentId());
-        if (entering == null) {
-            throw new IllegalStateException("Entering permanent no longer exists");
-        }
-
-        Permanent chosen = gameQueryService.findPermanentById(gameData, chosenCreatureId);
-        if (chosen == null) {
-            throw new IllegalStateException("Chosen creature no longer exists");
-        }
-
-        entering.setLinkedChoice(LinkedChoice.CHOSEN_PERMANENT, chosenCreatureId);
-        if (entering.getCard().getStaticEffects().stream().anyMatch(
-                com.github.laxika.magicalvibes.model.effect.ExchangeTextBoxesEffect.class::isInstance)) {
-            gameData.pendingMayAbilities.add(new com.github.laxika.magicalvibes.model.PendingMayAbility(
-                    entering.getCard(), context.controllerId(),
-                    List.of(new com.github.laxika.magicalvibes.model.effect.ExchangeTextBoxesEffect()),
-                    GameText.plain("Exchange text boxes?"), chosenCreatureId, null, entering.getId()));
-            playerInputService.processNextMayAbility(gameData);
-            return;
-        }
-
-        gameLogService.append(gameData, GameLog.cardTextCard(entering.getCard(), " chooses ", chosen.getCard(), "."));
-        log.info("Game {} - {} chooses {}", gameData.id,
-                entering.getCard().getName(), chosen.getCard().getName());
-
-        battlefieldEntryService.processCreatureETBEffects(gameData, context.controllerId(), context.card(),
-                context.targetId(), context.wasCastFromHand(), context.etbMode(), context.kicked());
-
-        if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        }
-    }
-
-    /** The answer to a {@code ChoosePermanentOnEnterEffect}'s choice. */
-    public void handleChoosePermanentAsEnter(
-            GameData gameData, UUID chosenPermanentId,
-            PermanentChoiceContext.ChoosePermanentAsEnter context) {
-        Permanent entering = gameQueryService.findPermanentById(gameData, context.enteringPermanentId());
-        Permanent chosen = gameQueryService.findPermanentById(gameData, chosenPermanentId);
-        if (entering == null) {
-            throw new IllegalStateException("Entering permanent no longer exists");
-        }
-        if (chosen == null) {
-            throw new IllegalStateException("Chosen permanent no longer exists");
-        }
-
-        entering.setLinkedChoice(LinkedChoice.CHOSEN_PERMANENT, chosenPermanentId);
-        gameLogService.append(gameData, GameLog.cardTextCard(entering.getCard(), " chooses ", chosen.getCard(), "."));
-        log.info("Game {} - {} chooses {}", gameData.id,
-                entering.getCard().getName(), chosen.getCard().getName());
-        // An Aura's "as this becomes attached" abilities apply once its choice is made, before its entry abilities
-        // (Metamorphic Alteration's copy of the chosen creature).
-        attachmentTriggers.auraEnteredAttached(gameData, entering);
-
-        battlefieldEntryService.processCreatureETBEffects(
-                gameData, context.controllerId(), context.card(), context.targetId(), context.wasCastFromHand(),
-                context.etbMode(), context.xValue(), context.kicked(), context.targetIds(),
-                context.repeatedAdditionalCosts(), context.convokeCreatureIds());
-        if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        }
-    }
-
-    /** The answer to a one-player as-enters choice ({@code ChoosePlayerOnEnterEffect}). */
-    public void handleChoosePlayerAsEnter(GameData gameData, UUID chosenPlayerId,
-                                          PermanentChoiceContext.ChoosePlayerAsEnter context) {
-        handleChoosePlayersAsEnter(gameData, List.of(chosenPlayerId), context);
-    }
-
     /**
      * Checks an answer to an as-enters player choice ({@code ChoosePlayerOnEnterEffect}) without changing anything:
      * exactly as many different players as the effect names, each one it may choose. A multi-player prompt is
@@ -706,10 +445,24 @@ public class PermanentChoiceBattlefieldHandlerService {
     }
 
     /**
-     * The answer to an as-enters player choice ({@code ChoosePlayerOnEnterEffect}): records the chosen players on the
-     * entering permanent, announces a choice that isn't secret, and goes on with its entry abilities.
+     * The answer to an as-enters player choice ({@code ChoosePlayerOnEnterEffect}) made by choosing several players:
+     * {@link #recordChosenPlayersAsEnter}, then the answer ends with state-based actions unless the entry asked
+     * something more.
      */
     public void handleChoosePlayersAsEnter(GameData gameData, List<UUID> chosenPlayerIds,
+                                           PermanentChoiceContext.ChoosePlayerAsEnter context) {
+        recordChosenPlayersAsEnter(gameData, chosenPlayerIds, context);
+        if (!gameData.interaction.isAwaitingInput()) {
+            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
+        }
+    }
+
+    /**
+     * Records the chosen players of an as-enters player choice ({@code ChoosePlayerOnEnterEffect}) on the entering
+     * permanent, announces a choice that isn't secret, and goes on with its entry abilities. The caller ends the
+     * answer.
+     */
+    public void recordChosenPlayersAsEnter(GameData gameData, List<UUID> chosenPlayerIds,
                                            PermanentChoiceContext.ChoosePlayerAsEnter context) {
         ChoosePlayerOnEnterEffect choice = validateChosenPlayersAsEnter(gameData, chosenPlayerIds, context);
         Permanent entering = gameQueryService.findPermanentById(gameData, context.enteringPermanentId());
@@ -731,109 +484,6 @@ public class PermanentChoiceBattlefieldHandlerService {
                 gameData, context.controllerId(), context.card(), context.targetId(), context.wasCastFromHand(),
                 context.etbMode(), context.xValue(), context.kicked(), context.targetIds(),
                 context.repeatedAdditionalCosts(), context.convokeCreatureIds());
-        if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        }
-    }
-
-    public void handleChooseNonlandPermanentAsEnter(
-            GameData gameData, UUID chosenPermanentId,
-            PermanentChoiceContext.ChooseNonlandPermanentAsEnter context) {
-        Permanent entering = gameQueryService.findPermanentById(gameData, context.enteringPermanentId());
-        Permanent chosen = gameQueryService.findPermanentById(gameData, chosenPermanentId);
-        if (entering == null) {
-            throw new IllegalStateException("Entering permanent no longer exists");
-        }
-        if (upgradeSupport.isUpgrade(context.card())) {
-            if (!upgradeSupport.isValidCoveredArtifact(gameData, context.controllerId(), entering, chosen)) {
-                throw new IllegalStateException("Chosen permanent is not a controlled artifact");
-            }
-            upgradeSupport.applyUpgrade(gameData, context.controllerId(), entering, chosen);
-            if (!gameData.interaction.isAwaitingInput()) {
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-            }
-            return;
-        }
-        if (context.card().getStaticEffects().stream().anyMatch(
-                com.github.laxika.magicalvibes.model.effect.PutPhylacteryCounterOnTargetPermanentEffect.class::isInstance)) {
-            if (chosen == null || !context.controllerId().equals(
-                    gameQueryService.findPermanentController(gameData, chosenPermanentId))
-                    || !gameQueryService.isArtifact(gameData, chosen)) {
-                throw new IllegalStateException("Chosen permanent is not an artifact you control");
-            }
-            permanentCounterSupport.placeCounterOnPermanentForPlayer(gameData,
-                    new StackEntry(context.card(), context.controllerId()), chosen,
-                    com.github.laxika.magicalvibes.model.CounterType.PHYLACTERY, 1, context.controllerId());
-            battlefieldEntryService.processCreatureETBEffects(
-                    gameData, context.controllerId(), context.card(), context.targetId(), context.wasCastFromHand(),
-                    context.etbMode(), context.xValue(), context.kicked(), context.targetIds(),
-                    context.repeatedAdditionalCosts(), context.convokeCreatureIds());
-            if (!gameData.interaction.isAwaitingInput()) {
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-            }
-            return;
-        }
-        if (chosenPermanentId.equals(context.controllerId())) {
-            battlefieldEntryService.processCreatureETBEffects(
-                    gameData, context.controllerId(), context.card(), context.targetId(), context.wasCastFromHand(),
-                    context.etbMode(), context.xValue(), context.kicked(), context.targetIds(),
-                    context.repeatedAdditionalCosts(), context.convokeCreatureIds());
-            if (!gameData.interaction.isAwaitingInput()) {
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-            }
-            return;
-        }
-        if (chosen == null || chosen.getId().equals(entering.getId())
-                || gameQueryService.isLand(gameData, chosen)) {
-            throw new IllegalStateException("Chosen permanent is not a nonland permanent");
-        }
-
-        entering.setLinkedChoice(LinkedChoice.CHOSEN_PERMANENT, chosenPermanentId);
-        gameLogService.append(gameData, GameLog.cardTextCard(entering.getCard(), " chooses ", chosen.getCard(), "."));
-        log.info("Game {} - {} chooses {}", gameData.id,
-                entering.getCard().getName(), chosen.getCard().getName());
-
-        battlefieldEntryService.processCreatureETBEffects(
-                gameData, context.controllerId(), context.card(), context.targetId(), context.wasCastFromHand(),
-                context.etbMode(), context.xValue(), context.kicked(), context.targetIds(),
-                context.repeatedAdditionalCosts(), context.convokeCreatureIds());
-        if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        }
-    }
-
-    public void handleChooseEquipmentToAttachAsEnter(
-            GameData gameData, UUID chosenCreatureId,
-            PermanentChoiceContext.ChooseEquipmentToAttachAsEnter context) {
-        Permanent equipment = gameQueryService.findPermanentById(gameData, context.equipmentPermanentId());
-        Permanent chosen = gameQueryService.findPermanentById(gameData, chosenCreatureId);
-        if (equipment == null || chosen == null || !gameQueryService.isCreature(gameData, chosen)
-                || !equipSupport.canAttachEquipment(gameData, equipment, chosen)) {
-            continueEquipmentEntry(gameData, context);
-            return;
-        }
-
-        UUID oldAttachedTo = equipment.getAttachedTo();
-        durationClock.sourceUnattached(gameData, equipment.getId());
-        equipment.setAttachedTo(chosen.getId());
-        equipment.setTimestamp(gameData.nextTimestamp());
-        equipSupport.applySacrificeOnUnattachIfNeeded(gameData, equipment, oldAttachedTo, chosen.getId());
-        equipSupport.notifyEquipmentAttached(gameData, equipment, oldAttachedTo);
-
-        gameLogService.append(gameData,
-                GameLog.cardTextCard(equipment.getCard(), " is attached to ", chosen.getCard(), "."));
-        continueEquipmentEntry(gameData, context);
-    }
-
-    private void continueEquipmentEntry(
-            GameData gameData, PermanentChoiceContext.ChooseEquipmentToAttachAsEnter context) {
-        battlefieldEntryService.processCreatureETBEffects(
-                gameData, context.controllerId(), context.card(), context.targetId(), context.wasCastFromHand(),
-                context.etbMode(), context.xValue(), context.kicked(), context.targetIds(),
-                context.repeatedAdditionalCosts(), context.convokeCreatureIds());
-        if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        }
     }
 
     public void handlePendingAuraPlacement(GameData gameData, UUID playerId, UUID permanentId) {

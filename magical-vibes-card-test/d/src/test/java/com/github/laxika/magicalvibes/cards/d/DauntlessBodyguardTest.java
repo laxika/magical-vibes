@@ -61,6 +61,24 @@ class DauntlessBodyguardTest extends BaseCardTest {
     }
 
     @Test
+    @DisplayName("A chosen creature that left the battlefield before the answer is refused and the choice stays")
+    void goneCreatureIsRefusedAndChoiceStays() {
+        Permanent baloth = addCreatureReady(player1, new BalothGorger());
+        harness.setHand(player1, List.of(new DauntlessBodyguard()));
+        harness.addMana(player1, ManaColor.WHITE, 1);
+
+        harness.castCreature(player1, 0);
+        harness.passBothPriorities();
+        gd.playerBattlefields.get(player1.getId()).remove(baloth);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(
+                        () -> harness.handlePermanentChosen(player1, baloth.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Chosen permanent no longer exists");
+        assertThat(gd.interaction.activeInteraction(PendingInteraction.PermanentChoice.class)).isNotNull();
+    }
+
+    @Test
     @DisplayName("Choosing the creature as Dauntless Bodyguard enters puts no ability on the stack")
     void creatureChoiceIsNotATriggeredAbility() {
         Permanent baloth = addCreatureReady(player1, new BalothGorger());

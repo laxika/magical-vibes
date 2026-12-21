@@ -116,6 +116,26 @@ class ResolutionCostPaymentServiceTest {
     }
 
     @Test
+    @DisplayName("A permanent chosen for a cost no permanent choice pays is refused before anything changes")
+    void permanentChoiceForAnUnpayableCostIsRefused() {
+        var context = new com.github.laxika.magicalvibes.model.PermanentChoiceContext.ResolutionCostPayment(
+                new DiscardHandCost(), payerId, new GrizzlyBears(), payerId);
+
+        assertThatThrownBy(() -> service.checkPermanentChoice(gd, payerId, UUID.randomUUID(), context))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageStartingWith("No permanent choice pays");
+    }
+
+    @Test
+    @DisplayName("A permanent chosen for a cost paid one permanent at a time is not refused by the check")
+    void permanentChoiceForAReturnCostPassesTheCheck() {
+        var context = new com.github.laxika.magicalvibes.model.PermanentChoiceContext.ResolutionCostPayment(
+                new ReturnPermanentToHandCost(new PermanentTruePredicate()), payerId, new GrizzlyBears(), payerId);
+
+        service.checkPermanentChoice(gd, payerId, UUID.randomUUID(), context);
+    }
+
+    @Test
     @DisplayName("0 life can always be paid, even by a player who can't lose life (CR 119.4)")
     void zeroLifeIsAlwaysPayable() {
         assertThat(service.canPayLife(gd, payerId, 0)).isTrue();
