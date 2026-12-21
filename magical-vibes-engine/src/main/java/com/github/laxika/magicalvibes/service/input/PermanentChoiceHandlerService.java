@@ -31,8 +31,6 @@ public class PermanentChoiceHandlerService {
     private final InputCompletionService inputCompletionService;
     private final ChoiceContinuationRegistry choiceContinuationRegistry;
     private final MayEffectHandlerRegistry mayEffectHandlerRegistry;
-    private final org.springframework.beans.factory.ObjectProvider<MultiPermanentChoiceHandlerService>
-            multiPermanentChoiceHandlerServiceProvider;
     private final org.springframework.beans.factory.ObjectProvider<
             com.github.laxika.magicalvibes.service.ability.AbilityActivationPipeline> abilityActivationPipelineProvider;
     private final org.springframework.beans.factory.ObjectProvider<MayAbilityHandlerService>
@@ -128,7 +126,7 @@ public class PermanentChoiceHandlerService {
     }
 
     /**
-     * Completes the multi-permanent choice, choice continuation answer or answered may prompt stopped by
+     * Completes the choice continuation answer, answered may prompt or other answer stopped by
      * {@link #runAskingDeathReplacementsFirst} again with the same answer, once every death
      * replacement it asked about has been chosen; its deaths consume
      * {@link GameData#chosenDeathReplacementsForRerun}.
@@ -137,10 +135,6 @@ public class PermanentChoiceHandlerService {
         GameData.DeathReplacementChoiceReplay replay = gameData.pendingDeathReplacementChoiceReplay;
         gameData.pendingDeathReplacementChoiceReplay = null;
         switch (replay) {
-            case GameData.MultiPermanentChoiceReplay multiReplay ->
-                    multiPermanentChoiceHandlerServiceProvider.getObject()
-                            .completeAskingDeathReplacementsFirst(
-                                    gameData, multiReplay.choice(), multiReplay.permanentIds());
             case GameData.MayAnswerReplay answerReplay
                     when mayEffectHandlerRegistry.getHandler(answerReplay.ability().effects().getFirst()) == null ->
                     mayAbilityHandlerServiceProvider.getObject().completeResolutionTimeMayChoiceAgain(

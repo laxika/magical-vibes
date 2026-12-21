@@ -183,6 +183,11 @@ public sealed interface MultiPermanentChoiceContext {
         public SacrificeSelfToDestroy(UUID sourcePermanentId, boolean cannotBeRegenerated) {
             this(sourcePermanentId, cannotBeRegenerated, false);
         }
+
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return SelectionCount.atLeast(1, maxCount);
+        }
     }
 
     /** The controller selected Equipment they control to attach to the targeted creature. */
@@ -214,6 +219,11 @@ public sealed interface MultiPermanentChoiceContext {
 
     /** The attacking player chooses permanents to sacrifice as an additional attack cost. */
     record SacrificeAttackCost(int requiredCount) implements MultiPermanentChoiceContext {
+
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return SelectionCount.exactly(requiredCount);
+        }
     }
 
     /** The attacking player chooses permanents to return to their owners' hands as an additional attack cost. */
@@ -429,6 +439,10 @@ public sealed interface MultiPermanentChoiceContext {
                     simultaneousFlow, recordSacrificedCount, false, null);
         }
 
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return SelectionCount.exactly(maxCount);
+        }
     }
 
     /** The target player chooses a creature and a planeswalker to sacrifice when possible. */
@@ -441,6 +455,11 @@ public sealed interface MultiPermanentChoiceContext {
         public TargetPlayerSacrificesCreatureAndPlaneswalker {
             creatureIds = List.copyOf(creatureIds);
             planeswalkerIds = List.copyOf(planeswalkerIds);
+        }
+
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return SelectionCount.exactly(requiredCount);
         }
     }
 
@@ -460,6 +479,11 @@ public sealed interface MultiPermanentChoiceContext {
             artifactCreatureIds = List.copyOf(artifactCreatureIds);
             nonartifactCreatureIds = List.copyOf(nonartifactCreatureIds);
         }
+
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return SelectionCount.exactly(requiredCount);
+        }
     }
 
     /** The controller and a target opponent each choose a creature before both are sacrificed. */
@@ -472,6 +496,11 @@ public sealed interface MultiPermanentChoiceContext {
             remainingChoosers = java.util.List.copyOf(remainingChoosers);
             accumulatedSacrificeIds = java.util.List.copyOf(accumulatedSacrificeIds);
         }
+
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return SelectionCount.exactly(1);
+        }
     }
 
     /** Speedbrood Stalker: privately choose the target player's creature or planeswalker, then resolve the sacrifices. */
@@ -481,6 +510,11 @@ public sealed interface MultiPermanentChoiceContext {
             UUID chosenPermanentId,
             String sourceCardName)
             implements MultiPermanentChoiceContext {
+
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return SelectionCount.exactly(1);
+        }
     }
 
     /**
@@ -494,6 +528,11 @@ public sealed interface MultiPermanentChoiceContext {
                              com.github.laxika.magicalvibes.model.filter.PermanentPredicate destructionFilter,
                              String choicePrompt, boolean requiresChoice, int requiredCount)
             implements MultiPermanentChoiceContext {
+
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return requiredCount > 0 ? SelectionCount.exactly(requiredCount) : SelectionCount.upTo(maxCount);
+        }
     }
 
     /**
@@ -809,6 +848,11 @@ public sealed interface MultiPermanentChoiceContext {
     /** A permanent entering by sacrificing an exact number of matching permanents, or declining. */
     record SacrificePermanentsToEnter(UUID controllerId, Permanent enteringPermanent, int requiredCount)
             implements MultiPermanentChoiceContext {
+
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return SelectionCount.exactlyOrNone(requiredCount);
+        }
     }
 
     /**
@@ -885,6 +929,11 @@ public sealed interface MultiPermanentChoiceContext {
             accumulatedIds = java.util.List.copyOf(accumulatedIds);
             currentPlayerIds = java.util.List.copyOf(currentPlayerIds);
           }
+
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return SelectionCount.exactly(1);
+        }
       }
 
     /**
@@ -942,6 +991,11 @@ public sealed interface MultiPermanentChoiceContext {
             implements MultiPermanentChoiceContext {
         public ChooseLandOfEachBasicTypeThenDestroyChoice {
             chosenIds = java.util.List.copyOf(chosenIds);
+        }
+
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return SelectionCount.exactly(1);
         }
     }
 

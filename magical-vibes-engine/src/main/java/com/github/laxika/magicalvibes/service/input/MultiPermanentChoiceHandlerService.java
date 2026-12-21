@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
-import com.github.laxika.magicalvibes.model.DepartureResult;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
@@ -22,7 +21,6 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
-import com.github.laxika.magicalvibes.model.filter.FilterContext;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -32,7 +30,6 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.combat.CombatResult;
 import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
 import com.github.laxika.magicalvibes.service.combat.block.CombatBlockService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
@@ -59,8 +56,8 @@ import org.springframework.stereotype.Service;
  * zero or more permanents from a list.
  *
  * <p>A context with a choice continuation is answered through {@link ChoiceContinuationRegistry}; the rest
- * (sacrifices and destructions, proliferate, cast and activation steps, trigger targets, combat choices, the
- * as-enters payments and the null-context piles) still go through the chain here.
+ * (proliferate, cast and activation steps, trigger targets, combat choices, the as-enters payments that kill
+ * nothing and the null-context piles) still go through the chain here.
  */
 @Slf4j
 @Service
@@ -102,9 +99,6 @@ public class MultiPermanentChoiceHandlerService {
     private final CombatBlockService combatBlockService;
     private final CombatAttackService combatAttackService;
     private final StateBasedActionService stateBasedActionService;
-    private final com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService battlefieldEntryService;
-    private final DestructionSupport destructionSupport;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.BasicLandSearchQueueSupport basicLandSearchQueueSupport;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.SeparateIntoPilesEffectHandler separateIntoPilesEffectHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.RagingRiverEffectHandler ragingRiverEffectHandler;
     private final PermanentCounterSupport permanentCounterSupport;
@@ -112,24 +106,6 @@ public class MultiPermanentChoiceHandlerService {
     private final LifeSupport lifeSupport;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.TapUntapSupport tapUntapSupport;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.EquipoiseSupport equipoiseSupport;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx
-            .ChooseCreatureForEachPlayerThenSacrificeNonsharingCreaturesEffectHandler winnowingHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx
-            .EachPlayerSacrificesOneOfEachTypeEffectHandler eachPlayerSacrificesOneOfEachTypeHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx
-            .TargetPlayerSacrificesCreatureAndPlaneswalkerEffectHandler
-            targetPlayerSacrificesCreatureAndPlaneswalkerHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx
-            .EachOpponentSacrificesArtifactAndNonartifactCreatureEffectHandler
-            eachOpponentSacrificesArtifactAndNonartifactCreatureHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx
-            .ControllerAndTargetPlayerChooseCreaturesThenSacrificeEffectHandler
-            controllerAndTargetPlayerChooseCreaturesThenSacrificeHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx
-            .TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosenPermanentEffectHandler
-            targetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosenPermanentHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx
-            .ChooseLandOfEachBasicTypeThenDestroyEffectHandler chooseLandOfEachBasicTypeThenDestroyHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx
             .VoteEffectHandler voteEffectHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx
@@ -141,8 +117,6 @@ public class MultiPermanentChoiceHandlerService {
             culturalExchangeSupport;
     private final PredicateEvaluationService predicateEvaluationService;
     private final AbilityActivationService abilityActivationService;
-    private final org.springframework.beans.factory.ObjectProvider<PermanentChoiceHandlerService>
-            permanentChoiceHandlerServiceProvider;
     @Autowired
     @Lazy
     private ManaSpendRules manaSpendRules;
@@ -183,10 +157,6 @@ public class MultiPermanentChoiceHandlerService {
         if (context instanceof MultiPermanentChoiceContext.EtbPlayerTargetGroup playerGroup) {
             validateAtMostOneCardPerGraveyard(gameData, playerGroup.pending().sourceCard(), permanentIds);
         }
-        if (context instanceof MultiPermanentChoiceContext.ForcedSacrifice
-                && permanentIds.size() != maxCount) {
-            throw new IllegalStateException("Must choose exactly " + maxCount + " permanents to sacrifice");
-        }
         if (context instanceof MultiPermanentChoiceContext.EquipoisePhaseOut
                 && permanentIds.size() != maxCount) {
             throw new IllegalStateException("Must choose exactly " + maxCount + " permanents to phase out");
@@ -202,25 +172,9 @@ public class MultiPermanentChoiceHandlerService {
         if (context instanceof MultiPermanentChoiceContext.FreeCastTargetGroup freeCastGroup) {
             castTargetSupport.validateGroupAnswer(gameData, freeCastGroup, permanentIds);
         }
-        if ((context instanceof MultiPermanentChoiceContext.EachPlayerSacrificeOneOfEachTypeChoice
-                || context instanceof MultiPermanentChoiceContext.EachPlayerSacrificeOneOfEachTypeChoice
-                || context instanceof MultiPermanentChoiceContext.ObjectVoteChoice vote && !vote.upToOne()
-                || context instanceof MultiPermanentChoiceContext.ChooseLandOfEachBasicTypeThenDestroyChoice)
+        if (context instanceof MultiPermanentChoiceContext.ObjectVoteChoice vote && !vote.upToOne()
                 && permanentIds.size() != 1) {
             throw new IllegalStateException("Exactly one permanent must be selected");
-        }
-        if (context instanceof MultiPermanentChoiceContext.ControllerAndTargetPlayerChooseCreaturesThenSacrifice
-                && permanentIds.size() != 1) {
-            throw new IllegalStateException("Exactly one creature must be selected");
-        }
-        if (context instanceof MultiPermanentChoiceContext.TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosen
-                && permanentIds.size() != 1) {
-            throw new IllegalStateException("Exactly one creature or planeswalker must be selected");
-        }
-        if (context instanceof MultiPermanentChoiceContext.DestroyRestChoice choice
-                && choice.requiredCount() > 0 && permanentIds.size() != choice.requiredCount()) {
-            throw new IllegalStateException("Exactly " + choice.requiredCount()
-                    + " permanents must be selected");
         }
         if (context instanceof MultiPermanentChoiceContext.StaticOrbUntap orbUntap) {
             for (var restriction : orbUntap.remainingRestrictions()) {
@@ -237,18 +191,12 @@ public class MultiPermanentChoiceHandlerService {
                 }
             }
         }
-        if (context instanceof MultiPermanentChoiceContext.SacrificeAttackCost attackCost
-                && permanentIds.size() != attackCost.requiredCount()) {
-            throw new IllegalStateException("Exactly " + attackCost.requiredCount()
-                    + " permanents must be selected");
-        }
         if (context instanceof MultiPermanentChoiceContext.ReturnToHandAttackCost returnCost
                 && permanentIds.size() != returnCost.requiredCount()) {
             throw new IllegalStateException("Exactly " + returnCost.requiredCount()
                     + " permanents must be selected");
         }
-        if ((context instanceof MultiPermanentChoiceContext.SacrificeAttackCost
-                || context instanceof MultiPermanentChoiceContext.ReturnToHandAttackCost)
+        if (context instanceof MultiPermanentChoiceContext.ReturnToHandAttackCost
                 && !allControlledBy(gameData, playerId, permanentIds)) {
             throw new IllegalStateException("A selected permanent is no longer controlled by the attacker");
         }
@@ -258,65 +206,10 @@ public class MultiPermanentChoiceHandlerService {
             throw new IllegalStateException("Must select exactly "
                     + culturalExchange.firstChosenIds().size() + " creatures");
         }
-        if (context instanceof MultiPermanentChoiceContext.TargetPlayerSacrificesCreatureAndPlaneswalker ctx) {
-            if (permanentIds.size() != ctx.requiredCount()) {
-                throw new IllegalStateException("Must select exactly " + ctx.requiredCount()
-                        + " permanents to sacrifice");
-            }
-            if (ctx.requiredCount() == 2) {
-                boolean hasCreature = permanentIds.stream().anyMatch(ctx.creatureIds()::contains);
-                boolean hasPlaneswalker = permanentIds.stream().anyMatch(ctx.planeswalkerIds()::contains);
-                if (!hasCreature || !hasPlaneswalker) {
-                    throw new IllegalStateException("The selection must include a creature and a planeswalker");
-                }
-            }
-        }
-        if (context instanceof MultiPermanentChoiceContext.EachOpponentSacrificesArtifactAndNonartifactCreature ctx) {
-            if (permanentIds.size() != ctx.requiredCount()) {
-                throw new IllegalStateException("Must select exactly " + ctx.requiredCount()
-                        + " creatures to sacrifice");
-            }
-            if (ctx.requiredCount() == 2) {
-                boolean hasArtifactCreature = permanentIds.stream().anyMatch(ctx.artifactCreatureIds()::contains);
-                boolean hasNonartifactCreature = permanentIds.stream().anyMatch(ctx.nonartifactCreatureIds()::contains);
-                if (!hasArtifactCreature || !hasNonartifactCreature) {
-                    throw new IllegalStateException(
-                            "The selection must include an artifact creature and a nonartifact creature");
-                }
-            }
-        }
-
-        if (context instanceof MultiPermanentChoiceContext.SacrificePermanentsToEnter enterCtx) {
-            if (!permanentIds.isEmpty() && permanentIds.size() != enterCtx.requiredCount()) {
-                throw new IllegalStateException("Must select exactly " + enterCtx.requiredCount()
-                        + " permanents or none to decline");
-            }
-            if (permanentIds.stream().anyMatch(id -> gameQueryService.findPermanentById(gameData, id) == null)) {
-                throw new IllegalStateException("A selected permanent no longer exists");
-            }
-        }
-        if (context instanceof MultiPermanentChoiceContext.SacrificeAsEntersForCounters enterCtx) {
-            FilterContext filterContext = FilterContext.of(gameData)
-                    .withSourceCardId(enterCtx.entryRequest().permanent().getCard().getId())
-                    .withSourceControllerId(enterCtx.controllerId());
-            if (permanentIds.stream().anyMatch(id -> {
-                Permanent permanent = gameQueryService.findPermanentById(gameData, id);
-                return permanent == null
-                        || id.equals(enterCtx.entryRequest().permanent().getId())
-                        || !playerId.equals(gameQueryService.findPermanentController(gameData, id))
-                        || !predicateEvaluationService.matchesPermanentPredicate(
-                        permanent, enterCtx.effect().filter(), filterContext);
-            })) {
-                throw new IllegalStateException("A selected permanent is no longer eligible to sacrifice");
-            }
-        }
         if (context instanceof MultiPermanentChoiceContext.AsEntersPayment payment
                 && !preEntryChoiceSupport.isValidAsEntersPayment(gameData, permanentIds, payment)) {
             throw new IllegalStateException("Choose none, or as many permanents as the cost returns that can still "
                     + "be returned");
-        }
-        if (context instanceof MultiPermanentChoiceContext.ResolutionCostPayment payment) {
-            resolutionCostPaymentService.validateMultiPermanentChoice(gameData, playerId, permanentIds, payment);
         }
         if (context instanceof MultiPermanentChoiceContext.RaidingPartyTapChoice) {
             if (permanentIds.stream().anyMatch(id -> {
@@ -348,10 +241,6 @@ public class MultiPermanentChoiceHandlerService {
         if (context instanceof MultiPermanentChoiceContext.SagaChapterCounterDistribution
                 && permanentIds.isEmpty()) {
             throw new IllegalStateException("At least one target creature must be selected");
-        }
-        if (context instanceof MultiPermanentChoiceContext.SacrificeSelfToDestroy
-                && permanentIds.isEmpty()) {
-            throw new IllegalStateException("A creature target is required after accepting the sacrifice");
         }
         if (context instanceof MultiPermanentChoiceContext.ActivatedAbilityCostPermanents) {
             abilityActivationService.validateActivatedAbilityCostPermanents(gameData, player, permanentIds);
@@ -413,10 +302,6 @@ public class MultiPermanentChoiceHandlerService {
         } else if (context instanceof MultiPermanentChoiceContext.CamouflagePileChoice ctx) {
             turnProgressionService.handleCombatResult(
                     combatBlockService.completeCamouflagePileChoice(gameData, ctx, permanentIds), gameData);
-        } else if (context instanceof MultiPermanentChoiceContext.SacrificeSelfToDestroy) {
-            completeAskingDeathReplacementsFirst(gameData, multiPermanentChoice, permanentIds);
-        } else if (context instanceof MultiPermanentChoiceContext.SacrificeAttackCost) {
-            completeAskingDeathReplacementsFirst(gameData, multiPermanentChoice, permanentIds);
         } else if (context instanceof MultiPermanentChoiceContext.ReturnToHandAttackCost) {
             handleReturnToHandAttackCost(gameData, playerId, permanentIds);
         } else if (context instanceof MultiPermanentChoiceContext.PutAttackingCreaturesOnLibrary ctx) {
@@ -427,12 +312,6 @@ public class MultiPermanentChoiceHandlerService {
             castTargetSupport.answerGroup(gameData, ctx, permanentIds);
         } else if (context instanceof MultiPermanentChoiceContext.TargetsAfterOpponentModeChoice ctx) {
             handleTargetsAfterOpponentModeChoice(gameData, playerId, permanentIds, ctx);
-        } else if (context instanceof MultiPermanentChoiceContext.ResolutionCostPayment ctx
-                && !killsBeforeChangingAnything(ctx)) {
-            // The payer chose the permanents to tap for the cost; the asking resolution resumes with the choice to
-            // pay made. A sacrifice is completed after its death replacements are asked (below).
-            resolutionCostPaymentService.completeMultiPermanentChoice(gameData, playerId, permanentIds, ctx);
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
         } else if (context instanceof MultiPermanentChoiceContext.Proliferate ctx) {
             handleProliferate(gameData, playerId, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.Enlistment ctx) {
@@ -443,8 +322,6 @@ public class MultiPermanentChoiceHandlerService {
                     turnProgressionService.handleCombatResult(result, gameData);
                 }
             }
-        } else if (killsBeforeChangingAnything(context)) {
-            completeAskingDeathReplacementsFirst(gameData, multiPermanentChoice, permanentIds);
         } else if (context instanceof MultiPermanentChoiceContext.ObjectVoteChoice ctx) {
             voteEffectHandler.completeObjectVote(gameData, playerId, permanentIds, ctx);
             if (!gameData.interaction.isAwaitingInput()) {
@@ -617,57 +494,6 @@ public class MultiPermanentChoiceHandlerService {
                         context.allowsPartialDistribution(), context.targets()));
     }
 
-    private void handleSacrificeSelfToDestroy(GameData gameData, UUID playerId, List<UUID> permanentIds,
-                                              MultiPermanentChoiceContext.SacrificeSelfToDestroy context) {
-        UUID sourcePermId = context.sourcePermanentId();
-
-        if (permanentIds.isEmpty()) {
-            // Nothing leaves, so nothing after this may stop the completion to be redone.
-            gameData.deathReplacementsCanRerunEffect = false;
-        } else if (context.sourceSacrificed()) {
-            destroyChosenAfterSacrifice(gameData, permanentIds.getFirst(), context);
-        } else {
-            Permanent source = gameQueryService.findPermanentById(gameData, sourcePermId);
-            UUID sourceController = source == null ? null
-                    : gameQueryService.findPermanentController(gameData, sourcePermId);
-            if (source != null && playerId.equals(sourceController)) {
-                if (destructionSupport.sacrificeAndLog(gameData, source, playerId).sacrificed()) {
-                    // "If you do": the destroy is a second event, asked about once the sacrifice is done; a question
-                    // stops only this part, which is then completed again on its own.
-                    MultiPermanentChoiceContext.SacrificeSelfToDestroy destroy =
-                            new MultiPermanentChoiceContext.SacrificeSelfToDestroy(
-                                    sourcePermId, context.cannotBeRegenerated(), true);
-                    if (permanentChoiceHandlerServiceProvider.getObject().runAskingDeathReplacementsFirst(gameData,
-                            () -> destroyChosenAfterSacrifice(gameData, permanentIds.getFirst(), destroy),
-                            new GameData.MultiPermanentChoiceReplay(new PendingInteraction.MultiPermanentChoice(
-                                    playerId, List.copyOf(permanentIds), 1, destroy, ""),
-                                    List.copyOf(permanentIds)))) {
-                        return;
-                    }
-                }
-                permanentRemovalService.removeOrphanedAuras(gameData);
-            } else {
-                gameData.deathReplacementsCanRerunEffect = false;
-                String logEntry = "Source creature no longer exists — sacrifice trigger fizzles.";
-                gameLogService.append(gameData, GameLog.text(logEntry));
-            }
-        }
-
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-    }
-
-    /** Destroys the creature chosen for {@code context} once its source was sacrificed ("if you do"). */
-    private void destroyChosenAfterSacrifice(GameData gameData, UUID chosenPermId,
-                                             MultiPermanentChoiceContext.SacrificeSelfToDestroy context) {
-        Permanent target = gameQueryService.findPermanentById(gameData, chosenPermId);
-        if (target == null) {
-            gameData.deathReplacementsCanRerunEffect = false;
-            return;
-        }
-        destructionSupport.tryDestroyAndLog(gameData, target, "sacrifice trigger", context.cannotBeRegenerated(),
-                false);
-    }
-
     /**
      * Whether {@code playerId} still controls every permanent in {@code permanentIds}: an attack cost is paid only with
      * the attacker's own permanents, and one that left or changed control since the prompt makes the answer illegal.
@@ -676,20 +502,6 @@ public class MultiPermanentChoiceHandlerService {
         return permanentIds.stream().allMatch(permanentId ->
                 gameQueryService.findPermanentById(gameData, permanentId) != null
                         && playerId.equals(gameQueryService.findPermanentController(gameData, permanentId)));
-    }
-
-    private void handleSacrificeAttackCost(GameData gameData, UUID playerId, List<UUID> permanentIds) {
-        List<Permanent> sacrificed = new ArrayList<>();
-        for (UUID permanentId : permanentIds) {
-            Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
-            if (permanent != null) {
-                sacrificed.add(permanent);
-            }
-        }
-        // The cost is paid all at once, so the sacrifices are one event.
-        destructionSupport.sacrificeTogether(gameData, sacrificed, playerId);
-        permanentRemovalService.removeOrphanedAuras(gameData);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
     }
 
     private void handleReturnToHandAttackCost(GameData gameData, UUID playerId, List<UUID> permanentIds) {
@@ -827,296 +639,6 @@ public class MultiPermanentChoiceHandlerService {
             }
         }
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    /**
-     * Returns {@code true} for the multi-permanent choice contexts whose completion changes nothing
-     * before it sacrifices: it only reads (power, toughness, the chosen cards) or prompts the next
-     * chooser with the picks so far kept in the immutable context, then sacrifices the whole batch
-     * through {@link DestructionSupport#performSimultaneousSacrifice}, which asks every member first
-     * ({@link MultiPermanentChoiceContext.TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosen}
-     * sacrifices one at a time, so only its first sacrifice can still ask). The "keep the chosen,
-     * sacrifice the rest" contexts only work out the rest before that sacrifice.
-     * {@link MultiPermanentChoiceContext.EachPlayerSacrificeOneOfEachTypeChoice} also keeps its picks in
-     * the immutable context. {@link MultiPermanentChoiceContext.WinnowingChoice} keeps its chosen creatures in
-     * the immutable context and only work out the rest before that sacrifice. The "keep the chosen, destroy the rest"
-     * context {@link MultiPermanentChoiceContext.DestroyRestChoice} keeps its kept permanents in the immutable
-     * context and ends in a {@link DestructionSupport#destroyBatch} batch, which asks the whole batch first.
-     * {@link MultiPermanentChoiceContext.ChooseLandOfEachBasicTypeThenDestroyChoice} keeps the lands
-     * chosen so far in the immutable context and only prompts for the next basic land type before its
-     * {@link DestructionSupport#destroyBatch} batch.
-     * {@link MultiPermanentChoiceContext.ResolutionCostPayment} of a sacrifice (a ransom of several permanents) asks
-     * its whole selection before the first sacrifice, and its asking effect resumes only after the sacrifices.
-     * The "choose, then remove the chosen" contexts only read their picks before one batch:
-     * {@link MultiPermanentChoiceContext.ForcedDestroy} destroys, and
-     * {@link MultiPermanentChoiceContext.SacrificeAnyNumberAndRecordCount} sacrifices, with its draws, "if you do"
-     * effect, mana or recorded count only after.
-     * The as-enters sacrifices
-     * ({@link MultiPermanentChoiceContext.DevourSacrifice},
-     * {@link MultiPermanentChoiceContext.SacrificeAsEntersForCounters} and
-     * {@link MultiPermanentChoiceContext.SacrificePermanentsToEnter}) change the entering permanent and go on
-     * with its entry only after their batch.
-     */
-    private boolean killsBeforeChangingAnything(MultiPermanentChoiceContext context) {
-        return context instanceof MultiPermanentChoiceContext.ForcedSacrifice
-                || context instanceof MultiPermanentChoiceContext.ControllerAndTargetPlayerChooseCreaturesThenSacrifice
-                || context instanceof MultiPermanentChoiceContext.TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosen
-                || context instanceof MultiPermanentChoiceContext.TargetPlayerSacrificesCreatureAndPlaneswalker
-                || context instanceof MultiPermanentChoiceContext.EachOpponentSacrificesArtifactAndNonartifactCreature
-                || context instanceof MultiPermanentChoiceContext.EachPlayerSacrificeOneOfEachTypeChoice
-                || context instanceof MultiPermanentChoiceContext.WinnowingChoice
-                || context instanceof MultiPermanentChoiceContext.DestroyRestChoice
-                || context instanceof MultiPermanentChoiceContext.ChooseLandOfEachBasicTypeThenDestroyChoice
-                || context instanceof MultiPermanentChoiceContext.ResolutionCostPayment payment
-                        && (payment.cost() instanceof com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost
-                        || payment.cost() instanceof com.github.laxika.magicalvibes.model.effect.SacrificeCreaturesWithTotalPowerCost)
-                || context instanceof MultiPermanentChoiceContext.ForcedDestroy
-                || context instanceof MultiPermanentChoiceContext.SacrificeAnyNumberAndRecordCount
-                || context instanceof MultiPermanentChoiceContext.DevourSacrifice
-                || context instanceof MultiPermanentChoiceContext.SacrificeAsEntersForCounters
-                || context instanceof MultiPermanentChoiceContext.SacrificePermanentsToEnter;
-    }
-
-    /**
-     * Completes {@code permanentIds} as the answer to {@code choice}, a prompt whose completion
-     * changes nothing before it sacrifices (see {@link #killsBeforeChangingAnything}). A creature it
-     * would sacrifice that has competing death replacements is asked about before anything leaves
-     * (CR 616.1), and the same answer is completed again once its controller has chosen.
-     */
-    public void completeAskingDeathReplacementsFirst(GameData gameData,
-                                                     PendingInteraction.MultiPermanentChoice choice,
-                                                     List<UUID> permanentIds) {
-        permanentChoiceHandlerServiceProvider.getObject().runAskingDeathReplacementsFirst(gameData,
-                () -> completeKillingChoice(gameData, choice.playerId(), permanentIds, choice.context()),
-                new GameData.MultiPermanentChoiceReplay(choice, List.copyOf(permanentIds)));
-    }
-
-    private void completeKillingChoice(GameData gameData, UUID playerId, List<UUID> permanentIds,
-                                       MultiPermanentChoiceContext context) {
-        switch (context) {
-            case MultiPermanentChoiceContext.SacrificeSelfToDestroy ctx -> {
-                handleSacrificeSelfToDestroy(gameData, playerId, permanentIds, ctx);
-                return;
-            }
-            case MultiPermanentChoiceContext.SacrificeAttackCost ignored -> {
-                handleSacrificeAttackCost(gameData, playerId, permanentIds);
-                return;
-            }
-            case MultiPermanentChoiceContext.ForcedSacrifice ctx -> {
-                handleForcedSacrifice(gameData, permanentIds, ctx);
-                return;
-            }
-            case MultiPermanentChoiceContext.ControllerAndTargetPlayerChooseCreaturesThenSacrifice ctx ->
-                    controllerAndTargetPlayerChooseCreaturesThenSacrificeHandler.completeChoice(
-                            gameData, permanentIds, ctx);
-            case MultiPermanentChoiceContext.TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosen ctx ->
-                    targetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosenPermanentHandler.completeChoice(
-                            gameData, permanentIds, ctx);
-            case MultiPermanentChoiceContext.TargetPlayerSacrificesCreatureAndPlaneswalker ctx -> {
-                targetPlayerSacrificesCreatureAndPlaneswalkerHandler.completeChoice(gameData, permanentIds, ctx);
-                permanentRemovalService.removeOrphanedAuras(gameData);
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-                return;
-            }
-            case MultiPermanentChoiceContext.EachOpponentSacrificesArtifactAndNonartifactCreature ctx -> {
-                eachOpponentSacrificesArtifactAndNonartifactCreatureHandler.completeChoice(
-                        gameData, permanentIds, ctx);
-                if (!gameData.interaction.isAwaitingInput()) {
-                    permanentRemovalService.removeOrphanedAuras(gameData);
-                }
-            }
-            case MultiPermanentChoiceContext.EachPlayerSacrificeOneOfEachTypeChoice ctx -> {
-                eachPlayerSacrificesOneOfEachTypeHandler.completeChoice(gameData, permanentIds, ctx);
-                if (!gameData.interaction.isAwaitingInput()) {
-                    permanentRemovalService.removeOrphanedAuras(gameData);
-                    inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-                }
-                return;
-            }
-            case MultiPermanentChoiceContext.WinnowingChoice ctx -> {
-                winnowingHandler.completeChoice(gameData, permanentIds, ctx);
-                if (!gameData.interaction.isAwaitingInput()) {
-                    permanentRemovalService.removeOrphanedAuras(gameData);
-                    inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-                }
-                return;
-            }
-            case MultiPermanentChoiceContext.DestroyRestChoice ctx -> {
-                handleDestroyRestChoice(gameData, permanentIds, ctx);
-                return;
-            }
-            case MultiPermanentChoiceContext.ChooseLandOfEachBasicTypeThenDestroyChoice ctx -> {
-                handleChooseLandOfEachBasicTypeThenDestroyChoice(gameData, permanentIds, ctx);
-                return;
-            }
-            case MultiPermanentChoiceContext.ResolutionCostPayment ctx -> {
-                resolutionCostPaymentService.completeMultiPermanentChoice(gameData, playerId, permanentIds, ctx);
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-                return;
-            }
-            case MultiPermanentChoiceContext.ForcedDestroy ctx -> {
-                handleForcedDestroy(gameData, permanentIds, ctx);
-                return;
-            }
-            case MultiPermanentChoiceContext.SacrificeAnyNumberAndRecordCount ctx -> {
-                handleSacrificeAnyNumberAndRecordCount(gameData, playerId, permanentIds, ctx);
-                return;
-            }
-            case MultiPermanentChoiceContext.DevourSacrifice ctx -> {
-                preEntryChoiceSupport.completeDevour(gameData, permanentIds, ctx);
-                return;
-            }
-            case MultiPermanentChoiceContext.SacrificeAsEntersForCounters ctx -> {
-                preEntryChoiceSupport.completeSacrifice(gameData, playerId, permanentIds, ctx);
-                return;
-            }
-            case MultiPermanentChoiceContext.SacrificePermanentsToEnter ctx -> {
-                handleSacrificePermanentsToEnter(gameData, playerId, permanentIds, ctx);
-                return;
-            }
-            default -> throw new IllegalStateException("Not a killing choice: " + context);
-        }
-        if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-        }
-    }
-
-    private void handleForcedSacrifice(GameData gameData, List<UUID> permanentIds,
-                                       MultiPermanentChoiceContext.ForcedSacrifice context) {
-        boolean simultaneousFlow = context.simultaneousFlow()
-                || !context.accumulatedSacrificeIds().isEmpty()
-                || !context.remainingChoosers().isEmpty();
-
-        if (simultaneousFlow) {
-            // "Each player sacrifices" flow — defer actual sacrifice until all players have chosen.
-            // Per CR 101.4: all chosen permanents are sacrificed at the same time.
-            List<UUID> allIds = new ArrayList<>(context.accumulatedSacrificeIds());
-            allIds.addAll(permanentIds);
-
-            if (!context.remainingChoosers().isEmpty()) {
-                // More players still need to choose — prompt the next one
-                destructionSupport.beginNextForcedSacrificeFromQueue(gameData,
-                        context.remainingChoosers(), allIds, true, context.afterSacrifices(),
-                        context.recordSacrificedCount(), context.recordSacrificedPower());
-                return;
-            }
-
-            // All players have chosen — sacrifice all simultaneously
-            int sacrificedPower = context.recordSacrificedPower()
-                    ? maxEffectivePower(gameData, allIds) : 0;
-            performForcedSacrificeWithResolvingController(gameData, allIds);
-            if (context.recordSacrificedPower() && gameData.pendingEffectResolutionEntry != null) {
-                gameData.pendingEffectResolutionEntry.setEventValue(sacrificedPower);
-            }
-        } else {
-            // Direct forced sacrifice (e.g. Phyrexian Obliterator) — sacrifice immediately
-            int sacrificedPower = context.recordSacrificedPower()
-                    ? maxEffectivePower(gameData, permanentIds) : 0;
-            performForcedSacrificeWithResolvingController(gameData, permanentIds);
-            if (context.recordSacrificedPower() && gameData.pendingEffectResolutionEntry != null) {
-                gameData.pendingEffectResolutionEntry.setEventValue(sacrificedPower);
-            }
-        }
-
-        if (context.recordSacrificedCount() && gameData.pendingEffectResolutionEntry != null) {
-            int sacrificedCount = simultaneousFlow
-                    ? context.accumulatedSacrificeIds().size() + permanentIds.size()
-                    : permanentIds.size();
-            gameData.pendingEffectResolutionEntry.setEventValue(sacrificedCount);
-        }
-
-        permanentRemovalService.removeOrphanedAuras(gameData);
-
-        if (context.afterSacrifices() != null
-                && basicLandSearchQueueSupport.advance(gameData, context.afterSacrifices())) {
-            return;
-        }
-
-        // Follow the same pattern as proliferate completion: SBA → may abilities → resume effects
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-    }
-
-    private int maxEffectivePower(GameData gameData, List<UUID> permanentIds) {
-        return permanentIds.stream()
-                .map(id -> gameQueryService.findPermanentById(gameData, id))
-                .filter(java.util.Objects::nonNull)
-                .mapToInt(permanent -> gameQueryService.getEffectivePower(gameData, permanent))
-                .max()
-                .orElse(0);
-    }
-
-    private void performForcedSacrificeWithResolvingController(GameData gameData, List<UUID> permanentIds) {
-        UUID previousControllerId = gameData.currentlyResolvingControllerId;
-        StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
-        if (pendingEntry != null) {
-            gameData.currentlyResolvingControllerId = pendingEntry.getControllerId();
-        }
-        try {
-            destructionSupport.performSimultaneousSacrifice(gameData, permanentIds);
-        } finally {
-            gameData.currentlyResolvingControllerId = previousControllerId;
-        }
-    }
-
-    private void handleForcedDestroy(GameData gameData, List<UUID> permanentIds,
-                                     MultiPermanentChoiceContext.ForcedDestroy context) {
-        // Chosen permanents are destroyed simultaneously (regeneration/indestructible apply).
-        List<Permanent> permanents = permanentIds.stream()
-                .map(id -> gameQueryService.findPermanentById(gameData, id))
-                .filter(java.util.Objects::nonNull)
-                .toList();
-        destructionSupport.destroyBatch(gameData, permanents, context.sourceName(), false);
-
-        permanentRemovalService.removeOrphanedAuras(gameData);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-    }
-
-    private void handleSacrificeAnyNumberAndRecordCount(
-            GameData gameData, UUID playerId, List<UUID> permanentIds,
-            MultiPermanentChoiceContext.SacrificeAnyNumberAndRecordCount context) {
-        List<Permanent> selected = permanentIds.stream()
-                .map(id -> gameQueryService.findPermanentById(gameData, id))
-                .filter(java.util.Objects::nonNull)
-                .filter(permanent -> playerId.equals(gameQueryService.findPermanentController(gameData, permanent.getId())))
-                .toList();
-        // The sacrifices are added to the resolving entry's SACRIFICE step as they happen.
-        destructionSupport.sacrificeTogether(gameData, selected, playerId);
-        permanentRemovalService.removeOrphanedAuras(gameData);
-
-        if (selected.isEmpty()) {
-            gameLogService.append(gameData,
-                    GameLog.text(gameData.playerIdToName.get(playerId) + " sacrifices no permanents."));
-        }
-
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-    }
-
-    /**
-     * {@code playerId} sacrifices the permanents among {@code permanentIds} still on the battlefield at the same
-     * time, as one event, and returns how many were sacrificed.
-     */
-    private int sacrificeTogetherCounting(GameData gameData, UUID playerId, List<UUID> permanentIds) {
-        List<Permanent> permanents = permanentIds.stream()
-                .map(id -> gameQueryService.findPermanentById(gameData, id))
-                .filter(java.util.Objects::nonNull)
-                .toList();
-        return (int) destructionSupport.sacrificeTogether(gameData, permanents, playerId).results().stream()
-                .filter(DepartureResult::sacrificed)
-                .count();
-    }
-
-    private void handleDestroyRestChoice(GameData gameData, List<UUID> permanentIds,
-                                         MultiPermanentChoiceContext.DestroyRestChoice context) {
-        destructionSupport.completeDestroyRestChoice(gameData, permanentIds, context);
-
-        // If we're still awaiting input (next player's choice), return
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-
-        // Destruction is complete — follow standard completion: SBA → may abilities → resume effects
-        permanentRemovalService.removeOrphanedAuras(gameData);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
     }
 
     private void handleChooseCreaturesToAttackNextTurn(GameData gameData, List<UUID> permanentIds,
@@ -1302,24 +824,6 @@ public class MultiPermanentChoiceHandlerService {
         }
     }
 
-    private void handleSacrificePermanentsToEnter(GameData gameData, UUID playerId, List<UUID> permanentIds,
-                                                  MultiPermanentChoiceContext.SacrificePermanentsToEnter context) {
-        if (permanentIds.isEmpty()) {
-            // Nothing leaves, so nothing after this may stop the completion to be redone.
-            gameData.deathReplacementsCanRerunEffect = false;
-        } else {
-            sacrificeTogetherCounting(gameData, playerId, permanentIds);
-            permanentRemovalService.removeOrphanedAuras(gameData);
-        }
-
-        battlefieldEntryService.completeSacrificePermanentsToEnter(
-                gameData, context.controllerId(), context.enteringPermanent(), !permanentIds.isEmpty());
-
-        if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        }
-    }
-
     private void handlePayManaPerCreatureUntap(GameData gameData, List<UUID> permanentIds,
                                                MultiPermanentChoiceContext.PayManaPerCreatureUntap context) {
         UUID actingPlayerId = context.actingPlayerId();
@@ -1370,29 +874,6 @@ public class MultiPermanentChoiceHandlerService {
         }
 
         inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
-    }
-
-
-
-
-
-
-
-
-
-
-
-    private void handleChooseLandOfEachBasicTypeThenDestroyChoice(
-            GameData gameData, List<UUID> permanentIds,
-            MultiPermanentChoiceContext.ChooseLandOfEachBasicTypeThenDestroyChoice context) {
-        chooseLandOfEachBasicTypeThenDestroyHandler.completeChoice(gameData, permanentIds, context);
-
-        if (gameData.interaction.isAwaitingInput()) {
-            return;
-        }
-
-        permanentRemovalService.removeOrphanedAuras(gameData);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
     }
 
     private void handleRaidingPartyTapChoice(GameData gameData, List<UUID> permanentIds,

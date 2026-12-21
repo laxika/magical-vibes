@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.amount.Fixed;
 import com.github.laxika.magicalvibes.model.effect.CantAttackOrBlockUnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
@@ -338,7 +339,8 @@ public class CombatCostPaymentService {
         permanentChoiceHandlerServiceProvider.getObject().runAskingDeathReplacementsFirst(gameData, () -> {
             destructionSupportProvider.getObject().sacrificeTogether(gameData, toSacrifice, playerId);
             permanentRemovalService.removeOrphanedAuras(gameData);
-        }, new GameData.MultiPermanentChoiceReplay(payment, payment.validIds()));
+        }, new GameData.ContinuationReplay(new Player(playerId, gameData.playerIdToName.get(playerId)), payment,
+                payment.validIds()));
     }
 
     private UUID controllerOf(GameData gameData, Permanent permanent) {

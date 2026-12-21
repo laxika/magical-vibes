@@ -2194,7 +2194,7 @@ public class GameData {
 
     /** A player's answer to complete again once the death replacements it asked about are chosen. */
     public sealed interface DeathReplacementChoiceReplay
-            permits MultiPermanentChoiceReplay, MayAnswerReplay,
+            permits MayAnswerReplay,
                     SpellCastReplay, TurnFaceUpReplay,
                     ActivationReplay, InteractionAnswerReplay, AttackDeclarationReplay, BlockDeclarationReplay,
                     ManaAbilityLifeCostReplay, MayPaymentReplay,
@@ -2519,12 +2519,6 @@ public class GameData {
      * plain data and is shared.
      */
     private static DeathReplacementChoiceReplay copyDeathReplacementChoiceReplay(DeathReplacementChoiceReplay replay) {
-        if (replay instanceof MultiPermanentChoiceReplay multiReplay) {
-            PendingInteraction.MultiPermanentChoice choice = InteractionState.copyMultiPermanentChoice(
-                    multiReplay.choice());
-            return choice == multiReplay.choice() ? replay
-                    : new MultiPermanentChoiceReplay(choice, multiReplay.permanentIds());
-        }
         if (replay instanceof ContinuationReplay continuation
                 && continuation.carrier() instanceof PendingInteraction.MultiPermanentChoice multi) {
             PendingInteraction.MultiPermanentChoice choice = InteractionState.copyMultiPermanentChoice(multi);
@@ -2543,15 +2537,6 @@ public class GameData {
      * The answer is the engine's answer value, which this module can't name.
      */
     public record ContinuationReplay(Player player, PendingInteraction carrier, Object answer)
-            implements DeathReplacementChoiceReplay {
-    }
-
-    /**
-     * A multi-permanent choice answer to complete again: the prompt that was answered and the chosen
-     * permanents.
-     */
-    public record MultiPermanentChoiceReplay(PendingInteraction.MultiPermanentChoice choice,
-                                             java.util.List<UUID> permanentIds)
             implements DeathReplacementChoiceReplay {
     }
 
