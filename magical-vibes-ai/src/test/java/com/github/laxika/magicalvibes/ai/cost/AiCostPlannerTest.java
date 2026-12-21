@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.cards.e.EliteVanguard;
 import com.github.laxika.magicalvibes.cards.e.ExtractAConfession;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
 import com.github.laxika.magicalvibes.cards.i.InfernalHarvest;
+import com.github.laxika.magicalvibes.cards.j.JoinTheMaestros;
 import com.github.laxika.magicalvibes.cards.m.MarchOfSwirlingMist;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.s.ShivanDragon;
@@ -225,6 +226,24 @@ class AiCostPlannerTest {
                 List.of(angel), Zone.HAND, List.of(), List.of(), 1, 1, 0, null, "");
 
         assertThat(planner.choose(gd, player1.getId(), new GrizzlyBears(), part)).containsExactly(angel.getId());
+    }
+
+    @Test
+    @DisplayName("Casualty sacrifices a creature worth less than the copy of its spell")
+    void casualtyIsPaidWithACreatureWorthLessThanTheSpell() {
+        Permanent bears = harness.addToBattlefieldAndReturn(player1, new GrizzlyBears());
+        Card maestros = castFromHand(new JoinTheMaestros());
+
+        assertThat(choose(maestros)).containsExactly(bears.getId());
+    }
+
+    @Test
+    @DisplayName("Casualty is declined when every creature it could sacrifice is worth more than the copy")
+    void casualtyIsDeclinedWhenEveryCreatureIsWorthMore() {
+        harness.addToBattlefieldAndReturn(player1, new ShivanDragon());
+        Card maestros = castFromHand(new JoinTheMaestros());
+
+        assertThat(choose(maestros)).isEmpty();
     }
 
     @Test

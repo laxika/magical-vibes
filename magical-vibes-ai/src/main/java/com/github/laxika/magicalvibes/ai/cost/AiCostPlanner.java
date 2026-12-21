@@ -72,6 +72,10 @@ public final class AiCostPlanner {
         if (part.minimum() == 0 && !valuation.worthPaying(gameData, playerId, spell, part, cost)) {
             return List.of();
         }
+        boolean optional = part.minimum() == 0;
+        if (optional && part.maximum() > 0 && part.minimumTotalManaValue() == null && !scalesWithCount(cost)) {
+            part = atLeastOne(part);
+        }
         if (part.minimumTotalManaValue() != null) {
             return evidence(gameData, part);
         }
@@ -81,7 +85,8 @@ public final class AiCostPlanner {
         List<UUID> ranked = cost instanceof BeholdAndExileCost || part.action() != CostAction.BEHOLD
                 ? cheapestFirst(gameData, playerId, part)
                 : handCardsFirst(gameData, playerId, part);
-        return fewest(gameData, ranked, part);
+        List<UUID> chosen = fewest(gameData, ranked, part);
+        return chosen == null && optional ? List.of() : chosen;
     }
 
     /**
@@ -321,6 +326,13 @@ public final class AiCostPlanner {
                     + gameQueryService.getEffectiveToughness(gameData, permanent);
         }
         return permanent.getCard().isToken() ? value - 0.5 : value;
+    }
+
+    /** {@code part}, an optional cost worth paying, taking one object at the least: paid, it names something. */
+    private static CostCandidates atLeastOne(CostCandidates part) {
+        return new CostCandidates(part.key(), part.action(), part.permanents(), part.cards(), part.cardZone(),
+                part.exiledCards(), part.creatureTypes(), 1, part.maximum(), part.minimumTotalPower(),
+                part.minimumTotalManaValue(), part.prompt());
     }
 
     private record Valued(UUID id, double value) {

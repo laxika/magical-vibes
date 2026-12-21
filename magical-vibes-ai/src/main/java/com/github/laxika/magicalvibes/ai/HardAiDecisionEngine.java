@@ -11,6 +11,8 @@ import com.github.laxika.magicalvibes.ai.simulation.HeadlessSimulationContext;
 import com.github.laxika.magicalvibes.ai.simulation.MCTSEngine;
 import com.github.laxika.magicalvibes.ai.simulation.SimulationAction;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
+import com.github.laxika.magicalvibes.ai.cost.CostValuation;
+import com.github.laxika.magicalvibes.service.spell.CostCandidates;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
@@ -148,6 +150,29 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         this.raceEvaluator = new RaceEvaluator(gameQueryService);
         this.amountEvaluationService = new AmountEvaluationService(
                 new PredicateEvaluationService(gameQueryService), gameQueryService);
+    }
+
+    /**
+     * Hard rates a hand card a cost gives up as it rates a discard, by {@link SpellEvaluator#evaluateCardForDiscard}:
+     * the board, its mana development, the card's castability and duplicates in hand weigh in. Whether an optional
+     * cost is worth paying is judged as every AI judges it.
+     */
+    @Override
+    protected CostValuation costValuation() {
+        CostValuation base = super.costValuation();
+        return new CostValuation() {
+            @Override
+            public double handCardValue(GameData gameData, UUID playerId, Card card) {
+                return spellEvaluator.evaluateCardForDiscard(gameData, card,
+                        gameData.playerHands.getOrDefault(playerId, List.of()), playerId);
+            }
+
+            @Override
+            public boolean worthPaying(GameData gameData, UUID playerId, Card spell, CostCandidates part,
+                                       Object cost) {
+                return base.worthPaying(gameData, playerId, spell, part, cost);
+            }
+        };
     }
 
     /** Package-private setter for injecting a deterministic MCTSEngine in tests. */

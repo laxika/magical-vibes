@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.ai.cost.CostValuation;
 import com.github.laxika.magicalvibes.cards.c.CloseEncounter;
 import com.github.laxika.magicalvibes.model.condition.ControlledCommanderAsCast;
 import com.github.laxika.magicalvibes.model.effect.BoostEffect;
@@ -365,6 +366,21 @@ class HardAiDecisionEngineTest extends HardAiDecisionEngineTestSupport {
         assertThat(gd.stack.getFirst().getTargetId()).isEqualTo(clearcutter.getId());
         assertThat(clearcutter.isTapped()).isFalse();
         assertThat(plains).allMatch(Permanent::isTapped);
+    }
+
+    @Test
+    @CardUsed({Mountain.class, GrizzlyBears.class})
+    @DisplayName("Hard AI rates a hand card a cost gives up by its discard value, keeping a land while short of mana")
+    void costValuationRatesHandCardsByDiscardValue() {
+        HardAiDecisionEngine ai = createHardAi(player1, 25);
+        Mountain mountain = new Mountain();
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setHand(player1, List.of(mountain, bears));
+
+        CostValuation valuation = ai.costValuation();
+
+        assertThat(valuation.handCardValue(gd, player1.getId(), mountain))
+                .isGreaterThan(valuation.handCardValue(gd, player1.getId(), bears));
     }
 
     @Test

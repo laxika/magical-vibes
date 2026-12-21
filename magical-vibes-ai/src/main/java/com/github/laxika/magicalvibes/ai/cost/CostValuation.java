@@ -3,10 +3,12 @@ package com.github.laxika.magicalvibes.ai.cost;
 import com.github.laxika.magicalvibes.ai.SpellEvaluator;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.effect.CasualtyCost;
 import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
 import com.github.laxika.magicalvibes.model.effect.TeamworkCost;
 import com.github.laxika.magicalvibes.service.spell.CostCandidates;
 
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -31,8 +33,9 @@ public interface CostValuation {
     /**
      * The default valuation: a hand card is worth {@link SpellEvaluator#estimateSpellValue}; a cost is paid when what
      * it buys grows with or needs what it takes — tapping or returning any number of permanents (its spell counts
-     * them), teamwork (its bonus needs the creatures) and optional evidence (CR 701.59a) — and is declined otherwise
-     * (casualty, an optional sacrifice, a reduction the mana doesn't need).
+     * them), teamwork (its bonus needs the creatures), optional evidence (CR 701.59a) and casualty when a creature it
+     * may sacrifice is worth clearly less than the copy it buys ({@link #copyWorthACreature}) — and is declined
+     * otherwise (an optional sacrifice, a reduction the mana doesn't need).
      */
     static CostValuation byValue(SpellEvaluator spellEvaluator) {
         return new CostValuation() {
@@ -46,8 +49,24 @@ public interface CostValuation {
                                        Object cost) {
                 return AiCostPlanner.scalesWithCount(cost) || cost instanceof TeamworkCost
                         || cost instanceof CollectEvidenceCost
-                        || cost == null && part.minimumTotalPower() > 0;
+                        || cost == null && part.minimumTotalPower() > 0
+                        || cost instanceof CasualtyCost
+                        && copyWorthACreature(spellEvaluator, gameData, playerId, spell, part);
             }
         };
+    }
+
+    /**
+     * Whether casualty's copy of {@code spell} (CR 702.153a) is worth a creature {@code part} offers: one whose own
+     * spell value, a token's counted at half, is at most three quarters of the spell's.
+     */
+    private static boolean copyWorthACreature(SpellEvaluator spellEvaluator, GameData gameData, UUID playerId,
+                                              Card spell, CostCandidates part) {
+        double copy = spellEvaluator.estimateSpellValue(gameData, spell, playerId);
+        return gameData.playerBattlefields.getOrDefault(playerId, List.of()).stream()
+                .filter(permanent -> part.permanents().contains(permanent.getId()))
+                .mapToDouble(permanent -> spellEvaluator.estimateSpellValue(gameData, permanent.getCard(), playerId)
+                        * (permanent.getCard().isToken() ? 0.5 : 1))
+                .anyMatch(value -> value <= copy * 0.75);
     }
 }

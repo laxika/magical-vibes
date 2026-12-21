@@ -562,7 +562,7 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
             List<Integer> exileGraveyardCardIndices = null;
             ExileCardsFromGraveyardCost exileXCost = findExileXGraveyardCost(card);
             if (exileXCost != null) {
-                List<Integer> allIndices = selectExileXGraveyardIndices(gameData, exileXCost);
+                List<Integer> allIndices = selectExileXGraveyardIndices(gameData, card, exileXCost);
                 if (allIndices.isEmpty()) {
                     telemetry.recordSkip("spell: graveyard exile cost unpayable", card.getName());
                     continue; // No graveyard cards, try next spell
@@ -573,7 +573,7 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                     exileGraveyardCardIndices = new ArrayList<>(allIndices.subList(0, count));
                 }
             } else if (findExileNGraveyardCost(card) != null) {
-                exileGraveyardCardIndices = selectNGraveyardIndicesToExile(gameData, findExileNGraveyardCost(card));
+                exileGraveyardCardIndices = selectNGraveyardIndicesToExile(gameData, card, findExileNGraveyardCost(card));
                 // "Exile two cards from your graveyard or pay {1}{W}" falls back to its mana alternative.
                 if (exileGraveyardCardIndices == null && !isExileNGraveyardCostAlternative(card)) {
                     telemetry.recordSkip("spell: graveyard exile cost unpayable", card.getName());
@@ -601,7 +601,7 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                         .filter(DiscardCardTypeCost.class::isInstance)
                         .map(DiscardCardTypeCost.class::cast)
                         .anyMatch(cost -> cost.count() > 1)) {
-                    discardHandCardIndices = chooseDiscardCostIndices(gameData, card, cardIndex, 0);
+                    discardHandCardIndices = chooseDiscardCostIndices(gameData, card, 0);
                     if (discardHandCardIndices == null) {
                         telemetry.recordSkip("spell: discard cost unpayable", card.getName());
                         continue;
@@ -712,7 +712,7 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
             }
 
             if (exileXCost != null && castCost.hasX() && modalPlan == null) {
-                exileGraveyardCardIndices = selectExileXGraveyardIndices(gameData, exileXCost, xValue);
+                exileGraveyardCardIndices = selectExileXGraveyardIndices(gameData, card, exileXCost, xValue);
                 if (exileGraveyardCardIndices == null) {
                     telemetry.recordSkip("spell: graveyard exile cost unpayable", card.getName());
                     continue;
@@ -856,7 +856,7 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
 
             List<Integer> chosenDiscardHandCardIndices = discardHandCardIndices != null
                     ? discardHandCardIndices
-                    : chooseDiscardCostIndices(gameData, card, cardIndex, xValue != null ? xValue : 0);
+                    : chooseDiscardCostIndices(gameData, card, xValue != null ? xValue : 0);
             // For plot cards, a present empty list explicitly selects the alternate hand cast.
             // Ordinary casts without a sacrifice-for-reduction selection must omit the field.
             List<UUID> costReductionIds = payment.costReduction().permanentIds();

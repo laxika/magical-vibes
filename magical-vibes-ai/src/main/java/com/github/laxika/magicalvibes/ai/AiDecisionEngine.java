@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.ActivatedAbility;
 import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.CostAction;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.ai.cost.AiCostPlanner;
 import com.github.laxika.magicalvibes.ai.cost.CostValuation;
 import com.github.laxika.magicalvibes.service.spell.CostCandidates;
@@ -127,7 +128,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BiPredicate;
 import java.util.function.Predicate;
+import java.util.function.UnaryOperator;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -2864,9 +2867,9 @@ public abstract class AiDecisionEngine {
     }
 
     /**
-     * Chooses a hand card for a spell's discard additional cost or a supported alternate hand
-     * casting cost. Legal by construction — indices come from the engine's own cost predicates.
-     * Returns null when neither route is available.
+     * Chooses a hand card for a spell's single discard additional cost — the one {@link #costPlanner} values least
+     * among the engine's candidates — or for a supported alternate hand casting cost. Returns null when neither route
+     * is available.
      */
     protected Integer chooseDiscardCostIndex(GameData gameData, Card card, int spellCardIndex,
                                              Integer xValue, int targetingTax) {
@@ -2876,7 +2879,9 @@ public abstract class AiDecisionEngine {
         }
         List<Integer> valid = castingCostService.validDiscardCostIndices(gameData, aiPlayer.getId(), card);
         if (valid != null) {
-            return valid.isEmpty() ? null : valid.get(0);
+            List<Integer> chosen = valid.isEmpty() ? null : planCostCardIndices(gameData, card, xValue,
+                    (part, cost) -> part.action() == CostAction.DISCARD && part.maximum() == 1, part -> part);
+            return chosen == null || chosen.isEmpty() ? null : chosen.getFirst();
         }
         if (!shouldUseAlternateHandCast(gameData, card, xValue, targetingTax)) {
             return null;
@@ -3014,33 +3019,15 @@ public abstract class AiDecisionEngine {
                     gameData, cost, plannedTargetId, plannedTargetIds);
         }
 
-        List<Integer> evidenceIndices = selectCollectEvidenceIndices(gameData, graveyard, requiredManaValue);
+        int total = requiredManaValue;
+        List<Integer> evidenceIndices = total == 0 ? List.of() : planCostCardIndices(gameData, card, null,
+                (part, record) -> record instanceof CollectEvidenceCost,
+                part -> new CostCandidates(part.key(), part.action(), part.permanents(), part.cards(),
+                        part.cardZone(), part.exiledCards(), part.creatureTypes(), 1, part.maximum(),
+                        part.minimumTotalPower(), total, part.prompt()));
         return new CollectEvidenceCastPlan(
                 plannedTargetId, plannedTargetIds,
                 evidenceIndices != null ? evidenceIndices : List.of());
-    }
-
-    private List<Integer> selectCollectEvidenceIndices(GameData gameData, List<Card> graveyard, int requiredManaValue) {
-        if (requiredManaValue == 0) {
-            return List.of();
-        }
-        List<Integer> candidates = new ArrayList<>();
-        for (int i = 0; i < graveyard.size(); i++) {
-            candidates.add(i);
-        }
-        candidates.sort(Comparator.comparingInt(
-                (Integer index) -> gameData.manaValueOf(graveyard.get(index))).reversed());
-
-        List<Integer> selected = new ArrayList<>();
-        int selectedManaValue = 0;
-        for (int index : candidates) {
-            selected.add(index);
-            selectedManaValue += gameData.manaValueOf(graveyard.get(index));
-            if (selectedManaValue >= requiredManaValue) {
-                return selected;
-            }
-        }
-        return null;
     }
 
     /**
@@ -3187,10 +3174,10 @@ public abstract class AiDecisionEngine {
         List<Integer> exileGraveyardCardIndices = null;
         ExileCardsFromGraveyardCost exileXCost = findExileXGraveyardCost(card);
         if (exileXCost != null) {
-            exileGraveyardCardIndices = selectExileXGraveyardIndices(gameData, exileXCost);
+            exileGraveyardCardIndices = selectExileXGraveyardIndices(gameData, card, exileXCost);
         } else if (findExileNGraveyardCost(card) != null) {
             exileGraveyardCardIndices = selectNGraveyardIndicesToExile(
-                    gameData, findExileNGraveyardCost(card));
+                    gameData, card, findExileNGraveyardCost(card));
         }
 
         BeholdSelection beholdSelection = selectBeholdCost(gameData, card);
@@ -3255,7 +3242,7 @@ public abstract class AiDecisionEngine {
         }
 
         if (exileXCost != null && castCost.hasX() && modalPlan == null) {
-            exileGraveyardCardIndices = selectExileXGraveyardIndices(gameData, exileXCost, xValue);
+            exileGraveyardCardIndices = selectExileXGraveyardIndices(gameData, card, exileXCost, xValue);
             if (exileGraveyardCardIndices == null) {
                 return null;
             }
@@ -3336,7 +3323,7 @@ public abstract class AiDecisionEngine {
             Integer discardHandCardIndex = chooseDiscardCostIndex(
                     gameData, plan.card(), handCostIndex, plan.xValue(), plan.targetingTax());
             List<Integer> discardHandCardIndices = chooseDiscardCostIndices(
-                    gameData, plan.card(), handCostIndex, plan.xValue() != null ? plan.xValue() : 0);
+                    gameData, plan.card(), plan.xValue() != null ? plan.xValue() : 0);
             List<CostPayment> afterManaPayments = planPermanentCostPayments(gameData, plan.card(), plan.xValue(),
                     part -> !namedBeforeMana(part), plannedPermanentIds(plan));
             if (afterManaPayments == null) {
@@ -3684,8 +3671,9 @@ public abstract class AiDecisionEngine {
         int maxX = Integer.MAX_VALUE;
         if (exileXCost != null) {
             maxX = (int) graveyard.stream()
-                    .filter(c -> exileXCost.requiredType() == null
-                            || c.hasType(exileXCost.requiredType()))
+                    .filter(c -> (exileXCost.requiredType() == null || c.hasType(exileXCost.requiredType()))
+                            && (exileXCost.predicate() == null || predicateEvaluationService.matchesCardPredicate(
+                            c, exileXCost.predicate(), c.getId(), gameData)))
                     .count();
         }
         if (returnEffect != null) {
@@ -3853,35 +3841,22 @@ public abstract class AiDecisionEngine {
     }
 
     /**
-     * Picks pre-removal hand indices for a fixed multi-card or X-based discard cost, skipping the
-     * spell's own index. Returns null when the card has no list-valued discard cost, so the request
-     * field stays empty for every other spell.
+     * Picks pre-removal hand indices for a fixed multi-card discard cost, or for an X-based one discarding
+     * {@code count} cards: those {@link #costPlanner} values least among the engine's candidates, which never include
+     * the spell itself. Returns null when the card has no list-valued discard cost, so the request field stays empty
+     * for every other spell, or when its candidates can't pay it.
      */
-    protected List<Integer> chooseDiscardCostIndices(GameData gameData, Card card, int cardIndex, int count) {
+    protected List<Integer> chooseDiscardCostIndices(GameData gameData, Card card, int count) {
         DiscardCardTypeCost fixedCost = findDiscardCardTypeCost(card);
         if (fixedCost != null && fixedCost.count() > 1) {
-            List<Integer> valid = castingCostService.validDiscardCostIndices(
-                    gameData, aiPlayer.getId(), card);
-            if (valid == null || valid.size() < fixedCost.count()) {
-                return null;
-            }
-            return new ArrayList<>(valid.subList(0, fixedCost.count()));
+            return planCostCardIndices(gameData, card, null,
+                    (part, cost) -> cost instanceof DiscardCardTypeCost discard && discard.count() > 1, part -> part);
         }
-
-        DiscardXCardsCost cost = findDiscardXCardsCost(card);
-        if (cost == null) {
+        if (findDiscardXCardsCost(card) == null) {
             return null;
         }
-        List<Card> hand = gameData.playerHands.getOrDefault(aiPlayer.getId(), List.of());
-        List<Integer> indices = new java.util.ArrayList<>();
-        for (int i = 0; i < hand.size() && indices.size() < count; i++) {
-            Card candidate = hand.get(i);
-            if (i != cardIndex && (cost.predicate() == null
-                    || predicateEvaluationService.matchesCardPredicate(candidate, cost.predicate(), candidate.getId(), gameData))) {
-                indices.add(i);
-            }
-        }
-        return indices;
+        return planCostCardIndices(gameData, card, count, (part, cost) -> cost instanceof DiscardXCardsCost,
+                part -> part);
     }
 
     /**
@@ -3916,9 +3891,7 @@ public abstract class AiDecisionEngine {
     protected List<CostPayment> planPermanentCostPayments(GameData gameData, Card card, Integer xValue,
                                                           Predicate<CostCandidates> family, Set<UUID> named) {
         UUID playerId = aiPlayer.getId();
-        Map<CostKey, Object> records = new HashMap<>();
-        castingCostService.additionalCostParts(gameData, playerId, card)
-                .forEach(part -> records.put(part.key(), part.cost()));
+        Map<CostKey, Object> records = costRecords(gameData, card);
         boolean discards = card.getCastingCosts().stream()
                 .anyMatch(cost -> hasAvailableDiscardAlternative(gameData, card, cost));
         AiCostPlanner planner = costPlanner();
@@ -3959,6 +3932,56 @@ public abstract class AiDecisionEngine {
                     List.of(), graveyardIndices));
         }
         return payments;
+    }
+
+    /** The cost records of {@code card}'s additional costs, by the key of their part. */
+    private Map<CostKey, Object> costRecords(GameData gameData, Card card) {
+        Map<CostKey, Object> records = new HashMap<>();
+        castingCostService.additionalCostParts(gameData, aiPlayer.getId(), card)
+                .forEach(part -> records.put(part.key(), part.cost()));
+        return records;
+    }
+
+    /**
+     * The cards {@link #costPlanner} picks for the first cost of the AI's cast of {@code card}, with X {@code xValue},
+     * that takes cards and that {@code which} accepts by its candidates and cost record: picked from the candidates the
+     * engine offers for it ({@link CastingCostService#costCandidates}), with the bounds {@code bounds} sets, as
+     * indices into the AI's hand or graveyard, whichever the cost takes from, in that zone's order.
+     *
+     * @return the indices, or null when no such cost is offered or its candidates can't pay it
+     */
+    protected List<Integer> planCostCardIndices(GameData gameData, Card card, Integer xValue,
+                                                BiPredicate<CostCandidates, Object> which,
+                                                UnaryOperator<CostCandidates> bounds) {
+        UUID playerId = aiPlayer.getId();
+        Map<CostKey, Object> records = costRecords(gameData, card);
+        for (CostCandidates part : castingCostService.costCandidates(gameData, playerId, card.getId(),
+                new CastCosts.CastChoices(null, null, false, false), xValue == null ? 0 : xValue)) {
+            if (part.cardZone() == null || !which.test(part, records.get(part.key()))) {
+                continue;
+            }
+            List<UUID> chosen = costPlanner().choose(gameData, playerId, card, bounds.apply(part));
+            if (chosen == null) {
+                return null;
+            }
+            List<Card> zone = (part.cardZone() == Zone.HAND ? gameData.playerHands : gameData.playerGraveyards)
+                    .getOrDefault(playerId, List.of());
+            List<Integer> indices = new ArrayList<>();
+            for (int i = 0; i < zone.size(); i++) {
+                if (chosen.contains(zone.get(i).getId())) {
+                    indices.add(i);
+                }
+            }
+            return indices;
+        }
+        return null;
+    }
+
+    /** {@code part} taking exactly {@code count} of its candidates. */
+    private static CostCandidates taking(CostCandidates part, int count) {
+        return new CostCandidates(part.key(), part.action(), part.permanents(), part.cards(), part.cardZone(),
+                part.exiledCards(), part.creatureTypes(), count, count, part.minimumTotalPower(),
+                part.minimumTotalManaValue(), part.prompt());
     }
 
     /**
@@ -4067,58 +4090,41 @@ public abstract class AiDecisionEngine {
     }
 
     /**
-     * Returns indices for cards in the player's graveyard that satisfy an
-     * {@link ExileCardsFromGraveyardCost#x()}. Returns an empty list when no card can pay the cost.
+     * Returns the indices of every card in the AI's graveyard the engine offers for {@code card}'s
+     * {@link ExileCardsFromGraveyardCost#x()} {@code cost}: those of its type that its predicate accepts. Returns an
+     * empty list when no card can pay the cost.
      */
-    protected List<Integer> selectExileXGraveyardIndices(
-            GameData gameData, ExileCardsFromGraveyardCost cost) {
-        List<Card> graveyard = gameData.playerGraveyards.getOrDefault(aiPlayer.getId(), List.of());
-        List<Integer> indices = new ArrayList<>();
-        for (int i = 0; i < graveyard.size(); i++) {
-            Card card = graveyard.get(i);
-            if (cost.requiredType() == null || card.hasType(cost.requiredType())) {
-                indices.add(i);
-            }
-        }
-        return indices;
+    protected List<Integer> selectExileXGraveyardIndices(GameData gameData, Card card,
+                                                         ExileCardsFromGraveyardCost cost) {
+        List<Integer> indices = planCostCardIndices(gameData, card, 0, (part, record) -> cost.equals(record),
+                part -> taking(part, part.cards().size()));
+        return indices == null ? new ArrayList<>() : new ArrayList<>(indices);
     }
 
     /**
-     * Selects exactly the requested number of cards matching an X-card graveyard exile cost.
-     * Returns null when the graveyard does not contain enough matching cards.
+     * Selects {@code count} graveyard cards for {@code card}'s X-card graveyard exile {@code cost}, the lowest mana
+     * value first among those the engine offers for it. Returns null when there aren't enough.
      */
-    protected List<Integer> selectExileXGraveyardIndices(
-            GameData gameData, ExileCardsFromGraveyardCost cost, int count) {
-        List<Integer> indices = selectExileXGraveyardIndices(gameData, cost);
-        if (count < 0 || indices.size() < count) {
-            return null;
-        }
-        return new ArrayList<>(indices.subList(0, count));
+    protected List<Integer> selectExileXGraveyardIndices(GameData gameData, Card card,
+                                                         ExileCardsFromGraveyardCost cost, int count) {
+        return count < 0 ? null
+                : planCostCardIndices(gameData, card, count, (part, record) -> cost.equals(record), part -> part);
     }
 
     /**
-     * Selects exactly N graveyard card indices matching the required type for
-     * {@link ExileCardsFromGraveyardCost} (e.g. Skaab Ruinator's "exile 3 creature cards").
-     * Returns null if the graveyard doesn't have enough matching cards.
+     * Selects the graveyard cards for {@code card}'s exact-count {@link ExileCardsFromGraveyardCost} (Skaab Ruinator's
+     * "exile three creature cards"), the lowest mana value first among those the engine offers for it. Returns null if
+     * there aren't enough.
      */
-    protected List<Integer> selectNGraveyardIndicesToExile(GameData gameData, ExileCardsFromGraveyardCost cost) {
-        List<Card> graveyard = gameData.playerGraveyards.getOrDefault(aiPlayer.getId(), List.of());
-        List<Integer> matchingIndices = new ArrayList<>();
-        for (int i = 0; i < graveyard.size(); i++) {
-            Card c = graveyard.get(i);
-            if ((cost.requiredType() == null || c.hasType(cost.requiredType()))
-                    && (cost.predicate() == null
-                    || predicateEvaluationService.matchesCardPredicate(c, cost.predicate(), null, gameData))) {
-                matchingIndices.add(i);
-            }
-        }
-        if (matchingIndices.size() < cost.count()) {
-            return null;
-        }
-        return new ArrayList<>(matchingIndices.subList(0, cost.count()));
+    protected List<Integer> selectNGraveyardIndicesToExile(GameData gameData, Card card,
+                                                           ExileCardsFromGraveyardCost cost) {
+        return planCostCardIndices(gameData, card, null, (part, record) -> cost.equals(record), part -> part);
     }
 
-    /** Selects the smallest number of graveyard cards needed to pay a spell's generic cost with Delve. */
+    /**
+     * Selects the smallest number of graveyard cards needed to pay a spell's generic cost with Delve, the lowest mana
+     * value first among those the engine offers for it (CR 702.66a).
+     */
     protected List<Integer> selectDelveGraveyardIndices(
             GameData gameData, Card card, Integer xValue, int targetingTax) {
         if (!hasDelveCost(card)) {
@@ -4144,11 +4150,9 @@ public abstract class AiDecisionEngine {
             if (canPayManaCostWithDelveReduction(
                     card, cost, virtualPool, spellContext(gameData, virtualPool, card, effectiveXValue),
                     effectiveXValue, costModifier, delveReduction)) {
-                List<Integer> selectedIndices = new ArrayList<>(delveReduction);
-                for (int i = 0; i < delveReduction; i++) {
-                    selectedIndices.add(i);
-                }
-                return selectedIndices;
+                int count = delveReduction;
+                return count == 0 ? List.of() : planCostCardIndices(gameData, card, xValue,
+                        (part, record) -> record instanceof DelveCost, part -> taking(part, count));
             }
         }
         return null;

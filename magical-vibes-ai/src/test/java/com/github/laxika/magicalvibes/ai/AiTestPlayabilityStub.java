@@ -18,6 +18,8 @@ import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.effect.AnyOfCost;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DiscardCardTypeCost;
+import com.github.laxika.magicalvibes.model.effect.DiscardXCardsCost;
+import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.model.effect.SacrificePermanentCost;
 import com.github.laxika.magicalvibes.model.filter.PermanentIsArtifactPredicate;
@@ -51,7 +53,8 @@ import static org.mockito.ArgumentMatchers.anyInt;
  *   <li>{@link CastingCostService#additionalCostParts} — the parts of the card's own additional costs, so the AI
  *       keys the objects it names for them.</li>
  *   <li>{@link CastingCostService#costCandidates} — for each of those parts that takes permanents, the caster's
- *       permanents of the kind its cost consumes ({@link #costCandidates}).</li>
+ *       permanents of the kind its cost consumes; for a discard, the caster's other hand cards; for a graveyard
+ *       exile, their graveyard cards of its type ({@link #costCandidates}).</li>
  * </ul>
  */
 final class AiTestPlayabilityStub {
@@ -85,7 +88,7 @@ final class AiTestPlayabilityStub {
         Mockito.lenient().when(castingCostService.costCandidates(any(GameData.class), any(UUID.class), any(UUID.class),
                         any(CastCosts.CastChoices.class), anyInt()))
                 .thenAnswer(inv -> costCandidates(castingCostService, gameQueryService, inv.getArgument(0),
-                        inv.getArgument(1), inv.getArgument(2)));
+                        inv.getArgument(1), inv.getArgument(2), inv.getArgument(4)));
         // Mirror of the card-level discard-cost query: null = no discard cost on the card,
         // else the indices of every other hand card (predicate treated as satisfiable).
         Mockito.lenient().when(castingCostService.validDiscardCostIndices(
@@ -174,11 +177,13 @@ final class AiTestPlayabilityStub {
      * take permanents: the caster's permanents its cost consumes ({@code CostEffect.consumedPermanentFilter}), a
      * creature filter judged by the suite's {@code isCreature} stubs or the card's type, an artifact filter by the
      * card's type, any other filter treated as matching every permanent; untapped ones for a tap. A part asking for a
-     * fixed number takes exactly that many, a part whose caster picks how many any number of them.
+     * fixed number takes exactly that many, a part whose caster picks how many any number of them. A discard offers
+     * every other hand card (its predicate treated as satisfied), a graveyard exile the graveyard cards of its type;
+     * either takes its count, or {@code xValue} cards for an X cost.
      */
     private static List<CostCandidates> costCandidates(CastingCostService castingCostService,
                                                        GameQueryService gameQueryService, GameData gameData,
-                                                       UUID playerId, UUID cardId) {
+                                                       UUID playerId, UUID cardId, int xValue) {
         Card card = gameData.playerHands.values().stream().flatMap(List::stream)
                 .filter(candidate -> candidate.getId().equals(cardId)).findFirst().orElse(null);
         if (card == null) {
@@ -187,6 +192,11 @@ final class AiTestPlayabilityStub {
         List<Permanent> battlefield = gameData.playerBattlefields.getOrDefault(playerId, List.of());
         List<CostCandidates> candidates = new java.util.ArrayList<>();
         for (CastCosts.PayableCost part : castingCostService.additionalCostParts(gameData, playerId, card)) {
+            CostCandidates cards = cardCandidates(gameData, playerId, card, part, xValue);
+            if (cards != null) {
+                candidates.add(cards);
+                continue;
+            }
             if (part.permanents() == Takes.NONE || !(part.cost() instanceof CostEffect cost)) {
                 continue;
             }
@@ -204,6 +214,26 @@ final class AiTestPlayabilityStub {
                     part.label()));
         }
         return candidates;
+    }
+
+    /** The hand or graveyard cards {@code part} of {@code card}'s costs may take, null for a part taking none. */
+    private static CostCandidates cardCandidates(GameData gameData, UUID playerId, Card card,
+                                                 CastCosts.PayableCost part, int xValue) {
+        if (part.handCards() != Takes.NONE && part.cost() instanceof CostEffect cost) {
+            List<Card> hand = gameData.playerHands.getOrDefault(playerId, List.of()).stream()
+                    .filter(candidate -> !candidate.getId().equals(card.getId())).toList();
+            int count = cost instanceof DiscardXCardsCost ? xValue : Math.max(1, part.count());
+            return CostCandidates.ofCards(part.key(), part.action(), Zone.HAND, hand, count, count, part.label());
+        }
+        if (part.graveyardCards() != Takes.NONE && part.cost() instanceof ExileCardsFromGraveyardCost exile) {
+            List<Card> graveyard = gameData.playerGraveyards.getOrDefault(playerId, List.of()).stream()
+                    .filter(candidate -> exile.requiredType() == null || candidate.hasType(exile.requiredType()))
+                    .toList();
+            int count = exile.xForm() ? xValue : exile.count();
+            return CostCandidates.ofCards(part.key(), part.action(), Zone.GRAVEYARD, graveyard, count, count,
+                    part.label());
+        }
+        return null;
     }
 
     /**

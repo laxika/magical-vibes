@@ -1,5 +1,11 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.effect.CollectEvidenceCost;
+import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
+import com.github.laxika.magicalvibes.model.filter.CardTypePredicate;
+import com.github.laxika.magicalvibes.cards.s.ShivanDragon;
+import com.github.laxika.magicalvibes.cards.t.TreasureCruise;
+import com.github.laxika.magicalvibes.cards.t.TormentingVoice;
 import java.util.HashSet;
 import com.github.laxika.magicalvibes.model.CostPayment;
 import com.github.laxika.magicalvibes.cards.b.BurnAtTheStake;
@@ -1463,58 +1469,28 @@ class AiDecisionEngineTest {
                 .allMatch(c -> c.getName().equals("Holy Day"));
     }
 
-    // ===== selectNGraveyardIndicesToExile =====
-
     @Test
-    @DisplayName("selectNGraveyardIndicesToExile returns first N matching indices")
-    void selectNGraveyardIndicesToExileReturnsFirstNMatching() {
-        gd.playerGraveyards.get(aiPlayer.getId()).add(new GrizzlyBears());
-        gd.playerGraveyards.get(aiPlayer.getId()).add(new GrizzlyBears());
-        gd.playerGraveyards.get(aiPlayer.getId()).add(new GrizzlyBears());
+    @DisplayName("selectNGraveyardIndicesToExile names the cheapest creature cards, skipping other types")
+    void selectNGraveyardIndicesToExileTakesCheapestMatchingCards() {
+        SkaabRuinator skaab = new SkaabRuinator();
+        harness.setHand(aiPlayer, List.of(skaab));
+        gd.playerGraveyards.get(aiPlayer.getId()).addAll(List.of(new SerraAngel(), new HolyDay(),
+                new GrizzlyBears(), new LlanowarElves(), new GrizzlyBears()));
 
-        var cost = new com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost(3, CardType.CREATURE);
-        List<Integer> result = ai.selectNGraveyardIndicesToExile(gd, cost);
+        List<Integer> result = ai.selectNGraveyardIndicesToExile(gd, skaab, ai.findExileNGraveyardCost(skaab));
 
-        assertThat(result).containsExactly(0, 1, 2);
-    }
-
-    @Test
-    @DisplayName("selectNGraveyardIndicesToExile skips non-matching types")
-    void selectNGraveyardIndicesToExileSkipsNonMatchingTypes() {
-        gd.playerGraveyards.get(aiPlayer.getId()).add(new HolyDay());       // index 0: instant
-        gd.playerGraveyards.get(aiPlayer.getId()).add(new GrizzlyBears());  // index 1: creature
-        gd.playerGraveyards.get(aiPlayer.getId()).add(new HolyDay());       // index 2: instant
-        gd.playerGraveyards.get(aiPlayer.getId()).add(new GrizzlyBears());  // index 3: creature
-        gd.playerGraveyards.get(aiPlayer.getId()).add(new GrizzlyBears());  // index 4: creature
-
-        var cost = new com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost(3, CardType.CREATURE);
-        List<Integer> result = ai.selectNGraveyardIndicesToExile(gd, cost);
-
-        assertThat(result).containsExactly(1, 3, 4);
+        assertThat(result).containsExactly(2, 3, 4);
     }
 
     @Test
     @DisplayName("selectNGraveyardIndicesToExile returns null when not enough matching cards")
     void selectNGraveyardIndicesToExileReturnsNullWhenNotEnough() {
-        gd.playerGraveyards.get(aiPlayer.getId()).add(new GrizzlyBears());
-        gd.playerGraveyards.get(aiPlayer.getId()).add(new HolyDay());
+        SkaabRuinator skaab = new SkaabRuinator();
+        harness.setHand(aiPlayer, List.of(skaab));
+        gd.playerGraveyards.get(aiPlayer.getId()).addAll(List.of(new GrizzlyBears(), new GrizzlyBears(),
+                new HolyDay()));
 
-        var cost = new com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost(3, CardType.CREATURE);
-        List<Integer> result = ai.selectNGraveyardIndicesToExile(gd, cost);
-
-        assertThat(result).isNull();
-    }
-
-    @Test
-    @DisplayName("selectNGraveyardIndicesToExile with null requiredType matches any card")
-    void selectNGraveyardIndicesToExileWithNullTypeMatchesAny() {
-        gd.playerGraveyards.get(aiPlayer.getId()).add(new HolyDay());
-        gd.playerGraveyards.get(aiPlayer.getId()).add(new GrizzlyBears());
-
-        var cost = new com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost(2, null);
-        List<Integer> result = ai.selectNGraveyardIndicesToExile(gd, cost);
-
-        assertThat(result).containsExactly(0, 1);
+        assertThat(ai.selectNGraveyardIndicesToExile(gd, skaab, ai.findExileNGraveyardCost(skaab))).isNull();
     }
 
     // ===== findExileNGraveyardCost =====
@@ -3406,6 +3382,106 @@ class AiDecisionEngineTest {
 
             assertThat(payments).singleElement().satisfies(payment -> assertThat(payment.permanentIds())
                     .containsExactlyInAnyOrder(first.getId(), second.getId()));
+        }
+    }
+
+    @Nested
+    @DisplayName("Cost cards a cast names, picked from the engine's candidates")
+    class PlannedCostCards {
+
+        @Test
+        @CardUsed({TormentingVoice.class, SerraAngel.class, LlanowarElves.class, Mountain.class})
+        @DisplayName("Discards the hand card worth least for a discard cost, not the first in hand")
+        void discardCostDiscardsTheLeastValuableCard() {
+            giveAiPriority();
+            addUntappedLand(aiPlayer, Mountain.class);
+            addUntappedLand(aiPlayer, Mountain.class);
+            SerraAngel angel = new SerraAngel();
+            LlanowarElves elves = new LlanowarElves();
+            harness.setHand(aiPlayer, List.of(new TormentingVoice(), angel, elves));
+
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(gd.stack).singleElement()
+                    .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Tormenting Voice"));
+            assertThat(gd.playerGraveyards.get(aiPlayer.getId())).containsExactly(elves);
+        }
+
+        @Test
+        @CardUsed({Shock.class, HolyDay.class, GrizzlyBears.class, Mountain.class})
+        @DisplayName("Exiles only graveyard cards an X graveyard exile cost's predicate accepts")
+        void exileXCostHonoursItsPredicate() {
+            giveAiPriority();
+            addUntappedLand(aiPlayer, Mountain.class);
+            Shock shock = new Shock();
+            shock.addCastingCost(new ExileCardsFromGraveyardCost(1, null, new CardTypePredicate(CardType.CREATURE),
+                    false, false, ExileCardsFromGraveyardCost.Form.X, false, true, 0));
+            HolyDay holyDay = new HolyDay();
+            GrizzlyBears bears = new GrizzlyBears();
+            gd.playerGraveyards.get(aiPlayer.getId()).addAll(List.of(holyDay, bears));
+            harness.setHand(aiPlayer, List.of(shock));
+
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(gd.stack).singleElement()
+                    .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Shock"));
+            assertThat(gd.playerGraveyards.get(aiPlayer.getId())).containsExactly(holyDay);
+        }
+
+        @Test
+        @CardUsed({Shock.class, ShivanDragon.class, GrizzlyBears.class, LlanowarElves.class, Mountain.class})
+        @DisplayName("Collects evidence with the cheapest graveyard cards reaching its total")
+        void collectEvidenceExilesTheCheapestCards() {
+            giveAiPriority();
+            addUntappedLand(aiPlayer, Mountain.class);
+            Shock shock = new Shock();
+            shock.addCastingCost(new CollectEvidenceCost(3));
+            ShivanDragon dragon = new ShivanDragon();
+            gd.playerGraveyards.get(aiPlayer.getId()).addAll(List.of(dragon, new GrizzlyBears(), new LlanowarElves()));
+            harness.setHand(aiPlayer, List.of(shock));
+
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(gd.stack).singleElement()
+                    .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Shock"));
+            assertThat(gd.playerGraveyards.get(aiPlayer.getId())).containsExactly(dragon);
+        }
+
+        @Test
+        @CardUsed({TreasureCruise.class, SerraAngel.class, GrizzlyBears.class, LlanowarElves.class, Island.class})
+        @DisplayName("Delve exiles the cheapest graveyard cards, only as many as the mana needs")
+        void delveExilesTheFewestCheapestCards() {
+            giveAiPriority();
+            giveAiIslands(4);
+            SerraAngel firstAngel = new SerraAngel();
+            SerraAngel secondAngel = new SerraAngel();
+            gd.playerGraveyards.get(aiPlayer.getId()).addAll(List.of(firstAngel, secondAngel, new GrizzlyBears(),
+                    new GrizzlyBears(), new LlanowarElves(), new LlanowarElves()));
+            harness.setHand(aiPlayer, List.of(new TreasureCruise()));
+
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(gd.stack).singleElement()
+                    .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Treasure Cruise"));
+            assertThat(gd.playerGraveyards.get(aiPlayer.getId())).containsExactly(firstAngel, secondAngel);
+        }
+
+        @Test
+        @CardUsed({SkaabRuinator.class, SerraAngel.class, GrizzlyBears.class, LlanowarElves.class, Island.class})
+        @DisplayName("Exiles the graveyard creature cards of least mana value for a fixed graveyard exile")
+        void fixedGraveyardExileTakesTheCheapestCards() {
+            giveAiPriority();
+            giveAiIslands(3);
+            SerraAngel angel = new SerraAngel();
+            gd.playerGraveyards.get(aiPlayer.getId()).addAll(List.of(angel, new GrizzlyBears(), new LlanowarElves(),
+                    new GrizzlyBears()));
+            harness.setHand(aiPlayer, List.of(new SkaabRuinator()));
+
+            ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+            assertThat(gd.stack).singleElement()
+                    .satisfies(entry -> assertThat(entry.getCard().getName()).isEqualTo("Skaab Ruinator"));
+            assertThat(gd.playerGraveyards.get(aiPlayer.getId())).containsExactly(angel);
         }
     }
 }
