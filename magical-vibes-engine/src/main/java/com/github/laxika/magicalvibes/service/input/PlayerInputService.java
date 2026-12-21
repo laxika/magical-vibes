@@ -891,7 +891,7 @@ public class PlayerInputService {
             List<CardColor> allowedColors) {
         List<String> colors = allowedColors.stream().map(Enum::name).toList();
         interactionHandlerRegistry.begin(gameData, new PendingInteraction.ColorChoice(
-                playerId, permanentId, etbTargetId, null, colors,
+                playerId, permanentId, etbTargetId, new ChoiceContext.PermanentColorChoice(), colors,
                 colors.size() < 5 ? "Choose " + String.join(" or ", colors).toLowerCase() + "." : "Choose a color."));
 
         String playerName = gameData.playerIdToName.get(playerId);

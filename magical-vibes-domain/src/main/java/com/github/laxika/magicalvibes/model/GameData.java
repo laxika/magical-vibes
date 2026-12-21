@@ -2194,7 +2194,7 @@ public class GameData {
 
     /** A player's answer to complete again once the death replacements it asked about are chosen. */
     public sealed interface DeathReplacementChoiceReplay
-            permits PermanentChoiceReplay, MultiPermanentChoiceReplay, MayAnswerReplay, ListChoiceReplay,
+            permits PermanentChoiceReplay, MultiPermanentChoiceReplay, MayAnswerReplay,
                     SpellCastReplay, TurnFaceUpReplay,
                     ActivationReplay, InteractionAnswerReplay, AttackDeclarationReplay, BlockDeclarationReplay,
                     ManaAbilityLifeCostReplay, MayPaymentReplay,
@@ -2566,14 +2566,6 @@ public class GameData {
      */
     public record MayAnswerReplay(Player player, PendingMayAbility ability, boolean accepted)
             implements DeathReplacementChoiceReplay, CoinFlipChoiceReplay {
-    }
-
-    /**
-     * A list choice answer to complete again: the prompt that was answered and the chosen option
-     * (an "unless that player pays" prompt whose refusal only destroys, e.g. Erosion).
-     */
-    public record ListChoiceReplay(PendingInteraction.ColorChoice choice, String chosen)
-            implements DeathReplacementChoiceReplay {
     }
 
     /**

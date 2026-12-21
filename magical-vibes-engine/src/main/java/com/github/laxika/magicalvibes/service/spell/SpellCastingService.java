@@ -2773,16 +2773,13 @@ public class SpellCastingService {
      * ({@link #asksResolutionCastCost}), as naming {@code costId}: the mana cost ({@link HandAlternativeCost#MANA_COST_ID},
      * which declines a free cast), the {0} a permanent applies by itself ({@link HandAlternativeCost#FREE_CAST_ID}), or
      * an alternative cost a permanent offers. With either of the last two its X is 0, as neither has {X}
-     * (CR 107.3b). The paused resolution then goes on ({@code ExileResolutionCastSupport.completeStoppedCast}).
+     * (CR 107.3b). The paused resolution then goes on ({@code ExileResolutionCastSupport.completeStoppedCast}). The
+     * prompt is already cleared and the answer checked to come from the player making the cast.
      */
-    public void completeCastAlternativeCostChoice(GameData gameData, Player player, String costId,
+    public void completeCastAlternativeCostChoice(GameData gameData, String costId,
                                                   com.github.laxika.magicalvibes.model.ChoiceContext
                                                           .CastAlternativeCostChoice context) {
         GameData.SpellCastReplay replay = context.cast();
-        if (!player.getId().equals(replay.player().getId())) {
-            throw new IllegalStateException("Not your choice");
-        }
-        gameData.interaction.clearAwaitingInput();
         gameData.resolutionCastAlternativeCostIds.put(replay.castCardId(), costId);
         if (!HandAlternativeCost.MANA_COST_ID.equals(costId)) {
             replay = replay.withRequest(requestWithoutX(context.face(), replay.request()));

@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({TruthOrConsequences.class, Forest.class, ModelOfUnity.class, TheValeyard.class})
 class TruthOrConsequencesTest extends BaseCardTest {
@@ -153,6 +154,20 @@ class TruthOrConsequencesTest extends BaseCardTest {
         resolveAllTriggers();
 
         harness.assertLife(player2, 14);
+    }
+
+    @Test
+    @DisplayName("A vote for no offered option is refused before any additional vote is offered")
+    void unofferedVoteIsRefusedBeforeTheAdditionalVoteOffer() {
+        harness.addToBattlefield(player1, new TheValeyard());
+
+        cast();
+        PendingInteraction.ColorChoice vote = gd.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
+
+        assertThatThrownBy(() -> harness.handleListChoice(player1, "Mercy"))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        assertThat(gd.interaction.activeInteraction()).isSameAs(vote);
     }
 
     private void cast() {

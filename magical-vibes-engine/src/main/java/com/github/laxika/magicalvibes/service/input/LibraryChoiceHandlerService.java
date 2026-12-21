@@ -3250,13 +3250,12 @@ public class LibraryChoiceHandlerService
         gameLogService.append(gameData, builder.text(" into their hand.").build());
     }
 
-    /** Applies the controller's battlefield-or-hand decision for the cards held out by a library look. */
+    /**
+     * Applies the controller's battlefield-or-hand decision ({@link #HELD_TO_BATTLEFIELD} or {@link #HELD_TO_HAND}) for
+     * the cards held out by a library look, the prompt already cleared, and resumes the resolution.
+     */
     public void completeHeldCardsZoneChoice(GameData gameData, Player player,
                                             ChoiceContext.HeldCardsZoneChoice choice, String label) {
-        if (!HELD_TO_BATTLEFIELD.equals(label) && !HELD_TO_HAND.equals(label)) {
-            throw new IllegalArgumentException("Invalid choice: " + label);
-        }
-        gameData.interaction.clearAwaitingInput();
         if (HELD_TO_BATTLEFIELD.equals(label)) {
             placeCardsOnBattlefieldSimultaneously(gameData, choice.cards(), player.getId(), false,
                     false, false, false, null, null, null);

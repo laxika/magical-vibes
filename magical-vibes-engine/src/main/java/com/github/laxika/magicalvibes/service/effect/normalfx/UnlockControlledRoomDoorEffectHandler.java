@@ -16,7 +16,6 @@ import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.effect.SubjectResolutionService;
-import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -37,7 +36,6 @@ public class UnlockControlledRoomDoorEffectHandler implements NormalEffectHandle
 
     private final GameQueryService gameQueryService;
     private final GameLogService gameLogService;
-    private final InputCompletionService inputCompletionService;
     private final InteractionHandlerRegistry interactionHandlerRegistry;
     private final SubjectResolutionService subjectResolutionService;
 
@@ -71,13 +69,13 @@ public class UnlockControlledRoomDoorEffectHandler implements NormalEffectHandle
                         : " - Choose a locked door of a Room you control."))));
     }
 
-    public void completeChoice(GameData gameData, String selectedKey,
-                               ChoiceContext.UnlockRoomDoorChoice context) {
-        ChoiceContext.UnlockRoomDoorChoice.RoomDoor choice = context.choices().stream()
-                .filter(candidate -> candidate.key().equals(selectedKey))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Invalid Room door choice: " + selectedKey));
-
+    /**
+     * Refuses {@code selectedKey} unless it names one of {@code context}'s doors and that door is still one the
+     * controller may unlock (or lock): its Room is still theirs and, for an unlock, the door is still locked. Changes
+     * nothing, so a refused answer leaves the prompt standing.
+     */
+    public void checkChoice(GameData gameData, String selectedKey, ChoiceContext.UnlockRoomDoorChoice context) {
+        ChoiceContext.UnlockRoomDoorChoice.RoomDoor choice = chosenDoor(selectedKey, context);
         Permanent room = gameQueryService.findPermanentById(gameData, choice.roomPermanentId());
         if (room == null
                 || !context.controllerId().equals(gameQueryService.findPermanentController(gameData, room.getId()))
@@ -86,7 +84,16 @@ public class UnlockControlledRoomDoorEffectHandler implements NormalEffectHandle
                 || !context.lockOrUnlock() && room.isRoomDoorUnlocked(choice.doorIndex())) {
             throw new IllegalStateException("That Room door is no longer available");
         }
+    }
 
+    /**
+     * Unlocks (or locks) the door {@code selectedKey} names, already {@linkplain #checkChoice checked}, the prompt
+     * already cleared.
+     */
+    public void completeChoice(GameData gameData, String selectedKey,
+                               ChoiceContext.UnlockRoomDoorChoice context) {
+        ChoiceContext.UnlockRoomDoorChoice.RoomDoor choice = chosenDoor(selectedKey, context);
+        Permanent room = gameQueryService.findPermanentById(gameData, choice.roomPermanentId());
         boolean locks = room.isRoomDoorUnlocked(choice.doorIndex());
         if (locks) {
             room.lockRoomDoor(choice.doorIndex());
@@ -100,12 +107,18 @@ public class UnlockControlledRoomDoorEffectHandler implements NormalEffectHandle
             }
         }
 
-        gameData.interaction.clearAwaitingInput();
         gameLogService.append(gameData, GameLog.textCardText(
                 gameData.playerIdToName.get(context.controllerId())
                         + (locks ? " locks a door of " : " unlocks a door of "),
                 room.getCard(), "."));
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
+    }
+
+    private static ChoiceContext.UnlockRoomDoorChoice.RoomDoor chosenDoor(String selectedKey,
+                                                                         ChoiceContext.UnlockRoomDoorChoice context) {
+        return context.choices().stream()
+                .filter(candidate -> candidate.key().equals(selectedKey))
+                .findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Invalid Room door choice: " + selectedKey));
     }
 
     private boolean isRoom(Permanent permanent) {

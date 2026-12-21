@@ -6,8 +6,8 @@ import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.AsEntersDiscardEntry;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.battlefield.AsEntersDiscardSupport;
-import com.github.laxika.magicalvibes.service.input.ChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
+import com.github.laxika.magicalvibes.service.input.choice.CounterAssignmentContinuation;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import com.github.laxika.magicalvibes.service.spell.CastSessionService;
@@ -30,16 +30,16 @@ public class XValueChoiceInteractionHandler implements InteractionHandler<Pendin
     private final InputCompletionService inputCompletionService;
     private final AbilityActivationService abilityActivationService;
     private final ObjectProvider<AsEntersDiscardSupport> asEntersDiscardSupport;
-    private final ObjectProvider<ChoiceHandlerService> choiceHandlerService;
+    private final ObjectProvider<CounterAssignmentContinuation> counterAssignment;
     private final ObjectProvider<CastSessionService> castSessionService;
 
     @Autowired
     public XValueChoiceInteractionHandler(InputCompletionService inputCompletionService,
                                           AbilityActivationService abilityActivationService,
                                           ObjectProvider<AsEntersDiscardSupport> asEntersDiscardSupport,
-                                          ObjectProvider<ChoiceHandlerService> choiceHandlerService,
+                                          ObjectProvider<CounterAssignmentContinuation> counterAssignment,
                                           ObjectProvider<CastSessionService> castSessionService) {
-        this.choiceHandlerService = choiceHandlerService;
+        this.counterAssignment = counterAssignment;
         this.castSessionService = castSessionService;
         this.asEntersDiscardSupport = asEntersDiscardSupport;
         this.inputCompletionService = inputCompletionService;
@@ -75,8 +75,11 @@ public class XValueChoiceInteractionHandler implements InteractionHandler<Pendin
             return;
         }
         if (interaction.distribution() != null) {
-            choiceHandlerService.getObject().applyCounterDistributionAssignment(
-                    gameData, player, chosenValue, interaction.distribution());
+            CounterAssignmentContinuation division = counterAssignment.getObject();
+            division.checkAssignment(interaction.distribution(), chosenValue);
+            gameData.interaction.clearAwaitingInput();
+            inputCompletionService.end(gameData,
+                    division.assign(gameData, player, chosenValue, interaction.distribution()));
             return;
         }
         if (gameData.pendingActivation != null && player.getId().equals(gameData.pendingActivation.playerId())) {

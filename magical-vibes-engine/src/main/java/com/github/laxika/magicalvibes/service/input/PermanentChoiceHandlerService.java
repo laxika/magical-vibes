@@ -104,7 +104,6 @@ public class PermanentChoiceHandlerService {
     private final CelestialJudgmentEffectHandler celestialJudgmentEffectHandler;
     private final org.springframework.beans.factory.ObjectProvider<MultiPermanentChoiceHandlerService>
             multiPermanentChoiceHandlerServiceProvider;
-    private final org.springframework.beans.factory.ObjectProvider<ChoiceHandlerService> choiceHandlerServiceProvider;
     private final org.springframework.beans.factory.ObjectProvider<
             com.github.laxika.magicalvibes.service.ability.AbilityActivationPipeline> abilityActivationPipelineProvider;
     private final org.springframework.beans.factory.ObjectProvider<MayAbilityHandlerService>
@@ -225,7 +224,7 @@ public class PermanentChoiceHandlerService {
     }
 
     /**
-     * Completes the permanent choice, multi-permanent choice, list choice or answered may prompt stopped by
+     * Completes the permanent choice, multi-permanent choice, choice continuation answer or answered may prompt stopped by
      * {@link #runAskingDeathReplacementsFirst} again with the same answer, once every death
      * replacement it asked about has been chosen; its deaths consume
      * {@link GameData#chosenDeathReplacementsForRerun}.
@@ -252,9 +251,6 @@ public class PermanentChoiceHandlerService {
                 interactionHandlerRegistry.dispatchAnswer(gameData, answerReplay.player(),
                         (InteractionAnswer) answerReplay.answer());
             }
-            case GameData.ListChoiceReplay listReplay ->
-                    choiceHandlerServiceProvider.getObject().completeListChoiceAgainAfterDeathReplacements(
-                            gameData, listReplay);
             case GameData.ActivationReplay activationReplay -> payAgainAfterDeathReplacements(gameData,
                     () -> inResumedPromptWindow(gameData, () -> abilityActivationPipelineProvider.getObject()
                             .activate(gameData, activationReplay.player(), activationReplay.request())));

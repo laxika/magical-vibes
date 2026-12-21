@@ -1713,6 +1713,14 @@ public sealed interface ChoiceContext {
     record StorageMatrixUntapChoice(UUID playerId) implements ChoiceContext {}
 
     /**
+     * A colour chosen for a permanent ("as this enters, choose a color", or a resolving ability's "choose a color" for
+     * its source): the prompt's {@link PendingInteraction.ColorChoice#permanentId()} names the permanent and its
+     * {@link PendingInteraction.ColorChoice#etbTargetId()} the target its entering abilities keep. The answer is the
+     * colour's {@link CardColor} name.
+     */
+    record PermanentColorChoice() implements ChoiceContext {}
+
+    /**
      * Teferi's Realm: {@code playerId} (the player whose upkeep it is) chooses artifact, creature,
      * land, or non-Aura enchantment; all nontoken permanents of that type then phase out.
      *

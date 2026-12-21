@@ -203,20 +203,27 @@ public class CastSessionService {
     }
 
     /**
-     * Takes the answer {@code key} to the step {@code context} asks: a face, a mode or every mode with the optional
-     * cost whose payment chooses them all, whether the kicker or the buyback is paid, or a costs step's choice
-     * (whether an optional waterbend is paid, the creature type a cost chooses).
+     * Refuses the answer {@code key} to the step {@code context} asks unless {@code player} is making the cast and the
+     * key names one of the step's answers. Changes nothing, so a refused answer leaves the prompt standing.
      */
-    public void answerChoice(GameData gameData, Player player, String key, ChoiceContext.CastStepChoice context) {
-        GameData.SpellCastReplay cast = context.cast();
-        if (!player.getId().equals(cast.player().getId())) {
+    public static void checkChoice(Player player, String key, ChoiceContext.CastStepChoice context) {
+        if (!player.getId().equals(context.cast().player().getId())) {
             throw new IllegalStateException("Not your choice");
         }
-        Integer answer = ChoiceContext.CastStepChoice.isHiddenKey(key) ? null : context.answers().get(key);
-        if (answer == null) {
+        if (ChoiceContext.CastStepChoice.isHiddenKey(key) || context.answers().get(key) == null) {
             throw new IllegalArgumentException("Invalid choice: " + key);
         }
-        gameData.interaction.clearAwaitingInput();
+    }
+
+    /**
+     * Takes the answer {@code key}, already {@linkplain #checkChoice checked}, to the step {@code context} asks, the
+     * prompt already cleared: a face, a mode or every mode with the optional cost whose payment chooses them all,
+     * whether the kicker or the buyback is paid, or a costs step's choice (whether an optional waterbend is paid, the
+     * creature type a cost chooses). The cast made again ends itself.
+     */
+    public void answerChoice(GameData gameData, String key, ChoiceContext.CastStepChoice context) {
+        GameData.SpellCastReplay cast = context.cast();
+        Integer answer = context.answers().get(key);
         switch (context.step()) {
             case FACE -> {
                 CastRequest withFace = CastAnnouncer.withFace(cast.request(), SpellFace.values()[answer]);

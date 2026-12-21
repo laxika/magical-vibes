@@ -9,6 +9,7 @@ import com.github.laxika.magicalvibes.service.effect.StaticEffectHandlerRegistry
 import com.github.laxika.magicalvibes.service.effect.TargetValidatorRegistry;
 import com.github.laxika.magicalvibes.service.effect.mayfx.MayEffectHandlerBean;
 import com.github.laxika.magicalvibes.service.effect.normalfx.NormalEffectHandlerBean;
+import com.github.laxika.magicalvibes.service.effect.normalfx.VotingSupport;
 import com.github.laxika.magicalvibes.service.effect.staticfx.StaticEffectHandlerBean;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PermanentChoiceHandlerService;
@@ -77,7 +78,8 @@ public class GameEngineConfig implements SmartInitializingSingleton {
         this.choiceContinuationRegistry = new ChoiceContinuationRegistry(
                 () -> applicationContext.getBean(InputCompletionService.class),
                 () -> applicationContext.getBean(PermanentChoiceHandlerService.class),
-                () -> applicationContext.getBean(PermanentChoiceTriggerHandlerService.class));
+                () -> applicationContext.getBean(PermanentChoiceTriggerHandlerService.class),
+                () -> applicationContext.getBean(VotingSupport.class));
     }
 
     @Bean

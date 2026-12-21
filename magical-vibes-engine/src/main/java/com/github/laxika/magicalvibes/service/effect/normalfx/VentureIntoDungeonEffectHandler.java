@@ -104,7 +104,10 @@ public class VentureIntoDungeonEffectHandler implements NormalEffectHandlerBean 
         queueRoomAbility(gameData, entry, progress);
     }
 
-    /** Continues venture after the controller has chosen a dungeon or one of its outgoing rooms. */
+    /**
+     * Continues venture after the controller has chosen a dungeon or one of its outgoing rooms, the prompt already
+     * cleared.
+     */
     public void completeChoice(GameData gameData, com.github.laxika.magicalvibes.model.ChoiceContext.VentureChoice choice,
                                 String selected) {
         if (choice.dungeon() == null) {
@@ -114,12 +117,10 @@ public class VentureIntoDungeonEffectHandler implements NormalEffectHandlerBean 
                 case "Dungeon of the Mad Mage" -> Dungeon.DUNGEON_OF_THE_MAD_MAGE;
                 default -> throw new IllegalArgumentException("Invalid dungeon");
             };
-            gameData.interaction.clearAwaitingInput();
             startDungeon(gameData, choice.sourceEntry(), choice.sourceEntry().getControllerId(), dungeon);
         } else {
             Integer room = choice.rooms().get(selected);
             if (room == null) throw new IllegalArgumentException("Invalid dungeon room");
-            gameData.interaction.clearAwaitingInput();
             DungeonProgress progress = new DungeonProgress(choice.dungeon(), room);
             gameData.playerDungeonProgress.put(choice.sourceEntry().getControllerId(), progress);
             queueRoomAbility(gameData, choice.sourceEntry(), progress);

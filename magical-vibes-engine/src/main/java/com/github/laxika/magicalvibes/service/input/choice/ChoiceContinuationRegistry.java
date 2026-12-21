@@ -7,6 +7,8 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.SelectionCount;
+import com.github.laxika.magicalvibes.model.VoteChoiceContext;
+import com.github.laxika.magicalvibes.service.effect.normalfx.VotingSupport;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PermanentChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.input.PermanentChoiceTriggerHandlerService;
@@ -28,6 +30,9 @@ import java.util.function.Supplier;
  *   <li><b>validate</b>, changing nothing: the answering player is the deciding player; the answer has the prompt's
  *       shape (a listed key, a key that isn't an illegal greyed-out option, an offered id, distinct offered ids as many
  *       as the context's {@link SelectionCount} allows); then {@link ChoiceContinuation#validate};</li>
+ *   <li><b>hold a vote</b>: a vote answer ({@link VoteChoiceContext}) from a voter who may vote an additional time is
+ *       held while they are asked whether to (CR 701.38d, {@link VotingSupport#offerAdditionalVote}); the answer
+ *       is given again once they answer, and goes no further now;</li>
  *   <li><b>clear</b> the awaited input (and a permanent choice's pre-seeded context);</li>
  *   <li><b>apply</b>, with a creature's competing death replacements asked about first (CR 616.1) when the
  *       continuation {@link ChoiceContinuation#killsBeforeChangingAnything kills before it changes anything}; a stopped
@@ -36,11 +41,12 @@ import java.util.function.Supplier;
  * </ol>
  * A refused answer throws before the clear, so the same prompt, under the same decision id, stays awaited.
  *
- * <p>While the contexts move onto continuations, the three answer entry points
- * ({@code ChoiceHandlerService.handleListChoice}, {@code PermanentChoiceHandlerService.handlePermanentChosen},
+ * <p>Every list choice context has a continuation, so {@code ChoiceHandlerService.handleListChoice} hands every answer
+ * here. While the permanent and multi-permanent contexts move onto continuations, their answer entry points
+ * ({@code PermanentChoiceHandlerService.handlePermanentChosen},
  * {@code MultiPermanentChoiceHandlerService.handleMultiplePermanentsChosen}) hand an answer here when
  * {@link #handles} its context and otherwise run their own chains, which share the shape checks
- * ({@link #requireDecider}, {@link #requireListedKey}, {@link #requireMultiPermanentShape}).
+ * ({@link #requireDecider}, {@link #requireMultiPermanentShape}).
  */
 public class ChoiceContinuationRegistry {
 
@@ -51,6 +57,7 @@ public class ChoiceContinuationRegistry {
     private final Supplier<InputCompletionService> inputCompletionService;
     private final Supplier<PermanentChoiceHandlerService> permanentChoiceHandlerService;
     private final Supplier<PermanentChoiceTriggerHandlerService> permanentChoiceTriggerHandlerService;
+    private final Supplier<VotingSupport> votingSupport;
 
     /**
      * The services are looked up when an answer is completed, not when the registry is made, so the registry, which the
@@ -59,10 +66,12 @@ public class ChoiceContinuationRegistry {
     public ChoiceContinuationRegistry(Supplier<InputCompletionService> inputCompletionService,
                                       Supplier<PermanentChoiceHandlerService> permanentChoiceHandlerService,
                                       Supplier<PermanentChoiceTriggerHandlerService>
-                                              permanentChoiceTriggerHandlerService) {
+                                              permanentChoiceTriggerHandlerService,
+                                      Supplier<VotingSupport> votingSupport) {
         this.inputCompletionService = Objects.requireNonNull(inputCompletionService);
         this.permanentChoiceHandlerService = Objects.requireNonNull(permanentChoiceHandlerService);
         this.permanentChoiceTriggerHandlerService = Objects.requireNonNull(permanentChoiceTriggerHandlerService);
+        this.votingSupport = Objects.requireNonNull(votingSupport);
     }
 
     /**
@@ -223,11 +232,29 @@ public class ChoiceContinuationRegistry {
     private <C, A> void complete(GameData gameData, Player player, PendingInteraction carrier,
                                  ChoiceContinuation<C, A> continuation, C context, A answer) {
         continuation.validate(gameData, player, context, answer);
+        if (context instanceof VoteChoiceContext && heldForAdditionalVote(gameData, player, carrier, answer)) {
+            return;
+        }
         gameData.interaction.clearAwaitingInput();
         if (carrier instanceof PendingInteraction.PermanentChoice) {
             gameData.interaction.clearPermanentChoiceContext();
         }
         applyAndEnd(gameData, player, carrier, continuation, context, answer);
+    }
+
+    /**
+     * Whether the vote {@code answer} was held because its voter may vote an additional time and is now asked whether
+     * to; the offer replaced the vote prompt.
+     */
+    private boolean heldForAdditionalVote(GameData gameData, Player player, PendingInteraction carrier,
+                                          Object answer) {
+        return switch (answer) {
+            case ListAnswer list -> votingSupport.get().offerAdditionalVote(gameData, player.getId(), carrier,
+                    list.key(), List.of());
+            case List<?> ids -> votingSupport.get().offerAdditionalVote(gameData, player.getId(), carrier, null,
+                    castIds(ids));
+            default -> false;
+        };
     }
 
     private <C, A> void applyAndEnd(GameData gameData, Player player, PendingInteraction carrier,

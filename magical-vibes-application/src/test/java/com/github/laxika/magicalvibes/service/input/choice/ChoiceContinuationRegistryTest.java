@@ -6,6 +6,7 @@ import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.service.effect.normalfx.VotingSupport;
 import com.github.laxika.magicalvibes.service.input.InputCompletionService;
 import com.github.laxika.magicalvibes.service.input.PermanentChoiceHandlerService;
 import com.github.laxika.magicalvibes.service.input.PermanentChoiceTriggerHandlerService;
@@ -37,6 +38,7 @@ class ChoiceContinuationRegistryTest {
     private InputCompletionService inputCompletionService;
     private PermanentChoiceHandlerService permanentChoiceHandlerService;
     private PermanentChoiceTriggerHandlerService permanentChoiceTriggerHandlerService;
+    private VotingSupport votingSupport;
     private ChoiceContinuationRegistry registry;
     private GameData gameData;
     private Player alice;
@@ -47,8 +49,9 @@ class ChoiceContinuationRegistryTest {
         inputCompletionService = mock(InputCompletionService.class);
         permanentChoiceHandlerService = mock(PermanentChoiceHandlerService.class);
         permanentChoiceTriggerHandlerService = mock(PermanentChoiceTriggerHandlerService.class);
+        votingSupport = mock(VotingSupport.class);
         registry = new ChoiceContinuationRegistry(() -> inputCompletionService, () -> permanentChoiceHandlerService,
-                () -> permanentChoiceTriggerHandlerService);
+                () -> permanentChoiceTriggerHandlerService, () -> votingSupport);
         alice = new Player(UUID.randomUUID(), "Alice");
         bob = new Player(UUID.randomUUID(), "Bob");
         gameData = new GameData(UUID.randomUUID(), "test-game", alice.getId(), "Alice");
@@ -374,6 +377,86 @@ class ChoiceContinuationRegistryTest {
             assertThat(continuation.answers).containsExactly(List.of());
             assertThat(gameData.interaction.activeInteraction()).isNull();
             verify(inputCompletionService).end(gameData, Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES);
+        }
+    }
+
+    @Nested
+    @DisplayName("Holding a vote for an additional vote")
+    class AdditionalVotes {
+
+        private VoteRecorder continuation;
+        private PendingInteraction.ColorChoice vote;
+
+        @BeforeEach
+        void beginVote() {
+            continuation = new VoteRecorder();
+            registry.register(continuation);
+            vote = listChoice(new ChoiceContext.VoteChoice(alice.getId(), List.of(bob.getId()), List.of(),
+                    List.of("Grace", "Condemnation"), false, "Council's Judgment"),
+                    List.of("Grace", "Condemnation"), List.of());
+            gameData.interaction.beginInteraction(vote);
+        }
+
+        @Test
+        @DisplayName("A vote whose voter is offered another vote is held: not applied, not cleared, not ended")
+        void heldVoteIsNotApplied() {
+            when(votingSupport.offerAdditionalVote(gameData, alice.getId(), vote, "Grace", List.of()))
+                    .thenReturn(true);
+
+            registry.completeList(gameData, alice, vote, "Grace");
+
+            assertThat(continuation.keys).isEmpty();
+            assertThat(gameData.interaction.activeInteraction()).isSameAs(vote);
+            verify(inputCompletionService, never()).end(any(), any());
+        }
+
+        @Test
+        @DisplayName("A vote whose voter may not vote again is applied and ended")
+        void voteWithoutOfferIsApplied() {
+            registry.completeList(gameData, alice, vote, "Condemnation");
+
+            verify(votingSupport).offerAdditionalVote(gameData, alice.getId(), vote, "Condemnation", List.of());
+            assertThat(continuation.keys).containsExactly("Condemnation");
+            assertThat(gameData.interaction.activeInteraction()).isNull();
+            verify(inputCompletionService).end(gameData, Epilogue.MAY_THEN_AUTO_PASS);
+        }
+
+        @Test
+        @DisplayName("A refused vote is never offered another vote")
+        void refusedVoteIsNotOffered() {
+            assertThatThrownBy(() -> registry.completeList(gameData, alice, vote, "Mercy"))
+                    .hasMessage("Invalid choice: Mercy");
+
+            verify(votingSupport, never()).offerAdditionalVote(any(), any(), any(), any(), any());
+        }
+
+        @Test
+        @DisplayName("An answer to a choice that is no vote is never offered another vote")
+        void nonVoteIsNotOffered() {
+            registry.register(new RecordingListContinuation(Epilogue.MAY_THEN_AUTO_PASS));
+            var choice = listChoice(shuffleOrExile(), List.of("SHUFFLE", "EXILE"), List.of());
+            gameData.interaction.beginInteraction(choice);
+
+            registry.completeList(gameData, alice, choice, "SHUFFLE");
+
+            verify(votingSupport, never()).offerAdditionalVote(any(), any(), any(), any(), any());
+        }
+    }
+
+    /** Records each vote it applies. */
+    private static final class VoteRecorder implements ListChoiceContinuation<ChoiceContext.VoteChoice> {
+
+        private final List<String> keys = new ArrayList<>();
+
+        @Override
+        public Set<Class<? extends ChoiceContext.VoteChoice>> contextTypes() {
+            return Set.of(ChoiceContext.VoteChoice.class);
+        }
+
+        @Override
+        public Epilogue apply(GameData gameData, Player player, ChoiceContext.VoteChoice context, ListAnswer answer) {
+            keys.add(answer.key());
+            return Epilogue.MAY_THEN_AUTO_PASS;
         }
     }
 
