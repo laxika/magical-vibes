@@ -814,7 +814,8 @@ class SpellCastingServiceTest {
         setHand(player1Id, List.of(host, spliced));
         addMana(player1Id, ManaColor.COLORLESS, 3);
 
-        svc.playCardWithSplice(gd, player1, 0, null, null, null, targetIds, List.of(1));
+        svc.playCard(gd, player1, svc.spliceCastRequest(gd, player1Id, 0, List.of(1), List.of())
+                .targetIds(targetIds).build());
 
         assertThat(gd.stack).hasSize(1);
         assertThat(gd.stack.getFirst().getTargetIds()).containsExactlyElementsOf(targetIds);
@@ -1571,7 +1572,8 @@ class SpellCastingServiceTest {
             setHand(player1Id, List.of(instant));
             addMana(player1Id, ManaColor.RED, 3);
 
-            svc.playCardWithOverload(gd, player1, 0, null);
+            svc.playCard(gd, player1, CastRequest.forCard(0).damageAssignments(Map.of()).forceAlternateCost(true)
+                    .overloaded(true).namedWay(true).build());
 
             assertThat(gd.stack).hasSize(1);
             assertThat(gd.stack.getLast().isOverloaded()).isTrue();

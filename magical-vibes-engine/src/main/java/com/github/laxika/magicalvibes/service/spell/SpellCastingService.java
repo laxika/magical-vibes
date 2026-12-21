@@ -2060,40 +2060,11 @@ public class SpellCastingService {
      * casting ({@link CastRequest#namedWay()}) is cast only that way, through neither of those routes.
      */
     public void playCard(GameData gameData, Player player, CastRequest request) {
-        if (request.namedWay()) {
-            playNamedHandCast(gameData, player, request);
-            return;
-        }
         int cardIndex = request.cardIndex();
         List<Card> hand = gameData.castingSourceCards(player.getId());
         Card attempted = hand != null && cardIndex >= 0 && cardIndex < hand.size()
                 ? hand.get(cardIndex) : null;
-        if (request.forceAlternateCost() && !request.adventure() && gameData.castSourceOf(player.getId()) == null
-                && castsAnotherFaceOrPlots(gameData, player.getId(), attempted)) {
-            if (hasAdventureToCast(gameData, player.getId(), attempted)) {
-                CastRequest asAdventure = request.toBuilder().forceAlternateCost(false).adventure(true).build();
-                playCard(gameData, player, asAdventure.isOpen(com.github.laxika.magicalvibes.model.CastStep.FACE)
-                        ? asAdventure.answering(com.github.laxika.magicalvibes.model.CastStep.FACE) : asAdventure);
-                return;
-            }
-            if (!request.openSteps().isEmpty()) {
-                throw new IllegalArgumentException("An Omen cast or a plot can't be begun step by step");
-            }
-            castOmenOrPlot(gameData, player, cardIndex, request.xValue(), request.targetId(), request.targetIds(),
-                    hand, attempted);
-            return;
-        }
-        Supplier<GameData.SpellCastReplay> cast = () -> announcedCast(gameData, player, request, attempted);
-        // An Adventure's targets are the Adventure's alone (CR 716.3a): the announced one's, a granted one included.
-        Card adventurerCard = adventurerCard(gameData, player.getId(), request, attempted);
-        Card castFace = adventurerCard != null && adventurerCard.getBackFaceCard() != null
-                ? adventurerCard.getBackFaceCard() : attempted;
-        if (beginOpponentChosenSpellTargetsIfNeeded(gameData, player, request.xValue(), request.targetId(),
-                request.targetIds(), castFace, cast)) {
-            return;
-        }
-        if (beginOpponentChosenTargetChoiceIfNeeded(gameData, player, request.xValue(), request.targetId(), castFace,
-                cast)) {
+        if (!request.namedWay() && beginsAnotherRoute(gameData, player, request, hand, attempted)) {
             return;
         }
         try {
@@ -2105,28 +2076,38 @@ public class SpellCastingService {
     }
 
     /**
-     * Casts a card and pays splice costs (CR 702.47): as an Arcane (or other splice-quality) spell
-     * is cast, cards with matching splice may be revealed from hand; their splice costs become part
-     * of the total cost and their SPELL effects are added to the spell. Spliced cards remain in hand.
+     * Takes {@code request} down the route of {@link #playCard(GameData, Player, CastRequest)} other than its plain
+     * cast, when it has one: a forced alternative cost naming none casts an adventurer card as its Adventure
+     * (CR 716.3) or an Omen card as its Omen, or plots it; a spell whose targets opponents choose stops for their
+     * choices first (CR 601.2c). Returns whether it took one; {@code false} leaves the plain cast to the caller.
      */
-    public void playCardWithSplice(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
-                                   Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
-                                   List<Integer> spliceHandCardIndices) {
-        playCardWithSplice(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds,
-                spliceHandCardIndices, List.of());
-    }
-
-    /**
-     * {@link #playCardWithSplice(GameData, Player, int, Integer, UUID, Map, List, List)} paying the splice costs of
-     * the revealed cards with {@code spliceCostPermanentIds}, in the order those costs take them, each named under
-     * the {@code SPLICE} part that does what its cost does ({@link CastCosts#splicePayments}).
-     */
-    public void playCardWithSplice(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
-                                   Map<UUID, Integer> damageAssignments, List<UUID> targetIds,
-                                   List<Integer> spliceHandCardIndices, List<UUID> spliceCostPermanentIds) {
-        playCard(gameData, player, spliceCastRequest(gameData, player.getId(), cardIndex, spliceHandCardIndices,
-                spliceCostPermanentIds).xValue(xValue).targetId(targetId).damageAssignments(damageAssignments)
-                .targetIds(targetIds).build());
+    private boolean beginsAnotherRoute(GameData gameData, Player player, CastRequest request, List<Card> hand,
+                                       Card attempted) {
+        int cardIndex = request.cardIndex();
+        if (request.forceAlternateCost() && !request.adventure() && gameData.castSourceOf(player.getId()) == null
+                && castsAnotherFaceOrPlots(gameData, player.getId(), attempted)) {
+            if (hasAdventureToCast(gameData, player.getId(), attempted)) {
+                CastRequest asAdventure = request.toBuilder().forceAlternateCost(false).adventure(true).build();
+                playCard(gameData, player, asAdventure.isOpen(com.github.laxika.magicalvibes.model.CastStep.FACE)
+                        ? asAdventure.answering(com.github.laxika.magicalvibes.model.CastStep.FACE) : asAdventure);
+                return true;
+            }
+            if (!request.openSteps().isEmpty()) {
+                throw new IllegalArgumentException("An Omen cast or a plot can't be begun step by step");
+            }
+            castOmenOrPlot(gameData, player, cardIndex, request.xValue(), request.targetId(), request.targetIds(),
+                    hand, attempted);
+            return true;
+        }
+        Supplier<GameData.SpellCastReplay> cast = () -> announcedCast(gameData, player, request, attempted);
+        // An Adventure's targets are the Adventure's alone (CR 716.3a): the announced one's, a granted one included.
+        Card adventurerCard = adventurerCard(gameData, player.getId(), request, attempted);
+        Card castFace = adventurerCard != null && adventurerCard.getBackFaceCard() != null
+                ? adventurerCard.getBackFaceCard() : attempted;
+        return beginOpponentChosenSpellTargetsIfNeeded(gameData, player, request.xValue(), request.targetId(),
+                request.targetIds(), castFace, cast)
+                || beginOpponentChosenTargetChoiceIfNeeded(gameData, player, request.xValue(), request.targetId(),
+                castFace, cast);
     }
 
     /**
@@ -2152,49 +2133,6 @@ public class SpellCastingService {
                     spliced, spliceCostPermanentIds).forEach(request::pay);
         }
         return request;
-    }
-
-    /**
-     * Casts a card for its evoke (or other pure-mana alternate) cost (CR 702.75). Unlike the
-     * sacrifice/tap-based alternate casts, evoke's alternate cost has no permanent components, so
-     * it cannot be inferred from a non-empty sacrifice list — this entry point forces the alternate
-     * cost explicitly. {@code targetId} carries any target the spell's ETB ability requires.
-     */
-    public void playCardWithEvoke(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
-                                  Map<UUID, Integer> damageAssignments, List<UUID> targetIds) {
-        playCard(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue).targetId(targetId)
-                .damageAssignments(damageAssignments).targetIds(targetIds).forceAlternateCost(true).namedWay(true)
-                .build());
-    }
-
-    /**
-     * Casts {@code request} through {@link #playCardInternal} alone, for a cast that names its own way of casting
-     * ({@link CastRequest#namedWay()}: splice, evoke, prowl, overload, conspire) and none of the forced-alternative or
-     * opponent-chosen-target routes of {@link #playCard(GameData, Player, CastRequest)}; a failed cast puts the card
-     * back where it was.
-     */
-    private void playNamedHandCast(GameData gameData, Player player, CastRequest request) {
-        int cardIndex = request.cardIndex();
-        List<Card> hand = gameData.castingSourceCards(player.getId());
-        Card attempted = hand != null && cardIndex >= 0 && cardIndex < hand.size() ? hand.get(cardIndex) : null;
-        try {
-            playCardInternal(gameData, player, request);
-        } catch (IllegalArgumentException | IllegalStateException e) {
-            restoreAttemptedCardAfterFailedCast(gameData, hand, attempted, cardIndex);
-            throw e;
-        }
-    }
-
-    /**
-     * Casts a card for an alternative cost whose components carry no cast-request payload — one the
-     * caster either pays in full or not at all, with nothing to choose (e.g. Spinning Darkness's
-     * "exile the top three black cards of your graveyard"). Like evoke and prowl, such a cost cannot
-     * be inferred from the request, so this entry point forces it explicitly.
-     */
-    public void playCardWithAlternateCost(GameData gameData, Player player, int cardIndex, Integer xValue,
-                                          UUID targetId, Map<UUID, Integer> damageAssignments, List<UUID> targetIds) {
-        playCard(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue).targetId(targetId)
-                .damageAssignments(damageAssignments).targetIds(targetIds).forceAlternateCost(true).build());
     }
 
     /**
@@ -2474,7 +2412,8 @@ public class SpellCastingService {
         if (hand == null || cardIndex < 0 || cardIndex >= hand.size() || hand.get(cardIndex).getMorphCost() == null) {
             throw new IllegalStateException("Card does not have morph");
         }
-        playCardWithAlternateCost(gameData, player, cardIndex, xValue, targetId, damageAssignments, targetIds);
+        playCard(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue).targetId(targetId)
+                .damageAssignments(damageAssignments).targetIds(targetIds).forceAlternateCost(true).build());
     }
 
     /**
@@ -2653,43 +2592,6 @@ public class SpellCastingService {
     /** Pays the already-validated life component of a morph face-up cost. */
     public void payMorphLifeCost(GameData gameData, Player player, Card card, LifeCastingCost cost) {
         lifeSupport.applyLifePayment(gameData, player.getId(), cost.amount(), card.getName());
-    }
-
-    /**
-     * Casts a card for its prowl cost (CR 702.75). Like evoke, prowl is a pure-mana alternate hand
-     * cost that must be forced explicitly. The prowl availability condition (dealt combat damage
-     * with the required creature type this turn) is validated inside {@code playCardInternal}.
-     */
-    public void playCardWithProwl(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
-                                  Map<UUID, Integer> damageAssignments, List<UUID> targetIds) {
-        playCard(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue).targetId(targetId)
-                .damageAssignments(damageAssignments).targetIds(targetIds).forceAlternateCost(true).namedWay(true)
-                .build());
-    }
-
-    /**
-     * Casts a card for its overload cost (CR 702.96a). Overload is an alternative cost with no
-     * permanent components, so like evoke and prowl it must be forced explicitly. Paying it also
-     * changes the spell's text — every "target" becomes "each" — which per CR 702.96b means the
-     * spell takes no targets at all, so no {@code targetId} is accepted here.
-     */
-    public void playCardWithOverload(GameData gameData, Player player, int cardIndex, Integer xValue) {
-        playCard(gameData, player, CastRequest.forCard(cardIndex).xValue(xValue).damageAssignments(Map.of())
-                .forceAlternateCost(true).overloaded(true).namedWay(true).build());
-    }
-
-    /**
-     * Casts a card and pays its conspire costs (CR 702.78a): as the spell is cast, two untapped creatures the caster
-     * controls that each share a color with the spell are tapped for each instance paid. {@code conspireCreatureIds}
-     * name them in pairs, one pair per instance in the order of the spell's {@code CONSPIRE} parts, any creatures past
-     * the last instance's pair named for that instance, for the cast to refuse. Each instance paid queues a "when you
-     * do, copy it and you may choose a new target for the copy" trigger. Unlike evoke/prowl, conspire is an
-     * <em>additional</em> cost — the spell's normal mana cost is still paid.
-     */
-    public void playCardWithConspire(GameData gameData, Player player, int cardIndex, Integer xValue, UUID targetId,
-                                     Map<UUID, Integer> damageAssignments, List<UUID> targetIds, List<UUID> conspireCreatureIds) {
-        playCard(gameData, player, conspireCastRequest(gameData, player.getId(), cardIndex, conspireCreatureIds)
-                .xValue(xValue).targetId(targetId).damageAssignments(damageAssignments).targetIds(targetIds).build());
     }
 
     /**
