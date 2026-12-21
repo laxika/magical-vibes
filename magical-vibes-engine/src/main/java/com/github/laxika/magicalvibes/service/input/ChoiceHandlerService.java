@@ -41,9 +41,6 @@ import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.TextChangeEffect;
 import com.github.laxika.magicalvibes.model.effect.ChooseSubtypeForSourceEffect;
 import com.github.laxika.magicalvibes.model.effect.ShuffleLibraryEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseModeOnEnterEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseIndependentModesOnEnterEffect;
-import com.github.laxika.magicalvibes.model.effect.ChooseOneEffect;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.GrantKeywordEffect;
 import com.github.laxika.magicalvibes.model.effect.JinnieFayTokenReplacementEffect;
@@ -54,7 +51,6 @@ import com.github.laxika.magicalvibes.model.effect.SubtypeChoiceOnEnterEffect;
 import com.github.laxika.magicalvibes.model.filter.PermanentAllOfPredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSubtypePredicate;
 import com.github.laxika.magicalvibes.model.filter.PermanentHasSupertypePredicate;
-import com.github.laxika.magicalvibes.model.filter.TargetFilter;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
@@ -66,7 +62,6 @@ import com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryServic
 import com.github.laxika.magicalvibes.service.battlefield.ExileAndReturnTransformedService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
 import com.github.laxika.magicalvibes.service.battlefield.LegendRuleService;
-import com.github.laxika.magicalvibes.service.effect.EffectResolutionService;
 import com.github.laxika.magicalvibes.service.effect.TextChangeTransformer;
 import com.github.laxika.magicalvibes.service.effect.normalfx.BecomeColorsEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
@@ -77,7 +72,6 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.ToymakersTrapEffec
 import com.github.laxika.magicalvibes.service.effect.turnup.TurnFaceUpCopyService;
 import com.github.laxika.magicalvibes.service.library.LibraryShuffleHelper;
 import com.github.laxika.magicalvibes.service.replacement.ReplacementOrderService;
-import com.github.laxika.magicalvibes.service.trigger.TriggerTargetCollector;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.turn.TurnProgressionService;
 import java.util.ArrayList;
@@ -114,8 +108,6 @@ public class ChoiceHandlerService {
     @Autowired @Lazy
     private PermanentChoiceHandlerService permanentChoiceHandlerService;
     @Autowired @Lazy
-    private com.github.laxika.magicalvibes.service.trigger.StackedModalTriggerService stackedModalTriggerService;
-    @Autowired @Lazy
     private com.github.laxika.magicalvibes.service.trigger.StackedDividedDamageTriggerService stackedDividedDamageTriggerService;
 
     private final LibraryRevealSupport libraryRevealSupport;
@@ -136,10 +128,7 @@ public class ChoiceHandlerService {
     private final TurnProgressionService turnProgressionService;
     private final com.github.laxika.magicalvibes.service.state.StateBasedActionService stateBasedActionService;
     private final LegendRuleService legendRuleService;
-    private final EffectResolutionService effectResolutionService;
     private final com.github.laxika.magicalvibes.service.graveyard.GraveyardService graveyardService;
-    private final com.github.laxika.magicalvibes.service.battlefield.ETBTokenTargetService etbTokenTargetService;
-    private final com.github.laxika.magicalvibes.service.TriggeredAbilityQueueService triggeredAbilityQueueService;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.VotingSupport votingSupport;
     private final org.springframework.beans.factory.ObjectProvider<MultiPermanentChoiceHandlerService>
             multiPermanentChoiceHandlerServiceProvider;
@@ -151,7 +140,6 @@ public class ChoiceHandlerService {
     private final ToymakersTrapEffectHandler toymakersTrapEffectHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.PhaseOutChosenTypeSupport phaseOutChosenTypeSupport;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.RedistributePlayerLifeTotalsSupport redistributePlayerLifeTotalsSupport;
-    private final TriggerTargetCollector triggerTargetCollector;
     private final TurnFaceUpCopyService turnFaceUpCopyService;
     private final MulliganService mulliganService;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.UnlockControlledRoomDoorEffectHandler
@@ -251,11 +239,6 @@ public class ChoiceHandlerService {
             ventureHandlerProvider.getObject().completeChoice(gameData, choice, colorName);
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
             return;
-        }
-
-        if (colorChoice.context() instanceof ChoiceContext.TriggeredModalChoice
-                && !colorChoice.keys().contains(colorName)) {
-            throw new IllegalArgumentException("Invalid mode: " + colorName);
         }
 
         if (colorChoice.context() instanceof ChoiceContext.UnlockRoomDoorChoice ctx) {
@@ -494,10 +477,6 @@ public class ChoiceHandlerService {
             abilityActivationService.handleCounterCostKindChosen(gameData, player, ctx, colorName);
             return;
         }
-        if (colorChoice.context() instanceof ChoiceContext.TriggeredModalChoice ctx) {
-            handleTriggeredModalChoice(gameData, player, colorName, ctx);
-            return;
-        }
         if (colorChoice.context() instanceof ChoiceContext.VoteChoice ctx) {
             if (!ctx.options().contains(colorName)) {
                 throw new IllegalArgumentException("Invalid vote for " + ctx.sourceName() + ": " + colorName);
@@ -551,14 +530,6 @@ public class ChoiceHandlerService {
             if (!gameData.interaction.isAwaitingInput()) {
                 inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             }
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.ChooseModeChoice ctx) {
-            handleChooseModeChoice(gameData, player, colorName, ctx);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.StackedModalTriggerModeChoice ctx) {
-            stackedModalTriggerService.handleModeChosen(gameData, player, colorName, ctx);
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.RedistributePlayerLifeTotalsChoice ctx) {
@@ -940,99 +911,6 @@ public class ChoiceHandlerService {
         }
     }
 
-    private void handleTriggeredModalChoice(GameData gameData, Player player, String chosenLabel,
-            ChoiceContext.TriggeredModalChoice ctx) {
-        if (ChooseOneEffect.NO_MODE_LABEL.equals(chosenLabel)) {
-            if (!ctx.effect().optional() || !ctx.chosenModes().isEmpty()) {
-                throw new IllegalArgumentException("Invalid mode: " + chosenLabel);
-            }
-            gameData.interaction.clearAwaitingInput();
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-        List<ChooseOneEffect.ChooseOneOption> chosenModes = new ArrayList<>(ctx.chosenModes());
-        if (ChooseOneEffect.FINISH_MODE_SELECTION.equals(chosenLabel)) {
-            if (!ctx.effect().variableModeCount()
-                    || chosenModes.size() < ctx.effect().choicesRequired()) {
-                throw new IllegalArgumentException("Invalid mode: " + chosenLabel);
-            }
-        } else {
-            ChooseOneEffect.ChooseOneOption chosen = ctx.effect().options().stream()
-                    .filter(o -> o.label().equals(chosenLabel))
-                    .findFirst()
-                    .orElseThrow(() -> new IllegalArgumentException("Invalid mode: " + chosenLabel));
-            if (!triggerTargetCollector.hasLegalModeTargets(
-                    gameData, chosen, ctx.controllerId(), ctx.sourceCard())) {
-                throw new IllegalArgumentException("Mode has no legal target: " + chosenLabel);
-            }
-            if (!ctx.effect().modesMayRepeat() && chosenModes.contains(chosen)) {
-                throw new IllegalArgumentException("Mode already chosen: " + chosenLabel);
-            }
-            if (ctx.consumeModes()) {
-                Permanent source = gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId());
-                if (source != null && source.getChosenModeLabels().contains(chosenLabel)) {
-                    throw new IllegalArgumentException("Mode already chosen: " + chosenLabel);
-                }
-            }
-            chosenModes.add(chosen);
-        }
-        // Only a legal mode is cleared; an illegal one leaves the same choice awaited (CR 603.3c, 700.2d).
-        gameData.interaction.clearAwaitingInput();
-        boolean selectionComplete = ChooseOneEffect.FINISH_MODE_SELECTION.equals(chosenLabel)
-                || chosenModes.size() >= ctx.effect().choicesMax();
-        if (!selectionComplete) {
-            playerInputService.beginTriggeredModalChoice(gameData, ctx.controllerId(), ctx.sourceCard(),
-                    ctx.effect(), ctx.sourcePermanentId(), ctx.modesResetEachTurn(), ctx.consumeModes(),
-                    chosenModes, ctx.triggeringCardId(), ctx.attackedTargetId(), ctx.triggeringPermanentId(),
-                    ctx.rememberLastChosenMode(), ctx.triggerRecord());
-            return;
-        }
-        if (ctx.consumeModes() || ctx.modesResetEachTurn()) {
-            Permanent source = gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId());
-            if (source != null) {
-                if (ctx.consumeModes()) {
-                    chosenModes.forEach(mode -> source.getChosenModeLabels().add(mode.label()));
-                } else {
-                    chosenModes.forEach(mode -> source.getChosenModeLabelsThisTurn().add(mode.label()));
-                }
-            }
-        }
-        if (ctx.rememberLastChosenMode()) {
-            Permanent source = gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId());
-            if (source != null && chosenModes.size() == 1) {
-                source.setChosenMode(chosenModes.getFirst().label());
-            }
-        }
-        gameLogService.append(gameData, GameLog.textCardText(
-                player.getUsername() + " chooses "
-                        + chosenModes.stream().map(ChooseOneEffect.ChooseOneOption::label).toList()
-                        + " for ", ctx.sourceCard(), "."));
-        // CR 608.2c: the chosen modes are followed in the order written on the card, not the order picked.
-        List<ChooseOneEffect.ChooseOneOption> modesInPrintedOrder = new ArrayList<>(chosenModes);
-        modesInPrintedOrder.sort(java.util.Comparator.comparingInt(mode -> ctx.effect().options().indexOf(mode)));
-        triggeredAbilityQueueService.queueChosenTriggeredModalTrigger(gameData, ctx.sourceCard(), ctx.controllerId(),
-                ctx.sourcePermanentId(), modesInPrintedOrder, ctx.attackedTargetId(), ctx.triggerRecord());
-
-        if (gameData.hasPendingInteraction(PermanentChoiceContext.ETBTokenMultiTargetTrigger.class)) {
-            etbTokenTargetService.processNextETBTokenMultiTargetTrigger(gameData);
-        } else if (gameData.hasPendingInteraction(PermanentChoiceContext.EntersTriggerTarget.class)) {
-            triggeredAbilityQueueService.processNextEntersTriggerTarget(gameData);
-        } else if (gameData.hasPendingInteraction(PermanentChoiceContext.AttackTriggerTarget.class)) {
-            // The chosen mode's target of an ability about an attack or a damaged player, chosen before the next
-            // ability's mode (CR 603.3c, 603.3d).
-            triggeredAbilityQueueService.processNextAttackTriggerTarget(gameData);
-        } else if (gameData.hasPendingInteraction(PermanentChoiceContext.SpellGraveyardTargetTrigger.class)) {
-            triggeredAbilityQueueService.processNextSpellGraveyardTargetTrigger(gameData);
-        } else if (gameData.hasPendingInteraction(PermanentChoiceContext.ETBSpellTargetTrigger.class)) {
-            etbTokenTargetService.processNextETBSpellTargetTrigger(gameData);
-        } else if (gameData.hasPendingInteraction(PermanentChoiceContext.TriggeredModalTrigger.class)) {
-            triggeredAbilityQueueService.processNextTriggeredModalTrigger(gameData);
-        }
-        if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-        }
-    }
-
     /**
      * Null Chamber: the controller names a card, then their opponent names one, and only then does
      * the enchantment enter carrying both names (CR 614.1c). If the opponent has left the game there
@@ -1221,316 +1099,6 @@ public class ChoiceHandlerService {
                     landwalkName, target.getCard().getName());
         }
 
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    /**
-     * A modal ("choose one") triggered ability's mode pick, made as the ability resolves. The chosen
-     * mode's effects are spliced into the ability's paused resolution (right where the
-     * {@link ChooseOneEffect} sat) and resolved in order via the shared pause/resume machinery — so
-     * gain-life / lose-life resolve immediately and a surveil mode still queues its "may" prompt.
-     * Used by non-targeting modal upkeep triggers such as Etherwrought Page.
-     */
-    private void handleChooseModeChoice(GameData gameData, Player player, String chosenLabel,
-            ChoiceContext.ChooseModeChoice ctx) {
-        if (ctx.asEnters()) {
-            handleAsEntersModeChoice(gameData, player, chosenLabel, ctx);
-            return;
-        }
-        if (ctx.effect().choicesRequired() > 1 || ctx.effect().variableModeCount()) {
-            handleMultipleChooseModeChoice(gameData, player, chosenLabel, ctx);
-            return;
-        }
-
-        ChooseOneEffect.ChooseOneOption chosen = ctx.effect().options().stream()
-                .filter(o -> o.label().equals(chosenLabel))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Invalid mode: " + chosenLabel));
-
-        gameData.interaction.clearAwaitingInput();
-
-        // Splice the chosen mode's effects into the paused resolution at the ChooseOneEffect's slot
-        // so they resolve in card-text order through the same effect loop.
-        if (gameData.pendingEffectResolutionEntry != null) {
-            gameData.pendingEffectResolutionEntry.insertEffectsToResolve(
-                    gameData.pendingEffectResolutionIndex, chosen.effects());
-        }
-
-        if (!ctx.secret()) {
-            // The mode as its own text, never the string the chooser was shown: a face-down permanent it names is
-            // named only to who may look at it (CR 708.6).
-            gameLogService.append(gameData, GameLog.builder()
-                    .text(player.getUsername() + " chooses \"").text(ctx.shownLabel(chosenLabel)).text("\" for ")
-                    .card(ctx.sourceCard()).text(".").build());
-        }
-        log.info("Game {} - {} chooses mode \"{}\" for {}", gameData.id, player.getUsername(),
-                ctx.shownLabel(chosenLabel).renderPublic(), ctx.sourceCard().getName());
-
-        if (beginResolvingModalTargetChoice(gameData, ctx, chosen)) {
-            return;
-        }
-
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    private boolean beginResolvingModalTargetChoice(GameData gameData, ChoiceContext.ChooseModeChoice ctx,
-                                                    ChooseOneEffect.ChooseOneOption chosen) {
-        return beginResolvingModalTargetChoice(gameData, ctx, chosen.effects(), chosen.targetFilter());
-    }
-
-    private boolean beginResolvingModalTargetChoice(GameData gameData, ChoiceContext.ChooseModeChoice ctx,
-                                                    List<CardEffect> effects, TargetFilter targetFilter) {
-        StackEntry pendingEntry = gameData.pendingEffectResolutionEntry;
-        // Shared-target modes reuse the target chosen when the spell or ability was put on
-        // the stack. Choosing zero targets for an optional group remains final.
-        boolean sharedTargetMode = java.util.stream.Stream.concat(
-                        java.util.stream.Stream.concat(ctx.sourceCard().getCastingCostsAndSpellEffects().stream(),
-                                ctx.sourceCard().getStaticEffects().stream()),
-                        ctx.sourceCard().getTriggeredEffects().stream())
-                .anyMatch(effect -> effect instanceof com.github.laxika.magicalvibes.model.effect.ChooseOneForTargetPermanentEffect modal
-                        && modal.options().equals(ctx.effect().options()));
-        if (sharedTargetMode) {
-            return false;
-        }
-        // A modal's "that player" effects reuse the player the entry already carries (a combat damage trigger's
-        // damaged player); choosing a mode with no permanent target and no player target the card declares does not
-        // choose a different player.
-        if (pendingEntry != null && pendingEntry.getTargetId() != null
-                && gameData.playerIds.contains(pendingEntry.getTargetId())
-                && effects.stream().noneMatch(effect -> effect.targetSpec().admits(
-                        com.github.laxika.magicalvibes.model.effect.TargetPredicate.Kind.PERMANENT)
-                        || ctx.sourceCard().hasEffectTargetIndex(effect))) {
-            return false;
-        }
-        boolean combatContextPlayerTarget = pendingEntry != null
-                && pendingEntry.isNonTargeting()
-                && pendingEntry.getTargetId() != null
-                && gameData.playerIds.contains(pendingEntry.getTargetId())
-                && effects.stream().anyMatch(effect ->
-                        effect.targetSpec().admits(com.github.laxika.magicalvibes.model.effect.TargetPredicate.Kind.PERMANENT))
-                && effects.stream().noneMatch(effect ->
-                        effect.targetSpec().admits(com.github.laxika.magicalvibes.model.effect.TargetPredicate.Kind.PLAYER));
-        boolean nonTargetingCombatEntry = pendingEntry != null && pendingEntry.isNonTargeting()
-                && pendingEntry.getTargetId() != null
-                && gameData.playerIds.contains(pendingEntry.getTargetId());
-        if (pendingEntry == null
-                || (pendingEntry.getTargetId() != null && !nonTargetingCombatEntry)
-                || !pendingEntry.getTargetIds().isEmpty()
-                || targetsAnnouncedOnActivation(pendingEntry, ctx)) {
-            return false;
-        }
-
-        boolean needsTarget = effects.stream().anyMatch(effect ->
-                effect.targetSpec().admits(com.github.laxika.magicalvibes.model.effect.TargetPredicate.Kind.PLAYER)
-                        || effect.targetSpec().admits(com.github.laxika.magicalvibes.model.effect.TargetPredicate.Kind.PERMANENT));
-        if (!needsTarget) {
-            return false;
-        }
-
-        Permanent source = ctx.sourcePermanentId() == null
-                ? null
-                : gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId());
-        UUID defendingPlayerId = combatContextPlayerTarget ? pendingEntry.getTargetId() : null;
-        TriggerTargetCollector.Result result = triggerTargetCollector.collect(
-                gameData, effects, targetFilter, ctx.controllerId(), ctx.sourceCard(),
-                TriggerTargetCollector.Options.ATTACK, source, defendingPlayerId);
-        if (result.validTargets().isEmpty()) {
-            return false;
-        }
-
-        List<UUID> validPlayers = result.validTargets().stream()
-                .filter(gameData.playerIds::contains)
-                .toList();
-        List<UUID> validPermanents = result.validTargets().stream()
-                .filter(id -> !gameData.playerIds.contains(id))
-                .toList();
-        String targetDescription = result.canTargetPlayers() && result.canTargetPermanents()
-                ? "any target"
-                : result.canTargetPlayers() ? "target player" : "target permanent";
-
-        gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.ResolvingModalTarget(ctx.sourceCard(), ctx.controllerId()));
-        playerInputService.beginAnyTargetChoice(gameData, ctx.controllerId(), validPermanents, validPlayers,
-                ctx.sourceCard().getName() + "'s ability - Choose " + targetDescription + ".");
-        return true;
-    }
-
-    /**
-     * Whether {@code entry} is an activated ability whose targets were announced as it was activated (CR 602.2b applies
-     * CR 601.2c): the ability holding {@code ctx}'s modal effect declares targets of its own. Choosing its mode as it
-     * resolves never asks for a target then, so an "up to one target" ability activated with no target resolves with
-     * none.
-     */
-    private static boolean targetsAnnouncedOnActivation(StackEntry entry, ChoiceContext.ChooseModeChoice ctx) {
-        return entry.getEntryType() == StackEntryType.ACTIVATED_ABILITY
-                && ctx.sourceCard().getActivatedAbilities().stream()
-                .anyMatch(ability -> ability.getEffects().contains(ctx.effect())
-                        && (ability.getTargetFilter() != null || !ability.getMultiTargetFilters().isEmpty()
-                        || ability.getMaxTargets() > 0));
-    }
-
-    private void handleMultipleChooseModeChoice(GameData gameData, Player player, String chosenLabel,
-            ChoiceContext.ChooseModeChoice ctx) {
-        List<String> chosenLabels = new ArrayList<>(ctx.chosenLabels());
-        if (ChooseOneEffect.FINISH_MODE_SELECTION.equals(chosenLabel)) {
-            if (!ctx.effect().variableModeCount()
-                    || chosenLabels.size() < ctx.effect().choicesRequired()) {
-                throw new IllegalArgumentException("Invalid mode: " + chosenLabel);
-            }
-        } else {
-            ChooseOneEffect.ChooseOneOption chosen = ctx.effect().options().stream()
-                    .filter(o -> o.label().equals(chosenLabel))
-                    .findFirst()
-                    .orElseThrow(() -> new IllegalArgumentException("Invalid mode: " + chosenLabel));
-            if (ctx.chosenLabels().contains(chosenLabel)) {
-                throw new IllegalArgumentException("Mode already chosen: " + chosenLabel);
-            }
-            chosenLabels.add(chosen.label());
-        }
-        if (chosenLabels.size() < ctx.effect().choicesRequired()) {
-            gameData.interaction.clearAwaitingInput();
-            playerInputService.beginChooseModeChoice(gameData, ctx.controllerId(), ctx.sourceCard(), ctx.effect(),
-                    ctx.sourcePermanentId(), chosenLabels);
-            return;
-        }
-        if (ctx.effect().variableModeCount() && chosenLabels.size() < ctx.effect().choicesMax()
-                && !ChooseOneEffect.FINISH_MODE_SELECTION.equals(chosenLabel)) {
-            gameData.interaction.clearAwaitingInput();
-            playerInputService.beginChooseModeChoice(gameData, ctx.controllerId(), ctx.sourceCard(), ctx.effect(),
-                    ctx.sourcePermanentId(), chosenLabels);
-            return;
-        }
-
-        gameData.interaction.clearAwaitingInput();
-        List<CardEffect> selectedEffects = ctx.effect().options().stream()
-                .filter(option -> chosenLabels.contains(option.label()))
-                .flatMap(option -> option.effects().stream())
-                .toList();
-        if (gameData.pendingEffectResolutionEntry != null) {
-            gameData.pendingEffectResolutionEntry.insertEffectsToResolve(
-                    gameData.pendingEffectResolutionIndex, selectedEffects);
-        }
-
-        gameLogService.append(gameData, GameLog.textCardText(
-                player.getUsername() + " chooses " + chosenLabels + " for ", ctx.sourceCard(), "."));
-        log.info("Game {} - {} chooses modes {} for {}", gameData.id, player.getUsername(), chosenLabels,
-                ctx.sourceCard().getName());
-
-        boolean hasTargets = selectedEffects.stream().anyMatch(effect ->
-                effect.targetSpec().admits(com.github.laxika.magicalvibes.model.effect.TargetPredicate.Kind.PLAYER)
-                        || effect.targetSpec().admits(com.github.laxika.magicalvibes.model.effect.TargetPredicate.Kind.PERMANENT));
-        if (hasTargets && ctx.sourceCard().getTargetGroups().isEmpty()) {
-            TargetFilter targetFilter = ctx.effect().options().stream()
-                    .filter(option -> chosenLabels.contains(option.label()))
-                    .map(ChooseOneEffect.ChooseOneOption::targetFilter)
-                    .filter(java.util.Objects::nonNull)
-                    .findFirst().orElse(null);
-            if (beginResolvingModalTargetChoice(gameData, ctx, selectedEffects, targetFilter)) {
-                return;
-            }
-        }
-        if (hasTargets && !ctx.sourceCard().getTargetGroups().isEmpty()) {
-            gameData.queueInteraction(new PermanentChoiceContext.ETBTokenMultiTargetTrigger(
-                    ctx.sourceCard(), ctx.controllerId(), selectedEffects, ctx.sourcePermanentId(),
-                    List.of(), 0, 0, List.of(), 0, true));
-            etbTokenTargetService.processNextETBTokenMultiTargetTrigger(gameData);
-            if (gameData.interaction.isAwaitingInput()) {
-                return;
-            }
-            if (gameData.pendingEffectResolutionEntry != null) {
-                effectResolutionService.resolveEffectsFrom(
-                        gameData, gameData.pendingEffectResolutionEntry, gameData.pendingEffectResolutionIndex);
-            }
-            if (!gameData.interaction.isAwaitingInput()) {
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-            }
-            return;
-        }
-
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    private void handleAsEntersModeChoice(GameData gameData, Player player, String chosenLabel,
-            ChoiceContext.ChooseModeChoice ctx) {
-        ChooseOneEffect.ChooseOneOption chosen = ctx.effect().options().stream()
-                .filter(o -> o.label().equals(chosenLabel))
-                .findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("Invalid mode: " + chosenLabel));
-        if (ctx.chosenLabels().contains(chosen.label())) {
-            throw new IllegalArgumentException("Mode already chosen: " + chosen.label());
-        }
-
-        gameData.interaction.clearAwaitingInput();
-
-        ChooseModeOnEnterEffect modeChoice = ctx.sourceCard().getStaticEffects().stream()
-                .filter(ChooseModeOnEnterEffect.class::isInstance)
-                .map(ChooseModeOnEnterEffect.class::cast)
-                .findFirst()
-                .orElse(null);
-        ChooseIndependentModesOnEnterEffect independentModeChoice = ctx.sourceCard()
-                .getStaticEffects().stream()
-                .filter(ChooseIndependentModesOnEnterEffect.class::isInstance)
-                .map(ChooseIndependentModesOnEnterEffect.class::cast)
-                .findFirst()
-                .orElse(null);
-        if (independentModeChoice != null) {
-            handleIndependentAsEntersModeChoice(gameData, player, chosen, ctx, independentModeChoice);
-            return;
-        }
-        if (modeChoice != null && modeChoice.eachPlayer()) {
-            handleEachPlayerAsEntersModeChoice(gameData, player, chosen, ctx, modeChoice);
-            return;
-        }
-
-        Permanent source = gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId());
-        if (source != null) {
-            List<String> chosenLabels = new ArrayList<>(ctx.chosenLabels());
-            chosenLabels.add(chosen.label());
-            gameLogService.append(gameData, GameLog.textCardText(
-                    player.getUsername() + " chooses \"" + chosen.label() + "\" for ", ctx.sourceCard(), "."));
-            log.info("Game {} - {} chooses as-enters mode \"{}\" for {}", gameData.id,
-                    player.getUsername(), chosen.label(), ctx.sourceCard().getName());
-            if (chosenLabels.size() < ctx.effect().choicesRequired()) {
-                playerInputService.beginChooseModeOnEnterChoice(gameData, player.getId(), ctx.sourceCard(),
-                        source.getId(), modeChoice.modes(), ctx.effect().choicesRequired(), chosenLabels);
-                return;
-            }
-            source.addAsEntersModes(chosenLabels);
-            battlefieldEntryService.processCreatureETBEffects(
-                    gameData, player.getId(), source.getCard(), null, false);
-        }
-
-        stateBasedActionService.performStateBasedActions(gameData);
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    private void handleEachPlayerAsEntersModeChoice(GameData gameData, Player player,
-            ChooseOneEffect.ChooseOneOption chosen, ChoiceContext.ChooseModeChoice ctx,
-            ChooseModeOnEnterEffect modeChoice) {
-        Permanent source = gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId());
-        if (source == null) {
-            stateBasedActionService.performStateBasedActions(gameData);
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-
-        source.setChosenModeOfPlayer(player.getId(), chosen.label());
-        gameLogService.append(gameData, GameLog.textCardText(
-                player.getUsername() + " chooses \"" + chosen.label() + "\" for ", ctx.sourceCard(), "."));
-        log.info("Game {} - {} chooses as-enters mode \"{}\" for {}", gameData.id,
-                player.getUsername(), chosen.label(), ctx.sourceCard().getName());
-
-        if (playerInputService.beginChooseModeOnEnterChoiceForEachPlayer(
-                gameData, ctx.sourceCard(), source.getId(), modeChoice.modes())) {
-            return;
-        }
-
-        UUID sourceControllerId = gameData.findControllerOf(source);
-        if (sourceControllerId != null) {
-            battlefieldEntryService.processCreatureETBEffects(
-                    gameData, sourceControllerId, source.getCard(), null, false);
-        }
-        stateBasedActionService.performStateBasedActions(gameData);
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 
@@ -1928,36 +1496,6 @@ public class ChoiceHandlerService {
             return;
         }
 
-        inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-    }
-
-    private void handleIndependentAsEntersModeChoice(GameData gameData, Player player,
-            ChooseOneEffect.ChooseOneOption chosen, ChoiceContext.ChooseModeChoice ctx,
-            ChooseIndependentModesOnEnterEffect modeChoice) {
-        Permanent source = gameQueryService.findPermanentById(gameData, ctx.sourcePermanentId());
-        if (source == null) {
-            stateBasedActionService.performStateBasedActions(gameData);
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-
-        List<String> chosenLabels = new ArrayList<>(ctx.chosenLabels());
-        chosenLabels.add(chosen.label());
-        source.addAsEntersModes(List.of(chosen.label()));
-        gameLogService.append(gameData, GameLog.textCardText(
-                player.getUsername() + " chooses \"" + chosen.label() + "\" for ", ctx.sourceCard(), "."));
-        log.info("Game {} - {} chooses as-enters mode \"{}\" for {}", gameData.id,
-                player.getUsername(), chosen.label(), ctx.sourceCard().getName());
-
-        if (chosenLabels.size() < modeChoice.modeGroups().size()) {
-            playerInputService.beginChooseIndependentModesOnEnterChoice(gameData, player.getId(),
-                    ctx.sourceCard(), source.getId(), modeChoice.modeGroups(), chosenLabels.size());
-            return;
-        }
-        battlefieldEntryService.processCreatureETBEffects(
-                gameData, player.getId(), source.getCard(), null, false);
-
-        stateBasedActionService.performStateBasedActions(gameData);
         inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
     }
 

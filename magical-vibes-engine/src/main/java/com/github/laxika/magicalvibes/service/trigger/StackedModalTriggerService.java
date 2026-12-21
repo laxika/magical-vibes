@@ -153,23 +153,27 @@ public class StackedModalTriggerService {
         return false;
     }
 
-    /** Applies the announced mode and, if it targets, begins that mode's target choice. */
-    public void handleModeChosen(GameData gameData, Player player, String label,
-                                 ChoiceContext.StackedModalTriggerModeChoice ctx) {
+    /**
+     * Applies the announced mode, whose choice is already answered and cleared, and, if it targets, begins that mode's
+     * target choice.
+     *
+     * @param label one of the offered labels of {@code ctx}'s modal, which lists only the modes that can be chosen
+     * @return {@code true} when a target choice was begun; {@code false} when the answer is done and ends as the
+     *         default does
+     */
+    public boolean applyModeChosen(GameData gameData, Player player, String label,
+                                   ChoiceContext.StackedModalTriggerModeChoice ctx) {
         ChooseOneEffect.ChooseOneOption mode = ctx.effect().options().stream()
                 .filter(option -> option.label().equals(label))
                 .findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("Invalid mode: " + label));
-        gameData.interaction.clearAwaitingInput();
 
         StackEntry entry = findEntry(gameData, ctx.stackEntryId());
         if (entry == null) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
+            return false;
         }
         if (opponentChosenModal(entry) != null) {
-            handleOpponentModeChosen(gameData, player, entry, mode, ctx);
-            return;
+            return applyOpponentModeChosen(gameData, player, entry, mode, ctx);
         }
         recordChosenMode(gameData, entry, announcedModal(entry), mode);
         List<UUID> validTargets = modeTargets(gameData, entry, mode);
@@ -187,8 +191,7 @@ public class StackedModalTriggerService {
                 gameData.id, player.getUsername(), mode.label(), ctx.sourceCard().getName());
 
         if (validTargets == null || validTargets.isEmpty()) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
+            return false;
         }
         List<UUID> validPlayers = validTargets.stream().filter(gameData.playerIds::contains).toList();
         List<UUID> validPermanents = validTargets.stream()
@@ -203,6 +206,7 @@ public class StackedModalTriggerService {
             playerInputService.beginAnyTargetChoice(gameData, ctx.chooserId(), validPermanents, validPlayers,
                     prompt);
         }
+        return true;
     }
 
     /** Records the target chosen for the announced mode on its stack entry. */
@@ -315,11 +319,12 @@ public class StackedModalTriggerService {
 
     /**
      * Applies the mode the opponent chose: the spell now resolves that mode's effects, and when the mode targets, the
-     * spell's controller chooses its targets now, as the casting completes (CR 601.2c).
+     * spell's controller chooses its targets now, as the casting completes (CR 601.2c). Returns whether that target
+     * choice was begun.
      */
-    private void handleOpponentModeChosen(GameData gameData, Player player, StackEntry entry,
-                                          ChooseOneEffect.ChooseOneOption mode,
-                                          ChoiceContext.StackedModalTriggerModeChoice ctx) {
+    private boolean applyOpponentModeChosen(GameData gameData, Player player, StackEntry entry,
+                                            ChooseOneEffect.ChooseOneOption mode,
+                                            ChoiceContext.StackedModalTriggerModeChoice ctx) {
         List<UUID> candidates = opponentModeTargets(gameData, entry, mode);
         entry.replaceEffectsToResolve(mode.effects());
         gameLogService.append(gameData, GameLog.textCardText(
@@ -327,8 +332,7 @@ public class StackedModalTriggerService {
         log.info("Game {} - {} chooses mode \"{}\" for {}", gameData.id, player.getUsername(), mode.label(),
                 ctx.sourceCard().getName());
         if (candidates == null || candidates.isEmpty()) {
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
+            return false;
         }
         int maxCount = Math.min(mode.maxTargets(), candidates.size());
         playerInputService.beginMultiPermanentChoice(gameData, entry.getControllerId(), candidates, maxCount,
@@ -336,6 +340,7 @@ public class StackedModalTriggerService {
                         entry.getTargetableId(), entry.getModeChooserId(), mode.targetFilter()),
                 "Choose " + (mode.minTargets() == 0 ? "up to " : "") + maxCount + " target"
                         + (maxCount == 1 ? "" : "s") + " for " + ctx.sourceCard().getName() + ".");
+        return true;
     }
 
     /**

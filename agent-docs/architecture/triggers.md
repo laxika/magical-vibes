@@ -604,7 +604,7 @@ The door also stamps `TriggeredAbility.targetFilter()`, read by the target choic
   (CR 700.2b). A mode the stack can't announce (`StackedModalTriggerService.announcesMode` false: a graveyard target,
   "choose up to", "choose both instead") is announced as it goes on the stack, `choicesMaxCondition` judged in the
   request context. A random mode (`modesChosenAtRandomAsItTriggers`, Umaro, Raging Yeti) is picked among choosable modes,
-  none removes it (CR 603.3c). A mode's targets are chosen before the next ability's mode (`ChoiceHandlerService`).
+  none removes it (CR 603.3c). A mode's targets are chosen before the next ability's mode (`TriggeredModalChoiceContinuation`).
 - **"That creature" vs a target.** An effect chooses a target unless the record names an object it could act on (a
   non-targeting `targetId` other than the source, or the source when also the triggering permanent: a lone attacking
   Noble Hierarch's own exalted) and the card doesn't declare `target(...)`. The named object stands in (CR 115.10a) only
