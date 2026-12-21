@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.input;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.GameStatus;
 import com.github.laxika.magicalvibes.model.StackEntry;
+import com.github.laxika.magicalvibes.service.input.choice.Epilogue;
 import com.github.laxika.magicalvibes.service.WarpWorldService;
 import com.github.laxika.magicalvibes.service.DrawService;
 import com.github.laxika.magicalvibes.service.StackResolutionService;
@@ -97,6 +98,23 @@ public class InputCompletionService {
     @Autowired
     @Lazy
     private com.github.laxika.magicalvibes.service.effect.normalfx.TokenCopySupport tokenCopySupport;
+
+    /**
+     * Ends an answered choice the way its continuation named: runs the epilogue {@code epilogue} stands for, or
+     * nothing for {@link Epilogue#NONE}.
+     */
+    public void end(GameData gameData, Epilogue epilogue) {
+        switch (epilogue) {
+            case MAY_THEN_AUTO_PASS -> processMayAbilitiesThenAutoPass(gameData);
+            case MAY_THEN_AUTO_PASS_KEEPING_PASSES -> processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+            case SBA_MAY_THEN_AUTO_PASS -> sbaProcessMayAbilitiesThenAutoPass(gameData);
+            case SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES -> sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
+            case PUBLISH_STATE -> publishStateAfterInput(gameData);
+            case WITHOUT_RESUMING_PARKED -> sbaThenAutoPassWithoutResumingParkedResolution(gameData);
+            case NONE -> {
+            }
+        }
+    }
 
     /**
      * Process the next pending may ability (if any). If the queue is drained and

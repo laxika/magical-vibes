@@ -54,6 +54,11 @@ A handler answering an interaction ends via an `InputCompletionService` epilogue
 Owner: `InputCompletionService` (`InputHandlerEpilogueRatchetTest`, `BaseCardTest`).
 Why: else `GameData.pendingEffectResolutionEntry` stays parked: remaining effects are dropped, no player can lose.
 
+### A choice answer is validated, cleared, applied and ended in one place
+A list, permanent or multi-permanent choice answer goes through `ChoiceContinuationRegistry` (decider, shape, `validate`, clear, `apply`, `ICS.end`); a new context gets a `ChoiceContinuation` that names its `Epilogue`, not a branch in the handler chains.
+Owner: `ChoiceContinuationRegistry`; options declared on the records (`acceptsUnlistedKey`, `disabledOptionsAreIllegal`, `selectionCount`).
+Why: a check after the clear leaves the game awaiting nothing; per-branch copies of the checks drift.
+
 ### A nested resolution that stops for an answer goes on first
 Steps resolved inside another resolution without the stack (an "as this Equipment becomes attached" choice and copy) go through `EffectResolutionService.resolveNestedInCurrentResolution`: stopped for an answer, they resume first, then the outer resolution with its next effect.
 Owner: `EffectResolutionService`, `GameData.parkedOuterResolutions`.

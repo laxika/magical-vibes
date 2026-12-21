@@ -115,6 +115,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import com.github.laxika.magicalvibes.service.input.choice.ChoiceContinuationRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -169,6 +170,7 @@ public class ChoiceHandlerService {
     private final com.github.laxika.magicalvibes.service.CardRevealService cardRevealService;
     private final PlayerInputService playerInputService;
     private final InputCompletionService inputCompletionService;
+    private final ChoiceContinuationRegistry choiceContinuationRegistry;
     private final com.github.laxika.magicalvibes.service.graveyard.GraveyardArrangementService
             graveyardArrangementService;
     private final TurnProgressionService turnProgressionService;
@@ -262,13 +264,7 @@ public class ChoiceHandlerService {
      * suggestions. Liar's Pendulum's later yes/no guess shares the context but is not a name choice.
      */
     public static boolean isCardNameChoice(ChoiceContext context) {
-        return context instanceof ChoiceContext.CardNameChoice
-                || context instanceof ChoiceContext.LiarsPendulumChoice pendulum && pendulum.chosenName() == null
-                || context instanceof ChoiceContext.DualCardNameChoice
-                || context instanceof ChoiceContext.ChooseCardNameAtResolutionChoice
-                || context instanceof ChoiceContext.CreateTokenWithChosenNameChoice
-                || context instanceof ChoiceContext.SphinxAmbassadorNameChoice
-                || context instanceof ChoiceContext.TargetPlayerNameCardRevealTopChoice;
+        return context != null && context.acceptsUnlistedKey();
     }
 
     /**
@@ -291,13 +287,13 @@ public class ChoiceHandlerService {
         }
         PendingInteraction.ColorChoice colorChoice =
                 gameData.interaction.activeInteraction(PendingInteraction.ColorChoice.class);
-        if (!player.getId().equals(colorChoice.decidingPlayerId())) {
-            throw new IllegalStateException("Not your turn to choose");
+        if (choiceContinuationRegistry.handles(colorChoice.context())) {
+            choiceContinuationRegistry.completeList(gameData, player, colorChoice, colorName);
+            return;
         }
+        ChoiceContinuationRegistry.requireDecider(player, colorChoice);
         // An answer names one of the offered keys; only a card name may be typed instead of picked (CR 201.4).
-        if (!isCardNameChoice(colorChoice.context()) && !colorChoice.keys().contains(colorName)) {
-            throw new IllegalArgumentException("Invalid choice: " + colorName);
-        }
+        ChoiceContinuationRegistry.requireListedKey(colorChoice, colorName);
         if (isCardNameChoice(colorChoice.context()) && gameQueryService.isCardNameUnchoosable(gameData, colorName)) {
             throw new IllegalArgumentException("The name " + colorName + " can't be chosen");
         }
@@ -363,34 +359,6 @@ public class ChoiceHandlerService {
         }
         if (colorChoice.context() instanceof ChoiceContext.HeldCardsZoneChoice choice) {
             libraryChoiceHandlerService.completeHeldCardsZoneChoice(gameData, player, choice, colorName);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.GraveyardShuffleOrExileReplacementChoice choice) {
-            if (!colorChoice.keys().contains(colorName)) {
-                throw new IllegalArgumentException("Invalid graveyard replacement choice");
-            }
-            gameData.interaction.clearAwaitingInput();
-            graveyardService.resolveShuffleOrExileReplacement(gameData, choice, "SHUFFLE".equals(colorName));
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.GraveyardExileReplacementChoice choice) {
-            if (!colorChoice.keys().contains(colorName)) {
-                throw new IllegalArgumentException("Invalid graveyard exile replacement choice");
-            }
-            gameData.interaction.clearAwaitingInput();
-            graveyardService.resolveGraveyardExileReplacementChoice(gameData, choice, colorName);
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-        if (colorChoice.context() instanceof ChoiceContext.MadnessCostChoice choice) {
-            int selected = colorChoice.keys().indexOf(colorName);
-            if (selected < 0) {
-                throw new IllegalArgumentException("Invalid madness cost choice");
-            }
-            gameData.interaction.clearAwaitingInput();
-            graveyardService.resolveMadnessCostChoice(gameData, choice, selected == 0);
-            inputCompletionService.processMayAbilitiesThenAutoPass(gameData);
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.PermanentReplacementOrder order) {
@@ -796,10 +764,6 @@ public class ChoiceHandlerService {
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.CastAlternativeCostChoice ctx) {
-            // A greyed-out cost is one the caster can't pay, so naming it is illegal (CR 601.2b, 601.2h).
-            if (colorChoice.disabledOptions().contains(colorName)) {
-                throw new IllegalArgumentException("Cost cannot be paid: " + colorName);
-            }
             spellCastingService.completeCastAlternativeCostChoice(gameData, player, colorName, ctx);
             return;
         }
@@ -1169,9 +1133,6 @@ public class ChoiceHandlerService {
             return;
         }
         if (colorChoice.context() instanceof ChoiceContext.ChooseModeChoice ctx) {
-            if (colorChoice.disabledOptions().contains(colorName)) {
-                throw new IllegalArgumentException("Mode cannot be chosen: " + colorName);
-            }
             handleChooseModeChoice(gameData, player, colorName, ctx);
             return;
         }

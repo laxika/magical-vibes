@@ -10,6 +10,11 @@ import com.github.laxika.magicalvibes.service.effect.TargetValidatorRegistry;
 import com.github.laxika.magicalvibes.service.effect.mayfx.MayEffectHandlerBean;
 import com.github.laxika.magicalvibes.service.effect.normalfx.NormalEffectHandlerBean;
 import com.github.laxika.magicalvibes.service.effect.staticfx.StaticEffectHandlerBean;
+import com.github.laxika.magicalvibes.service.input.InputCompletionService;
+import com.github.laxika.magicalvibes.service.input.PermanentChoiceHandlerService;
+import com.github.laxika.magicalvibes.service.input.PermanentChoiceTriggerHandlerService;
+import com.github.laxika.magicalvibes.service.input.choice.ChoiceContinuation;
+import com.github.laxika.magicalvibes.service.input.choice.ChoiceContinuationRegistry;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandler;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import java.util.ArrayList;
@@ -57,6 +62,8 @@ public class GameEngineConfig implements SmartInitializingSingleton {
 
     private final CostModificationHandlerRegistry costModificationHandlerRegistry;
 
+    private final ChoiceContinuationRegistry choiceContinuationRegistry;
+
     public GameEngineConfig(ApplicationContext applicationContext) {
         this.applicationContext = applicationContext;
         this.effectHandlerRegistry = new EffectHandlerRegistry();
@@ -67,6 +74,10 @@ public class GameEngineConfig implements SmartInitializingSingleton {
                 () -> applicationContext.getBean(
                         com.github.laxika.magicalvibes.service.event.GameMutationCoordinator.class));
         this.costModificationHandlerRegistry = new CostModificationHandlerRegistry();
+        this.choiceContinuationRegistry = new ChoiceContinuationRegistry(
+                () -> applicationContext.getBean(InputCompletionService.class),
+                () -> applicationContext.getBean(PermanentChoiceHandlerService.class),
+                () -> applicationContext.getBean(PermanentChoiceTriggerHandlerService.class));
     }
 
     @Bean
@@ -97,6 +108,11 @@ public class GameEngineConfig implements SmartInitializingSingleton {
     @Bean
     public CostModificationHandlerRegistry costModificationHandlerRegistry() {
         return costModificationHandlerRegistry;
+    }
+
+    @Bean
+    public ChoiceContinuationRegistry choiceContinuationRegistry() {
+        return choiceContinuationRegistry;
     }
 
     @Override
@@ -136,6 +152,10 @@ public class GameEngineConfig implements SmartInitializingSingleton {
 
         for (CostModificationHandlerBean bean : applicationContext.getBeansOfType(CostModificationHandlerBean.class).values()) {
             costModificationHandlerRegistry.register(bean);
+        }
+
+        for (ChoiceContinuation<?, ?> bean : applicationContext.getBeansOfType(ChoiceContinuation.class).values()) {
+            choiceContinuationRegistry.register(bean);
         }
 
         log.info("Effect auto-registration complete: {} normal handlers, {} may handlers, {} static handlers, {} target validators",

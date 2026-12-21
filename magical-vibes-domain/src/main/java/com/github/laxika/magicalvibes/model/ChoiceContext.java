@@ -21,6 +21,23 @@ import java.util.UUID;
 public sealed interface ChoiceContext {
 
     /**
+     * Whether an answer may be a key the prompt didn't list: the card name a player types when naming a card
+     * (CR 201.4), which no option list could hold. Every other answer must be one of the prompt's keys.
+     */
+    default boolean acceptsUnlistedKey() {
+        return false;
+    }
+
+    /**
+     * Whether an option the prompt greys out ({@link PendingInteraction.ColorChoice#disabledOptions()}) is an illegal
+     * answer: a mode that can't be chosen or a cost that can't be paid. Otherwise a greyed-out option is only advice
+     * (the mana-payment flow pointing at the colour that keeps a spell castable) and stays answerable.
+     */
+    default boolean disabledOptionsAreIllegal() {
+        return false;
+    }
+
+    /**
      * The affected player selects the mana ability used by a resolving land drain.
      *
      * @param playerId         the drained player, whose lands are activated
@@ -82,7 +99,13 @@ public sealed interface ChoiceContext {
      * {@code cast} is that cast, stopped before it paid anything, made again with the answer; {@code face} the face
      * it casts.
      */
-    record CastAlternativeCostChoice(GameData.SpellCastReplay cast, Card face) implements ChoiceContext {}
+    record CastAlternativeCostChoice(GameData.SpellCastReplay cast, Card face) implements ChoiceContext {
+
+        @Override
+        public boolean disabledOptionsAreIllegal() {
+            return true;
+        }
+    }
 
     /**
      * A step of a cast its caster announces as the engine asks for it ({@link CastStep}, CR 601.2b): {@code cast} is
@@ -1130,6 +1153,12 @@ public sealed interface ChoiceContext {
                           boolean nonbasicLandOnly, UUID attachedTo, CardType requiredType,
                           Zone landPlayZone, Permanent preparedPermanent,
                           boolean revealedNamesOnly) implements ChoiceContext {
+
+        @Override
+        public boolean acceptsUnlistedKey() {
+            return true;
+        }
+
         public CardNameChoice(Card card, UUID controllerId, List<CardType> excludedTypes,
                               boolean nonbasicLandOnly, UUID attachedTo, CardType requiredType, Zone landPlayZone,
                               Permanent preparedPermanent) {
@@ -1172,7 +1201,13 @@ public sealed interface ChoiceContext {
      * opponent's follow-up pick, after which the permanent enters carrying both names.
      */
     record DualCardNameChoice(Card card, UUID controllerId, UUID choosingPlayerId,
-                              String firstChosenName) implements ChoiceContext {}
+                              String firstChosenName) implements ChoiceContext {
+
+        @Override
+        public boolean acceptsUnlistedKey() {
+            return true;
+        }
+    }
 
     record KeywordGrantChoice(UUID targetId, List<Keyword> options,
                               Duration duration, String sourceCardName,
@@ -1206,14 +1241,32 @@ public sealed interface ChoiceContext {
     record ChooseCardNameAtResolutionChoice(Card sourceCard, UUID controllerId, UUID sourcePermanentId,
                                              ChooseCardNameAtResolutionEffect choice,
                                              ChooseSubtypeForSourceEffect followUpSubtypeChoice) implements ChoiceContext {
+
+        @Override
+        public boolean acceptsUnlistedKey() {
+            return true;
+        }
     }
 
     record CreateTokenWithChosenNameChoice(Card sourceCard, UUID controllerId, CreateTokenEffect tokenTemplate,
-                                           int amount, int power, int toughness) implements ChoiceContext {}
+                                           int amount, int power, int toughness) implements ChoiceContext {
+
+        @Override
+        public boolean acceptsUnlistedKey() {
+            return true;
+        }
+    }
 
     /** The controller names a card, then the targeted opponent guesses whether that name is in the controller's hand. */
     record LiarsPendulumChoice(UUID controllerId, UUID targetPlayerId, UUID sourcePermanentId,
-                               Card sourceCard, String chosenName) implements ChoiceContext {}
+                               Card sourceCard, String chosenName) implements ChoiceContext {
+
+        /** Only the naming step takes a typed name; the later guess answers one of the listed keys. */
+        @Override
+        public boolean acceptsUnlistedKey() {
+            return chosenName == null;
+        }
+    }
 
     /**
      * A single protection choice that applies to every permanent in {@code targetIds} and every player in
@@ -1548,7 +1601,13 @@ public sealed interface ChoiceContext {
      * a card from their library. The selected card is stored in
      * the queued {@code PendingSphinxAmbassadorChoice} interaction.
      */
-    record SphinxAmbassadorNameChoice(UUID namingPlayerId, UUID controllerId) implements ChoiceContext {}
+    record SphinxAmbassadorNameChoice(UUID namingPlayerId, UUID controllerId) implements ChoiceContext {
+
+        @Override
+        public boolean acceptsUnlistedKey() {
+            return true;
+        }
+    }
 
     /** The damaged player guesses the mana-value range of a card chosen from the controller's hand. */
     record MasterOfPredicamentsGuessChoice(UUID controllerId, Card sourceCard, Card selectedCard,
@@ -1564,6 +1623,12 @@ public sealed interface ChoiceContext {
      */
     record TargetPlayerNameCardRevealTopChoice(UUID controllerId, UUID targetPlayerId, UUID sourcePermanentId,
                                                int damageOnMiss, Card sourceCard) implements ChoiceContext {
+
+        @Override
+        public boolean acceptsUnlistedKey() {
+            return true;
+        }
+
         public TargetPlayerNameCardRevealTopChoice(UUID controllerId, UUID targetPlayerId,
                                                    UUID sourcePermanentId, int damageOnMiss) {
             this(controllerId, targetPlayerId, sourcePermanentId, damageOnMiss, null);
@@ -1942,6 +2007,11 @@ public sealed interface ChoiceContext {
                             UUID sourcePermanentId, boolean consumeMode,
                             List<String> chosenLabels, boolean asEnters, boolean secret,
                             Map<String, GameText> shownLabels) implements ChoiceContext {
+
+        @Override
+        public boolean disabledOptionsAreIllegal() {
+            return true;
+        }
 
         public ChooseModeChoice {
             chosenLabels = chosenLabels == null ? List.of() : List.copyOf(chosenLabels);

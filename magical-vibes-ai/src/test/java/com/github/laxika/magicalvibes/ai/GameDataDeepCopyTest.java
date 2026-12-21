@@ -1697,6 +1697,29 @@ class GameDataDeepCopyTest {
     }
 
     @Test
+    @DisplayName("Deep copy gives a choice continuation's stored devour answer its own entering permanent")
+    void deepCopyCopiesContinuationReplayEnteringPermanent() {
+        Permanent entering = new Permanent(new GrizzlyBears());
+        BattlefieldEntryRequest request = new BattlefieldEntryRequest(player1.getId(), entering, Set.of(), List.of(),
+                0, false, List.of());
+        var choice = new PendingInteraction.MultiPermanentChoice(player1.getId(), List.of(), List.of(), List.of(), 0,
+                new MultiPermanentChoiceContext.DevourSacrifice(new Fixed(1), player1.getId(), request), "Devour");
+        List<UUID> answer = List.of(UUID.randomUUID());
+        gd.pendingDeathReplacementChoiceReplay = new GameData.ContinuationReplay(player1, choice, answer);
+
+        GameData copy = gd.simulationCopy();
+        var copiedReplay = (GameData.ContinuationReplay) copy.pendingDeathReplacementChoiceReplay;
+        var copiedContext = (MultiPermanentChoiceContext.DevourSacrifice)
+                ((PendingInteraction.MultiPermanentChoice) copiedReplay.carrier()).context();
+        copiedContext.entryRequest().permanent().setDevourInstancesResolved(1);
+
+        assertThat(copiedReplay.player()).isSameAs(player1);
+        assertThat(copiedReplay.answer()).isEqualTo(answer);
+        assertThat(copiedContext.entryRequest().permanent().getId()).isEqualTo(entering.getId());
+        assertThat(entering.getDevourInstancesResolved()).isZero();
+    }
+
+    @Test
     @DisplayName("Deep copy keeps an open cast step's stopped cast, its answers and the modes already chosen")
     void deepCopyKeepsOpenCastStep() {
         Card card = new GrizzlyBears();

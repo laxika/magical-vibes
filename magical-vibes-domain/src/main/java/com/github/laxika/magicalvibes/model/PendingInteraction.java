@@ -2105,6 +2105,11 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
             return playerId;
         }
 
+        /**
+         * The answers the engine accepts: at least the context's
+         * {@link MultiPermanentChoiceContext#selectionCount(int) selection count} minimum (a declining "none" is left
+         * out, so every answer offered is legal) and at most {@code maxCount} of the offered objects.
+         */
         @Override
         public InteractionOptions legalOptions() {
             int minCount = switch (context) {
@@ -2112,7 +2117,8 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
                 case MultiPermanentChoiceContext.ReturnChosenPermanentsToHand choice -> choice.minimum();
                 case MultiPermanentChoiceContext.CastStepCosts choice -> choice.minimum();
                 case MultiPermanentChoiceContext.CastStepConvoke choice -> choice.minimum();
-                case null, default -> 0;
+                case null -> 0;
+                default -> context.selectionCount(maxCount).min();
             };
             return new InteractionOptions.MultiPermanentPick(validIds, validPlayerIds, validCardIds,
                     Math.min(minCount, maxCount), maxCount);
@@ -2257,11 +2263,13 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
      * sender was shown, is mapped back to a key with {@link ChoiceOption#keyFor} for that sender before it reaches the
      * handler. A choice whose options never name an object is built from plain strings, which are their own keys.
      *
-     * <p>{@code disabledOptions} is a subset of the keys that the client greys out. What it means depends on the
-     * context: for a mana colour (the mana-payment flow points the player at the only colour that keeps the spell they
-     * are paying for castable) it is presentation only and every option stays answerable; for a
-     * {@link ChoiceContext.ChooseModeChoice} mode and a {@link ChoiceContext.CastAlternativeCostChoice} cost the player
-     * can't pay, a greyed-out option is an illegal answer and the engine rejects it.
+     * <p>{@code disabledOptions} is a subset of the keys that the client greys out. What it means is declared by the
+     * context's {@link ChoiceContext#disabledOptionsAreIllegal()}: for a mana colour (the mana-payment flow points the
+     * player at the only colour that keeps the spell they are paying for castable) it is presentation only and every
+     * option stays answerable; for a {@link ChoiceContext.ChooseModeChoice} mode and a
+     * {@link ChoiceContext.CastAlternativeCostChoice} cost the player can't pay, a greyed-out option is an illegal
+     * answer and the engine rejects it. Every other answer must be one of {@link #keys()} unless the context
+     * {@link ChoiceContext#acceptsUnlistedKey() accepts a typed card name}.
      */
     record ColorChoice(UUID playerId, UUID permanentId, UUID etbTargetId, ChoiceContext context,
                        java.util.List<ChoiceOption> choices, GameText prompt,

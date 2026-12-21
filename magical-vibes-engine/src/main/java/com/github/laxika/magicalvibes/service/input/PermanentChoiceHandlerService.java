@@ -36,6 +36,7 @@ import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
 import java.util.Set;
 import java.util.UUID;
+import com.github.laxika.magicalvibes.service.input.choice.ChoiceContinuationRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -82,6 +83,7 @@ public class PermanentChoiceHandlerService {
     private final ExploreEffectHandler exploreEffectHandler;
     private final DrawDiscardAndConniveEffectHandler drawDiscardAndConniveEffectHandler;
     private final InputCompletionService inputCompletionService;
+    private final ChoiceContinuationRegistry choiceContinuationRegistry;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.effect.cost.ResolutionCostPaymentService resolutionCostPaymentService;
@@ -275,6 +277,8 @@ public class PermanentChoiceHandlerService {
             case GameData.BlockDeclarationReplay blockReplay -> payAgainAfterDeathReplacements(gameData,
                     () -> combatBlockServiceProvider.getObject()
                             .completeBlocksAfterLifeCostAnswers(gameData, blockReplay));
+            case GameData.ContinuationReplay continuationReplay ->
+                    choiceContinuationRegistry.reapply(gameData, continuationReplay);
         }
     }
 
@@ -389,9 +393,11 @@ public class PermanentChoiceHandlerService {
     public void handlePermanentChosen(GameData gameData, Player player, UUID permanentId) {
         PendingInteraction.PermanentChoice permanentChoice =
                 gameData.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        if (permanentChoice == null || !player.getId().equals(permanentChoice.playerId())) {
-            throw new IllegalStateException("Not your turn to choose");
+        if (permanentChoice != null && choiceContinuationRegistry.handles(permanentChoice.context())) {
+            choiceContinuationRegistry.completePermanent(gameData, player, permanentChoice, permanentId);
+            return;
         }
+        ChoiceContinuationRegistry.requireDecider(player, permanentChoice);
 
         UUID playerId = player.getId();
         Set<UUID> validIds = permanentChoice.validIds();

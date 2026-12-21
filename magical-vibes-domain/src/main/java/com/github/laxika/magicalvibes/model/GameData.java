@@ -2198,7 +2198,7 @@ public class GameData {
                     SpellCastReplay, TurnFaceUpReplay,
                     ActivationReplay, InteractionAnswerReplay, AttackDeclarationReplay, BlockDeclarationReplay,
                     ManaAbilityLifeCostReplay, MayPaymentReplay,
-                    PlotReplay {
+                    PlotReplay, ContinuationReplay {
     }
 
     /**
@@ -2525,7 +2525,25 @@ public class GameData {
             return choice == multiReplay.choice() ? replay
                     : new MultiPermanentChoiceReplay(choice, multiReplay.permanentIds());
         }
+        if (replay instanceof ContinuationReplay continuation
+                && continuation.carrier() instanceof PendingInteraction.MultiPermanentChoice multi) {
+            PendingInteraction.MultiPermanentChoice choice = InteractionState.copyMultiPermanentChoice(multi);
+            return choice == multi ? replay
+                    : new ContinuationReplay(continuation.player(), choice, continuation.answer());
+        }
         return replay;
+    }
+
+    /**
+     * An answer to a list, permanent or multi-permanent choice whose choice continuation kills before it changes
+     * anything, to apply again once the death replacements it asked about are chosen (CR 616.1): the player who
+     * answered, the prompt that was answered ({@code carrier}, a {@link PendingInteraction.ColorChoice},
+     * {@link PendingInteraction.PermanentChoice} or {@link PendingInteraction.MultiPermanentChoice}) and the answer the
+     * continuation was given, which the engine's continuation registry checked the first time and doesn't check again.
+     * The answer is the engine's answer value, which this module can't name.
+     */
+    public record ContinuationReplay(Player player, PendingInteraction carrier, Object answer)
+            implements DeathReplacementChoiceReplay {
     }
 
     /** A permanent choice answer to complete again: the prompt that was answered and the chosen permanent. */

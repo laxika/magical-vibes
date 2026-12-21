@@ -30,6 +30,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -44,11 +46,15 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doAnswer;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 @ExtendWith(MockitoExtension.class)
 class InputCompletionServiceTest {
@@ -590,6 +596,36 @@ class InputCompletionServiceTest {
         Card card = new Card();
         card.setName(name);
         return card;
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @EnumSource(com.github.laxika.magicalvibes.service.input.choice.Epilogue.class)
+    @DisplayName("Ending a choice runs exactly the epilogue its continuation named")
+    void endRunsTheNamedEpilogue(com.github.laxika.magicalvibes.service.input.choice.Epilogue epilogue) {
+        InputCompletionService ending = spy(service);
+        lenient().doNothing().when(ending).processMayAbilitiesThenAutoPass(gameData);
+        lenient().doNothing().when(ending).processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        lenient().doNothing().when(ending).sbaProcessMayAbilitiesThenAutoPass(gameData);
+        lenient().doNothing().when(ending).sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
+        lenient().doNothing().when(ending).publishStateAfterInput(gameData);
+        lenient().doNothing().when(ending).sbaThenAutoPassWithoutResumingParkedResolution(gameData);
+
+        ending.end(gameData, epilogue);
+
+        verify(ending).end(gameData, epilogue);
+        switch (epilogue) {
+            case MAY_THEN_AUTO_PASS -> verify(ending).processMayAbilitiesThenAutoPass(gameData);
+            case MAY_THEN_AUTO_PASS_KEEPING_PASSES ->
+                    verify(ending).processMayAbilitiesThenAutoPassPreservingPriority(gameData);
+            case SBA_MAY_THEN_AUTO_PASS -> verify(ending).sbaProcessMayAbilitiesThenAutoPass(gameData);
+            case SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES ->
+                    verify(ending).sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
+            case PUBLISH_STATE -> verify(ending).publishStateAfterInput(gameData);
+            case WITHOUT_RESUMING_PARKED -> verify(ending).sbaThenAutoPassWithoutResumingParkedResolution(gameData);
+            case NONE -> {
+            }
+        }
+        verifyNoMoreInteractions(ending);
     }
 
     private void mutate(Runnable operation) {

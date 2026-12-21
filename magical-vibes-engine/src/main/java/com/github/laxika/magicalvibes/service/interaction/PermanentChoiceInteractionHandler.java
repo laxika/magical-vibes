@@ -15,9 +15,10 @@ import java.util.UUID;
  * begin-time ordered ID lists and prompt (the two begin variants — plain permanent vs
  * any-target with a separate player-ID list — differ only in the lists they carry).
  * The per-variant "Awaiting ..." log lines stay at the {@code PlayerInputService} begin
- * helpers, so reconnect replay does not re-log. The answer (the ~45-branch
- * {@code PermanentChoiceContext} dispatch plus the pending-aura fallback) is applied by
- * {@link PermanentChoiceHandlerService#handlePermanentChosen}.
+ * helpers, so reconnect replay does not re-log. The answer is applied by
+ * {@link PermanentChoiceHandlerService#handlePermanentChosen}: through the context's choice continuation when it
+ * has one ({@code ChoiceContinuationRegistry}), else through its own {@code PermanentChoiceContext} branches and the
+ * pending-aura fallback.
  */
 @Component
 @RequiredArgsConstructor

@@ -1,0 +1,274 @@
+package com.github.laxika.magicalvibes.service.input.choice;
+
+import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.MultiPermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.SelectionCount;
+import com.github.laxika.magicalvibes.service.input.InputCompletionService;
+import com.github.laxika.magicalvibes.service.input.PermanentChoiceHandlerService;
+import com.github.laxika.magicalvibes.service.input.PermanentChoiceTriggerHandlerService;
+
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.Supplier;
+
+/**
+ * The one path an answer to a list, permanent or multi-permanent choice takes when its context record has a
+ * {@link ChoiceContinuation}, keyed by the record's exact class (as {@code InteractionHandlerRegistry} and
+ * {@code EffectHandlerRegistry} key theirs). Created and filled by {@code GameEngineConfig}. Completing an answer:
+ * <ol>
+ *   <li><b>validate</b>, changing nothing: the answering player is the deciding player; the answer has the prompt's
+ *       shape (a listed key, a key that isn't an illegal greyed-out option, an offered id, distinct offered ids as many
+ *       as the context's {@link SelectionCount} allows); then {@link ChoiceContinuation#validate};</li>
+ *   <li><b>clear</b> the awaited input (and a permanent choice's pre-seeded context);</li>
+ *   <li><b>apply</b>, with a creature's competing death replacements asked about first (CR 616.1) when the
+ *       continuation {@link ChoiceContinuation#killsBeforeChangingAnything kills before it changes anything}; a stopped
+ *       apply is stored as a {@link GameData.ContinuationReplay} and {@link #reapply applied again} later;</li>
+ *   <li><b>end</b> with the {@link Epilogue} apply returned ({@link InputCompletionService#end}).</li>
+ * </ol>
+ * A refused answer throws before the clear, so the same prompt, under the same decision id, stays awaited.
+ *
+ * <p>While the contexts move onto continuations, the three answer entry points
+ * ({@code ChoiceHandlerService.handleListChoice}, {@code PermanentChoiceHandlerService.handlePermanentChosen},
+ * {@code MultiPermanentChoiceHandlerService.handleMultiplePermanentsChosen}) hand an answer here when
+ * {@link #handles} its context and otherwise run their own chains, which share the shape checks
+ * ({@link #requireDecider}, {@link #requireListedKey}, {@link #requireMultiPermanentShape}).
+ */
+public class ChoiceContinuationRegistry {
+
+    private final Map<Class<?>, ListChoiceContinuation<?>> listContinuations = new HashMap<>();
+    private final Map<Class<?>, PermanentChoiceContinuation<?>> permanentContinuations = new HashMap<>();
+    private final Map<Class<?>, MultiPermanentChoiceContinuation<?>> multiPermanentContinuations = new HashMap<>();
+
+    private final Supplier<InputCompletionService> inputCompletionService;
+    private final Supplier<PermanentChoiceHandlerService> permanentChoiceHandlerService;
+    private final Supplier<PermanentChoiceTriggerHandlerService> permanentChoiceTriggerHandlerService;
+
+    /**
+     * The services are looked up when an answer is completed, not when the registry is made, so the registry, which the
+     * answer entry points inject, never takes part in a dependency cycle.
+     */
+    public ChoiceContinuationRegistry(Supplier<InputCompletionService> inputCompletionService,
+                                      Supplier<PermanentChoiceHandlerService> permanentChoiceHandlerService,
+                                      Supplier<PermanentChoiceTriggerHandlerService>
+                                              permanentChoiceTriggerHandlerService) {
+        this.inputCompletionService = Objects.requireNonNull(inputCompletionService);
+        this.permanentChoiceHandlerService = Objects.requireNonNull(permanentChoiceHandlerService);
+        this.permanentChoiceTriggerHandlerService = Objects.requireNonNull(permanentChoiceTriggerHandlerService);
+    }
+
+    /**
+     * Registers {@code continuation} for each of its context types.
+     *
+     * @throws IllegalStateException when a context type already has a continuation, or the continuation is none of
+     *                               the three carrier kinds
+     */
+    public void register(ChoiceContinuation<?, ?> continuation) {
+        Map<Class<?>, Object> target = switch (continuation) {
+            case ListChoiceContinuation<?> ignored -> cast(listContinuations);
+            case PermanentChoiceContinuation<?> ignored -> cast(permanentContinuations);
+            case MultiPermanentChoiceContinuation<?> ignored -> cast(multiPermanentContinuations);
+            default -> throw new IllegalStateException("Not a list, permanent or multi-permanent continuation: "
+                    + continuation.getClass().getName());
+        };
+        for (Class<?> type : continuation.contextTypes()) {
+            Object existing = target.putIfAbsent(type, continuation);
+            if (existing != null) {
+                throw new IllegalStateException("Two continuations for " + type.getName() + ": "
+                        + existing.getClass().getName() + " and " + continuation.getClass().getName());
+            }
+        }
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static Map<Class<?>, Object> cast(Map continuations) {
+        return continuations;
+    }
+
+    /** The number of context types with a continuation. */
+    public int size() {
+        return listContinuations.size() + permanentContinuations.size() + multiPermanentContinuations.size();
+    }
+
+    /** Whether a list choice with {@code context} is answered through a continuation. */
+    public boolean handles(ChoiceContext context) {
+        return context != null && listContinuations.containsKey(context.getClass());
+    }
+
+    /** Whether a permanent choice with {@code context} is answered through a continuation. */
+    public boolean handles(PermanentChoiceContext context) {
+        return context != null && permanentContinuations.containsKey(context.getClass());
+    }
+
+    /** Whether a multi-permanent choice with {@code context} is answered through a continuation. */
+    public boolean handles(MultiPermanentChoiceContext context) {
+        return context != null && multiPermanentContinuations.containsKey(context.getClass());
+    }
+
+    /** Completes {@code key} as {@code player}'s answer to the list choice {@code choice}. */
+    public void completeList(GameData gameData, Player player, PendingInteraction.ColorChoice choice, String key) {
+        requireDecider(player, choice);
+        requireListedKey(choice, key);
+        complete(gameData, player, choice, listContinuation(choice.context()), choice.context(),
+                ListAnswer.of(choice, key));
+    }
+
+    /** Completes {@code chosenId} as {@code player}'s answer to the permanent choice {@code choice}. */
+    public void completePermanent(GameData gameData, Player player, PendingInteraction.PermanentChoice choice,
+                                  UUID chosenId) {
+        requireDecider(player, choice);
+        if (!choice.validIds().contains(chosenId)) {
+            throw new IllegalStateException(permanentChoiceTriggerHandlerService.get()
+                    .rejectedChoiceMessage(gameData, choice.context(), chosenId));
+        }
+        complete(gameData, player, choice, permanentContinuation(choice.context()), choice.context(), chosenId);
+    }
+
+    /** Completes {@code chosenIds} as {@code player}'s answer to the multi-permanent choice {@code choice}. */
+    public void completeMultiPermanent(GameData gameData, Player player,
+                                       PendingInteraction.MultiPermanentChoice choice, List<UUID> chosenIds) {
+        List<UUID> ids = chosenIds == null ? List.of() : List.copyOf(chosenIds);
+        requireDecider(player, choice);
+        requireMultiPermanentShape(choice, ids);
+        complete(gameData, player, choice, multiPermanentContinuation(choice.context()), choice.context(), ids);
+    }
+
+    /**
+     * Applies a stored answer again once the death replacements its first apply asked about are chosen (CR 616.1),
+     * and ends it. Nothing is checked or cleared again: the answer was checked and the prompt cleared the first time.
+     */
+    public void reapply(GameData gameData, GameData.ContinuationReplay replay) {
+        switch (replay.carrier()) {
+            case PendingInteraction.ColorChoice choice -> applyAndEnd(gameData, replay.player(), choice,
+                    listContinuation(choice.context()), choice.context(), (ListAnswer) replay.answer());
+            case PendingInteraction.PermanentChoice choice -> applyAndEnd(gameData, replay.player(), choice,
+                    permanentContinuation(choice.context()), choice.context(), (UUID) replay.answer());
+            case PendingInteraction.MultiPermanentChoice choice -> applyAndEnd(gameData, replay.player(), choice,
+                    multiPermanentContinuation(choice.context()), choice.context(), castIds(replay.answer()));
+            default -> throw new IllegalStateException("Not a choice continuation's carrier: " + replay.carrier());
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<UUID> castIds(Object answer) {
+        return (List<UUID>) answer;
+    }
+
+    /**
+     * Refuses an answer from anyone but {@code interaction}'s deciding player. {@code player} is the acting seat: a
+     * player controlling another player answers that player's choices as that player (CR 724.5).
+     *
+     * @throws IllegalStateException {@code "Not your turn to choose"}
+     */
+    public static void requireDecider(Player player, PendingInteraction interaction) {
+        if (interaction == null || !player.getId().equals(interaction.decidingPlayerId())) {
+            throw new IllegalStateException("Not your turn to choose");
+        }
+    }
+
+    /**
+     * Refuses a list answer the prompt doesn't allow: a key it didn't list, unless its context
+     * {@link ChoiceContext#acceptsUnlistedKey() takes a typed card name} (CR 201.4), or a greyed-out key its context
+     * {@link ChoiceContext#disabledOptionsAreIllegal() makes illegal}.
+     *
+     * @throws IllegalArgumentException {@code "Invalid choice: <key>"} or {@code "Option cannot be chosen: <key>"}
+     */
+    public static void requireListedKey(PendingInteraction.ColorChoice choice, String key) {
+        ChoiceContext context = choice.context();
+        if ((context == null || !context.acceptsUnlistedKey()) && !choice.keys().contains(key)) {
+            throw new IllegalArgumentException("Invalid choice: " + key);
+        }
+        if (context != null && context.disabledOptionsAreIllegal() && choice.disabledOptions().contains(key)) {
+            throw new IllegalArgumentException("Option cannot be chosen: " + key);
+        }
+    }
+
+    /**
+     * Refuses a multi-permanent answer the prompt doesn't allow: more than its maximum, the same id twice, an id it
+     * didn't offer, or a number of ids its context's {@link SelectionCount} doesn't allow.
+     *
+     * @throws IllegalStateException naming what was wrong
+     */
+    public static void requireMultiPermanentShape(PendingInteraction.MultiPermanentChoice choice, List<UUID> ids) {
+        if (ids.size() > choice.maxCount()) {
+            throw new IllegalStateException("Too many permanents selected: " + ids.size() + " > " + choice.maxCount());
+        }
+        if (new HashSet<>(ids).size() != ids.size()) {
+            throw new IllegalStateException("Duplicate permanent IDs in selection");
+        }
+        Set<UUID> offered = new HashSet<>(choice.validIds());
+        offered.addAll(choice.validPlayerIds());
+        offered.addAll(choice.validCardIds());
+        for (UUID id : ids) {
+            if (!offered.contains(id)) {
+                throw new IllegalStateException("Invalid selection: " + id);
+            }
+        }
+        if (choice.context() != null) {
+            SelectionCount count = choice.context().selectionCount(choice.maxCount());
+            if (!count.allows(ids.size())) {
+                throw new IllegalStateException(count.refusal(ids.size()));
+            }
+        }
+    }
+
+    private <C, A> void complete(GameData gameData, Player player, PendingInteraction carrier,
+                                 ChoiceContinuation<C, A> continuation, C context, A answer) {
+        continuation.validate(gameData, player, context, answer);
+        gameData.interaction.clearAwaitingInput();
+        if (carrier instanceof PendingInteraction.PermanentChoice) {
+            gameData.interaction.clearPermanentChoiceContext();
+        }
+        applyAndEnd(gameData, player, carrier, continuation, context, answer);
+    }
+
+    private <C, A> void applyAndEnd(GameData gameData, Player player, PendingInteraction carrier,
+                                    ChoiceContinuation<C, A> continuation, C context, A answer) {
+        Epilogue[] ending = new Epilogue[1];
+        if (continuation.killsBeforeChangingAnything(context, answer)) {
+            boolean stopped = permanentChoiceHandlerService.get().runAskingDeathReplacementsFirst(gameData,
+                    () -> ending[0] = continuation.apply(gameData, player, context, answer),
+                    new GameData.ContinuationReplay(player, carrier, answer));
+            if (stopped) {
+                return;
+            }
+        } else {
+            ending[0] = continuation.apply(gameData, player, context, answer);
+        }
+        inputCompletionService.get().end(gameData, Objects.requireNonNull(ending[0],
+                () -> continuation.getClass().getName() + " returned no epilogue"));
+    }
+
+    @SuppressWarnings("unchecked")
+    private ChoiceContinuation<ChoiceContext, ListAnswer> listContinuation(ChoiceContext context) {
+        return (ChoiceContinuation<ChoiceContext, ListAnswer>) required(listContinuations, context);
+    }
+
+    @SuppressWarnings("unchecked")
+    private ChoiceContinuation<PermanentChoiceContext, UUID> permanentContinuation(PermanentChoiceContext context) {
+        return (ChoiceContinuation<PermanentChoiceContext, UUID>) required(permanentContinuations, context);
+    }
+
+    @SuppressWarnings("unchecked")
+    private ChoiceContinuation<MultiPermanentChoiceContext, List<UUID>> multiPermanentContinuation(
+            MultiPermanentChoiceContext context) {
+        return (ChoiceContinuation<MultiPermanentChoiceContext, List<UUID>>)
+                required(multiPermanentContinuations, context);
+    }
+
+    private static Object required(Map<Class<?>, ?> continuations, Object context) {
+        Object continuation = context == null ? null : continuations.get(context.getClass());
+        if (continuation == null) {
+            throw new IllegalStateException("No choice continuation for " + context);
+        }
+        return continuation;
+    }
+}

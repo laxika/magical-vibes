@@ -3,7 +3,6 @@ package com.github.laxika.magicalvibes.service.input;
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ChoosePermanentsEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.TapPermanentsEffectHandler;
 import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
 import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.model.Card;
@@ -57,6 +56,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import com.github.laxika.magicalvibes.service.input.choice.ChoiceContinuationRegistry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -93,6 +93,7 @@ public class MultiPermanentChoiceHandlerService {
             triggeredAbilityStackService;
 
     private final InputCompletionService inputCompletionService;
+    private final ChoiceContinuationRegistry choiceContinuationRegistry;
     @org.springframework.beans.factory.annotation.Autowired
     @org.springframework.context.annotation.Lazy
     private com.github.laxika.magicalvibes.service.combat.CombatDamageService combatDamageService;
@@ -193,45 +194,29 @@ public class MultiPermanentChoiceHandlerService {
         }
         PendingInteraction.MultiPermanentChoice multiPermanentChoice =
                 gameData.interaction.activeInteraction(PendingInteraction.MultiPermanentChoice.class);
-        if (multiPermanentChoice == null || !player.getId().equals(multiPermanentChoice.playerId())) {
-            throw new IllegalStateException("Not your turn to choose");
-        }
-
-        UUID playerId = player.getId();
-        List<UUID> validIds = multiPermanentChoice.validIds();
-        List<UUID> validPlayerIds = multiPermanentChoice.validPlayerIds();
-        List<UUID> validCardIds = multiPermanentChoice.validCardIds();
-        Set<UUID> validSelectionIds = new HashSet<>(validIds);
-        validSelectionIds.addAll(validPlayerIds);
-        validSelectionIds.addAll(validCardIds);
-        int maxCount = multiPermanentChoice.maxCount();
-
         if (permanentIds == null) {
             permanentIds = List.of();
         }
+        if (choiceContinuationRegistry.handles(multiPermanentChoice.context())) {
+            choiceContinuationRegistry.completeMultiPermanent(gameData, player, multiPermanentChoice, permanentIds);
+            return;
+        }
+        ChoiceContinuationRegistry.requireDecider(player, multiPermanentChoice);
+
+        UUID playerId = player.getId();
+        List<UUID> validIds = multiPermanentChoice.validIds();
+        List<UUID> validCardIds = multiPermanentChoice.validCardIds();
+        int maxCount = multiPermanentChoice.maxCount();
 
         // Validate before touching interaction state: a rejected answer must leave the prompt
         // standing so the player can answer again. Clearing first and then throwing destroys the
         // only thing that would resume the entry parked in pendingEffectResolutionEntry, wedging
         // the game (and with it deferPlayerLossCheck) on nothing worse than a stale client answer
         // — a permanent that died between prompt and answer is an ordinary race.
-        if (permanentIds.size() > maxCount) {
-            throw new IllegalStateException("Too many permanents selected: " + permanentIds.size() + " > " + maxCount);
-        }
+        ChoiceContinuationRegistry.requireMultiPermanentShape(multiPermanentChoice, permanentIds);
         if (permanentIds.isEmpty()
                 && multiPermanentChoice.context() instanceof MultiPermanentChoiceContext.UntapChosenPermanent) {
             throw new IllegalStateException("Must choose a permanent to untap");
-        }
-
-        Set<UUID> uniqueIds = new HashSet<>(permanentIds);
-        if (uniqueIds.size() != permanentIds.size()) {
-            throw new IllegalStateException("Duplicate permanent IDs in selection");
-        }
-
-        for (UUID permId : permanentIds) {
-            if (!validSelectionIds.contains(permId)) {
-                throw new IllegalStateException("Invalid selection: " + permId);
-            }
         }
 
         MultiPermanentChoiceContext context = multiPermanentChoice.context();
@@ -305,12 +290,6 @@ public class MultiPermanentChoiceHandlerService {
         }
         if (context instanceof MultiPermanentChoiceContext.DestroyRestChoice choice
                 && choice.requiredCount() > 0 && permanentIds.size() != choice.requiredCount()) {
-            throw new IllegalStateException("Exactly " + choice.requiredCount()
-                    + " permanents must be selected");
-        }
-        if (context instanceof MultiPermanentChoiceContext.UntapPermanentsForAmount choice
-                && !choice.upTo()
-                && permanentIds.size() != choice.requiredCount()) {
             throw new IllegalStateException("Exactly " + choice.requiredCount()
                     + " permanents must be selected");
         }
@@ -423,18 +402,6 @@ public class MultiPermanentChoiceHandlerService {
         }
         if (context instanceof MultiPermanentChoiceContext.ResolutionCostPayment payment) {
             resolutionCostPaymentService.validateMultiPermanentChoice(gameData, playerId, permanentIds, payment);
-        }
-        if (context instanceof MultiPermanentChoiceContext.TapPermanentsForAmount tapCtx) {
-            if (permanentIds.size() != tapCtx.requiredCount()) {
-                throw new IllegalStateException("Must select exactly " + tapCtx.requiredCount()
-                        + " permanents");
-            }
-            if (permanentIds.stream().anyMatch(id -> {
-                Permanent permanent = gameQueryService.findPermanentById(gameData, id);
-                return permanent == null || permanent.isTapped();
-            })) {
-                throw new IllegalStateException("A selected permanent is no longer untapped");
-            }
         }
         if (context instanceof MultiPermanentChoiceContext.TapOtherCreaturesForUnblockable tapCtx
                 && !permanentIds.isEmpty()) {
@@ -604,20 +571,12 @@ public class MultiPermanentChoiceHandlerService {
             castTargetSupport.answerGroup(gameData, ctx, permanentIds);
         } else if (context instanceof MultiPermanentChoiceContext.TargetsAfterOpponentModeChoice ctx) {
             handleTargetsAfterOpponentModeChoice(gameData, playerId, permanentIds, ctx);
-        } else if (context instanceof MultiPermanentChoiceContext.TapChosenPermanents ctx) {
-            handleTapChosenPermanents(gameData, playerId, permanentIds, ctx);
-        } else if (context instanceof MultiPermanentChoiceContext.TapPermanentsForAmount ctx) {
-            handleTapPermanentsForAmount(gameData, playerId, permanentIds, ctx);
-        } else if (context instanceof MultiPermanentChoiceContext.UntapChosenPermanents ctx) {
-            handleUntapChosenPermanents(gameData, playerId, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.ResolutionCostPayment ctx
                 && !killsBeforeChangingAnything(ctx)) {
             // The payer chose the permanents to tap for the cost; the asking resolution resumes with the choice to
             // pay made. A sacrifice is completed after its death replacements are asked (below).
             resolutionCostPaymentService.completeMultiPermanentChoice(gameData, playerId, permanentIds, ctx);
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        } else if (context instanceof MultiPermanentChoiceContext.UntapPermanentsForAmount ctx) {
-            handleUntapPermanentsForAmount(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.ReturnTargetPermanentsToHand ctx) {
             handleReturnTargetPermanentsToHand(gameData, playerId, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.ReturnChosenPermanentsToHand ctx) {
@@ -1135,82 +1094,6 @@ public class MultiPermanentChoiceHandlerService {
             }
         }
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    private void handleTapChosenPermanents(GameData gameData, UUID playerId, List<UUID> permanentIds,
-                                           MultiPermanentChoiceContext.TapChosenPermanents ctx) {
-        if (permanentIds.isEmpty()) {
-            gameLogService.append(gameData, GameLog.text(
-                    gameData.playerIdToName.get(playerId) + " chooses not to tap any permanents."));
-        } else {
-            List<Permanent> tapped = new ArrayList<>();
-            for (UUID permId : permanentIds) {
-                Permanent perm = gameQueryService.findPermanentById(gameData, permId);
-                if (perm != null && tapUntapSupport.tapPermanent(gameData, perm)) {
-                    tapped.add(perm);
-                }
-            }
-            TapPermanentsEffectHandler.record(gameData, gameData.pendingEffectResolutionEntry, tapped);
-            gameLogService.append(gameData, GameLog.text(
-                    ctx.sourceName() + " taps " + tapped.size() + " permanent(s)."));
-            log.info("Game {} - {} taps {} chosen permanent(s)", gameData.id, ctx.sourceName(), tapped.size());
-        }
-
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
-    }
-
-    private void handleTapPermanentsForAmount(GameData gameData, UUID playerId, List<UUID> permanentIds,
-                                              MultiPermanentChoiceContext.TapPermanentsForAmount ctx) {
-        int tapped = 0;
-        for (UUID permId : permanentIds) {
-            Permanent permanent = gameQueryService.findPermanentById(gameData, permId);
-            if (permanent != null && tapUntapSupport.tapPermanent(gameData, permanent, playerId)) {
-                tapped++;
-            }
-        }
-        gameLogService.append(gameData, GameLog.text(
-                ctx.sourceName() + " taps " + tapped + " permanent(s)."));
-        log.info("Game {} - {} taps {} chosen permanent(s)", gameData.id, ctx.sourceName(), tapped);
-
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
-    }
-
-    private void handleUntapChosenPermanents(GameData gameData, UUID playerId, List<UUID> permanentIds,
-                                             MultiPermanentChoiceContext.UntapChosenPermanents ctx) {
-        if (permanentIds.isEmpty()) {
-            gameLogService.append(gameData, GameLog.text(
-                    gameData.playerIdToName.get(playerId) + " chooses not to untap any permanents."));
-        } else {
-            int untapped = 0;
-            for (UUID permId : permanentIds) {
-                Permanent perm = gameQueryService.findPermanentById(gameData, permId);
-                if (perm != null) {
-                    tapUntapSupport.untapPermanent(gameData, perm);
-                    untapped++;
-                }
-            }
-            gameLogService.append(gameData, GameLog.text(
-                    ctx.sourceName() + " untaps " + untapped + " permanent(s)."));
-            log.info("Game {} - {} untaps {} chosen permanent(s)", gameData.id, ctx.sourceName(), untapped);
-        }
-
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
-    }
-
-    private void handleUntapPermanentsForAmount(GameData gameData, List<UUID> permanentIds,
-                                                MultiPermanentChoiceContext.UntapPermanentsForAmount ctx) {
-        int untapped = 0;
-        for (UUID permId : permanentIds) {
-            Permanent permanent = gameQueryService.findPermanentById(gameData, permId);
-            if (permanent != null && tapUntapSupport.untapPermanent(gameData, permanent)) {
-                untapped++;
-            }
-        }
-        gameLogService.append(gameData, GameLog.text(
-                ctx.sourceName() + " untaps " + untapped + " permanent(s)."));
-        log.info("Game {} - {} untaps {} chosen permanent(s)", gameData.id, ctx.sourceName(), untapped);
-
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
     }
 
     private void handleReturnTargetPermanentsToHand(

@@ -22,6 +22,15 @@ import java.util.UUID;
 public sealed interface MultiPermanentChoiceContext {
 
     /**
+     * How many of the offered objects an answer picks, given the prompt's {@code maxCount}: any number up to it unless
+     * the record says otherwise. Checked before the choice is cleared, for a context answered through a choice
+     * continuation; read by {@link PendingInteraction.MultiPermanentChoice#legalOptions()}.
+     */
+    default SelectionCount selectionCount(int maxCount) {
+        return SelectionCount.upTo(maxCount);
+    }
+
+    /**
      * {@code context} for a simulation copy: an as-enters choice's entering permanent, which its answer changes, is
      * copied with its paused entry; every other context is plain data and is shared.
      */
@@ -250,6 +259,11 @@ public sealed interface MultiPermanentChoiceContext {
 
     /** Tap exactly the required number of matching permanents chosen by the affected player. */
     record TapPermanentsForAmount(String sourceName, int requiredCount) implements MultiPermanentChoiceContext {
+
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return SelectionCount.exactly(requiredCount);
+        }
     }
 
     /**
@@ -318,6 +332,11 @@ public sealed interface MultiPermanentChoiceContext {
 
         public UntapPermanentsForAmount(String sourceName, int requiredCount) {
             this(sourceName, requiredCount, false);
+        }
+
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return upTo ? SelectionCount.upTo(maxCount) : SelectionCount.exactly(requiredCount);
         }
     }
 
