@@ -58,6 +58,7 @@ import com.github.laxika.magicalvibes.webservice.DraftService;
 import com.github.laxika.magicalvibes.webservice.CardBrowserService;
 import com.github.laxika.magicalvibes.webservice.DeckService;
 import com.github.laxika.magicalvibes.service.GameActionException;
+import com.github.laxika.magicalvibes.service.ActingSeat;
 import com.github.laxika.magicalvibes.service.GameRegistry;
 import com.github.laxika.magicalvibes.service.GameResyncProjectionService;
 import com.github.laxika.magicalvibes.service.GameService;
@@ -980,6 +981,12 @@ public class GameMessageHandler implements MessageHandler {
         return adventure;
     }
 
+    /**
+     * Answers which targets the spell or ability {@code request} names could choose. The card, permanent or graveyard
+     * card is looked up in the zones of the seat the cast or activation itself would act for
+     * ({@link ActingSeat#forDecision}): the controlled player's while the requester controls that player and that
+     * player is deciding now (CR 724.5), otherwise the requester's own. A player another player controls is refused.
+     */
     @Override
     public void handleValidTargetsRequest(Connection connection, ValidTargetsRequest request) throws Exception {
         Player player = sessionManager.getPlayer(connection.getId());
@@ -997,9 +1004,11 @@ public class GameMessageHandler implements MessageHandler {
         try {
             ValidTargetsResponse response;
             synchronized (gameData) {
+                // The seat the cast or activation itself would act for (CR 724.5); a controlled requester is refused
+                ActingSeat seat = ActingSeat.forDecision(gameData, player.getId());
+                UUID actorId = seat.seatId();
+                Player actor = seat.forAnotherPlayer() ? seat.seat(gameData) : player;
                 if (request.commandCardId() != null) {
-                    UUID actorId = player.getId().equals(gameData.mindControllerPlayerId())
-                            ? gameData.mindControlledPlayerId() : player.getId();
                     var card = gameData.playerCommandZones.getOrDefault(actorId, java.util.List.of()).stream()
                             .filter(candidate -> candidate.getId().equals(request.commandCardId())).findFirst()
                             .orElseThrow(() -> new IllegalArgumentException("Commander is not in your command zone"));
@@ -1009,8 +1018,6 @@ public class GameMessageHandler implements MessageHandler {
                             request.xValue(), request.kicked(), request.modalXValue());
                 } else if (request.zoneCardId() != null) {
                     // A spell cast from exile, from the top of a library or from a graveyard, named by its card
-                    UUID actorId = player.getId().equals(gameData.mindControllerPlayerId())
-                            ? gameData.mindControlledPlayerId() : player.getId();
                     response = validTargetService.computeValidTargetsForSpell(gameData,
                             castFaceOf(gameData, actorId, zoneCastCard(gameData, request.zoneCardId()), request),
                             actorId,
@@ -1019,10 +1026,7 @@ public class GameMessageHandler implements MessageHandler {
                 } else if (request.planarObjectId() != null && request.abilityIndex() != null) {
                     var source = planarAbilities.source(gameData, request.planarObjectId());
                     var ability = planarAbilities.ability(source, request.abilityIndex());
-                    UUID actorId = player.getId().equals(gameData.mindControllerPlayerId())
-                            ? gameData.mindControlledPlayerId() : player.getId();
-                    if (player.getId().equals(gameData.mindControlledPlayerId())
-                            || !planarAbilities.available(gameData, actorId, source, ability)) {
+                    if (!planarAbilities.available(gameData, actorId, source, ability)) {
                         throw new IllegalStateException("You cannot activate that planar ability now");
                     }
                     response = validTargetService.computeValidTargetsForAbility(gameData, source.getCard(), ability,
@@ -1030,26 +1034,26 @@ public class GameMessageHandler implements MessageHandler {
                 } else if (request.cardIndex() != null) {
                     // Spell from hand (another player's while Sen Triplets lets the requester cast from it)
                     if (request.handOwnerId() != null
-                            && !gameData.canPlayFromHandOf(player.getId(), request.handOwnerId())) {
+                            && !gameData.canPlayFromHandOf(actorId, request.handOwnerId())) {
                         handleError(connection, "You can't play cards from that player's hand");
                         return;
                     }
                     java.util.List<com.github.laxika.magicalvibes.model.Card> hand = gameData.playerHands.get(
-                            request.handOwnerId() != null ? request.handOwnerId() : player.getId());
+                            request.handOwnerId() != null ? request.handOwnerId() : actorId);
                     if (hand == null || request.cardIndex() < 0 || request.cardIndex() >= hand.size()) {
                         handleError(connection, "Invalid card index");
                         return;
                     }
-                    com.github.laxika.magicalvibes.model.Card card = castFaceOf(gameData, player.getId(),
+                    com.github.laxika.magicalvibes.model.Card card = castFaceOf(gameData, actorId,
                             hand.get(request.cardIndex()), request);
                     response = validTargetService.computeValidTargetsForSpell(
-                            gameData, card, player.getId(),
+                            gameData, card, actorId,
                             request.alreadySelectedIds() != null ? request.alreadySelectedIds() : java.util.List.of(),
                             request.xValue(), request.kicked(), request.modalXValue());
                 } else if (request.sourcePermanentId() != null && request.abilityIndex() != null) {
                     // Activated ability of a permanent named by ID, possibly another player's
                     com.github.laxika.magicalvibes.model.Permanent permanent = gameService.findReachableAbilitySource(
-                            gameData, player, request.sourcePermanentId(), request.abilityIndex());
+                            gameData, actor, request.sourcePermanentId(), request.abilityIndex());
                     java.util.List<com.github.laxika.magicalvibes.model.ActivatedAbility> abilities = gameService.getEffectiveActivatedAbilities(gameData, permanent);
                     if (request.abilityIndex() < 0 || request.abilityIndex() >= abilities.size()) {
                         handleError(connection, "Invalid ability index");
@@ -1061,13 +1065,13 @@ public class GameMessageHandler implements MessageHandler {
                             .findFirst()
                             .orElse(-1);
                     response = validTargetService.computeValidTargetsForAbility(
-                            gameData, permanent.getCard(), abilities.get(request.abilityIndex()), player.getId(),
+                            gameData, permanent.getCard(), abilities.get(request.abilityIndex()), actorId,
                             sourceIndex,
                             request.alreadySelectedIds() != null ? request.alreadySelectedIds() : java.util.List.of(),
                             request.xValue());
                 } else if (request.permanentIndex() != null && request.abilityIndex() != null) {
                     // Activated ability
-                    java.util.List<com.github.laxika.magicalvibes.model.Permanent> battlefield = gameData.playerBattlefields.get(player.getId());
+                    java.util.List<com.github.laxika.magicalvibes.model.Permanent> battlefield = gameData.playerBattlefields.get(actorId);
                     if (battlefield == null || request.permanentIndex() < 0 || request.permanentIndex() >= battlefield.size()) {
                         handleError(connection, "Invalid permanent index");
                         return;
@@ -1080,25 +1084,25 @@ public class GameMessageHandler implements MessageHandler {
                     }
                     com.github.laxika.magicalvibes.model.ActivatedAbility ability = abilities.get(request.abilityIndex());
                     response = validTargetService.computeValidTargetsForAbility(
-                            gameData, permanent.getCard(), ability, player.getId(), request.permanentIndex(),
+                            gameData, permanent.getCard(), ability, actorId, request.permanentIndex(),
                             request.alreadySelectedIds() != null ? request.alreadySelectedIds() : java.util.List.of(),
                             request.xValue());
                 } else if (request.graveyardCardIndex() != null && request.abilityIndex() != null) {
                     // Graveyard activated ability announcing a battlefield/player target group
-                    java.util.List<com.github.laxika.magicalvibes.model.Card> graveyard = gameData.playerGraveyards.get(player.getId());
+                    java.util.List<com.github.laxika.magicalvibes.model.Card> graveyard = gameData.playerGraveyards.get(actorId);
                     if (graveyard == null || request.graveyardCardIndex() < 0 || request.graveyardCardIndex() >= graveyard.size()) {
                         handleError(connection, "Invalid graveyard card index");
                         return;
                     }
                     com.github.laxika.magicalvibes.model.Card card = graveyard.get(request.graveyardCardIndex());
                     java.util.List<com.github.laxika.magicalvibes.model.ActivatedAbility> abilities =
-                            gameService.getEffectiveGraveyardAbilities(gameData, card, player.getId());
+                            gameService.getEffectiveGraveyardAbilities(gameData, card, actorId);
                     if (request.abilityIndex() < 0 || request.abilityIndex() >= abilities.size()) {
                         handleError(connection, "Invalid ability index");
                         return;
                     }
                     response = validTargetService.computeValidTargetsForAbility(
-                            gameData, card, abilities.get(request.abilityIndex()), player.getId(), -1,
+                            gameData, card, abilities.get(request.abilityIndex()), actorId, -1,
                             request.alreadySelectedIds() != null ? request.alreadySelectedIds() : java.util.List.of(),
                             request.xValue());
                 } else {

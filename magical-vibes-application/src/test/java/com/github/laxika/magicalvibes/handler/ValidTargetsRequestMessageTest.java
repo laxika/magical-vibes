@@ -6,16 +6,19 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.networking.Connection;
 import com.github.laxika.magicalvibes.networking.message.ErrorMessage;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsRequest;
 import com.github.laxika.magicalvibes.networking.message.ValidTargetsResponse;
+import com.github.laxika.magicalvibes.service.ActingSeat;
 import com.github.laxika.magicalvibes.service.GameRegistry;
 import com.github.laxika.magicalvibes.service.GameService;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import com.github.laxika.magicalvibes.websocket.WebSocketSessionManager;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -27,6 +30,8 @@ import java.util.List;
 import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -35,7 +40,8 @@ import static org.mockito.Mockito.when;
 
 /**
  * {@link GameMessageHandler#handleValidTargetsRequest} for an ability whose source is named by ID, for a hand Adventure,
- * and for a card cast from exile, from the top of a library or from a graveyard named by ID.
+ * for a card cast from exile, from the top of a library or from a graveyard named by ID, and for the seat a request
+ * asks for while one player controls another ({@link ActingSeat#forDecision}).
  */
 @ExtendWith(MockitoExtension.class)
 class ValidTargetsRequestMessageTest {
@@ -204,5 +210,150 @@ class ValidTargetsRequestMessageTest {
 
         verify(connection).sendMessage(any(ErrorMessage.class));
         verifyNoInteractions(validTargets);
+    }
+
+    private static ValidTargetsResponse someTargets() {
+        return new ValidTargetsResponse(List.of(), List.of(), 1, 1, "Select a target");
+    }
+
+    @Nested
+    @DisplayName("While one player controls another")
+    class UnderPlayerControl {
+
+        @BeforeEach
+        void seatBothPlayers() {
+            game.playerIds.add(player.getId());
+            game.playerIds.add(opponentId);
+            game.orderedPlayerIds.add(player.getId());
+            game.orderedPlayerIds.add(opponentId);
+            game.playerIdToName.put(opponentId, "Opponent");
+            game.activePlayerId = opponentId;
+        }
+
+        private void control(UUID controllerId, UUID controlledId) {
+            game.controlPlayer("Mindslaver", null, controllerId, controlledId, Duration.PERMANENT, false);
+        }
+
+        @Test
+        @DisplayName("The controller asking for a hand card's targets gets those of the controlled player's card, chosen as that player")
+        void controllerAsksForControlledPlayersHandCard() throws Exception {
+            control(player.getId(), opponentId);
+            Card controlledCard = sorcery();
+            game.playerHands.put(opponentId, new ArrayList<>(List.of(controlledCard)));
+            game.playerHands.put(player.getId(), new ArrayList<>(List.of(sorcery())));
+            ValidTargetsResponse response = someTargets();
+            when(validTargets.computeValidTargetsForSpell(game, controlledCard, opponentId, List.of(), null, null,
+                    null)).thenReturn(response);
+
+            handler.handleValidTargetsRequest(connection, new ValidTargetsRequest(0, null, null, List.of(), null,
+                    null, null, null, null, null));
+
+            verify(connection).sendMessage(response);
+        }
+
+        @Test
+        @DisplayName("The controller holding priority themselves gets the targets of their own hand card")
+        void controllerWithOwnPriorityAsksForOwnHandCard() throws Exception {
+            control(player.getId(), opponentId);
+            game.priorityPassedBy.add(opponentId);
+            Card ownCard = sorcery();
+            game.playerHands.put(player.getId(), new ArrayList<>(List.of(ownCard)));
+            game.playerHands.put(opponentId, new ArrayList<>(List.of(sorcery())));
+            ValidTargetsResponse response = someTargets();
+            when(validTargets.computeValidTargetsForSpell(game, ownCard, player.getId(), List.of(), null, null, null))
+                    .thenReturn(response);
+
+            handler.handleValidTargetsRequest(connection, new ValidTargetsRequest(0, null, null, List.of(), null,
+                    null, null, null, null, null));
+
+            verify(connection).sendMessage(response);
+        }
+
+        @Test
+        @DisplayName("The controller asking for an ability by battlefield index gets the controlled player's permanent's")
+        void controllerAsksForControlledPlayersAbilityByIndex() throws Exception {
+            control(player.getId(), opponentId);
+            game.playerBattlefields.get(player.getId()).add(new Permanent(new Card()));
+            Permanent controlledSource = new Permanent(new Card());
+            game.playerBattlefields.get(opponentId).add(controlledSource);
+            ActivatedAbility ability = new ActivatedAbility(false, "{T}", List.of(), "Deal damage.");
+            ValidTargetsResponse response = someTargets();
+            when(games.getEffectiveActivatedAbilities(game, controlledSource)).thenReturn(List.of(ability));
+            when(validTargets.computeValidTargetsForAbility(game, controlledSource.getCard(), ability, opponentId, 0,
+                    List.of(), null)).thenReturn(response);
+
+            handler.handleValidTargetsRequest(connection, new ValidTargetsRequest(null, 0, 0, List.of(), null, null,
+                    null, null));
+
+            verify(connection).sendMessage(response);
+        }
+
+        @Test
+        @DisplayName("The controller asking for an ability named by ID asks whether the controlled player can reach it")
+        void controllerAsksForAbilityByIdAsControlledPlayer() throws Exception {
+            control(player.getId(), opponentId);
+            Permanent controlledSource = new Permanent(new Card());
+            game.playerBattlefields.get(opponentId).add(controlledSource);
+            ActivatedAbility ability = new ActivatedAbility(false, "{T}", List.of(), "Deal damage.");
+            ValidTargetsResponse response = someTargets();
+            when(games.findReachableAbilitySource(eq(game), argThat(seat -> seat.getId().equals(opponentId)),
+                    eq(controlledSource.getId()), eq(0))).thenReturn(controlledSource);
+            when(games.getEffectiveActivatedAbilities(game, controlledSource)).thenReturn(List.of(ability));
+            when(validTargets.computeValidTargetsForAbility(game, controlledSource.getCard(), ability, opponentId, 0,
+                    List.of(), null)).thenReturn(response);
+
+            handler.handleValidTargetsRequest(connection, abilityTargetsOf(controlledSource.getId(), 0));
+
+            verify(connection).sendMessage(response);
+        }
+
+        @Test
+        @DisplayName("The controller asking for a graveyard ability gets the controlled player's graveyard card's")
+        void controllerAsksForControlledPlayersGraveyardAbility() throws Exception {
+            control(player.getId(), opponentId);
+            Card controlledCard = new Card();
+            game.playerGraveyards.put(opponentId, new ArrayList<>(List.of(controlledCard)));
+            game.playerGraveyards.put(player.getId(), new ArrayList<>(List.of(new Card())));
+            ActivatedAbility ability = new ActivatedAbility(false, "{B}", List.of(), "Return it.");
+            ValidTargetsResponse response = someTargets();
+            when(games.getEffectiveGraveyardAbilities(game, controlledCard, opponentId)).thenReturn(List.of(ability));
+            when(validTargets.computeValidTargetsForAbility(game, controlledCard, ability, opponentId, -1, List.of(),
+                    null)).thenReturn(response);
+
+            handler.handleValidTargetsRequest(connection, new ValidTargetsRequest(null, null, 0, List.of(), null,
+                    null, 0, null));
+
+            verify(connection).sendMessage(response);
+        }
+
+        @Test
+        @DisplayName("The controller asking for a commander's targets gets those of the controlled player's commander")
+        void controllerAsksForControlledPlayersCommander() throws Exception {
+            control(player.getId(), opponentId);
+            Card commander = sorcery();
+            game.playerCommandZones.put(opponentId, new ArrayList<>(List.of(commander)));
+            ValidTargetsResponse response = someTargets();
+            when(validTargets.computeValidTargetsForSpell(game, commander, opponentId, List.of(), null, null, null))
+                    .thenReturn(response);
+
+            handler.handleValidTargetsRequest(connection, new ValidTargetsRequest(null, null, null, List.of(), null,
+                    null, null, null, commander.getId()));
+
+            verify(connection).sendMessage(response);
+        }
+
+        @Test
+        @DisplayName("A controlled player asking for their own hand card's targets is refused")
+        void controlledRequesterIsRefused() throws Exception {
+            control(opponentId, player.getId());
+            game.playerHands.put(player.getId(), new ArrayList<>(List.of(sorcery())));
+
+            handler.handleValidTargetsRequest(connection, new ValidTargetsRequest(0, null, null, List.of(), null,
+                    null, null, null, null, null));
+
+            verify(connection).sendMessage(argThat(message -> message instanceof ErrorMessage error
+                    && ActingSeat.CONTROLLED_SENDER_REFUSAL.equals(error.message())));
+            verifyNoInteractions(validTargets);
+        }
     }
 }

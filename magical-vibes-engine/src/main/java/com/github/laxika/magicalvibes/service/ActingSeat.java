@@ -103,7 +103,7 @@ public record ActingSeat(UUID senderId, UUID seatId) {
         return controlledId != null ? controlledId : viewerId;
     }
 
-    /** The player deciding now:the open interaction's deciding player, otherwise the priority holder; or {@code null}. */
+    /** The player deciding now: the open interaction's deciding player, otherwise the priority holder; or {@code null}. */
     private static UUID decidingPlayer(GameData gameData) {
         PendingInteraction active = gameData.interaction.activeInteraction();
         if (active != null) {
