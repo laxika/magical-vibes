@@ -2106,22 +2106,23 @@ public sealed interface PendingInteraction permits PermanentChoiceContext,
         }
 
         /**
-         * The answers the engine accepts: at least the context's
-         * {@link MultiPermanentChoiceContext#selectionCount(int) selection count} minimum (a declining "none" is left
-         * out, so every answer offered is legal) and at most {@code maxCount} of the offered objects.
+         * The answers the engine accepts: between the context's
+         * {@link MultiPermanentChoiceContext#selectionCount(int) selection count} minimum and maximum (a declining
+         * "none" is left out, so every answer offered is legal), and at most {@code maxCount}, of the offered objects.
          */
         @Override
         public InteractionOptions legalOptions() {
-            int minCount = switch (context) {
-                case MultiPermanentChoiceContext.ChoosePermanents choice -> choice.minimum();
-                case MultiPermanentChoiceContext.ReturnChosenPermanentsToHand choice -> choice.minimum();
-                case MultiPermanentChoiceContext.CastStepCosts choice -> choice.minimum();
-                case MultiPermanentChoiceContext.CastStepConvoke choice -> choice.minimum();
-                case null -> 0;
-                default -> context.selectionCount(maxCount).min();
+            SelectionCount count = switch (context) {
+                case MultiPermanentChoiceContext.CastStepCosts choice ->
+                        SelectionCount.atLeast(choice.minimum(), maxCount);
+                case MultiPermanentChoiceContext.CastStepConvoke choice ->
+                        SelectionCount.atLeast(choice.minimum(), maxCount);
+                case null -> SelectionCount.upTo(maxCount);
+                default -> context.selectionCount(maxCount);
             };
+            int max = Math.min(count.max(), maxCount);
             return new InteractionOptions.MultiPermanentPick(validIds, validPlayerIds, validCardIds,
-                    Math.min(minCount, maxCount), maxCount);
+                    Math.min(count.min(), max), max);
         }
     }
 

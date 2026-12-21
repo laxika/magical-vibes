@@ -124,5 +124,35 @@ class SelectionCountTest {
 
             assertThat(choice.legalOptions()).isEqualTo(new InteractionOptions.MultiPermanentPick(offered, 1, 1));
         }
+
+        @Test
+        @DisplayName("A choice of exactly one among several offers only single picks")
+        void exactlyOneAmongSeveralOffersOnlySinglePicks() {
+            List<UUID> offered = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+            var choice = new PendingInteraction.MultiPermanentChoice(UUID.randomUUID(), offered, 3,
+                    new MultiPermanentChoiceContext.DealDamageToDamagedPlayerControls(null, 2), "Choose one");
+
+            assertThat(choice.legalOptions()).isEqualTo(new InteractionOptions.MultiPermanentPick(offered, 1, 1));
+        }
+
+        @Test
+        @DisplayName("Tapping other creatures for unblockability offers only the required number")
+        void exactlyOrNoneOffersOnlyTheRequiredNumber() {
+            List<UUID> offered = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+            var choice = new PendingInteraction.MultiPermanentChoice(UUID.randomUUID(), offered, 3,
+                    new MultiPermanentChoiceContext.TapOtherCreaturesForUnblockable(UUID.randomUUID(), 2), "Tap two");
+
+            assertThat(choice.legalOptions()).isEqualTo(new InteractionOptions.MultiPermanentPick(offered, 2, 2));
+        }
+
+        @Test
+        @DisplayName("Returning chosen permanents offers at least the effect's minimum")
+        void returnChosenOffersAtLeastTheMinimum() {
+            List<UUID> offered = List.of(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID());
+            var choice = new PendingInteraction.MultiPermanentChoice(UUID.randomUUID(), offered, 3,
+                    new MultiPermanentChoiceContext.ReturnChosenPermanentsToHand(null, 2), "Return");
+
+            assertThat(choice.legalOptions()).isEqualTo(new InteractionOptions.MultiPermanentPick(offered, 2, 3));
+        }
     }
 }

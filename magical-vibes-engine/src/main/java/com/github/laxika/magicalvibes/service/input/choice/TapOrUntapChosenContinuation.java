@@ -23,7 +23,8 @@ import java.util.UUID;
  * Star), "untap up to N lands" (Rewind), and "tap / untap N permanents" for an exact or capped amount. How many may be
  * chosen is the record's {@link MultiPermanentChoiceContext#selectionCount(int) selection count}; an exact tap also
  * needs every chosen permanent still untapped. Each ends keeping the priority passes, as an answer given in the middle
- * of a resolution.
+ * of a resolution. "Untap target creature or land" with no cast-time target (Initiate's Companion), which must untap
+ * one, and "tap any number of untapped permanents" also check state-based actions first.
  */
 @Slf4j
 @Component
@@ -39,7 +40,9 @@ public class TapOrUntapChosenContinuation implements MultiPermanentChoiceContinu
         return Set.of(MultiPermanentChoiceContext.TapChosenPermanents.class,
                 MultiPermanentChoiceContext.TapPermanentsForAmount.class,
                 MultiPermanentChoiceContext.UntapChosenPermanents.class,
-                MultiPermanentChoiceContext.UntapPermanentsForAmount.class);
+                MultiPermanentChoiceContext.UntapPermanentsForAmount.class,
+                MultiPermanentChoiceContext.UntapChosenPermanent.class,
+                MultiPermanentChoiceContext.TapAnyNumberPermanents.class);
     }
 
     /** An exact tap can't name a permanent that left the battlefield or became tapped since it was offered. */
@@ -68,9 +71,37 @@ public class TapOrUntapChosenContinuation implements MultiPermanentChoiceContinu
                     untapChosenPermanents(gameData, playerId, permanentIds, ctx);
             case MultiPermanentChoiceContext.UntapPermanentsForAmount ctx ->
                     untapPermanentsForAmount(gameData, permanentIds, ctx);
+            case MultiPermanentChoiceContext.UntapChosenPermanent ctx -> {
+                untapChosenPermanent(gameData, permanentIds, ctx);
+                return Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+            }
+            case MultiPermanentChoiceContext.TapAnyNumberPermanents ignored -> {
+                tapAnyNumberPermanents(gameData, permanentIds);
+                return Epilogue.SBA_MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+            }
             default -> throw new IllegalStateException("Not a tap or untap choice: " + context);
         }
         return Epilogue.MAY_THEN_AUTO_PASS_KEEPING_PASSES;
+    }
+
+    private void untapChosenPermanent(GameData gameData, List<UUID> permanentIds,
+                                      MultiPermanentChoiceContext.UntapChosenPermanent context) {
+        Permanent target = gameQueryService.findPermanentById(gameData, permanentIds.getFirst());
+        if (target != null) {
+            tapUntapSupport.untapPermanent(gameData, target);
+            gameLogService.append(gameData,
+                    GameLog.builder().text(context.sourceName() + " untaps ").card(target.getCard()).text(".").build());
+            log.info("Game {} - {} untaps {}", gameData.id, context.sourceName(), target.getCard().getName());
+        }
+    }
+
+    private void tapAnyNumberPermanents(GameData gameData, List<UUID> permanentIds) {
+        for (UUID permanentId : permanentIds) {
+            Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
+            if (permanent != null) {
+                tapUntapSupport.tapPermanent(gameData, permanent);
+            }
+        }
     }
 
     private void tapChosenPermanents(GameData gameData, UUID playerId, List<UUID> permanentIds,

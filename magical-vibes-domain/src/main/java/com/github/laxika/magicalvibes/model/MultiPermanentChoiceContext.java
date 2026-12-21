@@ -149,6 +149,11 @@ public sealed interface MultiPermanentChoiceContext {
     record DealDamageToDamagedPlayerControls(StackEntry damageEntry, DynamicAmount damage)
             implements MultiPermanentChoiceContext {
 
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return SelectionCount.exactly(1);
+        }
+
         public DealDamageToDamagedPlayerControls(StackEntry damageEntry, int damage) {
             this(damageEntry, new com.github.laxika.magicalvibes.model.amount.Fixed(damage));
         }
@@ -160,6 +165,11 @@ public sealed interface MultiPermanentChoiceContext {
      * were narrowed at begin time by the effect's predicate.
      */
     record UntapChosenPermanent(String sourceName) implements MultiPermanentChoiceContext {
+
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return SelectionCount.atLeast(1, maxCount);
+        }
     }
 
     /**
@@ -348,6 +358,11 @@ public sealed interface MultiPermanentChoiceContext {
     record ReturnChosenPermanentsToHand(
             com.github.laxika.magicalvibes.model.effect.ReturnChosenPermanentsToHandEffect effect, int minimum)
             implements MultiPermanentChoiceContext {
+
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return SelectionCount.atLeast(minimum, maxCount);
+        }
     }
 
     /** Phase out up to N matching permanents controlled by the resolving player. */
@@ -371,6 +386,11 @@ public sealed interface MultiPermanentChoiceContext {
     /** Choose a saddler, create its tapped and attacking token copy, and repeat as needed. */
     record CreateTokenCopiesOfSaddledCreature(StackEntry resolvingEntry, int remainingIterations)
             implements MultiPermanentChoiceContext {
+
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return SelectionCount.exactly(1);
+        }
     }
 
     /**
@@ -482,6 +502,11 @@ public sealed interface MultiPermanentChoiceContext {
      * entry's {@code UnlessAnswer} until every player has answered.
      */
     record AnyPlayerPaymentPick(UUID playerId) implements MultiPermanentChoiceContext {
+
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return SelectionCount.exactly(maxCount);
+        }
     }
 
     /**
@@ -504,6 +529,11 @@ public sealed interface MultiPermanentChoiceContext {
     /** Put {@code count} counters of {@code counterType} on the single chosen own permanent. */
     record OwnPermanentCounterPlacement(CounterType counterType, int count, boolean mandatory)
             implements MultiPermanentChoiceContext {
+
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return mandatory ? SelectionCount.exactly(1) : SelectionCount.upTo(maxCount);
+        }
     }
 
     /** Put one or more counters on each chosen matching permanent the controller controls. */
@@ -525,6 +555,10 @@ public sealed interface MultiPermanentChoiceContext {
                                                 boolean mandatory)
             implements MultiPermanentChoiceContext {
 
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return mandatory ? SelectionCount.exactly(1) : SelectionCount.upTo(maxCount);
+        }
     }
 
     /**
@@ -548,6 +582,10 @@ public sealed interface MultiPermanentChoiceContext {
     record OwnPermanentCounterPlacementWithChosenReference(CounterType counterType, int count, boolean mandatory)
             implements MultiPermanentChoiceContext {
 
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return mandatory ? SelectionCount.exactly(1) : SelectionCount.upTo(maxCount);
+        }
     }
 
     /**
@@ -604,6 +642,11 @@ public sealed interface MultiPermanentChoiceContext {
             askedAbout = java.util.Map.copyOf(askedAbout);
         }
 
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return SelectionCount.atLeast(minimum, maxCount);
+        }
+
         public ChoosePermanents(com.github.laxika.magicalvibes.model.effect.ChoosePermanentsEffect effect, int minimum,
                                 UUID chooserId, List<StepOutcome.Choice> chosenBefore,
                                 List<PermanentChoiceContext.RecordChosenPermanents.Offer> laterChoices,
@@ -653,6 +696,11 @@ public sealed interface MultiPermanentChoiceContext {
     /** Tap exactly N other creatures, or decline, then make the source unblockable. */
     record TapOtherCreaturesForUnblockable(UUID sourcePermanentId, int requiredCount)
             implements MultiPermanentChoiceContext {
+
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return SelectionCount.exactlyOrNone(requiredCount);
+        }
     }
 
     /** Raiding Party's current player chooses any number of untapped white creatures to tap. */
@@ -679,6 +727,11 @@ public sealed interface MultiPermanentChoiceContext {
 
     /** The controller chooses exactly two creatures; their power difference determines the effect. */
     record ChooseTwoCreaturesByPowerDifference() implements MultiPermanentChoiceContext {
+
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return SelectionCount.exactly(2);
+        }
     }
 
     /**
@@ -702,6 +755,11 @@ public sealed interface MultiPermanentChoiceContext {
      * and all are exiled.
      */
     record ExileForEachLifeLost() implements MultiPermanentChoiceContext {
+
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return SelectionCount.exactly(maxCount);
+        }
     }
 
     /**
@@ -904,6 +962,11 @@ public sealed interface MultiPermanentChoiceContext {
 
         public ChooseUpToThreeNonlandPermanentsThenOpponentChoosesOne {
             chosenPermanentIds = List.copyOf(chosenPermanentIds);
+        }
+
+        @Override
+        public SelectionCount selectionCount(int maxCount) {
+            return opponentChoosing ? SelectionCount.exactly(1) : SelectionCount.upTo(maxCount);
         }
     }
 }

@@ -62,16 +62,20 @@ public class InventoryManagementEffectHandler implements NormalEffectHandlerBean
                 entry.getCard().getName() + " — Choose Auras and Equipment to attach.");
     }
 
+    /**
+     * Takes the Auras and Equipment chosen to reattach and asks for the creature the first of them that can still be
+     * attached goes on. Ends nothing: the caller ends the answer, whether a creature choice was asked or none was left
+     * to ask.
+     */
     public void completeAttachmentSelection(GameData gameData, UUID controllerId,
                                              List<UUID> attachmentIds) {
-        if (attachmentIds.isEmpty()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-            return;
-        }
-        beginCreatureChoice(gameData, controllerId, attachmentIds.getFirst(),
-                List.copyOf(attachmentIds.subList(1, attachmentIds.size())));
+        askCreatureForNextAttachment(gameData, controllerId, attachmentIds);
     }
 
+    /**
+     * Attaches the attachment to the chosen creature when both are still the controller's and it may legally go there,
+     * then asks about the next attachment, or ends the answer when none is left.
+     */
     public void completeCreatureChoice(GameData gameData, UUID creatureId,
                                        PermanentChoiceContext.InventoryManagementAttachment context) {
         Permanent attachment = gameQueryService.findPermanentById(gameData, context.attachmentId());
@@ -85,42 +89,38 @@ public class InventoryManagementEffectHandler implements NormalEffectHandlerBean
             attachIfLegal(gameData, attachment, creature, controllerId);
         }
 
-        continueWithNextAttachment(gameData, controllerId, context.remainingAttachmentIds());
-    }
-
-    private void beginCreatureChoice(GameData gameData, UUID controllerId,
-                                     UUID attachmentId, List<UUID> remainingAttachmentIds) {
-        Permanent attachment = gameQueryService.findPermanentById(gameData, attachmentId);
-        if (attachment == null) {
-            continueWithNextAttachment(gameData, controllerId, remainingAttachmentIds);
-            return;
-        }
-
-        List<UUID> creatureIds = controlledCreatureIdsForAttachment(gameData, controllerId, attachment);
-        if (creatureIds.isEmpty()) {
-            continueWithNextAttachment(gameData, controllerId, remainingAttachmentIds);
-            return;
-        }
-
-        gameData.interaction.setPermanentChoiceContext(
-                new PermanentChoiceContext.InventoryManagementAttachment(
-                        controllerId, attachmentId, remainingAttachmentIds));
-        playerInputService.beginPermanentChoice(
-                gameData,
-                controllerId,
-                creatureIds,
-                GameText.builder().ref(FaceDownVisibility.ref(gameData, attachment))
-                        .text(" — Choose a creature you control to attach it to.").build());
-    }
-
-    private void continueWithNextAttachment(GameData gameData, UUID controllerId,
-                                             List<UUID> remainingAttachmentIds) {
-        if (remainingAttachmentIds.isEmpty()) {
+        if (!askCreatureForNextAttachment(gameData, controllerId, context.remainingAttachmentIds())) {
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        } else {
-            beginCreatureChoice(gameData, controllerId, remainingAttachmentIds.getFirst(),
-                    List.copyOf(remainingAttachmentIds.subList(1, remainingAttachmentIds.size())));
         }
+    }
+
+    /**
+     * Asks for the creature the first of {@code attachmentIds} that is still on the battlefield and can go on a
+     * creature the controller controls is attached to, skipping the others; returns whether it asked.
+     */
+    private boolean askCreatureForNextAttachment(GameData gameData, UUID controllerId, List<UUID> attachmentIds) {
+        for (int i = 0; i < attachmentIds.size(); i++) {
+            Permanent attachment = gameQueryService.findPermanentById(gameData, attachmentIds.get(i));
+            if (attachment == null) {
+                continue;
+            }
+            List<UUID> creatureIds = controlledCreatureIdsForAttachment(gameData, controllerId, attachment);
+            if (creatureIds.isEmpty()) {
+                continue;
+            }
+            gameData.interaction.setPermanentChoiceContext(
+                    new PermanentChoiceContext.InventoryManagementAttachment(
+                            controllerId, attachment.getId(),
+                            List.copyOf(attachmentIds.subList(i + 1, attachmentIds.size()))));
+            playerInputService.beginPermanentChoice(
+                    gameData,
+                    controllerId,
+                    creatureIds,
+                    GameText.builder().ref(FaceDownVisibility.ref(gameData, attachment))
+                            .text(" — Choose a creature you control to attach it to.").build());
+            return true;
+        }
+        return false;
     }
 
     private List<UUID> controlledAttachmentIds(GameData gameData, UUID controllerId) {

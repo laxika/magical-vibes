@@ -26,12 +26,8 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class PermanentChoiceBattlefieldHandlerService {
 
-    private final InputCompletionService inputCompletionService;
-
     private final GameQueryService gameQueryService;
-
     private final BattlefieldEntryService battlefieldEntryService;
-
     private final GameLogService gameLogService;
 
     /**
@@ -61,19 +57,6 @@ public class PermanentChoiceBattlefieldHandlerService {
                     : "Choose " + choice.playerCount() + " different player(s)");
         }
         return choice;
-    }
-
-    /**
-     * The answer to an as-enters player choice ({@code ChoosePlayerOnEnterEffect}) made by choosing several players:
-     * {@link #recordChosenPlayersAsEnter}, then the answer ends with state-based actions unless the entry asked
-     * something more.
-     */
-    public void handleChoosePlayersAsEnter(GameData gameData, List<UUID> chosenPlayerIds,
-                                           PermanentChoiceContext.ChoosePlayerAsEnter context) {
-        recordChosenPlayersAsEnter(gameData, chosenPlayerIds, context);
-        if (!gameData.interaction.isAwaitingInput()) {
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        }
     }
 
     /**

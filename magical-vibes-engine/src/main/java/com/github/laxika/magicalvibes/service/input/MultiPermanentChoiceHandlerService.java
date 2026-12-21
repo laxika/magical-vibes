@@ -2,9 +2,7 @@ package com.github.laxika.magicalvibes.service.input;
 
 import com.github.laxika.magicalvibes.model.text.GameText;
 import com.github.laxika.magicalvibes.service.FaceDownVisibility;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ChoosePermanentsEffectHandler;
 import com.github.laxika.magicalvibes.model.rules.CounterChangeEvent;
-import com.github.laxika.magicalvibes.model.rules.TapEvent;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.ChoiceContext;
 import com.github.laxika.magicalvibes.model.CounterType;
@@ -25,8 +23,6 @@ import com.github.laxika.magicalvibes.model.StackEntry;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.StepOutcome;
 import com.github.laxika.magicalvibes.model.filter.FilterContext;
-import com.github.laxika.magicalvibes.service.effect.AmountContext;
-import com.github.laxika.magicalvibes.service.effect.AmountEvaluationService;
 import com.github.laxika.magicalvibes.service.GameLogService;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -36,14 +32,9 @@ import com.github.laxika.magicalvibes.service.trigger.pipeline.ActionEvents;
 import com.github.laxika.magicalvibes.service.combat.CombatResult;
 import com.github.laxika.magicalvibes.service.combat.attack.CombatAttackService;
 import com.github.laxika.magicalvibes.service.combat.block.CombatBlockService;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseTwoCreaturesByPowerDifferenceEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ChooseUpToThreeNonlandPermanentsThenOpponentChoosesOneEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.DamageSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.LifeSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
-import com.github.laxika.magicalvibes.service.effect.normalfx.PhaseOutUpToNControlledPermanentsEffectHandler;
-import com.github.laxika.magicalvibes.service.effect.normalfx.ReturnChosenPermanentsToHandEffectHandler;
 import com.github.laxika.magicalvibes.service.filter.PredicateEvaluationService;
 import com.github.laxika.magicalvibes.service.state.StateBasedActionService;
 import com.github.laxika.magicalvibes.service.trigger.pipeline.TargetTriggers;
@@ -67,9 +58,9 @@ import org.springframework.stereotype.Service;
  * Handles multi-permanent choice inputs where the player selects
  * zero or more permanents from a list.
  *
- * <p>Covers exile-damaged-player-permanent, sacrifice-self-to-destroy,
- * sacrifice attacking creatures, combat damage bounce, counter
- * placement, proliferate, and tap-subtype-boost (e.g. Myr Battlesphere).
+ * <p>A context with a choice continuation is answered through {@link ChoiceContinuationRegistry}; the rest
+ * (sacrifices and destructions, proliferate, cast and activation steps, trigger targets, combat choices, the
+ * as-enters payments and the null-context piles) still go through the chain here.
  */
 @Slf4j
 @Service
@@ -107,7 +98,6 @@ public class MultiPermanentChoiceHandlerService {
     private final TargetTriggers targetTriggers;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.VotingSupport votingSupport;
     private final PermanentChoiceTriggerHandlerService triggerHandler;
-    private final PermanentChoiceBattlefieldHandlerService battlefieldHandler;
     private final TurnProgressionService turnProgressionService;
     private final CombatBlockService combatBlockService;
     private final CombatAttackService combatAttackService;
@@ -115,38 +105,12 @@ public class MultiPermanentChoiceHandlerService {
     private final com.github.laxika.magicalvibes.service.battlefield.BattlefieldEntryService battlefieldEntryService;
     private final DestructionSupport destructionSupport;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.BasicLandSearchQueueSupport basicLandSearchQueueSupport;
-    private final DamageSupport damageSupport;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.SeparateIntoPilesEffectHandler separateIntoPilesEffectHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.RagingRiverEffectHandler ragingRiverEffectHandler;
     private final PermanentCounterSupport permanentCounterSupport;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.FlickerEffectHandler flickerEffectHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.ExileFaceDownPileEffectHandler
-            exileFaceDownPileEffectHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.CreateTokenCopiesOfSaddledCreatureEffectHandler
-            createTokenCopiesOfSaddledCreatureEffectHandler;
-    private final ChooseTwoCreaturesByPowerDifferenceEffectHandler chooseTwoCreaturesByPowerDifferenceEffectHandler;
-    private final ChoosePermanentsEffectHandler choosePermanentsEffectHandler;
-    private final ReturnChosenPermanentsToHandEffectHandler returnChosenPermanentsToHandEffectHandler;
-    private final PhaseOutUpToNControlledPermanentsEffectHandler phaseOutUpToNControlledPermanentsEffectHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx
-            .CreateTokenCopiesOfChosenDistinctControlledTokensEffectHandler distinctTokenCopyHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx
-            .ExileAnyNumberOfPermanentsUntilSourceLeavesEffectHandler exileUntilSourceLeavesHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx
-            .AttachAnyNumberOfControlledEquipmentToTargetCreatureEffectHandler
-            attachAnyNumberOfControlledEquipmentHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.InventoryManagementEffectHandler
-            inventoryManagementEffectHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx
-            .ReturnAurasAttachedToDyingCreatureAndAttachEquipmentEffectHandler
-            returnAurasAttachedToDyingCreatureAndAttachEquipmentHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx
-            .ChooseEquipmentToUnattachEffectHandler chooseEquipmentToUnattachEffectHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.PutMatchingPermanentsOnTopOfOwnersLibrariesEffectHandler putMatchingPermanentsOnTopOfOwnersLibrariesEffectHandler;
     private final LifeSupport lifeSupport;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.TapUntapSupport tapUntapSupport;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.MakeCreatureUnblockableEffectHandler
-            makeCreatureUnblockableEffectHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.EquipoiseSupport equipoiseSupport;
     private final com.github.laxika.magicalvibes.service.effect.normalfx
             .ChooseCreatureForEachPlayerThenSacrificeNonsharingCreaturesEffectHandler winnowingHandler;
@@ -175,13 +139,8 @@ public class MultiPermanentChoiceHandlerService {
             whimsOfTheFatesEffectHandler;
     private final com.github.laxika.magicalvibes.service.effect.normalfx.CulturalExchangeSupport
             culturalExchangeSupport;
-    private final AmountEvaluationService amountEvaluationService;
     private final PredicateEvaluationService predicateEvaluationService;
     private final AbilityActivationService abilityActivationService;
-    private final ChooseUpToThreeNonlandPermanentsThenOpponentChoosesOneEffectHandler
-            chooseUpToThreeNonlandPermanentsThenOpponentChoosesOneEffectHandler;
-    private final com.github.laxika.magicalvibes.service.effect.normalfx.ExileForEachLifeLostEffectHandler
-            exileForEachLifeLostEffectHandler;
     private final org.springframework.beans.factory.ObjectProvider<PermanentChoiceHandlerService>
             permanentChoiceHandlerServiceProvider;
     @Autowired
@@ -214,10 +173,6 @@ public class MultiPermanentChoiceHandlerService {
         // the game (and with it deferPlayerLossCheck) on nothing worse than a stale client answer
         // — a permanent that died between prompt and answer is an ordinary race.
         ChoiceContinuationRegistry.requireMultiPermanentShape(multiPermanentChoice, permanentIds);
-        if (permanentIds.isEmpty()
-                && multiPermanentChoice.context() instanceof MultiPermanentChoiceContext.UntapChosenPermanent) {
-            throw new IllegalStateException("Must choose a permanent to untap");
-        }
 
         MultiPermanentChoiceContext context = multiPermanentChoice.context();
         if (context instanceof MultiPermanentChoiceContext.EtbGraveyardCardTargetGroup graveyardGroup) {
@@ -232,31 +187,9 @@ public class MultiPermanentChoiceHandlerService {
                 && permanentIds.size() != maxCount) {
             throw new IllegalStateException("Must choose exactly " + maxCount + " permanents to sacrifice");
         }
-        if (context instanceof MultiPermanentChoiceContext.AnyPlayerPaymentPick
-                && permanentIds.size() != maxCount) {
-            throw new IllegalStateException("Must choose exactly " + maxCount + " permanents to pay with");
-        }
-        if (context instanceof MultiPermanentChoiceContext.ExileForEachLifeLost
-                && permanentIds.size() != maxCount) {
-            throw new IllegalStateException("Must choose exactly " + maxCount + " objects to exile");
-        }
         if (context instanceof MultiPermanentChoiceContext.EquipoisePhaseOut
                 && permanentIds.size() != maxCount) {
             throw new IllegalStateException("Must choose exactly " + maxCount + " permanents to phase out");
-        }
-        boolean mandatoryCounterChoice = context instanceof MultiPermanentChoiceContext.OwnPermanentCounterPlacement own
-                && own.mandatory()
-                || context instanceof MultiPermanentChoiceContext.OwnPermanentCounterPlacementWithChosenReference reference
-                && reference.mandatory()
-                || context instanceof MultiPermanentChoiceContext.OwnPermanentCounterPlacementByPlayer byPlayer
-                && byPlayer.mandatory();
-        if (mandatoryCounterChoice && permanentIds.size() != 1) {
-            throw new IllegalStateException("Exactly one permanent must be selected");
-        }
-        // Calamity, Galloping Inferno: "choose a nonlegendary creature that saddled it" is mandatory
-        if (context instanceof MultiPermanentChoiceContext.CreateTokenCopiesOfSaddledCreature
-                && permanentIds.size() != 1) {
-            throw new IllegalStateException("Exactly one creature must be selected");
         }
         if (context instanceof MultiPermanentChoiceContext.SagaChapterTargetSelection sagaTarget
                 && permanentIds.size() < sagaTarget.minTargets()) {
@@ -283,10 +216,6 @@ public class MultiPermanentChoiceHandlerService {
         if (context instanceof MultiPermanentChoiceContext.TargetPlayerChoosesCreatureOrPlaneswalkerThenSacrificesChosen
                 && permanentIds.size() != 1) {
             throw new IllegalStateException("Exactly one creature or planeswalker must be selected");
-        }
-        if (context instanceof MultiPermanentChoiceContext.ReturnChosenPermanentsToHand choice
-                && permanentIds.size() < choice.minimum()) {
-            throw new IllegalStateException("Exactly " + choice.minimum() + " permanents must be selected");
         }
         if (context instanceof MultiPermanentChoiceContext.DestroyRestChoice choice
                 && choice.requiredCount() > 0 && permanentIds.size() != choice.requiredCount()) {
@@ -323,25 +252,11 @@ public class MultiPermanentChoiceHandlerService {
                 && !allControlledBy(gameData, playerId, permanentIds)) {
             throw new IllegalStateException("A selected permanent is no longer controlled by the attacker");
         }
-        if (context instanceof MultiPermanentChoiceContext.ChoosePlayersAsEnter ctx) {
-            battlefieldHandler.validateChosenPlayersAsEnter(gameData, permanentIds, ctx.pending());
-        }
         if (context instanceof MultiPermanentChoiceContext.CulturalExchange culturalExchange
                 && !culturalExchange.firstSelection()
                 && permanentIds.size() != culturalExchange.firstChosenIds().size()) {
             throw new IllegalStateException("Must select exactly "
                     + culturalExchange.firstChosenIds().size() + " creatures");
-        }
-        if (context instanceof MultiPermanentChoiceContext.DealDamageToDamagedPlayerControls
-                && permanentIds.size() != 1) {
-            throw new IllegalStateException("Exactly one creature must be selected");
-        }
-        if (context instanceof MultiPermanentChoiceContext.ChooseTwoCreaturesByPowerDifference
-                && permanentIds.size() != 2) {
-            throw new IllegalStateException("Exactly two creatures must be selected");
-        }
-        if (context instanceof MultiPermanentChoiceContext.ChoosePermanents choice) {
-            choosePermanentsEffectHandler.validateChoice(gameData, playerId, permanentIds, choice);
         }
         if (context instanceof MultiPermanentChoiceContext.TargetPlayerSacrificesCreatureAndPlaneswalker ctx) {
             if (permanentIds.size() != ctx.requiredCount()) {
@@ -403,23 +318,6 @@ public class MultiPermanentChoiceHandlerService {
         if (context instanceof MultiPermanentChoiceContext.ResolutionCostPayment payment) {
             resolutionCostPaymentService.validateMultiPermanentChoice(gameData, playerId, permanentIds, payment);
         }
-        if (context instanceof MultiPermanentChoiceContext.TapOtherCreaturesForUnblockable tapCtx
-                && !permanentIds.isEmpty()) {
-            if (permanentIds.size() != tapCtx.requiredCount()) {
-                throw new IllegalStateException("Must select exactly " + tapCtx.requiredCount()
-                        + " creatures or none to decline");
-            }
-            if (permanentIds.stream().anyMatch(id -> {
-                Permanent permanent = gameQueryService.findPermanentById(gameData, id);
-                return permanent == null || permanent.isTapped()
-                        || !gameQueryService.isCreature(gameData, permanent)
-                        || !playerId.equals(gameQueryService.findPermanentController(gameData, id))
-                        || id.equals(tapCtx.sourcePermanentId());
-            })) {
-                throw new IllegalStateException(
-                        "A selected creature is no longer an eligible other untapped creature you control");
-            }
-        }
         if (context instanceof MultiPermanentChoiceContext.RaidingPartyTapChoice) {
             if (permanentIds.stream().anyMatch(id -> {
                 Permanent permanent = gameQueryService.findPermanentById(gameData, id);
@@ -446,23 +344,6 @@ public class MultiPermanentChoiceHandlerService {
         if (context instanceof MultiPermanentChoiceContext.PutPermanentsOnTopOfOwnersLibraries
                 && !new HashSet<>(permanentIds).equals(new HashSet<>(validIds))) {
             throw new IllegalStateException("All matching permanents must be ordered");
-        }
-        if (context instanceof MultiPermanentChoiceContext.FlickerAnyNumber flickerChoice
-                && !flickerEffectHandler.eligibleChoices(gameData, flickerChoice).containsAll(permanentIds)) {
-            throw new IllegalStateException("A selected permanent is no longer an eligible permanent you control");
-        }
-        if (context instanceof MultiPermanentChoiceContext.ExileInFaceDownPile pile
-                && !exileFaceDownPileEffectHandler.canChoose(gameData, permanentIds, pile)) {
-            throw new IllegalStateException("A selected permanent can't be chosen for the face-down pile");
-        }
-        if (context instanceof MultiPermanentChoiceContext.CreateTokenCopiesOfChosenDistinctControlledTokens) {
-            Set<String> chosenNames = new HashSet<>();
-            for (UUID permanentId : permanentIds) {
-                Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
-                if (permanent == null || !chosenNames.add(permanent.getCard().getName())) {
-                    throw new IllegalStateException("Chosen tokens must have different names");
-                }
-            }
         }
         if (context instanceof MultiPermanentChoiceContext.SagaChapterCounterDistribution
                 && permanentIds.isEmpty()) {
@@ -506,10 +387,6 @@ public class MultiPermanentChoiceHandlerService {
                 && !stacked.allowsNoTargets() && permanentIds.isEmpty()) {
             throw new IllegalStateException("At least one target must be selected");
         }
-        if (context instanceof MultiPermanentChoiceContext.ChooseUpToThreeNonlandPermanentsThenOpponentChoosesOne ctx
-                && ctx.opponentChoosing() && permanentIds.size() != 1) {
-            throw new IllegalStateException("Exactly one permanent must be selected");
-        }
 
         if (context instanceof MultiPermanentChoiceContext.AttackTriggerTargets attackTargets) {
             validateAtMostOnePermanentPerController(gameData, attackTargets.pending().sourceCard(), permanentIds);
@@ -527,8 +404,6 @@ public class MultiPermanentChoiceHandlerService {
 
         if (context instanceof MultiPermanentChoiceContext.ActivatedAbilityCostPermanents) {
             abilityActivationService.answerActivatedAbilityCostPermanents(gameData, player, permanentIds);
-        } else if (context instanceof MultiPermanentChoiceContext.ChoosePlayersAsEnter ctx) {
-            battlefieldHandler.handleChoosePlayersAsEnter(gameData, permanentIds, ctx.pending());
         } else if (context instanceof MultiPermanentChoiceContext.EtbPlayerTargetGroup ctx) {
             triggerHandler.handleEtbPlayerTargetGroup(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.EtbGraveyardCardTargetGroup ctx) {
@@ -538,27 +413,8 @@ public class MultiPermanentChoiceHandlerService {
         } else if (context instanceof MultiPermanentChoiceContext.CamouflagePileChoice ctx) {
             turnProgressionService.handleCombatResult(
                     combatBlockService.completeCamouflagePileChoice(gameData, ctx, permanentIds), gameData);
-        } else if (context instanceof MultiPermanentChoiceContext.DealDamageToDamagedPlayerControls ctx) {
-            handleDealDamageToDamagedPlayerControls(gameData, permanentIds, ctx);
-        } else if (context instanceof MultiPermanentChoiceContext.UntapChosenPermanent ctx) {
-            handleUntapChosenPermanent(gameData, permanentIds, ctx);
-        } else if (context instanceof MultiPermanentChoiceContext.TapAnyNumberPermanents) {
-            handleTapAnyNumberPermanents(gameData, permanentIds);
         } else if (context instanceof MultiPermanentChoiceContext.SacrificeSelfToDestroy) {
             completeAskingDeathReplacementsFirst(gameData, multiPermanentChoice, permanentIds);
-        } else if (context instanceof MultiPermanentChoiceContext.AttachAnyNumberOfControlledEquipmentToTargetCreature ctx) {
-            attachAnyNumberOfControlledEquipmentHandler.completeChoice(gameData, playerId, permanentIds, ctx);
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        } else if (context instanceof MultiPermanentChoiceContext.InventoryManagementAttachmentSelection) {
-            inventoryManagementEffectHandler.completeAttachmentSelection(gameData, playerId, permanentIds);
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        } else if (context instanceof MultiPermanentChoiceContext.ReturnAurasAndAttachEquipmentToTargetCreature ctx) {
-            returnAurasAttachedToDyingCreatureAndAttachEquipmentHandler.completeChoice(
-                    gameData, playerId, permanentIds, ctx);
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        } else if (context instanceof MultiPermanentChoiceContext.UnattachEquipmentFromControlledCreature ctx) {
-            chooseEquipmentToUnattachEffectHandler.completeChoice(gameData, permanentIds, ctx);
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
         } else if (context instanceof MultiPermanentChoiceContext.SacrificeAttackCost) {
             completeAskingDeathReplacementsFirst(gameData, multiPermanentChoice, permanentIds);
         } else if (context instanceof MultiPermanentChoiceContext.ReturnToHandAttackCost) {
@@ -577,48 +433,8 @@ public class MultiPermanentChoiceHandlerService {
             // pay made. A sacrifice is completed after its death replacements are asked (below).
             resolutionCostPaymentService.completeMultiPermanentChoice(gameData, playerId, permanentIds, ctx);
             inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-        } else if (context instanceof MultiPermanentChoiceContext.ReturnTargetPermanentsToHand ctx) {
-            handleReturnTargetPermanentsToHand(gameData, playerId, permanentIds, ctx);
-        } else if (context instanceof MultiPermanentChoiceContext.ReturnChosenPermanentsToHand ctx) {
-            handleReturnChosenPermanentsToHand(gameData, permanentIds, ctx);
-        } else if (context instanceof MultiPermanentChoiceContext.PhaseOutUpToNControlledPermanents ctx) {
-            handlePhaseOutUpToNControlledPermanents(gameData, permanentIds, ctx);
-        } else if (context instanceof MultiPermanentChoiceContext.FlickerAnyNumber ctx) {
-            if (flickerEffectHandler.completeAnyNumberChoice(gameData, permanentIds, ctx)
-                    && !gameData.interaction.isAwaitingInput()) {
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-            }
-        } else if (context instanceof MultiPermanentChoiceContext.ExileInFaceDownPile ctx) {
-            exileFaceDownPileEffectHandler.completeChoice(gameData, permanentIds, ctx);
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-        } else if (context instanceof MultiPermanentChoiceContext.CreateTokenCopiesOfSaddledCreature ctx) {
-            createTokenCopiesOfSaddledCreatureEffectHandler.completeChoice(gameData, permanentIds, ctx);
-            if (!gameData.interaction.isAwaitingInput()) {
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-            }
-        } else if (context instanceof MultiPermanentChoiceContext.ChoosePermanents ctx) {
-            if (choosePermanentsEffectHandler.completeMultiChoice(gameData, permanentIds, ctx)) {
-                return;
-            }
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-        } else if (context instanceof MultiPermanentChoiceContext.OwnPermanentCounterPlacement ctx) {
-            handleOwnPermanentCounterPlacement(gameData, permanentIds, ctx);
-        } else if (context instanceof MultiPermanentChoiceContext.OwnPermanentCounterPlacementOnChosenPermanents ctx) {
-            handleOwnPermanentCounterPlacementOnChosenPermanents(gameData, playerId, permanentIds, ctx);
-        } else if (context instanceof MultiPermanentChoiceContext.AnyPermanentCounterPlacement ctx) {
-            handleAnyPermanentCounterPlacement(gameData, permanentIds, ctx);
-        } else if (context instanceof MultiPermanentChoiceContext.OwnPermanentCounterPlacementByPlayer ctx) {
-            handleOwnPermanentCounterPlacementByPlayer(gameData, permanentIds, ctx);
-        } else if (context instanceof MultiPermanentChoiceContext.OpponentCreatureCounterPlacement ctx) {
-            handleOpponentCreatureCounterPlacement(gameData, permanentIds, ctx);
-        } else if (context instanceof MultiPermanentChoiceContext.OwnPermanentCounterPlacementWithChosenReference ctx) {
-            handleOwnPermanentCounterPlacementWithChosenReference(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.Proliferate ctx) {
             handleProliferate(gameData, playerId, permanentIds, ctx);
-        } else if (context instanceof MultiPermanentChoiceContext.TapSubtypeBoost ctx) {
-            handleTapSubtypeBoost(gameData, playerId, permanentIds, ctx);
-        } else if (context instanceof MultiPermanentChoiceContext.TapAnyNumberBoostSelf ctx) {
-            handleTapAnyNumberBoostSelf(gameData, playerId, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.Enlistment ctx) {
             CombatResult result = combatAttackService.completeEnlistmentChoice(gameData, permanentIds, ctx);
             if (result != null) {
@@ -627,25 +443,12 @@ public class MultiPermanentChoiceHandlerService {
                     turnProgressionService.handleCombatResult(result, gameData);
                 }
             }
-        } else if (context instanceof MultiPermanentChoiceContext.TapOtherCreaturesForUnblockable ctx) {
-            handleTapOtherCreaturesForUnblockable(gameData, playerId, permanentIds, ctx);
-        } else if (context instanceof MultiPermanentChoiceContext.AnyPlayerPaymentPick pick) {
-            resolutionCostPaymentService.completePick(gameData, pick.playerId(), permanentIds);
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
         } else if (killsBeforeChangingAnything(context)) {
             completeAskingDeathReplacementsFirst(gameData, multiPermanentChoice, permanentIds);
-        } else if (context instanceof MultiPermanentChoiceContext.ForcedReturnToHand ctx) {
-            handleForcedReturnToHand(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.ObjectVoteChoice ctx) {
             voteEffectHandler.completeObjectVote(gameData, playerId, permanentIds, ctx);
             if (!gameData.interaction.isAwaitingInput()) {
                 inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
-            }
-        } else if (context instanceof MultiPermanentChoiceContext.ChooseUpToThreeNonlandPermanentsThenOpponentChoosesOne ctx) {
-            chooseUpToThreeNonlandPermanentsThenOpponentChoosesOneEffectHandler.completeChoice(
-                    gameData, permanentIds, ctx);
-            if (!gameData.interaction.isAwaitingInput()) {
-                inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
             }
         } else if (context instanceof MultiPermanentChoiceContext.ChooseCreaturesToAttackNextTurn ctx) {
             handleChooseCreaturesToAttackNextTurn(gameData, permanentIds, ctx);
@@ -669,16 +472,6 @@ public class MultiPermanentChoiceHandlerService {
             handleRaidingPartyPlainsChoice(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.EquipoisePhaseOut ctx) {
             equipoiseSupport.handleChosen(gameData, permanentIds, ctx);
-        } else if (context instanceof MultiPermanentChoiceContext.ChooseTwoCreaturesByPowerDifference) {
-            handleChooseTwoCreaturesByPowerDifference(gameData, permanentIds);
-        } else if (context instanceof MultiPermanentChoiceContext.CreateTokenCopiesOfChosenDistinctControlledTokens) {
-            handleCreateTokenCopiesOfChosenDistinctControlledTokens(gameData, permanentIds);
-        } else if (context instanceof MultiPermanentChoiceContext.ExileAnyNumberUntilSourceLeaves ctx) {
-            exileUntilSourceLeavesHandler.completeChoice(gameData, permanentIds, ctx.sourcePermanentId());
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-        } else if (context instanceof MultiPermanentChoiceContext.ExileForEachLifeLost) {
-            exileForEachLifeLostEffectHandler.completeChoice(gameData, playerId, permanentIds);
-            inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
         } else if (context instanceof MultiPermanentChoiceContext.SagaChapterTargetSelection ctx) {
             handleSagaChapterTargetSelection(gameData, permanentIds, ctx);
         } else if (context instanceof MultiPermanentChoiceContext.SagaChapterCounterDistribution ctx) {
@@ -773,35 +566,6 @@ public class MultiPermanentChoiceHandlerService {
                 throw new IllegalStateException("Must target a card in each graveyard with a legal target");
             }
         }
-    }
-
-    private void handleChooseTwoCreaturesByPowerDifference(GameData gameData, List<UUID> permanentIds) {
-        StackEntry entry = gameData.pendingEffectResolutionEntry;
-        if (entry == null) {
-            throw new IllegalStateException("No pending effect resolution entry");
-        }
-        chooseTwoCreaturesByPowerDifferenceEffectHandler.completeChoice(gameData, permanentIds, entry);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-    }
-
-    private void handleTapAnyNumberPermanents(GameData gameData, List<UUID> permanentIds) {
-        for (UUID permanentId : permanentIds) {
-            Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
-            if (permanent != null) {
-                tapUntapSupport.tapPermanent(gameData, permanent);
-            }
-        }
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-    }
-
-    private void handleCreateTokenCopiesOfChosenDistinctControlledTokens(
-            GameData gameData, List<UUID> permanentIds) {
-        StackEntry entry = gameData.pendingEffectResolutionEntry;
-        if (entry == null) {
-            throw new IllegalStateException("No pending effect resolution entry");
-        }
-        distinctTokenCopyHandler.completeChoice(gameData, permanentIds, entry);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
     }
 
     private void handleSagaChapterCounterDistribution(
@@ -902,37 +666,6 @@ public class MultiPermanentChoiceHandlerService {
         }
         destructionSupport.tryDestroyAndLog(gameData, target, "sacrifice trigger", context.cannotBeRegenerated(),
                 false);
-    }
-
-    private void handleDealDamageToDamagedPlayerControls(GameData gameData, List<UUID> permanentIds,
-                                                         MultiPermanentChoiceContext.DealDamageToDamagedPlayerControls context) {
-        Permanent target = gameQueryService.findPermanentById(gameData, permanentIds.getFirst());
-        if (target != null && gameQueryService.isCreature(gameData, target)) {
-            StackEntry damageEntry = context.damageEntry();
-            Permanent source = damageEntry.getSourcePermanentId() == null
-                    ? damageEntry.getSourcePermanentSnapshot()
-                    : gameQueryService.findPermanentById(gameData, damageEntry.getSourcePermanentId());
-            int damageAmount = amountEvaluationService.evaluate(gameData, context.damage(),
-                    AmountContext.forStackEntry(damageEntry, source));
-            damageSupport.dealCreatureDamage(gameData, damageEntry, target, damageAmount);
-        }
-
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-    }
-
-    private void handleUntapChosenPermanent(GameData gameData, List<UUID> permanentIds,
-                                            MultiPermanentChoiceContext.UntapChosenPermanent context) {
-        if (!permanentIds.isEmpty()) {
-            Permanent target = gameQueryService.findPermanentById(gameData, permanentIds.getFirst());
-            if (target != null) {
-                tapUntapSupport.untapPermanent(gameData, target);
-                gameLogService.append(gameData,
-                        GameLog.builder().text(context.sourceName() + " untaps ").card(target.getCard()).text(".").build());
-                log.info("Game {} - {} untaps {}", gameData.id, context.sourceName(), target.getCard().getName());
-            }
-        }
-
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
     }
 
     /**
@@ -1094,57 +827,6 @@ public class MultiPermanentChoiceHandlerService {
             }
         }
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPass(gameData);
-    }
-
-    private void handleReturnTargetPermanentsToHand(
-            GameData gameData, UUID playerId, List<UUID> permanentIds,
-            MultiPermanentChoiceContext.ReturnTargetPermanentsToHand context) {
-        if (permanentIds.isEmpty()) {
-            gameLogService.append(gameData, GameLog.text(
-                    gameData.playerIdToName.get(playerId) + " chooses not to return any permanents."));
-        } else {
-            List<Card> bouncedCards = new ArrayList<>();
-            for (UUID permId : permanentIds) {
-                Permanent perm = gameQueryService.findPermanentById(gameData, permId);
-                if (perm != null && permanentRemovalService.removePermanentToHand(gameData, perm)) {
-                    bouncedCards.add(perm.getCard());
-                }
-            }
-            if (!bouncedCards.isEmpty()) {
-                permanentRemovalService.removeOrphanedAuras(gameData);
-                gameLogService.append(gameData,
-                        appendCards(GameLog.builder(), bouncedCards)
-                                .text((bouncedCards.size() == 1 ? " is" : " are")
-                                        + " returned to their owners' hands.").build());
-                log.info("Game {} - {} returns {} permanents to hand", gameData.id,
-                        gameData.playerIdToName.get(playerId), bouncedCards.size());
-            }
-        }
-
-        // Resume resolving remaining effects on the same ability (e.g. the cycling draw)
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
-    }
-
-    private void handleReturnChosenPermanentsToHand(
-            GameData gameData, List<UUID> permanentIds,
-            MultiPermanentChoiceContext.ReturnChosenPermanentsToHand context) {
-        StackEntry entry = gameData.pendingEffectResolutionEntry;
-        if (entry == null) {
-            throw new IllegalStateException("No pending effect resolution entry");
-        }
-        returnChosenPermanentsToHandEffectHandler.completeChoice(gameData, entry, permanentIds, context);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-    }
-
-    private void handlePhaseOutUpToNControlledPermanents(
-            GameData gameData, List<UUID> permanentIds,
-            MultiPermanentChoiceContext.PhaseOutUpToNControlledPermanents context) {
-        StackEntry entry = gameData.pendingEffectResolutionEntry;
-        if (entry == null) {
-            throw new IllegalStateException("No pending effect resolution entry");
-        }
-        phaseOutUpToNControlledPermanentsEffectHandler.completeChoice(gameData, permanentIds, context, entry);
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
     }
 
     /**
@@ -1389,27 +1071,6 @@ public class MultiPermanentChoiceHandlerService {
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
     }
 
-    private void handleForcedReturnToHand(GameData gameData, List<UUID> permanentIds,
-                                          MultiPermanentChoiceContext.ForcedReturnToHand context) {
-        List<Card> bouncedCards = new ArrayList<>();
-        for (UUID permId : permanentIds) {
-            Permanent perm = gameQueryService.findPermanentById(gameData, permId);
-            if (perm != null && permanentRemovalService.removePermanentToHand(gameData, perm)) {
-                bouncedCards.add(perm.getCard());
-            }
-        }
-        if (!bouncedCards.isEmpty()) {
-            permanentRemovalService.removeOrphanedAuras(gameData);
-            gameLogService.append(gameData,
-                    appendCards(GameLog.builder(), bouncedCards)
-                            .text((bouncedCards.size() == 1 ? " is" : " are")
-                                    + " returned to their owners' hands.").build());
-            log.info("Game {} - {} returns {} permanents to hand", gameData.id,
-                    gameData.playerIdToName.get(context.returningPlayerId()), bouncedCards.size());
-        }
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-    }
-
     private void handleSacrificeAnyNumberAndRecordCount(
             GameData gameData, UUID playerId, List<UUID> permanentIds,
             MultiPermanentChoiceContext.SacrificeAnyNumberAndRecordCount context) {
@@ -1470,92 +1131,6 @@ public class MultiPermanentChoiceHandlerService {
 
         // Standard completion: SBA → may abilities → resume effects
         inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-    }
-
-    private void handleOwnPermanentCounterPlacement(GameData gameData, List<UUID> permanentIds,
-                                                    MultiPermanentChoiceContext.OwnPermanentCounterPlacement context) {
-        CounterType counterType = context.counterType();
-        int count = context.count();
-
-        if (!permanentIds.isEmpty() && gameData.pendingEffectResolutionEntry != null) {
-            Permanent target = gameQueryService.findPermanentById(gameData, permanentIds.getFirst());
-            if (target != null) {
-                permanentCounterSupport.placeCounterOnPermanent(gameData,
-                        gameData.pendingEffectResolutionEntry, target, counterType, count);
-            }
-        }
-
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
-    }
-
-    private void handleOwnPermanentCounterPlacementOnChosenPermanents(
-            GameData gameData, UUID playerId, List<UUID> permanentIds,
-            MultiPermanentChoiceContext.OwnPermanentCounterPlacementOnChosenPermanents context) {
-        StackEntry entry = gameData.pendingEffectResolutionEntry;
-        if (entry != null) {
-            for (UUID permanentId : permanentIds) {
-                Permanent target = gameQueryService.findPermanentById(gameData, permanentId);
-                if (target != null
-                        && playerId.equals(gameQueryService.findPermanentController(gameData, permanentId))
-                        && predicateEvaluationService.matchesPermanentPredicate(
-                                gameData, target, context.permanentFilter())) {
-                    permanentCounterSupport.placeCounterOnPermanent(
-                            gameData, entry, target, context.counterType(), context.count());
-                }
-            }
-        }
-
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
-    }
-
-    private void handleAnyPermanentCounterPlacement(GameData gameData, List<UUID> permanentIds,
-                                                    MultiPermanentChoiceContext.AnyPermanentCounterPlacement context) {
-        if (!permanentIds.isEmpty() && gameData.pendingEffectResolutionEntry != null) {
-            Permanent target = gameQueryService.findPermanentById(gameData, permanentIds.getFirst());
-            if (target != null) {
-                permanentCounterSupport.placeCounterOnPermanent(gameData,
-                        gameData.pendingEffectResolutionEntry, target, context.counterType(), context.count());
-            }
-        }
-
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
-    }
-
-    private void handleOwnPermanentCounterPlacementByPlayer(GameData gameData, List<UUID> permanentIds,
-            MultiPermanentChoiceContext.OwnPermanentCounterPlacementByPlayer context) {
-        if (!permanentIds.isEmpty() && gameData.pendingEffectResolutionEntry != null) {
-            Permanent target = gameQueryService.findPermanentById(gameData, permanentIds.getFirst());
-            if (target != null) {
-                StackEntry placementEntry = new StackEntry(gameData.pendingEffectResolutionEntry);
-                placementEntry.setControllerId(context.placingPlayerId());
-                permanentCounterSupport.placeCounterOnPermanent(gameData, placementEntry, target,
-                        context.counterType(), context.count());
-            }
-        }
-
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
-    }
-
-    private void handleOpponentCreatureCounterPlacement(GameData gameData, List<UUID> permanentIds,
-            MultiPermanentChoiceContext.OpponentCreatureCounterPlacement context) {
-        if (resolutionCostPaymentService.completeOpponentCreatureCounterPick(gameData, permanentIds, context)) {
-            inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
-        }
-    }
-
-    private void handleOwnPermanentCounterPlacementWithChosenReference(
-            GameData gameData, List<UUID> permanentIds,
-            MultiPermanentChoiceContext.OwnPermanentCounterPlacementWithChosenReference context) {
-        if (!permanentIds.isEmpty() && gameData.pendingEffectResolutionEntry != null) {
-            Permanent target = gameQueryService.findPermanentById(gameData, permanentIds.getFirst());
-            if (target != null) {
-                gameData.pendingEffectResolutionEntry.setChosenPermanentId(target.getId());
-                permanentCounterSupport.placeCounterOnPermanent(gameData,
-                        gameData.pendingEffectResolutionEntry, target, context.counterType(), context.count());
-            }
-        }
-
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
     }
 
     private void handleProliferate(GameData gameData, UUID playerId, List<UUID> permanentIds,
@@ -1725,125 +1300,6 @@ public class MultiPermanentChoiceHandlerService {
             gameData.rulesEvents.occur(CounterChangeEvent.ofPlayer(CounterChangeEvent.Kind.YOU_PUT_COUNTERS,
                     playerId, totalPlaced));
         }
-    }
-
-    private void handleTapSubtypeBoost(GameData gameData, UUID playerId, List<UUID> permanentIds,
-                                       MultiPermanentChoiceContext.TapSubtypeBoost context) {
-        UUID sourcePermanentId = context.sourcePermanentId();
-
-        int count = permanentIds.size();
-
-        if (count == 0) {
-            String logEntry = gameData.playerIdToName.get(playerId) + " chooses not to tap any Myr.";
-            gameLogService.append(gameData, GameLog.text(logEntry));
-        } else {
-            // Tap the chosen permanents
-            List<Card> tappedCards = new ArrayList<>();
-            for (UUID permId : permanentIds) {
-                Permanent perm = gameQueryService.findPermanentById(gameData, permId);
-                if (perm != null) {
-                    perm.tap();
-                    gameData.rulesEvents.occur(new TapEvent.BecameTapped(perm, playerId, false));
-                    tappedCards.add(perm.getCard());
-                }
-            }
-
-            if (!tappedCards.isEmpty()) {
-                gameLogService.append(gameData,
-                        appendCards(GameLog.builder().text(gameData.playerIdToName.get(playerId) + " taps "
-                                + tappedCards.size() + " Myr: "), tappedCards).text(".").build());
-                log.info("Game {} - {} taps {} Myr for attack trigger", gameData.id,
-                        gameData.playerIdToName.get(playerId), tappedCards.size());
-            }
-
-            // Boost source permanent +X/+0 (only if still on battlefield)
-            Permanent sourcePermanent = gameQueryService.findPermanentById(gameData, sourcePermanentId);
-            if (sourcePermanent != null) {
-                gameData.addPowerToughnessBoost(
-                        FaceDownVisibility.ref(gameData, sourcePermanent).renderPublic(),
-                        sourcePermanent, count, 0);
-                gameLogService.append(gameData,
-                        GameLog.cardThen(sourcePermanent.getCard(), " gets +" + count + "/+0 until end of turn."));
-                log.info("Game {} - {} gets +{}/+0", gameData.id, sourcePermanent.getCard().getName(), count);
-            } else {
-                log.info("Game {} - Source permanent no longer on battlefield, skipping boost", gameData.id);
-            }
-
-            // The damage is dealt even if the source left the battlefield (ruling), to the player or
-            // planeswalker it is attacking; it is an ordinary damage event (CR 616.1).
-            StackEntry damageEntry = context.damageEntry();
-            UUID attackedId = damageEntry.getAttackedTargetId();
-            Permanent attackedPermanent = attackedId == null || gameData.playerIds.contains(attackedId) ? null
-                    : gameQueryService.findPermanentById(gameData, attackedId);
-            if (attackedId != null && (gameData.playerIds.contains(attackedId)
-                    || attackedPermanent != null && gameQueryService.isPlaneswalker(gameData, attackedPermanent))) {
-                damageSupport.resolveAnyTargetDamage(gameData, damageEntry, attackedId, count, false);
-            }
-        }
-
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-    }
-
-    private void handleTapAnyNumberBoostSelf(GameData gameData, UUID playerId, List<UUID> permanentIds,
-                                              MultiPermanentChoiceContext.TapAnyNumberBoostSelf context) {
-        List<Card> tappedCards = new ArrayList<>();
-        for (UUID permanentId : permanentIds) {
-            Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
-            if (permanent != null && !permanent.isTapped()) {
-                permanent.tap();
-                gameData.rulesEvents.occur(new TapEvent.BecameTapped(permanent, playerId, false));
-                tappedCards.add(permanent.getCard());
-            }
-        }
-
-        int tappedCount = tappedCards.size();
-        if (tappedCount == 0) {
-            gameLogService.append(gameData,
-                    GameLog.text(gameData.playerIdToName.get(playerId) + " chooses not to tap any permanents."));
-        } else {
-            gameLogService.append(gameData,
-                    appendCards(GameLog.builder().text(gameData.playerIdToName.get(playerId)
-                            + " taps " + tappedCount + " permanent" + (tappedCount == 1 ? "" : "s") + ": "),
-                            tappedCards).text(".").build());
-            Permanent source = gameQueryService.findPermanentById(gameData, context.sourcePermanentId());
-            if (source != null) {
-                int powerBoost = context.powerPerPermanent() * tappedCount;
-                int toughnessBoost = context.toughnessPerPermanent() * tappedCount;
-                gameData.addPowerToughnessBoost(FaceDownVisibility.ref(gameData, source).renderPublic(), source,
-                        powerBoost, toughnessBoost);
-                gameLogService.append(gameData, GameLog.cardThen(source.getCard(),
-                        " gets +" + powerBoost + "/+" + toughnessBoost + " until end of turn."));
-                log.info("Game {} - {} gets +{}/+{}", gameData.id, source.getCard().getName(),
-                        powerBoost, toughnessBoost);
-            }
-        }
-        inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-    }
-
-    private void handleTapOtherCreaturesForUnblockable(
-            GameData gameData, UUID playerId, List<UUID> permanentIds,
-            MultiPermanentChoiceContext.TapOtherCreaturesForUnblockable context) {
-        if (permanentIds.isEmpty()) {
-            gameLogService.append(gameData, GameLog.text(
-                    gameData.playerIdToName.get(playerId) + " chooses not to tap other creatures."));
-        } else {
-            int tappedCount = 0;
-            for (UUID permanentId : permanentIds) {
-                Permanent permanent = gameQueryService.findPermanentById(gameData, permanentId);
-                if (permanent != null && gameQueryService.isCreature(gameData, permanent)
-                        && tapUntapSupport.tapPermanent(gameData, permanent)) {
-                    tappedCount++;
-                }
-            }
-            if (tappedCount == context.requiredCount()) {
-                Permanent source = gameQueryService.findPermanentById(gameData, context.sourcePermanentId());
-                makeCreatureUnblockableEffectHandler.makeUnblockableThisTurn(gameData, source,
-                        source == null ? null : FaceDownVisibility.ref(gameData, source).renderPublic(),
-                        context.sourcePermanentId(), playerId);
-            }
-        }
-
-        inputCompletionService.processMayAbilitiesThenAutoPassPreservingPriority(gameData);
     }
 
     private void handleSacrificePermanentsToEnter(GameData gameData, UUID playerId, List<UUID> permanentIds,
