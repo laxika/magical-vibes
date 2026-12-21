@@ -414,3 +414,15 @@ first opponent.
 in a three-player game, player A controls B while C controls A on its own turn, and each message is routed to the
 right seat.
 
+## 30. The AI's simulator and target ranking assume one opponent
+
+**Found:** 2026-12-21, refactors entry 79
+
+**Problem.** `CastStepPolicy.opponentOf` and `GameSimulator.getOpponentId` pick a single opponent for target ranking,
+rollout scoring and "an opponent" choices, and `GameData.handPlayableBy` (Sen Triplets) names one hand, which the live
+AI (`tryPlayFromOpponentHand`, Hard's MCTS hand enumeration) and the simulator read. With three or more players the AI
+ignores every other opponent.
+
+**Needs.** Opponent-aware target ranking and rollout evaluation (each opponent's threat), and one list of hands a
+player may cast from. Test: in a three-player game the AI's removal targets the strongest creature among both
+opponents.

@@ -52,45 +52,6 @@ a fixed seed gives the same shuffle and that a forced outcome is used. Run only 
 
 ---
 
-## 79. The AI re-implements cost choices and targeting instead of asking the engine
-
-**Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (AI)
-
-**Problem.**
-- Entry 73c (2026-12-19) moved `GameSimulator`'s casts onto the cast session: it begins a cast and answers its steps
-  from their legal options, so its cost-planning twins and its hexproof-blind `findCandidateTargets` are gone. Its
-  mechanical answers (`CastStepPolicy`: cost objects cheapest first, target ranking) are still separate from the live
-  AI's cost strategies (`AiDecisionEngine.selectBeholdCost`, `chooseOpponentOwnedExiledCard`, the sacrifice and discard
-  choices), and the live AI still pre-fills whole requests. The payment and Phyrexian answers are already shared
-  (`AiCastPayment`).
-- `HardAiDecisionEngine.canEffectRemoveCreature` and `SpellEvaluator.canBeRemovalTarget` hand-roll targetability.
-  Neither knows ward, and Hard checks hexproof regardless of controller.
-- `EasyAiDecisionEngine.tryCastSpell` and `MediumAiDecisionEngine.tryCastSpell` are 265 lines each and differ in 52 diff
-  lines (the scoring); their instant-speed flows differ in 17.
-- The AI sends a cast and then checks whether the card left the hand ("PlayCard failed silently") in 6 places.
-  `tryPlayLand` sends the first land in hand and gives up if that fails.
-
-**Why it matters.** Engine rule changes don't reach the AI. The live AI's `sacrificesChosenCreature` branch lacks the
-`cantBeChosen` filter its other branch applies, and its cost choices and the simulator's `CastStepPolicy` can disagree.
-
-**Proposed direction.** The engine exposes the candidates for each cost part on `CastCosts.PayableCost`. One
-`AiCostPlanner` used by both the live AI and `GameSimulator` (in place of `CastStepPolicy`'s cost answers) picks from
-them, and Easy/Medium become a scoring strategy over one cast flow. The AI picks from
-`CastLegality.legalCasts` (entry 77, landed) instead of sending a request and checking afterwards; entry 101 adds the
-non-hand zones. Estimated 900–1,200 lines removed.
-
-**Prompt to start it:**
-
-```
-Do refactors-to-do.md entry 79: one engine-backed cost planner for the live AI and the MCTS simulator. Read AGENTS.md,
-agent-docs/ARCHITECTURE.md (the magical-vibes-ai notes) and the memory note on CI timeouts for Hard AI tests. Diff
-GameSimulator's CastStepPolicy cost answers against AiDecisionEngine's cost choices and list the drifts. Propose
-AiCostPlanner on top of CastCosts.PayableCost candidates and show me. Then merge both into the planner, and fold
-Easy/Medium tryCastSpell into one flow with a scoring strategy. Run only the touched AI test classes by FQCN. Don't commit.
-```
-
----
-
 ## 80. Every choice kind validates, clears and continues by hand
 
 **Status:** open · **Found:** 2026-12-16, engine-wide refactor survey (choices)
@@ -1063,6 +1024,73 @@ Do refactors-to-do.md entry 102: make CastLegality's availability side-effect fr
 agent-docs/ARCHITECTURE.md and agent-docs/architecture/casting-stack.md. Handle the three writes one at a time, each
 with a test that legalCasts leaves GameData unchanged (compare a deep copy before and after) and the card tests of
 Temporal Aperture-style, wildcard-exile-permission and commander cards in full by FQCN. Don't commit.
+```
+
+---
+
+## 103. The live AI pre-fills whole cast requests instead of answering the cast session's steps
+
+**Status:** open · **Found:** 2026-12-21, refactors entry 79 (decision D1)
+
+**Problem.** Since entry 79 the live AI and `GameSimulator` pick every cost object through one `AiCostPlanner`, but
+they still reach it in two ways. The simulator begins a cast and answers its steps (`CastStepPolicy` →
+`AiCostPlanner.answer`). The live AI plans the whole cast up front in `AiDecisionEngine.buildSpellCastingPlan`,
+re-derives the X value, the modes and the cost arithmetic (delve and March counts, convoke sums, Torgaar reductions,
+targeting tax), and sends one filled-in `CastRequest`; `castStarted` then checks that the engine took it. Five of those
+pre-filled payments (reduction ids, evidence, single and multi discard, behold) are still keyed by
+`CastCosts.AdditionalSlot` instead of the cost part's key. Hard re-plans a cast that MCTS already chose instead of
+replaying MCTS's X, modes and costs.
+
+**Why it matters.** The AI's mana and count arithmetic is a second copy of what the cast session computes; a change to
+cost reduction or payment order reaches the simulator but not the live AI's planning. About 80 mocked `handlePlayCard`
+expectations in the AI tests pin the pre-fill shape.
+
+**Proposed direction.** The live AI begins the cast like the simulator and answers each step through
+`AiCostPlanner.answer` and `CastStepPolicy`'s target and payment answers; Hard replays the MCTS-chosen steps. Delete
+`buildSpellPlayCardRequest`'s cost fields, the AI's delve/March/convoke/reduction arithmetic and `castStarted`.
+Rewrite the mocked AI tests against the harness.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 103: move the live AI onto the cast session's steps. Read AGENTS.md,
+agent-docs/ARCHITECTURE.md (the magical-vibes-ai notes), agent-docs/architecture/casting-stack.md and the memory note on
+CI timeouts for Hard AI tests. List every AiDecisionEngine path that sends a filled-in CastRequest and every AI test that
+mocks handlePlayCard; propose the stage order and show me. Run only the touched AI test classes by FQCN. Don't commit.
+```
+
+---
+
+## 104. The AI's estimates still skip targetability, and ward costs are read twice
+
+**Status:** open · **Found:** 2026-12-21, refactors entry 79 (stages c2c, d1, d2)
+
+**Problem.**
+- Entry 79 sent `SpellEvaluator`'s removal score and Hard's `canEffectRemoveCreature` through
+  `SpellEvaluator.canTargetWithRemoval` (the engine's `ValidTargetService`). Other `SpellEvaluator` estimates still never
+  ask whether the target is legal: permanent steal (`bestTargetCreatureValue`), tap-target value, and the aura and
+  damage target estimates. The damage estimate also picks `CreatureOrWarpedCardChoice.best`, which doesn't skip a
+  creature that can't be chosen.
+- `TriggerIndex.wardCosts` (79d2, a pure read for the AI) repeats about 25 lines of
+  `TargetTriggers.collectBecomesTargetOfOpponentCounterTriggers`' filtering, and doesn't cover the collector's ward on
+  an Aura's source. A change to ward suppression (Nowhere to Run style) must be made in both.
+- `CastCostQuestions.singleObject` lists the spell itself among a behold-and-exile cost's hand candidates when asked
+  before the spell moves to the stack; the AI filters it out (`costCandidatesFor`). Check that the engine's own prompt,
+  asked after the move (CR 601.2a), never offers it, and drop it from the candidates if a caller can see it.
+
+**Why it matters.** The AI scores spells it can't cast on that target and then fails at the engine; ward drift would
+make the AI misprice warded targets.
+
+**Proposed direction.** Route every `SpellEvaluator` target estimate through `canTargetWithRemoval` (rename it to
+`canTarget`); have the ward collector build its counter triggers from `TriggerIndex.wardCosts`' filtering so there is
+one copy.
+
+**Prompt to start it:**
+
+```
+Do refactors-to-do.md entry 104: the AI's remaining target estimates onto the engine's targetability, and one ward-cost
+read. Read AGENTS.md and agent-docs/architecture/triggers.md. Each estimate fix gets a failing SpellEvaluatorTest first;
+for the ward collector run the ward card tests (grep magical-vibes-card-test for Ward) by FQCN. Don't commit.
 ```
 
 ---

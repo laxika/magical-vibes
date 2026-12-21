@@ -179,3 +179,7 @@ sacrifice and counter cost reductions.
 reduction from every chosen permanent that passes its validation. It hasn't been checked whether a permanent that
 "can't be sacrificed" is rejected there. If it isn't, the reduction counts a creature the sacrifice then skips. The fix
 adds that check with a test.
+
+2026-12-21, refactors entry 79: read, not yet tested. The validation checks only the effect's filter, not
+`GameQueryService.canChooseToSacrificeForCosts`; `CastCostQuestions.reductionSacrifice` (the candidates the AI picks
+from) does check it, so the two disagree.
