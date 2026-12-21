@@ -317,7 +317,7 @@ class AiCostPlannerTest {
      */
     private AiCostPlanner plannerValuing(Map<UUID, Double> handValues) {
         CostValuation defaults = CostValuation.byValue(new SpellEvaluator(harness.getGameQueryService(),
-                new BoardEvaluator(harness.getGameQueryService())));
+                new BoardEvaluator(harness.getGameQueryService()), harness.getValidTargetService()));
         CostValuation valuation = new CostValuation() {
             @Override
             public double handCardValue(GameData gameData, UUID playerId, Card card) {

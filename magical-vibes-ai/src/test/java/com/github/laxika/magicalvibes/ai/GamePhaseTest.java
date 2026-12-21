@@ -118,7 +118,8 @@ class GamePhaseTest {
         @BeforeEach
         void setUpEvaluator() {
             BoardEvaluator boardEvaluator = new BoardEvaluator(harness.getGameQueryService());
-            spellEvaluator = new SpellEvaluator(harness.getGameQueryService(), boardEvaluator);
+            spellEvaluator = new SpellEvaluator(harness.getGameQueryService(), boardEvaluator,
+                    harness.getValidTargetService());
         }
 
         @Test

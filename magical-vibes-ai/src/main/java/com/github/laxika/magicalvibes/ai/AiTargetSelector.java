@@ -135,6 +135,14 @@ class AiTargetSelector {
         this.sizeGatedRemovalPump = new SizeGatedRemovalPump(gameQueryService, amountEvaluationService);
     }
 
+    /**
+     * The engine's target enumeration this selector asks, shared with the AI's other judges of targetability
+     * ({@link SpellEvaluator}) so they all see one engine instance.
+     */
+    ValidTargetService validTargetService() {
+        return validTargetService;
+    }
+
     List<UUID> findLegalSingleSpellTargets(GameData gameData, Card card, UUID controllerId) {
         ValidTargetsResponse response = validTargetService.computeValidTargetsForSpell(
                 gameData, card, controllerId, List.of(), null, false);

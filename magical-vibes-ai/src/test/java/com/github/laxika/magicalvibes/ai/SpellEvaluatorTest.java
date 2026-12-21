@@ -24,6 +24,10 @@ import com.github.laxika.magicalvibes.cards.c.CrawWurm;
 import com.github.laxika.magicalvibes.cards.d.DarksteelAxe;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.d.DoomBlade;
+import com.github.laxika.magicalvibes.cards.r.RoyalAssassin;
+import com.github.laxika.magicalvibes.cards.t.TrollAscetic;
+import com.github.laxika.magicalvibes.cards.g.GlaringSpotlight;
+import com.github.laxika.magicalvibes.model.effect.CantBeChosenEffect;
 import com.github.laxika.magicalvibes.cards.e.EntrancingMelody;
 import com.github.laxika.magicalvibes.cards.f.FalkenrathNoble;
 import com.github.laxika.magicalvibes.cards.f.Forest;
@@ -111,7 +115,8 @@ class SpellEvaluatorTest {
         gd = harness.getGameData();
         harness.skipMulligan();
         boardEvaluator = new BoardEvaluator(harness.getGameQueryService());
-        spellEvaluator = new SpellEvaluator(harness.getGameQueryService(), boardEvaluator);
+        spellEvaluator = new SpellEvaluator(harness.getGameQueryService(), boardEvaluator,
+                harness.getValidTargetService());
 
         gd.playerBattlefields.get(player1.getId()).clear();
         gd.playerBattlefields.get(player2.getId()).clear();
@@ -2049,7 +2054,7 @@ class SpellEvaluatorTest {
 
         private SpellEvaluator rulesAwareEvaluator() {
             return new SpellEvaluator(harness.getGameQueryService(), boardEvaluator,
-                    harness.getGameActionAvailabilityService().manaSpendRules());
+                    harness.getGameActionAvailabilityService().manaSpendRules(), harness.getValidTargetService());
         }
 
         @Test
@@ -2072,6 +2077,66 @@ class SpellEvaluatorTest {
 
             assertThat(rulesAwareEvaluator().estimateDamageAmount(gd, new Blaze(), new XValue(), player1.getId()))
                     .isZero();
+        }
+    }
+
+    @Nested
+    @DisplayName("Removal targets are the ones the engine lets the AI choose")
+    class RemovalTargetability {
+
+        private Permanent opponentCreature(Card card) {
+            Permanent permanent = new Permanent(card);
+            permanent.setSummoningSick(false);
+            gd.playerBattlefields.get(player2.getId()).add(permanent);
+            return permanent;
+        }
+
+        private Card unchoosable(Card card) {
+            card.addStaticEffect(new CantBeChosenEffect());
+            return card;
+        }
+
+        @Test
+        @DisplayName("A removal spell is worth nothing against a creature that can't be chosen")
+        void spellIgnoresCreatureThatCantBeChosen() {
+            opponentCreature(unchoosable(new SerraAngel()));
+
+            assertThat(spellEvaluator.estimateSpellValue(gd, new DoomBlade(), player1.getId()))
+                    .isLessThanOrEqualTo(0.0);
+        }
+
+        @Test
+        @DisplayName("An enters trigger's removal is worth nothing against a creature that can't be chosen")
+        void entersTriggerIgnoresCreatureThatCantBeChosen() {
+            double emptyBoard = spellEvaluator.estimateSpellValue(gd, new Nekrataal(), player1.getId());
+            opponentCreature(unchoosable(new SerraAngel()));
+
+            assertThat(spellEvaluator.estimateSpellValue(gd, new Nekrataal(), player1.getId()))
+                    .isEqualTo(emptyBoard);
+        }
+
+        @Test
+        @DisplayName("An activated ability's removal is worth nothing against a creature that can't be chosen")
+        void activatedAbilityIgnoresCreatureThatCantBeChosen() {
+            Permanent angel = opponentCreature(unchoosable(new SerraAngel()));
+            angel.tap();
+            ActivatedAbility destroy = new RoyalAssassin().getActivatedAbilities().getFirst();
+
+            assertThat(spellEvaluator.evaluateAbilityEffects(gd, destroy.getEffects(), player1.getId()))
+                    .isLessThanOrEqualTo(0.0);
+        }
+
+        @Test
+        @DisplayName("A removal spell counts an opposing hexproof creature while Glaring Spotlight lifts hexproof")
+        void spellCountsHexproofCreatureUnderGlaringSpotlight() {
+            opponentCreature(new TrollAscetic());
+            double hexproof = spellEvaluator.estimateSpellValue(gd, new DoomBlade(), player1.getId());
+
+            gd.playerBattlefields.get(player1.getId()).add(new Permanent(new GlaringSpotlight()));
+
+            assertThat(hexproof).isLessThanOrEqualTo(0.0);
+            assertThat(spellEvaluator.estimateSpellValue(gd, new DoomBlade(), player1.getId()))
+                    .isGreaterThan(0.0);
         }
     }
 }

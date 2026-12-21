@@ -17,6 +17,8 @@ import com.github.laxika.magicalvibes.cards.e.Eviscerate;
 import com.github.laxika.magicalvibes.cards.f.Forest;
 import com.github.laxika.magicalvibes.cards.g.GoblinPiker;
 import com.github.laxika.magicalvibes.cards.g.GrizzlyBears;
+import com.github.laxika.magicalvibes.cards.s.SeverSoul;
+import com.github.laxika.magicalvibes.cards.b.BlackKnight;
 import com.github.laxika.magicalvibes.cards.l.LightningBolt;
 import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.i.Island;
@@ -904,6 +906,38 @@ class HardAiSpellStrategyTest extends HardAiDecisionEngineTestSupport {
 
         // AI should hold mana for both counterspells instead of removing the blocker
         assertThat(gd.stack).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Hard AI aims precombat nonblack removal at a blocker it can target, not at a black one")
+    void precombatNonblackRemovalSkipsBlackBlocker() {
+        HardAiDecisionEngine ai = createHardAi(player1, 25);
+        pinLibrariesAndHands();
+        giveAiPriority(player1);
+        givePlayerSwamps(player1, 5);
+
+        for (int i = 0; i < 2; i++) {
+            Permanent attacker = new Permanent(new GrizzlyBears());
+            attacker.setSummoningSick(false);
+            gd.playerBattlefields.get(player1.getId()).add(attacker);
+        }
+
+        // Removing either blocker lets 2 more damage through; the black one comes first, so the
+        // equal-gain scan would pick it if it didn't ask whether Sever Soul can target it.
+        Permanent blackBlocker = new Permanent(new BlackKnight());
+        blackBlocker.setSummoningSick(false);
+        gd.playerBattlefields.get(player2.getId()).add(blackBlocker);
+        Permanent greenBlocker = new Permanent(new GrizzlyBears());
+        greenBlocker.setSummoningSick(false);
+        gd.playerBattlefields.get(player2.getId()).add(greenBlocker);
+
+        harness.setHand(player1, List.of(new SeverSoul()));
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard().getName()).isEqualTo("Sever Soul");
+        assertThat(gd.stack.getFirst().getTargetId()).isEqualTo(greenBlocker.getId());
     }
 
     @Nested

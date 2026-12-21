@@ -143,7 +143,7 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
         super(gameId, aiPlayer, gameRegistry, gameActions, gameQueryService, blockLegalityService, combatAttackService, actionAvailabilityService, castingCostService, castingPermissionService, targetValidationService, targetLegalityService);
         this.boardEvaluator = new BoardEvaluator(gameQueryService);
         this.spellEvaluator = new SpellEvaluator(gameQueryService, boardEvaluator,
-                actionAvailabilityService.manaSpendRules());
+                actionAvailabilityService.manaSpendRules(), targetSelector.validTargetService());
         this.combatSimulator = new CombatSimulator(gameQueryService, blockLegalityService, boardEvaluator);
         this.gameSimulator = HeadlessSimulationContext.getSimulator();
         this.mctsEngine = new MCTSEngine(gameSimulator);
@@ -977,16 +977,13 @@ public class HardAiDecisionEngine extends AiDecisionEngine {
 
     /**
      * Checks whether a removal spell's effects can remove a specific creature.
-     * Accounts for hexproof, shroud, protection, targeting restrictions,
-     * indestructible, and damage vs toughness.
+     * Whether the AI may target the creature is the engine's answer
+     * ({@link SpellEvaluator#canTargetWithRemoval}: hexproof, shroud, protection, "can't be
+     * chosen", the spell's target filter); the effects then account for indestructible and
+     * damage vs toughness.
      */
     private boolean canEffectRemoveCreature(GameData gameData, Card spell, Permanent creature) {
-        if (gameQueryService.hasKeyword(gameData, creature, Keyword.HEXPROOF)) return false;
-        if (gameQueryService.hasKeyword(gameData, creature, Keyword.SHROUD)) return false;
-        if (gameQueryService.hasProtectionFromSource(gameData, creature, spell)) return false;
-        if (gameData.colorsOf(spell).stream().anyMatch(color -> gameQueryService.cantBeTargetedBySpellColor(gameData, creature, color))) return false;
-        if (gameQueryService.cantBeTargetedByNonColorSources(gameData, creature, spell, aiPlayer.getId())) return false;
-        if (gameData.colorsOf(spell).stream().anyMatch(color -> gameQueryService.hasHexproofFromColor(gameData, creature, color))) return false;
+        if (!spellEvaluator.canTargetWithRemoval(gameData, spell, creature, aiPlayer.getId())) return false;
 
         for (CardEffect effect : spell.getCastingCostsAndSpellEffects()) {
             if (canSingleEffectRemoveCreature(gameData, spell, effect, creature)) return true;

@@ -245,7 +245,7 @@ public abstract class AiDecisionEngine {
         this.castPayment = new AiCastPayment(manaManager, castingCostService,
                 actionAvailabilityService.additionalSpellCostService(), true);
         this.valuationByValue = CostValuation.byValue(new SpellEvaluator(gameQueryService, boardEvaluator,
-                actionAvailabilityService.manaSpendRules()));
+                actionAvailabilityService.manaSpendRules(), targetSelector.validTargetService()));
     }
 
     /**

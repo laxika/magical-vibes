@@ -39,6 +39,7 @@ import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
+import com.github.laxika.magicalvibes.service.target.ValidTargetService;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -135,23 +136,30 @@ public class SpellEvaluator {
     private final AmountEvaluationService amountEvaluationService;
     private final BoardEvaluator boardEvaluator;
     private final ManaSpendRules manaSpendRules;
+    private final ValidTargetService validTargetService;
 
-    public SpellEvaluator(GameQueryService gameQueryService, BoardEvaluator boardEvaluator) {
-        this(gameQueryService, boardEvaluator, null);
+    /**
+     * An evaluator that asks {@code validTargetService} which permanents a removal could target and judges only a
+     * payment's kind when estimating what the AI's mana may pay.
+     */
+    public SpellEvaluator(GameQueryService gameQueryService, BoardEvaluator boardEvaluator,
+                          ValidTargetService validTargetService) {
+        this(gameQueryService, boardEvaluator, null, validTargetService);
     }
 
     /**
      * An evaluator that judges what the AI's mana may pay as the engine does, by {@code manaSpendRules}: restricted
      * mana and spending permissions count where the payment they would be spent on allows them. Without rules, only a
-     * payment's kind is judged.
+     * payment's kind is judged. Which permanents a removal could target is asked of {@code validTargetService}.
      */
     public SpellEvaluator(GameQueryService gameQueryService, BoardEvaluator boardEvaluator,
-                          ManaSpendRules manaSpendRules) {
+                          ManaSpendRules manaSpendRules, ValidTargetService validTargetService) {
         this.predicateEvaluationService = new PredicateEvaluationService(gameQueryService);
         this.amountEvaluationService = new AmountEvaluationService(predicateEvaluationService, gameQueryService);
         this.gameQueryService = gameQueryService;
         this.boardEvaluator = boardEvaluator;
         this.manaSpendRules = manaSpendRules;
+        this.validTargetService = validTargetService;
     }
 
     /**
@@ -1826,11 +1834,10 @@ public class SpellEvaluator {
      * exile (1.1x) edges destroy (1.0x) because it dodges regeneration/death triggers, while
      * bounce (0.6x) is temporary. These are the exact factors the former per-type branches used.
      * <p>
-     * Only creatures the spell can legally target count (target filter, shroud/hexproof,
-     * protection). When the opponent has no legal target but the AI does, a mandatory-target
-     * removal would be forced onto the AI's own board, so the least valuable own legal
-     * creature is scored as a loss — this stops the AI from casting e.g. Nekrataal just to
-     * destroy its own Serra Angel.
+     * Only creatures the engine lets the AI target count ({@link #canTargetWithRemoval}).
+     * When the opponent has no legal target but the AI does, a mandatory-target removal would be
+     * forced onto the AI's own board, so the least valuable own legal creature is scored as a
+     * loss — this stops the AI from casting e.g. Nekrataal just to destroy its own Serra Angel.
      */
     private double removalScore(GameData gameData, Card card, RemovalKind kind,
                                 List<Permanent> oppBattlefield, UUID opponentId, UUID aiPlayerId) {
@@ -1842,7 +1849,7 @@ public class SpellEvaluator {
 
         List<Permanent> legalOppTargets = oppBattlefield.stream()
                 .filter(p -> gameQueryService.isCreature(gameData, p))
-                .filter(p -> canBeRemovalTarget(gameData, card, p, aiPlayerId, true))
+                .filter(p -> canTargetWithRemoval(gameData, card, p, aiPlayerId))
                 .toList();
         if (!legalOppTargets.isEmpty()) {
             double best = legalOppTargets.stream()
@@ -1858,7 +1865,7 @@ public class SpellEvaluator {
         List<Permanent> aiBattlefield = gameData.playerBattlefields.getOrDefault(aiPlayerId, List.of());
         double forcedOwnLoss = aiBattlefield.stream()
                 .filter(p -> gameQueryService.isCreature(gameData, p))
-                .filter(p -> canBeRemovalTarget(gameData, card, p, aiPlayerId, false))
+                .filter(p -> canTargetWithRemoval(gameData, card, p, aiPlayerId))
                 .mapToDouble(p -> boardEvaluator.creatureThreatScore(gameData, p, aiPlayerId, opponentId))
                 .min()
                 .orElse(0);
@@ -1866,31 +1873,22 @@ public class SpellEvaluator {
     }
 
     /**
-     * Cheap targeting-legality estimate for removal scoring: the card's target filter plus
-     * the untargetability keywords. Hexproof only blocks opponents, so it is checked only
-     * for the opponent's creatures. {@code card} is null on the activated-ability path,
-     * where only the keyword checks apply.
+     * Whether {@code controllerId} could choose {@code target} for {@code source}'s removal, answered by the engine's
+     * own targeting rules (shroud, hexproof and what lifts it, protection, "can't be chosen", the source's target
+     * filter, and the rest the cast and the UI check). An instant or sorcery is checked as the spell that targets; any
+     * other card removes through its own enters trigger, so it is checked as that triggered ability. {@code source} is
+     * null on the activated-ability path, which doesn't know its source, so only the target's own protection from
+     * being chosen by the controller (shroud, hexproof, "can't be chosen") applies.
      */
-    private boolean canBeRemovalTarget(GameData gameData, Card card, Permanent target,
-                                       UUID aiPlayerId, boolean opponentControlsTarget) {
-        if (gameQueryService.hasKeyword(gameData, target, Keyword.SHROUD)) return false;
-        if (opponentControlsTarget && gameQueryService.hasKeyword(gameData, target, Keyword.HEXPROOF)) return false;
-        if (card == null) return true;
-        if (opponentControlsTarget && gameData.colorsOf(card).stream().anyMatch(color -> gameQueryService.hasHexproofFromColor(gameData, target, color))) return false;
-        if (gameQueryService.hasProtectionFromSource(gameData, target, card)) return false;
-        if (gameData.colorsOf(card).stream().anyMatch(color -> gameQueryService.cantBeTargetedBySpellColor(gameData, target, color))) return false;
-        if (gameQueryService.cantBeTargetedByNonColorSources(gameData, target, card, aiPlayerId)) return false;
-        if (card.getTargetFilter() != null) {
-            try {
-                predicateEvaluationService.validateTargetFilter(card.getTargetFilter(), target,
-                        FilterContext.of(gameData)
-                                .withSourceCardId(card.getId())
-                                .withSourceControllerId(aiPlayerId));
-            } catch (IllegalStateException e) {
-                return false;
-            }
+    public boolean canTargetWithRemoval(GameData gameData, Card source, Permanent target, UUID controllerId) {
+        if (source == null) {
+            return !validTargetService.isBlockedByHexproofOrGrantedEffect(gameData, target, controllerId);
         }
-        return true;
+        if (source.hasType(CardType.INSTANT) || source.hasType(CardType.SORCERY)) {
+            return validTargetService.canPermanentBeTargetedBySpell(gameData, target, source, controllerId);
+        }
+        return validTargetService.isValidTriggeredAbilityPermanentTarget(gameData, source,
+                source.getOwnEntryEffects(), source.getTargetFilter(), target, controllerId);
     }
 
     private double bestTargetCreatureValue(GameData gameData, List<Permanent> battlefield,
