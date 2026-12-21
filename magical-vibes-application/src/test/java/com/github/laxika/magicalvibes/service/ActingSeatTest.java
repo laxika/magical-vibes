@@ -57,6 +57,13 @@ class ActingSeatTest {
             assertThat(ActingSeat.controllerOf(gameData, player2Id)).isNull();
             assertThat(ActingSeat.decisionRecipient(gameData, player2Id)).isEqualTo(player2Id);
         }
+
+        @Test
+        @DisplayName("Nobody sees for another player")
+        void nobodySeesForAnotherPlayer() {
+            assertThat(ActingSeat.alsoSeesFor(gameData, player1Id)).isNull();
+            assertThat(ActingSeat.alsoSeesFor(gameData, player2Id)).isNull();
+        }
     }
 
     @Nested
@@ -132,6 +139,21 @@ class ActingSeatTest {
             assertThat(ActingSeat.decisionRecipient(gameData, player2Id)).isEqualTo(player1Id);
             assertThat(ActingSeat.decisionRecipient(gameData, player1Id)).isEqualTo(player1Id);
         }
+
+        @Test
+        @DisplayName("The controller also sees for the controlled player, whoever is deciding now")
+        void controllerAlsoSeesForControlledPlayer() {
+            gameData.priorityPassedBy.add(player2Id);
+
+            assertThat(ActingSeat.alsoSeesFor(gameData, player1Id)).isEqualTo(player2Id);
+        }
+
+        @Test
+        @DisplayName("The controlled player sees for nobody else, and a null viewer sees for nobody")
+        void controlledPlayerSeesForNobody() {
+            assertThat(ActingSeat.alsoSeesFor(gameData, player2Id)).isNull();
+            assertThat(ActingSeat.alsoSeesFor(gameData, null)).isNull();
+        }
     }
 
     @Nested
@@ -149,6 +171,7 @@ class ActingSeatTest {
             assertThat(ActingSeat.controlledPlayer(gameData)).isNull();
             assertThat(ActingSeat.controllerOf(gameData, player2Id)).isNull();
             assertThat(ActingSeat.decisionRecipient(gameData, player2Id)).isEqualTo(player2Id);
+            assertThat(ActingSeat.alsoSeesFor(gameData, player2Id)).isNull();
         }
 
         @Test

@@ -11,6 +11,7 @@ import com.github.laxika.magicalvibes.networking.message.GameOverMessage;
 import com.github.laxika.magicalvibes.networking.message.GameStateMessage;
 import com.github.laxika.magicalvibes.networking.message.MulliganResolvedMessage;
 import com.github.laxika.magicalvibes.networking.model.VisualCueView;
+import com.github.laxika.magicalvibes.service.ActingSeat;
 import com.github.laxika.magicalvibes.service.GameMessageTransport;
 import com.github.laxika.magicalvibes.service.GameRegistry;
 import com.github.laxika.magicalvibes.service.GameViewProjectionFactory;
@@ -191,11 +192,7 @@ public class GameEventProjectionSubscriber implements GameEventSubscriber {
             GameData gameData,
             GameEventFact.DecisionRequested decision,
             Set<UUID> audienceRecipients) {
-        UUID decisionOwner = decision.decidingPlayerId();
-        if (decisionOwner.equals(gameData.mindControlledPlayerId())
-                && gameData.mindControllerPlayerId() != null) {
-            decisionOwner = gameData.mindControllerPlayerId();
-        }
+        UUID decisionOwner = ActingSeat.decisionRecipient(gameData, decision.decidingPlayerId());
         return audienceRecipients.contains(decisionOwner) ? Set.of(decisionOwner) : Set.of();
     }
 

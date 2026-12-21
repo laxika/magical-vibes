@@ -77,6 +77,17 @@ public record ActingSeat(UUID senderId, UUID seatId) {
         return playerId != null && playerId.equals(controlledPlayer(gameData)) ? gameData.mindControllerPlayerId() : null;
     }
 
+    /**
+     * The player {@code viewerId} also sees for while they control that player: whatever that player may see about
+     * objects in the game, the controller may see too (CR 724.4). {@code null} when {@code viewerId} controls nobody
+     * else. For the whole control, whoever is deciding at the moment — not a decision seat; see {@link #of}.
+     */
+    public static UUID alsoSeesFor(GameData gameData, UUID viewerId) {
+        UUID controlledId = controlledPlayer(gameData);
+        return controlledId != null && viewerId != null && viewerId.equals(gameData.mindControllerPlayerId())
+                ? controlledId : null;
+    }
+
     /** The player deciding now: the open interaction's deciding player, otherwise the priority holder; or {@code null}. */
     private static UUID decidingPlayer(GameData gameData) {
         PendingInteraction active = gameData.interaction.activeInteraction();

@@ -51,7 +51,7 @@ public class ReconnectionService {
 
         PendingInteraction active = gameData.interaction.activeInteraction();
         if (active != null) {
-            UUID recipientId = decisionRecipient(gameData, active.decidingPlayerId());
+            UUID recipientId = ActingSeat.decisionRecipient(gameData, active.decidingPlayerId());
             if (!reconnectingPlayerId.equals(recipientId)
                     || gameData.interaction.activeDecisionId() == null) {
                 return null;
@@ -70,14 +70,6 @@ public class ReconnectionService {
         }
 
         return null;
-    }
-
-    private static UUID decisionRecipient(GameData gameData, UUID decidingPlayerId) {
-        if (decidingPlayerId.equals(gameData.mindControlledPlayerId())
-                && gameData.mindControllerPlayerId() != null) {
-            return gameData.mindControllerPlayerId();
-        }
-        return decidingPlayerId;
     }
 
     private record Replay(UUID recipientId, Object message) {

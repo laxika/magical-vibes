@@ -88,8 +88,8 @@ public final class FaceDownVisibility {
         if (maySeeAs(gameData, entry, viewerId)) {
             return true;
         }
-        return viewerId.equals(gameData.mindControllerPlayerId()) && gameData.mindControlledPlayerId() != null
-                && maySeeAs(gameData, entry, gameData.mindControlledPlayerId());
+        UUID seesFor = ActingSeat.alsoSeesFor(gameData, viewerId);
+        return seesFor != null && maySeeAs(gameData, entry, seesFor);
     }
 
     /**
@@ -104,9 +104,8 @@ public final class FaceDownVisibility {
         if (viewerId == null) {
             return false;
         }
-        return controls(gameData, viewerId, permanent)
-                || viewerId.equals(gameData.mindControllerPlayerId()) && gameData.mindControlledPlayerId() != null
-                && controls(gameData, gameData.mindControlledPlayerId(), permanent);
+        UUID seesFor = ActingSeat.alsoSeesFor(gameData, viewerId);
+        return controls(gameData, viewerId, permanent) || seesFor != null && controls(gameData, seesFor, permanent);
     }
 
     private static boolean maySeeAs(GameData gameData, StackEntry entry, UUID playerId) {
@@ -178,9 +177,9 @@ public final class FaceDownVisibility {
             viewers.add(exiled.exilerId() != null ? exiled.exilerId() : sourceControllerId);
         }
         viewers.addAll(gameData.exileLookViewers(exiled.card().getId()));
-        UUID controlled = gameData.mindControlledPlayerId();
+        UUID controlled = ActingSeat.controlledPlayer(gameData);
         if (controlled != null && viewers.contains(controlled)) {
-            viewers.add(gameData.mindControllerPlayerId());
+            viewers.add(ActingSeat.controllerOf(gameData, controlled));
         }
         return viewers;
     }

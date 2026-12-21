@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.event.GameEventAudience;
 import com.github.laxika.magicalvibes.model.event.GameEventFact;
+import com.github.laxika.magicalvibes.service.ActingSeat;
 import com.github.laxika.magicalvibes.service.event.GameMutationCoordinator;
 
 import java.util.LinkedHashMap;
@@ -130,7 +131,7 @@ public class InteractionHandlerRegistry {
     private void emitActiveDecision(GameData gameData) {
         PendingInteraction active = gameData.interaction.activeInteraction();
         UUID decider = active.decidingPlayerId();
-        UUID recipient = resolveMessageRecipient(gameData, decider);
+        UUID recipient = ActingSeat.decisionRecipient(gameData, decider);
         mutationCoordinatorSupplier.get().emit(gameData,
                 new GameEventFact.DecisionRequested(
                         gameData.interaction.activeDecisionId(),
@@ -168,28 +169,6 @@ public class InteractionHandlerRegistry {
         }
         handler.handleAnswer(gameData, player, active, answer);
         return true;
-    }
-
-    /**
-     * The deciding player of the active registry-managed interaction, or {@code null} when
-     * none is active (used by the mind-control acting-player resolution in {@code GameService}).
-     */
-    public UUID activeDecidingPlayerId(GameData gameData) {
-        PendingInteraction active = gameData.interaction.activeInteraction();
-        return active != null ? active.decidingPlayerId() : null;
-    }
-
-    /**
-     * When mind control is active, redirect messages intended for the controlled player
-     * to the controlling player instead (mirrors {@code PlayerInputService}).
-     */
-    private static UUID resolveMessageRecipient(GameData gameData, UUID playerId) {
-        if (gameData.mindControlledPlayerId() != null
-                && gameData.mindControlledPlayerId().equals(playerId)
-                && gameData.mindControllerPlayerId() != null) {
-            return gameData.mindControllerPlayerId();
-        }
-        return playerId;
     }
 
     /** Exact interaction classes registered for answer handling. */
