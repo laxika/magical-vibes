@@ -1,5 +1,6 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.service.ActingSeat;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.ai.interaction.AiInteractionContext;
 import com.github.laxika.magicalvibes.ai.interaction.AiInteractionStrategies;
@@ -102,8 +103,8 @@ class AiChoiceHandler {
         // strategy self-guards on the interaction's player id, so at most one of the
         // two dispatches answers. The identity check skips this when the first
         // dispatch already answered (a new interaction may have replaced it).
-        UUID controlledId = gameData.mindControlledPlayerId();
-        if (controlledId != null && aiPlayerId.equals(gameData.mindControllerPlayerId())
+        UUID controlledId = ActingSeat.controlledPlayer(gameData);
+        if (controlledId != null && aiPlayerId.equals(ActingSeat.controllerOf(gameData, controlledId))
                 && gameData.interaction.activeInteraction() == active) {
             send(() -> strategy.answer(active, contextFor(gameData, controlledId)));
         }

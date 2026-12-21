@@ -2,6 +2,7 @@ package com.github.laxika.magicalvibes.service;
 
 import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.effect.Duration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -66,10 +67,20 @@ class ActingSeatTest {
         }
 
         @Test
+        @DisplayName("Each player sends their own decisions")
+        void eachPlayerSendsForThemselves() {
+            Player seat = new Player(player2Id, "Player 2");
+
+            assertThat(ActingSeat.senderFor(gameData, seat)).isSameAs(seat);
+        }
+
+        @Test
         @DisplayName("Each player's game state offers their own plays")
         void eachPlayerViewsForThemselves() {
             assertThat(ActingSeat.viewSeat(gameData, player1Id)).isEqualTo(player1Id);
             assertThat(ActingSeat.viewSeat(gameData, player2Id)).isEqualTo(player2Id);
+            Player seat = new Player(player2Id, "Player 2");
+            assertThat(ActingSeat.senderFor(gameData, seat)).isSameAs(seat);
         }
     }
 
@@ -160,6 +171,44 @@ class ActingSeatTest {
         void controlledPlayerSeesForNobody() {
             assertThat(ActingSeat.alsoSeesFor(gameData, player2Id)).isNull();
             assertThat(ActingSeat.alsoSeesFor(gameData, null)).isNull();
+        }
+
+        @Test
+        @DisplayName("The controller sends the decisions of the controlled player holding priority")
+        void controllerSendsForControlledPriorityHolder() {
+            gameData.playerIdToName.put(player1Id, "Player 1");
+
+            Player sender = ActingSeat.senderFor(gameData, new Player(player2Id, "Player 2"));
+
+            assertThat(sender.getId()).isEqualTo(player1Id);
+            assertThat(sender.getUsername()).isEqualTo("Player 1");
+        }
+
+        @Test
+        @DisplayName("The controller sends the answer to a prompt the controlled player is deciding")
+        void controllerSendsForControlledPlayersPrompt() {
+            gameData.priorityHolderId = player1Id;
+            gameData.interaction.beginInteraction(new PendingInteraction.AttackerDeclaration(player2Id));
+
+            assertThat(ActingSeat.senderFor(gameData, new Player(player2Id, "Player 2")).getId())
+                    .isEqualTo(player1Id);
+        }
+
+        @Test
+        @DisplayName("The controlled player not deciding now sends as themselves, so the controller's turn isn't taken")
+        void controlledPlayerNotDecidingSendsAsThemselves() {
+            gameData.priorityPassedBy.add(player2Id);
+            Player seat = new Player(player2Id, "Player 2");
+
+            assertThat(ActingSeat.senderFor(gameData, seat)).isSameAs(seat);
+        }
+
+        @Test
+        @DisplayName("The controller sends their own decisions")
+        void controllerSendsForThemselves() {
+            Player seat = new Player(player1Id, "Player 1");
+
+            assertThat(ActingSeat.senderFor(gameData, seat)).isSameAs(seat);
         }
 
         @Test

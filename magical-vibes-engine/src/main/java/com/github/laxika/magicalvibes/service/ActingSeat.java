@@ -65,6 +65,20 @@ public record ActingSeat(UUID senderId, UUID seatId) {
         return controllerId != null ? controllerId : decidingPlayerId;
     }
 
+    /**
+     * Who sends a decision {@code seat} is to make, for a caller that plays a seat's moves itself (an AI simulation):
+     * the player controlling {@code seat} when the controller's message would now be taken as {@code seat}'s
+     * ({@link #of}; the engine refuses the controlled player's own decisions, CR 724.5), otherwise {@code seat}
+     * themselves. Never a player whose message would decide for someone other than {@code seat}.
+     */
+    public static Player senderFor(GameData gameData, Player seat) {
+        UUID controllerId = controllerOf(gameData, seat.getId());
+        if (controllerId == null || !seat.getId().equals(of(gameData, controllerId).seatId())) {
+            return seat;
+        }
+        return new Player(controllerId, gameData.playerIdToName.get(controllerId));
+    }
+
     /** The player another player controls now, or {@code null}: none when nobody does or a player controls themselves. */
     public static UUID controlledPlayer(GameData gameData) {
         UUID controlledId = gameData.mindControlledPlayerId();

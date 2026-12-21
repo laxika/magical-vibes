@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.ai;
 
+import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.StepKind;
 import com.github.laxika.magicalvibes.model.effect.CardEffect;
 import com.github.laxika.magicalvibes.model.effect.DrawCardEffect;
+import com.github.laxika.magicalvibes.model.effect.Duration;
 import com.github.laxika.magicalvibes.model.effect.ExileTopCardOfOwnLibraryEffect;
 import com.github.laxika.magicalvibes.model.effect.PutCardsIntoHandEffect;
 import com.github.laxika.magicalvibes.model.effect.RegisterDelayedStepTriggerEffect;
@@ -14,6 +16,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
+import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -56,6 +59,54 @@ class AiUtilsTest {
             List<CardEffect> effects = List.of(PUT_EXILED_INTO_HAND_AT_END_STEP);
 
             assertThat(AiUtils.withDrawsDelayedFromOwnLibrary(effects)).containsExactlyElementsOf(effects);
+        }
+    }
+
+    /** Who answers a choice while one player may control another (CR 724.5). */
+    @Nested
+    @DisplayName("isRespondingFor")
+    class IsRespondingFor {
+
+        private final UUID aiId = UUID.randomUUID();
+        private final UUID otherId = UUID.randomUUID();
+        private final GameData gameData = new GameData(UUID.randomUUID(), "responding", aiId, "AI");
+
+        private void control(UUID controllerId, UUID controlledId) {
+            gameData.controlPlayer("Test", null, controllerId, controlledId, Duration.PERMANENT, false);
+        }
+
+        @Test
+        @DisplayName("Answers its own choices and no other player's without control")
+        void answersOwnChoicesOnly() {
+            assertThat(AiUtils.isRespondingFor(gameData, aiId, aiId)).isTrue();
+            assertThat(AiUtils.isRespondingFor(gameData, aiId, otherId)).isFalse();
+            assertThat(AiUtils.isRespondingFor(gameData, aiId, null)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Answers the choices of a player it controls as well as its own")
+        void controllerAnswersControlledPlayersChoices() {
+            control(aiId, otherId);
+
+            assertThat(AiUtils.isRespondingFor(gameData, aiId, otherId)).isTrue();
+            assertThat(AiUtils.isRespondingFor(gameData, aiId, aiId)).isTrue();
+        }
+
+        @Test
+        @DisplayName("Answers none of its own choices while another player controls it")
+        void controlledPlayerAnswersNothing() {
+            control(otherId, aiId);
+
+            assertThat(AiUtils.isRespondingFor(gameData, aiId, aiId)).isFalse();
+            assertThat(AiUtils.isRespondingFor(gameData, aiId, otherId)).isFalse();
+        }
+
+        @Test
+        @DisplayName("Answers its own choices while it controls itself")
+        void selfControlledPlayerAnswersOwnChoices() {
+            control(aiId, aiId);
+
+            assertThat(AiUtils.isRespondingFor(gameData, aiId, aiId)).isTrue();
         }
     }
 }

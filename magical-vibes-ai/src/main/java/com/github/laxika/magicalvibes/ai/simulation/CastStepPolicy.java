@@ -36,6 +36,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+import static com.github.laxika.magicalvibes.service.ActingSeat.senderFor;
+
 /**
  * The simulator's answers to the cast-session questions no search decides: every step of a cast the simulated
  * opponent makes, and the mechanical steps of the MCTS player's own casts (its costs, Phyrexian mana, convoke and
@@ -69,9 +71,9 @@ final class CastStepPolicy {
     static AiManaManager.ManaTapAction tapsIn(GameService gameService, GameData gameData, Player player) {
         return (index, abilityIndex) -> {
             if (abilityIndex == null) {
-                gameService.tapPermanent(gameData, player, index, ManaPaymentIntent.unspecified());
+                gameService.tapPermanent(gameData, senderFor(gameData, player), index, ManaPaymentIntent.unspecified());
             } else {
-                gameService.activateAbility(gameData, player, index, abilityIndex, null, null, null, null, null,
+                gameService.activateAbility(gameData, senderFor(gameData, player), index, abilityIndex, null, null, null, null, null,
                         ManaPaymentIntent.unspecified());
             }
         };
@@ -86,7 +88,7 @@ final class CastStepPolicy {
         if (answer == null) {
             return false;
         }
-        gameService.handleInteractionAnswer(gameData, player, answer);
+        gameService.handleInteractionAnswer(gameData, senderFor(gameData, player), answer);
         return true;
     }
 

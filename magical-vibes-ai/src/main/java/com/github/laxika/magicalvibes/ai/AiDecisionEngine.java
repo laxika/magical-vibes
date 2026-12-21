@@ -13,6 +13,7 @@ import com.github.laxika.magicalvibes.model.AlternateHandCast;
 import com.github.laxika.magicalvibes.model.CostAction;
 import com.github.laxika.magicalvibes.model.CostKey;
 import com.github.laxika.magicalvibes.model.HandAlternativeCost;
+import com.github.laxika.magicalvibes.service.ActingSeat;
 import com.github.laxika.magicalvibes.service.spell.CastCosts;
 import com.github.laxika.magicalvibes.model.ManaCastingCost;
 import com.github.laxika.magicalvibes.model.Card;
@@ -897,18 +898,13 @@ public abstract class AiDecisionEngine {
             return false;
         }
         synchronized (gameData) {
-            if (gameData.interaction.isAwaitingInput() || isControlledByAnotherPlayer(gameData)) {
+            if (gameData.interaction.isAwaitingInput()
+                    || ActingSeat.controllerOf(gameData, aiPlayer.getId()) != null) {
                 return false;
             }
             UUID priorityHolder = getPriorityPlayerId(gameData);
             return priorityHolder != null && priorityHolder.equals(aiPlayer.getId());
         }
-    }
-
-    private boolean isControlledByAnotherPlayer(GameData gameData) {
-        UUID controllerId = gameData.mindControllerPlayerId();
-        return controllerId != null && !controllerId.equals(aiPlayer.getId())
-                && aiPlayer.getId().equals(gameData.mindControlledPlayerId());
     }
 
     /**
@@ -927,9 +923,8 @@ public abstract class AiDecisionEngine {
         }
         UUID controlledId;
         synchronized (gameData) {
-            controlledId = gameData.mindControlledPlayerId();
-            if (controlledId == null || controlledId.equals(aiPlayer.getId())
-                    || !aiPlayer.getId().equals(gameData.mindControllerPlayerId())
+            controlledId = ActingSeat.controlledPlayer(gameData);
+            if (controlledId == null || !aiPlayer.getId().equals(ActingSeat.controllerOf(gameData, controlledId))
                     || gameData.interaction.isAwaitingInput()
                     || !controlledId.equals(getPriorityPlayerId(gameData))) {
                 return false;

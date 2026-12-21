@@ -67,6 +67,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
 
+import static com.github.laxika.magicalvibes.service.ActingSeat.senderFor;
+
 /**
  * Provides MCTS simulation capabilities using the headless Spring engine context.
  *
@@ -349,7 +351,9 @@ public class GameSimulator {
 
     /**
      * Applies an action to the game state. The game state is mutated in place.
-     * After applying, auto-resolves any pending decisions for other players.
+     * After applying, auto-resolves any pending decisions for other players. Each decision is sent by
+     * {@link com.github.laxika.magicalvibes.service.ActingSeat#senderFor}: by the deciding player's controller
+     * while another player controls them, since the engine refuses the controlled player's own (CR 724.5).
      */
     public void applyAction(GameData gd, UUID playerId, SimulationAction action) {
         if (gd.session.active() != gd) { applyAction(gd.session.active(), playerId, action); return; }
@@ -357,27 +361,27 @@ public class GameSimulator {
 
         try {
             switch (action) {
-                case SimulationAction.BeginCast cast -> castDispatch.beginCast(gd, player, beginCastRequest(cast));
+                case SimulationAction.BeginCast cast -> castDispatch.beginCast(gd, senderFor(gd, player), beginCastRequest(cast));
                 case SimulationAction.AnswerCastStep answer ->
-                        gameService.handleInteractionAnswer(gd, player, answer.answer());
+                        gameService.handleInteractionAnswer(gd, senderFor(gd, player), answer.answer());
                 case SimulationAction.PassPriority ignored ->
-                        gameService.passPriority(gd, player);
+                        gameService.passPriority(gd, senderFor(gd, player));
                 case SimulationAction.DeclareAttackers da ->
-                        gameService.declareAttackers(gd, player, da.attackerIndices(), null);
+                        gameService.declareAttackers(gd, senderFor(gd, player), da.attackerIndices(), null);
                 case SimulationAction.DeclareBlockers db -> {
                     List<BlockerAssignment> assignments = db.blockerAssignments().stream()
                             .map(a -> new BlockerAssignment(a[0], a[1]))
                             .toList();
-                    gameService.declareBlockers(gd, player, assignments);
+                    gameService.declareBlockers(gd, senderFor(gd, player), assignments);
                 }
                 case SimulationAction.ChooseCard cc ->
-                        gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.CardIndexChosen(cc.cardIndex()));
+                        gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.CardIndexChosen(cc.cardIndex()));
                 case SimulationAction.ChoosePermanent cp ->
-                        gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.PermanentChosen(cp.permanentId()));
+                        gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.PermanentChosen(cp.permanentId()));
                 case SimulationAction.ChooseColor col ->
-                        gameService.handleInteractionAnswer(gd, player, listAnswer(gd, col.color()));
+                        gameService.handleInteractionAnswer(gd, senderFor(gd, player), listAnswer(gd, col.color()));
                 case SimulationAction.MayAbilityChoice mac ->
-                        gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.MayAbilityChosen(mac.accept()));
+                        gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.MayAbilityChosen(mac.accept()));
                 case SimulationAction.ActivateAbility aa ->
                         executeActivatedAbility(gd, player, aa);
             }
@@ -463,7 +467,7 @@ public class GameSimulator {
                         }
                     }
                     try {
-                        gameService.passPriority(gd, oppPlayer);
+                        gameService.passPriority(gd, senderFor(gd, oppPlayer));
                     } catch (Exception e) {
                         return;
                     }
@@ -753,7 +757,7 @@ public class GameSimulator {
 
         permanentIndex = findPermanentIndex(gd, player.getId(), action.permanentId());
         if (permanentIndex >= 0) {
-            gameService.activateAbility(gd, player, permanentIndex, action.abilityIndex(),
+            gameService.activateAbility(gd, senderFor(gd, player), permanentIndex, action.abilityIndex(),
                     0, action.targetId(), null);
         }
     }
@@ -898,7 +902,7 @@ public class GameSimulator {
             for (int i = 0; i < hand.size(); i++) {
                 Card card = hand.get(i);
                 if (!card.hasType(CardType.LAND)) continue;
-                gameService.playCard(gd, opponent, i, 0, null, null);
+                gameService.playCard(gd, senderFor(gd, opponent), i, 0, null, null);
                 return handNoLongerContains(gd, opponentId, card);
             }
         } catch (Exception e) {
@@ -946,7 +950,7 @@ public class GameSimulator {
                 }
             }
             if (bestCard == null) return false;
-            castDispatch.beginCast(gd, opponent, BeginCastRequest.fromHand(bestIndex));
+            castDispatch.beginCast(gd, senderFor(gd, opponent), BeginCastRequest.fromHand(bestIndex));
             answerOwnCastSteps(gd, opponent);
             UUID castCardId = bestCard.getId();
             return gd.session.active().stack.stream()
@@ -973,7 +977,7 @@ public class GameSimulator {
         }
         GameData active = gd.session.active();
         if (CastStepPrompt.of(active) != null) {
-            gameService.cancelCast(active, player);
+            gameService.cancelCast(active, senderFor(active, player));
         }
     }
 
@@ -1011,14 +1015,14 @@ public class GameSimulator {
                         && combatAttackService.isOpponentForcedToAttack(gd, pid)) {
                     attackers = List.of(available.getFirst());
                 }
-                gameService.declareAttackers(gd, player, attackers, null);
+                gameService.declareAttackers(gd, senderFor(gd, player), attackers, null);
             }
             case PendingInteraction.BlockerDeclaration ignored -> {
                 List<int[]> blockers = findLegalBlockerAssignments(gd, player.getId());
                 List<BlockerAssignment> assignments = blockers.stream()
                         .map(a -> new BlockerAssignment(a[0], a[1]))
                         .toList();
-                gameService.declareBlockers(gd, player, assignments);
+                gameService.declareBlockers(gd, senderFor(gd, player), assignments);
             }
             // Kinds with a real heuristic (which card is worth least, keyword priorities,
             // punisher declines, damage-assignment math, ordering picks) keep their policy.
@@ -1026,13 +1030,13 @@ public class GameSimulator {
             case PendingInteraction.DiscardChoice cc -> resolveHandCardChoice(gd, player, cc);
             case PendingInteraction.ColorChoice ccCtx -> {
                 if (ccCtx.context() instanceof ChoiceContext.KeywordGrantChoice kgc) {
-                    gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.ListOptionChosen(kgc.options().getFirst().name()));
+                    gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.ListOptionChosen(kgc.options().getFirst().name()));
                 } else if (ccCtx.context() instanceof ChoiceContext.StorageMatrixUntapChoice) {
-                    gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.ListOptionChosen("LAND"));
+                    gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.ListOptionChosen("LAND"));
                 } else if (ccCtx.context() instanceof ChoiceContext.TeferisRealmTypeChoice) {
-                    gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.ListOptionChosen("CREATURE"));
+                    gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.ListOptionChosen("CREATURE"));
                 } else if (ccCtx.context() instanceof ChoiceContext.ReplacementEffectOrder order) {
-                    gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.ListOptionChosen(
+                    gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.ListOptionChosen(
                             ReplacementOrderChoice.choose(order, ccCtx.keys())));
                 } else if (ccCtx.context() instanceof ChoiceContext.ChooseModeChoice
                         || ccCtx.context() instanceof ChoiceContext.GraveyardArrangement
@@ -1040,44 +1044,44 @@ public class GameSimulator {
                         || ccCtx.context() instanceof ChoiceContext.DeathExileReplacementChoice
                         || ccCtx.context() instanceof ChoiceContext.GraveyardExileReplacementChoice
                         || ccCtx.context() instanceof ChoiceContext.CastStepChoice) {
-                    gameService.handleInteractionAnswer(gd, player,
+                    gameService.handleInteractionAnswer(gd, senderFor(gd, player),
                             new InteractionAnswer.ListOptionChosen(ccCtx.keys().getFirst()));
                 } else {
-                    gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.ListOptionChosen("RED"));
+                    gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.ListOptionChosen("RED"));
                 }
             }
             case PendingInteraction.CombatDamageAssignment cda -> {
                 Map<UUID, Integer> assignments = CombatDamageAssignmentHeuristic.assign(
                         cda, gd, gameQueryService);
-                gameService.handleCombatDamageAssigned(gd, player, cda.attackerIndex(), assignments);
+                gameService.handleCombatDamageAssigned(gd, senderFor(gd, player), cda.attackerIndex(), assignments);
             }
             case PendingInteraction.Scry sc -> {
                 if (sc.cards() != null) {
                     List<Integer> topOrder = new ArrayList<>();
                     for (int k = 0; k < sc.cards().size(); k++) topOrder.add(k);
-                    gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.ScryOrder(topOrder, List.of()));
+                    gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.ScryOrder(topOrder, List.of()));
                 }
             }
             case PendingInteraction.LibraryReorder lr -> {
                 if (lr.cards() != null) {
                     List<Integer> order = new ArrayList<>();
                     for (int k = 0; k < lr.cards().size(); k++) order.add(k);
-                    gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.CardOrder(order));
+                    gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.CardOrder(order));
                 }
             }
             case PendingInteraction.LookedAtCardsDistribution distribution -> {
                 List<Integer> cardIndices = new ArrayList<>();
                 for (int k = 0; k < distribution.cards().size(); k++) cardIndices.add(k);
-                gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.CardDistribution(cardIndices));
+                gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.CardDistribution(cardIndices));
             }
             case PendingInteraction.LibraryRevealChoice lrc -> {
                 if (lrc.validCardIds() != null && !lrc.validCardIds().isEmpty()) {
                     if (lrc.lifeCostPerSelection() > 0) {
                         // Punisher reveal (e.g. Sword-Point Diplomacy): deny nothing (don't pay life)
-                        gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.CardsChosen(List.of()));
+                        gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.CardsChosen(List.of()));
                     } else {
                         // Normal library reveal: choose as many valid cards as the interaction allows.
-                        gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.CardsChosen(
+                        gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.CardsChosen(
                                 lrc.validCardIds().stream().limit(Math.max(0, lrc.maxCount())).toList()));
                     }
                 }
@@ -1143,43 +1147,43 @@ public class GameSimulator {
         switch (options) {
             case InteractionOptions.CardIndexPick p -> {
                 if (p.validIndices() != null && !p.validIndices().isEmpty()) {
-                    gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.CardIndexChosen(p.validIndices().getFirst()));
+                    gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.CardIndexChosen(p.validIndices().getFirst()));
                 }
             }
             case InteractionOptions.GraveyardIndexPick p -> {
                 if (p.validIndices() != null && !p.validIndices().isEmpty()) {
-                    gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.GraveyardCardChosen(p.validIndices().getFirst()));
+                    gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.GraveyardCardChosen(p.validIndices().getFirst()));
                 }
             }
             case InteractionOptions.LibraryIndexPick p -> {
                 if (p.cardCount() > 0) {
-                    gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.LibraryCardChosen(0));
+                    gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.LibraryCardChosen(0));
                 }
             }
             case InteractionOptions.PermanentPick p -> {
                 if (!p.validIds().isEmpty()) {
-                    gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.PermanentChosen(p.validIds().getFirst()));
+                    gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.PermanentChosen(p.validIds().getFirst()));
                 }
             }
             case InteractionOptions.MultiCardPick p -> {
                 if (p.validCardIds() != null) {
-                    gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.CardsChosen(
+                    gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.CardsChosen(
                             p.validCardIds().stream().limit(p.maxCount()).toList()));
                 }
             }
             case InteractionOptions.MultiPermanentPick p -> {
                 if (p.validIds() != null) {
-                    gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.PermanentsChosen(
+                    gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.PermanentsChosen(
                             p.validIds().stream().limit(p.maxCount()).toList()));
                 }
             }
             case InteractionOptions.ListPick p -> {
                 if (!p.options().isEmpty()) {
-                    gameService.handleInteractionAnswer(gd, player, listAnswer(gd, p.options().getFirst()));
+                    gameService.handleInteractionAnswer(gd, senderFor(gd, player), listAnswer(gd, p.options().getFirst()));
                 }
             }
-            case InteractionOptions.NumberPick p -> gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.NumberChosen(p.min()));
-            case InteractionOptions.AcceptDecline ignored -> gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.MayAbilityChosen(true));
+            case InteractionOptions.NumberPick p -> gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.NumberChosen(p.min()));
+            case InteractionOptions.AcceptDecline ignored -> gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.MayAbilityChosen(true));
             case null, default -> {
                 // Unenumerated (ordering/combat) or unknown — skip
             }
@@ -1197,7 +1201,7 @@ public class GameSimulator {
                                 spellEvaluator.estimateSpellValue(gd, hand.get(idx), player.getId())))
                         .orElse(bestIdx);
             }
-            gameService.handleInteractionAnswer(gd, player, new InteractionAnswer.CardIndexChosen(bestIdx));
+            gameService.handleInteractionAnswer(gd, senderFor(gd, player), new InteractionAnswer.CardIndexChosen(bestIdx));
         }
     }
 

@@ -196,6 +196,86 @@ class GameSimulatorTest {
                 .noneMatch(permanent -> permanent.getCard() == eligible);
     }
 
+    /**
+     * A rollout of a game where one player controls another: the controlled player's decisions are sent by their
+     * controller, since the engine refuses the controlled player's own (CR 724.5).
+     */
+    @Nested
+    @DisplayName("While one player controls another")
+    class WhileOnePlayerControlsAnother {
+
+        @BeforeEach
+        void player2ControlsPlayer1() {
+            harness.forceActivePlayer(player1);
+            gd.controlPlayer("Mindslaver", null, player2.getId(), player1.getId(),
+                    com.github.laxika.magicalvibes.model.effect.Duration.PERMANENT, false);
+        }
+
+        @Test
+        @DisplayName("Applying the controlled player's spell cast casts it for that player")
+        void appliesControlledPlayersCast() {
+            Card bears = new GrizzlyBears();
+            harness.setHand(player1, List.of(bears));
+            harness.addMana(player1, ManaColor.GREEN, 2);
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            gd.stack.clear();
+
+            simulator.applyAction(gd, player1.getId(), new SimulationAction.BeginCast(0));
+
+            assertThat(gd.stack).anySatisfy(entry -> {
+                assertThat(entry.getCard().getId()).isEqualTo(bears.getId());
+                assertThat(entry.getControllerId()).isEqualTo(player1.getId());
+            });
+        }
+
+        @Test
+        @DisplayName("Applying the controlled player's ability uses that player's permanents and mana")
+        void appliesControlledPlayersAbility() {
+            Permanent rod = harness.addToBattlefieldAndReturn(player1, new RodOfRuin());
+            harness.addToBattlefield(player1, new Forest());
+            harness.addToBattlefield(player1, new Forest());
+            harness.addToBattlefield(player1, new Forest());
+            harness.forceStep(TurnStep.PRECOMBAT_MAIN);
+            gd.stack.clear();
+
+            simulator.applyAction(gd, player1.getId(),
+                    new SimulationAction.ActivateAbility(rod.getId(), 0, player2.getId()));
+
+            assertThat(gd.playerBattlefields.get(player1.getId())).filteredOn(Permanent::isTapped).hasSize(4);
+            assertThat(gd.stack).singleElement().satisfies(entry -> {
+                assertThat(entry.getControllerId()).isEqualTo(player1.getId());
+                assertThat(entry.getTargetId()).isEqualTo(player2.getId());
+            });
+        }
+
+        @Test
+        @DisplayName("Auto-resolving answers the controlled player's prompt through its controller")
+        void autoResolvesControlledPlayersPrompt() {
+            Card eligible = new GrizzlyBears();
+            gd.interaction.beginInteraction(new PendingInteraction.LibraryRevealChoice(
+                    player1.getId(), List.of(eligible), List.of(eligible.getId()), false, false,
+                    false, true, false, 0, null, 0, "Choose up to zero cards."));
+
+            simulator.applyAction(gd, player2.getId(), new SimulationAction.PassPriority());
+
+            assertThat(gd.interaction.activeInteraction()).isNull();
+            assertThat(gd.playerDecks.get(player1.getId())).contains(eligible);
+        }
+
+        @Test
+        @DisplayName("Auto-resolving passes the controlled player's priority through its controller")
+        void autoResolvesControlledPlayersPass() {
+            harness.forceStep(TurnStep.UPKEEP);
+            harness.clearPriorityPassed();
+            gd.stack.clear();
+            assertThat(gd.currentPriorityPlayerId()).isEqualTo(player1.getId());
+
+            simulator.applyAction(gd, player2.getId(), new SimulationAction.ChooseCard(0));
+
+            assertThat(gd.currentPriorityPlayerId()).isEqualTo(player2.getId());
+        }
+    }
+
     @Test
     @DisplayName("Legal actions exclude requiresCreatureMana card when only land mana available")
     void legalActionsExcludeCreatureManaCardWithLandMana() {
