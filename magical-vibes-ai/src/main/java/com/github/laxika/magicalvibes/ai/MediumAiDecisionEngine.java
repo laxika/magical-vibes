@@ -6,7 +6,6 @@ import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.EffectResolution;
 import com.github.laxika.magicalvibes.model.GameData;
-import com.github.laxika.magicalvibes.model.ManaCost;
 import com.github.laxika.magicalvibes.model.ManaPool;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.Player;
@@ -15,7 +14,6 @@ import com.github.laxika.magicalvibes.networking.message.BlockerAssignment;
 import com.github.laxika.magicalvibes.networking.message.DeclareAttackersRequest;
 import com.github.laxika.magicalvibes.networking.message.DeclareBlockersRequest;
 import com.github.laxika.magicalvibes.networking.message.PassPriorityRequest;
-import com.github.laxika.magicalvibes.model.effect.ExileCardsFromGraveyardCost;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.cast.CastingCostService;
 import com.github.laxika.magicalvibes.service.cast.CastingPermissionService;
@@ -31,8 +29,6 @@ import lombok.extern.slf4j.Slf4j;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -142,227 +138,14 @@ public class MediumAiDecisionEngine extends AiDecisionEngine {
         // Cast the highest-value spell
         candidates.sort(Comparator.comparingDouble(CastCandidate::value).reversed());
         CastCandidate best = candidates.getFirst();
-        Card card = hand.get(best.index);
-
-        // Handle modal spells (ChooseOneEffect)
-        ModalCastPlan modalPlan = prepareModalSpellCast(gameData, card);
-        if (modalPlan == null && findChooseOneEffect(card) != null) {
+        SpellCastingPlan plan = buildSpellCastingPlan(gameData, best.index, null, false);
+        if (plan == null) {
             return false;
         }
-
-        // Build damage assignments for divided damage spells
-        Map<UUID, Integer> damageAssignments = modalPlan != null ? modalPlan.damageAssignments() : null;
-        if (modalPlan == null && EffectResolution.needsDamageDistribution(card)) {
-            damageAssignments = targetSelector.buildDamageAssignments(gameData, card, aiPlayer.getId());
-            if (damageAssignments == null) {
-                return false;
-            }
-        }
-
-        // Determine any targets not already selected by a modal plan.
-        UUID targetId = modalPlan != null ? modalPlan.targetId() : null;
-        List<UUID> multiTargetIds = modalPlan != null ? modalPlan.targetIds() : null;
-        boolean isMultiTarget = targetSelector.needsMultiTargetSelection(card);
-        if (modalPlan == null && EffectResolution.needsDamageDistribution(card)) {
-            AiTargetSelector.SpellTargetSelection selection = targetSelector.chooseTargetsAfterDistribution(
-                    gameData, card, aiPlayer.getId(), damageAssignments);
-            if (selection == null) {
-                return false;
-            }
-            targetId = selection.targetId();
-            multiTargetIds = selection.targetIds();
-        } else if (modalPlan == null && targetSelector.hasSeparateGraveyardTarget(card)) {
-            AiTargetSelector.SpellTargetSelection selection = targetSelector.chooseSeparateGraveyardTargets(
-                    gameData, card, aiPlayer.getId());
-            if (selection == null) {
-                return false;
-            }
-            targetId = selection.targetId();
-            multiTargetIds = selection.targetIds();
-        } else if (isMultiTarget && modalPlan == null) {
-            multiTargetIds = targetSelector.chooseMultiTargets(gameData, card, aiPlayer.getId());
-            if (multiTargetIds == null) {
-                return false;
-            }
-        } else if (modalPlan == null && !EffectResolution.needsDamageDistribution(card)
-                && (EffectResolution.needsTarget(card) || card.isAura())
-                && !targetSelector.needsXScaledTargetSelection(gameData, card)
-                && !hasPermanentManaValueEqualsXTarget(card)
-                && !hasPermanentManaValueAtMostXTarget(card)) {
-            targetId = targetSelector.chooseTarget(gameData, card, aiPlayer.getId());
-            if (targetId == null) {
-                return false;
-            }
-        }
-        if (modalPlan == null && !targetSelector.hasWorthwhileEtbTargets(gameData, card, aiPlayer.getId())) {
-            return false;
-        }
-
-        // Check targeting tax (e.g. Kopala, Warden of Waves)
-        int targetingTax = computeTargetingTax(gameData, card, targetId, multiTargetIds);
-        if (targetingTax > 0 && !castingCostService.hasTargetBasedCostIncrease(card)
-                && !canAffordSpell(gameData, card, virtualPool, targetingTax)) {
-            return false;
-        }
-
-        // Select sacrifice target if the spell has a sacrifice cost
-        UUID sacrificePermanentId = selectSacrificeTarget(gameData, card);
-
-        // Select graveyard cards to exile if the spell has a graveyard exile cost
-        List<Integer> exileGraveyardCardIndices = null;
-        ExileCardsFromGraveyardCost exileXCost = findExileXGraveyardCost(card);
-        if (exileXCost != null) {
-            exileGraveyardCardIndices = selectExileXGraveyardIndices(gameData, exileXCost);
-        } else if (findExileNGraveyardCost(card) != null) {
-            exileGraveyardCardIndices = selectNGraveyardIndicesToExile(gameData, findExileNGraveyardCost(card));
-        }
-
-        // Calculate X value (for modal spells, xValue is the mode index)
-        ManaCost castCost = gameData.manaCostOf(card);
-        Integer xValue = modalPlan != null ? modalPlan.modeIndex() : null;
-        int costModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card) + targetingTax;
-        if (castCost.hasX() && xValue == null) {
-            if (hasPermanentManaValueEqualsXTarget(card) || hasPermanentManaValueAtMostXTarget(card)) {
-                int maxX = manaManager.calculateMaxAffordableX(gameData, aiPlayer.getId(), card, virtualPool, costModifier);
-                maxX = manaManager.clampByXValueCap(gameData, aiPlayer.getId(), card, maxX);
-                maxX = Math.min(maxX, getMaxXForGraveyardRequirements(gameData, card, targetId));
-                maxX = Math.min(maxX, getMaxXForDiscardCost(gameData, card));
-                if (maxX <= 0) {
-                    return false;
-                }
-                List<Permanent> validTargets = targetSelector.findValidPermanentTargetsForManaValueX(
-                        gameData, card, aiPlayer.getId(), maxX);
-                if (validTargets.isEmpty()) {
-                    return false;
-                }
-                Permanent chosen = validTargets.stream()
-                        .max(Comparator.comparingInt(p -> gameQueryService.getPermanentManaValue(gameData, p)))
-                        .orElse(validTargets.getFirst());
-                targetId = chosen.getId();
-                xValue = hasPermanentManaValueEqualsXTarget(card)
-                        ? gameQueryService.getPermanentManaValue(gameData, chosen)
-                        : Math.max(1, gameQueryService.getPermanentManaValue(gameData, chosen));
-            } else {
-                int smartX = manaManager.calculateSmartX(gameData, aiPlayer.getId(), card, targetId, virtualPool, costModifier);
-                smartX = Math.min(smartX, getMaxXForGraveyardRequirements(gameData, card, targetId));
-                smartX = Math.min(smartX, getMaxXForDiscardCost(gameData, card));
-                smartX = fitXToCastingRestrictions(gameData, card, smartX);
-                if (smartX <= 0) {
-                    return false;
-                }
-                xValue = smartX;
-            }
-        }
-
-        if (xValue != null && targetSelector.needsXScaledTargetSelection(gameData, card)) {
-            AiTargetSelector.XScaledTargetSelection selection = targetSelector.chooseXScaledTargets(
-                    gameData, card, aiPlayer.getId(), xValue, damageAssignments);
-            if (selection == null) {
-                return false;
-            }
-            xValue = selection.xValue();
-            targetId = null;
-            multiTargetIds = selection.targetIds();
-            if (selection.damageAssignments() != null) {
-                damageAssignments = selection.damageAssignments();
-            }
-            targetingTax = computeTargetingTax(gameData, card, null, multiTargetIds);
-        } else if (xValue != null && targetSelector.hasOnlyGroupedGraveyardTargets(card)) {
-            multiTargetIds = targetSelector.chooseMultiTargets(
-                    gameData, card, aiPlayer.getId(), xValue);
-            if (multiTargetIds == null) {
-                return false;
-            }
-        }
-
-        if (exileXCost != null && castCost.hasX() && modalPlan == null) {
-            exileGraveyardCardIndices = selectExileXGraveyardIndices(gameData, exileXCost, xValue);
-            if (exileGraveyardCardIndices == null) {
-                return false;
-            }
-        }
-
-        if (hasDelveCost(card)) {
-            exileGraveyardCardIndices = selectDelveGraveyardIndices(gameData, card, xValue, targetingTax);
-            if (exileGraveyardCardIndices == null) {
-                return false;
-            }
-        }
-        int delveReduction = hasDelveCost(card) ? exileGraveyardCardIndices.size() : 0;
-
-        if (!canAffordSelectedSpellTarget(
-                gameData, card, virtualPool, targetId, multiTargetIds, targetingTax, xValue)) {
-            return false;
-        }
-        BeholdSelection beholdSelection = selectBeholdCost(gameData, card);
-        if (beholdSelection == null) {
-            return false;
-        }
-        CostReductionPlan costReductionPlan = selectCostReductionPlan(
-                gameData, card, xValue, targetingTax, delveReduction,
-                manaManager.buildVirtualManaPool(gameData, aiPlayer.getId()));
-        if (costReductionPlan == null) {
-            return false;
-        }
-
-        log.info("AI (Medium): Casting {}{} (value={}) in game {}", card.getName(),
-                xValue != null ? " (X=" + xValue + ")" : "",
+        log.info("AI (Medium): Casting {}{} (value={}) in game {}", plan.card().getName(),
+                plan.xValue() != null ? " (X=" + plan.xValue() + ")" : "",
                 String.format("%.1f", best.value), gameId);
-        Set<UUID> reservedPaymentPermanentIds = reservedSpellPaymentPermanentIds(
-                card, targetId, multiTargetIds, damageAssignments,
-                sacrificePermanentId, beholdSelection, costReductionPlan);
-        if (!canPayManaForSpell(gameData, card, xValue, targetingTax, delveReduction,
-                costReductionPlan.reduction(), reservedPaymentPermanentIds)) {
-            return false;
-        }
-        if (tapManaForSpell(gameData, card, xValue, targetingTax, delveReduction,
-                costReductionPlan.reduction(), reservedPaymentPermanentIds)) {
-            return true; // Mana ability triggered a pending choice; will resume after it resolves
-        }
-        List<UUID> convokeCreatureIds = selectConvokeCreatureIds(
-                gameData, card, xValue, targetingTax, delveReduction);
-        if (convokeCreatureIds == null) {
-            return false;
-        }
-        final UUID finalTargetId = targetId;
-        final int cardIndex = best.index;
-        final Integer finalXValue = xValue;
-        final Map<UUID, Integer> finalDamageAssignments = damageAssignments;
-        final UUID finalSacrificePermanentId = sacrificePermanentId;
-        final List<Integer> finalExileGraveyardCardIndices = exileGraveyardCardIndices;
-        final List<UUID> finalMultiTargetIds = multiTargetIds;
-        final Integer finalDiscardHandCardIndex = chooseDiscardCostIndex(
-                gameData, card, cardIndex, xValue, targetingTax);
-        final List<Integer> finalDiscardHandCardIndices =
-                chooseDiscardCostIndices(gameData, card, cardIndex, xValue != null ? xValue : 0);
-        final List<UUID> finalMultiSacrificeIds = selectMultiPermanentCostIds(gameData, card);
-        final List<UUID> finalImposedSacrificeIds = selectImposedSacrificePermanentIds(
-                gameData, card, finalSacrificePermanentId, finalMultiSacrificeIds);
-        if (finalImposedSacrificeIds == null) {
-            return false;
-        }
-        final BeholdSelection finalBeholdSelection = beholdSelection;
-        send(() -> gameActions.handlePlayCard(
-                buildSpellPlayCardRequest(gameData, card, cardIndex, finalXValue, finalTargetId, finalDamageAssignments,
-                        finalMultiTargetIds, convokeCreatureIds, costReductionPlan.permanentIds(),
-                        finalSacrificePermanentId,
-                        finalExileGraveyardCardIndices, finalDiscardHandCardIndex,
-                        finalDiscardHandCardIndices, finalImposedSacrificeIds, finalMultiSacrificeIds,
-                        finalBeholdSelection)));
-        // Verify the spell was actually cast — handlePlayCard silently
-        // swallows errors, so we must confirm the state actually changed.
-        // Identity check: hand size alone is unreliable because ETB/cast triggers
-        // can add cards back to hand (e.g. Explore), masking a successful cast.
-        if (!spellCastStarted(gameData, hand, card)) {
-            ManaPool actualPool = gameData.playerManaPools.get(aiPlayer.getId());
-            log.warn("AI (Medium): PlayCard failed silently in game {}. Card='{}' index={} step={} isActive={} stackEmpty={} pool={} priorityPassed={}",
-                    gameId, card.getName(), cardIndex,
-                    gameData.currentStep, aiPlayer.getId().equals(gameData.activePlayerId),
-                    gameData.stack.isEmpty(), actualPool != null ? actualPool.toMap() : "null",
-                    gameData.priorityPassedBy);
-            return false;
-        }
-        return true;
+        return executeSpellCast(gameData, plan, "AI (Medium)");
     }
 
     // ===== Instant Casting with Timing Heuristics =====
@@ -432,199 +215,14 @@ public class MediumAiDecisionEngine extends AiDecisionEngine {
      * fallback instant casting paths.
      */
     private boolean castInstantAtIndex(GameData gameData, List<Card> hand, int cardIndex, double value) {
-        Card card = hand.get(cardIndex);
-        ManaPool virtualPool = manaManager.buildVirtualManaPool(gameData, aiPlayer.getId());
-
-        // Handle modal spells (ChooseOneEffect)
-        ModalCastPlan modalPlan = prepareModalSpellCast(gameData, card);
-        if (modalPlan == null && findChooseOneEffect(card) != null) {
+        SpellCastingPlan plan = buildSpellCastingPlan(gameData, cardIndex, null, false);
+        if (plan == null) {
             return false;
         }
-
-        Map<UUID, Integer> damageAssignments = modalPlan != null ? modalPlan.damageAssignments() : null;
-        if (modalPlan == null && EffectResolution.needsDamageDistribution(card)) {
-            damageAssignments = targetSelector.buildDamageAssignments(gameData, card, aiPlayer.getId());
-            if (damageAssignments == null) return false;
-        }
-
-        UUID targetId = modalPlan != null ? modalPlan.targetId() : null;
-        List<UUID> multiTargetIds = modalPlan != null ? modalPlan.targetIds() : null;
-        boolean isMultiTarget = targetSelector.needsMultiTargetSelection(card);
-        if (modalPlan == null && EffectResolution.needsDamageDistribution(card)) {
-            AiTargetSelector.SpellTargetSelection selection = targetSelector.chooseTargetsAfterDistribution(
-                    gameData, card, aiPlayer.getId(), damageAssignments);
-            if (selection == null) return false;
-            targetId = selection.targetId();
-            multiTargetIds = selection.targetIds();
-        } else if (modalPlan == null && targetSelector.hasSeparateGraveyardTarget(card)) {
-            AiTargetSelector.SpellTargetSelection selection = targetSelector.chooseSeparateGraveyardTargets(
-                    gameData, card, aiPlayer.getId());
-            if (selection == null) return false;
-            targetId = selection.targetId();
-            multiTargetIds = selection.targetIds();
-        } else if (isMultiTarget && modalPlan == null) {
-            multiTargetIds = targetSelector.chooseMultiTargets(gameData, card, aiPlayer.getId());
-            if (multiTargetIds == null) return false;
-        } else if (modalPlan == null && !EffectResolution.needsDamageDistribution(card)
-                && (EffectResolution.needsTarget(card) || card.isAura())
-                && !targetSelector.needsXScaledTargetSelection(gameData, card)
-                && !hasPermanentManaValueEqualsXTarget(card)
-                && !hasPermanentManaValueAtMostXTarget(card)) {
-            targetId = targetSelector.chooseTarget(gameData, card, aiPlayer.getId());
-            if (targetId == null) return false;
-        }
-        if (modalPlan == null && !targetSelector.hasWorthwhileEtbTargets(gameData, card, aiPlayer.getId())) {
-            return false;
-        }
-
-        // Check targeting tax (e.g. Kopala, Warden of Waves)
-        int targetingTax = computeTargetingTax(gameData, card, targetId, multiTargetIds);
-        if (targetingTax > 0 && !castingCostService.hasTargetBasedCostIncrease(card)
-                && !canAffordSpell(gameData, card, virtualPool, targetingTax)) {
-            return false;
-        }
-
-        UUID sacrificePermanentId = selectSacrificeTarget(gameData, card);
-
-        List<Integer> exileGraveyardCardIndices = null;
-        ExileCardsFromGraveyardCost exileXCost = findExileXGraveyardCost(card);
-        if (exileXCost != null) {
-            exileGraveyardCardIndices = selectExileXGraveyardIndices(gameData, exileXCost);
-        } else if (findExileNGraveyardCost(card) != null) {
-            exileGraveyardCardIndices = selectNGraveyardIndicesToExile(gameData, findExileNGraveyardCost(card));
-        }
-
-        ManaCost castCost = gameData.manaCostOf(card);
-        Integer xValue = modalPlan != null ? modalPlan.modeIndex() : null;
-        int instantCostModifier = castingCostService.getCastCostModifier(gameData, aiPlayer.getId(), card) + targetingTax;
-        if (castCost.hasX() && xValue == null) {
-            if (hasPermanentManaValueEqualsXTarget(card) || hasPermanentManaValueAtMostXTarget(card)) {
-                int maxX = manaManager.calculateMaxAffordableX(gameData, aiPlayer.getId(), card, virtualPool, instantCostModifier);
-                maxX = manaManager.clampByXValueCap(gameData, aiPlayer.getId(), card, maxX);
-                maxX = Math.min(maxX, getMaxXForGraveyardRequirements(gameData, card, targetId));
-                maxX = Math.min(maxX, getMaxXForDiscardCost(gameData, card));
-                if (maxX <= 0) return false;
-                List<Permanent> validTargets = targetSelector.findValidPermanentTargetsForManaValueX(
-                        gameData, card, aiPlayer.getId(), maxX);
-                if (validTargets.isEmpty()) return false;
-                Permanent chosen = validTargets.stream()
-                        .max(Comparator.comparingInt(p -> gameQueryService.getPermanentManaValue(gameData, p)))
-                        .orElse(validTargets.getFirst());
-                targetId = chosen.getId();
-                xValue = hasPermanentManaValueEqualsXTarget(card)
-                        ? gameQueryService.getPermanentManaValue(gameData, chosen)
-                        : Math.max(1, gameQueryService.getPermanentManaValue(gameData, chosen));
-            } else {
-                int smartX = manaManager.calculateSmartX(gameData, aiPlayer.getId(), card, targetId, virtualPool, instantCostModifier);
-                smartX = Math.min(smartX, getMaxXForGraveyardRequirements(gameData, card, targetId));
-                smartX = Math.min(smartX, getMaxXForDiscardCost(gameData, card));
-                smartX = fitXToCastingRestrictions(gameData, card, smartX);
-                if (smartX <= 0) return false;
-                xValue = smartX;
-            }
-        }
-
-        if (xValue != null && targetSelector.needsXScaledTargetSelection(gameData, card)) {
-            AiTargetSelector.XScaledTargetSelection selection = targetSelector.chooseXScaledTargets(
-                    gameData, card, aiPlayer.getId(), xValue, damageAssignments);
-            if (selection == null) {
-                return false;
-            }
-            xValue = selection.xValue();
-            targetId = null;
-            multiTargetIds = selection.targetIds();
-            if (selection.damageAssignments() != null) {
-                damageAssignments = selection.damageAssignments();
-            }
-            targetingTax = computeTargetingTax(gameData, card, null, multiTargetIds);
-        } else if (xValue != null && targetSelector.hasOnlyGroupedGraveyardTargets(card)) {
-            multiTargetIds = targetSelector.chooseMultiTargets(
-                    gameData, card, aiPlayer.getId(), xValue);
-            if (multiTargetIds == null) {
-                return false;
-            }
-        }
-
-        if (exileXCost != null && castCost.hasX() && modalPlan == null) {
-            exileGraveyardCardIndices = selectExileXGraveyardIndices(gameData, exileXCost, xValue);
-            if (exileGraveyardCardIndices == null) {
-                return false;
-            }
-        }
-
-        if (hasDelveCost(card)) {
-            exileGraveyardCardIndices = selectDelveGraveyardIndices(gameData, card, xValue, targetingTax);
-            if (exileGraveyardCardIndices == null) {
-                return false;
-            }
-        }
-        int delveReduction = hasDelveCost(card) ? exileGraveyardCardIndices.size() : 0;
-
-        if (!canAffordSelectedSpellTarget(
-                gameData, card, virtualPool, targetId, multiTargetIds, targetingTax, xValue)) {
-            return false;
-        }
-        BeholdSelection beholdSelection = selectBeholdCost(gameData, card);
-        if (beholdSelection == null) {
-            return false;
-        }
-        CostReductionPlan costReductionPlan = selectCostReductionPlan(
-                gameData, card, xValue, targetingTax, delveReduction,
-                manaManager.buildVirtualManaPool(gameData, aiPlayer.getId()));
-        if (costReductionPlan == null) {
-            return false;
-        }
-
-        log.info("AI (Medium): Casting instant {}{} (value={}) in game {}", card.getName(),
-                xValue != null ? " (X=" + xValue + ")" : "",
+        log.info("AI (Medium): Casting instant {}{} (value={}) in game {}", plan.card().getName(),
+                plan.xValue() != null ? " (X=" + plan.xValue() + ")" : "",
                 String.format("%.1f", value), gameId);
-        Set<UUID> reservedPaymentPermanentIds = reservedSpellPaymentPermanentIds(
-                card, targetId, multiTargetIds, damageAssignments,
-                sacrificePermanentId, beholdSelection, costReductionPlan);
-        if (!canPayManaForSpell(gameData, card, xValue, targetingTax, delveReduction,
-                costReductionPlan.reduction(), reservedPaymentPermanentIds)) {
-            return false;
-        }
-        if (tapManaForSpell(gameData, card, xValue, targetingTax, delveReduction,
-                costReductionPlan.reduction(), reservedPaymentPermanentIds)) {
-            return true; // Mana ability triggered a pending choice; will resume after it resolves
-        }
-        List<UUID> convokeCreatureIds = selectConvokeCreatureIds(
-                gameData, card, xValue, targetingTax, delveReduction);
-        if (convokeCreatureIds == null) {
-            return false;
-        }
-        final UUID finalTargetId = targetId;
-        final Integer finalXValue = xValue;
-        final Map<UUID, Integer> finalDamageAssignments = damageAssignments;
-        final UUID finalSacrificePermanentId = sacrificePermanentId;
-        final List<Integer> finalExileGraveyardCardIndices = exileGraveyardCardIndices;
-        final List<UUID> finalMultiTargetIds = multiTargetIds;
-        final Integer finalDiscardHandCardIndex = chooseDiscardCostIndex(
-                gameData, card, cardIndex, xValue, targetingTax);
-        final List<Integer> finalDiscardHandCardIndices =
-                chooseDiscardCostIndices(gameData, card, cardIndex, xValue != null ? xValue : 0);
-        final List<UUID> finalMultiSacrificeIds = selectMultiPermanentCostIds(gameData, card);
-        final List<UUID> finalImposedSacrificeIds = selectImposedSacrificePermanentIds(
-                gameData, card, finalSacrificePermanentId, finalMultiSacrificeIds);
-        if (finalImposedSacrificeIds == null) {
-            return false;
-        }
-        final BeholdSelection finalBeholdSelection = beholdSelection;
-        send(() -> gameActions.handlePlayCard(
-                buildSpellPlayCardRequest(gameData, card, cardIndex, finalXValue, finalTargetId, finalDamageAssignments,
-                        finalMultiTargetIds, convokeCreatureIds, costReductionPlan.permanentIds(),
-                        finalSacrificePermanentId,
-                        finalExileGraveyardCardIndices, finalDiscardHandCardIndex,
-                        finalDiscardHandCardIndices, finalImposedSacrificeIds, finalMultiSacrificeIds,
-                        finalBeholdSelection)));
-        // Identity check: hand size alone is unreliable because ETB/cast triggers
-        // can add cards back to hand (e.g. Explore), masking a successful cast.
-        if (!spellCastStarted(gameData, hand, card)) {
-            log.warn("AI (Medium): Instant cast failed silently in game {}", gameId);
-            return false;
-        }
-        return true;
+        return executeInstantCast(gameData, plan, "AI (Medium)");
     }
 
     @Override

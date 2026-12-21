@@ -55,6 +55,7 @@ import com.github.laxika.magicalvibes.cards.p.PhyrexianMarauder;
 import com.github.laxika.magicalvibes.cards.p.Plains;
 import com.github.laxika.magicalvibes.cards.s.SerraAngel;
 import com.github.laxika.magicalvibes.cards.s.SkaabRuinator;
+import com.github.laxika.magicalvibes.cards.s.Shock;
 import com.github.laxika.magicalvibes.cards.s.Slagstorm;
 import com.github.laxika.magicalvibes.cards.s.SteelSabotage;
 import com.github.laxika.magicalvibes.cards.s.Swamp;
@@ -3213,5 +3214,127 @@ class AiDecisionEngineTest {
         assertThat(gd.stack.getFirst().getCard()).isSameAs(bears);
         assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(aiPlayer.getId());
         assertThat(gd.playerManaPools.get(aiPlayer.getId()).getTotal()).isZero();
+    }
+
+    @Nested
+    @DisplayName("Planned hand casts")
+    class PlannedHandCasts {
+
+        @Test
+        @CardUsed({Shock.class})
+        @DisplayName("Plans a targeted spell with a chosen target and no targeting tax")
+        void plansTargetedSpell() {
+            giveAiPriority();
+            Shock shock = new Shock();
+            harness.setHand(aiPlayer, List.of(shock));
+
+            AiDecisionEngine.SpellCastingPlan plan = ai.buildSpellCastingPlan(gd, 0, null, false);
+
+            assertThat(plan).isNotNull();
+            assertThat(plan.card()).isSameAs(shock);
+            assertThat(plan.handOwnerId()).isNull();
+            assertThat(plan.targetId()).isNotNull();
+            assertThat(plan.targetingTax()).isZero();
+        }
+
+        @Test
+        @DisplayName("Plans nothing for a hand index outside the hand")
+        void noPlanOutsideHand() {
+            giveAiPriority();
+            harness.setHand(aiPlayer, List.of());
+
+            assertThat(ai.buildSpellCastingPlan(gd, 0, null, false)).isNull();
+        }
+
+        @Test
+        @CardUsed({GrizzlyBears.class, Forest.class})
+        @DisplayName("A plan's payment is payable only when the lands cover its mana")
+        void paymentNeedsMana() {
+            giveAiPriority();
+            GrizzlyBears bears = new GrizzlyBears();
+            harness.setHand(aiPlayer, List.of(bears));
+            AiDecisionEngine.SpellCastingPlan plan = new AiDecisionEngine.SpellCastingPlan(
+                    0, null, bears, null, null, null, null, null, null,
+                    new AiDecisionEngine.BeholdSelection(null, null), 0);
+
+            assertThat(ai.planCastPayment(gd, plan).payable()).isFalse();
+
+            addUntappedLand(aiPlayer, Forest.class);
+            addUntappedLand(aiPlayer, Forest.class);
+            AiDecisionEngine.CastPayment payment = ai.planCastPayment(gd, plan);
+
+            assertThat(payment.payable()).isTrue();
+            assertThat(payment.delveReduction()).isZero();
+            assertThat(payment.costReduction().permanentIds()).isEmpty();
+        }
+
+        @Test
+        @CardUsed({GrizzlyBears.class})
+        @DisplayName("Sends nothing when the planned cast can't be paid")
+        void unpayablePlanIsNotSent() {
+            giveAiPriority();
+            GrizzlyBears bears = new GrizzlyBears();
+            harness.setHand(aiPlayer, List.of(bears));
+            AiDecisionEngine.SpellCastingPlan plan = new AiDecisionEngine.SpellCastingPlan(
+                    0, null, bears, null, null, null, null, null, null,
+                    new AiDecisionEngine.BeholdSelection(null, null), 0);
+
+            assertThat(ai.sendPlannedCast(gd, plan, true)).isEqualTo(AiDecisionEngine.CastOutcome.NOT_SENT);
+            assertThat(gd.playerHands.get(aiPlayer.getId())).containsExactly(bears);
+            assertThat(gd.stack).isEmpty();
+        }
+
+        @Test
+        @CardUsed({GrizzlyBears.class, Forest.class})
+        @DisplayName("Casts a planned creature spell with mana from its lands")
+        void executesPlannedCast() {
+            giveAiPriority();
+            GrizzlyBears bears = new GrizzlyBears();
+            harness.setHand(aiPlayer, List.of(bears));
+            addUntappedLand(aiPlayer, Forest.class);
+            addUntappedLand(aiPlayer, Forest.class);
+            AiDecisionEngine.SpellCastingPlan plan = ai.buildSpellCastingPlan(gd, 0, null, false);
+
+            assertThat(ai.executeSpellCast(gd, plan, "AI (test)")).isTrue();
+            assertThat(gd.playerHands.get(aiPlayer.getId())).isEmpty();
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.stack.getFirst().getCard()).isSameAs(bears);
+        }
+
+        @Test
+        @CardUsed({Shock.class, Mountain.class})
+        @DisplayName("Sends a burn spell aimed at the opponent without pre-filling other cost objects")
+        void sendsForcedTargetWithoutCostObjects() {
+            giveAiPriority();
+            Shock shock = new Shock();
+            harness.setHand(aiPlayer, List.of(shock));
+            giveAiMountains(1);
+            AiDecisionEngine.SpellCastingPlan plan = new AiDecisionEngine.SpellCastingPlan(
+                    0, null, shock, human.getId(), null, null, null, null, List.of(),
+                    new AiDecisionEngine.BeholdSelection(null, null), 0);
+
+            assertThat(ai.sendPlannedCast(gd, plan, false)).isEqualTo(AiDecisionEngine.CastOutcome.SENT);
+            assertThat(gd.stack).hasSize(1);
+            assertThat(gd.stack.getFirst().getCard()).isSameAs(shock);
+            assertThat(gd.stack.getFirst().getTargetId()).isEqualTo(human.getId());
+        }
+
+        @Test
+        @CardUsed({Shock.class})
+        @DisplayName("A retargeted plan keeps everything but its target and targeting tax")
+        void retargetedPlanKeepsTheRest() {
+            Shock shock = new Shock();
+            UUID first = UUID.randomUUID();
+            UUID second = UUID.randomUUID();
+            AiDecisionEngine.SpellCastingPlan plan = new AiDecisionEngine.SpellCastingPlan(
+                    2, null, shock, first, null, null, null, null, null,
+                    new AiDecisionEngine.BeholdSelection(null, null), 0);
+
+            AiDecisionEngine.SpellCastingPlan retargeted = plan.retargeted(second, 3);
+
+            assertThat(retargeted).isEqualTo(new AiDecisionEngine.SpellCastingPlan(
+                    2, null, shock, second, null, null, null, null, null,
+                    new AiDecisionEngine.BeholdSelection(null, null), 3));
+        }
     }
 }

@@ -34,6 +34,7 @@ import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.networking.message.DeclareAttackersRequest;
 import com.github.laxika.magicalvibes.networking.message.DeclareBlockersRequest;
 import com.github.laxika.magicalvibes.networking.message.PassPriorityRequest;
+import com.github.laxika.magicalvibes.networking.message.PlayCardRequest;
 import com.github.laxika.magicalvibes.service.GameActionAvailabilityService;
 import com.github.laxika.magicalvibes.service.GameRegistry;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -724,7 +725,6 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                     continue;
                 }
             }
-            int delveReduction = hasDelveCost(card) ? exileGraveyardCardIndices.size() : 0;
 
             if (!canAffordSelectedSpellTarget(
                     gameData, card, virtualPool, targetId, multiTargetIds, targetingTax, xValue)) {
@@ -732,18 +732,15 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                 continue;
             }
 
-            CostReductionPlan costReductionPlan = selectCostReductionPlan(
-                    gameData, card, xValue, targetingTax, delveReduction,
-                    manaManager.buildVirtualManaPool(gameData, aiPlayer.getId()));
-            if (costReductionPlan == null) {
+            SpellCastingPlan plan = new SpellCastingPlan(cardIndex, null, card, targetId, multiTargetIds, xValue,
+                    damageAssignments, sacrificePermanentId, exileGraveyardCardIndices, beholdSelection,
+                    targetingTax);
+            CastPayment payment = planCastPayment(gameData, plan);
+            if (payment.costReduction() == null) {
                 telemetry.recordSkip("spell: sacrifice-for-reduction cost unpayable", card.getName());
                 continue;
             }
-            Set<UUID> reservedPaymentPermanentIds = reservedSpellPaymentPermanentIds(
-                    card, targetId, multiTargetIds, damageAssignments,
-                    sacrificePermanentId, beholdSelection, costReductionPlan);
-            if (!canPayManaForSpell(gameData, card, xValue, targetingTax, delveReduction,
-                    costReductionPlan.reduction(), reservedPaymentPermanentIds)) {
+            if (!payment.manaPayable()) {
                 telemetry.recordSkip("spell: mana unavailable after reserving cast costs", card.getName());
                 continue;
             }
@@ -766,8 +763,7 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
 
             log.info("Random AI: Casting {}{} in game {}", card.getName(),
                     xValue != null ? " (X=" + xValue + ")" : "", gameId);
-            if (tapManaForSpell(gameData, card, xValue, targetingTax, delveReduction,
-                    costReductionPlan.reduction(), reservedPaymentPermanentIds)) {
+            if (tapManaForPlan(gameData, plan, payment)) {
                 return true; // Mana ability triggered a pending choice; will resume after it resolves
             }
             if (targetId != null
@@ -803,26 +799,21 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                         targetId = null;
                         break;
                     }
-                    CostReductionPlan refreshedCostReductionPlan = selectCostReductionPlan(
-                            gameData, card, xValue, refreshedTargetingTax, delveReduction,
-                            refreshedVirtualPool);
-                    if (refreshedCostReductionPlan == null) {
+                    SpellCastingPlan retargeted = plan.retargeted(targetId, refreshedTargetingTax);
+                    CastPayment refreshedPayment = planCastPayment(gameData, retargeted);
+                    if (refreshedPayment.costReduction() == null) {
                         telemetry.recordSkip("spell: refreshed sacrifice-for-reduction cost unpayable", card.getName());
                         targetId = null;
                         break;
                     }
-                    costReductionPlan = refreshedCostReductionPlan;
-                    reservedPaymentPermanentIds = reservedSpellPaymentPermanentIds(
-                            card, targetId, multiTargetIds, damageAssignments,
-                            sacrificePermanentId, beholdSelection, costReductionPlan);
-                    if (!canPayManaForSpell(gameData, card, xValue, refreshedTargetingTax,
-                            delveReduction, costReductionPlan.reduction(), reservedPaymentPermanentIds)) {
+                    if (!refreshedPayment.manaPayable()) {
                         telemetry.recordSkip("spell: refreshed mana unavailable after reserving cast costs", card.getName());
                         targetId = null;
                         break;
                     }
-                    if (tapManaForSpell(gameData, card, xValue, refreshedTargetingTax, delveReduction,
-                            costReductionPlan.reduction(), reservedPaymentPermanentIds)) {
+                    plan = retargeted;
+                    payment = refreshedPayment;
+                    if (tapManaForPlan(gameData, plan, payment)) {
                         return true;
                     }
                     currentTargets = findRandomTargets(gameData, card);
@@ -832,8 +823,9 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                 }
             }
 
+            // Convoke is chosen with the targeting tax of the first target, even after a retarget.
             List<UUID> convokeCreatureIds = selectConvokeCreatureIds(
-                    gameData, card, xValue, targetingTax, delveReduction);
+                    gameData, card, xValue, targetingTax, payment.delveReduction());
             if (convokeCreatureIds == null) {
                 telemetry.recordSkip("spell: convoke cost unpayable", card.getName());
                 continue;
@@ -852,35 +844,16 @@ class RandomAiDecisionEngine extends AiDecisionEngine {
                 continue;
             }
 
-            final UUID finalTargetId = targetId;
-            final Integer finalXValue = xValue;
-            final List<Integer> finalExileGraveyardCardIndices = exileGraveyardCardIndices;
-            final UUID finalSacrificePermanentId = sacrificePermanentId;
-            final Map<UUID, Integer> finalDamageAssignments = damageAssignments;
-            final List<UUID> finalMultiTargetIds = multiTargetIds;
-            final Integer finalDiscardHandCardIndex = discardHandCardIndex;
-            final List<Integer> finalDiscardHandCardIndices =
-                    discardHandCardIndices != null
-                            ? discardHandCardIndices
-                            : chooseDiscardCostIndices(gameData, card, cardIndex,
-                            finalXValue != null ? finalXValue : 0);
-            final List<UUID> finalImposedSacrificeIds = imposedSacrificeIds;
-            final List<UUID> finalMultiSacrificeIds = multiSacrificeIds;
-            final CostReductionPlan finalCostReductionPlan = costReductionPlan;
+            List<Integer> chosenDiscardHandCardIndices = discardHandCardIndices != null
+                    ? discardHandCardIndices
+                    : chooseDiscardCostIndices(gameData, card, cardIndex, xValue != null ? xValue : 0);
             // For plot cards, a present empty list explicitly selects the alternate hand cast.
             // Ordinary casts without a sacrifice-for-reduction selection must omit the field.
-            final List<UUID> finalAlternateCostSacrificeIds =
-                    finalCostReductionPlan.permanentIds().isEmpty()
-                            ? null
-                            : finalCostReductionPlan.permanentIds();
-            final BeholdSelection finalBeholdSelection = beholdSelection;
-            send(() -> gameActions.handlePlayCard(
-                    buildSpellPlayCardRequest(gameData, card, cardIndex, finalXValue, finalTargetId, finalDamageAssignments,
-                            finalMultiTargetIds, convokeCreatureIds, finalAlternateCostSacrificeIds,
-                            finalSacrificePermanentId,
-                            finalExileGraveyardCardIndices,
-                            finalDiscardHandCardIndex, finalDiscardHandCardIndices,
-                            finalImposedSacrificeIds, finalMultiSacrificeIds, finalBeholdSelection)));
+            List<UUID> costReductionIds = payment.costReduction().permanentIds();
+            PlayCardRequest request = buildSpellPlayCardRequest(gameData, plan, convokeCreatureIds,
+                    costReductionIds.isEmpty() ? null : costReductionIds,
+                    discardHandCardIndex, chosenDiscardHandCardIndices, imposedSacrificeIds, multiSacrificeIds);
+            send(() -> gameActions.handlePlayCard(request));
 
             // Game may have ended while paying costs (e.g. Manabarbs killing the caster
             // on a land tap) — every later action no-ops, which is not a legality bug.
