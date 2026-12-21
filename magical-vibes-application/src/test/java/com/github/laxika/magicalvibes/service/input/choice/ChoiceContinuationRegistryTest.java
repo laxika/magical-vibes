@@ -304,6 +304,39 @@ class ChoiceContinuationRegistryTest {
         }
 
         @Test
+        @DisplayName("A declined choice is given to its continuation as no id, after the clear, then ended")
+        void declinedChoiceIsAppliedAsNoId() {
+            RecordingPermanentContinuation continuation = new RecordingPermanentContinuation(false);
+            registry.register(continuation);
+            var choice = new PendingInteraction.PermanentChoice(alice.getId(), List.of(UUID.randomUUID()), List.of(),
+                    new PermanentChoiceContext.CipherEncode(), "Choose");
+            gameData.interaction.beginInteraction(choice);
+
+            registry.completePermanentDeclined(gameData, alice, choice);
+
+            assertThat(continuation.answers).containsExactly((UUID) null);
+            assertThat(gameData.interaction.activeInteraction()).isNull();
+            verify(inputCompletionService).end(gameData, Epilogue.SBA_MAY_THEN_AUTO_PASS);
+        }
+
+        @Test
+        @DisplayName("Only the deciding player may decline a choice; the prompt stays")
+        void declineByAnotherPlayerIsRefused() {
+            RecordingPermanentContinuation continuation = new RecordingPermanentContinuation(false);
+            registry.register(continuation);
+            var choice = new PendingInteraction.PermanentChoice(alice.getId(), List.of(UUID.randomUUID()), List.of(),
+                    new PermanentChoiceContext.CipherEncode(), "Choose");
+            gameData.interaction.beginInteraction(choice);
+
+            assertThatThrownBy(() -> registry.completePermanentDeclined(gameData, bob, choice))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessage("Not your turn to choose");
+
+            assertThat(continuation.answers).isEmpty();
+            assertThat(gameData.interaction.activeInteraction()).isSameAs(choice);
+        }
+
+        @Test
         @DisplayName("Applying a stored answer again skips every check and the clear, then ends it")
         void reapplySkipsValidation() {
             RecordingPermanentContinuation continuation = new RecordingPermanentContinuation(false);

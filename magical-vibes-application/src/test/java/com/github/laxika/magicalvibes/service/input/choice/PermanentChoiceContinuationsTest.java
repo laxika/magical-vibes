@@ -33,6 +33,7 @@ import com.github.laxika.magicalvibes.service.effect.normalfx.DemonstrateEffectH
 import com.github.laxika.magicalvibes.service.effect.normalfx.DrawDiscardAndConniveEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EachFightsADifferentOneEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
+import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExploreEffectHandler;
 import com.github.laxika.magicalvibes.service.effect.normalfx.GainControlOfDefendingPlayerCreatureAndAttackEffectHandler;
@@ -184,9 +185,11 @@ class PermanentChoiceContinuationsTest {
         private PopulateSupport populateSupport;
         private SoulbondSupport soulbondSupport;
         private ChosenPermanentActionContinuation continuation;
+        private DestructionSupport destructionSupport;
 
         @BeforeEach
         void setUp() {
+            destructionSupport = mock(DestructionSupport.class);
             cloneService = mock(CloneService.class);
             stateBasedActionService = mock(StateBasedActionService.class);
             populateSupport = mock(PopulateSupport.class);
@@ -195,7 +198,43 @@ class PermanentChoiceContinuationsTest {
                     cloneService, stateBasedActionService, mock(EquipSupport.class), mock(DurationClock.class),
                     mock(ExileSupport.class), mock(PermanentCounterSupport.class),
                     mock(PermanentRemovalService.class), populateSupport, soulbondSupport,
-                    mock(BlightEffectHandler.class), mock(AttackLegalityService.class));
+                    mock(BlightEffectHandler.class), mock(AttackLegalityService.class), destructionSupport);
+        }
+
+        @Test
+        @DisplayName("A declined champion choice kills before it changes anything; a chosen creature doesn't")
+        void declinedChampionKills() {
+            var context = new PermanentChoiceContext.ChampionCreature(UUID.randomUUID(), alice.getId());
+
+            assertThat(continuation.killsBeforeChangingAnything(context, null)).isTrue();
+            assertThat(continuation.killsBeforeChangingAnything(context, UUID.randomUUID())).isFalse();
+        }
+
+        @Test
+        @DisplayName("A declined champion choice is never refused and sacrifices the champion")
+        void declinedChampionSacrificesChampion() {
+            Permanent champion = new Permanent(card("Changeling Hero"));
+            when(gameQueryService.findPermanentById(gameData, champion.getId())).thenReturn(champion);
+            var context = new PermanentChoiceContext.ChampionCreature(champion.getId(), alice.getId());
+
+            continuation.validate(gameData, alice, context, null);
+            Epilogue ending = continuation.apply(gameData, alice, context, null);
+
+            verify(destructionSupport).sacrificeAndLog(gameData, champion, alice.getId());
+            assertThat(ending).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
+        }
+
+        @Test
+        @DisplayName("A declined champion choice whose champion is gone sacrifices nothing and closes the replay window")
+        void declinedChampionGone() {
+            gameData.deathReplacementsCanRerunEffect = true;
+            var context = new PermanentChoiceContext.ChampionCreature(UUID.randomUUID(), alice.getId());
+
+            Epilogue ending = continuation.apply(gameData, alice, context, null);
+
+            verifyNoInteractions(destructionSupport);
+            assertThat(gameData.deathReplacementsCanRerunEffect).isFalse();
+            assertThat(ending).isEqualTo(Epilogue.SBA_MAY_THEN_AUTO_PASS);
         }
 
         @Test

@@ -1113,16 +1113,11 @@ public class AbilityActivationService {
     /**
      * Makes the activation of {@code context}'s ability again once the opponent who chooses its second target has
      * chosen {@code chosenTargetId}.
+     * The answer's checks (the chooser, the source still on the battlefield) were made before its prompt closed.
      */
-    public void handleOpponentChosenTarget(GameData gameData, Player player, UUID chosenTargetId,
+    public void handleOpponentChosenTarget(GameData gameData, UUID chosenTargetId,
                                             PermanentChoiceContext.ActivatedAbilityOpponentTarget context) {
-        if (!player.getId().equals(context.choosingPlayerId())) {
-            throw new IllegalStateException("Not the player who chooses this target");
-        }
         Permanent sourcePermanent = gameQueryService.findPermanentById(gameData, context.sourcePermanentId());
-        if (sourcePermanent == null) {
-            throw new IllegalStateException("Source permanent no longer exists");
-        }
         Player activatingPlayer = new Player(context.activatingPlayerId(),
                 gameData.playerIdToName.get(context.activatingPlayerId()));
         List<UUID> targetIds = List.of(context.firstTargetId(), chosenTargetId);
@@ -1135,16 +1130,11 @@ public class AbilityActivationService {
     /**
      * Makes the activation of {@code context}'s ability again once the opponent who chooses its only target has
      * chosen {@code chosenTargetId}.
+     * The answer's checks (the chooser, the source still on the battlefield) were made before its prompt closed.
      */
-    public void handleSoleOpponentChosenTarget(GameData gameData, Player player, UUID chosenTargetId,
+    public void handleSoleOpponentChosenTarget(GameData gameData, UUID chosenTargetId,
                                                 PermanentChoiceContext.ActivatedAbilitySoleOpponentTarget context) {
-        if (!player.getId().equals(context.choosingPlayerId())) {
-            throw new IllegalStateException("Not the player who chooses this target");
-        }
         Permanent sourcePermanent = gameQueryService.findPermanentById(gameData, context.sourcePermanentId());
-        if (sourcePermanent == null) {
-            throw new IllegalStateException("Source permanent no longer exists");
-        }
         Player activatingPlayer = new Player(context.activatingPlayerId(),
                 gameData.playerIdToName.get(context.activatingPlayerId()));
         activateAbilityInternalImpl(gameData, activatingPlayer, sourcePermanent,

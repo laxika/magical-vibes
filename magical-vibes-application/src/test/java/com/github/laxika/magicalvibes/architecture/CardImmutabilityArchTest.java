@@ -114,7 +114,7 @@ class CardImmutabilityArchTest {
             "CreateEmblemEffectHandler", // assembles and freezes the fresh emblem source card
             "EnterChoiceContinuation", // as-enters P/T form on a fresh runtime copy
             "PreEntryChoiceSupport", // effective-subtype snapshot of a devoured creature on a fresh copy
-            "PermanentChoiceBattlefieldHandlerService", // effective-characteristics snapshot of a sacrificed permanent on a fresh copy
+            "KillingChoiceContinuation", // effective-characteristics snapshot of a sacrificed permanent on a fresh copy
             "SpellTriggers", // chosen-X mana cost on a fresh runtime copy of the spell
             "BestowCast", // Aura characteristics of a bestowed spell on a fresh runtime copy
             "CastAnnouncer"); // target groups a cast's payments buy, and a division judged alone, on fresh runtime copies

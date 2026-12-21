@@ -3,6 +3,7 @@ package com.github.laxika.magicalvibes.service.interaction;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LibrarySearchDestination;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -205,12 +206,12 @@ public class SearchLibraryAndOrGraveyardChoiceInteractionHandler
             gameData.interaction.clearAwaitingInput();
             if (attachPlayerIds.isEmpty()) {
                 playerInputService.beginRulePermanentChoice(gameData, playerId, attachTargetIds,
-                        gameData.interaction.permanentChoiceContext(),
+                        new PermanentChoiceContext.PendingAuraPlacement(),
                         "Choose a permanent or player for " + chosen.getName() + " to enchant.");
                 return true;
             }
             playerInputService.beginRuleAnyTargetChoice(gameData, playerId,
-                    attachTargetIds, attachPlayerIds, gameData.interaction.permanentChoiceContext(),
+                    attachTargetIds, attachPlayerIds, new PermanentChoiceContext.PendingAuraPlacement(),
                     "Choose a permanent or player for " + chosen.getName() + " to enchant.");
             return true;
         }

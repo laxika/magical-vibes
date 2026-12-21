@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @CardUsed({BronzehideLion.class, DoomBlade.class, GrizzlyBears.class})
 class BronzehideLionTest extends BaseCardTest {
@@ -76,6 +77,25 @@ class BronzehideLionTest extends BaseCardTest {
 
         Permanent aura = findPermanent(player1, "Bronzehide Lion");
         assertThat(aura.getAttachedTo()).isEqualTo(chosenCreature.getId());
+    }
+
+    @Test
+    @DisplayName("A chosen creature that left the battlefield before the answer is refused and the choice stays")
+    void goneCreatureRefusedAndChoiceStays() {
+        Permanent goneCreature = addCreatureReady(player1, new GrizzlyBears());
+        Permanent otherCreature = addCreatureReady(player1, new GrizzlyBears());
+        addCreatureReady(player1, new BronzehideLion());
+        destroyLion();
+        PendingInteraction prompt = gd.interaction.activeInteraction();
+        gd.playerBattlefields.get(player1.getId()).remove(goneCreature);
+
+        assertThatThrownBy(() -> harness.handlePermanentChosen(player1, goneCreature.getId()))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage("Target permanent no longer exists");
+
+        assertThat(gd.interaction.activeInteraction()).isSameAs(prompt);
+        harness.handlePermanentChosen(player1, otherCreature.getId());
+        assertThat(findPermanent(player1, "Bronzehide Lion").getAttachedTo()).isEqualTo(otherCreature.getId());
     }
 
     @Test

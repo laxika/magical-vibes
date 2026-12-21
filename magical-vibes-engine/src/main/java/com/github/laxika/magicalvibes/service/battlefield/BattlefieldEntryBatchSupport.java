@@ -154,11 +154,11 @@ public class BattlefieldEntryBatchSupport {
         // What the Aura enchants is chosen by the game rule (CR 303.4f), not by the effect.
         if (playerIds.isEmpty()) {
             playerInputService.beginRulePermanentChoice(gameData, controllerId, permanentIds,
-                    gameData.interaction.permanentChoiceContext(),
+                    new PermanentChoiceContext.PendingAuraPlacement(),
                     "Choose what " + aura.getName() + " enchants as it enters.");
         } else {
             playerInputService.beginRuleAnyTargetChoice(gameData, controllerId, permanentIds, playerIds,
-                    gameData.interaction.permanentChoiceContext(),
+                    new PermanentChoiceContext.PendingAuraPlacement(),
                     "Choose what " + aura.getName() + " enchants as it enters.");
         }
         return true;

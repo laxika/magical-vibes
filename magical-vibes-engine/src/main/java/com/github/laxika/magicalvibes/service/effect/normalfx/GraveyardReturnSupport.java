@@ -33,6 +33,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.CardPileDisposition;
 import com.github.laxika.magicalvibes.model.PendingPileSeparation;
@@ -313,11 +314,11 @@ public class GraveyardReturnSupport {
             // permanent that can't be chosen is still offered.
             if (attachPlayerIds.isEmpty()) {
                 playerInputService.beginRulePermanentChoice(gameData, auraControllerId, attachTargetIds,
-                        gameData.interaction.permanentChoiceContext(),
+                        new PermanentChoiceContext.PendingAuraPlacement(),
                         "Choose a permanent or player for " + targetCard.getName() + " to enchant.");
             } else {
                 playerInputService.beginRuleAnyTargetChoice(gameData, auraControllerId, attachTargetIds, attachPlayerIds,
-                        gameData.interaction.permanentChoiceContext(),
+                        new PermanentChoiceContext.PendingAuraPlacement(),
                         "Choose a permanent or player for " + targetCard.getName() + " to enchant.");
             }
             return;
@@ -352,6 +353,7 @@ public class GraveyardReturnSupport {
                 gameData.interaction.setPendingAuraCard(targetCard);
 
                 playerInputService.beginPermanentChoice(gameData, controllerId, attachTargetIds,
+                        new PermanentChoiceContext.PendingAuraPlacement(),
                         "Choose a creature you control to attach " + targetCard.getName() + " to.");
                 return;
             }

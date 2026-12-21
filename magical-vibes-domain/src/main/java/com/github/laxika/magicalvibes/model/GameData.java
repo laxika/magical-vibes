@@ -2194,7 +2194,7 @@ public class GameData {
 
     /** A player's answer to complete again once the death replacements it asked about are chosen. */
     public sealed interface DeathReplacementChoiceReplay
-            permits PermanentChoiceReplay, MultiPermanentChoiceReplay, MayAnswerReplay,
+            permits MultiPermanentChoiceReplay, MayAnswerReplay,
                     SpellCastReplay, TurnFaceUpReplay,
                     ActivationReplay, InteractionAnswerReplay, AttackDeclarationReplay, BlockDeclarationReplay,
                     ManaAbilityLifeCostReplay, MayPaymentReplay,
@@ -2543,11 +2543,6 @@ public class GameData {
      * The answer is the engine's answer value, which this module can't name.
      */
     public record ContinuationReplay(Player player, PendingInteraction carrier, Object answer)
-            implements DeathReplacementChoiceReplay {
-    }
-
-    /** A permanent choice answer to complete again: the prompt that was answered and the chosen permanent. */
-    public record PermanentChoiceReplay(PendingInteraction.PermanentChoice choice, UUID permanentId)
             implements DeathReplacementChoiceReplay {
     }
 

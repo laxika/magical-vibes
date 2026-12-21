@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -85,7 +86,7 @@ public class ReturnSourceAsAuraEffectHandler implements NormalEffectHandlerBean 
         // The effect doesn't say what it enchants, so that is a game rule's choice (CR 303.4f): a permanent that
         // can't be chosen is still offered.
         playerInputService.beginRulePermanentChoice(gameData, controllerId, validTargetIds,
-                gameData.interaction.permanentChoiceContext(),
+                new PermanentChoiceContext.PendingAuraPlacement(),
                 "Choose a permanent to attach " + auraCard.getName() + " to.");
     }
 

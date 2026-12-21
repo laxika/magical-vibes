@@ -41,11 +41,10 @@ import java.util.function.Supplier;
  * </ol>
  * A refused answer throws before the clear, so the same prompt, under the same decision id, stays awaited.
  *
- * <p>Every list choice context has a continuation, so {@code ChoiceHandlerService.handleListChoice} hands every answer
- * here. While the permanent and multi-permanent contexts move onto continuations, their answer entry points
- * ({@code PermanentChoiceHandlerService.handlePermanentChosen},
- * {@code MultiPermanentChoiceHandlerService.handleMultiplePermanentsChosen}) hand an answer here when
- * {@link #handles} its context and otherwise run their own chains, which share the shape checks
+ * <p>Every list and permanent choice context has a continuation, so {@code ChoiceHandlerService.handleListChoice} and
+ * {@code PermanentChoiceHandlerService.handlePermanentChosen} hand every answer here. While the multi-permanent
+ * contexts move onto continuations, {@code MultiPermanentChoiceHandlerService.handleMultiplePermanentsChosen} hands an
+ * answer here when {@link #handles} its context and otherwise runs its own chain, which shares the shape checks
  * ({@link #requireDecider}, {@link #requireMultiPermanentShape}).
  */
 public class ChoiceContinuationRegistry {
@@ -141,6 +140,16 @@ public class ChoiceContinuationRegistry {
         complete(gameData, player, choice, permanentContinuation(choice.context()), choice.context(), chosenId);
     }
 
+    /**
+     * Completes {@code player} choosing nothing as the answer to the permanent choice {@code choice}, which its
+     * continuation is given as a {@code null} id: a champion ability's controller declining to exile a creature. The
+     * caller checks that the choice may be declined.
+     */
+    public void completePermanentDeclined(GameData gameData, Player player, PendingInteraction.PermanentChoice choice) {
+        requireDecider(player, choice);
+        complete(gameData, player, choice, permanentContinuation(choice.context()), choice.context(), null);
+    }
+
     /** Completes {@code chosenIds} as {@code player}'s answer to the multi-permanent choice {@code choice}. */
     public void completeMultiPermanent(GameData gameData, Player player,
                                        PendingInteraction.MultiPermanentChoice choice, List<UUID> chosenIds) {
@@ -153,6 +162,8 @@ public class ChoiceContinuationRegistry {
     /**
      * Applies a stored answer again once the death replacements its first apply asked about are chosen (CR 616.1),
      * and ends it. Nothing is checked or cleared again: the answer was checked and the prompt cleared the first time.
+     * Also applies an answer no prompt was opened for, the only candidate there was to choose (a lone permanent to
+     * sacrifice), as if it had been chosen.
      */
     public void reapply(GameData gameData, GameData.ContinuationReplay replay) {
         switch (replay.carrier()) {

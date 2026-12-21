@@ -26,6 +26,13 @@ public sealed interface PermanentChoiceContext extends PendingInteraction {
         }
     }
 
+    /**
+     * What an Aura (or Equipment) put onto the battlefield by an effect enchants or is attached to, chosen as it enters
+     * (CR 303.4f). The card and how it enters are the interaction state's pending Aura fields
+     * ({@code InteractionState.pendingAuraCard} and the rest), set when the choice is begun.
+     */
+    record PendingAuraPlacement() implements PermanentChoiceContext {}
+
     /** Panglacial Shinobi: choose the unblocked attacker returned for library ninjutsu. */
     record LibraryNinjutsu(PendingInteraction.LibrarySearch search, Card card, String manaCost)
             implements PermanentChoiceContext {}

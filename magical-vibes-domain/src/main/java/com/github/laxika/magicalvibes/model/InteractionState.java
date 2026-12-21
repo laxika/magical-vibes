@@ -358,6 +358,11 @@ public class InteractionState {
         this.pendingAuraOwnerId = ownerId;
     }
 
+    /** The player the pending Aura enters under the control of, when it isn't the one choosing what it enchants. */
+    public UUID pendingAuraOwnerId() {
+        return this.pendingAuraOwnerId;
+    }
+
     public UUID consumePendingAuraOwnerId() {
         UUID ownerId = this.pendingAuraOwnerId;
         this.pendingAuraOwnerId = null;

@@ -1,8 +1,10 @@
 package com.github.laxika.magicalvibes.architecture;
 
 import com.github.laxika.magicalvibes.model.ChoiceContext;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.service.input.choice.ChoiceContinuation;
 import com.github.laxika.magicalvibes.service.input.choice.ListChoiceContinuation;
+import com.github.laxika.magicalvibes.service.input.choice.PermanentChoiceContinuation;
 import com.github.laxika.magicalvibes.testutil.GameTestEngineContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -11,15 +13,17 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Every answer to a list choice goes through its context's choice continuation
- * ({@code ChoiceContinuationRegistry}); {@code ChoiceHandlerService} has no other path. So each record the sealed
- * {@link ChoiceContext} permits must have exactly one continuation in the engine's Spring context: none would leave
- * its prompt unanswerable, two would make the answer's meaning depend on registration order.
+ * Every answer to a list or permanent choice goes through its context's choice continuation
+ * ({@code ChoiceContinuationRegistry}); {@code ChoiceHandlerService} and {@code PermanentChoiceHandlerService} have no
+ * other path. So each record the sealed {@link ChoiceContext} and {@link PermanentChoiceContext} permit must have
+ * exactly one continuation of its kind in the engine's Spring context: none would leave its prompt unanswerable, two
+ * would make the answer's meaning depend on registration order.
  */
 @DisplayName("Choice continuation coverage")
 class ChoiceContinuationCoverageArchTest {
@@ -59,5 +63,55 @@ class ChoiceContinuationCoverageArchTest {
                 .toList();
 
         assertThat(strays).isEmpty();
+    }
+
+    /**
+     * Permanent choice records that are never the context of an answered prompt: they wait in a trigger queue and the
+     * stack door begins its own prompts from them.
+     */
+    private static final Set<Class<?>> QUEUE_ONLY_PERMANENT_CONTEXTS = Set.of(
+            PermanentChoiceContext.SagaChapterGraveyardTarget.class,
+            PermanentChoiceContext.SpellGraveyardTargetTrigger.class,
+            PermanentChoiceContext.TriggeredModalTrigger.class);
+
+    @Test
+    @DisplayName("Every permanent choice context but the queue-only ones has exactly one choice continuation")
+    void everyPermanentChoiceContextHasExactlyOneContinuation() {
+        List<? extends ChoiceContinuation<?, ?>> permanentContinuations = continuationsOfKind(
+                PermanentChoiceContinuation.class);
+
+        Map<String, Long> wrongCounts = new TreeMap<>();
+        for (Class<?> context : PermanentChoiceContext.class.getPermittedSubclasses()) {
+            long count = permanentContinuations.stream()
+                    .filter(continuation -> continuation.contextTypes().contains(context))
+                    .count();
+            long expected = QUEUE_ONLY_PERMANENT_CONTEXTS.contains(context) ? 0 : 1;
+            if (count != expected) {
+                wrongCounts.put(context.getSimpleName(), count);
+            }
+        }
+
+        assertThat(wrongCounts).as("PermanentChoiceContext records without the expected number of continuations")
+                .isEmpty();
+    }
+
+    @Test
+    @DisplayName("A permanent choice continuation names only permanent choice contexts")
+    void permanentContinuationsNameOnlyPermanentChoiceContexts() {
+        List<Class<?>> permitted = Arrays.asList(PermanentChoiceContext.class.getPermittedSubclasses());
+        List<String> strays = continuationsOfKind(PermanentChoiceContinuation.class).stream()
+                .flatMap(continuation -> continuation.contextTypes().stream()
+                        .filter(type -> !permitted.contains(type))
+                        .map(type -> continuation.getClass().getSimpleName() + " -> " + type.getName()))
+                .toList();
+
+        assertThat(strays).isEmpty();
+    }
+
+    private static List<? extends ChoiceContinuation<?, ?>> continuationsOfKind(Class<?> kind) {
+        return GameTestEngineContext.get().getBeansOfType(ChoiceContinuation.class).values().stream()
+                .filter(kind::isInstance)
+                .map(continuation -> (ChoiceContinuation<?, ?>) continuation)
+                .toList();
     }
 }

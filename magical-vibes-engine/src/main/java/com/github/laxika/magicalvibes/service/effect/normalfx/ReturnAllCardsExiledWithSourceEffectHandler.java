@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.CardSubtype;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.ExiledCardEntry;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -228,11 +229,11 @@ public class ReturnAllCardsExiledWithSourceEffectHandler implements NormalEffect
                 .toList();
         if (playerTargets.isEmpty()) {
             playerInputService.beginRulePermanentChoice(gameData, chooserId, permanentTargets,
-                    gameData.interaction.permanentChoiceContext(),
+                    new PermanentChoiceContext.PendingAuraPlacement(),
                     "Choose a permanent for " + auraCard.getName() + " to enchant.");
         } else {
             playerInputService.beginRuleAnyTargetChoice(gameData, chooserId, permanentTargets, playerTargets,
-                    gameData.interaction.permanentChoiceContext(),
+                    new PermanentChoiceContext.PendingAuraPlacement(),
                     "Choose a permanent or player for " + auraCard.getName() + " to enchant.");
         }
     }

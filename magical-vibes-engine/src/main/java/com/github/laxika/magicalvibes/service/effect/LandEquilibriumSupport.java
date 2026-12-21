@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
+import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.model.effect.LandEquilibriumEffect;
 import com.github.laxika.magicalvibes.service.battlefield.GameQueryService;
@@ -116,7 +117,8 @@ public class LandEquilibriumSupport {
                             sacrificingPlayerId, enteringCard, landPlayZone, remainingReplacements), "");
             if (permanentChoiceHandlerServiceProvider.getObject().runAskingDeathReplacementsFirst(gameData,
                     () -> destructionSupport.sacrificeAndLog(gameData, land, sacrificingPlayerId),
-                    new GameData.PermanentChoiceReplay(asChosen, land.getId()))) {
+                    new GameData.ContinuationReplay(new Player(sacrificingPlayerId,
+                            gameData.playerIdToName.get(sacrificingPlayerId)), asChosen, land.getId()))) {
                 return true;
             }
             return beginNext(gameData, sacrificingPlayerId, enteringCard, landPlayZone,

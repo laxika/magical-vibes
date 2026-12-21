@@ -7,12 +7,10 @@ import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.Player;
 import com.github.laxika.magicalvibes.service.ability.AbilityActivationService;
 import com.github.laxika.magicalvibes.service.effect.MayEffectHandlerRegistry;
-import com.github.laxika.magicalvibes.service.effect.normalfx.CelestialJudgmentEffectHandler;
 import com.github.laxika.magicalvibes.service.battlefield.DeathReplacementChoicePending;
 import com.github.laxika.magicalvibes.service.battlefield.DepartureService;
 import com.github.laxika.magicalvibes.service.interaction.InteractionAnswer;
 import com.github.laxika.magicalvibes.service.interaction.InteractionHandlerRegistry;
-import java.util.Set;
 import java.util.UUID;
 import com.github.laxika.magicalvibes.service.input.choice.ChoiceContinuationRegistry;
 import lombok.RequiredArgsConstructor;
@@ -22,23 +20,17 @@ import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
 
 /**
- * Dispatcher for permanent choice inputs. Validates the incoming choice
- * and delegates to the appropriate thematic handler service.
+ * Answers permanent choices through their contexts' choice continuations ({@link ChoiceContinuationRegistry}), and
+ * completes an answer that stopped to ask its death replacements first again once they are chosen (CR 616.1).
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class PermanentChoiceHandlerService {
-    private final LibraryChoiceHandlerService libraryChoiceHandlerService;
-
-    private final PermanentChoiceTriggerHandlerService triggerHandler;
-    private final PermanentChoiceSpellHandlerService spellHandler;
-    private final PermanentChoiceBattlefieldHandlerService battlefieldHandler;
     private final AbilityActivationService abilityActivationService;
     private final InputCompletionService inputCompletionService;
     private final ChoiceContinuationRegistry choiceContinuationRegistry;
     private final MayEffectHandlerRegistry mayEffectHandlerRegistry;
-    private final CelestialJudgmentEffectHandler celestialJudgmentEffectHandler;
     private final org.springframework.beans.factory.ObjectProvider<MultiPermanentChoiceHandlerService>
             multiPermanentChoiceHandlerServiceProvider;
     private final org.springframework.beans.factory.ObjectProvider<
@@ -58,43 +50,18 @@ public class PermanentChoiceHandlerService {
     @Lazy
     private InteractionHandlerRegistry interactionHandlerRegistry;
 
-    /** Declines a champion choice, so the permanent is sacrificed instead of exiling another one (CR 702.72a). */
+    /**
+     * Declines a champion choice, so the champion is sacrificed instead of exiling another creature (CR 702.72a); its
+     * death replacements are asked before it leaves (CR 616.1).
+     */
     public void handleChampionDeclined(GameData gameData, Player player, boolean accepted) {
         PendingInteraction.PermanentChoice permanentChoice =
                 gameData.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        if (permanentChoice == null || !player.getId().equals(permanentChoice.playerId())) {
-            throw new IllegalStateException("Not your turn to choose");
-        }
-        if (accepted || !(permanentChoice.context() instanceof PermanentChoiceContext.ChampionCreature champion)) {
+        ChoiceContinuationRegistry.requireDecider(player, permanentChoice);
+        if (accepted || !(permanentChoice.context() instanceof PermanentChoiceContext.ChampionCreature)) {
             throw new IllegalStateException("Choose the creature to exile");
         }
-        gameData.interaction.clearAwaitingInput();
-        gameData.interaction.clearPermanentChoiceContext();
-        // Declining sacrifices the champion; its death replacements are asked before it leaves.
-        if (!completeAskingDeathReplacementsFirst(gameData, permanentChoice, null)) {
-            throw new IllegalStateException("A declined champion choice is a sacrifice: " + champion);
-        }
-    }
-
-    /**
-     * Completes {@code permanentId} as the answer to {@code choice} when its completion changes
-     * nothing before it sacrifices or destroys the chosen permanent (or the batch of permanents
-     * chosen so far, for the "each player chooses ... then destroy" contexts). A creature it would kill that has
-     * competing death replacements, one of them keeping the card, is then asked about first
-     * (CR 616.1): the completion stops, its controller chooses, and
-     * {@link #completeChoiceAgainAfterDeathReplacements} completes the same answer again with that
-     * choice. Returns {@code false}, doing nothing, for any other choice.
-     */
-    private boolean completeAskingDeathReplacementsFirst(GameData gameData,
-                                                         PendingInteraction.PermanentChoice choice,
-                                                         UUID permanentId) {
-        if (!killsBeforeChangingAnything(choice, permanentId)) {
-            return false;
-        }
-        runAskingDeathReplacementsFirst(gameData,
-                () -> completeKillingChoice(gameData, choice, permanentId),
-                new GameData.PermanentChoiceReplay(choice, permanentId));
-        return true;
+        choiceContinuationRegistry.completePermanentDeclined(gameData, player, permanentChoice);
     }
 
     /**
@@ -161,7 +128,7 @@ public class PermanentChoiceHandlerService {
     }
 
     /**
-     * Completes the permanent choice, multi-permanent choice, choice continuation answer or answered may prompt stopped by
+     * Completes the multi-permanent choice, choice continuation answer or answered may prompt stopped by
      * {@link #runAskingDeathReplacementsFirst} again with the same answer, once every death
      * replacement it asked about has been chosen; its deaths consume
      * {@link GameData#chosenDeathReplacementsForRerun}.
@@ -170,8 +137,6 @@ public class PermanentChoiceHandlerService {
         GameData.DeathReplacementChoiceReplay replay = gameData.pendingDeathReplacementChoiceReplay;
         gameData.pendingDeathReplacementChoiceReplay = null;
         switch (replay) {
-            case GameData.PermanentChoiceReplay choiceReplay ->
-                    completeAskingDeathReplacementsFirst(gameData, choiceReplay.choice(), choiceReplay.permanentId());
             case GameData.MultiPermanentChoiceReplay multiReplay ->
                     multiPermanentChoiceHandlerServiceProvider.getObject()
                             .completeAskingDeathReplacementsFirst(
@@ -250,135 +215,26 @@ public class PermanentChoiceHandlerService {
 
     /**
      * Sacrifices {@code permanentId}, the only candidate {@code playerId} has after answering "yes" to
-     * a "you may sacrifice" prompt, through the same completion as choosing it in {@code context}'s
+     * a "you may sacrifice" prompt, through the same continuation as choosing it in {@code context}'s
      * permanent choice. A creature with competing death replacements is then asked about before it
-     * leaves (CR 616.1), and the completion is redone with that answer, exactly as for a chosen one.
+     * leaves (CR 616.1), and the answer is applied again with that choice, exactly as for a chosen one.
      */
     public void completeLoneCandidateAskingDeathReplacementsFirst(GameData gameData, UUID playerId,
                                                                   UUID permanentId,
                                                                   PermanentChoiceContext context) {
         PendingInteraction.PermanentChoice choice = new PendingInteraction.PermanentChoice(
                 playerId, java.util.List.of(permanentId), java.util.List.of(), context, "");
-        if (!completeAskingDeathReplacementsFirst(gameData, choice, permanentId)) {
-            throw new IllegalStateException("Not a sacrifice or destroy choice: " + context);
-        }
+        choiceContinuationRegistry.reapply(gameData, new GameData.ContinuationReplay(
+                new Player(playerId, gameData.playerIdToName.get(playerId)), choice, permanentId));
     }
 
     /**
-     * Whether answering {@code choice} with {@code permanentId} ({@code null} for a declined champion choice)
-     * changes nothing before it sacrifices, destroys or otherwise kills, so the completion can be stopped for a
-     * CR 616.1 question and completed again.
+     * Completes {@code permanentId} as {@code player}'s answer to the permanent choice awaited now, through its
+     * context's choice continuation.
      */
-    private static boolean killsBeforeChangingAnything(PendingInteraction.PermanentChoice choice, UUID permanentId) {
-        PermanentChoiceContext context = choice.context();
-        return context instanceof PermanentChoiceContext.SacrificeCreature
-                || context instanceof PermanentChoiceContext.LegendRule
-                || context instanceof PermanentChoiceContext.ChampionCreature && permanentId == null
-                || context instanceof PermanentChoiceContext.DestroyChosenCreature destroy
-                        && !destroy.exile()
-                || context instanceof PermanentChoiceContext.ExploitSacrifice
-                || context instanceof PermanentChoiceContext.SacrificePermanentThen
-                || context instanceof PermanentChoiceContext.MaySacrificeForCounterOnSource
-                || context instanceof PermanentChoiceContext.TormentSacrifice
-                || context instanceof PermanentChoiceContext.LandEquilibriumSacrifice
-                || context instanceof PermanentChoiceContext.CelestialJudgmentChoice;
-    }
-
-    private void completeKillingChoice(GameData gameData, PendingInteraction.PermanentChoice choice,
-                                       UUID permanentId) {
-        switch (choice.context()) {
-            case PermanentChoiceContext.SacrificeCreature sacrificeCreature ->
-                    battlefieldHandler.handleSacrificeCreature(gameData, permanentId, sacrificeCreature);
-            case PermanentChoiceContext.LegendRule legendRule ->
-                    battlefieldHandler.handleLegendRule(gameData, choice.playerId(), permanentId, legendRule);
-            case PermanentChoiceContext.ChampionCreature champion ->
-                    battlefieldHandler.handleChampionDeclined(gameData, champion);
-            case PermanentChoiceContext.LandEquilibriumSacrifice landEquilibrium ->
-                    battlefieldHandler.handleLandEquilibriumSacrifice(gameData, permanentId, landEquilibrium);
-            case PermanentChoiceContext.DestroyChosenCreature destroyChosenCreature ->
-                    battlefieldHandler.handleDestroyChosenCreature(gameData, permanentId, destroyChosenCreature);
-            case PermanentChoiceContext.ExploitSacrifice exploitSac ->
-                    battlefieldHandler.handleExploitSacrifice(gameData, permanentId, exploitSac);
-            case PermanentChoiceContext.SacrificePermanentThen spt ->
-                    battlefieldHandler.handleSacrificePermanentThen(gameData, permanentId, spt);
-            case PermanentChoiceContext.MaySacrificeForCounterOnSource msfc ->
-                    battlefieldHandler.handleMaySacrificeForCounterOnSource(gameData, permanentId, msfc);
-            case PermanentChoiceContext.TormentSacrifice tormentSacrifice ->
-                    battlefieldHandler.handleTormentSacrifice(gameData, permanentId, tormentSacrifice);
-            case PermanentChoiceContext.CelestialJudgmentChoice celestialJudgmentChoice -> {
-                celestialJudgmentEffectHandler.completeChoice(gameData, permanentId, celestialJudgmentChoice);
-                if (!gameData.interaction.isAwaitingInput()) {
-                    inputCompletionService.sbaProcessMayAbilitiesThenAutoPassPreservingPriority(gameData);
-                }
-            }
-            default -> throw new IllegalStateException("Not a sacrifice or destroy choice: " + choice.context());
-        }
-    }
-
     public void handlePermanentChosen(GameData gameData, Player player, UUID permanentId) {
         PendingInteraction.PermanentChoice permanentChoice =
                 gameData.interaction.activeInteraction(PendingInteraction.PermanentChoice.class);
-        if (permanentChoice != null && choiceContinuationRegistry.handles(permanentChoice.context())) {
-            choiceContinuationRegistry.completePermanent(gameData, player, permanentChoice, permanentId);
-            return;
-        }
-        ChoiceContinuationRegistry.requireDecider(player, permanentChoice);
-
-        UUID playerId = player.getId();
-        Set<UUID> validIds = permanentChoice.validIds();
-
-        // Validate before touching interaction state: a rejected answer must leave the prompt
-        // standing so the player can answer again. Clearing first and then throwing destroys the
-        // only thing that would resume the entry parked in pendingEffectResolutionEntry, wedging
-        // the game (and with it deferPlayerLossCheck) on nothing worse than a stale client answer.
-        if (!validIds.contains(permanentId)) {
-            throw new IllegalStateException(
-                    triggerHandler.rejectedChoiceMessage(gameData, permanentChoice.context(), permanentId));
-        }
-
-        gameData.interaction.clearAwaitingInput();
-        gameData.interaction.clearPermanentChoiceContext();
-
-        if (completeAskingDeathReplacementsFirst(gameData, permanentChoice, permanentId)) {
-            return;
-        }
-
-        PermanentChoiceContext context = permanentChoice.context();
-
-        if (context instanceof PermanentChoiceContext.LibraryNinjutsu libraryNinjutsu) {
-            libraryChoiceHandlerService.completeLibraryNinjutsuChoice(gameData, player, permanentId, libraryNinjutsu);
-        } else if (context instanceof PermanentChoiceContext.LegendRule legendRule) {
-            battlefieldHandler.handleLegendRule(gameData, playerId, permanentId, legendRule);
-        } else if (context instanceof PermanentChoiceContext.LandEquilibriumSacrifice landEquilibrium) {
-            battlefieldHandler.handleLandEquilibriumSacrifice(gameData, permanentId, landEquilibrium);
-        } else if (context instanceof PermanentChoiceContext.TormentSacrifice tormentSacrifice) {
-            battlefieldHandler.handleTormentSacrifice(gameData, permanentId, tormentSacrifice);
-        } else if (context instanceof PermanentChoiceContext.DestroyChosenCreature destroyChosenCreature) {
-            battlefieldHandler.handleDestroyChosenCreature(gameData, permanentId, destroyChosenCreature);
-        } else if (context instanceof PermanentChoiceContext.ActivatedAbilityCostChoice) {
-            if (permanentId.equals(playerId)) {
-                abilityActivationPipelineProvider.getObject().closeCost(gameData, player);
-            } else {
-                abilityActivationPipelineProvider.getObject().answerPermanentCost(gameData, player, permanentId);
-            }
-        } else if (context instanceof PermanentChoiceContext.ActivatedAbilityOpponentTarget opponentTarget) {
-            abilityActivationService.handleOpponentChosenTarget(gameData, player, permanentId, opponentTarget);
-        } else if (context instanceof PermanentChoiceContext.ActivatedAbilitySoleOpponentTarget opponentTarget) {
-            abilityActivationService.handleSoleOpponentChosenTarget(gameData, player, permanentId, opponentTarget);
-        } else if (context instanceof PermanentChoiceContext.CastCostChoice castCost) {
-            spellCastingServiceProvider.getObject().completeCastCostChoice(gameData, castCost.cast(),
-                    castCost.key(), permanentId, null);
-        } else if (context instanceof PermanentChoiceContext.CastStepTargets cst) {
-            spellHandler.handleCastStepTarget(gameData, permanentId, cst);
-        } else if (context instanceof PermanentChoiceContext.FreeCastTargets freeCastTargets) {
-            spellHandler.handleFreeCastTarget(gameData, permanentId, freeCastTargets);
-        } else if (context instanceof PermanentChoiceContext.ManaAbilityAddToChosenPlayer manaChosen) {
-            battlefieldHandler.handleManaAbilityAddToChosenPlayer(gameData, permanentId, manaChosen);
-        } else if (gameData.interaction.pendingAuraCard() != null) {
-            battlefieldHandler.handlePendingAuraPlacement(gameData, playerId, permanentId);
-        } else {
-            throw new IllegalStateException("No pending permanent choice context");
-        }
+        choiceContinuationRegistry.completePermanent(gameData, player, permanentChoice, permanentId);
     }
-
 }

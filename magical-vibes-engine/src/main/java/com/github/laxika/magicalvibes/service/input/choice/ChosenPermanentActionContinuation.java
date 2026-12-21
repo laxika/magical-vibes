@@ -20,6 +20,7 @@ import com.github.laxika.magicalvibes.service.battlefield.PermanentRemovalServic
 import com.github.laxika.magicalvibes.service.combat.attack.AttackLegalityService;
 import com.github.laxika.magicalvibes.service.duration.DurationClock;
 import com.github.laxika.magicalvibes.service.effect.normalfx.BlightEffectHandler;
+import com.github.laxika.magicalvibes.service.effect.normalfx.DestructionSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.EquipSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.ExileSupport;
 import com.github.laxika.magicalvibes.service.effect.normalfx.PermanentCounterSupport;
@@ -44,7 +45,8 @@ import java.util.UUID;
  *   <li>the creature a Clone copies as it enters; state-based actions are checked and the answer ends with
  *       {@link Epilogue#MAY_THEN_AUTO_PASS} unless the copy asked something more ({@link Epilogue#NONE});</li>
  *   <li>the creature an Equipment attaches to; the Cannibalize target exiled (the other gets two +1/+1 counters); the
- *       creature returned to its owner's hand; the creature exiled by a champion ability (CR 702.72a); the creature
+ *       creature returned to its owner's hand; the creature exiled by a champion ability (CR 702.72a), or none, the
+ *       champion then sacrificed with its competing death replacements asked first (CR 616.1); the creature
  *       token populate copies (CR 701.36a); the creature put on top of its owner's library; the soulbond partner
  *       (CR 702.95a, nothing paired when either is no longer an unpaired creature its controller controls); the
  *       creature blight puts counters on; the attack target of a creature put onto the battlefield attacking or of an
@@ -71,6 +73,7 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
     private final SoulbondSupport soulbondSupport;
     private final BlightEffectHandler blightEffectHandler;
     private final AttackLegalityService attackLegalityService;
+    private final DestructionSupport destructionSupport;
 
     @Override
     public Set<Class<? extends PermanentChoiceContext>> contextTypes() {
@@ -89,6 +92,9 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
 
     @Override
     public void validate(GameData gameData, Player player, PermanentChoiceContext context, UUID chosenId) {
+        if (chosenId == null) {
+            return;
+        }
         String gone = switch (context) {
             case PermanentChoiceContext.CloneCopy ignored -> "Target creature no longer exists";
             case PermanentChoiceContext.BounceCreature ignored -> "Target creature no longer exists";
@@ -105,6 +111,12 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
         }
     }
 
+    /** A declined champion choice ({@code chosenId} {@code null}) sacrifices the champion and nothing else first. */
+    @Override
+    public boolean killsBeforeChangingAnything(PermanentChoiceContext context, UUID chosenId) {
+        return context instanceof PermanentChoiceContext.ChampionCreature && chosenId == null;
+    }
+
     @Override
     public Epilogue apply(GameData gameData, Player player, PermanentChoiceContext context, UUID chosenId) {
         switch (context) {
@@ -114,6 +126,7 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
             case PermanentChoiceContext.AttachEquipmentToCreature ctx -> attachEquipment(gameData, chosenId, ctx);
             case PermanentChoiceContext.CannibalizeChoice ctx -> cannibalize(gameData, chosenId, ctx);
             case PermanentChoiceContext.BounceCreature ctx -> bounce(gameData, chosenId, ctx);
+            case PermanentChoiceContext.ChampionCreature ctx when chosenId == null -> championDeclined(gameData, ctx);
             case PermanentChoiceContext.ChampionCreature ctx -> champion(gameData, chosenId, ctx);
             case PermanentChoiceContext.Populate ctx -> populateSupport.createCopy(gameData, ctx.controllerId(),
                     gameQueryService.findPermanentById(gameData, chosenId), gameData.pendingEffectResolutionEntry);
@@ -227,6 +240,21 @@ public class ChosenPermanentActionContinuation implements PermanentChoiceContinu
         // "When a creature is championed with this permanent" (Mistbind Clique).
         if (source != null) {
             gameData.rulesEvents.occur(new ActionEvent.Championed(source, context.controllerId()));
+        }
+    }
+
+    /**
+     * The champion ability's controller exiled nothing, so the champion is sacrificed (CR 702.72a). With the champion
+     * gone already nothing is sacrificed, and nothing after this may stop the answer to be applied again.
+     */
+    private void championDeclined(GameData gameData, PermanentChoiceContext.ChampionCreature context) {
+        Permanent source = gameQueryService.findPermanentById(gameData, context.sourcePermanentId());
+        if (source != null) {
+            destructionSupport.sacrificeAndLog(gameData, source, context.controllerId());
+            gameLogService.append(gameData, GameLog.cardThen(source.getCard(),
+                    ": its controller did not champion a creature."));
+        } else {
+            gameData.deathReplacementsCanRerunEffect = false;
         }
     }
 

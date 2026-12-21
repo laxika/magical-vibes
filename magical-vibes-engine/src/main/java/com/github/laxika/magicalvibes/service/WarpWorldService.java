@@ -5,6 +5,7 @@ import com.github.laxika.magicalvibes.service.input.PlayerInputService;
 import com.github.laxika.magicalvibes.model.Card;
 import com.github.laxika.magicalvibes.model.CardType;
 import com.github.laxika.magicalvibes.model.GameData;
+import com.github.laxika.magicalvibes.model.PermanentChoiceContext;
 import com.github.laxika.magicalvibes.model.GameLog;
 import com.github.laxika.magicalvibes.model.LibraryBottomReorderRequest;
 import com.github.laxika.magicalvibes.model.PendingInteraction;
@@ -76,7 +77,7 @@ public class WarpWorldService {
                 gameData,
                 request.controllerId(),
                 request.validTargetIds(),
-                gameData.interaction.permanentChoiceContext(),
+                new PermanentChoiceContext.PendingAuraPlacement(),
                 "Choose a permanent for " + request.auraCard().getName() + " to enchant."
         );
     }

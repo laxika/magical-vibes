@@ -695,7 +695,7 @@ public class CloneService {
                 gameData.interaction.setPendingAuraOriginalCard(perm.getOriginalCard());
                 gameData.interaction.setPendingAuraOwnerId(controllerId);
                 playerInputService.beginRulePermanentChoice(gameData, controllerId, hosts,
-                        gameData.interaction.permanentChoiceContext(),
+                        new PermanentChoiceContext.PendingAuraPlacement(),
                         "Choose what the copied Aura will enchant.");
                 return;
             }
