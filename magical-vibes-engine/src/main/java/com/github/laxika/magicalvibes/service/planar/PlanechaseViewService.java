@@ -4,6 +4,7 @@ import com.github.laxika.magicalvibes.model.GameData;
 import com.github.laxika.magicalvibes.model.Zone;
 import com.github.laxika.magicalvibes.networking.model.PlanechaseView;
 import com.github.laxika.magicalvibes.networking.service.CardViewFactory;
+import com.github.laxika.magicalvibes.service.ActingSeat;
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
@@ -21,12 +22,15 @@ public class PlanechaseViewService {
         this.planechase = planechase;
     }
 
+    /**
+     * Planechase as {@code playerId} sees it, with the planar die roll and the planar abilities offered for the player
+     * they act for ({@link ActingSeat#viewSeat}): a player controlling another player is offered that player's, and
+     * the controlled player is offered none (CR 724.5).
+     */
     public PlanechaseView create(GameData game, UUID playerId) {
         if (game.planechase == null) return null;
         var state = game.planechase;
-        UUID actorId = playerId != null && playerId.equals(game.mindControllerPlayerId())
-                ? game.mindControlledPlayerId()
-                : playerId != null && playerId.equals(game.mindControlledPlayerId()) ? null : playerId;
+        UUID actorId = ActingSeat.viewSeat(game, playerId);
         boolean canRoll = actorId != null && planechase.canOfferRoll(game, actorId);
         return new PlanechaseView(state.faceUp.stream().map(object ->
                 new PlanechaseView.PlanarCardView(object.getId(), cards.create(object.getCard()),

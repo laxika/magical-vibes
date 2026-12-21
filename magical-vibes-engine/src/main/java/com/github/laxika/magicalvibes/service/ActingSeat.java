@@ -88,7 +88,22 @@ public record ActingSeat(UUID senderId, UUID seatId) {
                 ? controlledId : null;
     }
 
-    /** The player deciding now: the open interaction's deciding player, otherwise the priority holder; or {@code null}. */
+    /**
+     * The player whose plays {@code viewerId}'s game state offers, for the whole control: the controlled player for
+     * its controller, {@code null} for a player another player controls (that player makes their decisions, CR 724.5,
+     * so they are offered none), otherwise the viewer themselves. Whole-duration like {@link #alsoSeesFor}, not the
+     * moment-level decision seat of {@link #of}: the client shows the controlled player's hand to the controller for
+     * the whole control, so the offers must match that hand.
+     */
+    public static UUID viewSeat(GameData gameData, UUID viewerId) {
+        if (viewerId == null || controllerOf(gameData, viewerId) != null) {
+            return null;
+        }
+        UUID controlledId = alsoSeesFor(gameData, viewerId);
+        return controlledId != null ? controlledId : viewerId;
+    }
+
+    /** The player deciding now:the open interaction's deciding player, otherwise the priority holder; or {@code null}. */
     private static UUID decidingPlayer(GameData gameData) {
         PendingInteraction active = gameData.interaction.activeInteraction();
         if (active != null) {

@@ -152,59 +152,16 @@ public class GameViewProjectionFactory {
             List<TurnStep> autoStopSteps = gameData.playerAutoStopSteps.containsKey(playerId)
                     ? new ArrayList<>(gameData.playerAutoStopSteps.get(playerId))
                     : List.of(TurnStep.PRECOMBAT_MAIN, TurnStep.POSTCOMBAT_MAIN);
-            List<Integer> playableCardIndices = actionAvailabilityService.getPlayableCardIndices(gameData, playerId);
-            List<Integer> playableForetellIndices =
-                    actionAvailabilityService.getPlayableForetellIndices(gameData, playerId);
-            List<Integer> potentialPlayableCardIndices =
-                    actionAvailabilityService.getPotentialPlayableCardIndices(
-                            gameData, playerId, playableCardIndices);
-            int potentialManaTotal = actionAvailabilityService.getPotentialManaTotal(gameData, playerId);
-            Map<UUID, List<Integer>> potentialPayableAbilityIndices =
-                    actionAvailabilityService.getPotentialPayableAbilityIndices(gameData, playerId);
-            Map<UUID, List<Integer>> barredAbilityIndices =
-                    actionAvailabilityService.getBarredAbilityIndices(gameData, playerId);
-            List<Integer> playableGraveyardLandIndices =
-                    actionAvailabilityService.getPlayableGraveyardLandIndices(gameData, playerId);
-            List<CardView> playableExileCards = getPlayableExileCards(gameData, playerId);
-            List<Integer> playableFlashbackIndices =
-                    actionAvailabilityService.getPlayableFlashbackIndices(gameData, playerId);
             List<List<CardView>> revealedLibraryTopCards = getRevealedLibraryTopCards(gameData, playerId);
-            List<CardView> playableLibraryTopCards = getPlayableLibraryTopCards(gameData, playerId);
             int searchTaxCost = getSearchTaxCost(gameData, playerId);
-
-            // Mindslaver: controller sees the controlled player's hand and playable indices
-            if (gameData.mindControllerPlayerId() != null && playerId.equals(gameData.mindControllerPlayerId())) {
-                    UUID controlledId = gameData.mindControlledPlayerId();
-                if (controlledId != null) {
-                    List<CardSubtype> controlledGranted = gameQueryService.computeGrantedSubtypesForOwnedCreatureCard(gameData, controlledId);
-                    opponentHand = gameData.playerHands.getOrDefault(controlledId, List.of())
-                            .stream().map(c -> createHandCardView(gameData, controlledId, c, controlledGranted)).toList();
-                    playableCardIndices =
-                            actionAvailabilityService.getPlayableCardIndices(gameData, controlledId);
-                    playableForetellIndices =
-                            actionAvailabilityService.getPlayableForetellIndices(gameData, controlledId);
-                    potentialPlayableCardIndices =
-                            actionAvailabilityService.getPotentialPlayableCardIndices(
-                                    gameData, controlledId, playableCardIndices);
-                    potentialManaTotal =
-                            actionAvailabilityService.getPotentialManaTotal(gameData, controlledId);
-                    potentialPayableAbilityIndices =
-                            actionAvailabilityService.getPotentialPayableAbilityIndices(
-                                    gameData, controlledId);
-                    barredAbilityIndices =
-                            actionAvailabilityService.getBarredAbilityIndices(gameData, controlledId);
-                    playableGraveyardLandIndices =
-                            actionAvailabilityService.getPlayableGraveyardLandIndices(
-                                    gameData, controlledId);
-                    playableExileCards = getPlayableExileCards(gameData, controlledId);
-                    playableFlashbackIndices =
-                            actionAvailabilityService.getPlayableFlashbackIndices(
-                                    gameData, controlledId);
-                    playableLibraryTopCards = getPlayableLibraryTopCards(gameData, controlledId);
-                }
+            UUID seatId = ActingSeat.viewSeat(gameData, playerId);
+            if (seatId != null && !seatId.equals(playerId)) {
+                List<CardSubtype> controlledGranted = gameQueryService.computeGrantedSubtypesForOwnedCreatureCard(gameData, seatId);
+                opponentHand = gameData.playerHands.getOrDefault(seatId, List.of())
+                        .stream().map(c -> createHandCardView(gameData, seatId, c, controlledGranted)).toList();
             }
-
-            List<Integer> playableOpponentHandIndices = getPlayableOpponentHandIndices(gameData, playerId);
+            Offers offers = seatId == null ? Offers.NONE : offersFor(gameData, seatId);
+            List<Integer> playableOpponentHandIndices = getPlayableOpponentHandIndices(gameData, playerId, seatId);
 
             Map<UUID, CardView> permanentReveals = collectFaceDownPermanentReveals(gameData, playerId);
             messages.put(playerId, new GameStateMessage(
@@ -215,13 +172,13 @@ public class GameViewProjectionFactory {
                             permanentReveals), board.privateText(), playerId),
                     getStackViewsFor(gameData, stack, playerId, permanentReveals.keySet()), graveyards, deckSizes, handSizes, lifeTotals, poisonCounters, energyCounters,
                     radCounters,
-                    hand, opponentHand, mulliganCount, manaPool, autoStopSteps, playableCardIndices,
-                    playableForetellIndices,
-                    playableGraveyardLandIndices, playableExileCards,
+                    hand, opponentHand, mulliganCount, manaPool, autoStopSteps, offers.playableCardIndices(),
+                    offers.playableForetellIndices(),
+                    offers.playableGraveyardLandIndices(), offers.playableExileCards(),
                     gameLogViewFactory.createAll(newLogEntries, playerId), searchTaxCost,
-                    gameData.mindControlledPlayerId(), revealedLibraryTopCards, playableFlashbackIndices,
-                    playableLibraryTopCards, potentialPlayableCardIndices, potentialManaTotal,
-                    potentialPayableAbilityIndices, speeds, gameData.dayNight,
+                    gameData.mindControlledPlayerId(), revealedLibraryTopCards, offers.playableFlashbackIndices(),
+                    offers.playableLibraryTopCards(), offers.potentialPlayableCardIndices(), offers.potentialManaTotal(),
+                    offers.potentialPayableAbilityIndices(), speeds, gameData.dayNight,
                     gameData.planechase == null ? null : planarViews.create(gameData, playerId),
                     gameData.monarchPlayerId, commanderView(gameData, playerId),
                     gameData.exiledCards.stream()
@@ -231,21 +188,60 @@ public class GameViewProjectionFactory {
                     List.of(),
                     getDelayedTriggerPayments(gameData, playerId),
                     playableOpponentHandIndices,
-                    barredAbilityIndices
+                    offers.barredAbilityIndices()
             ));
         }
         return Collections.unmodifiableMap(messages);
     }
 
     /**
+     * What a game state offers its viewer to do, computed for the player they act for ({@link ActingSeat#viewSeat}):
+     * the cards they may play from each zone, the plays they could make with mana they can still produce, and the
+     * activated abilities shown but barred to them.
+     */
+    private record Offers(
+            List<Integer> playableCardIndices,
+            List<Integer> playableForetellIndices,
+            List<Integer> potentialPlayableCardIndices,
+            int potentialManaTotal,
+            Map<UUID, List<Integer>> potentialPayableAbilityIndices,
+            Map<UUID, List<Integer>> barredAbilityIndices,
+            List<Integer> playableGraveyardLandIndices,
+            List<CardView> playableExileCards,
+            List<Integer> playableFlashbackIndices,
+            List<CardView> playableLibraryTopCards) {
+
+        /** Nothing to do: what a player another player controls is offered (CR 724.5). */
+        static final Offers NONE = new Offers(List.of(), List.of(), List.of(), 0, Map.of(), Map.of(), List.of(),
+                List.of(), List.of(), List.of());
+    }
+
+    /** What {@code seatId} may do now, as offered to the viewer acting for them. */
+    private Offers offersFor(GameData gameData, UUID seatId) {
+        List<Integer> playableCardIndices = actionAvailabilityService.getPlayableCardIndices(gameData, seatId);
+        return new Offers(
+                playableCardIndices,
+                actionAvailabilityService.getPlayableForetellIndices(gameData, seatId),
+                actionAvailabilityService.getPotentialPlayableCardIndices(gameData, seatId, playableCardIndices),
+                actionAvailabilityService.getPotentialManaTotal(gameData, seatId),
+                actionAvailabilityService.getPotentialPayableAbilityIndices(gameData, seatId),
+                actionAvailabilityService.getBarredAbilityIndices(gameData, seatId),
+                actionAvailabilityService.getPlayableGraveyardLandIndices(gameData, seatId),
+                getPlayableExileCards(gameData, seatId),
+                actionAvailabilityService.getPlayableFlashbackIndices(gameData, seatId),
+                getPlayableLibraryTopCards(gameData, seatId));
+    }
+
+    /**
      * Indices of the revealed opponent hand the viewer may play from right now (Sen Triplets). The revealed hand
      * is the first opponent's, so the indices are only offered when that opponent is the one whose hand the viewer
-     * may play from, and not while the viewer acts for a Mindslaver-controlled player.
+     * may play from, and only while the viewer acts for themselves ({@code seatId} is the player the viewer acts for,
+     * {@link ActingSeat#viewSeat}): not while they control another player or another player controls them.
      */
-    private List<Integer> getPlayableOpponentHandIndices(GameData gameData, UUID playerId) {
+    private List<Integer> getPlayableOpponentHandIndices(GameData gameData, UUID playerId, UUID seatId) {
         UUID handOwnerId = gameData.handPlayableBy(playerId);
         if (handOwnerId == null
-                || playerId.equals(gameData.mindControllerPlayerId())
+                || !playerId.equals(seatId)
                 || !handOwnerId.equals(gameData.orderedPlayerIds.stream()
                         .filter(id -> !id.equals(playerId)).findFirst().orElse(null))) {
             return List.of();
@@ -1492,17 +1488,16 @@ public class GameViewProjectionFactory {
 
     /**
      * The command zones and commander state as {@code playerId} sees them. The commanders of the player they act for
-     * carry the ways to pay an "[A] or [B]" additional cost, which a cast from the command zone announces like a hand
-     * cast does (CR 601.2b).
+     * ({@link ActingSeat#viewSeat}) carry the ways to pay an "[A] or [B]" additional cost, which a cast from the command
+     * zone announces like a hand cast does (CR 601.2b); a player another player controls is offered no commander cast
+     * and no mission to reveal (CR 724.5).
      */
     private com.github.laxika.magicalvibes.networking.model.CommanderView commanderView(GameData game, UUID playerId) {
-        UUID actingPlayerId = playerId != null && playerId.equals(game.mindControllerPlayerId())
-                ? game.mindControlledPlayerId() : playerId;
-        boolean controlledViewer = playerId != null && playerId.equals(game.mindControlledPlayerId());
+        UUID actingPlayerId = ActingSeat.viewSeat(game, playerId);
         Map<UUID, List<CardView>> zones = new java.util.LinkedHashMap<>();
         Map<UUID, List<UUID>> commanders = new java.util.LinkedHashMap<>();
         game.playerCommandZones.forEach((id, cards) -> zones.put(id, cards.stream()
-                .map(card -> id.equals(actingPlayerId) && !controlledViewer && game.isCommander(card.getId())
+                .map(card -> id.equals(actingPlayerId) && game.isCommander(card.getId())
                         ? withAdventure(game, actingPlayerId, card, Zone.COMMAND, withFreeCastOffer(game,
                                 actingPlayerId, card, Zone.COMMAND, withAdditionalCostAlternatives(game,
                                         actingPlayerId, card, cardViewFactory.create(card))))
@@ -1513,24 +1508,23 @@ public class GameViewProjectionFactory {
         game.commanderDamageReceived.forEach((id, amounts) -> damage.put(id, Map.copyOf(amounts)));
         return new com.github.laxika.magicalvibes.networking.model.CommanderView(game.format, zones, commanders,
                 Map.copyOf(game.commanderTaxByCardId), damage,
-                actingPlayerId == null || controlledViewer ? List.of()
+                actingPlayerId == null ? List.of()
                         : actionAvailabilityService.getPlayableCommanders(game, actingPlayerId).stream().map(Card::getId).toList(),
-                actingPlayerId == null || controlledViewer ? List.of()
+                actingPlayerId == null ? List.of()
                         : secretMissionService.revealableMissionCardIds(game, actingPlayerId));
     }
 
     /**
-     * The delayed-trigger payments the viewer can make now. A Mindslaver controller acts for the
-     * controlled player, so they see that player's payments and the controlled player sees none.
+     * The delayed-trigger payments the viewer can make now, for the player they act for ({@link ActingSeat#viewSeat}):
+     * a player controlling another player sees that player's payments and the controlled player sees none (CR 724.5).
      * Identical obligations (one Nafs Asp damaging the player twice) collapse into one entry, which
      * stays offered until each has been paid one request at a time. The source and the affected permanent are named as
      * the viewer may see them, so a face-down one is named only to a viewer who may look at it (CR 708.5, 708.6,
      * 724.4).
      */
     List<DelayedTriggerPaymentView> getDelayedTriggerPayments(GameData gameData, UUID playerId) {
-        if (playerId.equals(gameData.mindControlledPlayerId())) return List.of();
-        UUID actingPlayerId = playerId.equals(gameData.mindControllerPlayerId()) && gameData.mindControlledPlayerId() != null
-                ? gameData.mindControlledPlayerId() : playerId;
+        UUID actingPlayerId = ActingSeat.viewSeat(gameData, playerId);
+        if (actingPlayerId == null) return List.of();
         return actionAvailabilityService.getAvailableDelayedTriggerPayments(gameData, actingPlayerId).stream()
                 .map(payment -> new DelayedTriggerPaymentView(payment.sourceCard().getId(),
                         FaceDownVisibility.ref(gameData, payment.sourceCard()).renderFor(playerId), payment.affectedId(),

@@ -599,7 +599,8 @@ Emrakul, the Promised End). `mindControlledPlayerId()` / `mindControllerPlayerId
 `ActingSeat` (`service/`) says whose decision a message is: a controller's message decides for the controlled player while
 that player is the one deciding, and a controlled player's own decision is refused (CR 724.5). `GameService.act` applies
 it to every decision command; conceding is not a decision, so a controlled player may still concede and their
-controller can't make them (CR 724.6).
+controller can't make them (CR 724.6). The game state each player is sent offers plays for `ActingSeat.viewSeat`: for the whole control,
+the controller is offered the controlled player's and the controlled player is offered none.
 
 **The clock.** Nothing calls an expiry for a duration that ends at an event: `DurationClock` (`service/duration`) ends
 those effects as `RulesEventPipeline` hands it each rules event batch, before the batch's abilities trigger, and undoes
