@@ -352,6 +352,10 @@ public abstract class AiDecisionEngine {
                 condition.trigger() instanceof StepTrigger step && step.moment() == StepTrigger.Moment.DRAW_STEP);
     }
 
+    /**
+     * Casts the first commander in this AI's command zone that it can cast and pay for, commander tax included.
+     * Returns true when a cast was sent or its mana payment opened a decision that must resolve first.
+     */
     protected boolean tryCastCommander(GameData gameData) {
         UUID playerId = aiPlayer.getId();
         if (!hasPriority(gameData) || gameData.interaction.isAwaitingInput()) return false;
@@ -377,7 +381,7 @@ public abstract class AiDecisionEngine {
             int x = gameData.baseManaCostOf(card) != null && gameData.baseManaCostOf(card).contains("{X}")
                     ? manaManager.calculateSmartX(gameData, playerId, card, target, virtualPool,
                         tax + targetingTax + castingCostService.getCastCostModifier(gameData, playerId, card)) : 0;
-            if (!tapManaForSpell(gameData, card, x, tax + targetingTax)) continue;
+            if (tapManaForSpell(gameData, card, x, tax + targetingTax)) return true; // payment opened a decision; resume after it
             var request = buildSpellPlayCardRequest(gameData, card, 0, x, target, null, targets,
                     List.of(), List.of(), selectSacrificeTarget(gameData, card), null, null, null,
                     List.of(), List.of(), null).withCommandSource(card.getId());
@@ -420,7 +424,7 @@ public abstract class AiDecisionEngine {
                 int x = gameData.baseManaCostOf(card) != null && gameData.baseManaCostOf(card).contains("{X}")
                         ? manaManager.calculateSmartX(gameData, playerId, card, target, virtualPool,
                             targetingTax + castingCostService.getCastCostModifier(gameData, playerId, card)) : 0;
-                if (!tapManaForSpell(gameData, card, x, targetingTax)) continue;
+                if (tapManaForSpell(gameData, card, x, targetingTax)) return true; // payment opened a decision; resume after it
                 request = buildSpellPlayCardRequest(gameData, card, index, x, target, null, targets,
                         List.of(), List.of(), selectSacrificeTarget(gameData, card), null, null, null,
                         List.of(), List.of(), null).withHandOwner(ownerId);

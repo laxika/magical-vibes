@@ -1,6 +1,8 @@
 package com.github.laxika.magicalvibes.ai;
 
 import com.github.laxika.magicalvibes.model.effect.Duration;
+import com.github.laxika.magicalvibes.model.effect.SenTripletsUpkeepEffect;
+import com.github.laxika.magicalvibes.model.DeckFormat;
 import com.github.laxika.magicalvibes.model.effect.MustBeBlockedByAllCreaturesEffect;
 import com.github.laxika.magicalvibes.model.layer.FloatingContinuousEffect;
 
@@ -3162,5 +3164,54 @@ class AiDecisionEngineTest {
         ai.handleEvent(AiDecisionKind.GAME_STATE);
 
         assertThat(aiPaidDelayedTrigger()).isTrue();
+    }
+
+    @Test
+    @CardUsed({Plains.class})
+    @DisplayName("Casts its commander from the command zone with mana from its lands")
+    void castsCommanderFromCommandZone() {
+        giveAiPriority();
+        harness.setHand(aiPlayer, List.of());
+        gd.format = DeckFormat.COMMANDER;
+        Card commander = new Card();
+        commander.setName("Test Commander");
+        commander.setType(CardType.CREATURE);
+        commander.setPower(2);
+        commander.setToughness(2);
+        commander.setManaCost("{2}");
+        commander.setOwnerId(aiPlayer.getId());
+        commander.freeze();
+        gd.makeCommander(aiPlayer.getId(), commander);
+        gd.playerCommandZones.put(aiPlayer.getId(), new ArrayList<>(List.of(commander)));
+        giveAiPlains(2);
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.playerCommandZones.get(aiPlayer.getId())).isEmpty();
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(commander);
+        assertThat(gd.playerManaPools.get(aiPlayer.getId()).getTotal()).isZero();
+    }
+
+    @Test
+    @CardUsed({GrizzlyBears.class, Forest.class})
+    @DisplayName("Casts a spell from the hand Sen Triplets lets it cast from, with mana from its lands")
+    void castsSpellFromSenTripletsControlledHand() {
+        giveAiPriority();
+        harness.setHand(aiPlayer, List.of());
+        GrizzlyBears bears = new GrizzlyBears();
+        harness.setHand(human, List.of(bears));
+        gd.addFloatingEffect(FloatingContinuousEffect.onPlayer("Sen Triplets", null, aiPlayer.getId(),
+                new SenTripletsUpkeepEffect(), human.getId(), Duration.UNTIL_END_OF_TURN));
+        addUntappedLand(aiPlayer, Forest.class);
+        addUntappedLand(aiPlayer, Forest.class);
+
+        ai.handleEvent(AiDecisionKind.GAME_STATE);
+
+        assertThat(gd.playerHands.get(human.getId())).isEmpty();
+        assertThat(gd.stack).hasSize(1);
+        assertThat(gd.stack.getFirst().getCard()).isSameAs(bears);
+        assertThat(gd.stack.getFirst().getControllerId()).isEqualTo(aiPlayer.getId());
+        assertThat(gd.playerManaPools.get(aiPlayer.getId()).getTotal()).isZero();
     }
 }
