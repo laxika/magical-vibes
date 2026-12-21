@@ -456,6 +456,10 @@ Fells declares its groups with `CONTROLLED_BY_FIRST_TARGET`).
 - Ward is any "of a spell or ability an opponent controls" ability on this permanent, whatever its effect; granted ones
   are read too. The door aims an effect acting only on a spell or ability at it, untargeted, when the record names no
   object but a player; ward is found by that rule, not by a counter class.
+- `TriggerIndex.wardCosts(gd, permanent, targetingPlayerId)` is the pure read of what targeting a permanent would cost:
+  the ransoms of its "counter that spell or ability unless that player pays" abilities (printed or granted ward, a
+  cloaked/disguised ward {2}), judged as `TargetTriggers` judges them (own controller, removed ward, ward
+  suppression). The AI's removal scoring asks it (`SpellEvaluator`).
 
 ### Counters, tapping and life
 

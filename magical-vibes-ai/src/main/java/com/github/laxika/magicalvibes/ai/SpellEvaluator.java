@@ -40,6 +40,9 @@ import com.github.laxika.magicalvibes.model.ManaSpendContext;
 import com.github.laxika.magicalvibes.model.ManaPaidFor;
 import com.github.laxika.magicalvibes.service.cast.ManaSpendRules;
 import com.github.laxika.magicalvibes.service.target.ValidTargetService;
+import com.github.laxika.magicalvibes.service.effect.GrantedTriggeredAbilitySupport;
+import com.github.laxika.magicalvibes.service.trigger.pipeline.TriggerIndex;
+import com.github.laxika.magicalvibes.model.effect.PayManaCost;
 import com.github.laxika.magicalvibes.model.Permanent;
 import com.github.laxika.magicalvibes.model.PendingMayAbility;
 import com.github.laxika.magicalvibes.model.StackEntry;
@@ -137,6 +140,7 @@ public class SpellEvaluator {
     private final BoardEvaluator boardEvaluator;
     private final ManaSpendRules manaSpendRules;
     private final ValidTargetService validTargetService;
+    private final TriggerIndex triggerIndex;
 
     /**
      * An evaluator that asks {@code validTargetService} which permanents a removal could target and judges only a
@@ -160,6 +164,8 @@ public class SpellEvaluator {
         this.boardEvaluator = boardEvaluator;
         this.manaSpendRules = manaSpendRules;
         this.validTargetService = validTargetService;
+        this.triggerIndex = new TriggerIndex(gameQueryService, new GrantedTriggeredAbilitySupport(gameQueryService),
+                predicateEvaluationService);
     }
 
     /**
@@ -1834,7 +1840,8 @@ public class SpellEvaluator {
      * exile (1.1x) edges destroy (1.0x) because it dodges regeneration/death triggers, while
      * bounce (0.6x) is temporary. These are the exact factors the former per-type branches used.
      * <p>
-     * Only creatures the engine lets the AI target count ({@link #canTargetWithRemoval}).
+     * Only creatures the engine lets the AI target count ({@link #canTargetWithRemoval}), each less what its ward
+     * costs the AI ({@link #wardCost}).
      * When the opponent has no legal target but the AI does, a mandatory-target removal would be
      * forced onto the AI's own board, so the least valuable own legal creature is scored as a
      * loss — this stops the AI from casting e.g. Nekrataal just to destroy its own Serra Angel.
@@ -1853,7 +1860,8 @@ public class SpellEvaluator {
                 .toList();
         if (!legalOppTargets.isEmpty()) {
             double best = legalOppTargets.stream()
-                    .mapToDouble(p -> boardEvaluator.creatureThreatScore(gameData, p, opponentId, aiPlayerId))
+                    .mapToDouble(p -> boardEvaluator.creatureThreatScore(gameData, p, opponentId, aiPlayerId)
+                            - wardCost(gameData, card, p, aiPlayerId))
                     .max()
                     .orElse(0);
             return Math.max(best, 0) * kindFactor;
@@ -1891,6 +1899,36 @@ public class SpellEvaluator {
                 source.getOwnEntryEffects(), source.getTargetFilter(), target, controllerId);
     }
 
+    /**
+     * What aiming {@code card}'s removal at {@code target} costs the AI on top of the card for the target's ward and
+     * other "counter it unless that player pays" abilities (CR 702.21a), as the engine lists them
+     * ({@link TriggerIndex#wardCosts}): the mana value of a mana ward, the life a ward asks and any other ransom as
+     * {@link #ransomCost} prices it. {@link Double#POSITIVE_INFINITY} when the AI can't pay, so the removal would be
+     * countered: the mana its untapped sources make, less the card's own mana value, doesn't cover the ward's mana,
+     * or the ransom is one the AI never pays.
+     */
+    private double wardCost(GameData gameData, Card card, Permanent target, UUID aiPlayerId) {
+        List<CostEffect> costs = triggerIndex.wardCosts(gameData, target, aiPlayerId);
+        if (costs.isEmpty()) {
+            return 0;
+        }
+        int manaLeft = virtualManaPool(gameData, aiPlayerId).getTotalAllMana()
+                - (card == null || gameData.baseManaCostOf(card) == null ? 0
+                : gameData.manaCostOf(card).getManaValue());
+        double cost = 0;
+        for (CostEffect ransom : costs) {
+            if (ransom instanceof PayManaCost mana) {
+                int manaValue = mana.manaCost() == null ? 0 : new ManaCost(mana.manaCost()).getManaValue();
+                manaLeft -= manaValue;
+                cost += manaValue + (mana.lifeAmount() > 0
+                        ? ransomCost(gameData, new PayLifeCost(new Fixed(mana.lifeAmount())), aiPlayerId) : 0);
+            } else {
+                cost += ransomCost(gameData, ransom, aiPlayerId);
+            }
+        }
+        return manaLeft < 0 ? Double.POSITIVE_INFINITY : cost;
+    }
+
     private double bestTargetCreatureValue(GameData gameData, List<Permanent> battlefield,
                                            UUID controllerId, UUID opponentId) {
         return battlefield.stream()
@@ -1911,6 +1949,28 @@ public class SpellEvaluator {
         ManaCost cost = gameData.manaCostOf(card);
         if (!cost.hasX()) return 0;
 
+        ManaPool virtualPool = virtualManaPool(gameData, playerId);
+        ManaSpendContext context = ManaSpendRules.contextFor(manaSpendRules, gameData, playerId, virtualPool,
+                new ManaPaidFor.Spell(card));
+        int maxX;
+        if (card.getXColorRestrictions() != null) {
+            maxX = cost.calculateMaxX(virtualPool, context, card.getXColorRestrictions(), 0);
+        } else {
+            maxX = cost.calculateMaxX(virtualPool, context, 0);
+        }
+        if (card.getXValueCap() != null) {
+            int cap = amountEvaluationService.evaluate(gameData, card.getXValueCap(),
+                    com.github.laxika.magicalvibes.service.effect.AmountContext.forCasting(playerId));
+            maxX = Math.min(maxX, Math.max(0, cap));
+        }
+        return maxX;
+    }
+
+    /**
+     * {@code playerId}'s mana pool, its restricted mana included, plus one tap of each untapped mana source that can
+     * tap now: a fixed single-colour producer's amount of its colour, any other one mana of any colour.
+     */
+    private ManaPool virtualManaPool(GameData gameData, UUID playerId) {
         ManaPool currentPool = gameData.playerManaPools.get(playerId);
         ManaPool virtualPool = currentPool == null ? new ManaPool() : new ManaPool(currentPool);
 
@@ -1940,20 +2000,7 @@ public class SpellEvaluator {
             }
         }
 
-        ManaSpendContext context = ManaSpendRules.contextFor(manaSpendRules, gameData, playerId, virtualPool,
-                new ManaPaidFor.Spell(card));
-        int maxX;
-        if (card.getXColorRestrictions() != null) {
-            maxX = cost.calculateMaxX(virtualPool, context, card.getXColorRestrictions(), 0);
-        } else {
-            maxX = cost.calculateMaxX(virtualPool, context, 0);
-        }
-        if (card.getXValueCap() != null) {
-            int cap = amountEvaluationService.evaluate(gameData, card.getXValueCap(),
-                    com.github.laxika.magicalvibes.service.effect.AmountContext.forCasting(playerId));
-            maxX = Math.min(maxX, Math.max(0, cap));
-        }
-        return maxX;
+        return virtualPool;
     }
 
     /**

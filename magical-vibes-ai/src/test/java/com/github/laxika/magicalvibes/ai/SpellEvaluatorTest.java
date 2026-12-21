@@ -24,6 +24,9 @@ import com.github.laxika.magicalvibes.cards.c.CrawWurm;
 import com.github.laxika.magicalvibes.cards.d.DarksteelAxe;
 import com.github.laxika.magicalvibes.cards.d.Divination;
 import com.github.laxika.magicalvibes.cards.d.DoomBlade;
+import com.github.laxika.magicalvibes.cards.s.Swamp;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
+import com.github.laxika.magicalvibes.model.trigger.Triggers;
 import com.github.laxika.magicalvibes.cards.r.RoyalAssassin;
 import com.github.laxika.magicalvibes.cards.t.TrollAscetic;
 import com.github.laxika.magicalvibes.cards.g.GlaringSpotlight;
@@ -2137,6 +2140,65 @@ class SpellEvaluatorTest {
             assertThat(hexproof).isLessThanOrEqualTo(0.0);
             assertThat(spellEvaluator.estimateSpellValue(gd, new DoomBlade(), player1.getId()))
                     .isGreaterThan(0.0);
+        }
+    }
+
+    @Nested
+    @DisplayName("Removal against a warded creature")
+    class WardedRemovalTargets {
+
+        private Card serraAngel(UnlessPaysEffect ward) {
+            Card card = new SerraAngel();
+            if (ward != null) {
+                card.addTrigger(Triggers.becomesTargetOfOpponentSpellOrAbility(), ward);
+            }
+            Permanent permanent = new Permanent(card);
+            permanent.setSummoningSick(false);
+            gd.playerBattlefields.get(player2.getId()).add(permanent);
+            return card;
+        }
+
+        private double doomBladeWithSwamps(int swamps) {
+            for (int i = 0; i < swamps; i++) {
+                harness.addToBattlefield(player1, new Swamp());
+            }
+            return spellEvaluator.estimateSpellValue(gd, new DoomBlade(), player1.getId());
+        }
+
+        @Test
+        @DisplayName("A removal spell is worth nothing when the AI can't pay the ward mana on top of it")
+        void unpayableManaWardScoresNothing() {
+            serraAngel(UnlessPaysEffect.counterUnlessPays(2));
+
+            assertThat(doomBladeWithSwamps(3)).isLessThanOrEqualTo(0.0);
+        }
+
+        @Test
+        @DisplayName("A payable mana ward lowers the removal's score by the ward's mana value")
+        void payableManaWardIsSubtracted() {
+            serraAngel(null);
+            double unwarded = doomBladeWithSwamps(4);
+            gd.playerBattlefields.get(player2.getId()).clear();
+            serraAngel(UnlessPaysEffect.counterUnlessPays(2));
+            double warded = spellEvaluator.estimateSpellValue(gd, new DoomBlade(), player1.getId());
+
+            assertThat(warded).isGreaterThan(0.0);
+            assertThat(unwarded - warded).isCloseTo(2.0, org.assertj.core.data.Offset.offset(0.001));
+        }
+
+        @Test
+        @DisplayName("A life ward lowers the removal's score, and makes it worthless when it would cost the AI's life")
+        void lifeWardIsSubtractedOrUnpayable() {
+            serraAngel(null);
+            double unwarded = doomBladeWithSwamps(2);
+            gd.playerBattlefields.get(player2.getId()).clear();
+            serraAngel(UnlessPaysEffect.counterUnlessPaysLife(3));
+            double warded = spellEvaluator.estimateSpellValue(gd, new DoomBlade(), player1.getId());
+            gd.playerLifeTotals.put(player1.getId(), 3);
+            double atThreeLife = spellEvaluator.estimateSpellValue(gd, new DoomBlade(), player1.getId());
+
+            assertThat(warded).isGreaterThan(0.0).isLessThan(unwarded);
+            assertThat(atThreeLife).isLessThanOrEqualTo(0.0);
         }
     }
 }

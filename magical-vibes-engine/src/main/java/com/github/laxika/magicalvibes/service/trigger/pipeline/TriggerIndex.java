@@ -3,6 +3,11 @@ package com.github.laxika.magicalvibes.service.trigger.pipeline;
 import com.github.laxika.magicalvibes.model.CounterType;
 import com.github.laxika.magicalvibes.model.Ability;
 import com.github.laxika.magicalvibes.model.Card;
+import com.github.laxika.magicalvibes.model.Keyword;
+import com.github.laxika.magicalvibes.model.effect.CostEffect;
+import com.github.laxika.magicalvibes.model.effect.CounterSpellEffect;
+import com.github.laxika.magicalvibes.model.effect.PayManaCost;
+import com.github.laxika.magicalvibes.model.effect.UnlessPaysEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveTimeCounterFromExiledCardEffect;
 import com.github.laxika.magicalvibes.model.effect.RemoveCountersFromExiledCardsEffect;
 import com.github.laxika.magicalvibes.model.effect.Subjects;
@@ -675,6 +680,58 @@ public class TriggerIndex {
      */
     private static boolean suspended(GameData gameData, Card card) {
         return gameData.isSuspended(card.getId());
+    }
+
+    /**
+     * The costs of the "counter that spell or ability unless that player pays" abilities that would trigger if
+     * {@code permanent} became the target of a spell or ability {@code targetingPlayerId} controls: its ward (CR
+     * 702.21a), printed or granted, a cloaked or disguised permanent's ward {2} (CR 701.58a) and the other abilities
+     * written that way, one cost per ability. As the trigger pipeline ({@code TargetTriggers}) judges them: none when
+     * {@code targetingPlayerId} controls it, none once its printed ward was removed, and while {@code targetingPlayerId}
+     * stops opponents' creatures' ward from triggering, none of its ward (a creature's own non-ward ability still
+     * triggers). A pure read: nothing is written to {@code gameData}.
+     */
+    public List<CostEffect> wardCosts(GameData gameData, Permanent permanent, UUID targetingPlayerId) {
+        UUID controllerId = gameQueryService.findPermanentController(gameData, permanent.getId());
+        boolean hasWard = gameQueryService.hasKeyword(gameData, permanent, Keyword.WARD);
+        if (controllerId == null || controllerId.equals(targetingPlayerId)
+                || (permanent.getCard().getKeywords().contains(Keyword.WARD) && !hasWard)) {
+            return List.of();
+        }
+        Trigger watch = Triggers.becomesTargetOfOpponentSpellOrAbility();
+        Set<TriggeredAbility> own = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        own.addAll(permanent.getCard().getTriggeredAbilities());
+        List<TriggeredAbility> counters = permanentAbilities(gameData, permanent).stream()
+                .filter(ability -> ability.hasWatchedTrigger(watch) && counterRansom(ability) != null).toList();
+        boolean faceDownWard = permanent.isFaceDown() && (permanent.isCloaked() || permanent.isFaceDownWard())
+                && hasWard;
+        boolean suppressed = gameQueryService.preventsOpponentCreatureWardTriggers(gameData, targetingPlayerId)
+                && (faceDownWard || (gameQueryService.isCreature(gameData, permanent)
+                && (hasWard || counters.stream().anyMatch(ability -> !own.contains(ability)))));
+        if (suppressed && (faceDownWard || hasWard)) {
+            return List.of();
+        }
+        List<CostEffect> costs = new ArrayList<>();
+        if (faceDownWard) {
+            costs.add(new PayManaCost("{2}"));
+        }
+        for (TriggeredAbility ability : counters) {
+            if (!suppressed || own.contains(ability)) {
+                costs.add(counterRansom(ability));
+            }
+        }
+        return costs;
+    }
+
+    /** The ransom of {@code ability}'s "counter that spell or ability unless that player pays", or null. */
+    private static CostEffect counterRansom(TriggeredAbility ability) {
+        for (EffectRegistration registration : ability.effects()) {
+            if (registration.effect() instanceof UnlessPaysEffect unless
+                    && unless.ifNotPaid() instanceof CounterSpellEffect) {
+                return unless.ransom();
+            }
+        }
+        return null;
     }
 
     /**
